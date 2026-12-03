@@ -46,8 +46,8 @@ func Check(root string) ([]Violation, error) {
 			return err
 		}
 		if d.IsDir() {
-			// docs/ holds texts for people, not code.
-			if path != root && (slices.Contains(skipDirs, d.Name()) || filepath.ToSlash(path) == filepath.ToSlash(filepath.Join(root, "docs"))) {
+			// docs/ and the private spec/ hold texts for people, not code.
+			if path != root && (slices.Contains(skipDirs, d.Name()) || path == filepath.Join(root, "docs") || path == filepath.Join(root, "spec")) {
 				return filepath.SkipDir
 			}
 			return nil

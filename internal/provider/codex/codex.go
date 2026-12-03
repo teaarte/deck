@@ -25,7 +25,7 @@ import (
 	"deck2/internal/untrusted"
 )
 
-// Adapter runs `codex app-server` for one turn on the owner's shared login. See docs/spikes/codex.md.
+// Adapter runs `codex app-server` for one turn on the owner's shared login. See spec/docs/spikes/codex.md.
 type Adapter struct {
 	Binary string
 	// CI is the version of the CLI CI tests deck with; empty compares none.

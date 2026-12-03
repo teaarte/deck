@@ -12,7 +12,7 @@ import (
 )
 
 // TestAcceptanceIsTraced checks that every row of docs/acceptance.md names tests that exist, a manual check or a
-// later step, that the rows are as many as the items it states the spec has, and that count against docs/spec.md on disk.
+// later step, that the rows are as many as the items it states the spec has, and that count against spec/docs/spec.md on disk.
 func TestAcceptanceIsTraced(t *testing.T) {
 	trace, err := os.ReadFile("../../docs/acceptance.md")
 	if err != nil {
@@ -38,10 +38,10 @@ func TestAcceptanceIsTraced(t *testing.T) {
 	if count != len(items) {
 		t.Errorf("docs/acceptance.md states %d spec items and has %d rows: the n-th row stands for the n-th item", count, len(items))
 	}
-	spec, err := os.ReadFile("../../docs/spec.md")
+	spec, err := os.ReadFile("../../spec/docs/spec.md")
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		t.Log("docs/spec.md lives only on the owner's disk: the stated count is not checked against it")
+		t.Log("spec/docs/spec.md lives only on the owner's disk: the stated count is not checked against it")
 	case err != nil:
 		t.Fatal(err)
 	default:

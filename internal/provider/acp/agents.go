@@ -18,7 +18,7 @@ type Agent struct {
 	Tools int
 }
 
-// Agents are the ACP agents deck starts; docs/spikes/acp.md has what each one does.
+// Agents are the ACP agents deck starts; spec/docs/spikes/acp.md has what each one does.
 var Agents = map[string]Agent{"goose": {Start: goose, Skills: ".agents/skills", Tools: 6}}
 
 // gooseTools are the built-in extensions of a session of deck, six tools: files and shell, and skills; the rest

@@ -22,7 +22,7 @@ import (
 	"deck2/internal/untrusted"
 )
 
-// Adapter runs the Claude Code CLI in print mode with stream-json output. See docs/spikes/claude-code.md.
+// Adapter runs the Claude Code CLI in print mode with stream-json output. See spec/docs/spikes/claude-code.md.
 type Adapter struct {
 	Binary string
 	// CI is the version of the CLI CI tests deck with; empty compares none.

@@ -1,7 +1,9 @@
 # deck2
 
-Personal control panel for AI agents: one Go binary, SQLite, web client. Spec: `docs/spec.md` (Russian).
-Protocol facts: Claude Code — `docs/spikes/claude-code.md`, Codex app-server — `docs/spikes/codex.md`.
+Personal control panel for AI agents: one Go binary, SQLite, web client. Spec: `spec/docs/spec.md` (Russian).
+Protocol facts: Claude Code — `spec/docs/spikes/claude-code.md`, Codex app-server — `spec/docs/spikes/codex.md`.
+`spec/` is the private repository `teaarte/deck-spec` cloned in place (kept out of this one by `.git/info/exclude`):
+the spec, plans, reviews and session journals; `docs/` keeps only what README links to. A worktree has no `spec/`.
 
 ## Commands
 

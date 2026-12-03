@@ -1,5 +1,5 @@
 // Package acp runs an agent of the Agent Client Protocol inside the sandbox of deck on a model deck proxies.
-// See docs/spikes/acp.md.
+// See spec/docs/spikes/acp.md.
 package acp
 
 import (

@@ -15,3 +15,15 @@ func D() {}
 
 // A short fact; "// not a comment" in a string below is ignored.
 var s = "// FR-99 inside a string"
+
+// spec: OPS-012, DMOD-004
+func E() {}
+
+// ADR-014
+func F() {}
+
+// Follows R12.
+func G() {}
+
+// spec: MOD-012, NFR-3
+func H() {}

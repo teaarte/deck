@@ -21,7 +21,7 @@ var (
 	textDirs    = []string{"schemas/", "master/", "skills/", "starters/", "internal/words/", "internal/app/screens/shipped/", "internal/theme/shipped/"}
 	textExt     = []string{".json", ".md"}
 	skipDirs    = []string{".git", ".claude", "node_modules", "dist", "testdata"}
-	requirement = regexp.MustCompile(`\b(FR|NFR)-\d+|\bR\d{1,3}\b`)
+	requirement = regexp.MustCompile(`\b(FR|NFR)-\d+|\bR\d{1,3}\b`) // "spec: MOD-012" and "ADR-014" pass
 	reasoning   = regexp.MustCompile(`(?i)\b(we|let's|i think|note that|basically|actually|obviously|for now|hack|in order to|probably|seems|i guess|turns out)\b`)
 	verticals   = regexp.MustCompile(`(?i)vacanc|forecast|mailbox|brier|recruit|\bshorts\b|\bbtc\b`)
 	// verticalFree are the built-in tools and the tests of the checks themselves; fixtures are in testdata.

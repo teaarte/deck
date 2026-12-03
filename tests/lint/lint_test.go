@@ -33,6 +33,8 @@ func TestChecksCatchViolations(t *testing.T) {
 		`core.go:8: requirement reference "FR-12"`,
 		`core.go:11: vertical name "vacanc"`,
 		`core.go:13: reasoning word "We"`,
+		`core.go:25: requirement reference "R12"`,
+		`core.go:28: requirement reference "NFR-3"`,
 		"web/app.ts:1: comment block of 3 lines",
 		"web/index.html:3: comment block of 3 lines",
 		`web/index.html:4: vertical name "vacanc"`,
@@ -47,8 +49,8 @@ func TestChecksCatchViolations(t *testing.T) {
 			t.Errorf("missing violation %q in:\n%s", want, all)
 		}
 	}
-	if len(vs) != 13 {
-		t.Errorf("want exactly 13 violations, got %d:\n%s", len(vs), all)
+	if len(vs) != 15 {
+		t.Errorf("want exactly 15 violations, got %d:\n%s", len(vs), all)
 	}
 }
 

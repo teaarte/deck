@@ -1,6 +1,8 @@
 # deck2
 
-Personal control panel for AI agents: one Go binary, SQLite, web client. Spec: `spec/docs/spec.md` (Russian).
+Personal control panel for AI agents: one Go binary, SQLite, web client. Spec: `spec/SPEC.md` (generated), its method
+`spec/README.md`; `spec/docs/spec.md` is history, not truth. Gate: `spec/tools/gate.sh`. Rules: `.claude/rules/`, copies
+made by `spec/tools/sync_rules.py`.
 Protocol facts: Claude Code — `spec/docs/spikes/claude-code.md`, Codex app-server — `spec/docs/spikes/codex.md`.
 `spec/` is the private repository `teaarte/deck-spec` cloned in place (kept out of this one by `.git/info/exclude`):
 the spec, plans, reviews and session journals; `docs/` keeps only what README links to. A worktree has no `spec/`.
@@ -175,7 +177,8 @@ hold; look inside a package for the rest.
 ## Rules
 
 - Comments: short facts only. No comment blocks longer than 2 lines, no references to requirements
-  (FR-/R<n>/NFR-), no reasoning narration. Generated code and `//go:` directives are exempt.
+  (FR-/R<n>/NFR-), no reasoning narration. A comment may cite the spec as `// spec: MOD-012, DMOD-004` and an ADR
+  as `// ADR-014`. Generated code and `//go:` directives are exempt.
 - No names of verticals (vacancies, forecasts, mailboxes, Brier, …) in code (Go, the web client, SQL, Python), in
   `schemas/` or `master/`, outside built-in tools and test fixtures. Verticals live in manifests.
 - Tests are scenario tests through the registry/API on a real SQLite in a temp dir; no unit tests of internals. Two

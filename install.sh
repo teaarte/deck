@@ -90,6 +90,25 @@ http*)
   fi
   ;;
 esac
+# The key of secrets lies beside compose.yaml, outside the volume; a new one is made only while no secret is sealed.
+# sealed says "sealed" or "plain" of deck's volume; it fails when it cannot tell.
+sealed() {
+  docker volume inspect deck_deck >/dev/null 2>&1 || { echo plain; return 0; }
+  docker run --rm --no-healthcheck --entrypoint sh -v deck_deck:/v:ro "$(docker compose config --images deck | head -n1)" -c \
+    'for d in /v/state/secrets /v/state/keys; do [ -d "$d" ] && grep -rlqs "^deck-sealed " "$d" && echo sealed && exit 0; done; echo plain'
+}
+if [ -d deck.key ]; then
+  rmdir deck.key 2>/dev/null || { say "deck.key in $dir is a folder: remove it, then run this again"; exit 1; }
+fi
+if [ ! -f deck.key ]; then
+  found=$(sealed) || found=unknown
+  if [ "$found" != plain ] && [ -n "$found" ]; then
+    say "deck's volume holds sealed secrets ($found) and $dir/deck.key is missing: put their key there and run this again; a new key would lose them"
+    exit 1
+  fi
+  (umask 077 && head -c 32 /dev/urandom | base64 > deck.key)
+  say "made the key of secrets $dir/deck.key: keep a copy apart from this machine; a lost key loses the secrets"
+fi
 docker compose up -d
 say "waiting for deck"
 i=0

@@ -15,8 +15,10 @@ import (
 	"time"
 
 	"deck2/internal/app"
+	"deck2/internal/gateway"
 	"deck2/internal/health"
 	deckhome "deck2/internal/home"
+	"deck2/internal/registry"
 	"deck2/internal/store/db"
 	"deck2/tests/harness"
 )
@@ -848,4 +850,86 @@ func TestAnACPAgentHasNoPermissionTool(t *testing.T) {
 	if got.State != "done" || len(calls) != 2 || calls[0]["error"] == nil && calls[0]["is_error"] != true || len(e.Asks()) != 0 {
 		t.Fatalf("an ACP agent calls no permission tool: %+v %v %+v", got, calls, e.Asks())
 	}
+}
+
+// TestTheOwnerAddsAnACPAgent: an ACP agent the owner adds by its command and environment runs a model in deck's box
+// on deck's proxy with the stand-in key; the master, a module's agent and a token cannot add one. spec: MDL-050
+func TestTheOwnerAddsAnACPAgent(t *testing.T) {
+	t.Parallel()
+	f := harness.NewACP(t)
+	goose, err := os.ReadFile(filepath.Join(f.Dir, "goose"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	program := filepath.Join(f.Dir, "helper-agent")
+	if err := harness.WriteProgram(program, goose); err != nil {
+		t.Fatal(err)
+	}
+	site := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	llm := harness.AcpLLM(t)
+	e := harness.New(t, harness.WithACP(f, nil))
+	add := map[string]any{"name": "helper", "command": []string{program, "acp"},
+		"env": []string{"OPENAI_BASE_URL={model_url}", "OPENAI_API_KEY={key}", "HELPER_MODEL={model}"}}
+
+	input, _ := json.Marshal(add)
+	master := registry.Actor{Kind: registry.Master, Workspace: 1}
+	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.agent_set", Input: input}); err == nil {
+		t.Fatal("the master adds no agent")
+	}
+	_, token := e.Token("terminal", "deck.*")
+	if code, _ := e.As(token).Call("deck.agent_set", add); code != 403 {
+		t.Fatalf("a token adds no agent: %d", code)
+	}
+	e.Refused("deck.agent_set", map[string]any{"name": "goose", "command": []string{program}}, 422, "agent of deck")
+	e.Refused("deck.agent_set", map[string]any{"name": "helper", "command": []string{program}, "env": []string{"HTTP_PROXY=x"}}, 422, "deck's box")
+	e.Must("deck.agent_set", add, nil)
+	var listed struct {
+		Agents []struct{ Name string } `json:"agents"`
+	}
+	e.Must("deck.models_list", nil, &listed)
+	var names []string
+	for _, a := range listed.Agents {
+		names = append(names, a.Name)
+	}
+	if !slices.Contains(names, "helper") || !slices.Contains(names, "goose") {
+		t.Fatalf("models_list lists the shipped agents and the added one: %v", names)
+	}
+
+	f.SelfCheck()
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "key": "sk-real-model-key", "agent": "helper"})
+	e.Until("the self-check of the model in the added agent", func() bool {
+		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
+		return err == nil && h.Status == "ok"
+	})
+	f.StreamText(4, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`,
+		`{"shell": "curl -s -m 3 -o /dev/null -w '%{http_code}' --noproxy '*' `+site.URL+`/direct"}`, harness.AcpModel,
+		`{"mcp": {"tool": "result_submit", "arguments": {"result": {"color": "blue"}}}}`, `{"end": "end_turn"}`))
+	p := e.AcpProject("paint", harness.ColorManifest)
+	agent := registry.Actor{Kind: registry.Agent, Workspace: 1, ProjectID: p}
+	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: agent, Command: "deck.agent_set", Input: input}); err == nil {
+		t.Fatal("a module's agent adds no agent")
+	}
+	got := e.WaitState(e.Run(p, "work"), "done", "error")
+	c := f.Call(4)
+	if got.State != "done" || string(got.Result) != `{"color":"blue"}` || c.Violation != "" || c.Args[0] != "acp" {
+		t.Fatalf("the added agent runs the turn: %+v %v %s", got, c.Args, c.Violation)
+	}
+	if c.Env["HELPER_MODEL"] != "m" || c.Env["OPENAI_API_KEY"] != "deck" || !strings.Contains(c.Env["OPENAI_BASE_URL"], "/model/") || c.Env["GOOSE_MODEL"] != "" {
+		t.Fatalf("the template of the agent takes deck's proxy, the model and the stand-in key: %v", c.Env)
+	}
+	for k, v := range c.Env {
+		if strings.Contains(v, "sk-real-model-key") {
+			t.Fatalf("the agent sees no key of a connection: %s=%s", k, v)
+		}
+	}
+	reqs := llm.Requests()
+	if len(reqs) == 0 || reqs[len(reqs)-1].Auth != "Bearer sk-real-model-key" {
+		t.Fatalf("deck's proxy puts the key in: %v", reqs)
+	}
+	if c.Shell[0]["out"] != "000" || len(site.Requests()) != 0 {
+		t.Fatalf("the added agent reaches no host past the Door: %q", c.Shell[0]["out"])
+	}
+	e.Refused("deck.agent_delete", map[string]any{"name": "helper"}, 422, "models run in helper")
+	e.Must("deck.model_delete", map[string]any{"name": "acp"}, nil)
+	e.Must("deck.agent_delete", map[string]any{"name": "helper"}, nil)
 }

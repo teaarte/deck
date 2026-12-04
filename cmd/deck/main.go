@@ -42,6 +42,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "key" {
+		if err := key(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "deck:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "pair" {
 		if err := pair(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "deck:", err)
@@ -103,6 +110,15 @@ func run() (*release.Restart, error) {
 		return nil, err
 	}
 	home := string(layout)
+	// The key of secrets reads before deck's folder is locked or its base opened.
+	keyPath, err := keyFile()
+	if err != nil {
+		return nil, err
+	}
+	secretsKey, err := app.SecretsKey(keyPath, home)
+	if err != nil {
+		return nil, err
+	}
 	// A second deck of the home would take the agents of the first for those a crash left, and kill them.
 	lock, err := lockHome(layout)
 	if err != nil {
@@ -159,6 +175,7 @@ func run() (*release.Restart, error) {
 		Home: home, MCPBase: mcpBase(ln.Addr().(*net.TCPAddr)),
 		QuestionWait: 30 * time.Minute, ConfirmWait: 30 * time.Minute, ConfirmTTL: 24 * time.Hour,
 		Variant: release.Variant(tsnet.Built), Image: os.Getenv("DECK_IMAGE"), Origins: origins, SnapshotBudget: budget,
+		SecretsKey: secretsKey,
 		Restart: func(r release.Restart) {
 			select {
 			case restarts <- r:
@@ -260,7 +277,7 @@ func run() (*release.Restart, error) {
 // environment of every process of the owner.
 func cleanEnv() error {
 	clean := sandbox.Kept("HOME", "TMPDIR", "XDG_", "CODEX_HOME", "DECK_HOME", "DECK_ADDR", "DECK_TAILSCALE",
-		"DECK_PUBLIC", "DECK_BLOCKS", "DECK_PROXY", "DECK_IMAGE", "DECK_SNAPSHOT_BUDGET")
+		"DECK_PUBLIC", "DECK_BLOCKS", "DECK_PROXY", "DECK_IMAGE", "DECK_SNAPSHOT_BUDGET", "DECK_SECRETS_KEY_FILE")
 	if len(clean) == len(os.Environ()) {
 		return nil
 	}

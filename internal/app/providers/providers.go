@@ -99,7 +99,7 @@ func (s *Service) Provider(ctx context.Context, workspace int64, name string) (p
 		return nil, registry.Invalid("the url of connection %q holds a user, query or key; set it again with deck.connection_set and key", c.Name)
 	}
 	if m.Agent == "" {
-		return nil, registry.Invalid("model %q runs in no agent; set it again with deck.model_set and agent %s", name, strings.Join(s.agentNames(), " or "))
+		return nil, registry.Invalid("model %q runs in no agent; set it again with deck.model_set and agent %s", name, strings.Join(s.agentNames(ctx), " or "))
 	}
 	if c.Api == modelproxy.APICLI {
 		cli, ok := s.login(c).(provider.Modeled)
@@ -112,7 +112,7 @@ func (s *Service) Provider(ctx context.Context, workspace int64, name string) (p
 		}
 		return cli.With(name, m.Model, effort), nil
 	}
-	a, err := s.agent(acp.Config{Name: name, Agent: m.Agent, Model: m.Model,
+	a, err := s.agent(ctx, acp.Config{Name: name, Agent: m.Agent, Model: m.Model,
 		NoCloud: c.Local != 0, CallLimit: s.ACPCallLimit, Now: s.St.Now,
 		CheckCeiling: time.Duration(m.CheckMinutes) * time.Minute, API: s.TurnModel(workspace, m, c)})
 	if err != nil {
@@ -230,5 +230,5 @@ func (s *Service) builtinNamed(name string) provider.Provider {
 
 // Commands are the commands of providers: their self-checks, switches, connections and models.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.checkCommands(), s.offCommands(), s.connectionCommands(), s.modelCommands())
+	return slices.Concat(s.checkCommands(), s.offCommands(), s.connectionCommands(), s.modelCommands(), s.agentCommands())
 }

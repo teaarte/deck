@@ -30,7 +30,9 @@ import (
 // Config is one provider of the owner: an ACP agent on the model of an OpenAI-compatible API.
 type Config struct {
 	Name, Agent string
-	// Binary is the program of the agent; empty looks the agent's name up in PATH.
+	// Profile is the agent the owner added; nil takes the shipped one of the name.
+	Profile *Agent
+	// Binary is the program of the agent; empty looks the program of its command up.
 	Binary string
 	Model  string
 	// API is deck's proxy of the model for a turn: the key, the limit and the journal are deck's.
@@ -60,23 +62,29 @@ type Adapter struct {
 func (a *Adapter) CheckCeiling() time.Duration { return a.cfg.CheckCeiling }
 
 func New(cfg Config) (*Adapter, error) {
-	g, ok := Agents[cfg.Agent]
+	g, ok := Shipped[cfg.Agent]
+	if cfg.Profile != nil {
+		g, ok = *cfg.Profile, true
+	}
 	if !ok {
-		return nil, fmt.Errorf("acp: deck runs no agent %q; set the model again with deck.model_set and agent %s", cfg.Agent, strings.Join(Names(), " or "))
+		return nil, fmt.Errorf("acp: deck runs no agent %q; add it with deck.agent_set or set the model again with deck.model_set and agent %s", cfg.Agent, strings.Join(Names(), " or "))
+	}
+	if err := g.Check(); err != nil {
+		return nil, fmt.Errorf("acp: agent %s: %w", cfg.Agent, err)
 	}
 	if cfg.Now == nil {
 		cfg.Now = store.Wall
 	}
 	if cfg.Binary == "" {
-		cfg.Binary = cfg.Agent
+		cfg.Binary = g.Program()
 	}
 	return &Adapter{cfg: cfg, agent: g, Dir: cfg.Home.ACP(), Linger: 10 * time.Second}, nil
 }
 
-// Names are the ACP agents deck knows.
+// Names are the ACP agents deck ships.
 func Names() []string {
 	var out []string
-	for n := range Agents {
+	for n := range Shipped {
 		out = append(out, n)
 	}
 	slices.Sort(out)

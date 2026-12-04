@@ -49,8 +49,9 @@ type Service struct {
 	Free func(ctx context.Context, workspace int64, name string) bool
 	// Spare says a module may remove a model without the owner.
 	Spare func(ctx context.Context, act registry.Actor, m db.Model) bool
-	// Installed says deck finds the program of an ACP agent.
+	// Installed says deck finds the program of an ACP agent; Agents are the ACP agents, shipped and the owner's.
 	Installed func(agent string) bool
+	Agents    func(ctx context.Context) []string
 	// Node carries the calls of a connection over the connection of the node that serves it; Online says the node
 	// is connected.
 	Node   func(device int64) http.RoundTripper

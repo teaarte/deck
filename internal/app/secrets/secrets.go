@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -29,7 +30,9 @@ type Service struct {
 	// Emit tells deck's observers of a change no write of the store tells.
 	Emit func(events.Event)
 	Home home.Layout
-	mu   sync.Mutex
+	// Sealer seals every secret and key deck writes and opens those it reads.
+	Sealer *Key
+	mu     sync.Mutex
 }
 
 // path is the file of a secret of a project; a name that is no secret's is refused.
@@ -49,11 +52,32 @@ func (s *Service) Read(workspace int64, project, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	b, err := os.ReadFile(p)
+	b, err := s.readFile(p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", registry.Invalid("secret %q of %s is not set; the owner sets it with deck.secret_set", name, project)
 	}
 	return strings.TrimRight(string(b), "\r\n"), err
+}
+
+// readFile is the value a file of a secret or key holds, opened by the key.
+func (s *Service) readFile(path string) ([]byte, error) {
+	b, err := home.ReadIn(filepath.Dir(path), filepath.Base(path), 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	return s.Sealer.open(b)
+}
+
+// writeFile keeps value in path sealed by the key, whole or not at all.
+func (s *Service) writeFile(path, value string) error {
+	b, err := s.Sealer.seal([]byte(value))
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return home.WriteFile(path, b)
 }
 
 // Has reports whether a secret of a project is set.
@@ -74,7 +98,7 @@ func (s *Service) Swap(workspace int64, project, name, old, value string) (bool,
 	if err != nil {
 		return false, err
 	}
-	b, err := os.ReadFile(p)
+	b, err := s.readFile(p)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return false, err
 	}
@@ -96,10 +120,7 @@ func (s *Service) Write(workspace int64, project, name, value string) error {
 }
 
 func (s *Service) write(workspace int64, path, value string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	err := home.WriteFile(path, []byte(value))
+	err := s.writeFile(path, value)
 	if err == nil {
 		s.Emit(events.Event{Workspace: workspace, Topic: events.Secrets})
 	}
@@ -121,7 +142,10 @@ func (s *Service) Key(workspace int64, connection string) string {
 	if !schemas.ProjectName.MatchString(connection) {
 		return ""
 	}
-	b, _ := os.ReadFile(filepath.Join(s.Home.Keys(workspace), connection))
+	b, err := s.readFile(filepath.Join(s.Home.Keys(workspace), connection))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.Warn("the key of a connection does not open", "connection", connection, "err", err)
+	}
 	return strings.TrimSpace(string(b))
 }
 
@@ -132,11 +156,7 @@ func (s *Service) WriteKey(workspace int64, connection, key string) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	path := filepath.Join(s.Home.Keys(workspace), connection)
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	return home.WriteFile(path, []byte(key))
+	return s.writeFile(filepath.Join(s.Home.Keys(workspace), connection), key)
 }
 
 type secretSetIn struct {

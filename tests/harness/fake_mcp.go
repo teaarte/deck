@@ -121,6 +121,12 @@ func Main(m *testing.M, before ...func()) {
 var Fakes string
 
 func runWithFakes(m *testing.M) int {
+	drop, err := makeKey()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "the key of secrets of the tests:", err)
+		return 1
+	}
+	defer drop()
 	Fakes, _ = os.Executable()
 	if built := os.Getenv("DECK_FAKES"); built != "" {
 		Fakes = built

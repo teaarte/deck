@@ -202,6 +202,11 @@ func New(t *testing.T, opts ...Option) *Env {
 		auth.Origin{Main: local, Side: "http://" + net.JoinHostPort("localhost", sidePort)},
 		auth.Origin{Main: here, Side: "http://" + net.JoinHostPort(auth.HereName, sidePort)})
 	c.Sandbox = sandbox.New(deckhome.Layout(s.home))
+	key, err := app.SecretsKey(KeyFile, s.home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SecretsKey = key
 	c.Sandbox.Also.Read, c.Sandbox.Also.Write = []string{self}, []string{browser}
 	for _, f := range s.cfg {
 		f(&c)

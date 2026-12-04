@@ -18,7 +18,7 @@ import (
 func olderBase(e *harness.Env) {
 	e.T.Helper()
 	// The base of a deck before where untrusted text came from was data, to be migrated.
-	e.SQL(`ALTER TABLE process DROP COLUMN read_from; ALTER TABLE project DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted`)
+	e.SQL(`ALTER TABLE process DROP COLUMN read_from; ALTER TABLE project DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted; DROP TABLE acp_agent`)
 	// The migration of the base, which deck shows nowhere.
 	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 92`)
 }

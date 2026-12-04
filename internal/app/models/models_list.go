@@ -14,7 +14,6 @@ import (
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
-	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
@@ -495,7 +494,7 @@ func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) s
 		}
 		out = append(out, v)
 	}
-	for _, name := range acp.Names() {
+	for _, name := range s.Agents(ctx) {
 		v := agentView{Name: name, Status: health.Missing}
 		if s.Installed(name) {
 			v.Status = "checking"

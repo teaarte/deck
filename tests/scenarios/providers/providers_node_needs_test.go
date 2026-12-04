@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"deck2/tests/harness"
 )
@@ -43,10 +44,14 @@ func TestAModuleSaysWhatNoNodeHas(t *testing.T) {
 	}
 	n.Stop()
 	e.Until("the module to wait for its node", func() bool { return needOf(e, "lab").WaitsFor == "Mac" })
+	if en := needOf(e, "lab").Meta; !strings.Contains(en, "waits for node Mac") {
+		t.Fatalf("the line of a module says the node it waits for: %q", en)
+	}
 	var ru []moduleNeed
 	e.Must("deck.projects_list", map[string]any{"project": "lab", "lang": "ru"}, &ru)
-	if len(ru) != 1 || !strings.Contains(ru[0].Meta, "ждёт Mac") {
-		t.Fatalf("the line of a module says the node it waits for: %+v", ru)
+	if len(ru) != 1 || !strings.Contains(ru[0].Meta, "Mac") || strings.Contains(ru[0].Meta, "waits for") ||
+		!strings.ContainsFunc(ru[0].Meta, func(r rune) bool { return unicode.Is(unicode.Cyrillic, r) }) {
+		t.Fatalf("the line of a module says the node it waits for in Russian: %+v", ru)
 	}
 	n.Start()
 	e.Until("the module to need nothing", func() bool { return needOf(e, "lab").WaitsFor == "" })

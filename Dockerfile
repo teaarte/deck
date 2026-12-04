@@ -55,6 +55,11 @@ if [ ! -e "$mark" ]; then
   find "$DECK_HOME" ! -user deck -exec chown -h deck:deck {} +
   setpriv --reuid=deck --regid=deck --init-groups sh -c 'mkdir -p "$(dirname "$1")" && touch "$1"' - "$mark"
 fi
+# The key of secrets, mounted as the host's user's file, reaches deck as its own in memory, outside the volume.
+if [ -f "${DECK_SECRETS_KEY_FILE:-}" ]; then
+  install -o deck -g deck -m 400 "$DECK_SECRETS_KEY_FILE" /dev/shm/deck.key
+  export DECK_SECRETS_KEY_FILE=/dev/shm/deck.key
+fi
 exec setpriv --reuid=deck --regid=deck --init-groups /usr/local/bin/deck "$@"
 EOF
 ENV HOME=/home/deck SHELL=/bin/bash DECK_HOME=/var/lib/deck DECK_ADDR=0.0.0.0:7700 DECK_IMAGE=ghcr.io/teaarte/deck

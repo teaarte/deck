@@ -233,6 +233,33 @@
       }
     },
     {
+      "name": "deck.agent_delete",
+      "title": "Remove agent",
+      "description": "Removes an ACP agent the owner added that no model runs in.",
+      "tool": "Removes an ACP agent the owner added that no model runs in.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The agent's name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.agent_login",
       "title": "Sign in to agent",
       "description": "Starts the sign-in of a CLI agent (claude-code, codex, another login of them by its connection) on this machine by a link: gives the link and the code to enter there, or that the page of the link gives a code to hand in with agent_login_finish; the self-check runs once it is signed in.",
@@ -351,6 +378,52 @@
       "gate": {
         "brings": "data"
       }
+    },
+    {
+      "name": "deck.agent_set",
+      "title": "Set agent",
+      "description": "Adds or changes an ACP agent by its command and environment; it runs in deck's box on a model through deck's proxy. model_set runs a model in it.",
+      "tool": "Adds or changes an ACP agent by its command and environment; it runs in deck's box on a model through deck's proxy. model_set runs a model in it.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The agent's name, lowercase letters, digits and '-'",
+            "type": "string"
+          },
+          "command": {
+            "description": "The command that starts it as an ACP agent, its program first, such as [\"my-agent\", \"acp\"]",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "env": {
+            "description": "KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy, the model and the proxy's token, not a connection's key",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "skills": {
+            "description": "The folder in its home where it reads skills; .agents/skills when left out",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "command"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:command,env,name,skills",
+        "stays"
+      ],
+      "gate": {}
     },
     {
       "name": "deck.ask_answer",
@@ -6334,10 +6407,7 @@
         "additionalProperties": false,
         "properties": {
           "agent": {
-            "description": "The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription on the connection of that name; or an ACP agent in deck's sandbox with a shell and files, then named as a provider",
-            "enum": [
-              "goose"
-            ],
+            "description": "The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription on the connection of that name; or an ACP agent, goose or one of agent_set, in deck's sandbox with a shell and files, then named as a provider",
             "type": "string"
           },
           "call_usd": {
@@ -13758,9 +13828,11 @@
       "clips.tag",
       "clips.tell",
       "clips.touch",
+      "deck.agent_delete",
       "deck.agent_login",
       "deck.agent_login_finish",
       "deck.agent_logins_list",
+      "deck.agent_set",
       "deck.ask_answer",
       "deck.asks_list",
       "deck.assignment_set",

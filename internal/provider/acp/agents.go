@@ -1,6 +1,14 @@
 package acp
 
-import "deck2/internal/provider"
+import (
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"deck2/internal/provider"
+)
 
 // Launch is what a run gives the profile of an agent to start it from.
 type Launch struct {
@@ -9,26 +17,70 @@ type Launch struct {
 	ModelURL, Model, Key string
 }
 
-// Agent is how one ACP agent starts on a model of deck, alone in its home.
+// Agent is the profile of an ACP agent: the command that starts it on a model of deck, alone in its home.
 type Agent struct {
-	Start func(l Launch) (argv, env []string)
+	// Command starts the agent; its first word is the program, a name deck looks up or a path.
+	Command []string
+	// Env are KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy, the model and
+	// the stand-in key of the turn, which only deck's proxy takes.
+	Env []string
 	// Skills is the folder in the home where the agent finds skills, so none is written in the folder it works in.
 	Skills string
 	// Tools are the tools of its own a request of the agent carries beside deck's.
 	Tools int
 }
 
-// Agents are the ACP agents deck starts; spec/docs/spikes/acp.md has what each one does.
-var Agents = map[string]Agent{"goose": {Start: goose, Skills: ".agents/skills", Tools: 6}}
+// Shipped are the ACP agents deck ships; the owner adds others as rows of the same shape (deck.agent_set).
+// spec/docs/spikes/acp.md has what each one does.
+var Shipped = map[string]Agent{"goose": {Command: []string{"goose", "acp"}, Env: gooseEnv, Skills: ".agents/skills", Tools: 6}}
 
 // gooseTools are the built-in extensions of a session of deck, six tools: files and shell, and skills; the rest
 // (memory, sub-agents, schedules, apps) outlive or leave the turn.
 const gooseTools = `{"developer": {"enabled": true, "type": "platform", "name": "developer", "description": "", "bundled": true}, "skills": {"enabled": true, "type": "platform", "name": "skills", "description": "", "bundled": true}}`
 
-func goose(l Launch) ([]string, []string) {
-	env := []string{"GOOSE_PROVIDER=openai", "GOOSE_MODEL=" + l.Model, "OPENAI_BASE_URL=" + l.ModelURL, "OPENAI_API_KEY=" + l.Key,
-		"GOOSE_MODE=auto", "GOOSE_DISABLE_KEYRING=1", "GOOSE_TELEMETRY_OFF=1", "EXTENSIONS=" + gooseTools}
-	return []string{l.Binary, "acp"}, env
+var gooseEnv = []string{"GOOSE_PROVIDER=openai", "GOOSE_MODEL={model}", "OPENAI_BASE_URL={model_url}", "OPENAI_API_KEY={key}",
+	"GOOSE_MODE=auto", "GOOSE_DISABLE_KEYRING=1", "GOOSE_TELEMETRY_OFF=1", "EXTENSIONS=" + gooseTools}
+
+// Start is the argv and environment of the agent: its command on the program of l and its template filled.
+func (g Agent) Start(l Launch) (argv, env []string) {
+	fill := strings.NewReplacer("{model_url}", l.ModelURL, "{model}", l.Model, "{key}", l.Key)
+	argv = append([]string{l.Binary}, g.Command[1:]...)
+	for _, kv := range g.Env {
+		env = append(env, fill.Replace(kv))
+	}
+	return argv, env
+}
+
+// Program is the program the agent starts with.
+func (g Agent) Program() string { return g.Command[0] }
+
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// reserved are the variables the box sets itself.
+var reserved = []string{"HOME", "PATH", "TMPDIR", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"}
+
+// Check refuses a profile deck cannot start: no program, a line of its environment that is no KEY=value or sets a
+// variable of the box.
+func (g Agent) Check() error {
+	if len(g.Command) == 0 || strings.TrimSpace(g.Command[0]) == "" {
+		return fmt.Errorf("an agent needs the command that starts it, its program first")
+	}
+	if p := g.Command[0]; strings.Contains(p, "/") && !filepath.IsAbs(p) {
+		return fmt.Errorf("the program of an agent is a name deck looks up or an absolute path, not %q", p)
+	}
+	for _, kv := range g.Env {
+		k, _, ok := strings.Cut(kv, "=")
+		if !ok || !envName.MatchString(k) {
+			return fmt.Errorf("a line of the environment is KEY=value, not %q", kv)
+		}
+		if slices.Contains(reserved, strings.ToUpper(k)) {
+			return fmt.Errorf("%s is set by deck's box, not by an agent's environment", k)
+		}
+	}
+	if g.Skills != "" && (filepath.IsAbs(g.Skills) || !filepath.IsLocal(g.Skills)) {
+		return fmt.Errorf("skills is a folder inside the agent's home, such as .agents/skills, not %q", g.Skills)
+	}
+	return nil
 }
 
 // caps are what an ACP agent has beyond every provider: a model on the owner's hardware.

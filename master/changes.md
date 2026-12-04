@@ -915,3 +915,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   machine has is not in `deck.starters_list`. A script run whose folders only an away node holds waits for that node
   with no term (`wait.reason` `node`) and starts once it is back, instead of failing after a few minutes.
   Modules: nothing.
+- 2026-12-04: `deck.agent_set` (the owner alone) adds an ACP agent by its `command` and `env`, a template whose
+  `{model_url}`, `{model}` and `{key}` take deck's proxy, the model and the proxy's stand-in key; `deck.agent_delete`
+  removes one no model runs in. `model_set` `agent` takes such an agent beside goose and is no longer an enum.
+  Modules: nothing.

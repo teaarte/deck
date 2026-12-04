@@ -14,7 +14,6 @@ import (
 	"deck2/internal/modelproxy"
 	"deck2/internal/process"
 	"deck2/internal/provider"
-	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 )
@@ -58,7 +57,7 @@ func (s *Service) Checks(ctx context.Context, now time.Time) {
 	s.mu.Unlock()
 	if !found {
 		s.Go(func(ctx context.Context) {
-			for _, name := range acp.Names() {
+			for _, name := range s.ACPAgents(ctx) {
 				s.discover(ctx, name)
 			}
 		})

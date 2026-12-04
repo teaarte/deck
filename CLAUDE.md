@@ -11,7 +11,8 @@ the spec, plans, reviews and session journals; `docs/` keeps only what README li
 
 - Build: `go build -tags tailnet -o deck ./cmd/deck` (the owner's deck; without the tag there is no tailnet and
   `-tailscale` refuses to start); web client: `cd web && npm ci && npm run build` (type check + `web/dist`)
-- Run: `DECK_HOME=/tmp/deckhome ./deck` (prints http://deck.localhost:7700 and, until a device pairs, the link that
+- Run: `./deck key` once (the key of secrets, `~/.config/deck/secrets.key` or `DECK_SECRETS_KEY_FILE`, outside
+  `DECK_HOME`), then `DECK_HOME=/tmp/deckhome ./deck` (prints http://deck.localhost:7700 and, until a device pairs, the link that
   pairs one; `./deck pair` makes the next; the next port is the second origin of `custom` blocks); on the owner's
   tailnet: `./deck -tailscale deck` (sign-in link in the log and in health); as the owner and everyone else installs
   it: Docker + `compose.yaml` (README, "Get started"; docs/install.md)

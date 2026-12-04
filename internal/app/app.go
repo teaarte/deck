@@ -114,6 +114,12 @@ type App struct {
 	mods                      modules
 }
 
+// SecretsKey is the key of secrets in the file at path, outside deck's folder dir; the start refuses without it.
+func SecretsKey(path, dir string) (*secrets.Key, error) { return secrets.KeyAt(path, dir) }
+
+// NewSecretsKey is the text of a new key of secrets.
+func NewSecretsKey() string { return secrets.NewKey() }
+
 // New starts deck with its built-in providers, the main one first; those of providers.Build when none: Wire, then
 // Upgrade, then what deck says of itself; Start is the first tick.
 func New(cfg Config, builtin ...provider.Provider) (*App, error) {
@@ -177,7 +183,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 			Router: router{&a.Models, &a.Providers}, Brief: brief{&a.Documents, &a.Chats}, Places: places{&a.Folders, &a.Signins, &a.Documents}})
 	a.Scheduler = trigger.New(st, a.Triggers.Fire)
 
-	a.Secrets = secrets.Service{St: st, Emit: a.Bus.Emit, Home: h}
+	a.Secrets = secrets.Service{St: st, Emit: a.Bus.Emit, Home: h, Sealer: cfg.SecretsKey}
 	a.Files = appfiles.Service{St: st, Home: h, Held: a.Records.Held, Go: a.bg.Go, Call: a.Gateway.Call}
 	a.Journal = journal.Service{St: st, Groups: a.Models.Groups, Explain: a.Gateway.Explain}
 	a.Settings = settings.Service{St: st, DefaultTTL: cfg.ConfirmTTL, Wake: a.Runner.Wake, Rezone: a.Scheduler.Rezone}
@@ -209,7 +215,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Models = appmodels.Service{St: st, Home: h, Hold: a.Files.Hold, VideoPoll: cfg.VideoPoll, VideoCeiling: cfg.VideoCeiling,
 		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Provider: a.Providers.Provider,
 		All: a.Providers.All, Off: a.Providers.Off, Up: a.Providers.Up, Health: a.Providers.Health, Exists: a.Providers.Exists, Limited: a.Providers.Limited, Answered: a.Providers.Answered, Free: a.Providers.Free, Spare: a.Providers.Spare,
-		Installed: a.Providers.Installed, Node: a.nodeTransport,
+		Installed: a.Providers.Installed, Agents: a.Providers.ACPAgents, Node: a.nodeTransport,
 		Online: func(device int64) bool { return a.Nodes.State(device).Online }, FolderNodes: a.Folders.Nodes, Go: a.bg.Go,
 		Tools: func(ctx context.Context, p db.Project, cmd *manifest.Command) int {
 			who := registry.ModuleOf(p.WorkspaceID, p.ID)

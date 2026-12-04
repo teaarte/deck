@@ -46,6 +46,7 @@ v=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/teaarte/deck/
 for f in compose.yaml seccomp.json deck-box.apparmor move-to-docker.sh; do curl -fsSLO https://raw.githubusercontent.com/teaarte/deck/$v/$f; done
 # Ubuntu and Debian, once: the AppArmor profile the container runs under
 sudo install -m644 deck-box.apparmor /etc/apparmor.d/deck-box && sudo apparmor_parser -r /etc/apparmor.d/deck-box
+(umask 077; head -c 32 /dev/urandom | base64 > deck.key)   # the key of secrets; keep a copy apart
 docker compose up -d
 docker compose exec deck deck pair        # a link that pairs a device
 ```
@@ -199,11 +200,39 @@ homes of the CLIs, and its tailnet's state.
 
 To go back, `docker compose down` and start the old binary on `~/.deck2`, which the move leaves as it was.
 
+## The key of secrets
+
+The API keys of connections and the secrets of modules lie in deck's volume sealed (AES-256-GCM) by a key kept outside
+it, so a copy of the volume or a snapshot does not reveal them. The logins of the CLIs stay plain files the CLIs read.
+
+- **Where it is.** With Docker, `deck.key` beside `compose.yaml` (`~/deck/deck.key`), which `compose.yaml` mounts
+  read-only and names by `DECK_SECRETS_KEY_FILE`. Without Docker, `~/.config/deck/secrets.key`, or the file
+  `DECK_SECRETS_KEY_FILE` names; never inside deck's folder (`DECK_HOME`), where deck refuses it.
+- **Making it.** The install line makes it (mode 600) when it is missing and no secret is sealed yet; it never makes a
+  new one over sealed secrets. By hand: `./deck key` (or `deck key <path>`), or `umask 077; head -c 32 /dev/urandom |
+  base64 > deck.key`. Without a readable key deck does not start, and its log says why and the command that makes one.
+- **Keeping it.** Keep a copy apart from deck's machine and its backups, such as in a password manager. **A lost key
+  loses the secrets**: deck starts with a new one, and every key and secret is set again.
+- **Moving deck** to another machine takes the key with the snapshot or the volume.
+
+On macOS without Docker the CLIs of Claude Code and Codex run outside deck's box, as the owner, and can read the key's
+file.
+
+A deck of before kept its secrets plain; they are read as they are, and every secret written since is sealed.
+
 ## Updating
 
 Run the install line again: it pulls the image, downloads `compose.yaml`, `seccomp.json`, `deck-box.apparmor` and
-`move-to-docker.sh` of the release that image is and restarts deck (it asks before replacing a running deck; without a
-terminal, `DECK_YES=1`). `docker compose pull && docker compose up -d` in `~/deck` updates only the image. When a release
+`move-to-docker.sh` of the release that image is, makes the [key of secrets](#the-key-of-secrets) when it is missing, and
+restarts deck (it asks before replacing a running deck; without a terminal, `DECK_YES=1`).
+`docker compose pull && docker compose up -d` in `~/deck` updates only the image.
+
+An update by compose alone, without the install line, takes these steps in `~/deck`:
+
+1. Download `compose.yaml`, `seccomp.json` and `deck-box.apparmor` of the release (as in [install by hand](#install-by-hand)).
+2. Make the key once, before the first start that needs it: `(umask 077; head -c 32 /dev/urandom | base64 > deck.key)`.
+   When `deck.key` is a folder, Docker made it on a start without the key: `rmdir deck.key`, then make the key.
+3. `docker compose pull && docker compose up -d`. When a release
 is out, Settings → Advanced and the feed say so. On start, deck migrates its database and the stored manifests, keeping
 the base before in `state/backups/update-<time>.tar.gz`; an older image refuses to start on the migrated base until that
 snapshot is back ([restoring a snapshot](#restoring-a-snapshot)).
@@ -283,6 +312,7 @@ local model. Node.js is needed only to rebuild the web client, which is embedded
 
 ```bash
 go build -o deck ./cmd/deck             # add -tags tailnet for -tailscale
+./deck key                              # the key of secrets, once: ~/.config/deck/secrets.key
 ./deck                                  # prints http://deck.localhost:7700 and, until a device pairs, the link that pairs one
 ./deck pair                             # a link that pairs one more device, whether deck runs or not
 DECK_HOME=/tmp/deckhome ./deck          # another data folder (default ~/.deck2)

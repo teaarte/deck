@@ -59,13 +59,13 @@ var programs = map[string]string{"claude-code": "claude", "codex": "codex"}
 // Sweep removes the folders of turns a node before this one left.
 func (s *Server) Sweep() { _ = os.RemoveAll(filepath.Dir(s.Home.Mirror("x"))) }
 
-// Has are the agents the node runs for deck: allowed by its owner and found on its machine.
+// Has are the agents the node runs for deck: the CLIs and the shipped ACP agents its owner allows and its machine has.
 func (s *Server) Has() []string {
 	var out []string
 	for _, a := range s.Allowed().Agents {
 		bin := programs[a]
-		if bin == "" && acp.Agents[a].Start != nil {
-			bin = a
+		if g, ok := acp.Shipped[a]; bin == "" && ok {
+			bin = g.Program()
 		}
 		if bin == "" {
 			continue

@@ -86,6 +86,7 @@ var tables = map[string]table{
 	"chat_topic":        {events.Chat, ofWorkspace, nil},
 	"chat_message":      {events.Chat, ofTopic, nil},
 	"outbox":            {events.Outbox, ofDeck, []string{"tries", "error"}},
+	"acp_agent":         {events.Models, ofDeck, nil},
 }
 
 // checkTopics fails on a table that publishes a topic events does not know.

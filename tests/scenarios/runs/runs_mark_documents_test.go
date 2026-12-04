@@ -114,7 +114,7 @@ func TestARevertKeepsTheMarkOfAModuleMarkedBeforeRevisionsWere(t *testing.T) {
 	e.Must("deck.document_save", map[string]any{"project": "pages", "name": name, "kind": "skill", "text": head + "Count the ideas.\n"}, nil)
 	e.Must("deck.document_save", map[string]any{"project": "pages", "name": name, "text": head + "Count the ideas twice.\n"}, nil)
 	// The base of a deck before a revision kept its mark, which the next start migrates.
-	e.SQL(`ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted`)
+	e.SQL(`ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted; DROP TABLE acp_agent`)
 	// The migration of the base, which deck shows nowhere.
 	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 93`)
 	e = e.Restart()

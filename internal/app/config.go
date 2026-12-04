@@ -4,6 +4,7 @@ import (
 	"os"
 	"time"
 
+	"deck2/internal/app/secrets"
 	"deck2/internal/app/updates"
 	"deck2/internal/auth"
 	"deck2/internal/home"
@@ -56,6 +57,8 @@ type Config struct {
 	Exe func() (string, error)
 	// Origins are the addresses deck signs the owner in at, each with its second origin; none when nil.
 	Origins *auth.Origins
+	// SecretsKey seals the secrets and the keys of connections; without it deck writes none.
+	SecretsKey *secrets.Key
 }
 
 // PairCode writes a code that pairs a device into a home, as deck pair does whether deck runs or not.

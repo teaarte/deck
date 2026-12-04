@@ -95,8 +95,8 @@ func TestTheMasterReadsTheFieldsOfAFormOnlyTheOwnerFillsIn(t *testing.T) {
 	}
 	e.Refused("deck.model_set", map[string]any{"connection": "x"}, 422,
 		"input of deck.model_set: missing property 'model'; deck.command_describe gives its parameters")
-	e.Refused("deck.model_set", map[string]any{"connection": "x", "model": "m", "agent": "foo"}, 422,
-		"agent: value must be 'goose'")
+	e.Refused("deck.model_set", map[string]any{"connection": "x", "model": "m", "kind": "foo"}, 422,
+		"kind: value must be one of")
 }
 
 // TestTheChangesOfARunAreOneLine: what a run of a module deleted is one line of done without you with how many, in

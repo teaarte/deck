@@ -362,13 +362,14 @@ func TestFall09ANewVersionFallsAfterItsMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if out, served := startDeck(t, exe, e.Home); served {
+	out, served := startDeck(t, exe, e.Home)
+	if served {
 		t.Fatalf("the next deck falls on its broken migration:\n%s", out)
 	}
 	base := harness.OpenBase(t, h.DB())
 	var migrated int64
 	if err := base.QueryRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&migrated); err != nil || migrated != 99990 {
-		t.Fatalf("the next deck migrated the base before it fell: %d %v", migrated, err)
+		t.Fatalf("the next deck migrated the base before it fell: %d %v\n%s", migrated, err, out)
 	}
 	base.Close()
 
@@ -437,7 +438,7 @@ func startDeck(t *testing.T, exe, home string) (string, bool) {
 	}
 	cmd := exec.Command(exe, "-addr", "127.0.0.1:0")
 	env := slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "DECK_") })
-	cmd.Env = append(env, "DECK_HOME="+home, "PATH="+shims+string(os.PathListSeparator)+os.Getenv("PATH"))
+	cmd.Env = append(env, "DECK_HOME="+home, "DECK_SECRETS_KEY_FILE="+harness.KeyFile, "PATH="+shims+string(os.PathListSeparator)+os.Getenv("PATH"))
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		t.Fatal(err)

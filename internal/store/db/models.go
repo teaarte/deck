@@ -8,6 +8,13 @@ import (
 	"database/sql"
 )
 
+type AcpAgent struct {
+	Name    string
+	Command string
+	Env     string
+	Skills  string
+}
+
 type Ask struct {
 	ID          int64
 	WorkspaceID int64

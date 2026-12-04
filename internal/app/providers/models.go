@@ -16,7 +16,6 @@ import (
 	"deck2/internal/modelproxy"
 	"deck2/internal/process"
 	"deck2/internal/provider"
-	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -36,7 +35,7 @@ type modelSetIn struct {
 	Subscription *bool   `opt:"" desc:"The owner pays the model by a subscription: a call's cost is an estimate, left out of the money spent"`
 	Free         *bool   `opt:"" desc:"The model costs nothing, so a trial or a draft calls it without the owner's yes; kept unless it or a price is given"`
 	Options      string  `type:"json" opt:"" desc:"Fields deck adds to every call of the model, such as {\"language\": \"ru\"} of stt, {\"voice\": \"…\"} of tts, or {\"effort\": \"low\"}, the one option of a CLI's model; {} clears them; a text value past 16 KB is kept as a file of the model, {\"$file\": id}"`
-	Agent        string  `opt:"" desc:"The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription on the connection of that name; or an ACP agent in deck's sandbox with a shell and files, then named as a provider"`
+	Agent        string  `opt:"" desc:"The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription on the connection of that name; or an ACP agent, goose or one of agent_set, in deck's sandbox with a shell and files, then named as a provider"`
 	// CheckMinutes give a slow model more time for its self-check.
 	CheckMinutes int64 `json:"check_minutes" opt:"" desc:"Minutes the self-check of a model in an agent may take, for a slow one; deck's own ceiling when left out"`
 	// TPM and Context are limits of the model a request past which deck sends to the next model.
@@ -51,7 +50,7 @@ type modelSetIn struct {
 func (s *Service) modelCommands() []*registry.Command {
 	c := registry.Def("model_set", "Set model",
 		"Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
-		registry.Everyone, s.modelSet).Brings(registry.FromDeck).Enum("agent", s.agentNames()...)
+		registry.Everyone, s.modelSet).Brings(registry.FromDeck)
 	// A model sets prices and what is free: money, which only the owner's answer to its request changes.
 	c.Gate.Needs = gateway.Itself(c.Name, true)
 	c.Gate.Subject = func(_ context.Context, _ registry.At, input json.RawMessage) registry.Subject {
@@ -297,8 +296,8 @@ func (s *Service) checkAgent(ctx context.Context, workspace int64, c db.Connecti
 		return registry.Invalid("the models of connection %s run in %s, not %s", c.Name, c.Agent, in.Agent)
 	case cli != nil && c.Api != modelproxy.APICLI:
 		return registry.Invalid("a model of %s is on its own connection %s, not %s", in.Agent, in.Agent, c.Name)
-	case cli == nil && acp.Agents[in.Agent].Start == nil:
-		return registry.Invalid("no agent %q; deck knows %s", in.Agent, strings.Join(s.agentNames(), ", "))
+	case cli == nil && !s.isACP(ctx, in.Agent):
+		return registry.Invalid("no agent %q; deck knows %s", in.Agent, strings.Join(s.agentNames(ctx), ", "))
 	case !schemas.ProjectName.MatchString(in.Name) || s.builtinNamed(in.Name) != nil:
 		return registry.Invalid("a model in an agent is a provider; name it with lowercase letters, digits and '-', not %q or a built-in provider", in.Name)
 	case cli == nil && c.Api != "openai":
@@ -368,14 +367,20 @@ func cliEffort(options string) (string, error) {
 }
 
 // agentNames are the agents a model runs in: the built-in CLIs that run other models, then the ACP agents.
-func (s *Service) agentNames() []string {
+func (s *Service) agentNames(ctx context.Context) []string {
 	var out []string
 	for _, pv := range s.Builtin {
 		if _, ok := pv.(provider.Modeled); ok {
 			out = append(out, pv.Name())
 		}
 	}
-	return append(out, acp.Names()...)
+	return append(out, s.ACPAgents(ctx)...)
+}
+
+// isACP says name is an ACP agent deck ships or the owner added.
+func (s *Service) isACP(ctx context.Context, name string) bool {
+	_, ok := s.profile(ctx, name)
+	return ok
 }
 
 func positive(f float64) sql.NullFloat64 { return sql.NullFloat64{Float64: f, Valid: f > 0} }

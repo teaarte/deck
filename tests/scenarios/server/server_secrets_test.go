@@ -4,10 +4,13 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -92,8 +95,8 @@ func TestTheSecretsOfBeforeMoveToTheirModulesOnce(t *testing.T) {
 
 	e.Secret("films", "svc", "films-new")
 	e = e.Restart()
-	if read(filepath.Join(old, "films", "svc")) != "films-new" {
-		t.Fatal("a second start moves nothing again")
+	if v, err := e.App.Secrets.Read(1, "films", "svc"); err != nil || v != "films-new" {
+		t.Fatalf("a second start moves nothing again: %q %v", v, err)
 	}
 }
 
@@ -110,8 +113,8 @@ func TestADeletedModuleTakesItsSecretsAlong(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "films")); !os.IsNotExist(err) {
 		t.Fatalf("the secrets of a deleted module are gone: %v", err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "notes", "svc")); string(b) != "b" {
-		t.Fatalf("the secrets of another module stay: %q", b)
+	if v, err := e.App.Secrets.Read(1, "notes", "svc"); err != nil || v != "b" {
+		t.Fatalf("the secrets of another module stay: %q %v", v, err)
 	}
 }
 
@@ -134,6 +137,10 @@ func TestASnapshotHoldsNoSecretOrKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	key, err := os.ReadFile(harness.KeyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
 	tr := tar.NewReader(gz)
 	var names []string
 	for {
@@ -147,8 +154,9 @@ func TestASnapshotHoldsNoSecretOrKey(t *testing.T) {
 		b, _ := io.ReadAll(tr)
 		names = append(names, hd.Name)
 		if strings.Contains(hd.Name, "secrets") || strings.Contains(hd.Name, "keys") ||
-			strings.Contains(string(b), "secret-in-no-snapshot") || strings.Contains(string(b), "sk-key-in-no-snapshot") {
-			t.Fatalf("a snapshot holds no secret or key: %s", hd.Name)
+			strings.Contains(string(b), "secret-in-no-snapshot") || strings.Contains(string(b), "sk-key-in-no-snapshot") ||
+			strings.Contains(string(b), strings.TrimSpace(string(key))) {
+			t.Fatalf("a snapshot holds no secret, key or the key of secrets: %s", hd.Name)
 		}
 	}
 	if len(names) == 0 || !strings.HasSuffix(names[0], "deck.db") {
@@ -230,4 +238,119 @@ func secretRows(e *harness.Env, project string) []harness.ScreenRow {
 	}
 	e.T.Fatal("the Access tab has a Secrets table")
 	return nil
+}
+
+const readsTheKeyScript = `import json, sys
+inp = json.load(sys.stdin)
+try:
+    with open(inp["key"]) as f:
+        got = f.read()
+except OSError as e:
+    got = ""
+print(json.dumps({"read": got != ""}))
+`
+
+// TestSecretsAreSealedAtRest: a module secret and a connection key lie sealed in DECK_HOME, yet both calls get them
+// after a restart; a boxed script does not read the key of secrets. spec: DATA-011
+func TestSecretsAreSealedAtRest(t *testing.T) {
+	t.Parallel()
+	const moduleValue, connValue = "module-value-sealed-at-rest", "sk-connection-value-sealed-at-rest"
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/api/v1/models": func(int, map[string]any) (int, string, string) {
+			return 200, "application/json", `{"data": [{"id": "qwen/qwen3.8-27b", "architecture": {"output_modalities": ["text"]}}]}`
+		},
+	})
+	home := t.TempDir()
+	e := harness.New(t, harness.WithHome(home))
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": api.URL + "/api/v1", "key": connValue}, nil)
+	e.Project("films", harness.Declared(keyManifest(svc.URL, "own")))
+	e.Secret("films", "svc", moduleValue)
+	h := deckhome.Layout(home)
+	for _, path := range []string{filepath.Join(h.Keys(1), "router"), filepath.Join(h.Secrets(1), "films", "svc")} {
+		if b, err := os.ReadFile(path); err != nil || !strings.HasPrefix(string(b), "deck-sealed 1 ") {
+			t.Fatalf("%s is sealed: %v %q", path, err, b)
+		}
+	}
+	e = e.Restart()
+	e.Must("films.post", map[string]any{}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "qwen/qwen3.8-27b"}, nil)
+	if r := svc.Requests(); len(r) != 1 || r[0].Header.Get("X-Key") != moduleValue {
+		t.Fatalf("the module's call gets its secret: %+v", r)
+	}
+	if c := api.Calls(); len(c) == 0 || !strings.HasSuffix(c[0].Auth, " "+connValue) {
+		t.Fatalf("the model call gets the key of its connection: %+v", c)
+	}
+	e.Project("tools", harness.ScriptManifest("collect", "", ""))
+	e.SaveScript("tools", "scripts/main.py", readsTheKeyScript)
+	p := e.WaitState(e.Start("tools", "collect", map[string]any{"key": harness.KeyFile}), "done", "error")
+	var got struct{ Read *bool }
+	if _ = json.Unmarshal(p.Result, &got); p.State != "done" || got.Read == nil || *got.Read {
+		t.Fatalf("a boxed script does not read the key of secrets: %s %s %s", p.State, p.Result, p.Error)
+	}
+	e.Stop()
+	err := filepath.WalkDir(home, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(b), moduleValue) || strings.Contains(string(b), connValue) {
+			t.Errorf("%s holds a secret in plain text", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestDeckRefusesToStartWithoutTheKey: a key missing, inside DECK_HOME or a folder stops deck before its base, saying
+// why and how to make one; deck key makes one it starts on. spec: DATA-011
+func TestDeckRefusesToStartWithoutTheKey(t *testing.T) {
+	t.Parallel()
+	bin := buildDeck(t)
+	home := t.TempDir()
+	inside := filepath.Join(home, "secrets.key")
+	if err := deckhome.WriteFile(inside, []byte("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n")); err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(t.TempDir(), "deck.key")
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(t.TempDir(), "deck.key")
+	for path, want := range map[string]string{missing: "deck key " + missing, inside: "inside deck's folder", folder: "is a folder"} {
+		cmd := exec.Command(bin, "-addr", "127.0.0.1:0")
+		cmd.Env = append(os.Environ(), "DECK_HOME="+home, "DECK_SECRETS_KEY_FILE="+path)
+		out, err := cmd.CombinedOutput()
+		if err == nil || !strings.Contains(string(out), want) {
+			t.Fatalf("deck with the key %s refuses to start and says %q: %v %s", path, want, err, out)
+		}
+		if _, err := os.Stat(deckhome.Layout(home).DB()); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("deck refused before it opened its base: %v", err)
+		}
+	}
+	if out, err := keyCmd(bin, home, missing).CombinedOutput(); err != nil || !strings.Contains(string(out), "a lost key loses the secrets") {
+		t.Fatalf("deck key makes the key: %v %s", err, out)
+	}
+	if fi, err := os.Stat(missing); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("the key is a file only its owner reads: %v", err)
+	}
+	if out, err := keyCmd(bin, home, missing).CombinedOutput(); err == nil || !strings.Contains(string(out), "is there already") {
+		t.Fatalf("deck key never replaces a key: %v %s", err, out)
+	}
+	if out, err := keyCmd(bin, home, filepath.Join(home, "other.key")).CombinedOutput(); err == nil || !strings.Contains(string(out), "inside deck's folder") {
+		t.Fatalf("deck key makes no key inside deck's folder: %v %s", err, out)
+	}
+	runDeck(t, bin, home, nil, "DECK_SECRETS_KEY_FILE="+missing)
+}
+
+// keyCmd runs deck key at path for the deck of home.
+func keyCmd(bin, home, path string) *exec.Cmd {
+	cmd := exec.Command(bin, "key", path)
+	cmd.Env = append(os.Environ(), "DECK_HOME="+home)
+	return cmd
 }

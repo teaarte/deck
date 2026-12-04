@@ -26,12 +26,15 @@ services:
       DECK_TAILSCALE: ${DECK_TAILSCALE:-}
       # All snapshots together, such as 4g; 2 GB when empty (docs/install.md).
       DECK_SNAPSHOT_BUDGET: ${DECK_SNAPSHOT_BUDGET:-}
+      # The key of secrets lies beside this file, outside the volume (docs/install.md, "The key of secrets").
+      DECK_SECRETS_KEY_FILE: /run/secrets/deck.key
       TZ: ${TZ:-}
     ports:
       - "127.0.0.1:7700:7700"
       - "127.0.0.1:7701:7701"
     volumes:
       - deck:/var/lib/deck
+      - ./deck.key:/run/secrets/deck.key:ro
   searxng:
     image: searxng/searxng:2026.11.15-2d500cb6b@sha256:932f69dca010db9880bddebb2171f05d8e1a25d04a59149ff65409993d680024
     restart: unless-stopped

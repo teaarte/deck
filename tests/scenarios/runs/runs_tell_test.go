@@ -32,7 +32,7 @@ func startedID(t *testing.T, out string) int64 {
 func TestAnAgentTellsItsDescendant(t *testing.T) {
 	t.Parallel()
 	worker, tell, told, strangerSaid := make(chan int64, 1), make(chan struct{}), make(chan string, 1), make(chan string, 1)
-	done := make(chan struct{})
+	done, listening := make(chan struct{}), make(chan struct{}, 1)
 	defer close(done)
 	fake := &harness.Fake{Live: true, Script: func(ctx context.Context, c *harness.Call) provider.Result {
 		switch c.Command() {
@@ -51,6 +51,7 @@ func TestAnAgentTellsItsDescendant(t *testing.T) {
 			out, _ := c.Tool(ctx, "tell__worker", map[string]any{})
 			worker <- startedID(t, out)
 		case "worker":
+			listening <- struct{}{}
 			heard := harness.Heard(ctx, c) + "\n" + harness.Heard(ctx, c)
 			return provider.Result{Text: heard}
 		case "stranger":
@@ -71,7 +72,7 @@ func TestAnAgentTellsItsDescendant(t *testing.T) {
 	lead := e.Start("tell", "lead", nil)
 	w := <-worker
 	worker <- w
-	e.WaitState(w, "running")
+	<-listening
 	e.Start("tell", "stranger", nil)
 	if out := <-strangerSaid; !strings.Contains(out, fmt.Sprintf("process %d was not started by your process", w)) {
 		t.Fatalf("an agent of an unrelated process is refused telling the worker: %s", out)
@@ -95,7 +96,7 @@ func TestAnAgentTellsItsDescendant(t *testing.T) {
 
 	t.Run("after the turn", func(t *testing.T) {
 		t.Parallel()
-		release, worker := make(chan struct{}), make(chan int64, 1)
+		release, worker, began := make(chan struct{}), make(chan int64, 1), make(chan struct{}, 1)
 		told := make(chan string, 1)
 		e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 			switch {
@@ -105,10 +106,13 @@ func TestAnAgentTellsItsDescendant(t *testing.T) {
 				out, _ := c.Tool(ctx, "tell__worker", map[string]any{})
 				w := startedID(t, out)
 				worker <- w
+				// A message told before the worker's first turn rides in its prompt, not in a resume.
+				<-began
 				out, _ = c.Tool(ctx, "process_tell", map[string]any{"process": w, "text": "use the blue folder"})
 				told <- out
 				<-release
 			case c.Command() == "worker":
+				began <- struct{}{}
 				<-release
 			}
 			return provider.Result{Text: "first done"}
@@ -246,7 +250,7 @@ func TestAMarkedSenderMarksWhatItTells(t *testing.T) {
 	for _, live := range []bool{true, false} {
 		t.Run(map[bool]string{true: "live", false: "after the turn"}[live], func(t *testing.T) {
 			t.Parallel()
-			worker, running, told, release := make(chan int64, 1), make(chan struct{}), make(chan string, 1), make(chan struct{})
+			worker, listening, told, release := make(chan int64, 1), make(chan struct{}, 1), make(chan string, 1), make(chan struct{})
 			script := func(ctx context.Context, c *harness.Call) provider.Result {
 				switch {
 				case c.Req.Resume:
@@ -256,11 +260,13 @@ func TestAMarkedSenderMarksWhatItTells(t *testing.T) {
 					worker <- w
 					c.Tool(ctx, "web_fetch", map[string]any{"url": page.URL + "/a"})
 					if live {
-						<-running
+						<-listening
 					}
 					out, _ = c.Tool(ctx, "process_tell", map[string]any{"process": w, "text": "use the blue folder"})
 					told <- out
 				case c.Command() == "worker" && live:
+					// The turn's live input is open once the provider runs; a tell before it comes after the turn.
+					listening <- struct{}{}
 					return provider.Result{Text: harness.Heard(ctx, c)}
 				case c.Command() == "worker":
 					<-release
@@ -276,10 +282,6 @@ func TestAMarkedSenderMarksWhatItTells(t *testing.T) {
 			e.Project("tell", m)
 			lead := e.Start("tell", "lead", nil)
 			w := <-worker
-			if live {
-				e.WaitState(w, "running")
-				close(running)
-			}
 			want := map[bool]string{true: `"delivered":"now"`, false: `"delivered":"after the turn"`}[live]
 			if out := <-told; !strings.Contains(out, want) {
 				t.Fatalf("the lead's message goes %s: %s", want, out)

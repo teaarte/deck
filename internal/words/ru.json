@@ -326,7 +326,6 @@
   "%s; deck from compose.yaml of this release runs SearXNG beside it (docker compose up -d), anywhere else the master sets SearXNG up by its models skill": "%s; deck из compose.yaml этого выпуска запускает SearXNG рядом с собой (docker compose up -d), в остальных случаях мастер ставит SearXNG по своему навыку models",
   "%s; its commit is not known": "%s; его коммит неизвестен",
   "the model answered at %.0f tokens/s": "модель отвечала со скоростью %.0f токенов/с",
-  "%s; the model answered at %.0f tokens/s": "%s; модель отвечала со скоростью %.0f токенов/с",
   "%s did not finish %s, %s goes on with it: %s": "%s не закончила «%s», продолжает %s: %s",
   "restarted as #%d on %s: %s": "перезапущена как #%d на модели %s: %s",
   "the turn ended without a result while the processes it started still run: %s; to wait for a process, call process_get with wait": "ход закончился без результата, пока начатые им процессы ещё идут: %s; чтобы дождаться процесса, вызови process_get с wait",

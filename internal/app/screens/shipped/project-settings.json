@@ -107,7 +107,7 @@
       {"title": "Health", "icon": "heartbeat", "blocks": [
           {"type": "list", "title": "Health", "icon": "heartbeat", "cards": true, "source": {"from": "deck.health_list"}, "filter": ["kind", "status"],
             "description": "What deck checks of the module, with why one fails.",
-            "item": {"title": "subject == kind ? kind : subject", "text": "error ?? ''", "since": "updated_at", "logo": "logo ?? model ?? ''",
+            "item": {"title": "subject == kind ? kind : subject", "text": "error != '' ? error : text ?? ''", "since": "updated_at", "logo": "logo ?? model ?? ''",
               "meta": "model ?? ''", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : 'warn'",
               "icon": "status == 'ok' ? 'circle-check' : 'alert-triangle'"},
             "actions": [

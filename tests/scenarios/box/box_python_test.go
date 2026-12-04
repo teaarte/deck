@@ -122,7 +122,7 @@ print(json.dumps({"python": sys.executable, "downloads": os.environ.get("UV_PYTH
 		t.Fatalf("a script without a PEP 723 block runs, and uv downloads no python: %+v", p)
 	}
 	row := e.HealthRowOf("scripts")
-	text, _ := row["error"].(string)
+	text, _ := row["text"].(string)
 	if row["status"] != "ok" || !strings.Contains(text, "python 3.") || !strings.Contains(text, " through uv ") {
 		t.Fatalf("health names the python and uv of scripts: %+v", row)
 	}

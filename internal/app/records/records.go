@@ -56,11 +56,10 @@ type Service struct {
 }
 
 type recordsListIn struct {
-	Project    string   `type:"project" opt:"" desc:"Project name; defaults to the caller's own project"`
-	Collection string   `desc:"Collection name"`
-	Limit      int      `opt:"" desc:"At most this many, the newest; every record when omitted"`
-	Where      string   `type:"json" opt:"" desc:"Only the records this expression over their fields is true for, as the where of a source of a screen, such as status == 'new' && score > 2; a JSON object of field to value means each field equals its value"`
-	Fields     []string `opt:"" desc:"Only these fields of the data of each record"`
+	Project    string `type:"project" opt:"" desc:"Project name; defaults to the caller's own project"`
+	Collection string `desc:"Collection name"`
+	Limit      int    `opt:"" desc:"At most this many, the newest; every record when omitted"`
+	Where      string `type:"json" opt:"" desc:"Only the records this expression over their fields is true for, as the where of a source of a screen, such as status == 'new' && score > 2; a JSON object of field to value means each field equals its value"`
 }
 
 func (s *Service) recordsList(ctx context.Context, act registry.Actor, in recordsListIn) ([]View, error) {
@@ -74,49 +73,23 @@ func (s *Service) recordsList(ctx context.Context, act registry.Actor, in record
 	}
 	c := m.Collection(in.Collection)
 	if c == nil {
-		return nil, registry.Invalid("unknown collection %q", in.Collection)
+		return nil, unknownCollection(m, in.Collection)
 	}
 	recs, err := s.St.Q.ListRecords(ctx, db.ListRecordsParams{ProjectID: p.ID, Collection: in.Collection})
 	if err != nil {
 		return nil, err
 	}
-	if where := strings.TrimSpace(in.Where); where != "" {
-		if strings.HasPrefix(where, "{") {
-			if where, err = equality(where); err != nil {
-				return nil, registry.Invalid("where: %v", err)
-			}
+	if strings.TrimSpace(in.Where) != "" {
+		if recs, err = matching(recs, in.Where); err != nil {
+			return nil, err
 		}
-		keep, err := manifest.Filter(where)
-		if err != nil {
-			return nil, registry.Invalid("where: %v", err)
-		}
-		kept := recs[:0]
-		for _, r := range recs {
-			env, err := manifest.DecodeObject([]byte(r.Data))
-			if err != nil {
-				continue
-			}
-			env["_id"], env["_updated"] = r.ID, r.UpdatedAt
-			ok, err := keep(env)
-			if err != nil {
-				return nil, registry.Invalid("where: record %d: %v", r.ID, err)
-			}
-			if ok {
-				kept = append(kept, r)
-			}
-		}
-		recs = kept
 	}
 	if in.Limit > 0 && len(recs) > in.Limit {
 		recs = recs[len(recs)-in.Limit:]
 	}
 	out := make([]View, 0, len(recs))
 	for _, r := range recs {
-		v := ViewOf(r, c)
-		if len(in.Fields) > 0 {
-			v.Data = only(v.Data, in.Fields)
-		}
-		out = append(out, v)
+		out = append(out, ViewOf(r, c))
 	}
 	return out, nil
 }
@@ -147,19 +120,16 @@ func equality(where string) (string, error) {
 	return strings.Join(parts, " && "), nil
 }
 
-// only keeps the named fields of a JSON object.
-func only(data json.RawMessage, fields []string) json.RawMessage {
-	var d map[string]json.RawMessage
-	if json.Unmarshal(data, &d) != nil {
-		return data
+// unknownCollection refuses a collection the manifest has not, naming those it has.
+func unknownCollection(m *manifest.Manifest, name string) error {
+	names := make([]string, 0, len(m.Collections))
+	for _, c := range m.Collections {
+		names = append(names, c.Name)
 	}
-	kept := map[string]json.RawMessage{}
-	for _, f := range fields {
-		if v, ok := d[f]; ok {
-			kept[f] = v
-		}
+	if len(names) == 0 {
+		return registry.Invalid("unknown collection %q; the module has no collections", name)
 	}
-	return manifest.JSON(kept, "")
+	return registry.Invalid("unknown collection %q; its collections are %s", name, strings.Join(names, ", "))
 }
 
 type collectionDeleteIn struct {
@@ -256,7 +226,7 @@ func (s *Service) recordsCommands() []*registry.Command {
 		registry.Read("records_list", "List records",
 			"Lists records of a collection, newest last.",
 			registry.Everyone, s.recordsList).On(events.Collection).
-			Answers(`Answer: a list of {"id", "collection", "key", "title", "data": object, "updated_at"}; data is the fields of the record as a JSON object, not a text.`),
+			Answers(`Answer: a list of {"id", "collection", "key", "title", "data": object, "updated_at"}; data is the fields of the record as a JSON object, not a text; a field of the record is asked in fields as data.<field>.`),
 		registry.Read("record_get", "Get record",
 			"Returns one record by its id.",
 			registry.Everyone, s.recordGet).On(events.Collection).

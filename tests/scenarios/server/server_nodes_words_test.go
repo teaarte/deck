@@ -23,7 +23,7 @@ func TestTheHealthOfANodeReadsInRussian(t *testing.T) {
 		e.Must("deck.health_list", map[string]any{"lang": "ru"}, &hs)
 		for _, h := range hs {
 			if h.Subject == "node:Mac" {
-				return h.Error
+				return h.Error + h.Text
 			}
 		}
 		return ""

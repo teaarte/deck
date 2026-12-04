@@ -71,7 +71,7 @@ func TestAModelOfANodeIsCalledThroughItsNode(t *testing.T) {
 	api := nodeModels(t, "from the node")
 	e := harness.New(t)
 	n := e.Node("Mac", api.URL)
-	if h := e.WaitHealth("node:Mac", "ok"); !strings.Contains(h.Error, "no connection goes through it yet") {
+	if h := e.WaitHealth("node:Mac", "ok"); !strings.Contains(h.Text, "no connection goes through it yet") {
 		t.Fatalf("a node with no connection says how to give it one: %+v", h)
 	}
 	e.Refused("deck.connection_set", map[string]any{"name": "media", "api": "openai", "url": "https://openrouter.ai/api/v1", "node": "Mac"},
@@ -99,7 +99,7 @@ func TestAModelOfANodeIsCalledThroughItsNode(t *testing.T) {
 	if calls := asked(api); len(calls) != 2 || calls[0].Path != "/v1/chat/completions" || calls[1].Path != "/v1/audio/speech" {
 		t.Fatalf("the server of the node gets the calls: %+v", calls)
 	}
-	if h := e.WaitHealth("node:Mac", "ok"); !strings.Contains(h.Error, `it serves the connection "media"`) {
+	if h := e.WaitHealth("node:Mac", "ok"); !strings.Contains(h.Text, `it serves the connection "media"`) {
 		t.Fatalf("health says what the node serves: %+v", h)
 	}
 	n.Stop()

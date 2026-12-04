@@ -336,11 +336,11 @@ func (b *bare) health(token, subject, want string) string {
 		}
 	}()
 	harness.UntilWithin(b.t, 4*time.Minute, subject+" to be "+want, func() bool {
-		var rows []struct{ Subject, Status, Error string }
+		var rows []struct{ Subject, Status, Error, Text string }
 		_ = json.Unmarshal(b.call(token, "deck.health_list", map[string]any{}), &rows)
 		for _, r := range rows {
 			if r.Subject == subject {
-				status, text = r.Status, r.Error
+				status, text = r.Status, r.Error+r.Text
 			}
 		}
 		return status == want

@@ -14,7 +14,7 @@ You talk to deck through its MCP server (`deck`). The tools are deck commands: `
 `project_import`, `documents_list`, `manifest_get`, `manifest_save`, `document_get`, `document_save`,
 `command_try`, `process_get`, `process_log_get`, `records_list`, `record_upsert`, `files_list`,
 `projects_list`, `triggers_list`, `models_list`, `health_list`, `asks_list`, `command_describe`. Ask a read for
-the fields you need (`fields`; of `records_list` the fields of the data of each record). Some commands the owner
+the fields you need (`fields`, paths from the root; a field of a record is `data.<field>`). Some commands the owner
 alone runs: `secret_set`, `oauth_start`, `browser_login`, `project_enable`; say which one and why. `commands_list`
 marks such a command `owner_only` with `form`, the address of its form, and `form_params` that fill it: give the
 owner that link with the values (the secret `mail-key`, …), never a `curl`. `model_set` and `assignment_set` a

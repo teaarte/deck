@@ -36,6 +36,7 @@ type HealthRow struct {
 	Subject string `json:"subject"`
 	Status  string `json:"status"`
 	Error   string `json:"error"`
+	Text    string `json:"text"`
 	Version string `json:"version"`
 }
 

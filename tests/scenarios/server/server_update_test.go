@@ -211,7 +211,7 @@ func TestAFailedLookForAnUpdateIsInHealth(t *testing.T) {
 	}
 	r.publish(t, "v0.1.0", map[string][]byte{"deck-test": newBinary("v0.1.0")}, nil)
 	e.Must("deck.update_check", nil, nil)
-	if h := e.WaitHealth(health.Update, "ok"); !strings.Contains(h.Error, "is the latest") {
+	if h := e.WaitHealth(health.Update, "ok"); h.Error != "" || !strings.Contains(h.Text, "is the latest") {
 		t.Fatalf("a look that works again clears the row: %+v", h)
 	}
 }
@@ -261,7 +261,7 @@ func TestABuildFromSourceSaysItsCommit(t *testing.T) {
 			t.Fatalf("version_get of a build from source at %q: %+v", c.commit, v)
 		}
 		h := e.WaitHealth(health.Update, "ok")
-		if h.Version != c.row || !strings.Contains(h.Error, "built from source") || strings.Contains(h.Error, "commit is not known") != (c.commit == "") {
+		if h.Version != c.row || h.Error != "" || !strings.Contains(h.Text, "built from source") || strings.Contains(h.Text, "commit is not known") != (c.commit == "") {
 			t.Fatalf("the row of the update names the build: %+v", h)
 		}
 	}
@@ -290,7 +290,7 @@ func TestADeckSaysHowItUpdates(t *testing.T) {
 			e := harness.New(t, harness.WithConfig(func(cfg *app.Config) {
 				cfg.Releases, cfg.Version, cfg.Commit, cfg.Variant, cfg.Image = r.source(), c.version, "4a671c8e1234", "deck-test", c.image
 			}))
-			if h := e.WaitHealth(health.Update, "ok"); h.Error != c.row {
+			if h := e.WaitHealth(health.Update, "ok"); h.Error != "" || h.Text != c.row {
 				t.Fatalf("the row of the update says how this deck updates: %+v", h)
 			}
 			e.Refused("deck.update_install", nil, 422, c.refusal)
@@ -303,7 +303,7 @@ func TestADeckSaysHowItUpdates(t *testing.T) {
 			if c.version == "v0.2.0" {
 				status, want = "ok", "deck v0.2.0 is the latest; it runs from the image ghcr.io/teaarte/deck and updates with docker compose pull && docker compose up -d"
 			}
-			if h := e.WaitHealth(health.Update, status); h.Error != want {
+			if h := e.WaitHealth(health.Update, status); h.Error+h.Text != want {
 				t.Fatalf("the row after a check still says how this deck updates: %+v", h)
 			}
 		})

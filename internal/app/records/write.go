@@ -60,7 +60,7 @@ func UpsertJSONL(ctx context.Context, q *db.Queries, now time.Time, projectID, p
 func upsert(ctx context.Context, q *db.Queries, now time.Time, projectID, process int64, m *manifest.Manifest, collection string, recs []map[string]any) (UpsertResult, error) {
 	c := m.Collection(collection)
 	if c == nil {
-		return UpsertResult{}, registry.Invalid("unknown collection %q", collection)
+		return UpsertResult{}, unknownCollection(m, collection)
 	}
 	var out UpsertResult
 	err := func() error {
@@ -239,7 +239,7 @@ func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in record
 	changed := 0
 	err = s.writeRecords(ctx, p, func(ctx context.Context, q *db.Queries, m *manifest.Manifest) error {
 		if m.Collection(in.Collection) == nil {
-			return registry.Invalid("unknown collection %q", in.Collection)
+			return unknownCollection(m, in.Collection)
 		}
 		all, err := q.ListRecords(ctx, db.ListRecordsParams{ProjectID: p.ID, Collection: in.Collection})
 		if err != nil {

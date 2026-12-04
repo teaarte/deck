@@ -21,7 +21,7 @@ func TestRealClaudeCodeShowsTheQuotaOfItsSubscription(t *testing.T) {
 	}
 	h := e.HealthRowOf("limit:claude-code")
 	t.Logf("limit:claude-code: %v", h)
-	if h == nil || !strings.Contains(h["error"].(string), "percent used, resets at") {
+	if text, _ := h["text"].(string); h == nil || !strings.Contains(text, "percent used, resets at") {
 		t.Fatalf("the row of the subscription tells its windows: %v", h)
 	}
 }

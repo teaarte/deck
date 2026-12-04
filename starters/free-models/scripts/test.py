@@ -142,7 +142,7 @@ def fixture(target):
     """Searches and pending listings of an olx-like task as large as the real work: the listings carry real text of
     the models list as their descriptions. One listing fits the search under its price limit, and its code word is the
     answer; the limit is only in the search, so the agent needs both results at once."""
-    recs = call("deck.records_list", {"collection": "models", "fields": ["name", "strengths", "limits", "how_to"],
+    recs = call("deck.records_list", {"collection": "models", "fields": ["data.name", "data.strengths", "data.limits", "data.how_to"],
                                       "where": "status == 'rated'"}) or []
     filler = [" ".join(str(v) for v in (r.get("data") or {}).values() if v) for r in recs] or ["listing text"]
     rnd = random.Random()

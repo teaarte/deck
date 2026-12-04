@@ -27,7 +27,7 @@ func keysOf(m map[string]any) []string {
 }
 
 // TestAReadGivesOnlyTheFieldsAsked: a read with fields gives only those, of every row of a list, of the rows of
-// the one list of an object, or of the object; without fields it gives all; records_list cuts the data of records.
+// the one list of an object, or of the object; without fields it gives all; records_list names a field of a record as data.<field>.
 func TestAReadGivesOnlyTheFieldsAsked(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -36,9 +36,9 @@ func TestAReadGivesOnlyTheFieldsAsked(t *testing.T) {
 		"records": "{\"name\": \"a\", \"size\": 3}\n{\"name\": \"b\", \"size\": 5}"}, nil)
 
 	var rows []map[string]any
-	e.Must("deck.records_list", map[string]any{"project": "source", "collection": "items", "fields": []string{"size", "nope"}}, &rows)
+	e.Must("deck.records_list", map[string]any{"project": "source", "collection": "items", "fields": []string{"key", "data.size", "data.nope"}}, &rows)
 	if len(rows) != 2 || rows[0]["key"] != "a" || !slices.Equal(keysOf(rows[0]["data"].(map[string]any)), []string{"size"}) {
-		t.Fatalf("records_list keeps its own fields, those of the data of each record: %v", rows)
+		t.Fatalf("records_list reads fields from the root, the data of a record under data: %v", rows)
 	}
 	e.Must("deck.records_list", map[string]any{"project": "source", "collection": "items"}, &rows)
 	if len(rows) != 2 || len(rows[0]) < 5 || len(rows[0]["data"].(map[string]any)) != 2 {
@@ -164,7 +164,7 @@ func TestListsOfRecordsAndProcessesNarrowToWhatTheCallerAsks(t *testing.T) {
 		Key  string
 		Data map[string]any
 	}
-	e.Must("deck.records_list", map[string]any{"project": "web", "collection": "notes", "where": `{"score": 3}`, "fields": []string{"title", "note"}}, &recs)
+	e.Must("deck.records_list", map[string]any{"project": "web", "collection": "notes", "where": `{"score": 3}`, "fields": []string{"key", "data.title", "data.note"}}, &recs)
 	if len(recs) != 2 || recs[0].Key != "a" || recs[1].Key != "c" || len(recs[0].Data) != 2 || recs[0].Data["note"] != "long" || len(recs[1].Data) != 1 {
 		t.Fatalf("records with score 3, with only their title and note: %+v", recs)
 	}

@@ -75,8 +75,8 @@ func TestTheDailyCleanupRemovesCachesUntouchedForAMonth(t *testing.T) {
 
 	e.App.Snapshots.CheckDisk(context.Background(), now.Add(time.Hour))
 	row := e.WaitHealth("disk", "ok")
-	if !regexp.MustCompile(`; modules: \d+ MB, caches of them: \d+ MB, by module in MB: big [1-9]\d*, master 0, tiny 0; runs: \d+ MB$`).MatchString(row.Error) {
-		t.Fatalf("the disk row names the folder of every module, the largest first, and its caches: %q", row.Error)
+	if !regexp.MustCompile(`; modules: \d+ MB, caches of them: \d+ MB, by module in MB: big [1-9]\d*, master 0, tiny 0; runs: \d+ MB$`).MatchString(row.Text) {
+		t.Fatalf("the disk row names the folder of every module, the largest first, and its caches: %q", row.Text)
 	}
 
 	// The cleanup above changed folders by the machine's clock, past the one of the test.

@@ -62,7 +62,7 @@ func TestTheBuiltInTailnetSaysItGoesAway(t *testing.T) {
 		e.Must("deck.health_list", map[string]any{"lang": lang}, &hs)
 		for _, h := range hs {
 			if h.Subject == subject {
-				return h.Status, h.Error
+				return h.Status, h.Error + h.Text
 			}
 		}
 		return "", ""
@@ -123,7 +123,7 @@ func TestPhoneReachesDeckOverTheTailnet(t *testing.T) {
 	health := func() (string, string) {
 		for _, h := range e.Health() {
 			if h.Subject == "tailscale" {
-				return h.Status, h.Error
+				return h.Status, h.Error + h.Text
 			}
 		}
 		return "", ""

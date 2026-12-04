@@ -125,7 +125,7 @@ func TestALimitOfTheFirstLoginHandsTheWorkToTheSecond(t *testing.T) {
 	if h := e.HealthRowOf("limit:claude-code"); h == nil || h["status"] != "paused" {
 		t.Fatalf("the limit pauses the first login: %v", h)
 	}
-	if h := e.HealthRowOf("limit:claude-code-2"); h == nil || h["status"] != "ok" || !strings.Contains(fmt.Sprint(h["error"]), "30 percent") {
+	if h := e.HealthRowOf("limit:claude-code-2"); h == nil || h["status"] != "ok" || !strings.Contains(fmt.Sprint(h["text"]), "30 percent") {
 		t.Fatalf("the second login has its own row of its quota, not paused: %v", h)
 	}
 	calls := c.Calls()

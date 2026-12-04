@@ -118,7 +118,7 @@ func (e *Env) greenACP(f *fakeACP, llm *FakeLLM) {
 	e.T.Helper()
 	f.SelfCheck()
 	h := e.AddACP(f, llm)
-	if h.Status != "ok" || !strings.Contains(h.Error, "tokens/s") || h.Speed <= 0 || h.Verdict != "" {
+	if h.Status != "ok" || h.Error != "" || h.Speed <= 0 || h.Verdict != "" {
 		e.T.Fatalf("the self-check of the fake agent is green and tells the speed of the model: %+v, %d calls", h, f.Calls())
 	}
 	var pl struct {

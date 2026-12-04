@@ -297,7 +297,9 @@ func TestAModelThatDoesNotAnswerIsRedWhileItsFallbackWorks(t *testing.T) {
 		var status, text string
 		if h := e.HealthRowOf("model:local-image"); h != nil {
 			status, _ = h["status"].(string)
-			text, _ = h["error"].(string)
+			failure, _ := h["error"].(string)
+			note, _ := h["text"].(string)
+			text = failure + note
 		}
 		return status, text
 	}

@@ -141,8 +141,8 @@ def main(inp):
         m = dict(m, local=m.get("connection") in local)
         deck[m["name"]] = m
     lim = load_limits()
-    recs = call("deck.records_list", {"collection": "models", "fields": [
-        "source", "model_id", "name", "kind", "status", "score", "tier", "price_in", "price_out", "tools", "context"]}) or []
+    recs = call("deck.records_list", {"collection": "models", "fields": ["data." + f for f in (
+        "source", "model_id", "name", "kind", "status", "score", "tier", "price_in", "price_out", "tools", "context")]}) or []
     rec = {(r["data"].get("source"), r["data"].get("model_id")): r["data"] for r in recs}
 
     def rec_of(name):

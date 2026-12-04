@@ -878,3 +878,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   nothing, so a compact `"x": {"type": ["string", "null"]}` finds the saved laid-out one; inside a string a space
   counts as written.
   Modules: copy a part of the manifest in any layout; no read of its spacing first.
+- 2026-12-04: `records_list` has no `fields` of its own: its `fields` are those of every read, paths from the root, so
+  a field of a record is `data.<field>` and `title` is the record's title; an unknown collection's refusal names the
+  collections there are. `health_list` takes `problems` (only the rows not ok); an ok row says its note (a version, a
+  snapshot, a share of a limit, a model's speed) in `text`, and `error` holds only a failure. `rights_list` takes `lang`.
+  Modules: ask `records_list` for `["data.status"]`, not `["status"]`; a script or prompt with the old form fails.

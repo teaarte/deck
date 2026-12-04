@@ -48,7 +48,7 @@ func TestTheQuotaOfASubscriptionShowsAndANearlySpentOneHandsNewTurnsOn(t *testin
 		t.Fatalf("the turn is done: %+v", got)
 	}
 	want := fmt.Sprintf("5 hours: 62 percent used, resets at %s; week: 40 percent used, resets at %s", store.Time(time.Unix(quotaReset, 0)), store.Time(time.Unix(quotaReset+5*86400, 0)))
-	if h := e.HealthRowOf("limit:claude-code"); h == nil || h["status"] != "ok" || h["error"] != want {
+	if h := e.HealthRowOf("limit:claude-code"); h == nil || h["status"] != "ok" || h["text"] != want {
 		t.Fatalf("the row of the subscription shows its windows: %v", h)
 	}
 	var out struct {

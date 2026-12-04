@@ -4,6 +4,7 @@ package health
 import (
 	"context"
 	"deck2/internal/events"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -25,6 +26,8 @@ type healthRow struct {
 	Project string `json:"project,omitempty"`
 	Status  string `json:"status" enum:"ok|warning|error|checking|paused|needs_login"`
 	Error   string `json:"error"`
+	// Text is the note of a row, such as the version found or a model's speed; Error holds only a failure.
+	Text    string `json:"text,omitempty"`
 	Version string `json:"version"`
 	// Verdict of a failed self-check: model when the model does not manage it, adapter when it broke.
 	Verdict   string  `json:"verdict,omitempty"`
@@ -60,6 +63,8 @@ type healthListIn struct {
 	Project string `type:"project" opt:"" desc:"Only the commands, tools and servers of this project"`
 	Machine bool   `opt:"" desc:"Only what the machine runs: providers, the disk, the sandbox, the runtime of scripts, the tailnet"`
 	Lang    string `opt:"" desc:"Language of the prices of models and of the sentences of deck, such as ru; English without one"`
+	// spec: CMD-033
+	Problems bool `opt:"" desc:"Only the rows not ok"`
 }
 
 // shown is the health of the workspace with the model of each command and schedule and the work of each model.
@@ -84,7 +89,11 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, in healthListIn
 	ws := words.In(registry.Lang(ctx))
 	out := make([]healthView, 0, len(rows))
 	for _, r := range rows {
-		r.Error = manifest.TrText(ws, r.Error)
+		r.Error, r.Text = manifest.TrText(ws, r.Error), manifest.TrText(ws, r.Text)
+		if r.Speed > 0 {
+			speed := manifest.TrText(ws, fmt.Sprintf("the model answered at %.0f tokens/s", r.Speed))
+			r.Text = strings.TrimPrefix(r.Text+"; "+speed, "; ")
+		}
 		v := healthView{healthRow: r}
 		name := health.Name(r.Subject)
 		switch r.Kind {
@@ -131,11 +140,16 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in healthListIn)
 	}
 	for _, hr := range hs {
 		h := hr.Health
-		if health.Kind(h.Subject) == health.OfProvider && !mine[h.Subject] || !shown(hr.Project) {
+		if health.Kind(h.Subject) == health.OfProvider && !mine[h.Subject] || !shown(hr.Project) || in.Problems && h.Status == health.OK {
 			continue
 		}
-		out = append(out, healthRow{Subject: h.Subject, Project: hr.Project, Status: h.Status, Error: h.Error, Version: h.Version,
-			Verdict: h.Verdict, Speed: h.Speed, UpdatedAt: h.UpdatedAt, SelfCheck: checked[h.Subject], Seen: health.Seen(h), Kind: kind(health.Kind(h.Subject))})
+		row := healthRow{Subject: h.Subject, Project: hr.Project, Status: h.Status, Error: h.Error, Version: h.Version,
+			Verdict: h.Verdict, Speed: h.Speed, UpdatedAt: h.UpdatedAt, SelfCheck: checked[h.Subject], Seen: health.Seen(h), Kind: kind(health.Kind(h.Subject))}
+		// The column error of an ok row holds its note.
+		if h.Status == health.OK {
+			row.Text, row.Error = h.Error, ""
+		}
+		out = append(out, row)
 	}
 	slices.SortStableFunc(out, func(x, y healthRow) int {
 		switch {

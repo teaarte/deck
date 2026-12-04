@@ -4788,6 +4788,10 @@
             "description": "Language of the prices of models and of the sentences of deck, such as ru; English without one",
             "type": "string"
           },
+          "problems": {
+            "description": "Only the rows not ok",
+            "type": "boolean"
+          },
           "fields": {
             "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
             "items": {
@@ -4936,6 +4940,9 @@
             "subject": {
               "type": "string"
             },
+            "text": {
+              "type": "string"
+            },
             "trigger": {
               "type": "integer"
             },
@@ -4966,7 +4973,7 @@
         "documents"
       ],
       "traits": [
-        "fields:fields,lang,machine,project",
+        "fields:fields,lang,machine,problems,project",
         "read",
         "stays"
       ],
@@ -10007,7 +10014,7 @@
       "name": "deck.records_list",
       "title": "List records",
       "description": "Lists records of a collection, newest last.",
-      "tool": "Lists records of a collection, newest last. Answer: a list of {\"id\", \"collection\", \"key\", \"title\", \"data\": object, \"updated_at\"}; data is the fields of the record as a JSON object, not a text.",
+      "tool": "Lists records of a collection, newest last. Answer: a list of {\"id\", \"collection\", \"key\", \"title\", \"data\": object, \"updated_at\"}; data is the fields of the record as a JSON object, not a text; a field of the record is asked in fields as data.\u003cfield\u003e.",
       "callers": [
         "owner",
         "master",
@@ -10035,7 +10042,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the data of each record",
+            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10170,6 +10177,10 @@
             "format": "project",
             "type": "string"
           },
+          "lang": {
+            "description": "Language of the words, such as ru; English without one",
+            "type": "string"
+          },
           "fields": {
             "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
             "items": {
@@ -10268,7 +10279,7 @@
         "usage"
       ],
       "traits": [
-        "fields:fields,project",
+        "fields:fields,lang,project",
         "read",
         "stays"
       ],

@@ -50,6 +50,7 @@ func uses(ctx context.Context, q *db.Queries, workspace int64) (docs.Used, error
 
 type rightsListIn struct {
 	Project string `type:"project" opt:"" desc:"Project name; every module of the workspace when left out"`
+	Lang    string `opt:"" desc:"Language of the words, such as ru; English without one"`
 }
 
 // rightsList is what each module declares it may ask for and the owner's answers.

@@ -18,6 +18,8 @@ type screenContext struct {
 	Size string `json:"size,omitempty"`
 	// Files are the stored files the owner attached to the message.
 	Files []int64 `json:"files,omitempty"`
+	// Ask is the request the owner pressed Explain on. spec: GATE-039
+	Ask int64 `json:"ask,omitempty"`
 }
 
 func screenText(raw string) string {

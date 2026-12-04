@@ -966,3 +966,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `spend_usd` from `spend_list`, null when a price is unknown) and a free model `limit` (`tpm`, `quota: unknown`,
   `refused_at` and `reset` of a pause for a limit).
   Modules: nothing.
+- 2026-12-05: `deck.chat_send` takes `ask` in its `screen`: the owner's Explain on a request opens a topic whose
+  message names the request; your turn there gets the request (module, what, why, the rights it touches) and says
+  what a yes changes, why, which rights and what the owner risks. The request's card waits in that topic; only the
+  owner's press on it answers it, never your reply.
+  Modules: nothing.

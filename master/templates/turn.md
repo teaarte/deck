@@ -12,7 +12,9 @@
 {{else}}The owner's new message in chat topic {{.Topic}}:
 {{end}}{{range .Pending}}{{if .Where}}(written on {{.Where}})
 {{end}}{{.Text}}
-
+{{with .Ask}}{{.}}
+{{end}}
+{{end}}{{if .Explains}}Explain the request above to the owner in short: what a yes changes, why the module asks, which rights it touches and what the owner risks; then answer their questions. Only the owner answers it, by a button of its card in this topic, never by your reply.
 {{end}}{{if .Summarized}}The summary of this topic is document {{.Summary}} of project master, at revision {{.Revision}}, with {{.After}} messages after it; change it with old and new and if_revision {{.Revision}}; read it with document_get only for lines you do not have.{{else}}This topic has no summary yet; deck asks for one when it grows, as document {{.Summary}} of project master.{{end}}{{if .Grown}} The topic has {{.Grown}} messages after its summary: update it by the topic-summary skill.{{end}}
 {{with .Projects}}{{.}}
 {{end}}{{with .Open}}{{.}}

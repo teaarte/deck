@@ -421,7 +421,8 @@ func (s *Service) chatTurn(ctx context.Context, act registry.Actor, in chatGetIn
 	tr = s.words(lang)
 	v.Running, v.Recent = s.running(ctx, act.Workspace, t.ID, tr)
 	if t.Reply == nil {
-		return v, nil
+		v.Asks, err = s.topicAsks(ctx, act, t.ID, nil, lang)
+		return v, err
 	}
 	open := t.Reply
 	v.Turn = &turnView{Process: open.Process, State: open.State, Provider: open.Provider, Processes: s.children(ctx, open.Process, false, tr),
@@ -434,7 +435,7 @@ func (s *Service) chatTurn(ctx context.Context, act registry.Actor, in chatGetIn
 	for _, c := range v.Turn.Processes {
 		turn = append(turn, c.ID)
 	}
-	if v.Asks, err = s.Decisions(ctx, act, turn, lang); err != nil {
+	if v.Asks, err = s.topicAsks(ctx, act, t.ID, turn, lang); err != nil {
 		return v, err
 	}
 	asks, err := s.St.Q.ListOpenAsksOfProcess(ctx, open.Process)

@@ -329,18 +329,18 @@ func (s *Service) masterNotes(ctx context.Context, workspace int64) (process.Tex
 // chatPrompt is what a reply turn gets: on resume the messages its session missed and the memory when it changed, then
 // the owner's new messages with their screens and where the summary of the topic is; and the sign of the memory given.
 func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.ChatMessage, session, provider string, notes process.Text, resume bool) (process.Text, string, error) {
-	type message struct{ Where, Text string }
+	type message struct{ Where, Text, Ask string }
 	v := struct {
-		MemoryChanged          bool
-		Memory, Retold, Missed string
-		Topic                  int64
-		Pending                []message
-		Summarized             bool
-		Summary                string
-		Revision, After, Grown int64
-		Notes                  string
-		Projects, Open         string
-		Language               string
+		MemoryChanged, Explains bool
+		Memory, Retold, Missed  string
+		Topic                   int64
+		Pending                 []message
+		Summarized              bool
+		Summary                 string
+		Revision, After, Grown  int64
+		Notes                   string
+		Projects, Open          string
+		Language                string
 	}{Topic: t.ID, Summary: summaryName(t.ID), Language: words.Name(s.gives(ctx, t.WorkspaceID, t.ID))}
 	if notes.Body != "" {
 		v.Notes = untrusted.Block("notes", notes.Body)
@@ -384,7 +384,9 @@ func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.C
 		}
 	}
 	for _, m := range pending {
-		v.Pending = append(v.Pending, message{Where: screenText(m.Context), Text: strings.TrimSpace(m.Text)})
+		b := s.explains(ctx, t, m)
+		v.Pending, given = append(v.Pending, message{Where: screenText(m.Context), Text: strings.TrimSpace(m.Text), Ask: b.Body}), append(given, b.From...)
+		v.Explains = v.Explains || b.Body != ""
 	}
 	sum, err := s.summary(ctx, t)
 	if err != nil {

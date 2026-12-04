@@ -357,7 +357,9 @@ func TestTodayTakesTheButtonsOfADecisionFromItsRow(t *testing.T) {
 		}
 		return out
 	}
-	if len(items) != 1 || !slices.Equal(verbs(items[0].Actions), verbs(asks[0].Actions)) {
+	// Today adds only Explain (GATE-039) before them.
+	if len(items) != 1 || len(items[0].Actions) == 0 || items[0].Actions[0]["command"] != "deck.chat_send" ||
+		!slices.Equal(verbs(items[0].Actions[1:]), verbs(asks[0].Actions)) {
 		t.Fatalf("Today shows the buttons of the row: %v, the row %v", verbs(items[0].Actions), verbs(asks[0].Actions))
 	}
 	own := harness.Manifest(`{"collections": [{"name": "notes", "description": "Notes.", "key": "title",

@@ -19,12 +19,14 @@ import (
 	"deck2/internal/access"
 	"deck2/internal/ask"
 	"deck2/internal/events"
+	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 )
 
 const (
@@ -151,6 +153,11 @@ func (s *Service) chatSend(ctx context.Context, act registry.Actor, in chatSendI
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		var t db.ChatTopic
 		var err error
+		if it.Ask != 0 {
+			if err := openAsk(ctx, q, act, it.Ask); err != nil {
+				return err
+			}
+		}
 		if in.Topic != 0 {
 			if t, err = s.ownTopic(ctx, q, act, in.Topic); err != nil {
 				return err
@@ -320,6 +327,153 @@ func (s *Service) chatMessageDelete(ctx context.Context, act registry.Actor, in 
 		return nil, err
 	}
 	return map[string]any{"ok": true}, nil
+}
+
+// explainText is the owner's message an Explain button sends; Today's says the same.
+const explainText = "Explain this request: what changes, why, which rights and what I risk."
+
+// openAsk refuses a request of another workspace or one no longer waiting.
+func openAsk(ctx context.Context, q *db.Queries, act registry.Actor, id int64) error {
+	a, err := q.GetAsk(ctx, id)
+	switch {
+	case errors.Is(err, sql.ErrNoRows) || err == nil && a.WorkspaceID != act.Workspace:
+		return registry.NotFound("no request %d", id)
+	case err != nil:
+		return err
+	case a.State != ask.StateOpen:
+		return registry.Conflict("request %d waits no more", id)
+	}
+	return nil
+}
+
+// explainButton opens a topic of the master holding the request. spec: GATE-039
+func explainButton(id int64, tr func(string) string) map[string]any {
+	return map[string]any{"label": tr("Explain"), "icon": "message-question", "command": registry.Deck("chat_send"), "chat": true,
+		"params": map[string]any{"text": tr(explainText), "screen": fmt.Sprintf(`{"ask": %d}`, id)}}
+}
+
+// explained are the requests the owner pressed Explain on in a topic.
+func (s *Service) explained(ctx context.Context, topic int64) []int64 {
+	ms, _ := s.St.Q.ListMessages(ctx, db.ListMessagesParams{TopicID: topic})
+	var out []int64
+	for _, m := range ms {
+		var c screenContext
+		if m.Role == roleOwner && m.Context != "" && json.Unmarshal([]byte(m.Context), &c) == nil && c.Ask != 0 && !slices.Contains(out, c.Ask) {
+			out = append(out, c.Ask)
+		}
+	}
+	return out
+}
+
+// decisions are what the processes wait for the owner to decide, as rows the chat may add to.
+func (s *Service) decisions(ctx context.Context, act registry.Actor, processes []int64, lang string) ([]map[string]any, error) {
+	v, err := s.Decisions(ctx, act, processes, lang)
+	if err != nil {
+		return nil, err
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	rows := []map[string]any{}
+	return rows, json.Unmarshal(b, &rows)
+}
+
+// topicAsks are the cards of a topic: what its turn waits for and the requests the owner pressed Explain on in it while
+// they wait; any other request card has an Explain. spec: GATE-039
+func (s *Service) topicAsks(ctx context.Context, act registry.Actor, topic int64, turn []int64, lang string) ([]map[string]any, error) {
+	ids := s.explained(ctx, topic)
+	procs := slices.Clone(turn)
+	for _, id := range ids {
+		if a, err := s.St.Q.GetAsk(ctx, id); err == nil {
+			procs = append(procs, a.ProcessID.Int64)
+		}
+	}
+	if len(procs) == 0 {
+		return []map[string]any{}, nil
+	}
+	rows, err := s.decisions(ctx, act, procs, lang)
+	if err != nil {
+		return nil, err
+	}
+	tr := s.words(lang)
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		id, _ := r["id"].(float64)
+		p, _ := r["process"].(float64)
+		here := slices.Contains(ids, int64(id))
+		if !here && (p == 0 || !slices.Contains(turn, int64(p))) {
+			continue
+		}
+		if acts, _ := r["actions"].([]any); !here && r["kind"] == ask.KindCall && r["expired"] != true {
+			r["actions"] = append(acts, explainButton(int64(id), tr))
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+// brief is the request the owner pressed Explain on, as the master's turn reads it: deck's words of it, what the
+// module said through untrusted. spec: GATE-039
+func (s *Service) brief(ctx context.Context, t db.ChatTopic, id int64, lang string) process.Text {
+	a, err := s.St.Q.GetAsk(ctx, id)
+	if err != nil || a.WorkspaceID != t.WorkspaceID {
+		return process.Text{}
+	}
+	var r map[string]any
+	rows, _ := s.decisions(ctx, registry.MasterIn(t.WorkspaceID), []int64{a.ProcessID.Int64}, lang)
+	for _, row := range rows {
+		if n, _ := row["id"].(float64); int64(n) == id {
+			r = row
+		}
+	}
+	str := func(k string) string { v, _ := r[k].(string); return v }
+	lines := []string{fmt.Sprintf("deck: the owner pressed Explain on request %d, a %s; its card with its buttons is in this topic.", id, a.Kind)}
+	if r == nil {
+		lines = append(lines, untrusted.Block("The request", a.Text))
+		return process.Text{Body: strings.Join(lines, "\n"), From: noteOf(a)}
+	}
+	for _, f := range []struct{ label, v string }{{"Module", cmp.Or(str("module"), str("project"))}, {"Asked by", str("who")},
+		{"What", cmp.Or(str("headline"), str("what"))}} {
+		if f.v != "" {
+			lines = append(lines, f.label+": "+untrusted.Line(f.v, 200))
+		}
+	}
+	if f, err := ask.Decode[gateway.Frozen](a.Payload); err == nil {
+		if says := gateway.NeedsSay(f.Needs()); len(says) > 0 {
+			lines = append(lines, "The rights a yes touches: "+untrusted.Line(strings.Join(says, "; "), 500))
+		}
+	}
+	if w := str("waits"); w != "" {
+		lines = append(lines, "Why it waits for the owner: "+untrusted.Line(w, 300))
+	}
+	for _, f := range []struct{ label, text string }{
+		{"Why the module asks, in its own words", str("why")},
+		{"What a yes changes", strings.TrimSpace(str("change") + "\n" + str("diff"))},
+		{"Where its text from outside came from", str("read")},
+	} {
+		if f.text != "" {
+			lines = append(lines, untrusted.Block(f.label, untrusted.Cut(f.text, 4000)))
+		}
+	}
+	return process.Text{Body: strings.Join(lines, "\n"), From: noteOf(a)}
+}
+
+// explains is the brief of the request a message of the owner was sent to explain; empty for any other.
+func (s *Service) explains(ctx context.Context, t db.ChatTopic, m db.ChatMessage) process.Text {
+	var c screenContext
+	if m.Context == "" || json.Unmarshal([]byte(m.Context), &c) != nil || c.Ask == 0 {
+		return process.Text{}
+	}
+	return s.brief(ctx, t, c.Ask, s.Lang(ctx, t.WorkspaceID, t.ID))
+}
+
+// noteOf is the process a request quotes, whose mark its brief carries.
+func noteOf(a db.Ask) []process.Source {
+	if !a.ProcessID.Valid {
+		return nil
+	}
+	return []process.Source{process.NoteOf(a.ProcessID.Int64)}
 }
 
 // Commands are the commands of the chat.

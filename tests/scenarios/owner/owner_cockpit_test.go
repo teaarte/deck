@@ -558,8 +558,8 @@ func TestCockpitShowsWhatWaitsWithItsVerbs(t *testing.T) {
 		strings.Contains(fresh.Details, `"caller"`) {
 		t.Fatalf("the call and only the call is in the details: %s", fresh.Details)
 	}
-	if got := verbs(fresh); !slices.Equal(got, []string{"Allow once: post", "No, and do not ask again", "For this work", "Always let notes: it acts in your name: post", "Deny because…", "Rights"}) ||
-		fresh.Actions[0]["primary"] != true || fresh.Actions[0]["until"] == nil || fresh.Actions[4]["input"] != "reason" {
+	if got := verbs(fresh); !slices.Equal(got, []string{"Explain", "Allow once: post", "No, and do not ask again", "For this work", "Always let notes: it acts in your name: post", "Deny because…", "Rights"}) ||
+		fresh.Actions[1]["primary"] != true || fresh.Actions[1]["until"] == nil || fresh.Actions[5]["input"] != "reason" {
 		t.Fatalf("a request offers once and a kept no, then for this work and always, each until it expires, a no with a reason and Rights: %v", fresh.Actions)
 	}
 	if got := verbs(old); !slices.Equal(got, []string{"Deny"}) || !strings.Contains(old.Details, `"id": "n1"`) {
@@ -575,7 +575,7 @@ func TestCockpitShowsWhatWaitsWithItsVerbs(t *testing.T) {
 	}
 	e.Must("deck.ask_answer", params(old, 0), nil)
 	e.Must("deck.ask_answer", harness.Merge(params(q, 0), map[string]any{"answer": `{"Which topic?": "go"}`}), nil)
-	e.Must("deck.ask_answer", harness.Merge(params(fresh, 4), map[string]any{"reason": "not today"}), nil)
+	e.Must("deck.ask_answer", harness.Merge(params(fresh, 5), map[string]any{"reason": "not today"}), nil)
 	if a, _ := e.App.Store.Q.GetAsk(context.Background(), int64(fresh.ID.(float64))); a.Answer != "deny:not today" {
 		t.Fatalf("deny because sends the reason with the no: %q", a.Answer)
 	}

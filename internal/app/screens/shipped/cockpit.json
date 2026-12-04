@@ -10,7 +10,11 @@
         "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : 'send'",
         "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "expired ? 'muted' : 'warn'",
         "details": "join(filter([diff ?? '', read ?? '', by ?? '', command ?? '', (change ?? '') != where ? where : '', kind in ['call', 'unknown'] && len(parts ?? []) == 0 ? toJSON(payload) : ''], # != ''), '\\n')",
-        "questions": "kind == 'question' && len(payload?.questions ?? []) > 0 ? payload.questions : nil", "actions": "actions"}},
+        "questions": "kind == 'question' && len(payload?.questions ?? []) > 0 ? payload.questions : nil", "actions": "actions"},
+      "actions": [
+        {"label": "Explain", "icon": "message-question", "command": "deck.chat_send", "chat": true, "when": "kind == 'call' && !expired",
+          "params": {"text": "Explain this request: what changes, why, which rights and what I risk.", "screen": "={'ask': id}"}}
+      ]},
     {"type": "list", "title": "Running", "span": "full", "icon": "activity", "source": {"from": "deck.processes_list", "input": {"open": true}},
       "empty": "nothing, all waits for the schedule",
       "item": {"title": "((topic ?? '') != '' ? topic : (title ?? '') != '' ? title : command) + ((record_title ?? '') != '' ? ' · ' + record_title : '')",

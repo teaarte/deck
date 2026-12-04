@@ -1307,6 +1307,8 @@
   "It read from outside deck: %s, so this goes out only with your yes": "Ход читал текст извне: %s — поэтому наружу только с твоего разрешения",
   "Right": "Право",
   "Explain a call": "Объяснить вызов",
+  "Explain": "Объяснить",
+  "Explain this request: what changes, why, which rights and what I risk.": "Объясни этот запрос: что он меняет, зачем, какие права трогает и чем я рискую.",
   "Press a button of a note": "Нажать кнопку заметки",
   "Action of the agent": "Действие агента",
   "Allow once: %s": "Разрешить один раз: %s",

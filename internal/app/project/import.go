@@ -15,6 +15,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 	"deck2/internal/upgrade"
 )
 
@@ -201,11 +202,230 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 	return out, nil
 }
 
+// updateReason starts the reason of a revision holding the text of a module's version an update brought: the base of
+// the next update.
+const updateReason = "the module's version at its link"
+
+type projectUpdateIn struct {
+	Project string `type:"project" desc:"Project name"`
+}
+
+// updateConflict is a place of a file both the module's new version and an edit changed, each its own way.
+type updateConflict struct {
+	File string `json:"file"`
+	Path string `json:"path,omitempty"`
+	Edit string `json:"edit"`
+	New  string `json:"new"`
+}
+
+type updateView struct {
+	Project   string           `json:"project"`
+	Version   string           `json:"version,omitempty"`
+	Changed   []string         `json:"changed,omitempty"`
+	Conflicts []updateConflict `json:"conflicts,omitempty"`
+	Saved
+}
+
+// fileUpdate is what an update writes of a file: the new version's text, and the text with the edits merged in.
+type fileUpdate struct {
+	name, kind, next, merged string
+	doc                      db.Document
+	gone                     bool
+}
+
+// projectUpdate brings the newer version of a module from its link, with the edits made since it was installed merged
+// in; where both changed the same place nothing changes and the conflicts come back. spec: MOD-030
+func (s *Service) projectUpdate(ctx context.Context, act registry.Actor, in projectUpdateIn) (any, error) {
+	out, err := s.update(ctx, act, in)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpdateIn) (updateView, error) {
+	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err != nil {
+		return updateView{}, err
+	}
+	if p.Link == "" {
+		return updateView{}, registry.Invalid("%s was not installed by a link, so it has no newer version", p.Name)
+	}
+	files, skipped, _, version, err := s.Uploads.ReadLink(ctx, act, p.Link)
+	if err != nil {
+		return updateView{}, err
+	}
+	if len(skipped) > 0 {
+		return updateView{}, registry.Invalid("%s has files deck cannot take: %s", p.Link, strings.Join(skipped, "; "))
+	}
+	next := map[string]string{}
+	for _, f := range files {
+		next[f.Name] = f.Text
+	}
+	if next[docs.ManifestName] == "" {
+		return updateView{}, registry.Invalid("%s has no %s", p.Link, docs.ManifestName)
+	}
+	nm, err := parseManifest([]byte(upgrade.Manifest(next[docs.ManifestName])), false)
+	if err != nil {
+		return updateView{}, err
+	}
+	next[docs.ManifestName] = string(nm.text)
+	out := updateView{Project: p.Name, Version: version}
+	ds, err := s.St.Q.ListDocuments(ctx, db.ListDocumentsParams{WorkspaceID: p.WorkspaceID, ProjectID: store.ID(p.ID)})
+	if err != nil {
+		return out, err
+	}
+	var ups []fileUpdate
+	var manifestRev int64
+	var curManifest string
+	merged := next[docs.ManifestName]
+	for _, d := range ds {
+		if d.RecordID.Valid {
+			continue
+		}
+		cur, err := docs.Revision(ctx, s.St.Q, d, 0)
+		if err != nil {
+			return out, err
+		}
+		base, had, err := installedText(ctx, s.St.Q, d)
+		if err != nil {
+			return out, err
+		}
+		n, inNext := next[d.Name]
+		delete(next, d.Name)
+		up := fileUpdate{name: d.Name, kind: d.Kind, next: n, merged: n, doc: d}
+		switch {
+		case !inNext && (!had || cur.Text != base):
+			if had {
+				out.Conflicts = append(out.Conflicts, updateConflict{File: d.Name, Edit: untrusted.Cut(cur.Text, 2000), New: "none"})
+			}
+			continue
+		case !inNext:
+			up.gone = true
+		case d.Name == docs.ManifestName:
+			manifestRev, curManifest = d.Current, cur.Text
+			m, cs, err := manifest.Merge3([]byte(cur.Text), []byte(upgrade.Manifest(base)), []byte(n))
+			if err != nil {
+				return out, registry.Invalid("the manifest does not merge: %v", err)
+			}
+			for _, c := range cs {
+				out.Conflicts = append(out.Conflicts, updateConflict{File: d.Name, Path: c.Path,
+					Edit: untrusted.Cut(string(orNone(c.Edit)), 2000), New: untrusted.Cut(string(orNone(c.Next)), 2000)})
+			}
+			merged = manifest.Canonical(string(m))
+			continue
+		case !had && cur.Text == n:
+			continue
+		case !had:
+			out.Conflicts = append(out.Conflicts, updateConflict{File: d.Name, Edit: untrusted.Cut(cur.Text, 2000), New: untrusted.Cut(n, 2000)})
+			continue
+		case had:
+			var cs []docs.Conflict
+			up.merged, cs = docs.Merge3(cur.Text, base, n)
+			for _, c := range cs {
+				out.Conflicts = append(out.Conflicts, updateConflict{File: d.Name,
+					Edit: untrusted.Cut(strings.Join(c.Edit, "\n"), 2000), New: untrusted.Cut(strings.Join(c.Next, "\n"), 2000)})
+			}
+		}
+		if up.gone || up.merged != cur.Text || up.next != base {
+			ups = append(ups, up)
+		}
+	}
+	if len(out.Conflicts) > 0 {
+		return out, nil
+	}
+	pm, err := parseManifest([]byte(merged), false)
+	if err != nil {
+		return out, err
+	}
+	for name, text := range next {
+		if name != docs.ManifestName {
+			ups = append(ups, fileUpdate{name: name, kind: moduleKind(pm.m, name), next: text, merged: text})
+		}
+	}
+	reason := updateReason + " " + p.Link
+	if version != "" {
+		reason += ", version " + version
+	}
+	manifestReason, nextManifest := reason, string(nm.text)
+	if string(pm.text) != nextManifest {
+		manifestReason = "the edits carried over to " + reason
+	}
+	scope := docs.ProjectScope(p)
+	out.Saved, err = s.saveManifest(ctx, act, p, pm.text, manifestReason, 0, manifestRev, func(ctx context.Context, q *db.Queries) error {
+		if string(pm.text) != nextManifest {
+			ref := docs.Ref{Scope: scope, Name: docs.ManifestName}
+			if _, _, _, err := docs.Save(ctx, q, ref, docs.KindManifest, nextManifest, act.Author(), reason); err != nil {
+				return err
+			}
+		}
+		for _, up := range ups {
+			if up.doc.ID != 0 {
+				now, err := docs.Get(ctx, q, up.doc.ID)
+				if err != nil || now.Current != up.doc.Current {
+					return cmp.Or(err, registry.Conflict("%s of %s changed meanwhile", up.name, p.Name))
+				}
+			}
+			if up.gone {
+				if _, err := q.DeleteDocument(ctx, db.DeleteDocumentParams{DeletedAt: store.At(s.St.Now()), ID: up.doc.ID}); err != nil {
+					return err
+				}
+				continue
+			}
+			ref := docs.Ref{Scope: scope, Name: up.name}
+			if _, _, _, err := docs.Save(ctx, q, ref, up.kind, up.next, act.Author(), reason); err != nil {
+				return registry.Invalid("%s: %v", up.name, err)
+			}
+			if up.merged != up.next {
+				if _, _, _, err := docs.Save(ctx, q, ref, up.kind, up.merged, act.Author(), "the edits carried over to "+reason); err != nil {
+					return registry.Invalid("%s: %v", up.name, err)
+				}
+			}
+		}
+		return q.SetProjectLink(ctx, db.SetProjectLinkParams{Link: p.Link, LibraryVersion: version, ID: p.ID})
+	})
+	if err != nil {
+		return out, err
+	}
+	if string(pm.text) != curManifest {
+		out.Changed = append(out.Changed, docs.ManifestName)
+	}
+	for _, up := range ups {
+		out.Changed = append(out.Changed, up.name)
+	}
+	return out, nil
+}
+
+// installedText is the text of the newest revision of d that a module's version brought, at install or by an update.
+func installedText(ctx context.Context, q *db.Queries, d db.Document) (string, bool, error) {
+	rs, err := q.ListRevisions(ctx, d.ID)
+	if err != nil {
+		return "", false, err
+	}
+	for _, r := range rs {
+		if strings.HasPrefix(r.Reason, updateReason) || r.N == 1 && (r.Reason == "create project" || strings.HasPrefix(r.Reason, "imported from ")) {
+			rev, err := docs.Revision(ctx, q, d, r.N)
+			return rev.Text, true, err
+		}
+	}
+	return "", false, nil
+}
+
+func orNone(v []byte) []byte {
+	if v == nil {
+		return []byte("none")
+	}
+	return v
+}
+
 func (s *Service) importCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("project_import", "Import module",
 			"Creates a draft project from a module folder, a .zip of one, a link of a .zip, or a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
 			registry.OwnerSide, s.projectImport).Brings(registry.FromDeck).Stays(),
+		registry.Def("project_update", "Update module",
+			"Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them.",
+			registry.OwnerOnly, s.projectUpdate).Brings(registry.FromOutside).Stays(),
 	}
 }
 

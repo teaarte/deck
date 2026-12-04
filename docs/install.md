@@ -1,9 +1,10 @@
 # Installing deck: the details
 
 The short way is in the [README](../README.md#get-started). This page has the rest: what you need first, install by
-hand, first steps, signing in, the phone and other devices, a server with a domain, what the container needs, behind
-the host's tailscale serve, the search beside deck, a model server beside deck, Windows, updating, moving a deck that
-ran without Docker, moving off the built-in Tailscale, and deck without Docker.
+hand, verifying the image, first steps, signing in, the phone and other devices, a server with a domain, what the
+container needs, behind the host's tailscale serve, the search beside deck, a model server beside deck, Windows,
+updating, restoring a snapshot, moving deck to another machine, moving a deck that ran without Docker, moving off the
+built-in Tailscale, and deck without Docker.
 
 ## What you need first
 
@@ -50,6 +51,20 @@ sudo install -m644 deck-box.apparmor /etc/apparmor.d/deck-box && sudo apparmor_p
 docker compose up -d
 docker compose exec deck deck pair        # a link that pairs a device
 ```
+
+### Verifying the image
+
+The release workflow signs each image it pushes (the version and `latest`) with [cosign](https://docs.sigstore.dev),
+keyless, by its own identity on GitHub. Before the first start, or after a pull, check that the image is deck's:
+
+```bash
+cosign verify ghcr.io/teaarte/deck:<version> \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/teaarte/deck/\.github/workflows/release\.yml@refs/tags/v'
+```
+
+It prints the signature's claims and exits 0 only for an image that workflow signed at a tag `v*`; any other image, or
+one signed by another workflow, fails.
 
 ## First steps
 
@@ -272,6 +287,14 @@ docker compose run --rm --no-deps --user deck --entrypoint sh deck -c 'cd /var/l
   rm -f state/deck.db state/deck.db-wal state/deck.db-shm && tar -xzf state/backups/update-<time>.tar.gz state/deck.db'
 ```
 
+An older deck reads no sealed secret. When the update sealed them (the health row `snapshot:plain` names the snapshot
+`secrets-<time>.tar.gz` that keeps them plain), put them back from the newest one in the same way, with deck stopped:
+
+```bash
+docker compose run --rm --no-deps --user deck --entrypoint sh deck -c 'cd /var/lib/deck &&
+  rm -rf state/secrets state/keys && tar -xzf state/backups/secrets-<time>.tar.gz --exclude state/deck.db'
+```
+
 Then name the older image in `compose.override.yaml` (create it if there is none), under `services:` → `deck:` the
 line `image: ghcr.io/teaarte/deck:<older version>`, and `docker compose up -d`. The files are deck's as the user
 `deck` extracts them; as root they would be root's and deck could not open its base.
@@ -287,6 +310,49 @@ A deck that updates itself as a binary (`deck.update_install`, without Docker) g
 binary migrated the base and fell before it served, the next start puts the base of that update's own `update-`
 snapshot back, removes `deck.db-wal` and `deck.db-shm` and runs the binary before the update. What the new deck wrote
 between its migration and its fall is gone. The steps above are for an image, or for a base whose snapshot was removed.
+
+## Moving deck to another machine
+
+The same steps bring deck up on a new machine when the old one died, and move it between a computer and a server either
+way. deck moves by a snapshot and the [key of secrets](#the-key-of-secrets): the snapshot holds the base (modules,
+their records and documents, devices and their sessions, passkeys), the stored files, the data folders of the modules
+(those past half the snapshots' budget are left out) and the secrets sealed. The key is never in a snapshot; without
+the same key deck does not start on the moved base and says the key does not match. The logins of the CLIs are not in
+a snapshot either: sign in again in Settings → Models.
+
+1. **On the old machine**, take a snapshot (Settings → Advanced, or `deck.snapshot_create`) or pick the newest daily
+   one, stop deck and copy out the snapshot and `deck.key`:
+
+   ```bash
+   cd ~/deck && docker compose exec deck ls /var/lib/deck/state/backups     # the newest deck-<time>.tar.gz
+   docker compose stop deck
+   docker compose cp deck:/var/lib/deck/state/backups/deck-<time>.tar.gz .
+   ```
+
+   A dead machine: take the newest snapshot of its volume or of a backup of it, and the copy of the key kept apart.
+2. **On the new machine**, put `deck.key` in `~/deck` before the install line runs (it makes a new key only when there
+   is none), then install ([the short way](../README.md#get-started) or [by hand](#install-by-hand)) with the same
+   `.env`, and stop deck.
+3. **Put the snapshot in** deck's volume, as the user `deck`, and start:
+
+   ```bash
+   cd ~/deck && docker compose stop deck
+   docker compose run --rm --no-deps --user deck -v "$PWD/deck-<time>.tar.gz:/snapshot.tar.gz:ro" --entrypoint sh deck -c \
+     'cd /var/lib/deck && rm -f state/deck.db state/deck.db-wal state/deck.db-shm && tar -xzf /snapshot.tar.gz'
+   docker compose up -d
+   ```
+
+   Without Docker: stop deck, unpack the snapshot into an empty `DECK_HOME` (`tar -xzf deck-<time>.tar.gz -C ~/.deck2`)
+   and start deck with the key at `~/.config/deck/secrets.key` or `DECK_SECRETS_KEY_FILE`.
+4. **The address.** A passkey belongs to deck's domain. Keep the same address — the same `DECK_DOMAIN` with its A/AAAA
+   record pointed at the new machine, or the same name on the tailnet — and the devices sign in as before, their
+   sessions and passkeys moved with the base. At a new address (a computer's `deck.localhost` to a server's domain, or
+   a new domain) pair each device again with `docker compose exec deck deck pair`, then revoke the old devices in
+   Settings → Devices.
+
+A whole copy of the volume moves the same way and also carries the logins of the CLIs; it still needs the same key.
+Once deck works on the new machine, stop the old one for good (`docker compose down` there): two decks with one base
+would both run its schedules.
 
 ## Moving off the built-in Tailscale
 

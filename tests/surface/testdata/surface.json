@@ -9511,6 +9511,36 @@
       "gate": {}
     },
     {
+      "name": "deck.project_update",
+      "title": "Update module",
+      "description": "Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them.",
+      "tool": "Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name",
+            "format": "project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:project",
+        "stays"
+      ],
+      "gate": {
+        "brings": "outside"
+      }
+    },
+    {
       "name": "deck.projects_list",
       "title": "List projects",
       "description": "Lists projects with their description (the first line of the md prompt), screens, folders, what enabling a draft grants, what no node has and the node off it waits for.",
@@ -14002,6 +14032,7 @@
       "deck.project_report",
       "deck.project_reset",
       "deck.project_trust",
+      "deck.project_update",
       "deck.projects_list",
       "deck.provider_check",
       "deck.provider_switch",

@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"maps"
 	"math/big"
@@ -21,10 +22,12 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"deck2/internal/app/secrets"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
 	"deck2/internal/release"
@@ -90,16 +93,16 @@ func TestServerUpdatesFromEveryRelease(t *testing.T) {
 	t.Run("binary "+last, func(t *testing.T) { b.as(t).fromBinary(last) })
 }
 
-// fresh leaves the bare docker with no deck, no volume and latest the image of this tree.
+// fresh leaves the bare docker with no deck, no volume, no key of secrets and latest the image of this tree.
 func (b *bare) fresh() {
 	b.t.Helper()
 	b.in("sh", "-c", `docker ps -aq | xargs -r docker rm -f -v >/dev/null && docker volume prune -af >/dev/null &&
-rm -f /srv/deck/compose.yaml /srv/deck/seccomp.json /srv/deck/deck-box.apparmor &&
+rm -rf /srv/deck/compose.yaml /srv/deck/seccomp.json /srv/deck/deck-box.apparmor /srv/deck/move-to-docker.sh /srv/deck/deck.key &&
 docker tag ghcr.io/teaarte/deck:candidate ghcr.io/teaarte/deck:latest`)
 }
 
-// rollback goes back to the image of v by docs/install.md, "Restoring a snapshot": the older image refuses the migrated
-// base naming those steps, which put back the base the update kept, and the older image finds what it kept.
+// rollback goes back to the image of v by docs/install.md, "Restoring a snapshot", and puts back the plain secrets the
+// seal kept: the older image refuses the migrated base naming those steps, then finds what it kept.
 func (b *bare) rollback(cookie, v string) {
 	t := b.t
 	t.Helper()
@@ -113,28 +116,36 @@ func (b *bare) rollback(cookie, v string) {
 	})
 	b.compose("stop", "deck")
 	run := []string{"run", "--rm", "--no-deps", "--user", "deck", "--entrypoint"}
-	var snap string
+	var snap, plain string
 	for _, f := range strings.Fields(b.compose(append(run, "ls", "deck", "/var/lib/deck/state/backups")...)) {
 		if strings.HasPrefix(f, "update-") && strings.HasSuffix(f, ".tar.gz") {
 			snap = max(snap, f)
+		}
+		if strings.HasPrefix(f, "secrets-") && strings.HasSuffix(f, ".tar.gz") {
+			plain = max(plain, f)
 		}
 	}
 	if snap == "" {
 		t.Fatal("the update kept the base before it in backups/update-<time>.tar.gz")
 	}
-	b.compose(append(run, "sh", "deck", "-c", "cd /var/lib/deck && rm -f state/deck.db state/deck.db-wal state/deck.db-shm && tar -xzf state/backups/"+snap+" state/deck.db")...)
+	if plain == "" {
+		t.Fatal("the seal kept the plain secrets in backups/secrets-<time>.tar.gz")
+	}
+	b.compose(append(run, "sh", "deck", "-c", "cd /var/lib/deck && rm -f state/deck.db state/deck.db-wal state/deck.db-shm && tar -xzf state/backups/"+snap+" state/deck.db"+
+		" && rm -rf /tmp/plain && mkdir /tmp/plain && tar -xzf state/backups/"+plain+" -C /tmp/plain && rm -rf state/secrets state/keys"+
+		" && for d in secrets keys; do [ ! -d /tmp/plain/state/$d ] || mv /tmp/plain/state/$d state/; done")...)
 	b.compose("up", "-d")
 	var ver struct{ Version string }
 	harness.UntilWithin(t, 4*time.Minute, "deck of "+v+" to answer again on the base it had", func() bool {
 		out, ok := b.try(cookie, "deck.version_get", map[string]any{})
 		return ok && json.Unmarshal(out, &ver) == nil && ver.Version == v
 	})
-	b.kept(cookie)
+	b.kept(cookie, false)
 	b.compose("stop", "deck")
 }
 
 // fromImage: a deck of release v, from compose.yaml and its two files of v as its owners downloaded them, takes the
-// image of this tree as docker compose pull brings it.
+// image of this tree by install.sh, which makes the key of secrets; deck seals the plain secrets. spec: DATA-011
 func (b *bare) fromImage(v string) {
 	b.t.Logf("update from %s", v)
 	b.fresh()
@@ -155,9 +166,11 @@ func (b *bare) fromImage(v string) {
 	b.codex("deck", home.Layout(b.home).Login("codex"))
 
 	b.in("docker", "tag", "ghcr.io/teaarte/deck:candidate", "ghcr.io/teaarte/deck:latest")
-	b.compose("up", "-d")
+	if out := b.install("DECK_DIR=/srv/deck"); !strings.Contains(out, "made the key of secrets") {
+		b.t.Fatalf("install.sh makes the key of secrets on an update from %s:\n%s", v, out)
+	}
 	b.updated(cookie, v)
-	b.kept(cookie)
+	b.kept(cookie, true)
 	b.rights(cookie, held)
 	b.health(cookie, "sandbox", "ok")
 	b.call(cookie, "deck.provider_check", map[string]any{"provider": "codex"})
@@ -172,8 +185,8 @@ func (b *bare) fromImage(v string) {
 	}
 }
 
-// fromBinary: the binary of release v as GitHub keeps it, the key it trusts aside, finds the binary of this tree in a
-// signed release at github.com, puts the one of its own variant in place and restarts in it on the same folder.
+// fromBinary: the binary of release v, the key it trusts aside, installs the one of this tree from a signed release at
+// github.com; with no key of secrets it refuses to start, says why, and the old one comes back. spec: DATA-011
 func (b *bare) fromBinary(v string) {
 	t := b.t
 	t.Logf("update from %s, its binary over the air", v)
@@ -204,10 +217,10 @@ func (b *bare) fromBinary(v string) {
 	if n := bytes.Count(got[variant], theirs); n != 1 {
 		t.Fatalf("the binary of %s holds the key of releases once, not %d times", v, n)
 	}
-	b.put("/srv/bin/deck", bytes.Replace(got[variant], theirs, ours, 1))
+	old := bytes.Replace(got[variant], theirs, ours, 1)
+	b.put("/srv/bin/deck", old)
 
 	files := release.Files{Version: candidateVersion}
-	built := map[string]string{}
 	for _, tags := range []string{"", "tailnet"} {
 		name := strings.TrimSuffix("deck-linux-"+runtime.GOARCH+"-"+tags, "-")
 		out := filepath.Join(dir, name)
@@ -222,8 +235,7 @@ func (b *bare) fromBinary(v string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		built[name] = sum(raw)
-		files.Files = append(files.Files, release.File{Name: name, Size: int64(len(raw)), SHA256: built[name]})
+		files.Files = append(files.Files, release.File{Name: name, Size: int64(len(raw)), SHA256: sum(raw)})
 		b.put("/srv/rel/www/teaarte/deck/releases/latest/download/"+name, raw)
 	}
 	signed, sig, err := release.Sign(key, files)
@@ -245,7 +257,8 @@ func (b *bare) fromBinary(v string) {
 	b.in("chown", "-R", uid, "/srv/bin", "/srv/home")
 	b.in("chmod", "755", "/srv/bin/deck")
 	// deck as a binary on a machine of its owner: its own folder, loopback, no image; the image only lends its programs.
-	b.in("docker", "run", "-d", "--name", "deck-bin", "--network", "host", "--add-host", "github.com:"+releaseIP, "-u", "deck",
+	// Restarted when it falls, as a service of the machine is.
+	b.in("docker", "run", "-d", "--name", "deck-bin", "--restart", "on-failure", "--network", "host", "--add-host", "github.com:"+releaseIP, "-u", "deck",
 		"-e", "DECK_HOME=/srv/home", "-e", "DECK_IMAGE=", "-e", "DECK_PUBLIC=", "-e", "DECK_PROXY=", "-e", "DECK_ADDR=127.0.0.1:7700",
 		"-v", "/srv/bin:/srv/bin", "-v", "/srv/home:/srv/home", "-v", "/srv/rel/cert.pem:/etc/ssl/certs/ca-certificates.crt:ro",
 		"--entrypoint", "/srv/bin/deck", "ghcr.io/teaarte/deck:candidate")
@@ -267,18 +280,28 @@ func (b *bare) fromBinary(v string) {
 		t.Fatalf("the binary of %s finds the release of this tree: %+v", v, ver)
 	}
 	b.must(cookie, "deck.update_install", map[string]any{})
-	b.updated(cookie, v)
-	_ = json.Unmarshal(b.must(cookie, "deck.version_get", map[string]any{}), &ver)
-	if ver.Version != candidateVersion || ver.Variant != variant {
-		t.Fatalf("the update is the binary of this tree of the variant of %s: %+v", v, ver)
+	harness.UntilWithin(t, 4*time.Minute, "the binary of this tree to refuse to start without the key of secrets and say why", func() bool {
+		return strings.Contains(b.logs(), "no key of secrets at /home/deck/.config/deck/secrets.key")
+	})
+	back := false
+	defer func() {
+		if !back {
+			logs := b.logs()
+			t.Logf("the log of deck:\n%s", logs[max(0, len(logs)-4000):])
+		}
+	}()
+	harness.UntilWithin(t, 4*time.Minute, "deck to go back to the binary of "+v, func() bool {
+		out, ok := b.try(cookie, "deck.version_get", map[string]any{})
+		back = ok && json.Unmarshal(out, &ver) == nil && ver.Version == v
+		return back
+	})
+	if in := strings.Fields(b.in("sha256sum", "/srv/bin/deck")); len(in) == 0 || in[0] != sum(old) {
+		t.Fatalf("the binary in place is the one of %s again: %v", v, in)
 	}
-	if in := strings.Fields(b.in("sha256sum", "/srv/bin/deck")); len(in) == 0 || in[0] != built[variant] {
-		t.Fatalf("the binary in place is %s of this tree: %v", variant, in)
-	}
-	harness.Until(t, "the binary before the update and the mark of the update to go once the new one serves", func() bool {
+	harness.Until(t, "the binary before the update and the mark of the update to go once the old one serves", func() bool {
 		return b.deck("deck", "sh", "-c", "test ! -e /srv/bin/deck.old && test ! -e "+home.Layout(b.home).Update()).Run() == nil
 	})
-	b.kept(cookie)
+	b.kept(cookie, false)
 	b.rights(cookie, held)
 	b.devices(cookie)
 	b.calm()
@@ -322,8 +345,8 @@ func (b *bare) updated(cookie, v string) {
 	b.t.Logf("updated from %s to %s", v, ver.Version)
 }
 
-// kept checks that deck keeps what keep and logins put in.
-func (b *bare) kept(cookie string) {
+// kept checks that deck keeps what keep and logins put in, its secret sealed by the key beside compose.yaml or plain.
+func (b *bare) kept(cookie string, sealed bool) {
 	t := b.t
 	t.Helper()
 	var items []struct {
@@ -348,7 +371,7 @@ func (b *bare) kept(cookie string) {
 	if len(secrets) != 1 || secrets[0].Name != "key" || !secrets[0].Set {
 		t.Fatalf("the secret the module names is set: %+v", secrets)
 	}
-	if v := b.sh("deck", "cat $(find "+home.Layout(b.home).State()+"/secrets -path '*/kept/key')"); strings.TrimSpace(v) != keptSecret {
+	if v := b.secret(sealed); v != keptSecret {
 		t.Fatalf("the secret keeps its value: %q", v)
 	}
 	if doc := b.must(cookie, "deck.document_get", map[string]any{"project": "kept", "name": "notes/plan.md"}); !strings.Contains(string(doc), keptText) {
@@ -359,6 +382,40 @@ func (b *bare) kept(cookie string) {
 		!strings.Contains(logins, "sk-old") {
 		t.Fatalf("the logins of the CLIs are kept:\n%s", logins)
 	}
+}
+
+// secret is the value of the kept secret as it lies in deck's folder, opened by the key beside compose.yaml when sealed.
+func (b *bare) secret(sealed bool) string {
+	t := b.t
+	t.Helper()
+	path := strings.TrimSpace(b.sh("deck", "find "+home.Layout(b.home).State()+"/secrets -path '*/kept/key'"))
+	raw := b.sh("deck", "cat "+path)
+	if got := strings.HasPrefix(raw, "deck-sealed "); got != sealed {
+		t.Fatalf("the secret lies sealed %v, want %v: %q", got, sealed, raw)
+	}
+	if !sealed {
+		return strings.TrimSpace(raw)
+	}
+	keyFile := filepath.Join(t.TempDir(), "deck.key")
+	dir := t.TempDir()
+	ws, err := strconv.ParseInt(filepath.Base(filepath.Dir(filepath.Dir(path))), 10, 64)
+	if err != nil {
+		t.Fatalf("the secret lies in the folder of a workspace: %s", path)
+	}
+	l := home.Layout(dir)
+	if err := errors.Join(os.WriteFile(keyFile, []byte(b.in("cat", "/srv/deck/deck.key")), 0o600),
+		os.MkdirAll(filepath.Join(l.Secrets(ws), "kept"), 0o700), os.WriteFile(filepath.Join(l.Secrets(ws), "kept", "key"), []byte(raw), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	key, err := secrets.KeyAt(keyFile, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := (&secrets.Service{Home: l, Sealer: key}).Read(ws, "kept", "key")
+	if err != nil {
+		t.Fatalf("the sealed secret opens by the key beside compose.yaml: %v", err)
+	}
+	return v
 }
 
 // held are the rights the module of a release of format 17 holds before the update, by "right subject"; nil before it.

@@ -110,15 +110,6 @@ func run() (*release.Restart, error) {
 		return nil, err
 	}
 	home := string(layout)
-	// The key of secrets reads before deck's folder is locked or its base opened.
-	keyPath, err := keyFile()
-	if err != nil {
-		return nil, err
-	}
-	secretsKey, err := app.SecretsKey(keyPath, home)
-	if err != nil {
-		return nil, err
-	}
 	// A second deck of the home would take the agents of the first for those a crash left, and kill them.
 	lock, err := lockHome(layout)
 	if err != nil {
@@ -129,6 +120,15 @@ func run() (*release.Restart, error) {
 		return nil, err
 	}
 	if err := pending(layout); err != nil {
+		return nil, err
+	}
+	// The key of secrets reads after an update is marked tried, so an update that refuses goes back; before the base.
+	keyPath, err := keyFile()
+	if err != nil {
+		return nil, err
+	}
+	secretsKey, err := app.SecretsKey(keyPath, home)
+	if err != nil {
 		return nil, err
 	}
 	ln, sideLn, err := listenPair(*addr)

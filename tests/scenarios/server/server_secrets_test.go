@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	deckhome "deck2/internal/home"
+	"deck2/internal/release"
 	"deck2/tests/harness"
 )
 
@@ -346,6 +347,56 @@ func TestDeckRefusesToStartWithoutTheKey(t *testing.T) {
 		t.Fatalf("deck key makes no key inside deck's folder: %v %s", err, out)
 	}
 	runDeck(t, bin, home, nil, "DECK_SECRETS_KEY_FILE="+missing)
+}
+
+// TestAnUpdateWithoutTheKeyGoesBack: an update installed over the air that finds no key of secrets refuses to start,
+// names the key and deck key, and the next start goes back to the binary before it. spec: DATA-011
+func TestAnUpdateWithoutTheKeyGoesBack(t *testing.T) {
+	t.Parallel()
+	bin := buildDeck(t)
+	e := harness.New(t)
+	e.Stop()
+	h := deckhome.Layout(e.Home)
+	exe := filepath.Join(t.TempDir(), "deck")
+	if err := harness.WriteProgram(exe+".old", []byte("#!/bin/sh\necho the deck before the update\n")); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(bin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := harness.WriteProgram(exe, b); err != nil {
+		t.Fatal(err)
+	}
+	// As deck.update_install leaves it: the new binary in place, not yet started.
+	pending := release.Pending{Exe: exe, Old: exe + ".old", Version: "v-next"}
+	if err := os.WriteFile(h.Update(), pending.JSON(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(t.TempDir(), "secrets.key")
+	start := func() (string, error) {
+		cmd := exec.Command(exe, "-addr", "127.0.0.1:0")
+		cmd.Env = append(os.Environ(), "DECK_HOME="+e.Home, "DECK_SECRETS_KEY_FILE="+missing)
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	out, err := start()
+	if err == nil || !strings.Contains(out, "no key of secrets at "+missing) || !strings.Contains(out, "deck key "+missing) {
+		t.Fatalf("the update without the key refuses to start, naming the key and deck key: %v\n%s", err, out)
+	}
+	if p, ok := release.ReadPending(h.Update()); !ok || !p.Tried {
+		t.Fatalf("the update that refused is marked tried: %+v %v", p, ok)
+	}
+	// The service manager starts deck again: it goes back to the binary before the update.
+	if out, err := start(); err != nil || !strings.Contains(out, "the deck before the update") {
+		t.Fatalf("deck goes back to the binary before the update: %v\n%s", err, out)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "#!/bin/sh\necho the deck before the update\n" {
+		t.Fatalf("the binary before the update is in place again: %q", b)
+	}
+	if _, ok := release.ReadPending(h.Update()); ok {
+		t.Fatal("the mark of the update is gone after the rollback")
+	}
 }
 
 // keyCmd runs deck key at path for the deck of home.

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -169,5 +170,89 @@ func TestAModuleInstallsAsADraft(t *testing.T) {
 	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.project_import", Input: in}); err == nil ||
 		!strings.Contains(err.Error(), "only the owner installs a module by a link") {
 		t.Fatalf("only the owner installs by a link: %v", err)
+	}
+}
+
+// TestAnUpdateKeepsTheOwnersEdits: a newer version from the module's link comes in with the owner's edits merged in;
+// a place both changed is a conflict and nothing changes. spec: MOD-030
+func TestAnUpdateKeepsTheOwnersEdits(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	var mu sync.Mutex
+	var index string
+	var zipped []byte
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Path == "/index.json" {
+			_, _ = w.Write([]byte(index))
+			return
+		}
+		_, _ = w.Write(zipped)
+	}))
+	t.Cleanup(srv.Close)
+	egress.AsPublic(srv.Listener.Addr().String())
+	link := srv.URL + "/board.zip"
+	offer := func(version, m, prompt string) {
+		mu.Lock()
+		defer mu.Unlock()
+		zipped = moduleZip(t, map[string]string{"board/manifest.json": m, "board/prompt.md": prompt, "board/guide.md": "Guide " + version})
+		s := sha256.Sum256(zipped)
+		index = `[{"link": "` + link + `", "version": "` + version + `", "sha256": "` + hex.EncodeToString(s[:]) + `", "author": "someone"}]`
+	}
+	offer("1.0.0", harness.BoardManifest, "Keep the board.")
+	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": srv.URL + "/index.json"}, nil)
+	e.Must("deck.project_import", map[string]any{"link": link}, nil)
+	e.Must("deck.manifest_save", map[string]any{"project": "board", "old": []string{`"title": "Board"`}, "new": []string{`"title": "My board"`}}, nil)
+
+	type update struct {
+		Version   string
+		Changed   []string
+		Conflicts []struct{ File, Path, Edit, New string }
+		Ungranted []string
+	}
+	manifestOf := func() string {
+		var m struct{ Manifest string }
+		e.Must("deck.manifest_get", map[string]any{"project": "board"}, &m)
+		return m.Manifest
+	}
+	textOf := func(name string) string {
+		var d struct{ Text string }
+		e.Must("deck.document_get", map[string]any{"project": "board", "name": name}, &d)
+		return d.Text
+	}
+	archive := `"commands": [{"name": "archive", "title": "Archive", "description": "Archives tasks.", "executor": {"type": "agent", "prompt": "Archive."}}, `
+	v2 := strings.Replace(harness.BoardManifest, `"commands": [`, archive, 1)
+	offer("2.0.0", v2, "Keep the board tidy.")
+	var up update
+	e.Must("deck.project_update", map[string]any{"project": "board"}, &up)
+	if up.Version != "2.0.0" || len(up.Conflicts) != 0 || !slices.Contains(up.Changed, "manifest.json") || !slices.Contains(up.Changed, "prompt.md") {
+		t.Fatalf("the update to 2.0.0: %+v", up)
+	}
+	if m := manifestOf(); !strings.Contains(m, `"title": "My board"`) || !strings.Contains(m, `"name": "archive"`) {
+		t.Fatalf("the owner's title and the new command are both there:\n%s", m)
+	}
+	if p := textOf("prompt.md"); p != "Keep the board tidy." {
+		t.Fatalf("the prompt no one edited is the new version's: %q", p)
+	}
+	if g := textOf("guide.md"); g != "Guide 2.0.0" {
+		t.Fatalf("the guide is the new version's: %q", g)
+	}
+
+	v3 := strings.Replace(strings.Replace(v2, `"title": "Board"`, `"title": "Board 3"`, 1), archive, archive+`{"name": "sort", "title": "Sort", "description": "Sorts tasks.", "executor": {"type": "agent", "prompt": "Sort."}}, `, 1)
+	offer("3.0.0", v3, "Keep the board tidy.")
+	before := manifestOf()
+	e.Must("deck.project_update", map[string]any{"project": "board"}, &up)
+	if len(up.Conflicts) != 1 || up.Conflicts[0].Path != "/screens/board/title" || up.Conflicts[0].Edit != `"My board"` || up.Conflicts[0].New != `"Board 3"` {
+		t.Fatalf("the conflict of the title: %+v", up)
+	}
+	if m := manifestOf(); m != before || textOf("guide.md") != "Guide 2.0.0" {
+		t.Fatalf("a conflict keeps the owner's manifest and changes nothing:\n%s", m)
+	}
+
+	master := registry.Actor{Kind: registry.Master, Workspace: 1}
+	in, _ := json.Marshal(map[string]any{"project": "board"})
+	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.project_update", Input: in}); err == nil {
+		t.Fatal("only the owner updates a module from its link")
 	}
 }

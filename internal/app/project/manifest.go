@@ -196,6 +196,12 @@ type Saved struct {
 // SaveManifest checks a manifest and saves it with its triggers and migrated records in one transaction; what it
 // declares grants nothing; nonzero ifRevision must still be current.
 func (s *Service) SaveManifest(ctx context.Context, act registry.Actor, p db.Project, raw []byte, reason string, revertTo, ifRevision int64) (Saved, error) {
+	return s.saveManifest(ctx, act, p, raw, reason, revertTo, ifRevision, nil)
+}
+
+// saveManifest is SaveManifest with more written in its transaction just before the manifest.
+func (s *Service) saveManifest(ctx context.Context, act registry.Actor, p db.Project, raw []byte, reason string, revertTo, ifRevision int64,
+	more func(ctx context.Context, q *db.Queries) error) (Saved, error) {
 	pm, err := parseManifest(raw, p.Builtin == 1)
 	if err != nil {
 		return Saved{}, err
@@ -237,6 +243,11 @@ func (s *Service) SaveManifest(ctx context.Context, act registry.Actor, p db.Pro
 		}
 		if ifRevision != 0 && cur.Current != ifRevision {
 			return registry.Conflict("the manifest of %s is at revision %d now, not %d", p.Name, cur.Current, ifRevision)
+		}
+		if more != nil {
+			if err := more(ctx, q); err != nil {
+				return err
+			}
 		}
 		var n int64
 		if _, n, changed, err = docs.Save(ctx, q, ref, docs.KindManifest, string(pm.text), act.Author(), reason); err != nil {

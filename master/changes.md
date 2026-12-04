@@ -927,3 +927,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   library has its `sha256` checked, another link is marked not from the library on `deck.project_draft_list`
   (`link`, `not_from_library`); a .zip over 32 MB packed or unpacked is refused. Either lands as a draft.
   Modules: nothing.
+- 2026-12-04: `deck.project_update` (the owner alone) brings the newer version of a module installed by a link, the
+  edits made since it was installed merged in (the manifest by its parts, other files by lines); it grants nothing.
+  Where the version and an edit changed the same place nothing changes and `conflicts` lists each place.
+  Modules: nothing.

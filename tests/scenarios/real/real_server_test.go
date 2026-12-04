@@ -214,6 +214,22 @@ func (b *bare) files(names ...string) {
 	}
 }
 
+// newKey makes the key of secrets beside compose.yaml as docs/install.md does by hand.
+func (b *bare) newKey() {
+	b.t.Helper()
+	b.in("sh", "-c", "cd /srv/deck && (umask 077; head -c 32 /dev/urandom | base64 > deck.key)")
+}
+
+// install runs install.sh of this tree with env on /srv/src, its files as the owner downloads them, and gives its output.
+func (b *bare) install(env ...string) string {
+	b.t.Helper()
+	b.in("mkdir", "-p", "/srv/src")
+	for _, n := range []string{"install.sh", "compose.yaml", "seccomp.json", "deck-box.apparmor", "move-to-docker.sh"} {
+		b.host("docker", "cp", filepath.Join(harness.Root, n), b.name+":/srv/src/"+n)
+	}
+	return b.in(append(append([]string{"env", "DECK_SOURCE=/srv/src"}, env...), "sh", "/srv/src/install.sh")...)
+}
+
 func (b *bare) compose(args ...string) string {
 	b.t.Helper()
 	return b.in(append([]string{"docker", "compose", "--project-directory", "/srv/deck"}, args...)...)
@@ -424,6 +440,7 @@ func TestServerFromScratch(t *testing.T) {
 	harness.Needs(t, "DECK_SERVER")
 	b := newBare(t)
 	b.files("compose.yaml", "seccomp.json", "deck-box.apparmor")
+	b.newKey()
 	b.compose("up", "-d")
 	token := b.signIn()
 
@@ -497,19 +514,15 @@ func (b *bare) searches(token string) {
 	b.t.Logf("a search with nothing set up through %s found %d pages: %v", found.Search, len(found.Results), found.Results[:min(len(found.Results), 3)])
 }
 
-// TestServerOnOneComputer is deck installed by install.sh with no domain: no Caddy and no port 80 or 443, deck on
-// loopback, a link at deck.localhost, a browser pairing and calling there, a script in its box.
+// TestServerOnOneComputer is deck installed by install.sh with no domain: the key of secrets made, no Caddy and no
+// port 80 or 443, deck on loopback, a link at deck.localhost, a browser pairing and calling there, a script in its box.
 func TestServerOnOneComputer(t *testing.T) {
 	harness.Needs(t, "DECK_SERVER")
 	b := newBare(t)
 	b.origin = "http://deck.localhost:7700"
 	b.write("/srv/deck/.env", "")
-	b.in("mkdir", "-p", "/srv/src")
-	for _, n := range []string{"install.sh", "compose.yaml", "seccomp.json", "deck-box.apparmor", "move-to-docker.sh"} {
-		b.host("docker", "cp", filepath.Join(harness.Root, n), b.name+":/srv/src/"+n)
-	}
-	if out := b.in("env", "DECK_SOURCE=/srv/src", "DECK_DIR=/srv/deck", "sh", "/srv/src/install.sh"); !strings.Contains(out, "http://deck.localhost:7700/#pair=") {
-		t.Fatalf("install.sh starts deck and prints a link that pairs a device:\n%s", out)
+	if out := b.install("DECK_DIR=/srv/deck"); !strings.Contains(out, "http://deck.localhost:7700/#pair=") || !strings.Contains(out, "made the key of secrets") {
+		t.Fatalf("install.sh makes the key of secrets, starts deck and prints a link that pairs a device:\n%s", out)
 	}
 	if running := b.compose("ps", "--services", "--status", "running"); strings.Contains(running, "caddy") || !strings.Contains(running, "deck") {
 		t.Fatalf("without a domain only deck runs: %s", running)

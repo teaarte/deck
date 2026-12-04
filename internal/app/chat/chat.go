@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"deck2/internal/access"
@@ -61,6 +62,8 @@ type Service struct {
 	Sign func(command, calls string) string
 	// Decisions are what processes wait for the owner to decide but their questions, each with its buttons.
 	Decisions func(ctx context.Context, act registry.Actor, processes []int64, lang string) (any, error)
+	// ConfirmTTL is deck's own term of a question a process shows in a topic when the owner set no confirm_hours.
+	ConfirmTTL time.Duration
 
 	mu sync.Mutex
 	// queue runs the replies of a topic one at a time; a restart ends them, and the tick pumps the topics again.

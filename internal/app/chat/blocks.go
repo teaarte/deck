@@ -19,6 +19,7 @@ import (
 	"deck2/internal/ask"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -174,11 +175,17 @@ type chatBlockShowIn struct {
 func (s *Service) chatBlockShow(ctx context.Context, act registry.Actor, in chatBlockShowIn) (any, error) {
 	p, err := s.St.Q.GetProcess(ctx, act.ProcessID)
 	if err != nil {
-		return nil, registry.Invalid("only a reply of the master in a chat topic shows a block")
+		return nil, registry.Invalid("only a reply of the master in a chat topic, or a process it started, shows a block")
 	}
-	topic := s.replyOf(ctx, p)
+	topic, work := s.replyOf(ctx, p), false
+	if topic == 0 && p.ParentID.Valid {
+		// A process a reply started shows its block in the reply's topic and waits there for the answer.
+		if parent, err := s.St.Q.GetProcess(ctx, p.ParentID.Int64); err == nil {
+			topic, work = s.replyOf(ctx, parent), true
+		}
+	}
 	if topic == 0 {
-		return nil, registry.Invalid("only a reply of the master in a chat topic shows a block")
+		return nil, registry.Invalid("only a reply of the master in a chat topic, or a process it started, shows a block")
 	}
 	b, err := parseShown(in.Block)
 	if err != nil {
@@ -203,12 +210,20 @@ func (s *Service) chatBlockShow(ctx context.Context, act registry.Actor, in chat
 			return err
 		}
 		if replaced {
-			if err := q.DismissShownQuestion(ctx, id); err != nil {
+			if err := s.dismissShown(ctx, q, p.ID, id, work); err != nil {
 				return err
 			}
 		}
 		if b.Type == "choice" || b.Type == "form" {
-			a, err := ask.ForProject(ctx, q, t.WorkspaceID, p.ProjectID, 0, ask.KindQuestion, cmp.Or(b.Title, t.Title), questionOf(b, cmp.Or(b.Title, t.Title), id), time.Time{})
+			// A question of a process waits in its one waiting state till the term of confirm_hours.
+			of, term := int64(0), time.Time{}
+			if work {
+				of = p.ID
+				if ttl := settings.ConfirmTTL(ctx, q, t.WorkspaceID, s.ConfirmTTL); ttl > 0 {
+					term = s.St.Now().Add(ttl)
+				}
+			}
+			a, err := ask.ForProject(ctx, q, t.WorkspaceID, p.ProjectID, of, ask.KindQuestion, cmp.Or(b.Title, t.Title), questionOf(b, cmp.Or(b.Title, t.Title), id), term)
 			if err != nil {
 				return err
 			}
@@ -227,10 +242,36 @@ func (s *Service) chatBlockShow(ctx context.Context, act registry.Actor, in chat
 	if replaced {
 		note = "the block took the place of the one this turn showed before; end the turn with one to three lines that go over it"
 	}
-	if b.Type == "choice" || b.Type == "form" {
+	switch {
+	case (b.Type == "choice" || b.Type == "form") && work:
+		note += "; it is a question that waits for the owner in the topic and among what waits for them: end your turn now, and deck resumes this session with the answer, or with word that none came by its term"
+	case b.Type == "choice" || b.Type == "form":
 		note += "; it is a question that waits for the owner here and among what waits for them, and the answer comes as the next message of the topic, which a later turn acts on"
 	}
 	return map[string]any{"message": id, "note": note}, nil
+}
+
+// dismissShown takes back the question of a block another took the place of; the process that asked it is not told.
+func (s *Service) dismissShown(ctx context.Context, q *db.Queries, process, message int64, work bool) error {
+	if !work {
+		return q.DismissShownQuestion(ctx, message)
+	}
+	open, err := q.ListOpenAsksOfProcess(ctx, process)
+	if err != nil {
+		return err
+	}
+	for _, a := range open {
+		if pl, err := ask.Decode[ask.Shown](a.Payload); a.Kind != ask.KindQuestion || err != nil || pl.Message != message {
+			continue
+		}
+		if _, err := q.ExpireAsk(ctx, a.ID); err != nil {
+			return err
+		}
+		if _, err := q.DeliverAsk(ctx, db.DeliverAskParams{Now: store.Time(s.St.Now()), ID: a.ID}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // questionOf is the payload of the question a choice or a form is: its first question in the shape every question
@@ -277,13 +318,16 @@ func formOf(b shown, answer map[string]any) map[string]any {
 // AnswerShown answers the question of a block of the chat wherever the owner answered it: the block keeps the answer,
 // the topic gets it as the owner's next message; false for any other ask.
 func (s *Service) AnswerShown(ctx context.Context, act registry.Actor, a db.Ask, answer string) (any, bool, error) {
-	// A question of a block has no process; one of an agent keeps the payload the agent gave.
-	if a.Kind != ask.KindQuestion || a.ProcessID.Valid {
+	// A question of an agent keeps the payload the agent gave; one of a block names its message.
+	if a.Kind != ask.KindQuestion {
 		return nil, false, nil
 	}
 	pl, err := ask.Decode[ask.Shown](a.Payload)
 	if err != nil || pl.Message == 0 {
 		return nil, false, nil
+	}
+	if a.ProcessID.Valid {
+		return s.answerWork(ctx, act, a, pl.Message, answer)
 	}
 	if a.State != ask.StateOpen {
 		return nil, true, ask.ErrNotOpen
@@ -339,6 +383,46 @@ func (s *Service) AnswerShown(ctx context.Context, act registry.Actor, a db.Ask,
 		return nil, true, err
 	}
 	return s.sent(ctx, msg), true, nil
+}
+
+// answerWork answers the question of a block a process showed: the block keeps the answer and the process gets it in
+// its session, as any answer of a question it waits on; the topic gets no message, so no reply of the master starts.
+func (s *Service) answerWork(ctx context.Context, act registry.Actor, a db.Ask, message int64, answer string) (any, bool, error) {
+	m, err := s.St.Q.GetMessage(ctx, message)
+	if err != nil || m.ProcessID != a.ProcessID.Int64 {
+		return nil, false, nil
+	}
+	var b shown
+	if json.Unmarshal([]byte(m.Block), &b) != nil || b.Ask != a.ID {
+		return nil, false, nil
+	}
+	t, err := s.St.Q.GetTopic(ctx, m.TopicID)
+	if err != nil || t.WorkspaceID != act.Workspace {
+		return nil, true, cmp.Or(err, registry.NotFound("no chat topic %d", m.TopicID))
+	}
+	if a.State != ask.StateOpen {
+		return nil, true, ask.ErrNotOpen
+	}
+	kept, _, err := s.answerOf(ctx, b, answer)
+	if err != nil {
+		return nil, true, err
+	}
+	if len(kept) > maxChatText {
+		return nil, true, registry.Invalid("the answer is at most %d bytes", maxChatText)
+	}
+	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		if err := s.Asks.AnswerIn(ctx, q, a.ID, kept); err != nil {
+			return err
+		}
+		if n, err := q.AnswerMessage(ctx, db.AnswerMessageParams{Answer: kept, At: store.At(s.St.Now()), ID: m.ID}); err != nil || n == 0 {
+			return cmp.Or(err, ask.ErrNotOpen)
+		}
+		return q.TouchTopic(ctx, db.TouchTopicParams{Now: store.Time(s.St.Now()), ID: m.TopicID})
+	})
+	if err != nil {
+		return nil, true, err
+	}
+	return map[string]any{"ok": true}, true, s.Asks.Woken(ctx, a.ID, kept)
 }
 
 // answerOf is the answer to a block as kept and as the owner's message says it: the option picked or their own

@@ -231,7 +231,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Named: a.Providers.Named, Fits: a.Models.Fits, Able: a.Models.Able, Facts: a.Models.Facts, Go: a.bg.Go, Lookup: a.Registry.Lookup,
 		Decisions: func(ctx context.Context, act registry.Actor, ps []int64, lang string) (any, error) {
 			return a.Answers.Of(ctx, act, ps, lang)
-		}}
+		}, ConfirmTTL: cfg.ConfirmTTL}
 	a.Feed = feed.Service{St: st,
 		Home: h, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Langs: &a.Chats,
 		FailedRuns: a.Processes.FailedRuns, FailingChecks: a.Health.FailingChecks}

@@ -894,3 +894,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the list of those that fit. A hand-on to the next model of the assignment stays as it was, in the work's journal.
   `master.work` takes an optional `model` of that format; the dispatch skill says when to give it.
   Modules: an agent command may declare a field of format `model` to let its callers pick the model.
+- 2026-12-04: a process a reply of the master started (a `master.work`) shows a choice or a form with
+  `deck.chat_block_show` in that reply's topic. It is a question of the process: the process waits for it (wait
+  reason `answer`) till the term of the setting `confirm_hours`, and the owner's answer, in the topic or among what
+  waits for them, resumes the same session with it, with no message of the owner and no new reply; past the term the
+  session goes on told no answer came. Another block of the same turn takes the question back.
+  Modules: nothing; the master's `work` prompt says to ask this way.

@@ -11,6 +11,9 @@ Work with the tools of the deck MCP server and the skills of the master, as in a
   (`file`) or of its data folder (`project`, `path`). The owner sees each and can bring it back.
 - Do the steps yourself in this turn, not in a sub-agent left to run on: one in the background dies with the
   process.
+- When you need the owner's decision or data to go on, ask in the topic as a reply does: a choice or a form with
+  `deck.chat_block_show` (the chat-blocks skill), then end your turn. deck resumes this session with the answer, or
+  with word that none came by its term; then decide what you can and say in your result what is left.
 - When deck says the ceiling nears, stop starting new steps: save what is done and end with where you stopped.
 - At the end write one `owner_notify` to the project the task was about: what is done and where, or where you stopped
   and what is left. Your result is the same in one or two lines: deck puts it into the topic as its own message

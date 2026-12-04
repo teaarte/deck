@@ -51,7 +51,7 @@ func pair(args []string) error {
 	}
 	links := auth.Links(origins, code)
 	if len(links) == 0 {
-		return errors.New("a browser pairs with deck only over https or at deck.localhost on its machine, and deck has neither: start it once on loopback, or with -tailscale or -public, then run deck pair again")
+		return errors.New("a browser pairs with deck only over https or at deck.localhost on its machine, and deck has neither: start it once on loopback, or put https before it (DECK_DOMAIN in .env of deck's compose, or tailscale serve of the host) and start it with -public and that https address, then run deck pair again")
 	}
 	fmt.Printf("Open one of these links on the device by %s, once:\n", until.Format("15:04"))
 	for _, l := range links {

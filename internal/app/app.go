@@ -233,7 +233,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 			return a.Answers.Of(ctx, act, ps, lang)
 		}, ConfirmTTL: cfg.ConfirmTTL}
 	a.Feed = feed.Service{St: st,
-		Home: h, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Langs: &a.Chats,
+		Home: h, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Langs: &a.Chats, Origins: cfg.Origins.List,
 		FailedRuns: a.Processes.FailedRuns, FailingChecks: a.Health.FailingChecks}
 	a.Processes = processes.Service{St: st, Home: h, Runner: a.Runner, Named: a.Providers.Named, Gateway: a.Gateway, Lookup: a.Registry.Lookup, Await: a.Bus.Await,
 		Works: a.Models.Works, Sign: a.Registry.SignAllows}
@@ -514,7 +514,6 @@ func (a *App) Tailnet(name string, port int) {
 // TailnetHealth records the state of deck on the owner's tailnet: the sign-in link while it waits for one, its https
 // address once it is on it.
 func (a *App) TailnetHealth(status, text, address string) {
-	a.Feed.Tailnet.Store(&address)
 	if _, known := a.Auth.Origins().Named(address); address != "" && !known {
 		a.Auth.Origins().Add(address, address+":8443")
 		// The tailnet's https address is often the first a browser pairs at.

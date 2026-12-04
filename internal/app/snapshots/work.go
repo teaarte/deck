@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"deck2/internal/home"
+	"deck2/internal/sandbox"
 )
 
 // cachesKept is how long a cache of a module stays untouched before the daily cleanup removes it.
@@ -178,7 +179,7 @@ func newest(path string, since time.Time) time.Time {
 		}
 		if fi, err := d.Info(); err == nil && fi.Mode().IsRegular() {
 			// The read of a folder is no use of it: deck's own walks list them.
-			since = maxTime(since, maxTime(fi.ModTime(), readAt(fi)))
+			since = maxTime(since, maxTime(fi.ModTime(), sandbox.ReadAt(fi)))
 		} else if err == nil {
 			since = maxTime(since, fi.ModTime())
 		}

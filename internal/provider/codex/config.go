@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 
@@ -79,8 +78,8 @@ func (a *Adapter) profile(req provider.Request, skills string) []string {
 			fs[p] = "deny"
 		}
 	}
-	// bwrap keeps a read path inside a denied one closed, and Codex runs its sandbox helper from tmp of its folder.
-	if runtime.GOOS == "linux" {
+	// A read path inside a denied one stays closed, and Codex runs its sandbox helper from tmp of its folder.
+	if sandbox.DenyShutsNested() {
 		for _, p := range home.Names(codexHome()) {
 			delete(fs, p)
 			fs[filepath.Join(p, "{[!t]*,t[!m]*,tm[!p]*,tmp?*,t,tm}")] = "deny"

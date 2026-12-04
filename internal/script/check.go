@@ -2,7 +2,6 @@ package script
 
 import (
 	"fmt"
-	"runtime"
 	"strings"
 
 	"deck2/internal/fault"
@@ -53,9 +52,9 @@ func install(text string) string {
 	switch {
 	case len(f) == 0:
 		return ""
-	case runtime.GOOS == "darwin" && (f[0] == "apt" || f[0] == "apt-get"):
+	case !sandbox.AptInstalls() && (f[0] == "apt" || f[0] == "apt-get"):
 		return ""
-	case runtime.GOOS != "darwin" && len(f) == 3 && f[0] == "brew" && f[1] == "install" && !strings.HasPrefix(f[2], "-"):
+	case sandbox.AptInstalls() && len(f) == 3 && f[0] == "brew" && f[1] == "install" && !strings.HasPrefix(f[2], "-"):
 		if sandbox.WSL() {
 			return "wsl -d deck -u root -- apt-get install -y " + f[2]
 		}

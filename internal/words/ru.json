@@ -1032,7 +1032,7 @@
   "No microphone": "Микрофона нет",
   "A browser gives a microphone only to a page on https or on the same machine, and deck is open on http over the network.": "Браузер даёт микрофон только странице по https или на этой же машине, а deck открыт по http из сети.",
   "Open deck on https: {{url}}": "Открыть deck по https: {{url}}",
-  "Start deck with -tailscale and open its https address, or upload a recording as a file.": "Запустите deck с -tailscale и откройте его https-адрес — или загрузите запись файлом.",
+  "Put https before deck (DECK_DOMAIN in .env of deck's compose, or tailscale serve), start it with -public and that address and open it, or upload a recording as a file.": "Поставьте https перед deck (DECK_DOMAIN в .env compose deck или tailscale serve), запустите его с -public и этим адресом и откройте — или загрузите запись файлом.",
   "The microphone did not start": "Микрофон не включился",
   "The recording was not turned into text": "Запись не удалось превратить в текст",
   "The recording is kept, not turned into text: {{error}}": "Запись сохранена, но не распознана: {{error}}",

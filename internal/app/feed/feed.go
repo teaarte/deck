@@ -12,13 +12,13 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/health"
 
 	"deck2/internal/access"
+	"deck2/internal/auth"
 	"deck2/internal/docs"
 	"deck2/internal/fault"
 	"deck2/internal/home"
@@ -46,8 +46,8 @@ type Service struct {
 	Waiting func(ctx context.Context, act registry.Actor) (map[string]int64, error)
 	// Langs are the languages a push of a process speaks and a reader reads it in.
 	Langs Langs
-	// Tailnet is the https address of deck on the owner's tailnet, empty while it is not on one.
-	Tailnet atomic.Pointer[string]
+	// Origins are the addresses deck signs the owner in at: those of -public first, the tailnet's once deck is on it.
+	Origins func() []auth.Origin
 
 	pushMu, keyMu sync.Mutex
 }

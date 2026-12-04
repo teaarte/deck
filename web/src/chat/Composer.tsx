@@ -124,7 +124,7 @@ export function Composer({ text, setText, files, busy, transcribe, onSend, onNew
             <Text size="sm">{t('A browser gives a microphone only to a page on https or on the same machine, and deck is open on http over the network.')}</Text>
             {voice.noMic?.https
               ? <Anchor href={voice.noMic.https} size="sm" data-no-mic-https>{t('Open deck on https: {{url}}', { url: voice.noMic.https })}</Anchor>
-              : <Text size="sm" c="dimmed">{t('Start deck with -tailscale and open its https address, or upload a recording as a file.')}</Text>}
+              : <Text size="sm" c="dimmed">{t("Put https before deck (DECK_DOMAIN in .env of deck's compose, or tailscale serve), start it with -public and that address and open it, or upload a recording as a file.")}</Text>}
             <Group justify="flex-end">
               <Button variant="default" onClick={voice.closeNoMic}>{t('Cancel')}</Button>
               <Button leftSection={<IconFileMusic size={16} />} onClick={() => recording.current?.click()}>{t('Voice from a file')}</Button>

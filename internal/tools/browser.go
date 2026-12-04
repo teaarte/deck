@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -87,10 +86,10 @@ func (b *Browser) spec(open bool) mcphost.Spec {
 // door reaches the public internet only, so a name cannot turn into a local address after the check.
 const proxyConfig = `{"browser": {"launchOptions": {%s"proxy": {"server": "http://{door.addr}", "bypass": "<-loopback>", "username": "deck", "password": "{door.key}"}}}}`
 
-// browserConfig is proxyConfig; on Linux Chrome runs without its own sandbox, which needs a user namespace the box
-// does not give: the box is the sandbox there.
+// browserConfig is proxyConfig; Chrome runs without its own sandbox where the box cannot hold it: the box is the
+// sandbox there.
 func browserConfig() string {
-	if runtime.GOOS == "linux" {
+	if !sandbox.OwnSandboxInBox() {
 		return fmt.Sprintf(proxyConfig, `"chromiumSandbox": false, `)
 	}
 	return fmt.Sprintf(proxyConfig, "")

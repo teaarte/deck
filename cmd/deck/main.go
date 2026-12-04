@@ -240,7 +240,7 @@ func run() (*release.Restart, error) {
 	}
 	go proxied(ctx, *proxy, len(publics) > 0)
 	if !a.Auth.Signed(ctx) && len(links) == 0 {
-		slog.Info("no device is paired yet: a browser signs in only over https or at deck.localhost on this machine; start deck with -tailscale or -public")
+		slog.Info("no device is paired yet: a browser signs in only over https or at deck.localhost on this machine; put https before deck (DECK_DOMAIN in .env of deck's compose, or tailscale serve of the host) and start it with -public and that https address")
 	}
 	if err := <-served; err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return nil, err

@@ -906,3 +906,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   with the answer (`delivered`: "when the owner answers what it waits for"). A `model` named for a work that fits but
   is down no longer refuses the start: the work waits for it; a refusal lists every model that fits.
   Modules: nothing.
+- 2026-12-04: `deck.secure_address_get` gives the first https address deck is started with by `-public` (deck's
+  compose sets it from `DECK_DOMAIN`), else its tailnet's; the hints of the start log, `deck pair` and the microphone
+  lead to `-public` and `DECK_DOMAIN` instead of `-tailscale`.
+  Modules: nothing.

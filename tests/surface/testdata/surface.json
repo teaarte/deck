@@ -10572,8 +10572,8 @@
     {
       "name": "deck.secure_address_get",
       "title": "Secure address",
-      "description": "Gives the https address of deck on the owner's tailnet, where a browser lets a page record from the microphone; none while deck is not on one.",
-      "tool": "Gives the https address of deck on the owner's tailnet, where a browser lets a page record from the microphone; none while deck is not on one.",
+      "description": "Gives the first https address of deck, where a browser lets a page record from the microphone: one deck is started with by -public, else its tailnet's; none while it has neither.",
+      "tool": "Gives the first https address of deck, where a browser lets a page record from the microphone: one deck is started with by -public, else its tailnet's; none while it has neither.",
       "callers": [
         "owner"
       ],

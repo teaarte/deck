@@ -54,7 +54,7 @@ func (s *Service) processChat(ctx context.Context, act registry.Actor, in proces
 	}
 	for _, m := range remarks {
 		kind := "owner"
-		if m.Author == process.RemarkByDeck {
+		if m.Author == process.RemarkByDeck || m.Author == process.RemarkByProcess {
 			kind = "deck"
 		}
 		l := map[string]any{"at": m.CreatedAt, "kind": kind, "text": untrusted.Cut(m.Text, 4000), "status": "taken"}

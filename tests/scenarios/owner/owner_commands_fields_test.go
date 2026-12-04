@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode"
 
 	"deck2/tests/harness"
 )
@@ -85,7 +86,7 @@ func TestFieldsMeanOneThing(t *testing.T) {
 	var en, ru []struct{ Says string }
 	e.Must("deck.rights_list", map[string]any{"project": "notes"}, &en)
 	e.Must("deck.rights_list", map[string]any{"project": "notes", "lang": "ru"}, &ru)
-	if len(ru) == 0 || len(ru) != len(en) || ru[0].Says == en[0].Says || !strings.ContainsAny(ru[0].Says, "абвгдеиклмнопрстя") {
+	if len(ru) == 0 || len(ru) != len(en) || ru[0].Says == en[0].Says || !strings.ContainsFunc(ru[0].Says, func(r rune) bool { return unicode.Is(unicode.Cyrillic, r) }) {
 		t.Fatalf("rights_list with lang ru gives Russian says: %v, in English %v", ru, en)
 	}
 }

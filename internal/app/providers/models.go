@@ -28,29 +28,29 @@ type modelSetIn struct {
 	Connection   string  `desc:"Connection the model is reached through"`
 	Model        string  `desc:"The model's name in the API, such as google/gemini-3.1-flash-lite-image"`
 	Name         string  `opt:"" desc:"How deck names the model in assignments and calls; connection/model when left out"`
-	Kind         string  `enum:"text|image|tts|stt|music|video|search" opt:"" desc:"What the model makes, or search for a search service such as SearXNG; a model changed without it keeps its own, a new one takes it from the catalog of the connection, else text"`
-	InputUSD     float64 `json:"input_usd" opt:"" desc:"USD per million input tokens, or of the unit; a model changed without a price keeps its own, a new one takes it from the catalog of the connection"`
+	Kind         string  `enum:"text|image|tts|stt|music|video|search" opt:"" desc:"What the model makes, or search for a search service such as SearXNG; text when the catalog says nothing"`
+	InputUSD     float64 `json:"input_usd" opt:"" desc:"USD per million input tokens, or of the unit"`
 	OutputUSD    float64 `json:"output_usd" opt:"" desc:"USD per million output tokens; a model priced per character or second has none"`
-	Unit         string  `enum:"token|char|second" opt:"" desc:"What the price per million counts: tokens, characters of the text deck sends, or seconds of a recording the API reports; a model changed without it keeps its own, a new one counts tokens"`
+	Unit         string  `enum:"token|char|second" opt:"" desc:"What the price per million counts: tokens, characters deck sends, or seconds of a recording the API reports; tokens for a new model"`
 	CallUSD      float64 `json:"call_usd" opt:"" desc:"USD per call, for a model priced per picture, clip or request"`
-	Subscription *bool   `opt:"" desc:"The owner pays the model by a subscription: deck shows what a call would cost as an estimate and leaves it out of the money spent; a model changed without it keeps its own"`
-	Free         *bool   `opt:"" desc:"The model costs nothing, so a trial or a draft calls it without the owner's yes; a model changed without it or a price keeps its own, a new one takes it from the catalog of the connection"`
-	Options      string  `type:"json" opt:"" desc:"Fields deck adds to every call of the model of a kind, such as {\"language\": \"ru\"} of speech to text, {\"voice\": \"…\"} of tts, or {\"effort\": \"low\"} of a model of a CLI, the one option it takes; a model changed without them keeps its own, {} clears them; a text value past 16 KB is kept as a file of the model, named {\"$file\": id}"`
-	Agent        string  `opt:"" desc:"The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription, on the connection of the same name; or an ACP agent inside the sandbox of deck with a shell and files. The name is then the name of a provider. A model changed without it keeps its own"`
+	Subscription *bool   `opt:"" desc:"The owner pays the model by a subscription: a call's cost is an estimate, left out of the money spent"`
+	Free         *bool   `opt:"" desc:"The model costs nothing, so a trial or a draft calls it without the owner's yes; kept unless it or a price is given"`
+	Options      string  `type:"json" opt:"" desc:"Fields deck adds to every call of the model, such as {\"language\": \"ru\"} of stt, {\"voice\": \"…\"} of tts, or {\"effort\": \"low\"}, the one option of a CLI's model; {} clears them; a text value past 16 KB is kept as a file of the model, {\"$file\": id}"`
+	Agent        string  `opt:"" desc:"The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription on the connection of that name; or an ACP agent in deck's sandbox with a shell and files, then named as a provider"`
 	// CheckMinutes give a slow model more time for its self-check.
 	CheckMinutes int64 `json:"check_minutes" opt:"" desc:"Minutes the self-check of a model in an agent may take, for a slow one; deck's own ceiling when left out"`
 	// TPM and Context are limits of the model a request past which deck sends to the next model.
-	TPM     *int64 `json:"tpm" opt:"" desc:"Tokens a minute the model takes, such as 8000 of a free tier: a request past it goes to the next model of its assignment; 0 for none, a model changed without it keeps its own"`
-	Context *int64 `json:"context" opt:"" desc:"Tokens one request of the model may hold: a request past it goes to the next model of its assignment; 0 for none, a model changed without it keeps its own"`
+	TPM     *int64 `json:"tpm" opt:"" desc:"Tokens a minute the model takes, such as 8000 of a free tier; past it a request goes to the next model of its assignment; 0 for none"`
+	Context *int64 `json:"context" opt:"" desc:"Tokens one request may hold; past it a request goes to the next model of its assignment; 0 for none"`
 	// Tools is the most tools one request of the model takes.
-	Tools *int64 `json:"tools" opt:"" desc:"The most tools one request of the model takes, such as 128: a request with more goes to the next model, and agent work with more is not offered it; deck learns it from an answer of the API that says so; 0 for none; another model id without it starts at 0"`
+	Tools *int64 `json:"tools" opt:"" desc:"The most tools one request takes, such as 128: a request with more goes to the next model, agent work with more is not offered it; deck learns it from an API answer that says so; 0 for none; a new model id starts at 0"`
 }
 
 // modelCommands are model_set, whose call held for the owner says the model it adds or changes and what it sets,
 // and model_delete.
 func (s *Service) modelCommands() []*registry.Command {
 	c := registry.Def("model_set", "Set model",
-		"Adds or changes a model of a connection with its kind and price; what is left out comes from the catalog of the connection. A module or the master proposes a model it needs this way, and the owner adds it with one button.",
+		"Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
 		registry.Everyone, s.modelSet).Brings(registry.FromDeck).Enum("agent", s.agentNames()...)
 	// A model sets prices and what is free: money, which only the owner's answer to its request changes.
 	c.Gate.Needs = gateway.Itself(c.Name, true)

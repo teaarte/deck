@@ -187,6 +187,33 @@ func (q *Queries) CreateProcess(ctx context.Context, arg CreateProcessParams) (P
 	return i, err
 }
 
+const createProcessRemark = `-- name: CreateProcessRemark :one
+INSERT INTO process_remark (process_id, text, created_at, delivered_at, author)
+SELECT p.id, CAST(?1 AS TEXT), CAST(?2 AS TEXT), ?3, 'process' FROM process p
+WHERE p.id = ?4 AND p.finished_at IS NULL
+RETURNING id
+`
+
+type CreateProcessRemarkParams struct {
+	Text        string
+	CreatedAt   string
+	DeliveredAt sql.NullString
+	ProcessID   int64
+}
+
+// A message a process sent to a live one, delivered when the turn took it.
+func (q *Queries) CreateProcessRemark(ctx context.Context, arg CreateProcessRemarkParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createProcessRemark,
+		arg.Text,
+		arg.CreatedAt,
+		arg.DeliveredAt,
+		arg.ProcessID,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createdRecords = `-- name: CreatedRecords :many
 SELECT id FROM record WHERE process_id = ? AND project_id = ? ORDER BY id LIMIT 2
 `
@@ -233,6 +260,28 @@ func (q *Queries) CutOldProcesses(ctx context.Context, before string) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const descendsFrom = `-- name: DescendsFrom :one
+WITH RECURSIVE up(id, parent_id) AS (
+    SELECT p.id, p.parent_id FROM process p WHERE p.id = ?2
+    UNION
+    SELECT p.id, p.parent_id FROM process p JOIN up ON p.id = up.parent_id
+)
+SELECT count(*) FROM process a WHERE a.id = ?1 AND a.id IN (SELECT parent_id FROM up)
+`
+
+type DescendsFromParams struct {
+	Ancestor int64
+	ID       int64
+}
+
+// Whether the parent_id chain of a process reaches the ancestor.
+func (q *Queries) DescendsFrom(ctx context.Context, arg DescendsFromParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, descendsFrom, arg.Ancestor, arg.ID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const dismissSameFailures = `-- name: DismissSameFailures :exec

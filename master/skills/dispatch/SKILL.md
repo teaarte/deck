@@ -29,6 +29,12 @@ description: Puts the owner's tasks into the right deck project as records of it
 - The project keeps no tasks: say so and offer to add a collection of tasks with its screen (the module-builder
   skill); do not put the task anywhere else.
 
+## Telling a helper
+
+A process your turn started, or one those started, goes the wrong way: tell it with `process_tell` (`process`,
+`text`) while it runs instead of waiting for its end. Say what to change and why, in one short message; it enters
+its turn now or the next one, named as yours. Only your own helpers take it; the owner tells any process.
+
 ## Saying it
 
 Answer with what you did: "Put it into tasks as task #41." When you chose the project yourself, add "move it?"

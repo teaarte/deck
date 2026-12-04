@@ -65,8 +65,8 @@ func (r *Runner) heard(ctx context.Context, processID int64, n int) []string {
 	if remarks, err := r.st.Q.ListRemarks(ctx, processID); err == nil {
 		for _, m := range remarks {
 			who := "the owner wrote"
-			if m.Author == RemarkByDeck {
-				who = "deck"
+			if m.Author == RemarkByDeck || m.Author == RemarkByProcess {
+				who = m.Author
 			}
 			lines = append(lines, who+": "+untrusted.Flat(m.Text, n))
 		}

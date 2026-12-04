@@ -50,9 +50,10 @@ func (r *Runner) remarksText(ctx context.Context, processID int64, ids []int64) 
 	return b.String()
 }
 
-// remarkText is a message to a process as it reads it: the owner's, or deck's own, such as another call for its record.
+// remarkText is a message to a process as it reads it: the owner's, deck's own, such as another call for its record, or
+// one of a process above it, whose text names it.
 func remarkText(m db.ProcessRemark) string {
-	if m.Author == RemarkByDeck {
+	if m.Author == RemarkByDeck || m.Author == RemarkByProcess {
 		return strings.TrimSpace(m.Text)
 	}
 	return "The owner wrote while you worked:\n" + strings.TrimSpace(m.Text)
@@ -63,6 +64,9 @@ const NoAnswer = "The owner did not answer your question in time:"
 
 // RemarkByDeck is the author of a message deck gives a process itself.
 const RemarkByDeck = "deck"
+
+// RemarkByProcess is the author of a message a process sent to one it started, at any depth.
+const RemarkByProcess = "process"
 
 // untold is what a process has not been told yet: decisions with what deck made of a call, and remarks.
 type untold struct {

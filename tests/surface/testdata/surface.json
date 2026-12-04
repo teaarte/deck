@@ -307,7 +307,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -425,7 +425,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -948,7 +948,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -1068,7 +1068,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -1193,7 +1193,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -1903,7 +1903,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -2264,7 +2264,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -2532,7 +2532,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -2720,7 +2720,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -2977,7 +2977,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -3133,7 +3133,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -3280,7 +3280,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -3634,7 +3634,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -3758,7 +3758,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -3946,7 +3946,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -4275,7 +4275,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -4429,7 +4429,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -4554,7 +4554,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -4719,7 +4719,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -4793,7 +4793,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5030,7 +5030,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5170,7 +5170,7 @@
             "type": "array"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5253,7 +5253,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5295,7 +5295,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5418,7 +5418,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5635,7 +5635,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -5715,7 +5715,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -6323,8 +6323,8 @@
     {
       "name": "deck.model_set",
       "title": "Set model",
-      "description": "Adds or changes a model of a connection with its kind and price; what is left out comes from the catalog of the connection. A module or the master proposes a model it needs this way, and the owner adds it with one button.",
-      "tool": "Adds or changes a model of a connection with its kind and price; what is left out comes from the catalog of the connection. A module or the master proposes a model it needs this way, and the owner adds it with one button.",
+      "description": "Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
+      "tool": "Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
       "callers": [
         "owner",
         "master",
@@ -6334,7 +6334,7 @@
         "additionalProperties": false,
         "properties": {
           "agent": {
-            "description": "The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription, on the connection of the same name; or an ACP agent inside the sandbox of deck with a shell and files. The name is then the name of a provider. A model changed without it keeps its own",
+            "description": "The agent that runs a text model for agent commands: claude-code or codex, the CLI on the owner's subscription on the connection of that name; or an ACP agent in deck's sandbox with a shell and files, then named as a provider",
             "enum": [
               "goose"
             ],
@@ -6353,19 +6353,19 @@
             "type": "string"
           },
           "context": {
-            "description": "Tokens one request of the model may hold: a request past it goes to the next model of its assignment; 0 for none, a model changed without it keeps its own",
+            "description": "Tokens one request may hold; past it a request goes to the next model of its assignment; 0 for none",
             "type": "integer"
           },
           "free": {
-            "description": "The model costs nothing, so a trial or a draft calls it without the owner's yes; a model changed without it or a price keeps its own, a new one takes it from the catalog of the connection",
+            "description": "The model costs nothing, so a trial or a draft calls it without the owner's yes; kept unless it or a price is given",
             "type": "boolean"
           },
           "input_usd": {
-            "description": "USD per million input tokens, or of the unit; a model changed without a price keeps its own, a new one takes it from the catalog of the connection",
+            "description": "USD per million input tokens, or of the unit",
             "type": "number"
           },
           "kind": {
-            "description": "What the model makes, or search for a search service such as SearXNG; a model changed without it keeps its own, a new one takes it from the catalog of the connection, else text",
+            "description": "What the model makes, or search for a search service such as SearXNG; text when the catalog says nothing",
             "enum": [
               "text",
               "image",
@@ -6386,7 +6386,7 @@
             "type": "string"
           },
           "options": {
-            "description": "Fields deck adds to every call of the model of a kind, such as {\"language\": \"ru\"} of speech to text, {\"voice\": \"\u2026\"} of tts, or {\"effort\": \"low\"} of a model of a CLI, the one option it takes; a model changed without them keeps its own, {} clears them; a text value past 16 KB is kept as a file of the model, named {\"$file\": id}",
+            "description": "Fields deck adds to every call of the model, such as {\"language\": \"ru\"} of stt, {\"voice\": \"\u2026\"} of tts, or {\"effort\": \"low\"}, the one option of a CLI's model; {} clears them; a text value past 16 KB is kept as a file of the model, {\"$file\": id}",
             "format": "json",
             "type": "string"
           },
@@ -6395,19 +6395,19 @@
             "type": "number"
           },
           "subscription": {
-            "description": "The owner pays the model by a subscription: deck shows what a call would cost as an estimate and leaves it out of the money spent; a model changed without it keeps its own",
+            "description": "The owner pays the model by a subscription: a call's cost is an estimate, left out of the money spent",
             "type": "boolean"
           },
           "tools": {
-            "description": "The most tools one request of the model takes, such as 128: a request with more goes to the next model, and agent work with more is not offered it; deck learns it from an answer of the API that says so; 0 for none; another model id without it starts at 0",
+            "description": "The most tools one request takes, such as 128: a request with more goes to the next model, agent work with more is not offered it; deck learns it from an API answer that says so; 0 for none; a new model id starts at 0",
             "type": "integer"
           },
           "tpm": {
-            "description": "Tokens a minute the model takes, such as 8000 of a free tier: a request past it goes to the next model of its assignment; 0 for none, a model changed without it keeps its own",
+            "description": "Tokens a minute the model takes, such as 8000 of a free tier; past it a request goes to the next model of its assignment; 0 for none",
             "type": "integer"
           },
           "unit": {
-            "description": "What the price per million counts: tokens, characters of the text deck sends, or seconds of a recording the API reports; a model changed without it keeps its own, a new one counts tokens",
+            "description": "What the price per million counts: tokens, characters deck sends, or seconds of a recording the API reports; tokens for a new model",
             "enum": [
               "token",
               "char",
@@ -6458,7 +6458,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -7282,7 +7282,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -7350,7 +7350,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -7435,7 +7435,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -7537,7 +7537,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -7928,7 +7928,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -8015,7 +8015,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -8207,10 +8207,12 @@
     {
       "name": "deck.process_tell",
       "title": "Tell a process",
-      "description": "Gives the owner's message to an agent process at work: into its turn when the provider takes it live, else right after the turn.",
-      "tool": "Gives the owner's message to an agent process at work: into its turn when the provider takes it live, else right after the turn.",
+      "description": "Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started.",
+      "tool": "Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started.",
       "callers": [
-        "owner"
+        "owner",
+        "master",
+        "agent"
       ],
       "input": {
         "additionalProperties": false,
@@ -8226,7 +8228,7 @@
             "type": "string"
           },
           "files": {
-            "description": "Uploads of the project of the process the owner attaches; the agent gets read-only copies",
+            "description": "Uploads the owner attaches",
             "items": {
               "format": "file",
               "type": "string"
@@ -8244,7 +8246,9 @@
         "fields:files,process,text",
         "stays"
       ],
-      "gate": {}
+      "gate": {
+        "brings": "deck"
+      }
     },
     {
       "name": "deck.processes_list",
@@ -8298,11 +8302,11 @@
             "type": "string"
           },
           "failed": {
-            "description": "Only the open failures: the processes of the last week that failed or were cut by a restart, not trials, that the owner has not closed and no later run made good (one for the same record, or with the same input for a command without one); the same failure of a command one row with its repeats; newest first, each with retry when the owner may run its command again. Schedule \u2192 Failed lists every failed run, closed ones too",
+            "description": "Only open failures of the last week: failed or cut by a restart, not trials, not closed by the owner nor made good by a later run (of the same record, else with the same input); a command's same failure is one row with its repeats; newest first, with retry when the owner may run it again. Schedule \u2192 Failed lists closed ones too",
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -8782,7 +8786,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -8925,7 +8929,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -9159,7 +9163,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -9238,7 +9242,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -9388,7 +9392,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -9602,7 +9606,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -9768,7 +9772,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -9834,7 +9838,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10042,7 +10046,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10182,7 +10186,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10340,8 +10344,8 @@
     {
       "name": "deck.screen_get",
       "title": "Screen",
-      "description": "Resolves a stored screen with its data into A2UI messages; with a topic, only the data of the blocks it changes, with a block only that of the block; the blocks of a dialog get data only while it is open. Anyone but the owner gets the text of a document and the HTML of a custom block by size, and whole by a read of that block.",
-      "tool": "Resolves a stored screen with its data into A2UI messages; with a topic, only the data of the blocks it changes, with a block only that of the block; the blocks of a dialog get data only while it is open. Anyone but the owner gets the text of a document and the HTML of a custom block by size, and whole by a read of that block.",
+      "description": "A stored screen with its data as A2UI messages; with topic only the data of the blocks it changes, with block only that block's; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
+      "tool": "A stored screen with its data as A2UI messages; with topic only the data of the blocks it changes, with block only that block's; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
       "callers": [
         "owner",
         "master"
@@ -10389,7 +10393,7 @@
             "type": "string"
           },
           "tab": {
-            "description": "Key of the tab shown on the screen, its title as written; the first without one. The blocks of the other tabs are read when shown, by block",
+            "description": "Key of the tab shown, its title as written; the first without one; other tabs' blocks are read when shown, by block",
             "type": "string"
           },
           "sub": {
@@ -10411,7 +10415,7 @@
             "type": "string"
           },
           "widget": {
-            "description": "The size of a card of the tiles, such as 2x1: of a project the largest view of its widgets it fits, of deck its screen, each filling the card",
+            "description": "Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card",
             "type": "string"
           }
         },
@@ -10519,7 +10523,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10577,7 +10581,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10665,7 +10669,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10740,7 +10744,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10813,7 +10817,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10916,7 +10920,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -10999,7 +11003,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -11125,7 +11129,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -11170,7 +11174,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -11401,7 +11405,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -11482,7 +11486,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -11715,7 +11719,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -11867,7 +11871,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -12092,7 +12096,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result, of each of its rows; a.b is the field b of a, also inside a JSON text a holds, where a.\u003cname\u003e of a list is its item of that name",
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
               "type": "string"
             },
@@ -13537,6 +13541,7 @@
       "deck.process_get",
       "deck.process_left_list",
       "deck.process_log_get",
+      "deck.process_tell",
       "deck.processes_list",
       "deck.project_covers_list",
       "deck.record_delete",
@@ -13585,6 +13590,7 @@
       "deck.process_get",
       "deck.process_left_list",
       "deck.process_log_get",
+      "deck.process_tell",
       "deck.processes_list",
       "deck.project_covers_list",
       "deck.record_delete",
@@ -13658,6 +13664,7 @@
       "deck.process_log_get",
       "deck.process_rework",
       "deck.process_stop",
+      "deck.process_tell",
       "deck.processes_list",
       "deck.program_check",
       "deck.project_cover_set",
@@ -13967,6 +13974,7 @@
       "deck.process_log_get",
       "deck.process_rework",
       "deck.process_stop",
+      "deck.process_tell",
       "deck.processes_list",
       "deck.program_check",
       "deck.project_cover_set",
@@ -14111,6 +14119,7 @@
       "mcp__deck__process_log_get",
       "mcp__deck__process_rework",
       "mcp__deck__process_stop",
+      "mcp__deck__process_tell",
       "mcp__deck__processes_list",
       "mcp__deck__program_check",
       "mcp__deck__project_cover_set",
@@ -14188,6 +14197,7 @@
       "mcp__deck__process_get",
       "mcp__deck__process_left_list",
       "mcp__deck__process_log_get",
+      "mcp__deck__process_tell",
       "mcp__deck__processes_list",
       "mcp__deck__project_covers_list",
       "mcp__deck__record_delete",
@@ -14271,6 +14281,7 @@
       "process_log_get",
       "process_rework",
       "process_stop",
+      "process_tell",
       "processes_list",
       "program_check",
       "project_cover_set",
@@ -14349,6 +14360,7 @@
       "process_get",
       "process_left_list",
       "process_log_get",
+      "process_tell",
       "processes_list",
       "project_covers_list",
       "record_delete",
@@ -14440,6 +14452,7 @@
       "process_log_get",
       "process_rework",
       "process_stop",
+      "process_tell",
       "processes_list",
       "program_check",
       "project_cover_set",

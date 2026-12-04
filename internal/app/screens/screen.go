@@ -26,12 +26,12 @@ type screenGetIn struct {
 	Params  string `type:"json" opt:"" desc:"Parameters of the screen from its address, as a JSON object of names to text: param.<name> in the screen, typed as it declares them"`
 	Lang    string `opt:"" desc:"Language of the texts of the screen, such as ru; as written without one"`
 	Dialog  string `opt:"" desc:"Name of the dialog open on the screen; the blocks of the others are read when they open"`
-	Tab     string `opt:"" desc:"Key of the tab shown on the screen, its title as written; the first without one. The blocks of the other tabs are read when shown, by block"`
+	Tab     string `opt:"" desc:"Key of the tab shown, its title as written; the first without one; other tabs' blocks are read when shown, by block"`
 	Sub     string `opt:"" desc:"Key of the tab shown inside a tab; the first without one"`
 	Block   string `opt:"" desc:"Id of a block: only the data of it and of the blocks inside it"`
 	Pages   string `type:"json" opt:"" desc:"How many pages of its limit a block shows, as JSON: block id to a number"`
 	Open    string `type:"json" opt:"" desc:"Ids of the collapsed blocks the owner opened, as a JSON list; the others are read when opened"`
-	Widget  string `opt:"" desc:"The size of a card of the tiles, such as 2x1: of a project the largest view of its widgets it fits, of deck its screen, each filling the card"`
+	Widget  string `opt:"" desc:"Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card"`
 }
 
 // screenGet resolves a screen of a project, or of deck without one, into A2UI messages.
@@ -228,7 +228,7 @@ func (s screenSources) Read(ctx context.Context, command string, input map[strin
 func (s *Service) screenCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("screen_get", "Screen",
-			"Resolves a stored screen with its data into A2UI messages; with a topic, only the data of the blocks it changes, with a block only that of the block; the blocks of a dialog get data only while it is open. Anyone but the owner gets the text of a document and the HTML of a custom block by size, and whole by a read of that block.",
+			"A stored screen with its data as A2UI messages; with topic only the data of the blocks it changes, with block only that block's; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
 			registry.OwnerSide, s.screenGet).Brings(registry.FromData).Stays().
 			Page(),
 	}

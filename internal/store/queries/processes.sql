@@ -326,6 +326,24 @@ WITH RECURSIVE up(id, parent_id, project_id) AS (
 SELECT project_id FROM up WHERE parent_id IS NULL LIMIT 1;
 
 
+-- name: DescendsFrom :one
+-- Whether the parent_id chain of a process reaches the ancestor.
+WITH RECURSIVE up(id, parent_id) AS (
+    SELECT p.id, p.parent_id FROM process p WHERE p.id = sqlc.arg(id)
+    UNION
+    SELECT p.id, p.parent_id FROM process p JOIN up ON p.id = up.parent_id
+)
+SELECT count(*) FROM process a WHERE a.id = sqlc.arg(ancestor) AND a.id IN (SELECT parent_id FROM up);
+
+
+-- name: CreateProcessRemark :one
+-- A message a process sent to a live one, delivered when the turn took it.
+INSERT INTO process_remark (process_id, text, created_at, delivered_at, author)
+SELECT p.id, CAST(sqlc.arg(text) AS TEXT), CAST(sqlc.arg(created_at) AS TEXT), sqlc.narg(delivered_at), 'process' FROM process p
+WHERE p.id = sqlc.arg(process_id) AND p.finished_at IS NULL
+RETURNING id;
+
+
 -- name: ListTreeChanges :many
 WITH RECURSIVE tree(id) AS (
     SELECT CAST(sqlc.arg(id) AS INTEGER)

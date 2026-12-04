@@ -883,3 +883,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   collections there are. `health_list` takes `problems` (only the rows not ok); an ok row says its note (a version, a
   snapshot, a share of a limit, a model's speed) in `text`, and `error` holds only a failure. `rights_list` takes `lang`.
   Modules: ask `records_list` for `["data.status"]`, not `["status"]`; a script or prompt with the old form fails.
+- 2026-12-04: `process_tell` is open to agents: an agent tells a live agent process its own process started, at any
+  depth; any other is refused, and the owner still tells every process. The message enters the running turn, or comes
+  with the next one, named by the sending process (`process <id> (<command>)`); the sender's journal line holds
+  `from`, `process` and the text. Files stay the owner's.
+  Modules: an agent that started helpers can correct one at work with `process_tell` instead of waiting for its end.

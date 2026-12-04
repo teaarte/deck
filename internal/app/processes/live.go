@@ -3,7 +3,9 @@ package processes
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 )
 
 // terminal is how the owner goes on with the session of an agent process in a terminal: the folder of its turn
@@ -46,7 +49,7 @@ func (s *Service) terminal(ctx context.Context, p db.Process) string {
 type processTellIn struct {
 	Process int64    `type:"process" desc:"Process id"`
 	Text    string   `type:"text" desc:"The message"`
-	Files   []string `type:"file[]" opt:"" desc:"Uploads of the project of the process the owner attaches; the agent gets read-only copies"`
+	Files   []string `type:"file[]" opt:"" desc:"Uploads the owner attaches"`
 }
 
 // give puts read-only copies of uploads of a process's project in its input folder and says where, for its message.
@@ -69,10 +72,10 @@ func (s *Service) give(ctx context.Context, processID int64, files []string) (st
 	return given, nil
 }
 
-// processTell gives the owner's message to an agent process at work: into its turn when the provider takes
-// it live, else with the resume right after the turn.
+// processTell gives a message to an agent process at work: into its live turn, else with the resume after it; the owner
+// tells any process, an agent one its own process started, at any depth. spec: PROC-030
 func (s *Service) processTell(ctx context.Context, act registry.Actor, in processTellIn) (any, error) {
-	p, err := s.ownProcess(ctx, act, in.Process)
+	p, err := s.toldProcess(ctx, act, in)
 	if err != nil {
 		return nil, err
 	}
@@ -90,9 +93,24 @@ func (s *Service) processTell(ctx context.Context, act registry.Actor, in proces
 		return nil, err
 	}
 	text = strings.TrimSpace(text + "\n\n" + given)
+	said := process.Text{Body: "deck: the owner wrote while you work:\n" + text}
+	kept := text
+	if act.ProcessID != 0 {
+		sender, err := s.St.Q.GetProcess(ctx, act.ProcessID)
+		if err != nil {
+			return nil, err
+		}
+		who := fmt.Sprintf("process %d (%s), which started this work or one above it,", sender.ID, sender.Command)
+		said = process.Text{Body: "deck: " + who + " wrote while you work:\n" + text, From: []process.Source{process.RemarkOf(sender.ID, 0)}}
+		kept = "Message from " + who + " while you worked:\n" + text
+	}
 	// The message is kept as taken before the turn hears it: a turn that ends on it hands it on with the rest.
 	remark, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (int64, error) {
-		return q.CreateTakenRemark(ctx, db.CreateTakenRemarkParams{ProcessID: p.ID, Text: text, CreatedAt: store.Time(s.St.Now())})
+		at := store.Time(s.St.Now())
+		if act.ProcessID != 0 {
+			return q.CreateProcessRemark(ctx, db.CreateProcessRemarkParams{ProcessID: p.ID, Text: kept, CreatedAt: at, DeliveredAt: sql.NullString{String: at, Valid: true}})
+		}
+		return q.CreateTakenRemark(ctx, db.CreateTakenRemarkParams{ProcessID: p.ID, Text: kept, CreatedAt: at})
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, registry.Invalid("process %d has finished; send it back with a remark instead", p.ID)
@@ -100,24 +118,55 @@ func (s *Service) processTell(ctx context.Context, act registry.Actor, in proces
 	if err != nil {
 		return nil, err
 	}
-	switch s.Runner.Say(ctx, p.ID, process.Text{Body: "deck: the owner wrote while you work:\n" + text}) {
+	switch s.Runner.Say(ctx, p.ID, said) {
 	case process.Taken:
-		return map[string]any{"process": p.ID, "delivered": "now"}, nil
+		return toldResult(act, p, text, "now"), nil
 	case process.Unsure:
-		return map[string]any{"process": p.ID, "delivered": "sent; the provider did not confirm it"}, nil
+		return toldResult(act, p, text, "sent; the provider did not confirm it"), nil
 	}
 	err = s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error { return q.ReturnRemark(ctx, remark) })
 	if err != nil {
 		return nil, err
 	}
 	_ = s.Runner.Deliver(context.WithoutCancel(ctx), p.ID)
-	return map[string]any{"process": p.ID, "delivered": "after the turn"}, nil
+	return toldResult(act, p, text, "after the turn"), nil
+}
+
+// toldResult is what process_tell gives; an agent's call keeps its journal line with the sender, the receiver and the text.
+func toldResult(act registry.Actor, p db.Process, text, delivered string) any {
+	out := map[string]any{"process": p.ID, "delivered": delivered}
+	if act.ProcessID == 0 {
+		return out
+	}
+	params, _ := json.Marshal(map[string]any{"from": act.ProcessID, "process": p.ID, "text": untrusted.Cut(text, 300)})
+	return registry.Result{Data: out, Line: &registry.Line{Params: string(params), Project: p.ProjectID}}
+}
+
+// toldProcess is the process a call of process_tell may reach: any of the owner's, of an agent one its process started.
+func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in processTellIn) (db.Process, error) {
+	if act.Kind == registry.Owner {
+		return s.ownProcess(ctx, act, in.Process)
+	}
+	if act.ProcessID == 0 {
+		return db.Process{}, registry.Refuse("only the owner or an agent whose process started process %d tells it", in.Process)
+	}
+	if len(in.Files) > 0 {
+		return db.Process{}, registry.Invalid("only the owner attaches files to a message")
+	}
+	n, err := s.St.Q.DescendsFrom(ctx, db.DescendsFromParams{ID: in.Process, Ancestor: act.ProcessID})
+	if err != nil {
+		return db.Process{}, err
+	}
+	if n == 0 {
+		return db.Process{}, registry.Refuse("process %d was not started by your process or one it started", in.Process)
+	}
+	return s.St.Q.GetProcess(ctx, in.Process)
 }
 
 func (s *Service) liveCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("process_tell", "Tell a process",
-			"Gives the owner's message to an agent process at work: into its turn when the provider takes it live, else right after the turn.",
-			registry.OwnerOnly, s.processTell).Stays(),
+			"Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started.",
+			registry.Everyone, s.processTell).Brings(registry.FromDeck).Stays(),
 	}
 }

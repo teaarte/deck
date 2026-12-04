@@ -154,9 +154,12 @@ func (r *Runner) passOnIn(ctx context.Context, q *db.Queries, from, to int64, to
 	}
 	for _, m := range waiting {
 		if !carried[m.ID] {
-			if m.Author == RemarkByDeck {
+			switch m.Author {
+			case RemarkByDeck:
 				_, err = q.CreateDeckRemark(ctx, db.CreateDeckRemarkParams{ProcessID: to, Text: m.Text, CreatedAt: m.CreatedAt})
-			} else {
+			case RemarkByProcess:
+				_, err = q.CreateProcessRemark(ctx, db.CreateProcessRemarkParams{ProcessID: to, Text: m.Text, CreatedAt: m.CreatedAt})
+			default:
 				_, err = ask.Remark(ctx, q, to, m.Text, m.CreatedAt)
 			}
 			if err != nil {

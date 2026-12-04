@@ -19,14 +19,19 @@ import (
 
 	"deck2/internal/fault"
 	"deck2/internal/files"
+	"deck2/internal/health"
 	"deck2/internal/home"
 	"deck2/internal/mcphost"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
+	"deck2/internal/store"
+	"deck2/internal/tools"
+	"deck2/internal/untrusted"
 )
 
 // Service is the browser deck opens its own pages in; its Owners lend it a token of the caller's rights for a while.
 type Service struct {
+	St     *store.Store
 	Host   *mcphost.Host
 	Argv   []string
 	Home   home.Layout
@@ -37,21 +42,76 @@ type Service struct {
 	mu sync.Mutex
 }
 
-// Key names the browser of the shots on a device; it has no profile and reaches only deck.
+// Key names the browser of the shots on a device and its health row; it has no profile and reaches only deck.
 func Key(device string) string { return "screen-shot-" + device }
 
 func (s *Service) dir(name string) string { return filepath.Join(s.Home.Browser(), "shot", name) }
 
 func (s *Service) spec(device string) mcphost.Spec {
-	args := append(slices.Clone(s.Argv[1:]), "--headless", "--isolated", "--block-service-workers", "--output-dir", s.dir("out"))
+	args := append(slices.Clone(s.Argv[1:]), "--headless", "--isolated", "--block-service-workers", "--output-dir", s.dir("out"),
+		"--config", filepath.Join(s.dir("home"), "config.json"))
 	if device == "phone" {
 		args = append(args, "--device", "iPhone 15")
 	} else {
 		args = append(args, "--viewport-size", "1280x820")
 	}
 	// The browser of shots opens only deck's own pages, at deck's address on this machine.
-	return mcphost.Spec{Box: sandbox.Box{Kind: sandbox.KindBrowser, Mark: s.Host.Sandbox.Mark(sandbox.KindBrowser, Key(device)),
-		Argv: append([]string{s.Argv[0]}, args...), Dir: s.dir("work"), Home: s.dir("home"), Write: []string{s.dir("out")}, HostNet: true}}
+	return mcphost.Spec{OwnHealth: true, Box: sandbox.Box{Kind: sandbox.KindBrowser, Mark: s.Host.Sandbox.Mark(sandbox.KindBrowser, Key(device)),
+		Argv: append([]string{s.Argv[0]}, args...), Dir: s.dir("work"), Home: s.dir("home"), Write: []string{s.dir("out")}, HostNet: true,
+		Files: map[string]string{"config.json": tools.BrowserConfig(false)}}}
+}
+
+// check draws a blank page in the browser of a device and keeps how it went as its health row: ok once a picture is
+// written, else the one line of its cause with the browser's log under it. spec: SCR-029, DSCR-025
+func (s *Service) check(ctx context.Context, key string, spec mcphost.Spec) error {
+	_, err := s.Host.Tools(ctx, key, spec)
+	if err != nil {
+		err = fault.Wrap("deck: the browser of the shots", err)
+	}
+	if err == nil {
+		_, err = s.call(ctx, key, spec, "browser_navigate", map[string]any{"url": "about:blank"})
+	}
+	if err == nil {
+		var pic *mcp.CallToolResult
+		if pic, err = s.call(ctx, key, spec, "browser_take_screenshot", map[string]any{"type": "png"}); err == nil {
+			_, err = s.picture(pic)
+		}
+	}
+	status, note := health.OK, ""
+	if err != nil {
+		line, log := brief(err.Error())
+		status, note, err = health.Error, health.WithDetails(line, log), fault.New(fault.Of(err).Type, line)
+	}
+	if werr := health.Write(ctx, s.St, health.Of{}, key, status, note); werr != nil && err == nil {
+		err = werr
+	}
+	return err
+}
+
+// brief is a failure of the browser as one line, what failed and the cause its log names, and that log.
+func brief(msg string) (line, log string) {
+	head, log, ok := strings.Cut(msg, "; stderr: ")
+	if !ok {
+		head, log, _ = strings.Cut(strings.TrimSpace(msg), "\n")
+	}
+	cause := ""
+	for _, l := range strings.Split(log, "\n") {
+		l = strings.TrimSpace(l)
+		if i := strings.Index(l, ":FATAL:"); i >= 0 {
+			if j := strings.Index(l[i:], "] "); j >= 0 {
+				l = l[i+j+2:]
+			}
+			cause = l
+			break
+		}
+		if l != "" {
+			cause = l
+		}
+	}
+	if cause != "" && !strings.Contains(head, cause) {
+		head = strings.TrimSuffix(strings.TrimSpace(head), ".") + ": " + cause
+	}
+	return untrusted.Flat(head, 400), strings.TrimSpace(log)
 }
 
 type screenCaptureIn struct {
@@ -91,9 +151,9 @@ func (s *Service) shot(ctx context.Context, act registry.Actor, in screenCapture
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	key, spec := Key(device), s.spec(device)
-	// The browser starts before the token is lent, so a slow first start does not outlast it.
-	if _, err := s.Host.Tools(ctx, key, spec); err != nil {
-		return nil, fault.Wrap("deck: the browser of the shots", err)
+	// The browser starts and draws a blank page before the token is lent, so a slow first start does not outlast it.
+	if err := s.check(ctx, key, spec); err != nil {
+		return nil, err
 	}
 	token := s.Owners.Lend(act, 2*time.Minute)
 	defer s.Owners.Return(token)
@@ -181,7 +241,7 @@ func (s *Service) call(ctx context.Context, key string, spec mcphost.Spec, tool 
 		return nil, fault.Wrap("deck: the browser of the shots", err)
 	}
 	if res.IsError {
-		return nil, fault.New(fault.DeckInternal, fmt.Sprintf("deck: the browser of the shots: %s", strings.TrimSpace(text(res))))
+		return nil, fault.New(fault.DeckInternal, "deck: the browser of the shots: "+strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text(res)), "### Error")))
 	}
 	return res, nil
 }

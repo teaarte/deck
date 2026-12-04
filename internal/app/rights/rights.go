@@ -75,6 +75,11 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 	if err != nil {
 		return nil, err
 	}
+	paid, err := s.paid(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	now := s.St.Now()
 	out := []docs.RightRow{}
 	for _, p := range ps {
 		m, err := docs.Manifest(ctx, s.St.Q, p)
@@ -88,27 +93,144 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, docs.RightRows(p, m, gs, tr, usedAt)...)
+		rows := docs.RightRows(p, m, gs, tr, usedAt)
+		var report []map[string]any
+		if len(rows) > 0 {
+			report = rows[0].Actions
+		}
+		// spec: GATE-019, DGATE-012
+		rows = slices.DeleteFunc(rows, func(r docs.RightRow) bool { return r.Right == manifest.Money && !paid(r.Subject) })
+		desc := s.description(ctx, p, m)
+		for i, r := range rows {
+			if upgrade.Traced(r.Why) {
+				rows[i].Why = desc
+			}
+			if r.Right == manifest.Data && !slices.Contains(m.Services(), r.Subject) && !m.Posts(registry.Need{Right: r.Right, Subject: r.Subject}) {
+				rows[i].Says = manifest.Says(tr, manifest.Data, "", []string{s.dataName(ctx, p.WorkspaceID, tr, r.Subject)})
+			}
+		}
+		rows = docs.FoldHosts(p, rows, tr)
+		for i, r := range rows {
+			rows[i].Actions = nil
+			if last := max(r.Used, r.At); last != "" {
+				if t, err := store.ParseTime(last); err == nil {
+					rows[i].UnusedDays = max(0, int(now.Sub(t).Hours()/24))
+				}
+			}
+		}
+		if len(rows) > 0 {
+			rows[0].Actions = report
+		}
+		out = append(out, rows...)
 	}
 	return out, nil
 }
 
-type rightSetIn struct {
-	Project string `type:"project" desc:"Project name"`
-	Right   string `desc:"The right of the catalog" enum:"network|login|data|files|money|send|modules"`
-	Who     string `opt:"" desc:"Of network: programs, the default, or agent" enum:"programs|agent|"`
-	Subject string `desc:"What the right is on, as the module declares it: a host, a project, a command, a folder"`
-	Answer  string `desc:"always: the module uses it without asking; no: it does not, and does not ask; revoke: forget the answer, so it asks again" enum:"always|no|revoke"`
+// paid says a subject of money may cost: free only for a local connection, or one whose models, or the model, are
+// all free or local; a role or a subject deck has no model of may cost.
+func (s *Service) paid(ctx context.Context, workspace int64) (func(subject string) bool, error) {
+	ms, err := s.St.Q.ListModels(ctx, workspace)
+	if err != nil {
+		return nil, err
+	}
+	return func(subject string) bool {
+		some := false
+		for _, r := range ms {
+			if r.Connection.Name != subject && r.Model.Name != subject {
+				continue
+			}
+			if r.Connection.Name == subject && r.Connection.Local != 0 {
+				return false
+			}
+			if r.Connection.Local == 0 && r.Model.Free == 0 {
+				return true
+			}
+			some = true
+		}
+		if !some {
+			c, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: workspace, Name: subject})
+			return err != nil || c.Local == 0
+		}
+		return false
+	}, nil
 }
 
-// rightSet keeps the owner's answer to a right of a module on one subject: always or no for one its manifest
+// description is the first line of the prompt of p in the language of the call: the why of a right whose why is
+// what format 17 wrote.
+func (s *Service) description(ctx context.Context, p db.Project, m *manifest.Manifest) string {
+	prompt, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindPrompt, docs.PromptName)
+	if err != nil {
+		return ""
+	}
+	d := docs.Description(prompt)
+	if t, ok := m.I18n[registry.Lang(ctx)][d]; ok {
+		return t
+	}
+	return d
+}
+
+// dataName is a subject of data by the module and the collection, document or records it names, not the pattern.
+func (s *Service) dataName(ctx context.Context, workspace int64, tr func(string) string, subject string) string {
+	name, rest, of := subject, "", ""
+	if i := strings.IndexAny(subject, ".:/"); i > 0 {
+		name, of, rest = subject[:i], subject[i:i+1], subject[i+1:]
+	}
+	title := tr("All modules")
+	if name != "*" {
+		title = name
+		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
+			if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil && m.Title != "" {
+				title = m.Title
+			}
+		}
+	}
+	switch {
+	case rest == "":
+		return title
+	case of == ":":
+		rest = tr(cmp.Or(map[string]string{"models": "Models", "runs": "Runs"}[rest], rest))
+	}
+	return title + " · " + rest
+}
+
+type rightSetIn struct {
+	Project string   `type:"project" desc:"Project name"`
+	Right   string   `desc:"The right of the catalog" enum:"network|login|data|files|money|send|modules"`
+	Who     string   `opt:"" desc:"Of network: programs, the default, or agent" enum:"programs|agent|"`
+	Subject string   `desc:"What the right is on, as the module declares it: a host, a project, a command, a folder"`
+	Hosts   []string `opt:"" desc:"Of network: the hosts of a row of rights_list, answered alike with subject"`
+	Answer  string   `desc:"always: the module uses it without asking; no: it does not, and does not ask; revoke: forget the answer, so it asks again" enum:"always|no|revoke"`
+}
+
+// needs are the needs a call of right_set answers: one a subject, the hosts of a network row with it.
+func (in rightSetIn) needs() ([]registry.Need, error) {
+	subjects := []string{strings.TrimSpace(in.Subject)}
+	if len(in.Hosts) > 0 && in.Right != manifest.Network {
+		return nil, registry.Invalid("hosts are of the right network alone")
+	}
+	for _, h := range in.Hosts {
+		if h = strings.TrimSpace(h); !slices.Contains(subjects, h) {
+			subjects = append(subjects, h)
+		}
+	}
+	out := make([]registry.Need, 0, len(subjects))
+	for _, sub := range subjects {
+		out = append(out, registry.Need{Right: in.Right, Who: manifest.WhomOf(in.Right, in.Who), Subject: sub})
+	}
+	return out, nil
+}
+
+// rightSet keeps the owner's answer to a right of a module on each subject: always or no for one its manifest
 // declares or that the owner answered before, revoke for any answer.
 func (s *Service) rightSet(ctx context.Context, act registry.Actor, in rightSetIn) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err != nil {
 		return nil, err
 	}
-	n := registry.Need{Right: in.Right, Who: manifest.WhomOf(in.Right, in.Who), Subject: strings.TrimSpace(in.Subject)}
+	ns, err := in.needs()
+	if err != nil {
+		return nil, err
+	}
 	m, err := docs.Manifest(ctx, s.St.Q, p)
 	if err != nil {
 		return nil, registry.Invalid("the manifest of %s does not load: %v", p.Name, err)
@@ -117,28 +239,42 @@ func (s *Service) rightSet(ctx context.Context, act registry.Actor, in rightSetI
 	if err != nil {
 		return nil, err
 	}
-	answered := slices.ContainsFunc(gs, func(g db.RightGrant) bool { return g.Name == n.Right && g.Who == n.Who && g.Subject == n.Subject })
-	declared := slices.ContainsFunc(m.Rights, func(d manifest.Declared) bool {
-		return d.Right == n.Right && d.Whom() == n.Who && slices.Contains(d.What, n.Subject)
-	})
-	switch {
-	case in.Answer == "revoke" && !answered:
-		return kept{OK: true, Unchanged: true}, nil
-	case in.Answer != "revoke" && !declared && !answered:
-		return nil, registry.Invalid("%s does not declare the right %s on %s; a module asks only for what its manifest declares", p.Name, n.Right, n.Subject)
-	}
-	n.Print = cmp.Or(m.PrintOf(n), s.printOf(ctx, p, n))
-	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		if in.Answer == "revoke" {
-			_, err := q.DeleteGrant(ctx, db.DeleteGrantParams{ProjectID: p.ID, Name: n.Right, Who: n.Who, Subject: n.Subject})
-			return err
+	var todo []registry.Need
+	for _, n := range ns {
+		answered := slices.ContainsFunc(gs, func(g db.RightGrant) bool { return g.Name == n.Right && g.Who == n.Who && g.Subject == n.Subject })
+		declared := slices.ContainsFunc(m.Rights, func(d manifest.Declared) bool {
+			return d.Right == n.Right && d.Whom() == n.Who && slices.Contains(d.What, n.Subject)
+		})
+		switch {
+		case in.Answer == "revoke" && !answered:
+			continue
+		case in.Answer != "revoke" && !declared && !answered:
+			return nil, registry.Invalid("%s does not declare the right %s on %s; a module asks only for what its manifest declares", p.Name, n.Right, n.Subject)
 		}
-		return docs.Grant(ctx, q, act, p.ID, n, in.Answer, s.St.Now())
+		n.Print = cmp.Or(m.PrintOf(n), s.printOf(ctx, p, n))
+		todo = append(todo, n)
+	}
+	if len(todo) == 0 {
+		return kept{OK: true, Unchanged: true}, nil
+	}
+	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		for _, n := range todo {
+			if in.Answer == "revoke" {
+				if _, err := q.DeleteGrant(ctx, db.DeleteGrantParams{ProjectID: p.ID, Name: n.Right, Who: n.Who, Subject: n.Subject}); err != nil {
+					return err
+				}
+				continue
+			}
+			if err := docs.Grant(ctx, q, act, p.ID, n, in.Answer, s.St.Now()); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	if in.Answer != manifest.Always && (n.Right == manifest.Network || n.Right == manifest.Files) {
+	if in.Answer != manifest.Always && (in.Right == manifest.Network || in.Right == manifest.Files) {
 		// A running server keeps the box it started with: the next call starts it in the box of what is held now.
 		for name := range m.Tools.MCP.Servers {
 			s.StopServer(tools.ServerKey(p.ID, name))
@@ -157,8 +293,12 @@ func (s *Service) always(ctx context.Context, act registry.Actor, input json.Raw
 	if err != nil {
 		return false, nil
 	}
+	ns, err := in.needs()
+	if err != nil {
+		return false, nil
+	}
 	m, err := docs.Manifest(ctx, s.St.Q, p)
-	return err != nil || m.Keyed(registry.Need{Right: in.Right, Who: manifest.WhomOf(in.Right, in.Who), Subject: strings.TrimSpace(in.Subject)}), nil
+	return err != nil || slices.ContainsFunc(ns, m.Keyed), nil
 }
 
 // printOf is the print of a tool of an MCP server of p as deck listed it, which only its running command knows; empty
@@ -256,10 +396,10 @@ func (s *Service) tell(ctx context.Context, workspace int64, mark string) {
 func (s *Service) rightsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("rights_list", "Rights of modules",
-			"Lists the rights of deck's catalog each module declares it may ask for, a row a subject: what it lets the module do in deck's words, why in the module's, and the owner's answer, always or no, or none while it asks when first used; then the answers to rights no manifest names, such as a command of deck.",
+			"Lists the rights of deck's catalog each module declares it may ask for, a row a subject, the hosts of one answer in one row: what it lets the module do in deck's words, why in the module's, the owner's answer, always or no, or none while it asks when first used, and the days it was not used; then the answers to rights no manifest names, such as a command of deck.",
 			registry.OwnerSide, s.rightsList).On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Def("right_set", "Answer a right",
-			"Keeps the owner's answer to a right of a module on one subject: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
+			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always),
 		registry.Def("project_trust", "Trust the data of a module",
 			"Takes off a module the mark that its data holds text from outside deck, once the owner checked it: turns that read its data are no longer marked for it. A turn marked already stays marked.",

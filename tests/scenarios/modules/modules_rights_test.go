@@ -3,10 +3,13 @@ package modules
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"deck2/internal/provider"
 	"deck2/tests/harness"
@@ -157,5 +160,74 @@ func TestAScriptFailedByARefusalSaysWhatDeckRefused(t *testing.T) {
 	if f.ErrorType != "rights.denied" || !strings.Contains(f.Error, "deck refused its calls: deck.settings_list") ||
 		!strings.Contains(f.Error, "cannot be called by agent (script); only owner, master may call it") {
 		t.Fatalf("the failure names the refusal: %+v", f)
+	}
+}
+
+// TestRightsListSpeaksTheOwnersWords: a module of format 16 gives its description as the why, its hosts in one row,
+// its data by module and collection; money only where it may cost; a stale grant counts its days. spec: GATE-019
+func TestRightsListSpeaksTheOwnersWords(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	e.Project("clips", harness.ClipsModule)
+	dir := t.TempDir()
+	files := map[string]string{
+		"manifest.json": `{"version": 16, "title": "News", "domains": {"read": ["a.example", "b.example", "c.example"]},
+  "reads": [{"project": "clips", "collections": ["clips"]}]}`,
+		"prompt.md": "# Reads the news you follow\n\nMore words.\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.Must("deck.project_import", map[string]any{"folder": dir, "name": "news"}, nil)
+	type row struct {
+		Right, Who, Subject, Says, Why, Answer string
+		Hosts                                  []string
+		UnusedDays                             int `json:"unused_days"`
+	}
+	list := func(project string) []row {
+		var rows []row
+		e.Must("deck.rights_list", map[string]any{"project": project}, &rows)
+		return rows
+	}
+	rows := list("news")
+	var net, data []row
+	for _, r := range rows {
+		if strings.Contains(r.Why, "format 16") || r.Why != "Reads the news you follow" {
+			t.Fatalf("a right format 17 carried over gives the module's description as its why: %+v", rows)
+		}
+		switch r.Right {
+		case "network":
+			net = append(net, r)
+		case "data":
+			data = append(data, r)
+		}
+	}
+	if len(net) != 1 || !slices.Equal(net[0].Hosts, []string{"a.example", "b.example", "c.example"}) {
+		t.Fatalf("the hosts of the module fold into one row: %+v", rows)
+	}
+	if len(data) != 1 || !strings.Contains(data[0].Says, "clips") || strings.Contains(data[0].Says, "clips.clips") {
+		t.Fatalf("data is named by the module and its collection, not the pattern: %+v", data)
+	}
+
+	e.Must("deck.connection_set", map[string]any{"name": "lan", "api": "openai", "url": "http://127.0.0.1:9/v1", "local": true}, nil)
+	e.Project("spend", harness.Declare(harness.PlainManifest, `{"right": "money", "what": ["lan", "openrouter"], "why": "calls models"}`))
+	var money []string
+	for _, r := range list("spend") {
+		if r.Right == "money" {
+			money = append(money, r.Subject)
+		}
+	}
+	if !slices.Equal(money, []string{"openrouter"}) {
+		t.Fatalf("money shows only for a connection that may cost, not a free local one: %v", money)
+	}
+
+	e.Must("deck.right_set", map[string]any{"project": "news", "right": "network", "subject": net[0].Subject, "hosts": net[0].Hosts, "answer": "always"}, nil)
+	e.Clock.Add(15 * 24 * time.Hour)
+	for _, r := range list("news") {
+		if r.Right == "network" && (r.Answer != "always" || len(r.Hosts) != 3 || r.UnusedDays < 14) {
+			t.Fatalf("one press answers every host of the row, and a grant unused for 15 days counts them: %+v", r)
+		}
 	}
 }

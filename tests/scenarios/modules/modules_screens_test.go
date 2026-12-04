@@ -450,7 +450,7 @@ func TestProcessPageShowsItsLogInTheWordsOfACP(t *testing.T) {
 		t.Fatalf("a message the agent did not take is deleted: %v", first)
 	}
 	running := e.CockpitRunning()
-	if len(running) != 1 || running[0].Title != "job" || !strings.Contains(running[0].Details, "quiet.job") || running[0].Actions[0]["screen"] != "process" {
+	if len(running) != 1 || running[0].Title != "job" || running[0].Meta != "quiet" || running[0].Actions[0]["screen"] != "process" {
 		t.Fatalf("the cockpit lists the running process with a move to its page: %+v", running)
 	}
 	e.Must("deck.process_stop", map[string]any{"process": id}, nil)

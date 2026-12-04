@@ -289,3 +289,20 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 		}
 	}
 }
+
+// TestJuceWearsTheCornersOfItsCardsAndIslands: the radius of juce's parts card and island reaches the CSS the client
+// wears, on the page itself, where the cards and islands read it (SCR-028).
+func TestJuceWearsTheCornersOfItsCardsAndIslands(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle))
+	var l themeLook
+	e.Must("deck.theme_get", map[string]any{"name": "juce"}, &l)
+	if !l.Current || len(l.Problems) > 0 || l.Radius != "md" {
+		t.Fatalf("juce is worn whole, controls on the radius md: %+v", l)
+	}
+	for _, want := range []string{":root:root:root { --deck-block-radius: 20px; }", ":root:root:root { --deck-island-radius: 24px; }"} {
+		if !strings.Contains(l.CSS, want) {
+			t.Fatalf("the CSS of juce has %q: %s", want, l.CSS)
+		}
+	}
+}

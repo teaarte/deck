@@ -20,7 +20,7 @@ var exceptions = map[string][]string{
 		"internal/provider/codex/codex.go:199", "internal/provider/codex/codex.go:228",
 		"internal/provider/codex/gen/main.go:111", "internal/provider/home.go:113", "internal/provider/program.go:157",
 		"internal/release/release.go:196", "internal/sandbox/bwrap_linux.go:66", "internal/sandbox/path.go:125",
-		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:115",
+		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:119",
 	},
 	"write": {
 		"cmd/deck/main.go:67", "cmd/deck/main.go:310",
@@ -65,7 +65,7 @@ var exceptions = map[string][]string{
 		"internal/files/files.go:109", "internal/files/files.go:115", "internal/files/files.go:126",
 		"internal/files/light.go:43", "internal/files/light.go:57", "internal/home/home.go:140",
 		"internal/modelproxy/hops.go:405", "internal/node/hub.go:262", "internal/tools/body.go:99",
-		"internal/tools/browser.go:285", "internal/tools/content.go:21", "internal/tools/content.go:64",
+		"internal/tools/browser.go:289", "internal/tools/content.go:21", "internal/tools/content.go:64",
 		"internal/tools/http.go:88", "internal/tools/http.go:162", "internal/tools/http.go:167",
 		"internal/tools/http.go:170", "internal/tools/http.go:177", "internal/tools/http.go:185",
 		"internal/tools/oauth.go:168", "internal/tools/oauth.go:172",

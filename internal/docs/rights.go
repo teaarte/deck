@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
@@ -41,6 +42,10 @@ type RightRow struct {
 	Builtin bool `json:"builtin,omitempty"`
 	// Actions are the buttons a read gives a row: the first row of a module opens its report.
 	Actions []map[string]any `json:"actions,omitempty"`
+	// Hosts are the hosts of a network row, which a read of rights folds into one row. spec: GATE-019
+	Hosts []string `json:"hosts,omitempty"`
+	// UnusedDays are the whole days since the row was last used, or answered when it was not; 0 for neither.
+	UnusedDays int `json:"unused_days"`
 }
 
 // RightRows are the rights m declares, a row a subject, with the owner's answers rows gives; then the answers to rights no
@@ -85,29 +90,64 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 		out = append(out, RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, g.Name), Right: g.Name, Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
 			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject)})
 	}
-	for i, v := range out {
-		state := map[string]string{manifest.Always: "always", manifest.No: "you said no"}[v.Answer]
-		switch {
-		case p.Builtin == 1:
-			state = "deck's own"
-		case state != "":
-		case v.Key:
-			state = "asks you; always with your passkey"
-		default:
-			state = "asks you the first time"
-		}
-		out[i].State, out[i].Builtin = tr(state), p.Builtin == 1
-		if v.At != "" && p.Builtin != 1 {
-			out[i].State += " · " + fmt.Sprintf(tr("given %s"), v.At[:min(10, len(v.At))])
-		}
-		if v.Used == "" {
-			out[i].State += " · " + tr("never used")
-		}
+	for i := range out {
+		out[i].state(p, tr)
 		out[i].Icon = map[string]string{manifest.Network: "world", manifest.Login: "key", manifest.Data: "database", manifest.Files: "folder",
-			manifest.Money: "coin", manifest.Send: "send", manifest.Modules: "apps"}[v.Right]
+			manifest.Money: "coin", manifest.Send: "send", manifest.Modules: "apps"}[out[i].Right]
 		if i == 0 {
 			out[i].Actions = []map[string]any{{"verb": "report", "screen": "rights-report", "params": map[string]any{"project": p.Name}}}
 		}
+	}
+	return out
+}
+
+// state puts in v its answer in the owner's words with the day it was given, and that it was never used.
+func (v *RightRow) state(p db.Project, tr func(string) string) {
+	state := map[string]string{manifest.Always: "always", manifest.No: "you said no"}[v.Answer]
+	switch {
+	case p.Builtin == 1:
+		state = "deck's own"
+	case state != "":
+	case v.Key:
+		state = "asks you; always with your passkey"
+	default:
+		state = "asks you the first time"
+	}
+	v.State, v.Builtin = tr(state), p.Builtin == 1
+	if v.At != "" && p.Builtin != 1 {
+		v.State += " · " + fmt.Sprintf(tr("given %s"), v.At[:min(10, len(v.At))])
+	}
+	if v.Used == "" {
+		v.State += " · " + tr("never used")
+	}
+}
+
+// FoldHosts are the rows of one module of RightRows with its network rows of one whom and one answer folded into the
+// first of them: its hosts in Hosts, the whys apart, the last answer and use. spec: GATE-019
+func FoldHosts(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
+	out := make([]RightRow, 0, len(rows))
+	at := map[[5]string]int{}
+	for _, r := range rows {
+		if r.Right != manifest.Network {
+			out = append(out, r)
+			continue
+		}
+		key := [5]string{r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit)}
+		i, ok := at[key]
+		if !ok {
+			r.Hosts = []string{r.Subject}
+			at[key] = len(out)
+			out = append(out, r)
+			continue
+		}
+		f := &out[i]
+		f.Hosts = append(f.Hosts, r.Subject)
+		if r.Why != "" && !slices.Contains(strings.Split(f.Why, "; "), r.Why) {
+			f.Why = strings.TrimPrefix(f.Why+"; "+r.Why, "; ")
+		}
+		f.At, f.Used = max(f.At, r.At), max(f.Used, r.Used)
+		f.Says = manifest.Says(tr, manifest.Network, f.Who, f.Hosts)
+		f.state(p, tr)
 	}
 	return out
 }

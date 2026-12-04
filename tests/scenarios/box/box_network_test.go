@@ -193,11 +193,16 @@ func TestAModuleRequestForHostsClosesOnceTheyAreAnswered(t *testing.T) {
 				return
 			}
 			e.Answer(asks[0].ID, "deny")
-			var rows []struct{ Right, Subject, Answer string }
+			var rows []struct {
+				Right, Subject, Answer string
+				Hosts                  []string
+			}
 			e.Must("deck.rights_list", map[string]any{"project": "tools"}, &rows)
 			got := map[string]string{}
 			for _, r := range rows {
-				got[r.Subject] = r.Answer
+				for _, h := range append(r.Hosts, r.Subject) {
+					got[h] = r.Answer
+				}
 			}
 			if got[host(b.URL)] != "always" || got[host(c.URL)] != "no" {
 				t.Fatalf("a no to the request keeps the yes given since: %v", got)

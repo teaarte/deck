@@ -93,7 +93,7 @@ func TestRealBrowserARunWithTheNetworkWearsItsHost(t *testing.T) {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		p := e.Start("slow", "go", nil)
 		b.Open(e, "#/deck/cockpit")
-		b.until(size.name+": the run wears its host, and the head of Today says it", `document.querySelector('[data-pill="`+host+`"]') &&
+		b.until(size.name+": the run wears its sign of the internet, and the head of Today says it", `document.querySelector('[data-pill="Goes to the internet"]') &&
 			document.querySelector('[data-today-opens]')?.innerText.includes('Now with the network: 1 · with a login: 0')`)
 		b.shot("t9-indicator-" + size.name)
 		b.Open(e, "#/deck/today")
@@ -102,6 +102,6 @@ func TestRealBrowserARunWithTheNetworkWearsItsHost(t *testing.T) {
 		e.WaitState(p, "stopped", "error", "done")
 		b.until(size.name+": the line goes with the run", `!document.body.innerText.includes('Now with the network')`)
 		b.Open(e, "#/deck/cockpit")
-		b.until(size.name+": the host goes with the run", `document.querySelector('[data-block]') && !document.querySelector('[data-pill="`+host+`"]')`)
+		b.until(size.name+": the sign goes with the run", `document.querySelector('[data-block]') && !document.querySelector('[data-pill="Goes to the internet"]')`)
 	}
 }

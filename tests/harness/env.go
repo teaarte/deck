@@ -312,13 +312,18 @@ func (e *Env) GiveAtUse(project string) {
 	e.T.Helper()
 	var rows []struct {
 		Right, Who, Subject, Answer string
+		Hosts                       []string
 		Declared                    bool
 		Key                         bool
 	}
 	e.Must("deck.rights_list", map[string]any{"project": project}, &rows)
 	for _, r := range rows {
 		if r.Declared && r.Key && r.Right != "send" && r.Answer == "" {
-			e.Must("deck.right_set", map[string]any{"project": project, "right": r.Right, "who": r.Who, "subject": r.Subject, "answer": "always"}, nil)
+			in := map[string]any{"project": project, "right": r.Right, "who": r.Who, "subject": r.Subject, "answer": "always"}
+			if len(r.Hosts) > 0 {
+				in["hosts"] = r.Hosts
+			}
+			e.Must("deck.right_set", in, nil)
 		}
 	}
 }

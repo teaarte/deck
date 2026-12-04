@@ -439,7 +439,7 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out map[string
 				continue
 			}
 			if v, err := r.eval(e, it); err == nil && v != nil {
-				line[key] = v
+				line[key] = r.markWords(key, e, v)
 			}
 		}
 		if c := r.cover(b, it); c != nil {
@@ -483,6 +483,22 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out map[string
 	}
 	out["items"] = lines
 	return out, nil
+}
+
+// markWords says the texts of the marks an item's expression writes in the owner's language.
+func (r *renderer) markWords(key, expr string, v any) any {
+	list, ok := v.([]any)
+	if key != "marks" || !ok {
+		return v
+	}
+	for _, x := range list {
+		if m, ok := x.(map[string]any); ok {
+			if t, ok := m["text"].(string); ok {
+				m["text"] = r.phrased(expr, t)
+			}
+		}
+	}
+	return v
 }
 
 // given are the buttons a read of deck wrote for an item, as they go to the client.

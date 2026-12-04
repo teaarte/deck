@@ -30,6 +30,8 @@ type Spec struct {
 	Domains []string
 	// Secrets are the secret values in Env; what the server writes to stderr shows without them.
 	Secrets []string `json:"-"`
+	// OwnHealth says the caller keeps the server's health row; Status hears nothing of it.
+	OwnHealth bool `json:",omitempty"`
 }
 
 func (s Spec) hash() string {
@@ -176,7 +178,7 @@ func (h *Host) ensure(ctx context.Context, key string, s *server, spec Spec) err
 			return nil
 		}
 		err := s.list(ctx, key)
-		if err == nil && h.Status != nil {
+		if err == nil && h.Status != nil && !spec.OwnHealth {
 			h.Status(key, s.tools, nil)
 		}
 		return err
@@ -200,7 +202,7 @@ func (h *Host) ensure(ctx context.Context, key string, s *server, spec Spec) err
 	start, cancel := context.WithTimeout(context.WithoutCancel(ctx), h.StartTimeout)
 	defer cancel()
 	err := s.start(start, h, key, spec)
-	if h.Status != nil {
+	if h.Status != nil && !spec.OwnHealth {
 		h.Status(key, s.tools, err)
 	}
 	return err

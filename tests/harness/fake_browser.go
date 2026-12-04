@@ -16,7 +16,7 @@ import (
 )
 
 // browserTools is a fake Playwright MCP server: one tab, pages are only their URLs; a nocurrent file hides
-// which tab is current.
+// which tab is current, a nopicture file leaves its screenshots without a picture.
 func browserTools(dir string) []fakeTool {
 	mode := "headed"
 	if slices.Contains(os.Args, "--headless") {
@@ -85,6 +85,9 @@ func browserTools(dir string) []fakeTool {
 			return Text("- button \"Send\" [ref=e2] on " + page)
 		}},
 		{name: "browser_take_screenshot", desc: "Screenshot", run: func(map[string]any) *mcp.CallToolResult {
+			if _, err := os.Stat(filepath.Join(dir, "nopicture")); err == nil {
+				return Text("drew nothing")
+			}
 			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "screenshot"}, &mcp.ImageContent{MIMEType: "image/png", Data: []byte("PNG")}}}
 		}},
 		act("browser_click"), act("browser_type"),

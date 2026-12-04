@@ -119,9 +119,10 @@ type processView struct {
 	WhyWaits string `json:"why_waits,omitempty"`
 	WaitsAsk int64  `json:"waits_ask,omitempty"`
 	// Opens is what an open process holds open: the hosts its box reaches and the CLI whose login it runs on; Marks
-	// the same as labels beside its name.
-	Opens *process.Opens `json:"opens,omitempty"`
-	Marks []process.Mark `json:"marks,omitempty"`
+	// the same as labels beside its name; Online says it holds any of them open, the one sign Today shows.
+	Opens  *process.Opens `json:"opens,omitempty"`
+	Marks  []process.Mark `json:"marks,omitempty"`
+	Online bool           `json:"online,omitempty"`
 	// Models are the models of deck's settings the process called, and CostUSD what they cost, nil when one has no
 	// price; SubscriptionUSD is what the calls on a subscription would cost, an estimate out of the money spent.
 	Models []string `json:"models,omitempty"`
@@ -178,6 +179,7 @@ func procView(p db.Process, project string) processView {
 		var o process.Opens
 		if json.Unmarshal([]byte(p.Opens), &o) == nil {
 			v.Opens, v.Marks = &o, o.Marks()
+			v.Online = len(v.Marks) > 0
 		}
 	}
 	if p.State == process.StateWaiting {

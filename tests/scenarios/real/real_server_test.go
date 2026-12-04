@@ -456,6 +456,7 @@ func TestServerFromScratch(t *testing.T) {
 		t.Fatalf("the second origin of custom blocks over HTTPS: %.300s", sb)
 	}
 	b.health(token, "sandbox", "ok")
+	b.shot(token)
 	progs := imagePrograms(t)
 	var has, missing []string
 	for _, p := range progs {
@@ -490,6 +491,35 @@ func TestServerFromScratch(t *testing.T) {
 	}
 	if logs := b.compose("logs", "deck"); strings.Contains(logs, "panic") {
 		t.Fatalf("deck panicked:\n%s", logs)
+	}
+}
+
+// shot takes a shot of a screen in deck's own browser in the image, which makes its health row ok, and finds no
+// setuid file the base image does not have (SCR-029).
+func (b *bare) shot(token string) {
+	b.t.Helper()
+	var drawn struct {
+		MS   int64
+		Kept *bool
+	}
+	if out := b.must(token, "deck.screen_capture", map[string]any{"address": "#/"}); json.Unmarshal(out, &drawn) != nil || drawn.Kept == nil || drawn.MS <= 0 {
+		b.t.Fatalf("a shot of a screen in deck's image: %s", out)
+	}
+	b.health(token, "screen-shot-computer", "ok")
+	file, err := os.ReadFile(filepath.Join(harness.Root, "Dockerfile"))
+	base := regexp.MustCompile(`(?m)^FROM (node:\S+)\s*$`).FindSubmatch(file)
+	if err != nil || base == nil {
+		b.t.Fatal("the Dockerfile names no base image of node")
+	}
+	had := strings.Fields(b.host("docker", "run", "--rm", "--entrypoint", "find", string(base[1]), "/", "-xdev", "-perm", "-4000", "-type", "f"))
+	var added []string
+	for _, f := range strings.Fields(b.sh("root", "find / -xdev -perm -4000 -type f")) {
+		if !slices.Contains(had, f) {
+			added = append(added, f)
+		}
+	}
+	if len(added) > 0 {
+		b.t.Fatalf("deck's image adds setuid files: %s", strings.Join(added, " "))
 	}
 }
 

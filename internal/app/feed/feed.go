@@ -478,7 +478,12 @@ func (s *Service) feedRead(ctx context.Context, act registry.Actor, in feedMarkR
 	if n == 0 && !in.All {
 		return nil, registry.NotFound("no unread note %d", in.Entry)
 	}
-	return map[string]any{"ok": true, "read": n}, nil
+	out := map[string]any{"ok": true, "read": n}
+	if !in.All {
+		return out, nil
+	}
+	// spec: SCR-023
+	return registry.Result{Data: out, Line: &registry.Line{Params: fmt.Sprintf(`{"all": true, "read": %d}`, n)}}, nil
 }
 
 // Unread is how many notes of the feed the owner has not read.

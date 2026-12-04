@@ -26,7 +26,8 @@ type healthRow struct {
 	Project string `json:"project,omitempty"`
 	Status  string `json:"status" enum:"ok|warning|error|checking|paused|needs_login"`
 	Error   string `json:"error"`
-	// Text is the note of a row, such as the version found or a model's speed; Error holds only a failure.
+	// Text is the note of a row, such as the version found or a model's speed, or the details of a failure; Error holds
+	// only a failure.
 	Text    string `json:"text,omitempty"`
 	Version string `json:"version"`
 	// Verdict of a failed self-check: model when the model does not manage it, adapter when it broke.
@@ -145,9 +146,11 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in healthListIn)
 		}
 		row := healthRow{Subject: h.Subject, Project: hr.Project, Status: h.Status, Error: h.Error, Version: h.Version,
 			Verdict: h.Verdict, Speed: h.Speed, UpdatedAt: h.UpdatedAt, SelfCheck: checked[h.Subject], Seen: health.Seen(h), Kind: kind(health.Kind(h.Subject))}
-		// The column error of an ok row holds its note.
+		// The column error of an ok row holds its note; of a failing row, the failure and the details under it.
 		if h.Status == health.OK {
 			row.Text, row.Error = h.Error, ""
+		} else {
+			row.Error, row.Text = health.Details(h.Error)
 		}
 		out = append(out, row)
 	}

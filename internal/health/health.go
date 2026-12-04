@@ -58,6 +58,23 @@ func Write(ctx context.Context, st *store.Store, of Of, subject, status, text st
 	})
 }
 
+// detailsMark parts the one line of a failure from its details in the text of a row.
+const detailsMark = "\x1e"
+
+// WithDetails is the text of a failing row: its one line, then the details shown under it.
+func WithDetails(line, details string) string {
+	if details == "" {
+		return line
+	}
+	return line + detailsMark + details
+}
+
+// Details parts the text of a row into its one line and the details WithDetails put under it.
+func Details(text string) (line, details string) {
+	line, details, _ = strings.Cut(text, detailsMark)
+	return line, details
+}
+
 // Get is the row of a subject of the machine or of a workspace, its project's too.
 func Get(ctx context.Context, q *db.Queries, of Of, subject string) (db.Health, error) {
 	return q.GetHealthAt(ctx, db.GetHealthAtParams{Workspace: of.Workspace, Subject: subject})

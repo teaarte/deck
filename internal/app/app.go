@@ -256,7 +256,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st})
 	a.Owners = owners.Service{St: st, MCPBase: cfg.MCPBase, Auth: a.Auth,
 		Origins: cfg.Origins.List, PushNew: a.Feed.PushNew, Hub: a.Nodes, Go: a.bg.Go}
-	a.Shots = shots.Service{Host: a.Host, Argv: cfg.Browser, Home: h, Base: cfg.MCPBase, Owners: &a.Owners,
+	a.Shots = shots.Service{St: st, Host: a.Host, Argv: cfg.Browser, Home: h, Base: cfg.MCPBase, Owners: &a.Owners,
 		Themed: a.Themes.Exists}
 	a.Updates = updates.Service{St: st, Source: cfg.Releases, Version: cfg.Version, Commit: cfg.Commit, Variant: cfg.Variant, Image: cfg.Image,
 		Exe: cfg.Exe, Restart: cfg.Restart, Pending: h.Update(), Go: a.bg.Go,

@@ -26,6 +26,12 @@ const Rights17 = "rights:format17"
 // modules each reaches now, the text of a note to the owner.
 const RightsTokens = "rights:tokens"
 
+// Carried is the why format 17 gives a right it carries over, which a read of rights gives as the module's description.
+const Carried = "the module needs it for its work"
+
+// Traced says a why is what format 17 wrote, now or as an older deck did, not the words of the module.
+func Traced(why string) bool { return why == Carried || strings.HasSuffix(why, " in format 16") }
+
 // format17 raises the stored manifests and those of open asks to format 17, the rights of deck's catalog declared: what
 // worked is granted always, but the network in the shells of agents on a subscription login, which no turn has now.
 var format17 = goose.NewGoMigration(82, &goose.GoFunc{RunTx: toFormat17}, nil)
@@ -37,8 +43,8 @@ type grant17 struct {
 
 // decl17 is a right a manifest of format 16 makes its module declare; works says it ran without the owner then.
 type decl17 struct {
-	right, who, subject, why, print string
-	works                           bool
+	right, who, subject, print string
+	works                      bool
 }
 
 // cliProviders are the providers of a command that run, or may run, on a subscription login.
@@ -98,18 +104,18 @@ func rights16(text string, approved map[string]string) (out []decl17, ok bool) {
 	if d.Decode(&m) != nil || m.Version.String() != "16" {
 		return nil, false
 	}
-	add := func(right, who, subject, why, print string, works bool) {
+	add := func(right, who, subject, print string, works bool) {
 		for i, o := range out {
 			if o.right == right && o.who == who && o.subject == subject {
 				out[i].works = o.works || works
 				return
 			}
 		}
-		out = append(out, decl17{right, who, subject, why, print, works})
+		out = append(out, decl17{right, who, subject, print, works})
 	}
 	listed := func(name string) bool { return slices.Contains(m.AllowedExternal, name) }
 	for _, h := range append(slices.Clone(m.Domains.Read), m.Domains.Act...) {
-		add("network", "programs", strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*."), "its domains in format 16", "", true)
+		add("network", "programs", strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*."), "", true)
 	}
 	logins, agents := []string{}, false
 	for _, c := range m.Commands {
@@ -127,36 +133,35 @@ func rights16(text string, approved map[string]string) (out []decl17, ok bool) {
 	}
 	slices.Sort(logins)
 	for _, l := range slices.Compact(logins) {
-		add("login", "", l, "its agents ran on this login in format 16", "", true)
+		add("login", "", l, "", true)
 	}
 	if agents && len(logins) == 0 && len(m.Domains.Read) > 0 {
 		for _, h := range append(slices.Clone(m.Domains.Read), agentHosts...) {
-			add("network", "agent", strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*."), "the shells of its agents reached it in format 16", "", true)
+			add("network", "agent", strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*."), "", true)
 		}
 	}
 	for _, r := range m.Reads {
-		why := "its reads in format 16"
 		if r.Models {
-			add("data", "", r.Project+":models", why, "", true)
+			add("data", "", r.Project+":models", "", true)
 		}
 		if r.Runs {
-			add("data", "", r.Project+":runs", why, "", true)
+			add("data", "", r.Project+":runs", "", true)
 		}
 		if r.Project == "*" || (r.Models || r.Runs) && len(r.Collections)+len(r.Documents) == 0 {
 			continue
 		}
 		for _, c := range r.Collections {
-			add("data", "", r.Project+"."+c, why, "", true)
+			add("data", "", r.Project+"."+c, "", true)
 		}
 		for _, doc := range r.Documents {
-			add("data", "", r.Project+"/"+doc, why, "", true)
+			add("data", "", r.Project+"/"+doc, "", true)
 		}
 		if len(r.Collections)+len(r.Documents) == 0 {
-			add("data", "", r.Project, why, "", true)
+			add("data", "", r.Project, "", true)
 		}
 	}
 	if m.GPU {
-		add("files", "", "gpu", "it used the graphics card in format 16", "", true)
+		add("files", "", "gpu", "", true)
 	}
 	uses := slices.Clone(m.Models)
 	for _, c := range m.Commands {
@@ -166,20 +171,20 @@ func rights16(text string, approved map[string]string) (out []decl17, ok bool) {
 		case "agent":
 			switch f := c.Executor.Folder.(type) {
 			case string:
-				add("files", "", f, "its agents worked in this folder in format 16", "", true)
+				add("files", "", f, "", true)
 			case bool:
 				if f {
-					add("files", "", "*", "its agents worked in its folder in format 16", "", true)
+					add("files", "", "*", "", true)
 				}
 			}
 		}
 	}
 	for _, u := range uses {
-		add("money", "", u, "it called models through this in format 16", "", true)
+		add("money", "", u, "", true)
 	}
 	for _, c := range m.Commands {
 		if c.Class == "external" || c.Class == "reversible" {
-			add("send", "", c.Name, "it was "+c.Class+" in format 16", c.Executor.Type+"/"+c.Executor.Tool, c.Class == "reversible" || listed(c.Name))
+			add("send", "", c.Name, c.Executor.Type+"/"+c.Executor.Tool, c.Class == "reversible" || listed(c.Name))
 		}
 	}
 	for _, t := range m.Tools.HTTP {
@@ -189,23 +194,23 @@ func rights16(text string, approved map[string]string) (out []decl17, ok bool) {
 		_ = json.Unmarshal(t["class"], &class)
 		works := mild(class) || listed(name)
 		right, subject, print := tool16(t, name, method)
-		add(right, cmpWho(right), subject, "its tool "+name+" in format 16", print, works)
+		add(right, cmpWho(right), subject, print, works)
 	}
 	for server, s := range m.Tools.MCP.Servers {
 		for tool, class := range s.Classes {
 			if class == "external" || class == "reversible" {
 				name := server + "." + tool
-				add("send", "", name, "its MCP tool in format 16", approved[name], approved[name] != "" && (class == "reversible" || listed(name)))
+				add("send", "", name, approved[name], approved[name] != "" && (class == "reversible" || listed(name)))
 			}
 		}
 	}
 	for _, n := range m.AllowedExternal {
 		if strings.HasPrefix(n, deck) {
-			add("send", "", n, "it was allowed external in format 16", "", true)
+			add("send", "", n, "", true)
 		}
 	}
 	for _, h := range m.Domains.Act {
-		add("send", "", strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*."), "the browser acted on this site in format 16", "", true)
+		add("send", "", strings.TrimPrefix(strings.ToLower(strings.TrimSpace(h)), "*."), "", true)
 	}
 	return out, true
 }
@@ -300,16 +305,17 @@ func manifest17(text string, approved map[string]string) string {
 	return buf.String()
 }
 
-// groupRights are declarations as format 17 writes them: one entry for a right, whom and why, its subjects in order.
+// groupRights are declarations as format 17 writes them: one entry for a right and whom, its subjects in order, why
+// the words of Carried.
 func groupRights(ds []decl17) []json.RawMessage {
-	type key struct{ right, who, why string }
+	type key struct{ right, who string }
 	var order []key
 	what := map[key][]string{}
 	for _, d := range ds {
 		if d.subject == "" {
 			continue
 		}
-		k := key{d.right, d.who, d.why}
+		k := key{d.right, d.who}
 		if _, ok := what[k]; !ok {
 			order = append(order, k)
 		}
@@ -317,7 +323,7 @@ func groupRights(ds []decl17) []json.RawMessage {
 	}
 	var out []json.RawMessage
 	for _, k := range order {
-		ms := []member{{"right", quote(k.right)}, {"what", mustJSON(what[k])}, {"why", quote(k.why)}}
+		ms := []member{{"right", quote(k.right)}, {"what", mustJSON(what[k])}, {"why", quote(Carried)}}
 		if k.who == "agent" {
 			ms = append(ms, member{"who", quote("agent")})
 		}

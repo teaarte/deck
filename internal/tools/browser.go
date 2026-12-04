@@ -77,22 +77,26 @@ func (b *Browser) spec(open bool) mcphost.Spec {
 		env, read := sandbox.Display()
 		box.Env, box.Read = append(box.Env, env...), append(box.Read, read...)
 	}
-	box.Argv, box.Dir, box.Files = append([]string{b.Argv[0]}, args...), b.dir("work"), map[string]string{"config.json": browserConfig()}
+	box.Argv, box.Dir, box.Files = append([]string{b.Argv[0]}, args...), b.dir("work"), map[string]string{"config.json": BrowserConfig(true)}
 	box.Mark = b.Host.Sandbox.Mark(sandbox.KindBrowser, key)
 	return mcphost.Spec{Box: box}
 }
 
-// proxyConfig is the config of Playwright MCP that sends the browser through the door of its box with its key; the
-// door reaches the public internet only, so a name cannot turn into a local address after the check.
-const proxyConfig = `{"browser": {"launchOptions": {%s"proxy": {"server": "http://{door.addr}", "bypass": "<-loopback>", "username": "deck", "password": "{door.key}"}}}}`
+// proxyOption sends the browser through the door of its box with its key; the door reaches the public internet only,
+// so a name cannot turn into a local address after the check.
+const proxyOption = `"proxy": {"server": "http://{door.addr}", "bypass": "<-loopback>", "username": "deck", "password": "{door.key}"}`
 
-// browserConfig is proxyConfig; Chrome runs without its own sandbox where the box cannot hold it: the box is the
-// sandbox there.
-func browserConfig() string {
+// BrowserConfig is the config of Playwright MCP for a browser in deck's box, through its door when door is set. Chrome
+// runs without its own sandbox where the box cannot hold it: the box is the sandbox there.
+func BrowserConfig(door bool) string {
+	var opts []string
 	if !sandbox.OwnSandboxInBox() {
-		return fmt.Sprintf(proxyConfig, `"chromiumSandbox": false, `)
+		opts = append(opts, `"chromiumSandbox": false`)
 	}
-	return fmt.Sprintf(proxyConfig, "")
+	if door {
+		opts = append(opts, proxyOption)
+	}
+	return `{"browser": {"launchOptions": {` + strings.Join(opts, ", ") + `}}}`
 }
 
 // noWebRTC is a script run in every page of the browser without sign-ins before the page's own: WebRTC sends

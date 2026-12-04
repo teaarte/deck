@@ -320,8 +320,11 @@ func TestTheStateOfARunIsSaidInTheLanguageOfTheOwner(t *testing.T) {
 	e.WaitState(id, "running")
 	var running []harness.ListItem
 	_ = json.Unmarshal(e.Screen("", "cockpit", map[string]any{"lang": "ru"})["b1"]["items"], &running)
-	if len(running) != 1 || running[0].Text != "" || !strings.Contains(running[0].Details, "работает на") || running[0].Since == "" {
-		t.Fatalf("a running run says since when, and what it runs on in the owner's words under its details: %+v", running)
+	if len(running) != 1 || running[0].Text != "" || running[0].Details != "" || running[0].Since == "" {
+		t.Fatalf("a running run says since when, with no mechanics under its details: %+v", running)
+	}
+	if page, _ := json.Marshal(e.Screen("", "process", map[string]any{"record": id, "lang": "ru"})); !strings.Contains(string(page), "работает на") {
+		t.Fatalf("the page of a running run says what it runs on in the owner's words: %s", page)
 	}
 	page, _ := json.Marshal(e.Screen("", "process", map[string]any{"record": failed, "lang": "ru"}))
 	if !strings.Contains(string(page), `"value":"не получилось"`) || !strings.Contains(string(page), `"tone":"error"`) {
@@ -787,7 +790,7 @@ func TestTheHistoryOfTheCockpitIsADialogOfItsTop(t *testing.T) {
 		return children, dialogs, history
 	}
 	children, dialogs, history := root()
-	if len(dialogs) != 1 || history == nil || history["title"] != "History" || slices.Contains(children, dialogs[0]) {
+	if len(dialogs) != 1 || history == nil || history["title"] != "Done without you" || slices.Contains(children, dialogs[0]) {
 		t.Fatalf("the cockpit has History as its one dialog, apart from its blocks: %v %v %v", children, dialogs, history)
 	}
 	e.WaitState(e.Start("web", "score", map[string]any{"title": "x"}), "done")

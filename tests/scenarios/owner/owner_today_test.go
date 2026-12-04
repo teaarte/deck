@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +15,7 @@ import (
 	"deck2/internal/fault"
 	"deck2/internal/provider"
 	"deck2/internal/store"
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -165,6 +169,166 @@ func TestTodayHealthAndTheScheduleSayOneThing(t *testing.T) {
 	if broken := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Broken now", nil)["items"]); len(broken) != 0 {
 		t.Fatalf("Health is quiet again: %+v", broken)
 	}
+}
+
+// TestTodayShowsWhatToDecideNotTheMechanics: a decision leads with its module, its diff under the details; a run shows
+// its module, one internet sign and a pause, no number, command or host; read all counts. spec: SCR-023, SCR-034
+func TestTodayShowsWhatToDecideNotTheMechanics(t *testing.T) {
+	t.Parallel()
+	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<html><body><p>Work on the new list.</p></body></html>`)
+	})
+	hold := make(chan struct{})
+	saved := make(chan string, 1)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() == "save" {
+			c.Tool(ctx, "web_fetch", map[string]any{"url": page.URL + "/a"})
+			out, _ := c.Tool(ctx, "document_save", map[string]any{"name": "prompt.md", "text": "Work on the new list.", "reason": "the page asked"})
+			saved <- out
+			return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+		}
+		select {
+		case <-hold:
+		case <-ctx.Done():
+		}
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	defer close(hold)
+	e.Project("jobs", harness.Manifest(`{"writes": ["prompt.md"],
+  "rights": [{"right": "network", "what": ["127.0.0.1"], "why": "reads the pages it works from"}],
+  "commands": [`+harness.AgentCommand("save", "")+`, `+harness.AgentCommand("work", "")+`],
+  "triggers": [{"command": "work", "cron": "0 9 * * *"}]}`))
+	e.Must("deck.document_save", map[string]any{"project": "jobs", "name": "prompt.md", "kind": "prompt", "text": "Work."}, nil)
+	e.Start("jobs", "save", nil)
+	select {
+	case out := <-saved:
+		if !strings.Contains(out, `"waiting"`) {
+			t.Fatalf("a marked turn's save of its prompt waits for the owner: %s", out)
+		}
+	case <-time.After(harness.Within(time.Minute)):
+		t.Fatal("the agent saves")
+	}
+	decisions := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "cockpit", "Decisions", nil)["items"])
+	if len(decisions) != 1 || !strings.Contains(decisions[0].Title, "jobs") {
+		t.Fatalf("the decision leads with its module: %+v", decisions)
+	}
+	if d := decisions[0]; strings.Contains(d.Text, "+ Work on the new list.") || !strings.Contains(d.Details, "+ Work on the new list.") {
+		t.Fatalf("the diff is under the details, not in the text: %+v", d)
+	}
+
+	var ts []struct{ ID int64 }
+	e.Must("deck.triggers_list", map[string]any{"project": "jobs"}, &ts)
+	if len(ts) != 1 {
+		t.Fatalf("one trigger: %+v", ts)
+	}
+	var run struct{ Process int64 }
+	e.Must("deck.trigger_run", map[string]any{"trigger": ts[0].ID}, &run)
+	e.Until("the run of the schedule to start", func() bool {
+		for _, p := range e.Procs() {
+			if p.Trigger == ts[0].ID && p.State == "running" {
+				run.Process = p.ID
+				return true
+			}
+		}
+		return false
+	})
+	// The hosts a box reaches, which the fake agent's run opens nowhere.
+	e.SQL(`UPDATE process SET opens = ? WHERE id = ?`, `{"hosts": ["a.example.com", "b.example.com", "c.example.com"]}`, run.Process)
+	type row struct {
+		harness.ListItem
+		Marks []struct{ Text, Icon string }
+	}
+	var items []row
+	if err := json.Unmarshal(e.ScreenBlock("", "cockpit", "Running", nil)["items"], &items); err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(items, func(it row) bool { return it.Title == "work" })
+	if i < 0 {
+		t.Fatalf("the run of the schedule is a running row: %+v", items)
+	}
+	r := items[i]
+	if r.Meta != "jobs" || strings.Contains(r.Details+r.Text, "#") || strings.Contains(r.Details+r.Text+r.Meta, "jobs.work") ||
+		strings.Contains(r.Title+r.Text+r.Details+r.Meta, "example.com") {
+		t.Fatalf("the row names its module, with no process number, command or host: %+v", r)
+	}
+	if len(r.Marks) != 1 || r.Marks[0].Icon != "world" || r.Marks[0].Text != "Goes to the internet" {
+		t.Fatalf("one sign that the work goes to the internet: %+v", r.Marks)
+	}
+	i = slices.IndexFunc(r.Actions, func(a map[string]any) bool { return a["verb"] == "pause" })
+	if i < 0 || r.Actions[i]["command"] != "deck.trigger_pause" || slices.ContainsFunc(r.Actions, func(a map[string]any) bool { return a["verb"] == "stop" }) {
+		t.Fatalf("the row pauses the trigger that started it; stop stays on the process: %+v", r.Actions)
+	}
+	var ru []row
+	_ = json.Unmarshal(e.ScreenBlock("", "cockpit", "Running", map[string]any{"lang": "ru"})["items"], &ru)
+	ru = slices.DeleteFunc(ru, func(x row) bool { return x.Title != "work" })
+	if len(ru) != 1 || len(ru[0].Marks) != 1 || ru[0].Marks[0].Text != words.In("ru")["Goes to the internet"] {
+		t.Fatalf("the sign is in the owner's words: %+v", ru)
+	}
+	raw, err := os.ReadFile(filepath.Join(harness.Root, "internal/app/screens/shipped/cockpit.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var screen struct {
+		Blocks []struct {
+			Title string
+			Item  map[string]string
+		}
+	}
+	if err := json.Unmarshal(raw, &screen); err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range screen.Blocks {
+		if b.Title != "Running" {
+			continue
+		}
+		for key, expr := range b.Item {
+			if strings.Contains(expr, "marks") {
+				t.Fatalf("the row binds online, never the hosts of marks: %s %q", key, expr)
+			}
+		}
+		if !strings.Contains(b.Item["marks"], "online") {
+			t.Fatalf("the sign binds online: %q", b.Item["marks"])
+		}
+	}
+
+	for _, text := range []string{"one", "two", "three"} {
+		e.Must("deck.owner_notify", map[string]any{"project": "jobs", "text": "note " + text}, nil)
+	}
+	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
+	var params string
+	// The params of a line of a call that needed no right, which calls_list shows nowhere.
+	_ = e.SQLRow(`SELECT params FROM tool_call WHERE tool = 'deck.feed_mark_read' ORDER BY id DESC LIMIT 1`).Scan(&params)
+	if !strings.Contains(params, `"read": 3`) {
+		t.Fatalf("read all says in its line how many notes it read: %q", params)
+	}
+	if _, title := cockpitDialog(e, "changes"); title != "Done without you" {
+		t.Fatalf("the dialog of what was done without you is named so: %q", title)
+	}
+}
+
+// cockpitDialog is the id of the dialog of the cockpit by its name and the label of the button that opens it.
+func cockpitDialog(e *harness.Env, name string) (string, string) {
+	e.T.Helper()
+	comps := map[string]map[string]any{}
+	for _, m := range e.ScreenMessages("", "cockpit", nil) {
+		var u struct {
+			Components []map[string]any `json:"components"`
+		}
+		_ = json.Unmarshal(m["updateComponents"], &u)
+		for _, c := range u.Components {
+			comps[fmt.Sprint(c["id"])] = c
+		}
+	}
+	for id, c := range comps {
+		content, _ := c["content"].(string)
+		if c["component"] == "Modal" && comps[content]["name"] == name {
+			label, _ := comps[fmt.Sprint(c["trigger"])]["child"].(string)
+			text, _ := comps[label]["text"].(string)
+			return id, text
+		}
+	}
+	return "", ""
 }
 
 func hasLabel(acts []map[string]any, label string) bool {

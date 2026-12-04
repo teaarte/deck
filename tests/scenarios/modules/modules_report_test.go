@@ -165,8 +165,8 @@ func TestTodaySaysHowManyRequestsTheDayBroughtAndWhatRunsWithTheNetwork(t *testi
 		Marks []struct{ Text, Icon string }
 	}
 	if err := json.Unmarshal(e.ScreenBlock("", "cockpit", "Running", nil)["items"], &items); err != nil || len(items) != 1 || len(items[0].Marks) != 1 ||
-		items[0].Marks[0].Text != host || items[0].Marks[0].Icon != "world" {
-		t.Fatalf("the run wears its host in what runs: %+v %v", items, err)
+		items[0].Marks[0].Text != "Goes to the internet" || items[0].Marks[0].Icon != "world" {
+		t.Fatalf("the run wears one sign of the internet in what runs, not its host: %+v %v", items, err)
 	}
 	e.Must("deck.process_stop", map[string]any{"process": p}, nil)
 	e.WaitState(p, "stopped", "error", "done")

@@ -415,8 +415,8 @@ func TestTodaySaysWhatRunsEvenWhenNothingDoes(t *testing.T) {
 	}
 	e.Project("web", harness.WebNotes)
 	e.WaitState(e.Start("web", "score", map[string]any{"title": "x"}), "running")
-	if running := e.CockpitRunning(); len(running) != 1 || running[0].Title != "Score" || running[0].Text != "" || running[0].Meta != "" {
-		t.Fatalf("a running process is a line with its title alone: %+v", running)
+	if running := e.CockpitRunning(); len(running) != 1 || running[0].Title != "Score" || running[0].Text != "" || running[0].Meta != "web" {
+		t.Fatalf("a running process is a line with its title and its module: %+v", running)
 	}
 }
 

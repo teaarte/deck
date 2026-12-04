@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"deck2/internal/app"
 	"deck2/internal/gateway"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
@@ -118,6 +119,63 @@ func TestTheMasterTakesAShotOfAScreen(t *testing.T) {
 	}
 	e.Refused("deck.screen_capture", map[string]any{"address": "https://example.com"}, 422, "begins with #/")
 	e.Refused("deck.screen_capture", map[string]any{"address": "#/", "theme": "nope"}, 404, `no theme "nope"`)
+}
+
+// shotRow is the health row of the browser of the shots on a computer, nil before it has one.
+func shotRow(e *harness.Env) *struct{ Status, Error, Text string } {
+	e.T.Helper()
+	var rows []struct{ Subject, Status, Error, Text string }
+	e.Must("deck.health_list", map[string]any{}, &rows)
+	for _, r := range rows {
+		if r.Subject == "screen-shot-computer" {
+			return &struct{ Status, Error, Text string }{r.Status, r.Error, r.Text}
+		}
+	}
+	return nil
+}
+
+// The health of the shots is a drawn page (SCR-029): a browser that exits with a long log makes the row of its device
+// an error of one line with its cause, the log under its details, and the shot answers that line.
+func TestABrowserThatDoesNotDrawFailsTheHealthOfShotsInOneLine(t *testing.T) {
+	t.Parallel()
+	log := strings.Repeat("chromium: warming up the profile of the browser\n", 40) + "chromium: no display to draw on"
+	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
+		c.Browser = []string{"sh", "-c", `printf '%s\n' "$0" >&2; exit 1`, log}
+	}))
+	code, out := e.Call("deck.screen_capture", map[string]any{"address": "#/"})
+	if answer := strings.TrimSpace(string(out)); code == 200 || strings.Contains(answer, "\n") ||
+		!strings.Contains(answer, "no display to draw on") || strings.Contains(answer, "warming up") {
+		t.Fatalf("the shot answers the one line of the cause: %d %s", code, out)
+	}
+	row := shotRow(e)
+	if row == nil || row.Status != "error" || strings.Contains(row.Error, "\n") || !strings.Contains(row.Error, "no display to draw on") ||
+		strings.Count(row.Text, "warming up") < 10 {
+		t.Fatalf("the row is an error of one line with the browser's log under it: %+v", row)
+	}
+}
+
+// The row of the shots is ok only once the browser wrote the picture of a page (SCR-029): started and drawing
+// nothing it is an error, drawing it is ok.
+func TestTheHealthOfShotsIsOkOnlyAfterAPicture(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	if row := shotRow(e); row != nil {
+		t.Fatalf("no shot, no row: %+v", row)
+	}
+	if err := os.WriteFile(e.Browser+"/nopicture", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.Refused("deck.screen_capture", map[string]any{"address": "#/"}, 500, "gave no picture")
+	if row := shotRow(e); row == nil || row.Status != "error" || !strings.Contains(row.Error, "gave no picture") {
+		t.Fatalf("a browser that started and drew nothing is no ok: %+v", row)
+	}
+	if err := os.Remove(e.Browser + "/nopicture"); err != nil {
+		t.Fatal(err)
+	}
+	e.Must("deck.screen_capture", map[string]any{"address": "#/"}, nil)
+	if row := shotRow(e); row == nil || row.Status != "ok" {
+		t.Fatalf("a browser that draws makes the row ok: %+v", row)
+	}
 }
 
 // A token deck lends its own browser acts as its caller for a while and only reads: a page opens, nothing changes,

@@ -936,3 +936,18 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   connection, no agent of deck) is `missing` it, and a starter naming one is not offered. `projects_list` says a
   module's folders are missing when they lie on two machines, as its run is refused.
   Modules: a reason of that start is refused; name a model or agent deck has.
+- 2026-12-04: `deck.rights_list` folds a module's network hosts of one answer into one row (`hosts`, its first host
+  in `subject`) and gives every row `unused_days`, the days since its last use or answer; `why` of a right format 17
+  carried over is the module's description, and format 17 writes the why "the module needs it for its work"; a data
+  row names the module and collection, not the pattern; money shows only where a call may cost. `deck.right_set`
+  takes `hosts` to answer every host of a row at once.
+  Modules: a why ending "in format 16" or that sentence: write the module's own reason.
+- 2026-12-04: `deck.screen_capture` works in deck's image; it first draws a blank page, and the health rows
+  `screen-shot-computer` and `screen-shot-phone` are ok only once that page's picture is written. A failing row of
+  `deck.health_list` gives one line in `error` and the details under it (a browser's log) in `text`; a failed shot
+  answers that one line.
+  Modules: nothing.
+- 2026-12-04: `deck.processes_list` and `deck.process_get` give `online`, true while an open process holds a host or
+  a CLI login open; Today shows one internet sign by it instead of the hosts. `deck.feed_mark_read` with `all` says
+  how many notes it marked read.
+  Modules: nothing.

@@ -85,6 +85,21 @@ func (r *Runner) untold(ctx context.Context, processID int64) (untold, error) {
 
 func (u untold) empty() bool { return len(u.asks) == 0 && len(u.remarks) == 0 }
 
+// forTheOwner says a process the owner still owes an answer is told only by processes: their messages are no answer
+// and come with the owner's.
+func (r *Runner) forTheOwner(ctx context.Context, processID int64, u untold) bool {
+	if !u.byProcesses() {
+		return false
+	}
+	open, err := r.st.Q.ListOpenAsksOfProcess(ctx, processID)
+	return err != nil || len(open) > 0
+}
+
+// byProcesses says all that is untold are messages of processes, none of the owner or deck.
+func (u untold) byProcesses() bool {
+	return len(u.asks) == 0 && !slices.ContainsFunc(u.remarks, func(m db.ProcessRemark) bool { return m.Author != RemarkByProcess })
+}
+
 func (u untold) ids() told {
 	var t told
 	for _, a := range u.asks {
@@ -114,7 +129,11 @@ func (u untold) except(t told, skip func(db.Ask) bool) untold {
 
 func (u untold) message() string {
 	var b strings.Builder
-	b.WriteString("deck: the owner has responded to what you were waiting for.\n")
+	if u.byProcesses() {
+		b.WriteString("deck: a process above you wrote to you.\n")
+	} else {
+		b.WriteString("deck: the owner has responded to what you were waiting for.\n")
+	}
 	for _, m := range u.remarks {
 		b.WriteString("- " + remarkText(m) + "\n")
 	}

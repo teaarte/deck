@@ -284,6 +284,28 @@ func (q *Queries) DescendsFrom(ctx context.Context, arg DescendsFromParams) (int
 	return count, err
 }
 
+const descendsFromProject = `-- name: DescendsFromProject :one
+WITH RECURSIVE up(id, parent_id) AS (
+    SELECT p.id, p.parent_id FROM process p WHERE p.id = ?2
+    UNION
+    SELECT p.id, p.parent_id FROM process p JOIN up ON p.id = up.parent_id
+)
+SELECT count(*) FROM process a WHERE a.project_id = ?1 AND a.id IN (SELECT parent_id FROM up)
+`
+
+type DescendsFromProjectParams struct {
+	ProjectID int64
+	ID        int64
+}
+
+// Whether the parent_id chain of a process reaches a process of the project.
+func (q *Queries) DescendsFromProject(ctx context.Context, arg DescendsFromProjectParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, descendsFromProject, arg.ProjectID, arg.ID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const dismissSameFailures = `-- name: DismissSameFailures :exec
 UPDATE process SET dismissed = 1
 WHERE project_id = ?1 AND command = ?2 AND error_type = ?3

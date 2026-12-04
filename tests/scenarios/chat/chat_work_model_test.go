@@ -9,12 +9,14 @@ import (
 	"testing"
 
 	"deck2/internal/fault"
+	"deck2/internal/process"
 	"deck2/internal/provider"
+	"deck2/internal/store/db"
 	"deck2/tests/harness"
 )
 
-// TestTheMasterNamesAModelForAWork: spec: MST-033. A work runs on the model the master names; a name that does not fit
-// is refused with those that fit, before any process; a named model that fails hands on, and the journal says so.
+// TestTheMasterNamesAModelForAWork: spec: MST-033. A work runs on the named model, down or not; a name that does not
+// fit is refused with all that fit, before any process; a named model that fails hands on, and the journal says so.
 func TestTheMasterNamesAModelForAWork(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
@@ -33,6 +35,8 @@ func TestTheMasterNamesAModelForAWork(t *testing.T) {
 			"on-second":   {"task": "WORKSECOND", "model": "second"},
 			"on-nothing":  {"task": "WORKNOTHING", "model": "nosuch"},
 			"fail-second": {"task": "WORKFAIL", "model": "second"},
+			"down-second": {"task": "WORKDOWN", "model": "second"},
+			"down-nosuch": {"task": "WORKNOSUCH", "model": "nosuch"},
 		} {
 			if strings.Contains(c.Req.Prompt, word) {
 				call["topic"] = in.Topic
@@ -110,5 +114,34 @@ func TestTheMasterNamesAModelForAWork(t *testing.T) {
 	}
 	if n := e.WaitNote("second did not finish"); !strings.Contains(n.Text, "third goes on with it") {
 		t.Fatalf("the journal says the work went on on the next model: %+v", n)
+	}
+
+	// The model at its limit, as a turn would find it.
+	_ = e.App.Store.Tx(context.Background(), func(ctx context.Context, q *db.Queries) error {
+		return process.ProviderHealth(ctx, q, e.App.Store.Now(), "second", "paused", "usage limit reached")
+	})
+	e.MasterSaid(e.Say(0, "do it down-nosuch"), 1)
+	mu.Lock()
+	refused = refusals["down-nosuch"]
+	mu.Unlock()
+	if !strings.Contains(refused, "fake, second, third") {
+		t.Fatalf("an unknown name is refused with every model that fits, the one down too: %q", refused)
+	}
+	e.MasterSaid(e.Say(0, "do it down-second"), 1)
+	mu.Lock()
+	refused = refusals["down-second"]
+	mu.Unlock()
+	if refused != "" {
+		t.Fatalf("a named model that fits but is down is not refused: %q", refused)
+	}
+	e.Until("the work on the model down started", func() bool { ids = works(); return len(ids) >= 4 })
+	down := ids[3]
+	if p := get(down); p.Provider != "second" || p.Input["model"] != "second" {
+		t.Fatalf("the work starts on the model named, down or not: %+v", p)
+	}
+	// A start that waits for its model goes on on a model of the assignment that is up, as one with no name does.
+	if got := e.WaitState(down, "waiting:provider", "error"); got.State == "error" &&
+		(e.Fault(down).ErrorType != "model.unavailable" || get(e.Following(down)).Provider == "second") {
+		t.Fatalf("the work waits for its model, or goes on on another of the assignment: %+v", got)
 	}
 }

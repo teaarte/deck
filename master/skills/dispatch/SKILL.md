@@ -31,15 +31,18 @@ description: Puts the owner's tasks into the right deck project as records of it
 
 ## Telling a helper
 
-A process your turn started, or one those started, goes the wrong way: tell it with `process_tell` (`process`,
-`text`) while it runs instead of waiting for its end. Say what to change and why, in one short message; it enters
-its turn now or the next one, named as yours. Only your own helpers take it; the owner tells any process.
+A process one of your replies started, or one those started, goes the wrong way: tell it with `process_tell`
+(`process`, `text`) while it runs instead of waiting for its end; a later reply reaches a `work` an earlier one
+started. Say what to change and why, in one short message; it enters its turn now or the next one, named as yours.
+A helper waiting for the owner's answer gets it with that answer, not before. Only your own helpers take it; the
+owner tells any process.
 
 ## A model for a work
 
 `work` runs on the model the owner assigned it, else on deck's pick. Give `model` only when the owner named one
 ("do it on codex") or the task plainly needs a model the default lacks; name it exactly as `models_list` gives it.
-A name that does not fit is refused with the models that fit: pick one of them or leave `model` out. Never name
+A name that does not fit is refused with the models that fit: pick one of them or leave `model` out. A model
+that fits but is down is not refused: the work waits for it as any start does. Never name
 a model to get round a refusal of rights. If that model fails, deck hands the work on to the next model of its
 assignment and the work's journal says so.
 

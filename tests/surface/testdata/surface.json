@@ -8207,8 +8207,8 @@
     {
       "name": "deck.process_tell",
       "title": "Tell a process",
-      "description": "Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started.",
-      "tool": "Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started.",
+      "description": "Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started; the master, those any of its replies started.",
+      "tool": "Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started; the master, those any of its replies started.",
       "callers": [
         "owner",
         "master",

@@ -900,3 +900,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   waits for them, resumes the same session with it, with no message of the owner and no new reply; past the term the
   session goes on told no answer came. Another block of the same turn takes the question back.
   Modules: nothing; the master's `work` prompt says to ask this way.
+- 2026-12-04: `deck.process_tell` from the master reaches any process a process of the master started, at any
+  depth, so a later reply tells a `master.work` an earlier reply started; a module's agent still tells only those its
+  own process started. An agent's message to a process that waits for the owner's answer does not resume it: it comes
+  with the answer (`delivered`: "when the owner answers what it waits for"). A `model` named for a work that fits but
+  is down no longer refuses the start: the work waits for it; a refusal lists every model that fits.
+  Modules: nothing.

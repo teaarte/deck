@@ -129,6 +129,9 @@ func (s *Service) processTell(ctx context.Context, act registry.Actor, in proces
 		return nil, err
 	}
 	_ = s.Runner.Deliver(context.WithoutCancel(ctx), p.ID)
+	if now, err := s.St.Q.GetProcess(ctx, p.ID); err == nil && act.ProcessID != 0 && process.Waits(now, process.WaitAnswer) {
+		return toldResult(act, p, text, "when the owner answers what it waits for"), nil
+	}
 	return toldResult(act, p, text, "after the turn"), nil
 }
 
@@ -142,7 +145,8 @@ func toldResult(act registry.Actor, p db.Process, text, delivered string) any {
 	return registry.Result{Data: out, Line: &registry.Line{Params: string(params), Project: p.ProjectID}}
 }
 
-// toldProcess is the process a call of process_tell may reach: any of the owner's, of an agent one its process started.
+// toldProcess is the process a call of process_tell may reach: any of the owner's, of an agent one its process started,
+// of the master one any process of its project started.
 func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in processTellIn) (db.Process, error) {
 	if act.Kind == registry.Owner {
 		return s.ownProcess(ctx, act, in.Process)
@@ -153,7 +157,14 @@ func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in proces
 	if len(in.Files) > 0 {
 		return db.Process{}, registry.Invalid("only the owner attaches files to a message")
 	}
-	n, err := s.St.Q.DescendsFrom(ctx, db.DescendsFromParams{ID: in.Process, Ancestor: act.ProcessID})
+	var n int64
+	var err error
+	if act.Kind == registry.Master {
+		// The master's replies are a process a message: a later one reaches the works an earlier one started.
+		n, err = s.St.Q.DescendsFromProject(ctx, db.DescendsFromProjectParams{ID: in.Process, ProjectID: act.ProjectID})
+	} else {
+		n, err = s.St.Q.DescendsFrom(ctx, db.DescendsFromParams{ID: in.Process, Ancestor: act.ProcessID})
+	}
 	if err != nil {
 		return db.Process{}, err
 	}
@@ -166,7 +177,7 @@ func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in proces
 func (s *Service) liveCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("process_tell", "Tell a process",
-			"Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started.",
+			"Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started; the master, those any of its replies started.",
 			registry.Everyone, s.processTell).Brings(registry.FromDeck).Stays(),
 	}
 }

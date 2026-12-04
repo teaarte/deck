@@ -35,7 +35,7 @@ func (r *Runner) Deliver(ctx context.Context, processID int64) error {
 	if p.Kind == KindTool || p.Kind == KindModel {
 		return r.deliverTool(ctx, p, pending)
 	}
-	if Waits(p, WaitLimit) {
+	if Waits(p, WaitLimit) || r.forTheOwner(ctx, processID, pending) {
 		return nil
 	}
 	if Waits(p, WaitRight) {

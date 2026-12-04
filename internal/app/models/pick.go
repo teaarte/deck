@@ -23,31 +23,25 @@ func (s *Service) For(ctx context.Context, projectID int64, cmd *manifest.Comman
 	return s.Pick(ctx, projectID, cmd, "")
 }
 
-// Pick is For, or the named model of those For picks from that are up, the others' list in its refusal (process.Router).
-// spec: MST-033
+// Pick is For, or the named model of those For picks from, up or not: a start on a model that is down waits for it as
+// For's does; a name that is not of them is refused with all of them (process.Router). spec: MST-033
 func (s *Service) Pick(ctx context.Context, projectID int64, cmd *manifest.Command, named string) (provider.Provider, error) {
 	ws, fits, assigned, err := s.fitting(ctx, projectID, cmd)
 	if err != nil {
 		return nil, err
 	}
-	pl := s.pool(ws)
 	if named == "" {
-		return s.first(ctx, pl, fits, assigned), nil
+		return s.first(ctx, s.pool(ws), fits, assigned), nil
 	}
-	var up []string
+	names := make([]string, 0, len(fits))
 	for _, pv := range fits {
-		if pl.Up(ctx, pv.Name()) {
-			if pv.Name() == named {
-				return pv, nil
-			}
-			up = append(up, pv.Name())
+		if pv.Name() == named {
+			return pv, nil
 		}
+		names = append(names, pv.Name())
 	}
-	if len(up) == 0 {
-		return nil, registry.Invalid("model %q cannot run %s now, and no other model that fits it is up", named, cmd.Name)
-	}
-	return nil, registry.Invalid("model %q cannot run %s: it is not configured, does not fit it or is not up; the models that fit: %s",
-		named, cmd.Name, strings.Join(up, ", "))
+	return nil, registry.Invalid("model %q cannot run %s: it is not configured or does not fit it; the models that fit: %s",
+		named, cmd.Name, strings.Join(names, ", "))
 }
 
 // first is the provider of fits a command starts on: the first, or of an assignment the first that is up, else its

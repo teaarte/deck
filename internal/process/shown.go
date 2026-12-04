@@ -17,7 +17,7 @@ type Shown struct {
 }
 
 // held are the reasons an open process waits for the owner or its provider.
-var held = []string{WaitAnswer, WaitSignIn, WaitLimit, WaitProvider}
+var held = []string{WaitAnswer, WaitSignIn, WaitLimit, WaitProvider, WaitNode}
 
 // Show says the state of a process: question is what it waits for the owner to answer, long that it works more
 // than twice as long as usual; tr puts a phrase, with %s for its detail, in the owner's language.
@@ -48,6 +48,8 @@ func Show(p db.Process, question string, long bool, tr func(string) string) Show
 		s.Word = say("paused on a usage limit")
 	case Waits(p, WaitProvider):
 		s.Word = say("waits for %s to work again", cmp.Or(p.Provider, p.Kind))
+	case Waits(p, WaitNode):
+		s.Word = say("waits for node %s", p.WaitOn)
 	case Waits(p, WaitSlot):
 		s.Word = say("waits for a slot")
 	case Waits(p, WaitFolder):

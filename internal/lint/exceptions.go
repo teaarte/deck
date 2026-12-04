@@ -9,7 +9,7 @@ var exceptions = map[string][]string{
 		"internal/script/runtime.go:7",
 	},
 	"read": {
-		"cmd/deck-release/main.go:60", "internal/app/feed/push.go:67",
+		"internal/app/feed/push.go:67",
 		"internal/app/files/files.go:249", "internal/app/files/light.go:19", "internal/app/files/resource.go:72",
 		"internal/app/files/thumbs.go:88", "internal/app/files/thumbs.go:100", "internal/app/modules/module_data.go:338",
 		"internal/app/modules/module_zip.go:41", "internal/app/secrets/move.go:100", "internal/app/secrets/move.go:68", "internal/app/snapshots/snapshot.go:129",
@@ -24,7 +24,7 @@ var exceptions = map[string][]string{
 		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:115",
 	},
 	"write": {
-		"cmd/deck-release/main.go:53", "cmd/deck-release/main.go:56", "cmd/deck/main.go:60", "cmd/deck/main.go:286",
+		"cmd/deck/main.go:60", "cmd/deck/main.go:292",
 		"internal/app/snapshots/snapshot.go:168", "internal/app/updates/updates.go:329", "internal/process/settle.go:119",
 		"internal/provider/codex/gen/main.go:93", "internal/provider/codex/gen/main.go:104",
 		"internal/provider/shellcheck.go:80", "internal/provider/shellcheck.go:81",
@@ -32,7 +32,7 @@ var exceptions = map[string][]string{
 	// The asset name of a release names the OS of the build.
 	"goos": {"internal/release/release.go:82"},
 	"env": {
-		"cmd/deck-release/main.go:33", "internal/provider/codex/config.go:29",
+		"internal/provider/codex/config.go:29",
 		"internal/sandbox/env.go:15", "internal/sandbox/refused.go:32",
 	},
 	"dropped": {
@@ -51,9 +51,9 @@ var exceptions = map[string][]string{
 		"internal/gateway/press.go:133",
 		"internal/process/files.go:243", "internal/process/health.go:33", "internal/process/log.go:72",
 		"internal/process/park.go:101", "internal/process/resume.go:123", "internal/process/resume.go:255",
-		"internal/process/script.go:201", "internal/process/submit.go:57", "internal/process/tool.go:142",
-		"internal/process/turn.go:304", "internal/process/wake.go:59", "internal/process/wake.go:185",
-		"internal/process/wake.go:202", "internal/process/wake.go:207",
+		"internal/process/script.go:206", "internal/process/submit.go:57", "internal/process/tool.go:142",
+		"internal/process/turn.go:304", "internal/process/wake.go:59", "internal/process/wake.go:191",
+		"internal/process/wake.go:208", "internal/process/wake.go:213",
 	},
 	"failure": {
 		"internal/app/owners/devices.go:235", "internal/app/project/import.go:127",

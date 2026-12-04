@@ -60,6 +60,16 @@ func (r *Runner) runScript(ctx context.Context, t turn, p db.Process) {
 		return
 	}
 	granted = append(granted, work...)
+	place, err := r.deps.Places.ScriptsAt(bg, t.project)
+	if err != nil {
+		fail(fault.OfCall(err))
+		return
+	}
+	if place.Away != "" {
+		// Only that node holds the folders of the run, so it waits for it however long. spec: OPS-015
+		r.hold(bg, t, wait{reason: WaitNode, on: place.Away})
+		return
+	}
 	src, err := r.scriptSource(bg, t.project, t.m, t.cmd)
 	if err != nil {
 		fail(fault.New(fault.ScriptFailed, err.Error()))
@@ -77,11 +87,6 @@ func (r *Runner) runScript(ctx context.Context, t turn, p db.Process) {
 	input, inDir, err := r.inputFiles(bg, t.cmd, t.project, id, t.input, false)
 	if err != nil {
 		fail(fault.New(fault.InputInvalid, err.Error()))
-		return
-	}
-	place, err := r.deps.Places.ScriptsAt(bg, t.project)
-	if err != nil {
-		fail(fault.OfCall(err))
 		return
 	}
 	// A script whose result schema holds no free text is marked by its network only once it gives more. spec: GATE-018

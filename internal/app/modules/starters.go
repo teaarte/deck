@@ -85,6 +85,7 @@ func (s *Service) startersList(ctx context.Context, act registry.Actor, in start
 			return nil, err
 		}
 		var ws map[string]string
+		var judged *manifest.Manifest
 		for _, f := range files {
 			switch f.Name {
 			case docs.PromptName:
@@ -93,8 +94,17 @@ func (s *Service) startersList(ctx context.Context, act registry.Actor, in start
 				if m, err := manifest.Parse([]byte(f.Text)); err == nil {
 					ws = m.I18n[registry.Lang(ctx)]
 					row.Title, row.Icon = cmp.Or(manifest.Tr(ws, m.Title), name), m.Icon
+					judged = m
 				}
 			}
+		}
+		if row.Status != "" {
+			ms, _ := docs.All(ctx, s.St.Q, []db.Project{p})
+			judged = ms[p.ID]
+		}
+		// A module whose agents or models no machine has is not offered. spec: OPS-015
+		if judged != nil && s.Lacks != nil && len(s.Lacks(ctx, act.Workspace, judged)) > 0 {
+			continue
 		}
 		row.Description = manifest.Tr(ws, row.Description)
 		out = append(out, row)

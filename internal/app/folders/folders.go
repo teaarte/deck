@@ -370,7 +370,11 @@ func (s *Service) ScriptsAt(ctx context.Context, projectID int64) (process.Place
 			break
 		}
 	}
-	return process.Place{On: s.Providers.Scripts(device, s.nodeNames(ctx)[device]), Folders: s.Paths(ctx, projectID, device)}, nil
+	place := process.Place{On: s.Providers.Scripts(device, s.nodeNames(ctx)[device]), Folders: s.Paths(ctx, projectID, device)}
+	if !s.Online(device) {
+		place.Away = s.nodeNames(ctx)[device]
+	}
+	return place, nil
 }
 
 // names are the names of folders in their order, each once.

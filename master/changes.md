@@ -910,3 +910,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   compose sets it from `DECK_DOMAIN`), else its tailnet's; the hints of the start log, `deck pair` and the microphone
   lead to `-public` and `DECK_DOMAIN` instead of `-tailscale`.
   Modules: nothing.
+- 2026-12-04: `deck.projects_list` gives each module `missing`, the agents, models and folders it uses that no node
+  has, and `waits_for`, the node that alone has what it needs while that node is off; a starter whose agents no
+  machine has is not in `deck.starters_list`. A script run whose folders only an away node holds waits for that node
+  with no term (`wait.reason` `node`) and starts once it is back, instead of failing after a few minutes.
+  Modules: nothing.

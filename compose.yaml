@@ -1,6 +1,7 @@
 # deck: docker compose up -d, then docker compose exec deck deck pair prints a link that pairs a device; on this
 # machine deck is http://deck.localhost:7700. On a server with a domain put DECK_DOMAIN (its name) and
-# COMPOSE_PROFILES=domain in .env, and Caddy serves deck over https there. SearXNG beside deck is the search of its
+# COMPOSE_PROFILES=domain in .env, and Caddy serves deck over https there; custom blocks come from its port 8443, or
+# from DECK_BLOCKS_DOMAIN, a second name of the server, when a network closes that port. SearXNG beside deck is the search of its
 # agents. seccomp.json and deck-box.apparmor lie beside it; docs/install.md says the rest.
 name: deck
 services:
@@ -19,6 +20,7 @@ services:
       - apparmor=deck-box
     environment:
       DECK_PUBLIC: ${DECK_DOMAIN:+https://${DECK_DOMAIN}}
+      DECK_BLOCKS: ${DECK_BLOCKS_DOMAIN:+https://${DECK_BLOCKS_DOMAIN}}
       # deck takes X-Forwarded-For only from Caddy below; clients of the host's tailscale serve count as one address.
       DECK_PROXY: ${DECK_PROXY:-caddy}
       DECK_TAILSCALE: ${DECK_TAILSCALE:-}
@@ -83,7 +85,7 @@ configs:
         header Referrer-Policy no-referrer
         reverse_proxy deck:7700
       }
-      ${DECK_DOMAIN:-localhost}:8443 {
+      ${DECK_DOMAIN:-localhost}:8443${DECK_BLOCKS_DOMAIN:+, ${DECK_BLOCKS_DOMAIN}} {
         header Strict-Transport-Security "max-age=31536000"
         header Referrer-Policy no-referrer
         reverse_proxy deck:7701

@@ -48,6 +48,8 @@ const (
 	WaitSlot   = "slot"
 	WaitFolder = "folder"
 	WaitRun    = "run"
+	// WaitNode waits, with no term, for the node a run needs to connect again. spec: OPS-015
+	WaitNode = "node"
 )
 
 // What the silence of a wait comes to at its term: try again, go on without the answer, or fail with a type after
@@ -165,6 +167,8 @@ type Elsewhere interface {
 type Place struct {
 	On      Elsewhere
 	Folders []string
+	// Away is the node of On while it is not connected; a run started then waits for it.
+	Away string
 }
 
 // Deps are what the runner takes from the rest of deck.

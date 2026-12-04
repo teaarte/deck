@@ -30,7 +30,7 @@ var layers = [][]string{
 	{domains + "*"},
 	{"internal/app"},
 	{"internal/api"},
-	{"cmd/deck", "cmd/deck-release"},
+	{"cmd/deck"},
 }
 
 // domains is the folder of the domains.

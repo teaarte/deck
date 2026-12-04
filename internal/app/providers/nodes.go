@@ -144,3 +144,44 @@ func (s *Service) awayAnywhere(ctx context.Context, name string) bool {
 	}
 	return true
 }
+
+// Where is the node an agent or model of a workspace needs, as Mac of claude-code@Mac, "" for deck's machine; off says
+// it is not connected now, ok false that no machine has it. spec: OPS-015
+func (s *Service) Where(ctx context.Context, workspace int64, name string) (node string, off, ok bool) {
+	if base, at, isNode := provider.AtNode(name); isNode {
+		if s.Nodes == nil {
+			return at, false, false
+		}
+		device, err := s.NodeNamed(ctx, workspace, at)
+		if err != nil {
+			return at, false, false
+		}
+		st := s.Nodes.State(device)
+		if !st.Online {
+			return at, true, true
+		}
+		agent := s.agentOf(ctx, workspace, base)
+		return at, false, agent != "" && slices.Contains(st.Agents, agent)
+	}
+	var c db.Connection
+	if row, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: workspace, Name: name}); err == nil {
+		c = row.Connection
+	} else {
+		conn, _, _ := strings.Cut(name, "/")
+		c, _ = s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: workspace, Name: conn})
+	}
+	if !c.NodeID.Valid {
+		return "", false, true
+	}
+	name, off, ok = s.NodeOf(ctx, c.NodeID.Int64)
+	return name, off, ok
+}
+
+// NodeOf is the name of a node device and whether it is not connected now; ok is false for one revoked or gone.
+func (s *Service) NodeOf(ctx context.Context, device int64) (name string, off, ok bool) {
+	d, err := s.St.Q.NodeByID(ctx, device)
+	if err != nil || d.RevokedAt.Valid {
+		return "", false, false
+	}
+	return d.Name, s.Nodes == nil || !s.Nodes.State(device).Online, true
+}

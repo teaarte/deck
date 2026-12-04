@@ -218,8 +218,9 @@ is pure Go). On start, deck migrates the database and the stored manifests to th
 
 **Releases and updates.** A tag `v*` runs `.github/workflows/release.yml`. It builds deck for macOS arm64 and Linux
 amd64/arm64, each with and without the tailnet.
-`cmd/deck-release` writes `release.json` with the size and sha256 of each file and signs it with the ed25519 key in
-the secret `DECK_RELEASE_KEY` of the GitHub environment `release`. The public key is `internal/release/release.pub`, built into deck. `-ldflags -X deck2/internal/release.Version=…` sets the version; `deck -version`
+`.github/sign-release.sh` writes `release.json` with the size and sha256 of each file and signs it with the ed25519
+key in the secret `DECK_RELEASE_KEY` of the GitHub environment `release`. The job that signs checks out only that
+script, from master, and checks its sha256 against the one the workflow pins; it runs no program of the tag. The public key is `internal/release/release.pub`, built into deck. `-ldflags -X deck2/internal/release.Version=…` sets the version; `deck -version`
 prints it with the build. `internal/app/updates` reads the latest list once a day through `egress.Fetch` and keeps
 the health row `update`. Its `deck.update_install` puts the binary of its build in place and restarts deck with
 `syscall.Exec` after a full stop. It takes a snapshot first and keeps the old binary until the new deck serves
@@ -228,7 +229,8 @@ the health row `update`. Its `deck.update_install` puts the binary of its build 
 A tag runs only on a commit of master that CI made green.
 
 **Server image.** Before the release the same workflow builds `Dockerfile` on native amd64 and arm64 runners and
-pushes `ghcr.io/teaarte/deck:<version>` and `:latest`. `compose.yaml` runs it on 127.0.0.1:7700 and 7701, where a browser of
+pushes `ghcr.io/teaarte/deck:<version>` and `:latest` with BuildKit's provenance, then signs the image by its digest
+with cosign, keyless by the workflow's OIDC identity. `compose.yaml` runs it on 127.0.0.1:7700 and 7701, where a browser of
 the machine opens deck at deck.localhost; with a domain (`DECK_DOMAIN` and the profile `domain`) Caddy is in front,
 HTTPS on 443 and the second origin on 8443, deck takes `-public` and X-Forwarded-For only from Caddy (`-proxy caddy`, [install.md](install.md#behind-the-hosts-tailscale-serve), the install [CLAUDE.md](../CLAUDE.md) names); a request from any other address,
 loopback and the gateway of its docker network too, counts by the address it came from;

@@ -114,6 +114,11 @@ docker compose exec deck deck pair     # the https link first; the deck.localhos
 The install line keeps an existing `.env`, so these lines may also come before it, and the link it prints is then the
 https one first. Without `COMPOSE_PROFILES=domain` Caddy does not start (deck says so in its log).
 
+Custom blocks of modules come from a second origin, port 8443 of the domain. Where a network closes that port, give
+them a second name of the server instead: point its A/AAAA record at the server too, add
+`DECK_BLOCKS_DOMAIN=blocks.deck.example.com` to `.env` and run `docker compose up -d`. Caddy gets its certificate and
+serves it on 443 beside the port, and deck (`-blocks`, `DECK_BLOCKS`) frames custom blocks from that name.
+
 ## What the container needs
 
 Every program of a module runs in a box of its own inside the container, built by bubblewrap as on any Linux. For that
@@ -282,6 +287,7 @@ go build -o deck ./cmd/deck             # add -tags tailnet for -tailscale
 ./deck pair                             # a link that pairs one more device, whether deck runs or not
 DECK_HOME=/tmp/deckhome ./deck          # another data folder (default ~/.deck2)
 ./deck -addr 127.0.0.1:7700             # the listen address (default); the next port serves custom blocks
+./deck -public https://deck.example.com -blocks https://blocks.deck.example.com  # custom blocks from a subdomain, not :8443
 ```
 
 On a Mac without Docker deck runs scripts, MCP servers and ACP agents under `sandbox-exec`, and Claude Code and Codex

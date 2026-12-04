@@ -4,6 +4,7 @@ package modules
 
 import (
 	"context"
+	"deck2/internal/manifest"
 	"io"
 	"slices"
 
@@ -22,6 +23,8 @@ type Service struct {
 	Snapshot func(ctx context.Context, project int64) (string, error)
 	// Keep stores a file a command made for the owner to download.
 	Keep func(ctx context.Context, act registry.Actor, project, name, ctype string, body io.Reader) (int64, error)
+	// Lacks are the agents and models a manifest names that no machine of a workspace has.
+	Lacks func(ctx context.Context, workspace int64, m *manifest.Manifest) []string
 }
 
 // Commands are the commands of modules.

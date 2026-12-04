@@ -7797,7 +7797,8 @@
                   "provider",
                   "slot",
                   "folder",
-                  "run"
+                  "run",
+                  "node"
                 ],
                 "type": "string"
               },
@@ -8565,7 +8566,8 @@
                     "provider",
                     "slot",
                     "folder",
-                    "run"
+                    "run",
+                    "node"
                   ],
                   "type": "string"
                 },
@@ -9373,8 +9375,8 @@
     {
       "name": "deck.projects_list",
       "title": "List projects",
-      "description": "Lists projects with their description (the first line of the md prompt), screens, folders and what enabling a draft grants.",
-      "tool": "Lists projects with their description (the first line of the md prompt), screens, folders and what enabling a draft grants.",
+      "description": "Lists projects with their description (the first line of the md prompt), screens, folders, what enabling a draft grants, what no node has and the node off it waits for.",
+      "tool": "Lists projects with their description (the first line of the md prompt), screens, folders, what enabling a draft grants, what no node has and the node off it waits for.",
       "callers": [
         "owner",
         "master"
@@ -9463,6 +9465,12 @@
             "meta": {
               "type": "string"
             },
+            "missing": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "models": {
               "items": {
                 "type": "string"
@@ -9513,6 +9521,9 @@
             },
             "untrusted": {
               "type": "string"
+            },
+            "waits_for": {
+              "type": "string"
             }
           },
           "type": "object"
@@ -9524,7 +9535,9 @@
         "folders",
         "documents",
         "files",
-        "settings"
+        "settings",
+        "models",
+        "health"
       ],
       "traits": [
         "fields:fields,lang,project",

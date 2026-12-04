@@ -5,11 +5,13 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -213,6 +215,65 @@ func TestAFailedLookForAnUpdateIsInHealth(t *testing.T) {
 	e.Must("deck.update_check", nil, nil)
 	if h := e.WaitHealth(health.Update, "ok"); h.Error != "" || !strings.Contains(h.Text, "is the latest") {
 		t.Fatalf("a look that works again clears the row: %+v", h)
+	}
+}
+
+// TestAListSignedOutsideTheTagIsTaken: the list .github/sign-release.sh signs with sha256sum, jq and openssl is one
+// deck's update takes, and one byte changed in it is refused. spec: OPS-021
+func TestAListSignedOutsideTheTagIsTaken(t *testing.T) {
+	t.Parallel()
+	for _, tool := range []string{"bash", "sha256sum", "jq", "openssl"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("the release runner's %s is not here", tool)
+		}
+	}
+	script, _ := os.ReadFile(filepath.Join(harness.Root, ".github", "sign-release.sh"))
+	workflow, _ := os.ReadFile(filepath.Join(harness.Root, ".github", "workflows", "release.yml"))
+	pin := sha256.Sum256(script)
+	if !strings.Contains(string(workflow), hex.EncodeToString(pin[:])+"  signer/.github/sign-release.sh") ||
+		!strings.Contains(string(workflow), "ref: master") {
+		t.Fatal("release.yml takes this script from master, pinned by its sha256")
+	}
+	for name, changed := range map[string]bool{"signed": false, "a byte changed": true} {
+		t.Run(name, func(t *testing.T) {
+			r := newRelease(t)
+			dir := t.TempDir()
+			for n, b := range map[string][]byte{"deck-test": newBinary("v0.2.0"), "deck-other": []byte("other")} {
+				if err := os.WriteFile(filepath.Join(dir, n), b, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cmd := exec.Command("bash", filepath.Join(harness.Root, ".github", "sign-release.sh"), "v0.2.0", "4a671c8e1234",
+				dir, filepath.Join(dir, "deck-test"), filepath.Join(dir, "deck-other"))
+			cmd.Env = append(os.Environ(), "DECK_RELEASE_KEY="+base64.StdEncoding.EncodeToString(r.key.Seed()),
+				"DECK_RELEASE_PUB="+base64.StdEncoding.EncodeToString(r.key.Public().(ed25519.PublicKey)))
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("the script signs the list: %v %s", err, out)
+			}
+			list, _ := os.ReadFile(filepath.Join(dir, release.List))
+			sig, _ := os.ReadFile(filepath.Join(dir, release.Signature))
+			if changed {
+				list = []byte(strings.Replace(string(list), "4a671c8e1234", "4a671c8e1235", 1))
+			}
+			r.mu.Lock()
+			r.files = map[string][]byte{release.List: list, release.Signature: sig, "deck-test": newBinary("v0.2.0")}
+			r.mu.Unlock()
+			e, exe, restarts := updateEnv(t, r, nil)
+			if changed {
+				if status, body := e.Call("deck.update_install", nil); status < 400 || !strings.Contains(string(body), "signature") {
+					t.Fatalf("a list changed after it was signed is refused: %d %s", status, body)
+				}
+				if got, _ := os.ReadFile(exe); string(got) != string(newBinary("v0.1.0")) || len(restarts) > 0 {
+					t.Fatalf("deck stays as it was: %q", got)
+				}
+				return
+			}
+			e.Must("deck.update_install", nil, nil)
+			rs := <-restarts
+			if got, _ := os.ReadFile(rs.Exe); string(got) != string(newBinary("v0.2.0")) {
+				t.Fatalf("the binary of the signed list stands in place: %q", got)
+			}
+		})
 	}
 }
 

@@ -69,6 +69,7 @@ func run() (*release.Restart, error) {
 	addr := flag.String("addr", cmp.Or(os.Getenv("DECK_ADDR"), "127.0.0.1:7700"), "listen address; the next port is the second origin of custom blocks")
 	tailnet := flag.String("tailscale", os.Getenv("DECK_TAILSCALE"), "join the owner's tailnet under this name and serve HTTPS there")
 	public := flag.String("public", os.Getenv("DECK_PUBLIC"), "the https addresses of proxies deck is reached through, comma-separated, such as https://deck.example.com; port 8443 of each is its second origin")
+	blocks := flag.String("blocks", os.Getenv("DECK_BLOCKS"), "the https addresses of the second origin of custom blocks, comma-separated, one for each address of -public in its order, such as https://blocks.deck.example.com; none keeps port 8443 of each")
 	proxy := flag.String("proxy", os.Getenv("DECK_PROXY"), "the proxies before deck whose X-Forwarded-For it takes, comma-separated addresses, networks or names, such as caddy; from any other address, loopback too, deck counts a request by the address it came from")
 	version := flag.Bool("version", false, "print the version, commit and build of deck and quit")
 	flag.Parse()
@@ -79,15 +80,16 @@ func run() (*release.Restart, error) {
 	if *tailnet != "" && !tsnet.Built {
 		return nil, errors.New("deck: -tailscale needs a deck built with go build -tags tailnet")
 	}
-	var publics []string
-	for p := range strings.SplitSeq(*public, ",") {
-		if p = strings.TrimRight(strings.TrimSpace(p), "/"); p == "" {
-			continue
-		}
-		if u, err := url.Parse(p); err != nil || u.Scheme != "https" || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" {
-			return nil, errors.New("deck: -public is an https address without a path, such as https://deck.example.com")
-		}
-		publics = append(publics, p)
+	publics, err := addresses("public", *public)
+	if err != nil {
+		return nil, err
+	}
+	blockAt, err := addresses("blocks", *blocks)
+	if err != nil {
+		return nil, err
+	}
+	if len(blockAt) > 0 && len(blockAt) != len(publics) {
+		return nil, errors.New("deck: -blocks names one address for each address of -public, in its order")
 	}
 	budget, err := snapshotBudget(os.Getenv("DECK_SNAPSHOT_BUDGET"))
 	if err != nil {
@@ -132,7 +134,11 @@ func run() (*release.Restart, error) {
 		}
 	}
 	origins := auth.NewOrigins()
-	for _, p := range publics {
+	for i, p := range publics {
+		if len(blockAt) > 0 {
+			origins.Add(p, blockAt[i])
+			continue
+		}
 		u, _ := url.Parse(p)
 		origins.Add(p, "https://"+u.Hostname()+":8443")
 	}
@@ -254,7 +260,7 @@ func run() (*release.Restart, error) {
 // environment of every process of the owner.
 func cleanEnv() error {
 	clean := sandbox.Kept("HOME", "TMPDIR", "XDG_", "CODEX_HOME", "DECK_HOME", "DECK_ADDR", "DECK_TAILSCALE",
-		"DECK_PUBLIC", "DECK_PROXY", "DECK_IMAGE", "DECK_SNAPSHOT_BUDGET")
+		"DECK_PUBLIC", "DECK_BLOCKS", "DECK_PROXY", "DECK_IMAGE", "DECK_SNAPSHOT_BUDGET")
 	if len(clean) == len(os.Environ()) {
 		return nil
 	}
@@ -357,6 +363,21 @@ func opened(a *net.TCPAddr) string {
 		return net.JoinHostPort("localhost", strconv.Itoa(a.Port))
 	}
 	return a.String()
+}
+
+// addresses are the https addresses without a path of the flag name, comma-separated.
+func addresses(name, list string) ([]string, error) {
+	var out []string
+	for p := range strings.SplitSeq(list, ",") {
+		if p = strings.TrimRight(strings.TrimSpace(p), "/"); p == "" {
+			continue
+		}
+		if u, err := url.Parse(p); err != nil || u.Scheme != "https" || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" {
+			return nil, fmt.Errorf("deck: -%s is an https address without a path, such as https://deck.example.com", name)
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 // listenPair listens on addr and on the next port, the second origin of custom blocks; with any port it tries pairs

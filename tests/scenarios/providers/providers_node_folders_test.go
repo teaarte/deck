@@ -196,33 +196,6 @@ func TestAFolderItsNodeDoesNotAllowIsRefused(t *testing.T) {
 	}
 }
 
-// TestAScriptOfANodeAwayWaitsForIt: a script whose node is away waits for it, as the feed and health say, and runs once
-// it is back; one whose node does not come back in time fails and says so.
-func TestAScriptOfANodeAwayWaitsForIt(t *testing.T) {
-	t.Parallel()
-	data := folderOf(t, "blue 101")
-	e, n := scriptsOnNode(t, harness.Within(2*time.Second), data)
-	e.Must("deck.folder_add", map[string]any{"project": "lab", "path": data, "name": "data", "node": "Mac"}, nil)
-	n.Stop()
-	if h := e.WaitHealth("node:Mac", "warning"); !strings.Contains(h.Error, "the turns and scripts of its folders wait for it") {
-		t.Fatalf("the health of a node away says its folders wait: %+v", h)
-	}
-	gone := e.Start("lab", "read", map[string]any{"allowed": data})
-	e.WaitState(gone, "done", "error")
-	if p := failure(e, gone); p.State != "error" || p.ErrorType != "network" || !strings.Contains(p.Error, "did not come back") {
-		t.Fatalf("a script whose node does not come back fails and says so: %+v", p)
-	}
-	id := e.Start("lab", "read", map[string]any{"allowed": data})
-	e.Until("the log to say the script waits", func() bool {
-		b, _ := json.Marshal(e.Log(id))
-		return strings.Contains(string(b), "script main waits up to")
-	})
-	n.Start()
-	if p := e.WaitState(id, "done", "error"); p.State != "done" {
-		t.Fatalf("a script whose node came back runs there: %+v %v", p, e.Log(id))
-	}
-}
-
 // TestAnAgentCommitsInARepositoryOfItsNode: an agent command whose repository is on a node runs on the agent of the
 // node, though its assignment names deck's own, and commits there; deck's agent takes no turn.
 func TestAnAgentCommitsInARepositoryOfItsNode(t *testing.T) {

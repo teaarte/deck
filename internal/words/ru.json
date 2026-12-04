@@ -183,6 +183,8 @@
   "paused on a usage limit": "пауза по лимиту",
   "waits for %s to work again": "ждёт, когда %s заработает",
   "waits for a slot": "ждёт свободного места",
+  "waits for node %s": "ждёт %s",
+  "no node has: %s": "нет ни на одном узле: %s",
   "waits for folder %s": "ждёт папку %s",
   "waits for folder %s, which process #%d holds: %s": "ждёт папку %s, её держит процесс #%d: %s",
   "waits for folder %s, which another module holds": "ждёт папку %s, её держит другой модуль",

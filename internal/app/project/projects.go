@@ -50,6 +50,10 @@ type projectView struct {
 	Meta string `json:"meta"`
 	// Untrusted is what wrote text from outside deck into its data, which marks the turns that read it; empty when none.
 	Untrusted string `json:"untrusted"`
+	// Missing are the agents, models and folders it uses that no machine has; WaitsFor is the node, off now, that alone
+	// has what it needs, empty when none. spec: OPS-015
+	Missing  []string `json:"missing"`
+	WaitsFor string   `json:"waits_for,omitempty"`
 }
 
 type projectsListIn struct {
@@ -83,6 +87,7 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 		Rights: []string{}, Asks: []string{}, Models: []string{}, Untrusted: manifest.TrText(words.In(lang), p.Untrusted)}
 	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
 	v.Folders = make([]folderView, 0, len(fs))
+	v.Missing, v.WaitsFor = s.nodeNeed(ctx, p.WorkspaceID, m, fs)
 	for _, f := range fs {
 		v.Folders = append(v.Folders, folderView{Name: f.Name, Path: f.Path})
 	}
@@ -142,6 +147,12 @@ func (s *Service) meta(ws map[string]string, v projectView) string {
 	if v.Status == store.ProjectDraft && len(v.Asks) > 0 {
 		parts = append(parts, say("asks you the first time: %s", strings.Join(v.Asks, ", ")))
 	}
+	if v.WaitsFor != "" {
+		parts = append(parts, say("waits for node %s", v.WaitsFor))
+	}
+	if len(v.Missing) > 0 {
+		parts = append(parts, say("no node has: %s", strings.Join(v.Missing, ", ")))
+	}
 	if v.Untrusted != "" {
 		parts = append(parts, manifest.Tr(ws, "its data holds text from outside"))
 	}
@@ -171,8 +182,8 @@ func (s *Service) projectCreate(ctx context.Context, act registry.Actor, in proj
 func (s *Service) projectsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("projects_list", "List projects",
-			"Lists projects with their description (the first line of the md prompt), screens, folders and what enabling a draft grants.",
-			registry.OwnerSide, s.projectsList).On(events.Projects, events.Folders, events.Documents, events.Files, events.Settings),
+			"Lists projects with their description (the first line of the md prompt), screens, folders, what enabling a draft grants, what no node has and the node off it waits for.",
+			registry.OwnerSide, s.projectsList).On(events.Projects, events.Folders, events.Documents, events.Files, events.Settings, events.Models, events.Health),
 		registry.Def("project_create", "Create module",
 			"Creates a project from its name, an md prompt and a manifest; without a manifest it is empty.",
 			registry.OwnerSide, s.projectCreate).Brings(registry.FromDeck).Stays(),

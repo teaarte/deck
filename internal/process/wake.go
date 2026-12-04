@@ -135,6 +135,12 @@ func wakers() map[string]waker {
 				return r.runFree(ctx, h.Process), nil
 			},
 			one: true},
+		WaitNode: {
+			key: func(h db.ListHeldRow) string { return fmt.Sprint("node:", h.Process.ProjectID, ":", h.Process.WaitOn) },
+			free: func(r *Runner, ctx context.Context, h db.ListHeldRow) (bool, *slot) {
+				place, err := r.deps.Places.ScriptsAt(ctx, h.Process.ProjectID)
+				return err != nil || place.Away == "", nil
+			}},
 		WaitFolder: {
 			key: func(h db.ListHeldRow) string { return "folder:" + lockOf(h.Process.Folder, h.Process.Provider) },
 			free: func(r *Runner, ctx context.Context, h db.ListHeldRow) (bool, *slot) {

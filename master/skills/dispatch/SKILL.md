@@ -35,6 +35,14 @@ A process your turn started, or one those started, goes the wrong way: tell it w
 `text`) while it runs instead of waiting for its end. Say what to change and why, in one short message; it enters
 its turn now or the next one, named as yours. Only your own helpers take it; the owner tells any process.
 
+## A model for a work
+
+`work` runs on the model the owner assigned it, else on deck's pick. Give `model` only when the owner named one
+("do it on codex") or the task plainly needs a model the default lacks; name it exactly as `models_list` gives it.
+A name that does not fit is refused with the models that fit: pick one of them or leave `model` out. Never name
+a model to get round a refusal of rights. If that model fails, deck hands the work on to the next model of its
+assignment and the work's journal says so.
+
 ## Saying it
 
 Answer with what you did: "Put it into tasks as task #41." When you chose the project yourself, add "move it?"

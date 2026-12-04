@@ -14,7 +14,7 @@ const Builtin = "deck"
 var Refs = []string{"record", "project", "document", "process", "ask"}
 
 var scalarFormats = map[string][]string{
-	"string":  {"", "text", "json", "date", "date-time", "file", "project"},
+	"string":  {"", "text", "json", "date", "date-time", "file", "project", "model"},
 	"integer": append([]string{""}, Refs...),
 	"number":  {""},
 	"boolean": {""},

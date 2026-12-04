@@ -62,7 +62,7 @@ type paramSchema struct {
 }
 
 var intentFormats = map[string][]string{
-	"string":  {"", "text", "json", "date", "date-time", "file", "project"},
+	"string":  {"", "text", "json", "date", "date-time", "file", "project", "model"},
 	"integer": {"", "record", "card", "project", "document", "process", "ask"},
 	"number":  {""},
 	"boolean": {""},

@@ -11,7 +11,7 @@ import (
 )
 
 // Param describes one input parameter. Type is string, text, json, secret, integer, number, boolean, date,
-// datetime, file, a ref from Refs, "enum" with Enum set, or any of these with a "[]" suffix for a list.
+// datetime, file, project, model, a ref from Refs, "enum" with Enum set, or any of these with a "[]" suffix for a list.
 type Param struct {
 	Name     string
 	Type     string
@@ -62,6 +62,8 @@ func paramSchema(p Param) map[string]any {
 		s["type"], s["format"] = "string", "file"
 	case "project":
 		s["type"], s["format"] = "string", "project"
+	case "model":
+		s["type"], s["format"] = "string", "model"
 	case "enum":
 		s["type"], s["enum"] = "string", p.Enum
 	default:

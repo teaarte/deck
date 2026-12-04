@@ -18,6 +18,7 @@ import (
 	"deck2/internal/gateway"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
+	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -128,7 +129,7 @@ func (r *Runner) Begin(ctx context.Context, projectID int64, m *manifest.Manifes
 	if cmd == nil {
 		return Started{}, fmt.Errorf("project %q has no command %q", proj.Name, command)
 	}
-	at, err := r.placement(ctx, projectID, m, cmd, o)
+	at, err := r.placement(ctx, projectID, m, cmd, input, o)
 	if err != nil {
 		return Started{}, err
 	}
@@ -159,12 +160,15 @@ func (r *Runner) Begin(ctx context.Context, projectID int64, m *manifest.Manifes
 type placed struct{ kind, provider, session, folder string }
 
 // placement finds where a command of a project runs and checks what it needs is there.
-func (r *Runner) placement(ctx context.Context, projectID int64, m *manifest.Manifest, cmd *manifest.Command, o Origin) (placed, error) {
+func (r *Runner) placement(ctx context.Context, projectID int64, m *manifest.Manifest, cmd *manifest.Command, input map[string]any, o Origin) (placed, error) {
 	at := placed{kind: cmd.Executor.Type, session: uuid.NewString()}
 	switch at.kind {
 	case KindAgent:
-		pv, err := r.deps.Router.For(ctx, projectID, cmd)
-		if o.Provider != "" {
+		var pv provider.Provider
+		var err error
+		if o.Provider == "" {
+			pv, err = r.deps.Router.Pick(ctx, projectID, cmd, namedModel(cmd, input))
+		} else {
 			if pv, err = r.deps.Router.Named(ctx, projectID, o.Provider); err == nil {
 				if missing := pv.Caps().Missing(cmd.Requires); len(missing) > 0 {
 					err = registry.Invalid("provider %s lacks %s for %s", o.Provider, strings.Join(missing, ", "), cmd.Name)
@@ -208,6 +212,17 @@ func (r *Runner) placement(ctx context.Context, projectID int64, m *manifest.Man
 		return at, registry.Invalid("%s executors are not available yet", at.kind)
 	}
 	return at, nil
+}
+
+// namedModel is the model a field of format model of the input names, empty for none.
+// spec: MST-033
+func namedModel(cmd *manifest.Command, input map[string]any) string {
+	for _, f := range manifest.ObjectOf(cmd.Input).Format("model") {
+		if s, _ := input[f].(string); strings.TrimSpace(s) != "" {
+			return strings.TrimSpace(s)
+		}
+	}
+	return ""
 }
 
 // holdsFolder refuses an agent a folder of its project its module does not hold the right files on.

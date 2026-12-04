@@ -13,8 +13,8 @@ import (
 // Router says who answers a turn: the provider it starts on or continues with, the chain of its assignment, and the
 // state of a provider; it hears what the turns of a provider told of it.
 type Router interface {
-	// For picks the provider a command starts on.
-	For(ctx context.Context, projectID int64, cmd *manifest.Command) (provider.Provider, error)
+	// Pick picks the provider a command starts on, the named one when given and it fits, is assigned, allowed and up.
+	Pick(ctx context.Context, projectID int64, cmd *manifest.Command, named string) (provider.Provider, error)
 	// Named is the provider a process started on; its session belongs to it.
 	Named(ctx context.Context, projectID int64, name string) (provider.Provider, error)
 	// Chain is the assignment of a command: the providers that fit it in order, each with whether a new start may

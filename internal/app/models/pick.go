@@ -20,11 +20,34 @@ import (
 // For picks the provider a command starts on: the first of its assignment that fits and is up, else the suggestion of
 // the manifest, else the main provider, else any that fits; an assignment none of which fits refuses the start.
 func (s *Service) For(ctx context.Context, projectID int64, cmd *manifest.Command) (provider.Provider, error) {
+	return s.Pick(ctx, projectID, cmd, "")
+}
+
+// Pick is For, or the named model of those For picks from that are up, the others' list in its refusal (process.Router).
+// spec: MST-033
+func (s *Service) Pick(ctx context.Context, projectID int64, cmd *manifest.Command, named string) (provider.Provider, error) {
 	ws, fits, assigned, err := s.fitting(ctx, projectID, cmd)
 	if err != nil {
 		return nil, err
 	}
-	return s.first(ctx, s.pool(ws), fits, assigned), nil
+	pl := s.pool(ws)
+	if named == "" {
+		return s.first(ctx, pl, fits, assigned), nil
+	}
+	var up []string
+	for _, pv := range fits {
+		if pl.Up(ctx, pv.Name()) {
+			if pv.Name() == named {
+				return pv, nil
+			}
+			up = append(up, pv.Name())
+		}
+	}
+	if len(up) == 0 {
+		return nil, registry.Invalid("model %q cannot run %s now, and no other model that fits it is up", named, cmd.Name)
+	}
+	return nil, registry.Invalid("model %q cannot run %s: it is not configured, does not fit it or is not up; the models that fit: %s",
+		named, cmd.Name, strings.Join(up, ", "))
 }
 
 // first is the provider of fits a command starts on: the first, or of an assignment the first that is up, else its

@@ -13214,6 +13214,11 @@
       ],
       "input": {
         "properties": {
+          "model": {
+            "description": "A configured model to run it on",
+            "format": "model",
+            "type": "string"
+          },
           "project": {
             "description": "The module the owner's word named for this work to build or change",
             "format": "project",
@@ -13238,7 +13243,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:project,retry_key,task,topic",
+        "fields:model,project,retry_key,task,topic",
         "retried",
         "stays"
       ],

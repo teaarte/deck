@@ -888,3 +888,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   with the next one, named by the sending process (`process <id> (<command>)`); the sender's journal line holds
   `from`, `process` and the text. Files stay the owner's.
   Modules: an agent that started helpers can correct one at work with `process_tell` instead of waiting for its end.
+- 2026-12-04: an input field of `format: model` (a string, a new App Intents format) names the model an agent
+  command's process starts on. deck checks the name before the process starts: a configured model that fits the
+  command, is in its assignment when it has one, is allowed by the module's rights and is up; another is refused with
+  the list of those that fit. A hand-on to the next model of the assignment stays as it was, in the work's journal.
+  `master.work` takes an optional `model` of that format; the dispatch skill says when to give it.
+  Modules: an agent command may declare a field of format `model` to let its callers pick the model.

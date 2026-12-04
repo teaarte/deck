@@ -1720,7 +1720,7 @@ func (q *Queries) ListProcessesByState(ctx context.Context, state string) ([]Pro
 
 const listProcessesFiltered = `-- name: ListProcessesFiltered :many
 SELECT id, project_id, command, kind, state, provider, session_id, input, result, not_by_schema, error, start_note, parent_id, depth, trigger_id, retry_key, manifest_revision, trial, folder, pgid, ceiling_ms, deadline_ms, output_ms, silent_since_ms, wait_until_ms, wait_message, wait_fresh, started_at, finished_at, alone, dismissed, reopened_at, error_type, error_details, follows_id, again, allows, wrote, submitted_at, wait_reason, wait_on, wait_silence, read_untrusted, holds_valued, opens, read_from FROM process
-WHERE project_id IN (SELECT id FROM project WHERE workspace_id = ?1)
+WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = ?1)
   AND (CAST(?2 AS INTEGER) = 0 OR project_id = CAST(?2 AS INTEGER))
   AND (CAST(?3 AS TEXT) = '' OR state = CAST(?3 AS TEXT))
   AND (CAST(?4 AS TEXT) = '' OR command = CAST(?4 AS TEXT))
@@ -1728,7 +1728,12 @@ WHERE project_id IN (SELECT id FROM project WHERE workspace_id = ?1)
   AND (CAST(?6 AS INTEGER) = 0 OR id IN (SELECT t.id FROM process t WHERE t.project_id = CAST(?7 AS INTEGER)
     AND json_extract(t.input, '$.topic') = CAST(?6 AS INTEGER)) OR parent_id IN (SELECT t.id FROM process t
     WHERE t.project_id = CAST(?7 AS INTEGER) AND json_extract(t.input, '$.topic') = CAST(?6 AS INTEGER)))
-ORDER BY id DESC LIMIT ?8
+  AND (CAST(?8 AS TEXT) = '' OR started_at >= CAST(?8 AS TEXT))
+  AND (CAST(?9 AS TEXT) = '' OR started_at < CAST(?9 AS TEXT))
+  AND (CAST(?10 AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL
+    AND (c.gen_ai_provider_name = CAST(?10 AS TEXT) OR c.gen_ai_request_model = CAST(?10 AS TEXT)
+      OR c.gen_ai_response_model = CAST(?10 AS TEXT))))
+ORDER BY id DESC LIMIT ?11
 `
 
 type ListProcessesFilteredParams struct {
@@ -1739,6 +1744,9 @@ type ListProcessesFilteredParams struct {
 	Record      int64
 	Topic       int64
 	MasterID    int64
+	Since       string
+	Until       string
+	Model       string
 	Lim         int64
 }
 
@@ -1751,6 +1759,9 @@ func (q *Queries) ListProcessesFiltered(ctx context.Context, arg ListProcessesFi
 		arg.Record,
 		arg.Topic,
 		arg.MasterID,
+		arg.Since,
+		arg.Until,
+		arg.Model,
 		arg.Lim,
 	)
 	if err != nil {

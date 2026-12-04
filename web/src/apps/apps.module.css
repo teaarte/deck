@@ -355,12 +355,13 @@
   opacity: 1;
 }
 
-/* The corner a card grows by, plain to see while the owner arranges the cards. */
+/* The corner a card grows by: an arc along the card's own corner, plain to see while the owner arranges the cards. */
 .room :global(.react-resizable-handle) {
-  z-index: 4;
-  width: 28px;
-  height: 28px;
+  z-index: 7;
+  width: 32px;
+  height: 32px;
   background: none;
+  touch-action: none;
 }
 
 .apps[data-placing] .room :global(.react-resizable-handle) {
@@ -368,13 +369,20 @@
 }
 
 .room :global(.react-resizable-handle::after) {
-  right: 6px;
-  bottom: 6px;
-  width: 14px;
-  height: 14px;
+  right: 5px;
+  bottom: 5px;
+  width: 18px;
+  height: 18px;
   border-right: 3px solid var(--mantine-primary-color-filled);
   border-bottom: 3px solid var(--mantine-primary-color-filled);
-  border-radius: 0 0 var(--mantine-radius-sm) 0;
+  border-radius: 0 0 max(6px, calc(var(--deck-block-radius) - 5px)) 0;
+  filter: drop-shadow(0 0 1.5px var(--mantine-color-body));
+  transition: scale 120ms ease-out;
+}
+
+.room :global(.react-resizable-handle:hover::after),
+.room :global(.react-grid-item.resizing > .react-resizable-handle::after) {
+  scale: 1.15;
 }
 
 .apps:not([data-placing]) .room :global(.react-resizable-handle) {

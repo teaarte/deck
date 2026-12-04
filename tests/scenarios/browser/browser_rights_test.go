@@ -9,8 +9,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserRightsByModuleAndByRightRevokeAtOneTap: Rights lists the rights under the module and under the right;
-// one tap revokes and the next call asks; the report counts what a module did; on a desk and a phone.
+// TestRealBrowserRightsByModuleAndByRightRevokeAtOneTap: a card a right opens its rights under each module, one tap
+// revokes and the next call asks, the report counts what a module did; on a desk and a phone. spec: GATE-019
 func TestRealBrowserRightsByModuleAndByRightRevokeAtOneTap(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -26,8 +26,11 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 `)
 	e.WaitState(e.Start("reach", "go", nil), "done")
 
-	item := func(group, title string) string {
-		return `[...document.querySelectorAll('[data-group="` + group + `"] [data-item]')].find((r) => r.innerText.includes('` + title + `'))`
+	item := func(group, text string) string {
+		return `[...document.querySelectorAll('[data-group="` + group + `"] [data-item]')].find((r) => r.innerText.includes('` + text + `'))`
+	}
+	card := func(title string) string {
+		return `[...document.querySelectorAll('[data-stat-block]')].find((x) => x.dataset.title === '` + title + `')`
 	}
 	b := Open(t)
 	for _, size := range []struct {
@@ -37,21 +40,24 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 		e.Must("deck.right_set", map[string]any{"project": "notes", "right": "send", "subject": "post", "answer": "always"}, nil)
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/settings?tab=Rights")
-		row := item("notes", "Sending in your name")
-		b.until(size.name+": the rights of notes under its name, the answer and its revoke", row+` && `+row+`.innerText.includes('always') && `+
-			`[...`+row+`.querySelectorAll('button')].some((x) => x.innerText.includes('Revoke'))`)
-		b.until(size.name+": the network of reach, its host and when it was used", item("reach", "Network")+`?.innerText.includes('`+host+`')`)
-		b.shot("t9-rights-module-" + size.name)
+		b.until(size.name+": a card a right of the catalog, each with its count", `document.querySelectorAll('[data-stat-block]').length >= 7 && `+
+			card("Sending in your name")+`?.querySelector('[data-stat]')?.innerText.trim() === '1'`)
+		b.shot("rights-cards-" + size.name)
 		if got := b.eval(`String(document.documentElement.scrollWidth <= window.innerWidth)`); got != "true" {
 			t.Fatalf("%s: Rights does not scroll sideways", size.name)
 		}
+		b.eval(`(` + card("Sending in your name") + `.click(), '')`)
+		row := item("notes", "in your name")
+		b.until(size.name+": the card opens the rights under the module, the answer and its revoke", row+` && `+row+`.innerText.includes('always') && `+
+			`[...`+row+`.querySelectorAll('button')].some((x) => x.innerText.includes('Revoke'))`)
+		b.shot("rights-dialog-" + size.name)
 		b.eval(`([...` + row + `.querySelectorAll('button')].find((x) => x.innerText.includes('Revoke')).click(), '')`)
 		e.Until(size.name+": one tap revokes", func() bool {
 			var rows []struct{ Right, Answer string }
 			e.Must("deck.rights_list", map[string]any{"project": "notes"}, &rows)
 			return len(rows) == 1 && rows[0].Answer == ""
 		})
-		b.until(size.name+": the row says it asks again", item("notes", "Sending in your name")+`?.innerText.includes('asks you')`)
+		b.until(size.name+": the row says it asks again", item("notes", "in your name")+`?.innerText.includes('asks you')`)
 		if code, out := e.As(tok).Call("notes.post", map[string]any{"id": size.name, "text": "hi"}); code != 202 && !strings.Contains(string(out), "waiting") {
 			t.Fatalf("%s: after a revoke the next call asks: %d %s", size.name, code, out)
 		}
@@ -59,11 +65,10 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 			e.Answer(a.ID, "deny")
 		}
 
-		b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'By right').click(), '')`)
-		b.until(size.name+": the rights under each right, the modules in them", item("Network", "reach")+` && `+item("Sending in your name", "notes"))
-		b.shot("t9-rights-right-" + size.name)
-
 		b.Open(e, "#/deck/settings?tab=Rights")
+		b.until(size.name+": the network card", card("Network"))
+		b.eval(`(` + card("Network") + `.click(), '')`)
+		b.until(size.name+": the network of reach, its host and when it was used", item("reach", host))
 		report := `[...document.querySelectorAll('[data-group="reach"] button')].find((x) => x.innerText.includes('Report'))`
 		b.until(size.name+": the report of a module on its row", report)
 		b.eval(`(` + report + `.click(), '')`)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import GridLayout, { noCompactor, useContainerWidth, type Layout } from 'react-grid-layout';
+import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, Menu, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -121,6 +121,8 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>) {
 }
 
 const EMPTY: Saved = { columns: 0, own: false, cards: [] };
+// While a card moves or grows it may lie over others, which stay in place; the layout settles on release.
+const OVER = getCompactor(null, true);
 const NARROW = '(max-width: 36em)';
 
 // Apps is the home of deck: cards in cells where the owner put them, Today with Deki first by default; a long press
@@ -173,6 +175,8 @@ export function Apps() {
   };
   // resize gives a card a size; the cards it now covers step down to the first free cells under it.
   const resize = (id: string, w: number, h: number) => keep(settle(cells.map((c) => (c.i === id ? { ...c, w: Math.min(w, cols), h } : c)), id, cols));
+  // place keeps a card where the owner released it; the cards it covers step down to the first free cells.
+  const place = (layout: Layout, item: LayoutItem | null) => keep(item ? settle(layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })), item.i, cols) : layout);
   // into puts a module in a folder, a new one standing where the module stood.
   const into = (id: string, folder: string) => {
     const at = cells.find((c) => c.i === id);
@@ -209,7 +213,7 @@ export function Apps() {
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [placing]);
-  const draw = (id: string, p: MenuEntry, w: number, h: number) => {
+  const draw = (id: string, p: MenuEntry, w: number, h: number, corner: ReactNode) => {
     const view = fits(p.widgets, w, h);
     const cover = dark ? p.cover_dark || p.cover : p.cover || p.cover_dark;
     const asks = p.draw;
@@ -219,11 +223,12 @@ export function Apps() {
         {asks.label}
       </Button>
     );
+    const extra = <>{ask}{corner}</>;
     if (view) {
       // A view with nothing to show gives way to the cover of the module, as a card without a view.
       return (
         <Tile to={open(p)} title={p.title} seed={id} plain={!cover} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
-          data={{ 'data-module': id, ...(cover ? { 'data-veiled': '' } : {}) }} extra={ask}
+          data={{ 'data-module': id, ...(cover ? { 'data-veiled': '' } : {}) }} extra={extra}
           art={<span className={s.emptyCover} aria-hidden>{cover ? <CoverImg at={cover} /> : <span className={s.icon}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
             <Title order={3} className={s.title}>{p.title}</Title></span>}>
           <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={2} lh={1.25}>{p.title}</Text></span>
@@ -233,7 +238,7 @@ export function Apps() {
     }
     return (
       <Tile to={open(p)} title={p.title} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
-        seed={id} data={{ 'data-module': id }} extra={ask}>
+        seed={id} data={{ 'data-module': id }} extra={extra}>
         {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
         <NavStatus m={p} words />
@@ -257,10 +262,11 @@ export function Apps() {
       )}
       <div ref={containerRef} className={s.room} data-cols={cols}>
         {mounted && (
-          <GridLayout width={width} layout={cells.map((c) => ({ ...c, minW: least(c.i, cols).w, minH: 1, maxW: cols }))} compactor={noCompactor}
+          <GridLayout width={width} layout={cells.map((c) => ({ ...c, minW: least(c.i, cols).w, minH: 1, maxW: cols }))} compactor={OVER}
             gridConfig={{ cols, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
-            dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out]' }} resizeConfig={{ enabled: placing, handles: ['se'] }}
-            onDragStop={(layout) => keep(layout)} onResizeStop={(layout) => keep(layout)}>
+            dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out], [data-widget-draw]' }}
+            resizeConfig={{ enabled: placing, handles: ['se'] }}
+            onDragStop={(layout, _, item) => place(layout, item)} onResizeStop={(layout, _, item) => place(layout, item)}>
             {cells.map((c) => {
               const p = menu.projects.find((x) => x.project === c.i);
               if (c.i === TODAY) {
@@ -279,16 +285,15 @@ export function Apps() {
                 const name = c.i.slice(FOLDER.length);
                 return (
                   <div key={c.i} data-cell={c.i}>
-                    <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)} placing={placing} onOut={out} />
-                    {placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize} />}
+                    <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)} placing={placing} onOut={out}
+                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize} />} />
                   </div>
                 );
               }
               return (
                 <div key={c.i} data-cell={c.i}>
-                  {p && draw(c.i, p, c.w, c.h)}
-                  {placing && p && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize}
-                    folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />}
+                  {p && draw(c.i, p, c.w, c.h, placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize}
+                    folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />)}
                 </div>
               );
             })}
@@ -353,7 +358,7 @@ function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHid
 
 // FolderTile is a folder of modules on the home: its name over a list of them, each a link; while the owner arranges
 // the cards each comes out of it by its button.
-function FolderTile({ name, modules, placing, onOut }: { name: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string) => void }) {
+function FolderTile({ name, modules, placing, onOut, extra }: { name: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string) => void; extra?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className={s.card} data-card data-app-tile data-folder={name} style={{ '--hue': hue(FOLDER + name) } as CSSProperties}>
@@ -371,6 +376,7 @@ function FolderTile({ name, modules, placing, onOut }: { name: string; modules: 
           ))}
         </div>
       </div>
+      {extra}
     </div>
   );
 }

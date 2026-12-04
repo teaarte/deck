@@ -814,3 +814,75 @@ func TestASecondPressWithARetryKeyReturnsTheRunningProcess(t *testing.T) {
 	}
 	e.WaitState(first.Process, "done")
 }
+
+// TestRunsFilterByModelPeriodAndCost: processes_list filters runs by the model that answered, a period and a least
+// cost, sorts them by cost, and a price deck does not know stays unknown, never 0. spec: SCR-024, MDL-049
+func TestRunsFilterByModelPeriodAndCost(t *testing.T) {
+	t.Parallel()
+	type turn struct {
+		model string
+		cost  *float64
+	}
+	half, more := 0.5, 1.5
+	turns := []turn{{"big", &half}, {"big", &more}, {"small", nil}}
+	var n atomic.Int64
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		u := turns[n.Add(1)-1]
+		c.Req.OnUsage(provider.Usage{RequestModel: u.model, Model: u.model, Input: 100, Output: 10, CostUSD: u.cost})
+		return provider.Result{Structured: json.RawMessage(`{}`)}
+	}), harness.WithClock())
+
+	p := e.Project("costs", harness.TestManifest([]string{harness.AgentCommand("check", "")}, nil))
+	var ids []int64
+	for range turns {
+		id := e.Run(p, "check")
+		e.WaitState(id, "done")
+		ids = append(ids, id)
+		e.Clock.Add(2 * time.Hour)
+	}
+	type row struct {
+		ID      int64    `json:"id"`
+		Model   string   `json:"model"`
+		CostUSD *float64 `json:"cost_usd"`
+	}
+	list := func(in map[string]any) []row {
+		in["project"] = "costs"
+		var out []row
+		e.Must("deck.processes_list", in, &out)
+		return out
+	}
+	idsOf := func(rs []row) []int64 {
+		var out []int64
+		for _, r := range rs {
+			out = append(out, r.ID)
+		}
+		return out
+	}
+	if got := idsOf(list(map[string]any{"model": "big"})); !slices.Equal(got, []int64{ids[1], ids[0]}) {
+		t.Fatalf("the filter by model gives its two runs, newest first: %v of %v", got, ids)
+	}
+	at := harness.T0.Add(time.Hour)
+	period := map[string]any{"since": at.Format(time.RFC3339), "until": at.Add(2 * time.Hour).Format(time.RFC3339)}
+	if got := idsOf(list(period)); !slices.Equal(got, []int64{ids[1]}) {
+		t.Fatalf("the period gives the run started in it: %v of %v", got, ids)
+	}
+	sorted := list(map[string]any{"sort": "-cost"})
+	if got := idsOf(sorted); !slices.Equal(got, []int64{ids[1], ids[0], ids[2]}) {
+		t.Fatalf("-cost orders by cost, the unknown price last: %v of %v", got, ids)
+	}
+	if sorted[2].Model != "small" || sorted[2].CostUSD != nil || sorted[0].Model != "big" {
+		t.Fatalf("each run carries the model that answered, an unknown price null: %+v", sorted)
+	}
+	if got := idsOf(list(map[string]any{"cost": 1})); !slices.Equal(got, []int64{ids[1]}) {
+		t.Fatalf("a least cost leaves out the cheaper and the unknown: %v", got)
+	}
+	for _, r := range sorted {
+		var got struct {
+			CostUSD *float64 `json:"cost_usd"`
+		}
+		e.Must("deck.process_get", map[string]any{"process": r.ID}, &got)
+		if (got.CostUSD == nil) != (r.CostUSD == nil) || got.CostUSD != nil && *got.CostUSD != *r.CostUSD {
+			t.Fatalf("the cost of run %d is process_get's spend: %v and %v", r.ID, r.CostUSD, got.CostUSD)
+		}
+	}
+}

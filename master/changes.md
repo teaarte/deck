@@ -951,3 +951,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   a CLI login open; Today shows one internet sign by it instead of the hosts. `deck.feed_mark_read` with `all` says
   how many notes it marked read.
   Modules: nothing.
+- 2026-12-04: `deck.processes_list` filters by `model` (its name in deck's settings or its id), `since`, `until` (the
+  start, RFC 3339) and `cost` (at least this paid `cost_usd`), sorts by `sort` (`started`, `cost`, `model`, a leading
+  `-` descending), and each row gives `model`, the model that answered, `cost_usd` (left out when a price is unknown,
+  never 0) and `subscription_usd` apart.
+  Modules: nothing.
+- 2026-12-04: `deck.right_revoke` (the owner alone; `project` optional) forgets every answer of always unused for 14
+  days or more, of one module or of all, the master's aside; Settings, Rights, is a card per right of the catalog
+  whose dialog holds the rights by module, the trust of a module's data and the master's `master_web`.
+  Modules: nothing.

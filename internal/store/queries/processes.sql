@@ -26,7 +26,7 @@ SELECT * FROM process WHERE id = ?;
 
 -- name: ListProcessesFiltered :many
 SELECT * FROM process
-WHERE project_id IN (SELECT id FROM project WHERE workspace_id = sqlc.arg(workspace_id))
+WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = sqlc.arg(workspace_id))
   AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR project_id = CAST(sqlc.arg(project_id) AS INTEGER))
   AND (CAST(sqlc.arg(state) AS TEXT) = '' OR state = CAST(sqlc.arg(state) AS TEXT))
   AND (CAST(sqlc.arg(command) AS TEXT) = '' OR command = CAST(sqlc.arg(command) AS TEXT))
@@ -34,6 +34,11 @@ WHERE project_id IN (SELECT id FROM project WHERE workspace_id = sqlc.arg(worksp
   AND (CAST(sqlc.arg(topic) AS INTEGER) = 0 OR id IN (SELECT t.id FROM process t WHERE t.project_id = CAST(sqlc.arg(master_id) AS INTEGER)
     AND json_extract(t.input, '$.topic') = CAST(sqlc.arg(topic) AS INTEGER)) OR parent_id IN (SELECT t.id FROM process t
     WHERE t.project_id = CAST(sqlc.arg(master_id) AS INTEGER) AND json_extract(t.input, '$.topic') = CAST(sqlc.arg(topic) AS INTEGER)))
+  AND (CAST(sqlc.arg(since) AS TEXT) = '' OR started_at >= CAST(sqlc.arg(since) AS TEXT))
+  AND (CAST(sqlc.arg(until) AS TEXT) = '' OR started_at < CAST(sqlc.arg(until) AS TEXT))
+  AND (CAST(sqlc.arg(model) AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL
+    AND (c.gen_ai_provider_name = CAST(sqlc.arg(model) AS TEXT) OR c.gen_ai_request_model = CAST(sqlc.arg(model) AS TEXT)
+      OR c.gen_ai_response_model = CAST(sqlc.arg(model) AS TEXT))))
 ORDER BY id DESC LIMIT sqlc.arg(lim);
 
 

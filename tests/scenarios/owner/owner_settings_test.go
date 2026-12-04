@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -22,6 +23,7 @@ import (
 	"deck2/internal/health"
 	deckhome "deck2/internal/home"
 	"deck2/internal/registry"
+	"deck2/internal/store/db"
 	"deck2/tests/harness"
 )
 
@@ -318,7 +320,7 @@ func TestSettingsHealthShowsWhatIsRedFirstWithWhy(t *testing.T) {
 	}
 	block := e.SettingsBlock("Everything deck checks", nil)
 	rows := harness.BlockData[[]harness.ScreenRow](t, block["rows"])
-	if len(rows) < 2 || rows[0].Cells[1] != "error" || rows[0].Details[1] != "the server exited: 1" {
+	if len(rows) < 2 || rows[0].Cells[1] != "the server exited: 1" {
 		t.Fatalf("what is red comes first with why: %+v", rows)
 	}
 	for _, r := range rows {
@@ -393,6 +395,16 @@ func TestSettingsHealthShowsWhatIsRedFirstWithWhy(t *testing.T) {
 	}
 	if len(okRows) == 0 {
 		t.Fatal("the filter keeps the checks of that state")
+	}
+	// spec: SCR-029
+	if err := health.Write(ctx, e.App.Store, health.Of{}, "screen-shot-computer", "error", health.WithDetails("the browser exited", "line 1 of its log\nline 2 of its log")); err != nil {
+		t.Fatal(err)
+	}
+	shotRows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Everything deck checks", nil)["rows"])
+	shot := slices.IndexFunc(shotRows, func(r harness.ScreenRow) bool { return r.Cells[0] == "screen-shot-computer" })
+	if shot < 0 ||
+		shotRows[shot].Cells[1] != "the browser exited" || shotRows[shot].Details[1] != "line 1 of its log\nline 2 of its log" {
+		t.Fatalf("a failing check shows its one line, and its log on a press: %+v", shotRows)
 	}
 }
 
@@ -519,7 +531,8 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 			Params  map[string]any
 		}
 	}
-	_ = json.Unmarshal(e.SettingsBlock("Pages the master reads after text from outside", nil)["rows"], &pages)
+	pagesBlock, _ := blockWith(e, "Pages the master reads after text from outside", map[string]any{"tab": "Rights", "dialog": "right", "params": `{"right": "network"}`})
+	_ = json.Unmarshal(pagesBlock["rows"], &pages)
 	if len(pages) != 1 || pages[0].ID != "master_web" || len(pages[0].Actions) != 1 || pages[0].Actions[0].Params["value"] != "always" {
 		t.Fatalf("the master's pages have their own table with the button that lets it read by its right: %+v", pages)
 	}
@@ -769,4 +782,126 @@ func TestTheSettingsOfAModuleAreCardsThatChangeItsModelFoldersAndOpenItsFiles(t 
 	if quiet := string(e.SettingsBlock("Waiting for you", nil)["quiet"]); quiet == "true" {
 		t.Fatalf("the first block of a tab says why it is empty: %s", quiet)
 	}
+}
+
+// TestRightsTabIsCardsByCategory: a card a right with its count opens the rights by module, a module's trust and the
+// master's rights with no revoke; one press revokes those unused 14 days. spec: GATE-019, DGATE-012, SCR-034
+func TestRightsTabIsCardsByCategory(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	e.Project("reach", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["a.example", "b.example"], "why": "reads the news"}`))
+	e.Clock.Add(15 * 24 * time.Hour)
+	fresh := e.Project("fresh", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["c.example"], "why": "reads the weather"}`))
+	// The mark a run that wrote a page into the module's data leaves; the runs tests make it by a real run.
+	if err := e.App.Store.Tx(t.Context(), func(ctx context.Context, q *db.Queries) error {
+		return q.MarkProjectUntrusted(ctx, db.MarkProjectUntrustedParams{Untrusted: "a page it read", ID: fresh})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	answer := func(project string) string {
+		var rows []struct{ Right, Answer string }
+		e.Must("deck.rights_list", map[string]any{"project": project}, &rows)
+		for _, r := range rows {
+			if r.Right == "network" {
+				return r.Answer
+			}
+		}
+		return "none"
+	}
+	if answer("reach") != "always" || answer("fresh") != "always" {
+		t.Fatalf("both modules start with their network given: %s, %s", answer("reach"), answer("fresh"))
+	}
+	block := func(title string, extra map[string]any) (map[string]json.RawMessage, string) {
+		t.Helper()
+		return blockWith(e, title, extra)
+	}
+	numbered := regexp.MustCompile(`#\d`)
+	tab := map[string]any{"tab": "Rights"}
+	for _, title := range []string{"Network", "Subscription login", "Your data", "Files and folders", "Money", "Sending in your name", "Other modules"} {
+		d, raw := block(title, tab)
+		var n float64
+		if err := json.Unmarshal(d["value"], &n); err != nil {
+			t.Fatalf("the card %s counts its rights: %s", title, d["value"])
+		}
+		if title == "Network" && n < 3 {
+			t.Fatalf("the network card counts the rows of both modules and the master: %v", n)
+		}
+		if numbered.MatchString(raw) {
+			t.Fatalf("the Rights tab shows no process number: %s", raw)
+		}
+	}
+
+	network := map[string]any{"tab": "Rights", "dialog": "right", "params": `{"right": "network"}`}
+	d, raw := block("By module", network)
+	items := harness.BlockData[[]harness.ListItem](t, d["items"])
+	revokes := map[string]bool{}
+	for _, it := range items {
+		for _, a := range it.Actions {
+			params, _ := a["params"].(map[string]any)
+			if a["command"] == "deck.right_set" && params["answer"] == "revoke" {
+				revokes[it.Group] = true
+			}
+		}
+	}
+	if len(items) != 2 || !revokes["reach"] || !revokes["fresh"] || items[0].Group == items[1].Group {
+		t.Fatalf("the network card's dialog holds the rights grouped by module, each with its revoke: %+v", items)
+	}
+	if numbered.MatchString(raw) {
+		t.Fatalf("the dialog of a card shows no process number: %s", raw)
+	}
+	d, _ = block("deck's own", network)
+	master := harness.BlockData[[]harness.ListItem](t, d["items"])
+	if len(master) == 0 {
+		t.Fatalf("the master's rights stand in the network card: %+v", master)
+	}
+	for _, it := range master {
+		if len(it.Actions) != 0 {
+			t.Fatalf("deck gives the master its rights, so they have no revoke: %+v", it)
+		}
+	}
+	d, _ = block("Pages the master reads after text from outside", network)
+	if !strings.Contains(string(d["rows"]), "asks you for each page") || !strings.Contains(string(d["rows"]), "deck.setting_set") {
+		t.Fatalf("the master's pages after text from outside stand in its network rights: %s", d["rows"])
+	}
+	d, _ = block("Data that holds text from outside", map[string]any{"tab": "Rights", "dialog": "right", "params": `{"right": "data"}`})
+	trust := harness.BlockData[[]harness.ListItem](t, d["items"])
+	if len(trust) != 1 || len(trust[0].Actions) == 0 || trust[0].Actions[0]["command"] != "deck.project_trust" {
+		t.Fatalf("trusting a module's data is its act in the data card: %+v", trust)
+	}
+
+	d, _ = block("Revoke?", tab)
+	stale := harness.BlockData[[]harness.ListItem](t, d["items"])
+	if len(stale) != 1 || stale[0].Group != "reach" {
+		t.Fatalf("the card Revoke? gathers the right unused for 15 days, not the fresh one: %+v", stale)
+	}
+	var head []map[string]any
+	_ = json.Unmarshal(d["head"], &head)
+	if len(head) != 1 || head[0]["command"] != "deck.right_revoke" {
+		t.Fatalf("the card Revoke? has one button revoking them all: %s", d["head"])
+	}
+	if code, out := e.Press(head[0]); code != 200 {
+		t.Fatalf("one press revokes: %d %s", code, out)
+	}
+	if answer("reach") != "" || answer("fresh") != "always" {
+		t.Fatalf("one press revoked the unused right and kept the fresh one: %s, %s", answer("reach"), answer("fresh"))
+	}
+}
+
+// blockWith is the data of the block of deck's settings titled so, read with extra as the client opens it, and the
+// whole read; a block that shows by a param of the screen is found only so.
+func blockWith(e *harness.Env, title string, extra map[string]any) (map[string]json.RawMessage, string) {
+	e.T.Helper()
+	msgs := e.ScreenMessages("", "settings", extra)
+	for _, m := range msgs {
+		var uc struct{ Components []map[string]any }
+		_ = json.Unmarshal(m["updateComponents"], &uc)
+		for _, c := range uc.Components {
+			if c["title"] == title {
+				raw, _ := json.Marshal(msgs)
+				return harness.DataOf(e.T, msgs)[c["id"].(string)], string(raw)
+			}
+		}
+	}
+	e.T.Fatalf("settings %v has no block %q", extra, title)
+	return nil, ""
 }

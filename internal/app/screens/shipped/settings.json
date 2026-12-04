@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "settings",
   "title": "Settings",
-  "params": {"by": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number"},
+  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
@@ -144,18 +144,67 @@
       {"title": "Rights", "icon": "shield-check", "blocks": [
         {"type": "dialog", "name": "trust", "title": "Trust the data of a module", "icon": "shield-check", "blocks": [
           {"type": "form", "command": "deck.project_trust", "values": {"project": "=param.project"}}]},
-        {"type": "list", "title": "Rights", "span": "full", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}},
-          "head": [
-            {"label": "By module", "icon": "apps", "screen": "settings", "params": {"tab": "Rights"}},
-            {"label": "By right", "icon": "shield-check", "screen": "settings", "params": {"tab": "Rights", "by": "right"}}],
-          "empty": "No module declares a right",
-          "item": {"group": "param.by == 'right' ? title : module", "title": "param.by == 'right' ? module : title", "text": "says", "icon": "icon",
-            "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
+        {"type": "list", "title": "Revoke?", "icon": "clock-off", "span": "full", "empty": "Every right was used in the last 14 days",
+          "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "!(builtin ?? false) && answer == 'always' && unused_days >= 14"},
+          "description": "Unused for 14 days or more.",
+          "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "when": "len(rows) > 0", "params": {"project": "=len(rows) > 0 && all(rows, .project == rows[0].project) ? rows[0].project : ''"}}],
+          "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'warn'"},
           "actions": [
-          {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "answer": "revoke"}, "when": "!(builtin ?? false) && answer == 'always'"},
-          {"label": "Allow always", "icon": "check", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "answer": "always"}, "when": "!(builtin ?? false) && declared && answer != 'always'"},
-          {"label": "Say no", "icon": "ban", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "answer": "no"}, "when": "!(builtin ?? false) && declared && answer == ''"},
-          {"label": "Ask again", "icon": "arrow-back-up", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "answer": "revoke"}, "when": "!(builtin ?? false) && answer == 'no'"}]}]},
+            {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}}]},
+        {"type": "list", "title": "Rights", "icon": "shield-check", "span": "full",
+          "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "(param.project ?? '') != '' && !(builtin ?? false)"},
+          "item": {"group": "module", "title": "title", "text": "says", "details": "why", "icon": "icon", "since": "used ?? ''", "meta": "state",
+            "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
+          "actions": [
+            {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"},
+            {"label": "Allow always", "icon": "check", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "always"}, "when": "declared && answer != 'always'"},
+            {"label": "Say no", "icon": "ban", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "no"}, "when": "declared && answer == ''"},
+            {"label": "Ask again", "icon": "arrow-back-up", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'no'"}]},
+        {"type": "stat", "title": "Network", "icon": "world", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'network'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "network"}}]},
+        {"type": "stat", "title": "Subscription login", "icon": "key", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'login'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "login"}}]},
+        {"type": "stat", "title": "Your data", "icon": "database", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'data'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "data"}}]},
+        {"type": "stat", "title": "Files and folders", "icon": "folder", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'files'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "files"}}]},
+        {"type": "stat", "title": "Money", "icon": "coin", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'money'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "money"}}]},
+        {"type": "stat", "title": "Sending in your name", "icon": "send", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'send'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "send"}}]},
+        {"type": "stat", "title": "Other modules", "icon": "apps", "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == 'modules'"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "modules"}}]},
+        {"type": "dialog", "name": "right", "title": "Rights of modules", "icon": "shield-check", "when": "(param.right ?? '') != ''", "blocks": [
+          {"type": "list", "title": "By module", "icon": "apps", "span": "full",
+            "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == param.right && !(builtin ?? false)"},
+            "empty": "No module declares a right of this kind",
+            "item": {"group": "module", "title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state",
+              "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
+            "actions": [
+              {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"},
+              {"label": "Allow always", "icon": "check", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "always"}, "when": "declared && answer != 'always'"},
+              {"label": "Say no", "icon": "ban", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "no"}, "when": "declared && answer == ''"},
+              {"label": "Ask again", "icon": "arrow-back-up", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'no'"}]},
+          {"type": "list", "title": "Data that holds text from outside", "icon": "shield-check", "span": "full",
+            "source": {"from": "deck.projects_list", "where": "param.right == 'data' && untrusted != ''"},
+            "item": {"group": "title", "title": "'its data holds text from outside'", "icon": "'database'"},
+            "actions": [
+              {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=name"}}]},
+          {"type": "list", "title": "deck's own", "icon": "sparkles", "span": "full",
+            "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == param.right && (builtin ?? false)"},
+            "description": "deck gives them at every start: no revoke.",
+            "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'muted'"}},
+          {"type": "table", "title": "Pages the master reads after text from outside", "icon": "world-exclamation",
+            "source": {"from": "deck.settings_list", "where": "param.right == 'network' && name == 'master_web'"},
+            "description": "After text from outside, the master asks you for each page, or reads by its right: then a page may carry out what it knows.",
+            "columns": [
+              {"label": "Setting", "bind": "title"},
+              {"label": "Value", "bind": "value == 'always' ? 'reads by its right' : 'asks you for each page'"}
+            ],
+            "actions": [
+              {"label": "Read by its right", "icon": "world", "confirm": true, "command": "deck.setting_set", "params": {"name": "master_web", "value": "always"}, "when": "value != 'always'"},
+              {"label": "Ask me for each page", "icon": "hand-stop", "command": "deck.setting_set", "params": {"name": "master_web", "value": "ask"}, "when": "value == 'always'"}
+            ]}]}]},
       {"title": "Health", "icon": "heartbeat", "count": "failures", "blocks": [
         {"type": "list", "cards": true, "title": "Broken now", "icon": "alert-triangle", "span": "full", "source": {"from": "deck.feed_list", "input": {"kind": "failure"}},
           "empty": "Everything works",
@@ -182,7 +231,7 @@
           {"type": "table", "title": "Everything deck checks", "icon": "list-check", "source": {"from": "deck.health_list"}, "filter": ["kind", "status", "project"],
             "columns": [
               {"label": "What", "bind": "subject == kind ? kind : subject"},
-              {"label": "Status", "bind": "status", "format": "tag", "details": "error != '' ? error : text ?? ''", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : 'warn'"},
+              {"label": "Status", "bind": "error != '' ? error : status", "format": "tag", "details": "text ?? ''", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : 'warn'"},
               {"label": "Since", "bind": "updated_at", "format": "relative"},
               {"label": "Does", "bind": "join(places ?? [], ', ')"}
             ],
@@ -276,16 +325,6 @@
           "actions": [
             {"label": "Hide the text", "icon": "eye-off", "command": "deck.setting_set", "params": {"name": "push_text", "value": "hidden"}, "when": "value != 'hidden'"},
             {"label": "Show the text", "icon": "eye", "command": "deck.setting_set", "params": {"name": "push_text", "value": "full"}, "when": "value == 'hidden'"}
-          ]},
-        {"type": "table", "title": "Pages the master reads after text from outside", "icon": "world-exclamation", "collapsed": true, "source": {"from": "deck.settings_list", "where": "name == 'master_web'"},
-          "description": "After text from outside, the master asks you for each page, or reads by its right: then a page may carry out what it knows.",
-          "columns": [
-            {"label": "Setting", "bind": "title"},
-            {"label": "Value", "bind": "value == 'always' ? 'reads by its right' : 'asks you for each page'"}
-          ],
-          "actions": [
-            {"label": "Read by its right", "icon": "world", "confirm": true, "command": "deck.setting_set", "params": {"name": "master_web", "value": "always"}, "when": "value != 'always'"},
-            {"label": "Ask me for each page", "icon": "hand-stop", "command": "deck.setting_set", "params": {"name": "master_web", "value": "ask"}, "when": "value == 'always'"}
           ]},
         {"type": "actions", "title": "Push key", "icon": "key", "collapsed": true, "description": "A new key stops the pushes of every device until each turns them on again.",
           "actions": [{"verb": "reset_push", "confirm": true, "command": "deck.push_key_reset"}]}

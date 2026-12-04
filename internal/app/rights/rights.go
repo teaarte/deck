@@ -283,6 +283,46 @@ func (s *Service) rightSet(ctx context.Context, act registry.Actor, in rightSetI
 	return map[string]any{"ok": true}, nil
 }
 
+// unusedDays are the days without a use after which a right is offered to revoke.
+const unusedDays = 14
+
+type rightRevokeIn struct {
+	Project string `type:"project" opt:"" desc:"Project name; every module of the workspace when left out"`
+}
+
+// revoked is how many answers right_revoke forgot.
+type revoked struct {
+	OK      bool `json:"ok"`
+	Revoked int  `json:"revoked"`
+}
+
+func (a revoked) Effect() (registry.Effect, int64) {
+	if a.Revoked == 0 {
+		return registry.Unchanged, 0
+	}
+	return registry.Done, 0
+}
+
+// rightRevoke forgets the answers of always of the rows of rights_list unused for unusedDays, but the master's: the
+// card that gathers them revokes them at one press. spec: GATE-019
+func (s *Service) rightRevoke(ctx context.Context, act registry.Actor, in rightRevokeIn) (any, error) {
+	rows, err := s.rightsList(ctx, act, rightsListIn{Project: in.Project})
+	if err != nil {
+		return nil, err
+	}
+	n := 0
+	for _, r := range rows {
+		if r.Builtin || r.Answer != manifest.Always || r.UnusedDays < unusedDays {
+			continue
+		}
+		if _, err := s.rightSet(ctx, act, rightSetIn{Project: r.Project, Right: r.Right, Who: r.Who, Subject: r.Subject, Hosts: r.Hosts, Answer: "revoke"}); err != nil {
+			return nil, err
+		}
+		n++
+	}
+	return revoked{OK: true, Revoked: n}, nil
+}
+
 // always says a call of right_set answers always to a right whose always takes a fresh passkey.
 func (s *Service) always(ctx context.Context, act registry.Actor, input json.RawMessage) (bool, error) {
 	var in rightSetIn
@@ -401,6 +441,9 @@ func (s *Service) rightsCommands() []*registry.Command {
 		registry.Def("right_set", "Answer a right",
 			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always),
+		registry.Def("right_revoke", "Revoke unused rights",
+			"Forgets every answer of always of a module, or of every module, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+			registry.OwnerOnly, s.rightRevoke).Stays(),
 		registry.Def("project_trust", "Trust the data of a module",
 			"Takes off a module the mark that its data holds text from outside deck, once the owner checked it: turns that read its data are no longer marked for it. A turn marked already stays marked.",
 			registry.OwnerOnly, s.projectTrust).Stays().Fresh(nil),

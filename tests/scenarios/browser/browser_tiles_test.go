@@ -2,10 +2,13 @@ package browser
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
 	"image/png"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -271,3 +274,101 @@ const axesFit = `(() => {
   }
   return out.join('; ');
 })()`
+
+// TestRealBrowserTileDragAppliesOnDrop: a card dragged over two others moves neither before the drop, a placeholder
+// shows where it lands, its menu button moves with it, the layout keeps its format. spec: SCR-026
+func TestRealBrowserTileDragAppliesOnDrop(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		e.Project(name, harness.PlainManifest)
+	}
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1600, "height": 1000})
+	b.Open(e, "#/")
+	b.until("the cards", `document.querySelector('[data-cell="gamma"]') && document.querySelector('[data-cols]')`)
+	cols := colsOf(b)
+	if cols < 4 {
+		t.Fatalf("the tiles have %d columns, the drag needs 4", cols)
+	}
+	place(b, cols, harness.DeskCard{ID: "alpha", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "beta", X: 1, Y: 0, W: 1, H: 1},
+		harness.DeskCard{ID: "gamma", X: 2, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 1, W: 2, H: 2})
+	b.open(b.base + "/?reload=drag#/")
+	b.until("the cards where they were put", `document.querySelector('[data-cell="gamma"]') &&
+		document.querySelector('[data-cell="alpha"]').getBoundingClientRect().x < document.querySelector('[data-cell="beta"]').getBoundingClientRect().x`)
+	shape := func() string {
+		var v map[string]any
+		raw := pageCall(b, "deck.layout_get", map[string]any{"columns": cols})
+		if err := json.Unmarshal([]byte(raw), &v); err != nil {
+			t.Fatalf("the layout: %s", raw)
+		}
+		keys := slices.Sorted(maps.Keys(v))
+		cards, _ := v["cards"].([]any)
+		seen := map[string]bool{}
+		for _, c := range cards {
+			m, _ := c.(map[string]any)
+			seen[strings.Join(slices.Sorted(maps.Keys(m)), ",")] = true
+		}
+		return strings.Join(keys, ",") + " | " + strings.Join(slices.Sorted(maps.Keys(seen)), " ; ")
+	}
+	before := shape()
+	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.until("the placing with the cards' menus", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-card-menu="alpha"]')`)
+	if got := b.eval(`document.querySelector('[data-cell="alpha"] [data-card] [data-card-menu="alpha"]') ? 'in' : 'out'`); got != "in" {
+		t.Fatalf("the menu button of a card is part of the card: %s", got)
+	}
+	// At each cell it passes the drag notes where the other two stand, the placeholder, how far the card and its menu went.
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+		const box = (sel) => page.locator(sel).boundingBox();
+		const a = await box('[data-cell="alpha"]'), m = await box('[data-card-menu="alpha"]');
+		const beta = await box('[data-cell="beta"]'), gamma = await box('[data-cell="gamma"]');
+		const at = (r) => [Math.round(r.x), Math.round(r.y)].join(',');
+		const notes = { beta: at(beta), gamma: at(gamma), passes: [] };
+		await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+		const step = gamma.x - beta.x;
+		for (const k of [1, 2, 3]) {
+			await page.mouse.move(a.x + a.width / 2 + step * k, a.y + a.height / 2, { steps: 10 });
+			await page.waitForTimeout(300);
+			const ca = await box('[data-cell="alpha"]'), cm = await box('[data-card-menu="alpha"]');
+			const ph = await page.locator('.react-grid-placeholder').count();
+			notes.passes.push({ beta: at(await box('[data-cell="beta"]')), gamma: at(await box('[data-cell="gamma"]')), placeholder: ph,
+				card: Math.round(ca.x - a.x), menu: Math.round(cm.x - m.x) });
+		}
+		await page.mouse.up();
+		await page.evaluate((n) => { window.__drag = JSON.stringify(n); }, notes);
+	}`})
+	var notes struct {
+		Beta, Gamma string
+		Passes      []struct {
+			Beta, Gamma string
+			Placeholder int
+			Card, Menu  int
+		}
+	}
+	if err := json.Unmarshal([]byte(b.eval(`window.__drag`)), &notes); err != nil || len(notes.Passes) != 3 {
+		t.Fatalf("the notes of the drag: %v %+v", err, notes)
+	}
+	for i, p := range notes.Passes {
+		if p.Beta != notes.Beta || p.Gamma != notes.Gamma {
+			t.Errorf("pass %d: a card passed on the way moved before the drop: beta %s→%s, gamma %s→%s", i, notes.Beta, p.Beta, notes.Gamma, p.Gamma)
+		}
+		if p.Placeholder != 1 {
+			t.Errorf("pass %d: %d placeholders show where the card lands", i, p.Placeholder)
+		}
+		if p.Card < 10 || p.Menu < p.Card-6 || p.Menu > p.Card+6 {
+			t.Errorf("pass %d: the menu button went %dpx with its card's %dpx", i, p.Menu, p.Card)
+		}
+	}
+	e.Until("the dropped card kept in its new cell, the passed ones in theirs", func() bool {
+		at := map[string]harness.DeskCard{}
+		for _, c := range desk(b, cols).Cards {
+			at[c.ID] = c
+		}
+		return at["alpha"].X == 3 && at["alpha"].Y == 0 && at["beta"].X == 1 && at["beta"].Y == 0 && at["gamma"].X == 2 && at["gamma"].Y == 0
+	})
+	if after := shape(); after != before {
+		t.Fatalf("the layout changed its format after the drop:\nbefore %s\nafter  %s", before, after)
+	}
+	b.shot("tiles-drag")
+}

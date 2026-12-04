@@ -3,6 +3,7 @@
 package processes
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -126,6 +127,8 @@ type processView struct {
 	// Models are the models of deck's settings the process called, and CostUSD what they cost, nil when one has no
 	// price; SubscriptionUSD is what the calls on a subscription would cost, an estimate out of the money spent.
 	Models []string `json:"models,omitempty"`
+	// Model is the model that answered its last call. spec: SCR-024
+	Model string `json:"model,omitempty"`
 	// Speed is how fast its models answered, output tokens a second over its calls that say so; Calls how many.
 	Speed float64 `json:"speed,omitempty"`
 	Calls int64   `json:"calls,omitempty"`
@@ -196,16 +199,21 @@ func procView(p db.Process, project string) processView {
 }
 
 type processesListIn struct {
-	Project string `type:"project" opt:"" desc:"Project name; without it an agent of a project gets its own, the owner and the master every project"`
-	State   string `opt:"" desc:"Only this state"`
-	Command string `opt:"" desc:"Only the processes of this command of the project, by its name in the manifest"`
-	Open    bool   `opt:"" desc:"Only the processes that have not finished, oldest first"`
-	Limit   int64  `opt:"" desc:"At most this many"`
-	Brief   bool   `opt:"" desc:"Leave the results out; process_get gives the result of one"`
-	Record  int64  `type:"record" opt:"" desc:"Only the processes whose input field record is the id of this record: how its pipeline goes"`
-	Topic   int64  `opt:"" desc:"Only the replies of the master in this chat topic and the processes they started, as master.work"`
-	Lang    string `opt:"" desc:"Language of the words of the states, such as ru; English without one"`
-	Failed  bool   `opt:"" desc:"Only open failures of the last week: failed or cut by a restart, not trials, not closed by the owner nor made good by a later run (of the same record, else with the same input); a command's same failure is one row with its repeats; newest first, with retry when the owner may run it again. Schedule → Failed lists closed ones too"`
+	Project string  `type:"project" opt:"" desc:"Project; without it an agent gets its own, others all"`
+	State   string  `opt:"" desc:"Only this state"`
+	Command string  `opt:"" desc:"Only this command, by its name in the manifest"`
+	Open    bool    `opt:"" desc:"Only unfinished ones, oldest first"`
+	Limit   int64   `opt:"" desc:"At most this many"`
+	Brief   bool    `opt:"" desc:"Leave results out"`
+	Record  int64   `type:"record" opt:"" desc:"Only those whose input record is this one"`
+	Topic   int64   `opt:"" desc:"Only the master's replies in this chat topic and their processes"`
+	Lang    string  `opt:"" desc:"Language of the state words, such as ru; English by default"`
+	Model   string  `opt:"" desc:"Only runs that called this model (name or id)"`
+	Since   string  `type:"datetime" opt:"" desc:"Started from"`
+	Until   string  `type:"datetime" opt:"" desc:"Started before"`
+	Cost    float64 `opt:"" desc:"Least paid cost_usd"`
+	Sort    string  `opt:"" enum:"started|-started|cost|-cost|model|-model" desc:"A leading - descends; unknown cost last"`
+	Failed  bool    `opt:"" desc:"Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a same failure with repeats, newest first, retry if the owner may rerun"`
 }
 
 func (s *Service) processesList(ctx context.Context, act registry.Actor, in processesListIn) ([]processView, error) {
@@ -215,6 +223,19 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 	}
 	if runs && (in.Record != 0 || in.Topic != 0) {
 		return nil, registry.Invalid("the runs of another project list by state, command and time, not by record or topic")
+	}
+	since, until, err := period(in.Since, in.Until)
+	if err != nil {
+		return nil, err
+	}
+	if (in.Failed || in.Open) && (in.Model != "" || since != "" || until != "") {
+		return nil, registry.Invalid("model, since and until filter the history, not the open or failed processes")
+	}
+	limit := registry.Limit(in.Limit, 50, 500)
+	lim := limit
+	// A sort or a least cost reads a wider window of the newest, then cuts it to the limit.
+	if in.Sort != "" || in.Cost > 0 {
+		lim = 2000
 	}
 	var ps []db.Process
 	switch {
@@ -230,7 +251,7 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 			}
 		}
 		ps, err = s.St.Q.ListProcessesFiltered(ctx, db.ListProcessesFilteredParams{WorkspaceID: act.Workspace, ProjectID: pid, State: in.State,
-			Command: in.Command, Record: in.Record, Topic: in.Topic, MasterID: master.ID, Lim: registry.Limit(in.Limit, 50, 500)})
+			Command: in.Command, Record: in.Record, Topic: in.Topic, MasterID: master.ID, Since: since, Until: until, Model: in.Model, Lim: lim})
 	}
 	if err != nil {
 		return nil, err
@@ -241,14 +262,31 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 	}
 	var repeats map[int64]int64
 	if in.Failed {
-		ps, repeats = sameFailures(ps, int(registry.Limit(in.Limit, 50, 500)))
+		ps, repeats = sameFailures(ps, int(limit))
 	}
-	out := make([]processView, 0, len(ps))
+	type row struct {
+		p db.Process
+		v processView
+	}
+	rows := make([]row, 0, len(ps))
 	for _, p := range ps {
 		if in.Open && (in.State != "" && p.State != in.State || in.Command != "" && p.Command != in.Command) {
 			continue
 		}
 		v := procView(p, names[p.ProjectID])
+		if err := s.spent(ctx, p.ID, &v); err != nil {
+			return nil, err
+		}
+		if in.Cost > 0 && (v.CostUSD == nil || *v.CostUSD < in.Cost) {
+			continue
+		}
+		rows = append(rows, row{p, v})
+	}
+	slices.SortStableFunc(rows, func(a, b row) int { return byRun(a.v, b.v, in.Sort) })
+	rows = rows[:min(len(rows), int(limit))]
+	out := make([]processView, 0, len(rows))
+	for _, r := range rows {
+		p, v := r.p, r.v
 		if runs {
 			out = append(out, s.runOf(ctx, p, v, registry.Lang(ctx)))
 			continue
@@ -271,6 +309,65 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 	return out, nil
 }
 
+// period is a period of RFC 3339 times as deck stores them, "" for an end not given.
+func period(since, until string) (string, string, error) {
+	var out [2]string
+	for i, at := range []string{since, until} {
+		if at == "" {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, at)
+		if err != nil {
+			return "", "", registry.Invalid("%s is not a time of RFC 3339", at)
+		}
+		out[i] = store.Time(t)
+	}
+	return out[0], out[1], nil
+}
+
+// spent is the model that answered a process and its cost, from the journal of model calls.
+func (s *Service) spent(ctx context.Context, id int64, v *processView) error {
+	calls, err := s.St.Q.ListTurnCalls(ctx, store.ID(id))
+	if err != nil {
+		return err
+	}
+	if len(calls) > 0 {
+		c := calls[len(calls)-1]
+		v.Model = cmp.Or(c.GenAiResponseModel, c.GenAiRequestModel, c.GenAiProviderName)
+	}
+	v.CostUSD, v.SubscriptionUSD = process.Spent(calls, func(c db.ListTurnCallsRow) (sql.NullFloat64, bool) { return c.CostUsd, c.Subscription != 0 })
+	return nil
+}
+
+// byRun orders runs by started, cost or model, descending with a leading -, as listed for none; an unknown cost goes
+// last either way.
+func byRun(a, b processView, by string) int {
+	key, desc := strings.CutPrefix(by, "-")
+	var c int
+	switch key {
+	case "cost":
+		if a.CostUSD == nil || b.CostUSD == nil {
+			return cmp.Compare(boolInt(a.CostUSD == nil), boolInt(b.CostUSD == nil))
+		}
+		c = cmp.Compare(*a.CostUSD, *b.CostUSD)
+	case "model":
+		c = cmp.Compare(a.Model, b.Model)
+	case "started":
+		c = cmp.Compare(a.ID, b.ID)
+	}
+	if desc {
+		return -c
+	}
+	return c
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 // listed is the project a list of processes narrows to, and whether the caller reads it only in brief: another
 // project whose runs reads of its manifest gives.
 func (s *Service) listed(ctx context.Context, act registry.Actor, name string) (int64, bool, error) {
@@ -291,7 +388,8 @@ func (s *Service) runOf(ctx context.Context, p db.Process, v processView, lang s
 	ws := words.In(lang)
 	line, _, _ := strings.Cut(deckError(ws, p, v.Error), "\n")
 	r := processView{ID: v.ID, Project: v.Project, Command: v.Command, Kind: v.Kind, State: v.State, Trial: v.Trial, Error: line, Marked: v.Marked,
-		ErrorType: v.ErrorType, Whose: v.Whose, StartedAt: v.StartedAt, FinishedAt: v.FinishedAt, Provider: v.Provider}
+		ErrorType: v.ErrorType, Whose: v.Whose, StartedAt: v.StartedAt, FinishedAt: v.FinishedAt, Provider: v.Provider,
+		Model: v.Model, CostUSD: v.CostUSD, SubscriptionUSD: v.SubscriptionUSD}
 	if calls, err := s.St.Q.ListProcessModelCalls(ctx, store.ID(p.ID)); err == nil {
 		r.Models = modelsOf(calls)
 	}
@@ -337,8 +435,8 @@ const ceilingMargin = 2 * time.Minute
 
 type processGetIn struct {
 	Process int64  `type:"process" desc:"Process id"`
-	Lang    string `opt:"" desc:"Language of the word of its state, such as ru; English without one"`
-	Wait    int64  `opt:"" desc:"Seconds to wait, at most 1800 and less for agents whose tool calls time out sooner or whose own process nears its ceiling, for the process to finish or to wait for the owner"`
+	Lang    string `opt:"" desc:"Language of its state word, such as ru; English by default"`
+	Wait    int64  `opt:"" desc:"Seconds to wait for it to end or to wait for the owner, at most 1800, less near your call limit or ceiling"`
 }
 
 func (s *Service) processGet(ctx context.Context, act registry.Actor, in processGetIn) (processView, error) {
@@ -515,8 +613,8 @@ func (s *Service) processStop(ctx context.Context, act registry.Actor, in proces
 
 type processReworkIn struct {
 	Process int64    `type:"process" desc:"Process id"`
-	Remark  string   `type:"text" opt:"" desc:"What to change; without it a process that failed goes on where it stopped"`
-	Files   []string `type:"file[]" opt:"" desc:"Uploads of the project of the process the owner attaches; the agent gets read-only copies"`
+	Remark  string   `type:"text" opt:"" desc:"What to change; without it a failed one goes on"`
+	Files   []string `type:"file[]" opt:"" desc:"Owner's uploads of its project, given to the agent read-only"`
 }
 
 func (s *Service) processRework(ctx context.Context, act registry.Actor, in processReworkIn) (any, error) {
@@ -543,9 +641,9 @@ func (s *Service) processRework(ctx context.Context, act registry.Actor, in proc
 type processLogGetIn struct {
 	Process int64  `type:"process" desc:"Process id"`
 	Limit   int64  `opt:"" desc:"At most this many events, 50 by default"`
-	Before  int64  `opt:"" desc:"Only the events before the one of this number n: the page before one read"`
-	After   *int64 `opt:"" desc:"Only the events after the one of this number n, the first of them; 0 reads from the start"`
-	Only    string `opt:"" enum:"errors|tools|messages" desc:"Only errors (failed tool calls with their calls, refusals, stderr, limits hit), tool calls with their results, or the agent's messages"`
+	Before  int64  `opt:"" desc:"Only events before n: the page before"`
+	After   *int64 `opt:"" desc:"Only events after n; 0 from the start"`
+	Only    string `opt:"" enum:"errors|tools|messages" desc:"errors (failed tool calls, refusals, stderr, limits hit), tool calls with results, or agent messages"`
 }
 
 // logEvent is an event of the log of a process with its number in the log.
@@ -621,26 +719,26 @@ func logKind(e logEventView, only string, failed map[string]bool) bool {
 func (s *Service) processCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("processes_list", "List processes",
-			"Lists recent processes, newest first, or only the open ones.",
+			"Recent processes, newest first, or the open ones; each with the model that answered, cost_usd (none if unknown, never 0), subscription_usd.",
 			registry.Everyone, s.processesList).On(events.Processes, events.Asks, events.Projects, events.Documents),
 		registry.Read("process_get", "Process status",
-			"Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one.",
+			"State, result, models and cost_usd of a process. To wait for it call once with wait (such as 600), not in a loop: it answers when it ends or waits for the owner; your agent slot is free meanwhile. slot_ahead: how many wait for a slot before it.",
 			registry.Everyone, s.processGet).On(events.Processes, events.Usage, events.Asks).
-			Answers(`Answer: {"id", "project", "command", "state", "wait": {"reason", "on", "until", "silence"} while the state is waiting, "result": what the command handed in, by its result schema, "error", "error_type", "input", "started_at", "finished_at", "marked", "why": where the text from outside it read came from in one line, "trust": the module whose project_trust takes that mark off, …}; result and error come once the state is final (done, error, interrupted, stopped); a result with not_by_schema true does not follow the schema.`),
+			Answers(`Answer: {"id", "project", "command", "state", "wait": {"reason", "on", "until", "silence"} while waiting, "result" by its result schema (else not_by_schema true), "error", "error_type", "input", "started_at", "finished_at", "marked", "why": where text from outside came from, "trust": the module whose project_trust clears that mark, …}; result and error once the state is final.`),
 		registry.Read("process_left_list", "Left by a process",
-			"Lists what a process and the processes it started left: the changes of documents of an enabled project with whether they can be undone, the records and the files of deck they made; not what was written into the data folder.",
+			"What a process and those it started left: document changes of an enabled project and whether they undo, records and deck files made; not writes to the data folder.",
 			registry.Everyone, s.processLeft).On(events.Collection, events.Files, events.Feed, events.Processes),
 		registry.Def("process_stop", "Stop process",
-			"Stops a process; a running agent is killed and what it did so far stays; one that handed in its result ends done with it.",
+			"Stops a process: a running agent is killed, its work so far stays; one that handed in its result ends done.",
 			registry.OwnerSide, s.processStop).Brings(registry.FromDeck).Stays(),
 		registry.Def("process_rework", "Send back for rework",
-			"Sends a finished agent process back to the same session with a remark, or one that failed or was stopped on where it stopped; changed artifacts get new revisions.",
+			"Sends a finished agent process back to its session with a remark, or a failed or stopped one on from where it stopped; changed artifacts get new revisions.",
 			registry.OwnerSide, s.processRework).Brings(registry.FromDeck).Stays(),
 		registry.Read("process_log_get", "Process log",
-			"Gives a page of the events of a process, oldest first, each with its number n: the last ones, or those before or after a number; only errors, tool calls or messages; a text longer than 1000 bytes is cut, and a page of one event gives it whole. While it runs and for a week after it ended.",
+			"Events of a process, oldest first, numbered n: the last page, or before or after n; a text over 1000 bytes is cut, whole on a page of one; kept a week after the end.",
 			registry.Everyone, s.processLog).On(events.Log),
 		registry.Read("episodes_list", "Episodes",
-			"Lists what happened in a period, oldest first: the processes that finished (not trials nor done with nothing) with their failure, models and duration, the incidents deck handed to the master, the owner's messages in chat topics and the topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since the last time of that part (finished_at or at) for the rest; rows of that very time may come again. A process stays listed for good, its full log a week (process_log_get).",
+			"What happened in a period, oldest first: finished processes (not trials nor empty) with failure, models and duration, incidents handed to the master, the owner's chat messages, topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since its last finished_at or at (rows of that time may repeat). Processes stay for good, logs a week.",
 			registry.OwnerSide, s.episodesList).On(events.Processes, events.Chat, events.Documents).NoTokens(),
 	}
 }

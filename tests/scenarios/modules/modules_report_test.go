@@ -180,8 +180,8 @@ func TestTodaySaysHowManyRequestsTheDayBroughtAndWhatRunsWithTheNetwork(t *testi
 	})
 }
 
-// TestRightsGroupByModuleOrByRight: Rights lists the rights under their module, or under the right with by=right; a
-// row of deck's master has no buttons, the first row of a module opens its report.
+// TestRightsGroupByModuleOrByRight: a module's rights stand under it, and a card of a right opens its modules; a row of
+// deck's master has no buttons, the first row of a module opens its report. spec: GATE-019
 func TestRightsGroupByModuleOrByRight(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -191,12 +191,27 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 		Group, Title string
 		Actions      []map[string]any
 	}
-	read := func(params string) []item {
-		var items []item
-		if err := json.Unmarshal(e.ScreenBlock("", "settings", "Rights", map[string]any{"params": params})["items"], &items); err != nil {
-			t.Fatal(err)
+	read := func(title, params string) []item {
+		extra := map[string]any{"tab": "Rights", "params": params}
+		if strings.Contains(params, `"right"`) {
+			extra["dialog"] = "right"
 		}
-		return items
+		msgs := e.ScreenMessages("", "settings", extra)
+		for _, m := range msgs {
+			var uc struct{ Components []map[string]any }
+			_ = json.Unmarshal(m["updateComponents"], &uc)
+			for _, c := range uc.Components {
+				if c["title"] == title {
+					var items []item
+					if err := json.Unmarshal(harness.DataOf(t, msgs)[c["id"].(string)]["items"], &items); err != nil {
+						t.Fatal(err)
+					}
+					return items
+				}
+			}
+		}
+		t.Fatalf("settings %s has no block %q", params, title)
+		return nil
 	}
 	groups := func(items []item) map[string][]string {
 		out := map[string][]string{}
@@ -205,13 +220,19 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 		}
 		return out
 	}
-	byModule := read(`{"tab": "Rights"}`)
-	if g := groups(byModule); len(g["notes"]) != 1 || g["notes"][0] != "Sending in your name" || len(g["reach"]) != 2 || len(g["master"]) == 0 {
-		t.Fatalf("by module, the rights under their module: %+v", g)
+	byModule := read("Rights", `{"project": "notes"}`)
+	if g := groups(byModule); len(g) != 1 || !slices.Equal(g["notes"], []string{"Sending in your name"}) {
+		t.Fatalf("a module's rights under the module: %+v", g)
 	}
-	byRight := read(`{"tab": "Rights", "by": "right"}`)
-	if g := groups(byRight); !slices.Equal(g["Sending in your name"], []string{"notes", "reach"}) || !slices.Contains(g["Network"], "reach") {
-		t.Fatalf("by right, the modules under each right: %+v", g)
+	if g := groups(read("By module", `{"right": "send"}`)); len(g["notes"]) != 1 || len(g["reach"]) != 1 {
+		t.Fatalf("the card of a right opens it under each module: %+v", g)
+	}
+	if g := groups(read("By module", `{"right": "network"}`)); len(g["reach"]) != 1 || len(g["notes"]) != 0 || len(g["master"]) != 0 {
+		t.Fatalf("the card of a right holds only the modules that have it, the master apart: %+v", g)
+	}
+	master := read("deck's own", `{"right": "network"}`)
+	if len(master) == 0 {
+		t.Fatal("the master's rights stand in the card of its right")
 	}
 	verbs := func(it item) string {
 		var out []string
@@ -220,12 +241,12 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 		}
 		return strings.Join(out, ",")
 	}
-	for _, it := range byModule {
-		if it.Group == "master" && strings.Contains(verbs(it), "deck.right_set") || it.Group == "master" && strings.Contains(verbs(it), "revoke") {
-			t.Fatalf("a right of deck's master has no buttons: %+v", it)
+	for _, it := range master {
+		if len(it.Actions) != 0 {
+			t.Fatalf("a right of deck's master has no buttons: %+v %s", it, verbs(it))
 		}
 	}
-	if v := verbs(byModule[slices.IndexFunc(byModule, func(it item) bool { return it.Group == "notes" })]); !strings.Contains(v, "report") || !strings.Contains(v, "Allow always") {
+	if v := verbs(byModule[0]); !strings.Contains(v, "report") || !strings.Contains(v, "Allow always") {
 		t.Fatalf("the first row of a module opens its report beside its answers: %s", v)
 	}
 }

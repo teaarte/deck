@@ -3802,8 +3802,8 @@
     {
       "name": "deck.episodes_list",
       "title": "Episodes",
-      "description": "Lists what happened in a period, oldest first: the processes that finished (not trials nor done with nothing) with their failure, models and duration, the incidents deck handed to the master, the owner's messages in chat topics and the topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since the last time of that part (finished_at or at) for the rest; rows of that very time may come again. A process stays listed for good, its full log a week (process_log_get).",
-      "tool": "Lists what happened in a period, oldest first: the processes that finished (not trials nor done with nothing) with their failure, models and duration, the incidents deck handed to the master, the owner's messages in chat topics and the topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since the last time of that part (finished_at or at) for the rest; rows of that very time may come again. A process stays listed for good, its full log a week (process_log_get).",
+      "description": "What happened in a period, oldest first: finished processes (not trials nor empty) with failure, models and duration, incidents handed to the master, the owner's chat messages, topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since its last finished_at or at (rows of that time may repeat). Processes stay for good, logs a week.",
+      "tool": "What happened in a period, oldest first: finished processes (not trials nor empty) with failure, models and duration, incidents handed to the master, the owner's chat messages, topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since its last finished_at or at (rows of that time may repeat). Processes stay for good, logs a week.",
       "callers": [
         "owner",
         "master"
@@ -7641,8 +7641,8 @@
     {
       "name": "deck.process_get",
       "title": "Process status",
-      "description": "Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one.",
-      "tool": "Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one. Answer: {\"id\", \"project\", \"command\", \"state\", \"wait\": {\"reason\", \"on\", \"until\", \"silence\"} while the state is waiting, \"result\": what the command handed in, by its result schema, \"error\", \"error_type\", \"input\", \"started_at\", \"finished_at\", \"marked\", \"why\": where the text from outside it read came from in one line, \"trust\": the module whose project_trust takes that mark off, \u2026}; result and error come once the state is final (done, error, interrupted, stopped); a result with not_by_schema true does not follow the schema.",
+      "description": "State, result, models and cost_usd of a process. To wait for it call once with wait (such as 600), not in a loop: it answers when it ends or waits for the owner; your agent slot is free meanwhile. slot_ahead: how many wait for a slot before it.",
+      "tool": "State, result, models and cost_usd of a process. To wait for it call once with wait (such as 600), not in a loop: it answers when it ends or waits for the owner; your agent slot is free meanwhile. slot_ahead: how many wait for a slot before it. Answer: {\"id\", \"project\", \"command\", \"state\", \"wait\": {\"reason\", \"on\", \"until\", \"silence\"} while waiting, \"result\" by its result schema (else not_by_schema true), \"error\", \"error_type\", \"input\", \"started_at\", \"finished_at\", \"marked\", \"why\": where text from outside came from, \"trust\": the module whose project_trust clears that mark, \u2026}; result and error once the state is final.",
       "callers": [
         "owner",
         "master",
@@ -7657,11 +7657,11 @@
             "type": "integer"
           },
           "lang": {
-            "description": "Language of the word of its state, such as ru; English without one",
+            "description": "Language of its state word, such as ru; English by default",
             "type": "string"
           },
           "wait": {
-            "description": "Seconds to wait, at most 1800 and less for agents whose tool calls time out sooner or whose own process nears its ceiling, for the process to finish or to wait for the owner",
+            "description": "Seconds to wait for it to end or to wait for the owner, at most 1800, less near your call limit or ceiling",
             "type": "integer"
           },
           "fields": {
@@ -7794,6 +7794,9 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "model": {
+            "type": "string"
           },
           "models": {
             "items": {
@@ -8044,8 +8047,8 @@
     {
       "name": "deck.process_left_list",
       "title": "Left by a process",
-      "description": "Lists what a process and the processes it started left: the changes of documents of an enabled project with whether they can be undone, the records and the files of deck they made; not what was written into the data folder.",
-      "tool": "Lists what a process and the processes it started left: the changes of documents of an enabled project with whether they can be undone, the records and the files of deck they made; not what was written into the data folder.",
+      "description": "What a process and those it started left: document changes of an enabled project and whether they undo, records and deck files made; not writes to the data folder.",
+      "tool": "What a process and those it started left: document changes of an enabled project and whether they undo, records and deck files made; not writes to the data folder.",
       "callers": [
         "owner",
         "master",
@@ -8110,8 +8113,8 @@
     {
       "name": "deck.process_log_get",
       "title": "Process log",
-      "description": "Gives a page of the events of a process, oldest first, each with its number n: the last ones, or those before or after a number; only errors, tool calls or messages; a text longer than 1000 bytes is cut, and a page of one event gives it whole. While it runs and for a week after it ended.",
-      "tool": "Gives a page of the events of a process, oldest first, each with its number n: the last ones, or those before or after a number; only errors, tool calls or messages; a text longer than 1000 bytes is cut, and a page of one event gives it whole. While it runs and for a week after it ended.",
+      "description": "Events of a process, oldest first, numbered n: the last page, or before or after n; a text over 1000 bytes is cut, whole on a page of one; kept a week after the end.",
+      "tool": "Events of a process, oldest first, numbered n: the last page, or before or after n; a text over 1000 bytes is cut, whole on a page of one; kept a week after the end.",
       "callers": [
         "owner",
         "master",
@@ -8130,15 +8133,15 @@
             "type": "integer"
           },
           "before": {
-            "description": "Only the events before the one of this number n: the page before one read",
+            "description": "Only events before n: the page before",
             "type": "integer"
           },
           "after": {
-            "description": "Only the events after the one of this number n, the first of them; 0 reads from the start",
+            "description": "Only events after n; 0 from the start",
             "type": "integer"
           },
           "only": {
-            "description": "Only errors (failed tool calls with their calls, refusals, stderr, limits hit), tool calls with their results, or the agent's messages",
+            "description": "errors (failed tool calls, refusals, stderr, limits hit), tool calls with results, or agent messages",
             "enum": [
               "errors",
               "tools",
@@ -8264,8 +8267,8 @@
     {
       "name": "deck.process_rework",
       "title": "Send back for rework",
-      "description": "Sends a finished agent process back to the same session with a remark, or one that failed or was stopped on where it stopped; changed artifacts get new revisions.",
-      "tool": "Sends a finished agent process back to the same session with a remark, or one that failed or was stopped on where it stopped; changed artifacts get new revisions.",
+      "description": "Sends a finished agent process back to its session with a remark, or a failed or stopped one on from where it stopped; changed artifacts get new revisions.",
+      "tool": "Sends a finished agent process back to its session with a remark, or a failed or stopped one on from where it stopped; changed artifacts get new revisions.",
       "callers": [
         "owner",
         "master"
@@ -8279,12 +8282,12 @@
             "type": "integer"
           },
           "remark": {
-            "description": "What to change; without it a process that failed goes on where it stopped",
+            "description": "What to change; without it a failed one goes on",
             "format": "text",
             "type": "string"
           },
           "files": {
-            "description": "Uploads of the project of the process the owner attaches; the agent gets read-only copies",
+            "description": "Owner's uploads of its project, given to the agent read-only",
             "items": {
               "format": "file",
               "type": "string"
@@ -8308,8 +8311,8 @@
     {
       "name": "deck.process_stop",
       "title": "Stop process",
-      "description": "Stops a process; a running agent is killed and what it did so far stays; one that handed in its result ends done with it.",
-      "tool": "Stops a process; a running agent is killed and what it did so far stays; one that handed in its result ends done with it.",
+      "description": "Stops a process: a running agent is killed, its work so far stays; one that handed in its result ends done.",
+      "tool": "Stops a process: a running agent is killed, its work so far stays; one that handed in its result ends done.",
       "callers": [
         "owner",
         "master"
@@ -8385,8 +8388,8 @@
     {
       "name": "deck.processes_list",
       "title": "List processes",
-      "description": "Lists recent processes, newest first, or only the open ones.",
-      "tool": "Lists recent processes, newest first, or only the open ones.",
+      "description": "Recent processes, newest first, or the open ones; each with the model that answered, cost_usd (none if unknown, never 0), subscription_usd.",
+      "tool": "Recent processes, newest first, or the open ones; each with the model that answered, cost_usd (none if unknown, never 0), subscription_usd.",
       "callers": [
         "owner",
         "master",
@@ -8396,7 +8399,7 @@
         "additionalProperties": false,
         "properties": {
           "project": {
-            "description": "Project name; without it an agent of a project gets its own, the owner and the master every project",
+            "description": "Project; without it an agent gets its own, others all",
             "format": "project",
             "type": "string"
           },
@@ -8405,11 +8408,11 @@
             "type": "string"
           },
           "command": {
-            "description": "Only the processes of this command of the project, by its name in the manifest",
+            "description": "Only this command, by its name in the manifest",
             "type": "string"
           },
           "open": {
-            "description": "Only the processes that have not finished, oldest first",
+            "description": "Only unfinished ones, oldest first",
             "type": "boolean"
           },
           "limit": {
@@ -8417,24 +8420,54 @@
             "type": "integer"
           },
           "brief": {
-            "description": "Leave the results out; process_get gives the result of one",
+            "description": "Leave results out",
             "type": "boolean"
           },
           "record": {
-            "description": "Only the processes whose input field record is the id of this record: how its pipeline goes",
+            "description": "Only those whose input record is this one",
             "format": "record",
             "type": "integer"
           },
           "topic": {
-            "description": "Only the replies of the master in this chat topic and the processes they started, as master.work",
+            "description": "Only the master's replies in this chat topic and their processes",
             "type": "integer"
           },
           "lang": {
-            "description": "Language of the words of the states, such as ru; English without one",
+            "description": "Language of the state words, such as ru; English by default",
+            "type": "string"
+          },
+          "model": {
+            "description": "Only runs that called this model (name or id)",
+            "type": "string"
+          },
+          "since": {
+            "description": "Started from",
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "description": "Started before",
+            "format": "date-time",
+            "type": "string"
+          },
+          "cost": {
+            "description": "Least paid cost_usd",
+            "type": "number"
+          },
+          "sort": {
+            "description": "A leading - descends; unknown cost last",
+            "enum": [
+              "started",
+              "-started",
+              "cost",
+              "-cost",
+              "model",
+              "-model"
+            ],
             "type": "string"
           },
           "failed": {
-            "description": "Only open failures of the last week: failed or cut by a restart, not trials, not closed by the owner nor made good by a later run (of the same record, else with the same input); a command's same failure is one row with its repeats; newest first, with retry when the owner may run it again. Schedule \u2192 Failed lists closed ones too",
+            "description": "Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a same failure with repeats, newest first, retry if the owner may rerun",
             "type": "boolean"
           },
           "fields": {
@@ -8566,6 +8599,9 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "model": {
+              "type": "string"
             },
             "models": {
               "items": {
@@ -8808,7 +8844,7 @@
         "documents"
       ],
       "traits": [
-        "fields:brief,command,failed,fields,lang,limit,open,project,record,state,topic",
+        "fields:brief,command,cost,failed,fields,lang,limit,model,open,project,record,since,sort,state,topic,until",
         "read",
         "stays"
       ],
@@ -10283,6 +10319,32 @@
       "gate": {
         "brings": "data"
       }
+    },
+    {
+      "name": "deck.right_revoke",
+      "title": "Revoke unused rights",
+      "description": "Forgets every answer of always of a module, or of every module, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+      "tool": "Forgets every answer of always of a module, or of every module, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name; every module of the workspace when left out",
+            "format": "project",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "traits": [
+        "fields:project",
+        "stays"
+      ],
+      "gate": {}
     },
     {
       "name": "deck.right_set",
@@ -14069,6 +14131,7 @@
       "deck.record_upsert",
       "deck.recording_transcribe",
       "deck.records_list",
+      "deck.right_revoke",
       "deck.right_set",
       "deck.rights_list",
       "deck.screen_capture",

@@ -15,6 +15,7 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
 )
@@ -70,6 +71,32 @@ type modelView struct {
 	Roles []string `json:"roles"`
 	Note  string   `json:"note,omitempty"`
 	Logo  string   `json:"logo"`
+	// Use is what its calls of the period asked used and spent; Limit the limits of a free model, both with a period.
+	Use   *useOf     `json:"use,omitempty"`
+	Limit *freeLimit `json:"limit,omitempty"`
+}
+
+// Spent is what the calls of a model spent over a period: Unpriced are those deck knows no cost of.
+type Spent struct {
+	Model                   string
+	Calls, Unpriced, Tokens int64
+	CostUSD                 float64
+}
+
+// useOf is a model's calls of a period from the journal of calls; SpendUSD is null when some had no known price.
+type useOf struct {
+	Calls    int64    `json:"calls"`
+	Tokens   int64    `json:"tokens"`
+	SpendUSD *float64 `json:"spend_usd"`
+}
+
+// freeLimit is what deck knows of the limits of a free model: Quota is unknown, as no provider reports what is
+// left; RefusedAt and Reset are of the last refusal for a limit while its pause stands.
+type freeLimit struct {
+	TPM       int64  `json:"tpm,omitempty"`
+	Quota     string `json:"quota" enum:"unknown"`
+	RefusedAt string `json:"refused_at,omitempty"`
+	Reset     string `json:"reset,omitempty"`
 }
 
 // lastCheck fills in the state of a model: of its last self-check in an agent, else of its last call.
@@ -142,6 +169,7 @@ func nullable(f sql.NullFloat64) *float64 {
 type modelsListIn struct {
 	Project string `type:"project" opt:"" desc:"Only the assignments and uses of this project and its commands"`
 	Lang    string `opt:"" desc:"Language of the prices, such as ru; English without one"`
+	Period  string `opt:"" enum:"day|week|month" desc:"Adds each model's use over it"`
 }
 
 func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsListIn) (modelsView, error) {
@@ -273,7 +301,42 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 		out.Agents[i].Error = tr(out.Agents[i].Error)
 	}
 	out.Waits = waits(&out, tr)
-	return out, nil
+	if in.Period != "" && act.OwnerSide() {
+		err = s.used(ctx, act, in.Period, out.Models)
+	}
+	return out, err
+}
+
+// used gives each model its use of a period from spend_list, and a free one its limits.
+// spec: MDL-049, DMDL-029
+func (s *Service) used(ctx context.Context, act registry.Actor, period string, models []modelView) error {
+	rows, err := s.Spend(ctx, act, period)
+	if err != nil {
+		return err
+	}
+	by := map[string]Spent{}
+	for _, r := range rows {
+		by[r.Model] = r
+	}
+	for i := range models {
+		m := &models[i]
+		r := by[m.Name]
+		m.Use = &useOf{Calls: r.Calls, Tokens: r.Tokens}
+		if r.Unpriced == 0 {
+			m.Use.SpendUSD = &r.CostUSD
+		}
+		if !m.Free {
+			continue
+		}
+		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown"}
+		if h, err := s.Health(ctx, act.Workspace, m.Name); err == nil && h.Status == health.Paused {
+			m.Limit.RefusedAt = h.UpdatedAt
+			if end := health.Until(h); !end.IsZero() {
+				m.Limit.Reset = store.Time(end)
+			}
+		}
+	}
+	return nil
 }
 
 // shown are the models of a workspace as the owner reads them, each with its state: the built-in providers, the

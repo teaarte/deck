@@ -6,13 +6,17 @@
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Module", "icon": "box", "blocks": [
+          {"type": "list", "title": "Rights", "icon": "shield-check", "source": {"from": "deck.rights_list", "where": "!(builtin ?? false)"}, "empty": "It asks for no rights",
+            "item": {"title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'"},
+            "actions": [
+              {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"}]},
           {"type": "dialog", "name": "try-command", "title": "Try a command", "icon": "flask", "blocks": [
             {"type": "form", "command": "deck.command_try", "keep_open": true, "values": {"command": "=param.command"},
               "description": "Runs a command once to see what it does: its calls outside deck are declined, and a paid model waits for your yes.",
               "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "name", "label": "title + ' (' + name + ')'"}}}]},
           {"type": "list", "title": "Module", "icon": "box", "source": {"from": "deck.projects_list"},
             "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : description",
-              "details": "untrusted != '' ? untrusted : nil",
+              "details": "untrusted != '' ? 'Text from outside is in the data of' + ' ' + title : nil",
               "meta": "(title != name ? name + ' · ' : '') + meta",
               "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
             "actions": [

@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -952,4 +953,96 @@ func TestAnAgentPastTheMostARunSpendsWaitsForTheOwnersOnce(t *testing.T) {
 	}
 	e.Answer(a.ID, "allow")
 	e.Until("the owner's once makes the call", func() bool { return asked() >= 3 })
+}
+
+// TestModelCardShowsUseAndSpendOverAPeriod: models_list with a period gives each model its use from spend_list by model,
+// null spend for an unknown price, a free model its quota unknown and the reset of its refusal (MDL-049).
+func TestModelCardShowsUseAndSpendOverAPeriod(t *testing.T) {
+	t.Parallel()
+	var refuse atomic.Bool
+	var reset atomic.Int64
+	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/v1/chat/completions": func(_ int, body map[string]any) (int, string, string) {
+			if body["model"] == "f:free" && refuse.Load() {
+				return 429, "application/json", fmt.Sprintf(`{"error": {"message": "Rate limit exceeded: free-models-per-day", "code": 429,
+				  "metadata": {"headers": {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "%d"}}}}`, reset.Load())
+			}
+			return 200, "application/json", harness.ChatText("hi")
+		},
+	})
+	e := harness.New(t, harness.WithClock())
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": api.URL + "/v1", "key": "k-1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "p", "name": "priced", "kind": "text", "input_usd": 1, "output_usd": 2}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "u", "name": "unpriced", "kind": "text"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "f:free", "name": "free", "kind": "text", "free": true}, nil)
+	ask := func(model string) (int, string) {
+		code, out := e.Call("deck.model_call", map[string]any{"model": model, "kind": "text", "prompt": "hi"})
+		return code, string(out)
+	}
+	ask("priced")
+	// The call above and the checks of the models are two days old: no period of a day counts them.
+	e.Clock.Add(48 * time.Hour)
+	for _, m := range []string{"priced", "priced", "unpriced", "free"} {
+		if code, out := ask(m); code != 200 {
+			t.Fatalf("%s answers: %d %s", m, code, out)
+		}
+	}
+	reset.Store(e.Clock.Now().Add(time.Hour).UnixMilli())
+	refuse.Store(true)
+	if code, out := ask("free"); code == 200 {
+		t.Fatalf("the free model is refused for a limit: %s", out)
+	}
+
+	var got struct {
+		Models []struct {
+			Name string
+			Use  *struct {
+				Calls    int64
+				Tokens   int64
+				SpendUSD *float64 `json:"spend_usd"`
+			}
+			Limit *struct {
+				Quota     string
+				RefusedAt string `json:"refused_at"`
+				Reset     string
+			}
+		}
+	}
+	e.Must("deck.models_list", map[string]any{"period": "day"}, &got)
+	by := map[string]int{}
+	for i, m := range got.Models {
+		by[m.Name] = i
+	}
+	priced, unpriced, free := got.Models[by["priced"]], got.Models[by["unpriced"]], got.Models[by["free"]]
+	if u := priced.Use; u == nil || u.Calls != 2 || u.Tokens != 440 || u.SpendUSD == nil || math.Abs(*u.SpendUSD-0.00048) > 1e-12 {
+		t.Fatalf("a priced model has its two calls of the day and what they cost, not the older one: %+v", priced.Use)
+	}
+	if u := unpriced.Use; u == nil || u.Calls != 1 || u.SpendUSD != nil {
+		t.Fatalf("an unknown price is a null spend, never zero: %+v", unpriced.Use)
+	}
+	if u := free.Use; u == nil || u.Calls != 1 || u.SpendUSD == nil || *u.SpendUSD != 0 || priced.Limit != nil {
+		t.Fatalf("a free model's call costs nothing, a paid one has no limits: %+v %+v", free.Use, priced.Limit)
+	}
+	if l := free.Limit; l == nil || l.Quota != "unknown" || l.RefusedAt == "" || l.Reset == "" {
+		t.Fatalf("a free model says its quota unknown and the reset of its refusal: %+v", free.Limit)
+	}
+
+	var spend []struct {
+		Provider string
+		Calls    int64
+		Unpriced int64
+	}
+	e.Must("deck.spend_list", map[string]any{"period": "day", "by": "model"}, &spend)
+	rows := map[string]int64{}
+	for _, r := range spend {
+		rows[r.Provider] += r.Calls
+	}
+	if rows["priced"] != 2 || rows["unpriced"] != 1 || rows["free"] != 1 {
+		t.Fatalf("spend_list by model is the one count the card reads: %+v", spend)
+	}
+	var plain struct{ Models []map[string]any }
+	e.Must("deck.models_list", nil, &plain)
+	if _, ok := plain.Models[0]["use"]; ok {
+		t.Fatalf("without a period no use is read: %+v", plain.Models[0])
+	}
 }

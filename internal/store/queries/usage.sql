@@ -22,8 +22,12 @@ SELECT gen_ai_provider_name, gen_ai_request_model, gen_ai_response_model, cost_u
 
 
 -- name: SpendByCommand :many
-SELECT CAST(COALESCE(c.project_id, 0) AS INTEGER) AS project_id, c.command, c.gen_ai_provider_name AS provider, c.gen_ai_request_model AS model,
+-- by_model folds the projects and commands of a model into one row; since leaves out older calls.
+SELECT CAST(CASE WHEN CAST(sqlc.arg(by_model) AS INTEGER) = 1 THEN 0 ELSE COALESCE(c.project_id, 0) END AS INTEGER) AS project_id,
+    CAST(CASE WHEN CAST(sqlc.arg(by_model) AS INTEGER) = 1 THEN '' ELSE c.command END AS TEXT) AS command,
+    c.gen_ai_provider_name AS provider, c.gen_ai_request_model AS model,
     CAST(count(*) AS INTEGER) AS calls,
+    CAST(count(*) FILTER (WHERE c.cost_usd IS NULL AND c.subscription = 0) AS INTEGER) AS unpriced,
     CAST(sum(c.gen_ai_usage_input_tokens) AS INTEGER) AS input_tokens,
     CAST(sum(c.gen_ai_usage_output_tokens) AS INTEGER) AS output_tokens,
     CAST(sum(c.gen_ai_usage_cache_read_input_tokens) AS INTEGER) AS cache_read_tokens,
@@ -32,8 +36,8 @@ SELECT CAST(COALESCE(c.project_id, 0) AS INTEGER) AS project_id, c.command, c.ge
     CAST(max(c.subscription) AS INTEGER) AS subscription,
     CAST(max(c.created_at) AS TEXT) AS last_at
 FROM llm_call c
-WHERE c.workspace_id = sqlc.arg(workspace_id)
-GROUP BY c.project_id, c.command, c.gen_ai_provider_name, c.gen_ai_request_model
+WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.created_at >= sqlc.arg(since)
+GROUP BY 1, 2, c.gen_ai_provider_name, c.gen_ai_request_model
 ORDER BY sum(c.gen_ai_usage_input_tokens + c.gen_ai_usage_output_tokens) DESC;
 
 -- name: SpendSince :many

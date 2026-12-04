@@ -339,7 +339,9 @@ func TestRealBrowserDocuments(t *testing.T) {
 		t.Fatalf("a picture in markdown is not fetched from the network: %d requests", n)
 	}
 
-	b.eval(`(document.querySelector('[data-places] a[href="#/p/web/documents"]').click(), '')`)
+	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
+	b.until("the module's files in its menu", `document.querySelector('[data-module-more-menu] a[href="#/p/web/documents"]')`)
+	b.eval(`(document.querySelector('[data-module-more-menu] a[href="#/p/web/documents"]').click(), '')`)
 	b.until("the folders of the module", `[...document.querySelectorAll('[data-place]')].some((x) => x.offsetParent && x.innerText.startsWith('Documents'))`)
 	b.eval(`([...document.querySelectorAll('[data-place]')].find((x) => x.offsetParent && x.innerText.startsWith('Documents')).click(), '')`)
 	b.until("the documents screen as tiles", `[...document.querySelectorAll('[data-place]')].some((x) => x.offsetParent && x.innerText.includes('criteria.md'))`)

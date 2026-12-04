@@ -960,3 +960,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   days or more, of one module or of all, the master's aside; Settings, Rights, is a card per right of the catalog
   whose dialog holds the rights by module, the trust of a module's data and the master's `master_web`.
   Modules: nothing.
+- 2026-12-04: `deck.spend_list` takes `period` (`day`, `week`, `month`: the last 1, 7 or 30 days) and `by: model`
+  (one row a model), and each row gives `unpriced`, the paid calls of unknown cost left out of `cost_usd`.
+  `deck.models_list` with a `period` gives each model, to the owner and the master, `use` (`calls`, `tokens`,
+  `spend_usd` from `spend_list`, null when a price is unknown) and a free model `limit` (`tpm`, `quota: unknown`,
+  `refused_at` and `reset` of a pause for a limit).
+  Modules: nothing.

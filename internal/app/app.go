@@ -220,6 +220,15 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		All: a.Providers.All, Off: a.Providers.Off, Up: a.Providers.Up, Health: a.Providers.Health, Exists: a.Providers.Exists, Limited: a.Providers.Limited, Answered: a.Providers.Answered, Free: a.Providers.Free, Spare: a.Providers.Spare,
 		Installed: a.Providers.Installed, Agents: a.Providers.ACPAgents, Node: a.nodeTransport,
 		Online: func(device int64) bool { return a.Nodes.State(device).Online }, FolderNodes: a.Folders.Nodes, Go: a.bg.Go,
+		Spend: func(ctx context.Context, act registry.Actor, period string) ([]appmodels.Spent, error) {
+			rows, err := a.Journal.Spend(ctx, act, period)
+			out := make([]appmodels.Spent, 0, len(rows))
+			for _, r := range rows {
+				out = append(out, appmodels.Spent{Model: r.Provider, Calls: r.Calls, Unpriced: r.Unpriced,
+					Tokens: r.InputTokens + r.OutputTokens, CostUSD: r.CostUSD})
+			}
+			return out, err
+		},
 		Tools: func(ctx context.Context, p db.Project, cmd *manifest.Command) int {
 			who := registry.ModuleOf(p.WorkspaceID, p.ID)
 			who.Commands = cmd.Executor.Calls

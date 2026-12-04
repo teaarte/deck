@@ -1,7 +1,8 @@
+import { Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { entryOf, placesOf, useMenuData } from '../hooks/useMenu';
 import { usePhone } from '../hooks/usePhone';
-import { ModuleHead } from './ModuleHead';
+import { ModuleHead, ModuleMore } from './ModuleHead';
 import { NamedIcon } from '../ui/NamedIcon';
 import { href, useRoute } from './router';
 import s from './shell.module.css';
@@ -17,7 +18,10 @@ export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
   const entry = route.project ? entryOf(menu, route.project) : undefined;
   // On a phone the head of the screen names the module already.
   const head = entry && !phone ? <ModuleHead entry={entry} /> : null;
-  if (places.length < 2) return head ? <div className={s.placesRow}>{head}<div ref={slot} className={s.slot} data-side-slot /></div> : <div ref={slot} className={s.slot} data-side-slot data-alone />;
+  const more = route.project && entry ? <ModuleMore entry={entry} /> : null;
+  const end = <div ref={slot} className={s.slot} data-side-slot data-alone={(!head && !more) || undefined} />;
+  // A module of one screen has no tab: its name is in the head.
+  if (places.length < 2) return head || more ? <div className={s.placesRow}>{head}<Group gap={8} wrap="nowrap" ml="auto">{end}{more}</Group></div> : end;
   return (
     <div className={s.placesRow}>
     {head}
@@ -30,7 +34,8 @@ export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
         </a>
       ))}
     </nav>
-    <div ref={slot} className={s.slot} data-side-slot />
+    {end}
+    {more}
     </div>
   );
 }

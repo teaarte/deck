@@ -1,8 +1,10 @@
-import { Text } from '@mantine/core';
+import { ActionIcon, Menu, Text, Tooltip } from '@mantine/core';
+import { IconArrowLeft, IconDots } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { Cover } from '../ui/Cover';
 import { NamedIcon } from '../ui/NamedIcon';
-import { href } from './router';
+import { href, useRoute } from './router';
 import s from './shell.module.css';
 
 // ModuleMark is the mark of a module: its cover, else its icon.
@@ -12,13 +14,58 @@ export function ModuleMark({ entry }: { entry: MenuEntry }) {
     : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size={16} /></span>;
 }
 
-// ModuleHead is the mark and the name of the module the owner is in, a link to its first screen, beside its tabs.
+// ModuleBack is the arrow back to the tiles by the name of the module; an open record has its own way back.
+export function ModuleBack() {
+  const { t } = useTranslation();
+  return (
+    <Tooltip label={t('Back')}>
+      <ActionIcon component="a" href={href({ screen: 'apps' })} variant="subtle" color="gray" size={34} mt={-2} mb={12} style={{ flex: 'none' }}
+        aria-label={t('Back')} data-module-back>
+        <IconArrowLeft size={18} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+// ModuleHead is the way back to the tiles and the mark and name of the module, a link to its first screen.
+// spec: SCR-014, DSCR-015
 export function ModuleHead({ entry }: { entry: MenuEntry }) {
+  const route = useRoute();
   const first = entry.screens[0]?.name ?? entry.open?.name;
   return (
-    <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
-      <ModuleMark entry={entry} />
-      <Text fw={700} size="sm" truncate>{entry.title}</Text>
-    </a>
+    <>
+      {!route.record && <ModuleBack />}
+      <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
+        <ModuleMark entry={entry} />
+        <Text fw={700} size="sm" truncate>{entry.title}</Text>
+      </a>
+    </>
+  );
+}
+
+// ModuleMore is the menu on the right of the head with the screens deck adds to every module, its Files and Settings.
+export function ModuleMore({ entry }: { entry: MenuEntry }) {
+  const { t } = useTranslation();
+  const route = useRoute();
+  const extra = entry.extra ?? [];
+  if (!extra.length || !entry.project) return null;
+  return (
+    <Menu position="bottom-end" withinPortal shadow="md">
+      <Menu.Target>
+        <ActionIcon variant={extra.some((x) => x.name === route.screen) ? 'default' : 'subtle'} color="gray" size={34}
+          mt={-2} mb={12} style={{ flex: 'none' }} aria-label={t('More')} data-module-more>
+          <IconDots size={18} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown p={4} miw={180} data-module-more-menu>
+        {extra.map((x) => (
+          <Menu.Item key={x.name} component="a" href={href({ project: entry.project, screen: x.name })}
+            leftSection={<NamedIcon name={x.icon} fallback={x.title} size={16} />}
+            aria-current={x.name === route.screen ? 'page' : undefined} data-module-place={x.name}>
+            {x.title}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
   );
 }

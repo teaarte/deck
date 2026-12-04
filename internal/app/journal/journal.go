@@ -83,12 +83,14 @@ func (s *Service) callsList(ctx context.Context, act registry.Actor, in callsLis
 }
 
 // spendRow is what model calls of a command on a provider and model used up.
-type spendView struct {
-	Project         string  `json:"project"`
-	Command         string  `json:"command"`
-	Provider        string  `json:"provider"`
-	Model           string  `json:"model"`
-	Calls           int64   `json:"calls"`
+type SpendView struct {
+	Project  string `json:"project"`
+	Command  string `json:"command"`
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
+	Calls    int64  `json:"calls"`
+	// Unpriced are the paid calls deck knows no cost of, left out of CostUSD.
+	Unpriced        int64   `json:"unpriced"`
 	InputTokens     int64   `json:"input_tokens"`
 	OutputTokens    int64   `json:"output_tokens"`
 	CacheReadTokens int64   `json:"cache_read_tokens"`
@@ -102,11 +104,31 @@ type spendView struct {
 
 type spendListIn struct {
 	Project string `type:"project" opt:"" desc:"Only the model calls of this project"`
+	Period  string `opt:"" enum:"day|week|month" desc:"Only the last day, 7 or 30 days"`
+	By      string `opt:"" enum:"model" desc:"model: one row a model"`
+}
+
+// since is the start of a period back from now, empty for all time.
+func since(now time.Time, period string) string {
+	days := map[string]int{"day": 1, "week": 7, "month": 30}[period]
+	if days == 0 {
+		return ""
+	}
+	return store.Time(now.AddDate(0, 0, -days))
+}
+
+// Spend is spend_list by model over a period: day, week or month.
+func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) ([]SpendView, error) {
+	return s.spendList(ctx, act, spendListIn{Period: period, By: "model"})
 }
 
 // spendList is the tokens and cost of model calls by project, command, provider and model, the largest first.
-func (s *Service) spendList(ctx context.Context, act registry.Actor, in spendListIn) ([]spendView, error) {
-	rows, err := s.St.Q.SpendByCommand(ctx, act.Workspace)
+func (s *Service) spendList(ctx context.Context, act registry.Actor, in spendListIn) ([]SpendView, error) {
+	by := int64(0)
+	if in.By == "model" {
+		by = 1
+	}
+	rows, err := s.St.Q.SpendByCommand(ctx, db.SpendByCommandParams{WorkspaceID: act.Workspace, ByModel: by, Since: since(s.St.Now(), in.Period)})
 	if err != nil {
 		return nil, err
 	}
@@ -114,13 +136,13 @@ func (s *Service) spendList(ctx context.Context, act registry.Actor, in spendLis
 	if err != nil {
 		return nil, err
 	}
-	out := make([]spendView, 0, len(rows))
+	out := make([]SpendView, 0, len(rows))
 	for _, r := range rows {
 		if in.Project != "" && names[r.ProjectID] != in.Project {
 			continue
 		}
-		out = append(out, spendView{Project: names[r.ProjectID], Command: r.Command, Provider: r.Provider, Model: r.Model, Calls: r.Calls,
-			InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, CacheReadTokens: r.CacheReadTokens, CostUSD: r.CostUsd,
+		out = append(out, SpendView{Project: names[r.ProjectID], Command: r.Command, Provider: r.Provider, Model: r.Model, Calls: r.Calls,
+			Unpriced: r.Unpriced, InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, CacheReadTokens: r.CacheReadTokens, CostUSD: r.CostUsd,
 			SubscriptionUSD: r.SubscriptionUsd, Subscription: r.Subscription != 0, LastAt: r.LastAt})
 	}
 	return out, nil

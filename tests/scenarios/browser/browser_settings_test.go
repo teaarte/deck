@@ -49,3 +49,32 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 	b.until("the models it may run on", `[...document.querySelectorAll('[role=option]')].some((o) => o.querySelector('[data-option="fake"]'))`)
 	b.shot("project-settings-pick")
 }
+
+// TestRealBrowserModuleHeadBackAndMenu: a module of one screen shows its name once, a back arrow by it reaches the
+// tiles, and its Files and Settings sit in a menu on the right, not among its tabs (SCR-014).
+func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	e.Project("tasks", harness.TasksManifest)
+
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
+	b.Open(e, "#/p/tasks/tasks")
+	b.until("the module's head", `document.querySelector('[data-module-head]') && document.querySelector('[data-module-back]') && document.querySelector('[data-module-more]')`)
+	if got := b.eval(`(() => { const places = document.querySelector('[data-places]');
+		return [!places, !document.querySelector('a[href="#/p/tasks/settings"]:not([data-module-place])'), !document.querySelector('a[href="#/p/tasks/documents"]:not([data-module-place])')].join(' ') })()`); got != "true true true" {
+		t.Fatalf("a module of one screen has no tab of the same name, and Files and Settings are no tabs: %s", got)
+	}
+	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
+	b.until("Files and Settings in the menu on the right", `document.querySelector('[data-module-more-menu] [data-module-place="documents"]') && document.querySelector('[data-module-more-menu] [data-module-place="settings"]')`)
+	if got := b.eval(`(() => { const head = document.querySelector('[data-module-head]').getBoundingClientRect(), more = document.querySelector('[data-module-more]').getBoundingClientRect();
+		return String(more.left > head.right && more.right > innerWidth / 2) })()`); got != "true" {
+		t.Fatalf("the menu sits on the right of the head: %s", got)
+	}
+	b.shot("module-head-menu")
+	b.eval(`(document.querySelector('[data-module-more-menu] [data-module-place="settings"]').click(), '')`)
+	b.until("the module's settings from the menu", `location.hash === '#/p/tasks/settings' && document.querySelector('[data-module-head]')`)
+	b.eval(`(document.querySelector('[data-module-back]').click(), '')`)
+	b.until("the back arrow reaches the tiles", `document.querySelector('[data-app="tasks"]') && !document.querySelector('[data-module-head]')`)
+}

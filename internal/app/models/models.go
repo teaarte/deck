@@ -63,6 +63,8 @@ type Service struct {
 	Tools func(ctx context.Context, p db.Project, cmd *manifest.Command) int
 	// Go runs work beside the calls; false once deck stops.
 	Go func(func(context.Context)) bool
+	// Spend is what each model's calls of a period spent, as spend_list gives it by model.
+	Spend func(ctx context.Context, act registry.Actor, period string) ([]Spent, error)
 
 	// plain are the models whose API refused the reasoning an agent hands back, by address and model, while deck runs.
 	plain sync.Map

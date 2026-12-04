@@ -6585,6 +6585,15 @@
             "description": "Language of the prices, such as ru; English without one",
             "type": "string"
           },
+          "period": {
+            "description": "Adds each model's use over it",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "type": "string"
+          },
           "fields": {
             "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
@@ -6793,6 +6802,26 @@
                   ],
                   "type": "string"
                 },
+                "limit": {
+                  "properties": {
+                    "quota": {
+                      "enum": [
+                        "unknown"
+                      ],
+                      "type": "string"
+                    },
+                    "refused_at": {
+                      "type": "string"
+                    },
+                    "reset": {
+                      "type": "string"
+                    },
+                    "tpm": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                },
                 "login": {
                   "type": "string"
                 },
@@ -6873,6 +6902,20 @@
                     "second"
                   ],
                   "type": "string"
+                },
+                "use": {
+                  "properties": {
+                    "calls": {
+                      "type": "integer"
+                    },
+                    "spend_usd": {
+                      "type": "number"
+                    },
+                    "tokens": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
                 },
                 "used": {
                   "type": "boolean"
@@ -7187,7 +7230,7 @@
         "settings"
       ],
       "traits": [
-        "fields:fields,lang,project",
+        "fields:fields,lang,period,project",
         "read",
         "stays"
       ],
@@ -11185,6 +11228,22 @@
             "format": "project",
             "type": "string"
           },
+          "period": {
+            "description": "Only the last day, 7 or 30 days",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "description": "model: one row a model",
+            "enum": [
+              "model"
+            ],
+            "type": "string"
+          },
           "fields": {
             "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
             "items": {
@@ -11234,6 +11293,9 @@
             },
             "subscription_usd": {
               "type": "number"
+            },
+            "unpriced": {
+              "type": "integer"
             }
           },
           "type": "object"
@@ -11244,7 +11306,7 @@
         "usage"
       ],
       "traits": [
-        "fields:fields,project",
+        "fields:by,fields,period,project",
         "read",
         "stays"
       ],

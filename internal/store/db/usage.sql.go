@@ -251,8 +251,11 @@ func (q *Queries) RecentRequestTokens(ctx context.Context, arg RecentRequestToke
 }
 
 const spendByCommand = `-- name: SpendByCommand :many
-SELECT CAST(COALESCE(c.project_id, 0) AS INTEGER) AS project_id, c.command, c.gen_ai_provider_name AS provider, c.gen_ai_request_model AS model,
+SELECT CAST(CASE WHEN CAST(?1 AS INTEGER) = 1 THEN 0 ELSE COALESCE(c.project_id, 0) END AS INTEGER) AS project_id,
+    CAST(CASE WHEN CAST(?1 AS INTEGER) = 1 THEN '' ELSE c.command END AS TEXT) AS command,
+    c.gen_ai_provider_name AS provider, c.gen_ai_request_model AS model,
     CAST(count(*) AS INTEGER) AS calls,
+    CAST(count(*) FILTER (WHERE c.cost_usd IS NULL AND c.subscription = 0) AS INTEGER) AS unpriced,
     CAST(sum(c.gen_ai_usage_input_tokens) AS INTEGER) AS input_tokens,
     CAST(sum(c.gen_ai_usage_output_tokens) AS INTEGER) AS output_tokens,
     CAST(sum(c.gen_ai_usage_cache_read_input_tokens) AS INTEGER) AS cache_read_tokens,
@@ -261,10 +264,16 @@ SELECT CAST(COALESCE(c.project_id, 0) AS INTEGER) AS project_id, c.command, c.ge
     CAST(max(c.subscription) AS INTEGER) AS subscription,
     CAST(max(c.created_at) AS TEXT) AS last_at
 FROM llm_call c
-WHERE c.workspace_id = ?1
-GROUP BY c.project_id, c.command, c.gen_ai_provider_name, c.gen_ai_request_model
+WHERE c.workspace_id = ?2 AND c.created_at >= ?3
+GROUP BY 1, 2, c.gen_ai_provider_name, c.gen_ai_request_model
 ORDER BY sum(c.gen_ai_usage_input_tokens + c.gen_ai_usage_output_tokens) DESC
 `
+
+type SpendByCommandParams struct {
+	ByModel     int64
+	WorkspaceID int64
+	Since       string
+}
 
 type SpendByCommandRow struct {
 	ProjectID       int64
@@ -272,6 +281,7 @@ type SpendByCommandRow struct {
 	Provider        string
 	Model           string
 	Calls           int64
+	Unpriced        int64
 	InputTokens     int64
 	OutputTokens    int64
 	CacheReadTokens int64
@@ -281,8 +291,9 @@ type SpendByCommandRow struct {
 	LastAt          string
 }
 
-func (q *Queries) SpendByCommand(ctx context.Context, workspaceID int64) ([]SpendByCommandRow, error) {
-	rows, err := q.db.QueryContext(ctx, spendByCommand, workspaceID)
+// by_model folds the projects and commands of a model into one row; since leaves out older calls.
+func (q *Queries) SpendByCommand(ctx context.Context, arg SpendByCommandParams) ([]SpendByCommandRow, error) {
+	rows, err := q.db.QueryContext(ctx, spendByCommand, arg.ByModel, arg.WorkspaceID, arg.Since)
 	if err != nil {
 		return nil, err
 	}
@@ -296,6 +307,7 @@ func (q *Queries) SpendByCommand(ctx context.Context, workspaceID int64) ([]Spen
 			&i.Provider,
 			&i.Model,
 			&i.Calls,
+			&i.Unpriced,
 			&i.InputTokens,
 			&i.OutputTokens,
 			&i.CacheReadTokens,

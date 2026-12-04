@@ -89,9 +89,10 @@ func TestRealBrowserCards(t *testing.T) {
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.eval(`(document.querySelector('[data-app=plain]').click(), '')`)
 	b.until("a tile opens its module", `location.hash.startsWith('#/p/plain/') && document.querySelector('[data-apps-home]')`)
-	b.until("the module's screens are tabs", `document.querySelector('[data-places] a[aria-current=page]') && document.querySelector('[data-places] a[href="#/p/plain/settings"]')`)
-	b.eval(`(document.querySelector('[data-places] a[href="#/p/plain/settings"]').click(), '')`)
-	b.until("its settings", `location.hash === '#/p/plain/settings' && document.querySelector('[data-places] a[aria-current=page]').getAttribute('href') === '#/p/plain/settings'`)
+	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
+	b.until("the module's settings in its menu", `document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]')`)
+	b.eval(`(document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]').click(), '')`)
+	b.until("its settings", `location.hash === '#/p/plain/settings' && document.querySelector('[data-module-more]')`)
 	draw := `[...document.querySelectorAll('button, [role=menuitem]')].find((x) => x.innerText.trim() === 'Draw the cover for this theme')`
 	b.eval(`(document.querySelector('[data-item] [data-more]')?.click(), '')`)
 	b.until("a module offers to draw its cover for this theme", draw)

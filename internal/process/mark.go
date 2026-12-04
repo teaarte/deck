@@ -42,6 +42,11 @@ func (o Opens) Marks() []Mark {
 // know keeps what a process knows as it starts: what its box opens, the untrusted text a box with the network brings,
 // and whether it holds something of value: a subscription login, or the data of its module.
 func (r *Runner) know(ctx context.Context, id int64, hosts []string, login string, valued bool) {
+	r.knows(ctx, id, hosts, login, valued, true)
+}
+
+// knows is know whose network marks the process now only when byNetwork; else the mark waits for unveil.
+func (r *Runner) knows(ctx context.Context, id int64, hosts []string, login string, valued, byNetwork bool) {
 	err := r.st.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
 		if len(hosts) > 0 || login != "" {
 			b, _ := json.Marshal(Opens{Hosts: hosts, Login: login})
@@ -49,9 +54,8 @@ func (r *Runner) know(ctx context.Context, id int64, hosts []string, login strin
 				return err
 			}
 		}
-		if len(hosts) > 0 {
-			text := fmt.Sprintf("the network of its box: %s", untrusted.Cut(strings.Join(hosts, ", "), 300))
-			if err := mark(ctx, q, id, text, untrusted.Of(untrusted.Network, strings.Join(hosts, ", "))); err != nil {
+		if len(hosts) > 0 && byNetwork {
+			if err := byHosts(ctx, q, id, hosts); err != nil {
 				return err
 			}
 		}
@@ -64,6 +68,31 @@ func (r *Runner) know(ctx context.Context, id int64, hosts []string, login strin
 		slog.Error("what a process knows", "process", id, "err", err)
 	}
 }
+
+// byHosts marks a process by the network of its box.
+func byHosts(ctx context.Context, q *db.Queries, id int64, hosts []string) error {
+	text := fmt.Sprintf("the network of its box: %s", untrusted.Cut(strings.Join(hosts, ", "), 300))
+	return mark(ctx, q, id, text, untrusted.Of(untrusted.Network, strings.Join(hosts, ", ")))
+}
+
+// unveil marks a process its box's network did not mark yet by that network: a script whose schemas hold no free text
+// that is about to give more. spec: GATE-018, DGATE-011
+func (r *Runner) unveil(ctx context.Context, id int64) error {
+	p, err := r.st.Q.GetProcess(ctx, id)
+	if err != nil || p.ReadUntrusted != "" || p.Opens == "" {
+		return err
+	}
+	var o Opens
+	if json.Unmarshal([]byte(p.Opens), &o) != nil || len(o.Hosts) == 0 {
+		return nil
+	}
+	return r.st.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
+		return byHosts(ctx, q, id, o.Hosts)
+	})
+}
+
+// Unveil marks a process by the network of its box before a call of it that its schemas do not cover.
+func (w rows) Unveil(ctx context.Context, process int64) error { return w.r.unveil(ctx, process) }
 
 // Text is what deck puts into a turn, with where the untrusted text in it came from: every door of a turn takes it.
 // The owner's own word and deck's own words are a Text without From.
@@ -121,9 +150,9 @@ var carriers = map[carrier]string{
 	ofRemark:          "a remark of process %d, which read %s",
 	ofTokenRemark:     "a remark of automation token %s",
 	ofTokenInput:      "the input of automation token %s",
-	ofMemory:          "the memory of %s, where %s wrote",
-	ofSkills:          "the skills of %s, where %s wrote",
-	ofWorkspaceSkills: "the skills of the workspace in %s, where %s wrote",
+	ofMemory:          "the memory of %s, written by %s",
+	ofSkills:          "the skills of %s, written by %s",
+	ofWorkspaceSkills: "the skills of the workspace in %s, written by %s",
 }
 
 // Carriers are the kinds of text a turn is given that carry the mark of where they came from, by what deck says of it.

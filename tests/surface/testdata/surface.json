@@ -920,8 +920,8 @@
     {
       "name": "deck.call_explain",
       "title": "Explain a call",
-      "description": "Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on.",
-      "tool": "Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on.",
+      "description": "Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on; for a turn that read text from outside deck, why in one line (its source and the module it passed through) and trust, the module whose project_trust takes the mark off.",
+      "tool": "Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on; for a turn that read text from outside deck, why in one line (its source and the module it passed through) and trust, the module whose project_trust takes the mark off.",
       "callers": [
         "owner",
         "master"
@@ -1015,6 +1015,12 @@
             "type": "object"
           },
           "text": {
+            "type": "string"
+          },
+          "trust": {
+            "type": "string"
+          },
+          "why": {
             "type": "string"
           }
         },
@@ -7501,7 +7507,7 @@
       "name": "deck.process_get",
       "title": "Process status",
       "description": "Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one.",
-      "tool": "Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one. Answer: {\"id\", \"project\", \"command\", \"state\", \"wait\": {\"reason\", \"on\", \"until\", \"silence\"} while the state is waiting, \"result\": what the command handed in, by its result schema, \"error\", \"error_type\", \"input\", \"started_at\", \"finished_at\", \u2026}; result and error come once the state is final (done, error, interrupted, stopped); a result with not_by_schema true does not follow the schema.",
+      "tool": "Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one. Answer: {\"id\", \"project\", \"command\", \"state\", \"wait\": {\"reason\", \"on\", \"until\", \"silence\"} while the state is waiting, \"result\": what the command handed in, by its result schema, \"error\", \"error_type\", \"input\", \"started_at\", \"finished_at\", \"marked\", \"why\": where the text from outside it read came from in one line, \"trust\": the module whose project_trust takes that mark off, \u2026}; result and error come once the state is final (done, error, interrupted, stopped); a result with not_by_schema true does not follow the schema.",
       "callers": [
         "owner",
         "master",
@@ -7634,6 +7640,9 @@
           "long": {
             "type": "boolean"
           },
+          "marked": {
+            "type": "boolean"
+          },
           "marks": {
             "items": {
               "properties": {
@@ -7761,6 +7770,9 @@
           "trigger": {
             "type": "integer"
           },
+          "trust": {
+            "type": "string"
+          },
           "valued": {
             "type": "boolean"
           },
@@ -7797,6 +7809,9 @@
             "type": "integer"
           },
           "whose": {
+            "type": "string"
+          },
+          "why": {
             "type": "string"
           },
           "why_waits": {
@@ -8388,6 +8403,9 @@
             "long": {
               "type": "boolean"
             },
+            "marked": {
+              "type": "boolean"
+            },
             "marks": {
               "items": {
                 "properties": {
@@ -8515,6 +8533,9 @@
             "trigger": {
               "type": "integer"
             },
+            "trust": {
+              "type": "string"
+            },
             "valued": {
               "type": "boolean"
             },
@@ -8551,6 +8572,9 @@
               "type": "integer"
             },
             "whose": {
+              "type": "string"
+            },
+            "why": {
               "type": "string"
             },
             "why_waits": {

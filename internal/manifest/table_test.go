@@ -124,3 +124,47 @@ func TestKeyed(t *testing.T) {
 		t.Errorf("a missing manifest names no service of its own, so data takes the key")
 	}
 }
+
+func TestFreeText(t *testing.T) {
+	for _, row := range []struct {
+		schema string
+		free   bool
+		what   string
+	}{
+		{`{"type": "string"}`, true, "a string"},
+		{`{"type": "string", "enum": ["up", "down"]}`, false, "a string of an enumeration"},
+		{`{"type": "string", "const": "ok"}`, false, "a constant string"},
+		{`{"type": "string", "format": "date-time", "maxLength": 30}`, true, "a string of a format is still text"},
+		{`{"type": "number"}`, false, "a number"},
+		{`{"type": "integer"}`, false, "an integer"},
+		{`{"type": "boolean"}`, false, "a boolean"},
+		{`{"type": ["number", "null"]}`, false, "a number or null"},
+		{`{"type": ["string", "null"]}`, true, "a string or null"},
+		{`{}`, true, "a value of no type"},
+		{``, true, "no schema"},
+		{`not json`, true, "a schema that does not parse"},
+		{`{"$ref": "#/$defs/x"}`, true, "a reference"},
+		{`{"type": "object", "properties": {"n": {"type": "number"}}, "additionalProperties": false}`, false, "a closed object of numbers"},
+		{`{"type": "object", "properties": {"n": {"type": "number"}}}`, true, "an object open to fields it does not declare"},
+		{`{"type": "object", "properties": {"n": {"type": "number"}}, "additionalProperties": {"type": "integer"}}`, false, "an object whose other fields are integers"},
+		{`{"type": "object", "properties": {"n": {"type": "number"}, "title": {"type": "string"}}, "additionalProperties": false}`, true, "an object with a string field"},
+		{`{"type": "object", "properties": {"in": {"type": "object", "properties": {"s": {"type": "string", "enum": ["a"]}, "t": {"type": "string"}}, "additionalProperties": false}}, "additionalProperties": false}`, true, "a nested object with a string field"},
+		{`{"type": "object", "properties": {"in": {"type": "object", "properties": {"s": {"type": "string", "enum": ["a"]}}, "additionalProperties": false}}, "additionalProperties": false}`, false, "a nested object of an enumeration"},
+		{`{"type": "object", "patternProperties": {"^x": {"type": "string"}}, "additionalProperties": false}`, true, "a string by a pattern of names"},
+		{`{"type": "array", "items": {"type": "number"}}`, false, "an array of numbers"},
+		{`{"type": "array", "items": {"type": "string"}}`, true, "an array of strings"},
+		{`{"type": "array"}`, true, "an array of anything"},
+		{`{"type": "array", "prefixItems": [{"type": "number"}], "items": false}`, false, "a tuple of a number"},
+		{`{"type": "array", "prefixItems": [{"type": "number"}]}`, true, "a tuple open past its items"},
+		{`{"type": "array", "items": {"type": "object", "properties": {"t": {"type": "string"}}, "additionalProperties": false}}`, true, "an array of objects with a string"},
+		{`{"anyOf": [{"type": "number"}, {"type": "boolean"}]}`, false, "a choice of a number or a boolean"},
+		{`{"oneOf": [{"type": "number"}, {"type": "string"}]}`, true, "a choice with a string"},
+		{`{"enum": [{"note": "free"}, 1]}`, false, "an enumeration of objects is fixed"},
+		{`true`, true, "the schema true"},
+		{`false`, false, "the schema false"},
+	} {
+		if got := FreeText(json.RawMessage(row.schema)); got != row.free {
+			t.Errorf("FreeText(%s) = %v, want %v: %s", row.schema, got, row.free, row.what)
+		}
+	}
+}

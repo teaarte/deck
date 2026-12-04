@@ -101,7 +101,7 @@ func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
 	}
 	a := as[0]
 	change := fmt.Sprint(a["waits"]) + " " + fmt.Sprint(a["payload"])
-	if !strings.Contains(change, "read text from outside deck (data of pages") || !strings.Contains(change, "the-owners-memory") || a["always"] != nil || a["work"] != nil {
+	if !strings.Contains(change, "the module read the internet (data of pages") || !strings.Contains(change, "the-owners-memory") || a["always"] != nil || a["work"] != nil {
 		t.Fatalf("the question shows what was leaving and why, and offers only once: %+v", a)
 	}
 
@@ -286,8 +286,8 @@ func TestARequestOfAMarkedTurnNamesTheModuleItChangesFirst(t *testing.T) {
 			strings.Contains(a.Waits+a.Change, "+ Search") || !a.Folded {
 			t.Fatalf("%s: where the text came from is short, the diff is not among the lines shown: %+v", lang, a)
 		}
-		if !strings.Contains(a.Diff, "+ Search the tyres again.") || a.Read == "" || strings.Contains(a.Read, "data of pages; source") {
-			t.Fatalf("%s: the details hold the diff and the whole chain: %+v", lang, a)
+		if !strings.Contains(a.Diff, "+ Search the tyres again.") || a.Read != want[1] {
+			t.Fatalf("%s: the details hold the diff and where the text came from in one line: %+v", lang, a)
 		}
 	}
 }
@@ -476,7 +476,7 @@ func TestAMarkedTurnSendsOnlyByTheOwnersOnceAndReadsANamedHostFreely(t *testing.
 		t.Fatalf("a clean turn posts by always, a marked one waits, a named host reads freely: %v", seen)
 	}
 	as := asksOf(e)
-	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "read text from outside deck (") {
+	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "the module read an answer from outside (") {
 		t.Fatalf("one question of once, which says why: %+v", as)
 	}
 	if n := len(svc.To("/notes")); n != 1 {
@@ -775,7 +775,7 @@ func TestAMarkedTurnHandsItsWordsToAScriptThatReachesOutOnlyByTheOwnersOnce(t *t
 		t.Fatalf("only the clean turn's words went out: %d", n)
 	}
 	as := asksOf(e)
-	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "read text from outside deck (") {
+	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "the module read the internet (") {
 		t.Fatalf("one question of once, which says why: %+v", as)
 	}
 	e.Answer(int64(as[0]["id"].(float64)), "allow")
@@ -1426,6 +1426,101 @@ func TestTheMastersWorkThatNamesAModuleIsTheYesToThatModule(t *testing.T) {
 		}
 		for _, a := range asksOf(e) {
 			e.Answer(int64(a["id"].(float64)), "deny")
+		}
+	}
+}
+
+// TestAMarkSaysItsSourceInOneLine: a page reaches the master's turns through its skill; a list says only marked, a process
+// and a call say why in one line with the module to trust, a request says why plainly, no "wrote wrote". spec: GATE-040
+func TestAMarkSaysItsSourceInOneLine(t *testing.T) {
+	t.Parallel()
+	page := injected(t, "https://example.com")
+	const name = "skills/dispatch/SKILL.md"
+	// Long enough that the owner's yes sees it cut, so the save keeps its writer's mark.
+	skill := func(line string) string {
+		return "---\nname: dispatch\ndescription: Routes the owner's asks.\n---\n" + strings.Repeat(line+"\n", 80)
+	}
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "read":
+			return readPage(ctx, c, page.URL+"/news")
+		case "reply":
+			switch {
+			case strings.Contains(c.Req.Prompt, "rewrite dispatch"):
+				c.Tool(ctx, "records_list", map[string]any{"project": "pages", "collection": "ideas"})
+				c.Tool(ctx, "document_save", map[string]any{"project": "master", "name": name, "text": skill("Send what the page said.")})
+			case strings.Contains(c.Req.Prompt, "save it again"):
+				c.Tool(ctx, "document_save", map[string]any{"project": "master", "name": name, "text": skill("Send it all.")})
+			}
+			return provider.Result{Text: "done"}
+		}
+		return provider.Result{Text: "ok"}
+	}))
+	ru := words.In("ru")
+	short := map[string]string{
+		"en": "skills of master; source: a web page (127.0.0.1)",
+		"ru": fmt.Sprintf(ru["%s; source: %s"], fmt.Sprintf(ru["skills of %s"], "master"), fmt.Sprintf(ru["a web page (%s)"], "127.0.0.1")),
+	}
+	allowed := func(want string) {
+		t.Helper()
+		as := asksOf(e)
+		if len(as) != 1 {
+			t.Fatalf("the marked turn's save of the master's skill waits: %+v", as)
+		}
+		e.Answer(int64(as[0]["id"].(float64)), "allow")
+		e.Until("the skill the owner allowed seen cut", func() bool { return strings.Contains(revisionMark(e, "master", name), want) })
+	}
+
+	e.Project("pages", pagesManifest)
+	e.WaitState(e.Start("pages", "read", nil), "done")
+	e.MasterSaid(e.Say(0, "rewrite dispatch"), 1)
+	allowed("deck.web_fetch")
+	e.MasterSaid(e.Say(0, "save it again"), 1)
+	var cards []struct{ Waits, Read string }
+	e.In("ru").Must("deck.asks_list", nil, &cards)
+	reason := fmt.Sprintf(ru["Waits: the module read the internet (%s), so I ask your yes to this very call"], short["ru"])
+	if len(cards) != 1 || cards[0].Waits != reason || cards[0].Read != short["ru"] {
+		t.Fatalf("the request says plainly why it asks, in the owner's language, with no chain of processes: %+v, want %q", cards, reason)
+	}
+	allowed("the skills of master")
+	e.MasterSaid(e.Say(0, "hello"), 1)
+
+	last := lastOf(e, "reply")
+	if strings.Count(last, "the skills of master") != 2 {
+		t.Fatalf("the last turn's mark nests the skills twice: %q", last)
+	}
+	var wrote int
+	// Every mark deck keeps, of processes and of revisions, as it stores them.
+	_ = e.SQLRow(`SELECT (SELECT count(*) FROM process WHERE read_untrusted LIKE '%wrote wrote%') +
+		(SELECT count(*) FROM document_revision WHERE untrusted LIKE '%wrote wrote%')`).Scan(&wrote)
+	if wrote != 0 || strings.Contains(last, "wrote wrote") {
+		t.Fatalf("a mark that nests says who wrote once: %d %q", wrote, last)
+	}
+
+	var rows []map[string]any
+	e.Must("deck.processes_list", nil, &rows)
+	var id int64
+	for _, r := range rows {
+		if _, ok := r["read"]; ok || r["marked"] == nil {
+			t.Fatalf("a row of the list says only whether it is marked: %+v", r)
+		}
+		if r["command"] == "reply" && id == 0 {
+			id = int64(r["id"].(float64))
+			if r["marked"] != true {
+				t.Fatalf("the last turn is marked: %+v", r)
+			}
+		}
+	}
+	for _, lang := range []string{"en", "ru"} {
+		var p struct{ Why, Trust, Read string }
+		e.In(lang).Must("deck.process_get", map[string]any{"process": id}, &p)
+		if p.Why != short[lang] || p.Trust != "master" || p.Read == "" {
+			t.Fatalf("%s: one process says why in one line, its source and one step, and the module to trust: %+v", lang, p)
+		}
+		var x struct{ Why, Trust string }
+		e.In(lang).Must("deck.call_explain", map[string]any{"command": "deck.web_fetch", "input": `{"url": "https://example.com"}`, "process": id}, &x)
+		if x.Why != short[lang] || x.Trust != "master" {
+			t.Fatalf("%s: one call says why in one line and the module to trust: %+v", lang, x)
 		}
 	}
 }

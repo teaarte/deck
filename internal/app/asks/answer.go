@@ -135,13 +135,15 @@ func (s *Service) decide(ctx context.Context, act registry.Actor, q db.Ask, answ
 			return nil, err
 		case got == gateway.InForce:
 			return map[string]any{"ok": true, "in_force": true}, nil
+		case got == proposed:
+			return nil, gateway.ErrProposed
 		case got == gateway.Changed:
 			return nil, gateway.ErrStale
 		case got == gateway.Refused:
 			return nil, gateway.ErrRefused
 		}
 	}
-	out, err := s.Gateway.Decide(ctx, act, q, answer)
+	out, err := s.Gateway.Decide(s.Gateway.Proposal(ctx, q), act, q, answer)
 	if errors.Is(err, ask.ErrNotOpen) {
 		return nil, err
 	}
@@ -183,6 +185,10 @@ func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
 	for _, q := range expired {
 		if q.Kind == ask.KindCall {
 			s.Gateway.Record(ctx, q, "expired", "the owner did not answer in time")
+			// A save of a document is not lost: its text waits as deck's proposal. spec: GATE-015
+			if _, err := s.Gateway.Propose(ctx, q, "expired"); err != nil {
+				slog.Error("propose an expired save", "ask", q.ID, "err", err)
+			}
 		}
 		if seen[q.ProcessID.Int64] {
 			continue

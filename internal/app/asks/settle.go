@@ -52,10 +52,21 @@ func (s *Service) settle(ctx context.Context, a db.Ask, answering bool) (int, er
 		return gateway.AsAsked, err
 	case gateway.Changed:
 		closed, err := s.Gateway.Stale(ctx, a)
-		if closed {
-			return got, err
+		if !closed {
+			return gateway.AsAsked, err
 		}
-		return gateway.AsAsked, err
+		// A save of a document is not lost: its text waits as deck's proposal. spec: GATE-015
+		id, perr := s.Gateway.Propose(ctx, a, "went stale")
+		if perr != nil {
+			slog.Error("propose a stale save", "ask", a.ID, "err", perr)
+		}
+		if id != 0 {
+			return proposed, err
+		}
+		return got, err
 	}
 	return gateway.AsAsked, nil
 }
+
+// proposed is a stale request to save a document whose text deck keeps as its proposal.
+const proposed = -1

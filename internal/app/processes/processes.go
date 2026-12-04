@@ -106,10 +106,15 @@ type processView struct {
 	HeldUntil string `json:"held_until,omitempty"`
 	// Topic is the chat topic an open reply of the master answers.
 	Topic string `json:"topic,omitempty"`
-	// Read is the text from outside deck the process read, where from, and Valued that it holds something of value: a
-	// turn with both has its ways out only by the owner's once.
-	Read   string `json:"read,omitempty"`
-	Valued bool   `json:"valued,omitempty"`
+	// Marked is that the process read text from outside deck, and Valued that it holds something of value: a turn with
+	// both has its ways out only by the owner's once. spec: GATE-040
+	Marked bool `json:"marked"`
+	Valued bool `json:"valued,omitempty"`
+	// Read is the whole chain of where that text came from, Why the same in one line, its first source and the module it
+	// last passed through, and Trust the module whose project_trust takes the mark off; only process_get gives them.
+	Read  string `json:"read,omitempty"`
+	Why   string `json:"why,omitempty"`
+	Trust string `json:"trust,omitempty"`
 	// WhyWaits is why the first open request of a process waits for the owner, in the owner's words, and WaitsAsk which.
 	WhyWaits string `json:"why_waits,omitempty"`
 	WaitsAsk int64  `json:"waits_ask,omitempty"`
@@ -167,7 +172,7 @@ func procView(p db.Process, project string) processView {
 	v := processView{ID: p.ID, Project: project, Command: p.Command, Kind: p.Kind, State: p.State, NotBySchema: p.NotBySchema == 1, Trial: p.Trial == 1,
 		Error: p.Error, ErrorType: p.ErrorType, Whose: fault.Whose(p.ErrorType), Follows: p.FollowsID.Int64, StartedAt: p.StartedAt, FinishedAt: p.FinishedAt.String, SubmittedAt: p.SubmittedAt.String, Parent: p.ParentID.Int64, Depth: p.Depth,
 		Trigger: p.TriggerID.Int64, RetryKey: p.RetryKey, Empty: p.State == process.StateDone && p.Result == process.Empty && p.NotBySchema == 0,
-		Read: p.ReadUntrusted, Valued: p.HoldsValued == 1,
+		Marked: p.ReadUntrusted != "", Valued: p.HoldsValued == 1,
 		SilentSince: msTime(p.SilentSinceMs), SessionID: p.SessionID, Silent: p.SilentSinceMs.Valid, Folder: p.Folder, Deadline: msTime(p.DeadlineMs), Provider: p.Provider}
 	if !p.FinishedAt.Valid && p.Opens != "" {
 		var o process.Opens
@@ -283,7 +288,7 @@ func (s *Service) listed(ctx context.Context, act registry.Actor, name string) (
 func (s *Service) runOf(ctx context.Context, p db.Process, v processView, lang string) processView {
 	ws := words.In(lang)
 	line, _, _ := strings.Cut(deckError(ws, p, v.Error), "\n")
-	r := processView{ID: v.ID, Project: v.Project, Command: v.Command, Kind: v.Kind, State: v.State, Trial: v.Trial, Error: line,
+	r := processView{ID: v.ID, Project: v.Project, Command: v.Command, Kind: v.Kind, State: v.State, Trial: v.Trial, Error: line, Marked: v.Marked,
 		ErrorType: v.ErrorType, Whose: v.Whose, StartedAt: v.StartedAt, FinishedAt: v.FinishedAt, Provider: v.Provider}
 	if calls, err := s.St.Q.ListProcessModelCalls(ctx, store.ID(p.ID)); err == nil {
 		r.Models = modelsOf(calls)
@@ -404,6 +409,11 @@ func (s *Service) processGet(ctx context.Context, act registry.Actor, in process
 		}
 	}
 	v.Terminal = s.terminal(ctx, p)
+	if p.ReadUntrusted != "" {
+		from := untrusted.FromOf(p.ReadFrom)
+		v.Read, v.Trust = p.ReadUntrusted, from.Trust()
+		v.Why = from.Says(func(t string) string { return manifest.TrText(words.In(registry.Lang(ctx)), t) }, p.ReadUntrusted)
+	}
 	// The hint says the same each time, so a turn that polls without a wait gives its loop away.
 	if turn && in.Wait <= 0 && open(p) {
 		v.Hint = fmt.Sprintf("process %d has not ended. To wait for it, call process_get with wait=600 once: while you wait, "+
@@ -614,7 +624,7 @@ func (s *Service) processCommands() []*registry.Command {
 		registry.Read("process_get", "Process status",
 			"Returns the state and result of a process, the models it called and their cost_usd; with wait, once it finishes or waits for the owner, and an agent's slot is free for others meanwhile; a process waiting for an agent slot names in slot_ahead how many wait before it. To wait for a process, call it once with wait (such as 600) rather than again and again without one.",
 			registry.Everyone, s.processGet).On(events.Processes, events.Usage, events.Asks).
-			Answers(`Answer: {"id", "project", "command", "state", "wait": {"reason", "on", "until", "silence"} while the state is waiting, "result": what the command handed in, by its result schema, "error", "error_type", "input", "started_at", "finished_at", …}; result and error come once the state is final (done, error, interrupted, stopped); a result with not_by_schema true does not follow the schema.`),
+			Answers(`Answer: {"id", "project", "command", "state", "wait": {"reason", "on", "until", "silence"} while the state is waiting, "result": what the command handed in, by its result schema, "error", "error_type", "input", "started_at", "finished_at", "marked", "why": where the text from outside it read came from in one line, "trust": the module whose project_trust takes that mark off, …}; result and error come once the state is final (done, error, interrupted, stopped); a result with not_by_schema true does not follow the schema.`),
 		registry.Read("process_left_list", "Left by a process",
 			"Lists what a process and the processes it started left: the changes of documents of an enabled project with whether they can be undone, the records and the files of deck they made; not what was written into the data folder.",
 			registry.Everyone, s.processLeft).On(events.Collection, events.Files, events.Feed, events.Processes),

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 
 	"deck2/internal/fault"
 	"deck2/internal/untrusted"
@@ -83,12 +84,23 @@ func (r *Runner) runScript(ctx context.Context, t turn, p db.Process) {
 		fail(fault.OfCall(err))
 		return
 	}
+	// A script whose result schema holds no free text is marked by its network only once it gives more. spec: GATE-018
+	veiled := !manifest.FreeText(t.cmd.Result)
+	var unveiled sync.Once
+	said := func() {
+		if veiled {
+			unveiled.Do(func() { r.unveiled(bg, id) })
+		}
+	}
 	job := script.Job{Project: t.project, Script: t.m.Script(t.cmd.Executor.Script), Source: src, Draft: trial, Dir: r.runDir(id),
 		Stdin: []byte(input), Box: boxes.For(sandbox.KindScript, t.m, granted, false, place.Folders), Token: u.tok, Read: []string{inDir},
-		OnLine:  func(line string) { r.event(bg, id, u.stream, provider.Event{Kind: provider.EventStderr, Text: line}) },
+		OnLine: func(line string) {
+			said()
+			r.event(bg, id, u.stream, provider.Event{Kind: provider.EventStderr, Text: line})
+		},
 		OnStart: func(pgid int) { r.setGroup(bg, id, pgid) },
 	}
-	r.know(bg, id, job.Box.Hosts, "", false)
+	r.knows(bg, id, job.Box.Hosts, "", false, !veiled)
 	if len(later) > 0 {
 		r.event(bg, id, u.stream, provider.Event{Kind: provider.EventStderr, Text: "deck: not granted yet: " + strings.Join(later, ", ") + "; one request of the module asks the owner"})
 	}
@@ -100,7 +112,12 @@ func (r *Runner) runScript(ctx context.Context, t turn, p db.Process) {
 			req.Header.Set("Authorization", "Bearer "+u.tok)
 			gw.ServeHTTP(w, req)
 		})
-		out, err = place.On.Run(ctx, job, side, func(e provider.Event) { r.event(bg, id, u.stream, e) })
+		out, err = place.On.Run(ctx, job, side, func(e provider.Event) {
+			if e.Kind == provider.EventStderr {
+				said()
+			}
+			r.event(bg, id, u.stream, e)
+		})
 	} else {
 		side, end := r.scripts.Sandbox.Side(r.gw.Handler(u.tok))
 		job.Box.Mark, job.Box.Deck = r.scripts.Sandbox.Mark(sandbox.KindScript, fmt.Sprint(id)), side
@@ -111,12 +128,16 @@ func (r *Runner) runScript(ctx context.Context, t turn, p db.Process) {
 	if r.cutRun(bg, ctx, u) {
 		return
 	}
+	result := string(bytes.TrimSpace(out))
+	if err != nil || validate(t.cmd, []byte(result)) != nil {
+		// A failure or a result off its schema may hold any text.
+		said()
+	}
 	if err != nil {
 		calls, last := r.gw.Refusals(u.tok)
 		fail(refused(calls, last, fault.Of(err)))
 		return
 	}
-	result := string(bytes.TrimSpace(out))
 	if result == "" && len(t.cmd.Result) > 0 {
 		fail(fault.New(fault.ResultInvalid, fmt.Sprintf("script %s printed no result JSON", job.Script.Name)))
 		return
@@ -184,4 +205,11 @@ func (r *Runner) warnOf(ctx context.Context, processID int64, text, cause string
 		}
 		return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(r.now()), ProjectID: p.ProjectID, Text: text, Cause: cause})
 	})
+}
+
+// unveiled is unveil of a script that gives more than its schemas say; the owner is told when it cannot be marked.
+func (r *Runner) unveiled(ctx context.Context, id int64) {
+	if err := r.unveil(ctx, id); err != nil {
+		r.warn(ctx, id, fmt.Sprintf("deck could not mark process %d by the network of its box: %v", id, err))
+	}
 }

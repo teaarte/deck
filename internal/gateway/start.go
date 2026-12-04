@@ -13,7 +13,6 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
-	"deck2/internal/untrusted"
 )
 
 // Start asks before a run starts for its CLI's login, then the network of who (agents or programs) in one request, or
@@ -204,7 +203,7 @@ func startMarked(ctx context.Context, q *db.Queries, f Frozen) (Frozen, error) {
 	if err != nil || p.ReadUntrusted == "" {
 		return f, err
 	}
-	f.Read, f.From = untrusted.Cut(p.ReadUntrusted, 300), fromOf(p.ReadFrom)
+	f.marks(p)
 	f.Offers = slices.DeleteFunc(slices.Clone(f.Offers), func(o string) bool { return o == Work || o == manifest.Always })
 	return f, nil
 }

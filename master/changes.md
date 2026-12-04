@@ -837,3 +837,22 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   mark names it. The next whole text an unmarked turn saves carries no mark; an edit of parts (`old`/`new`) and a
   revert to a marked text keep it. Records still mark their module; `project_trust` clears its documents too.
   Modules: nothing.
+- 2026-12-04: `processes_list` gives each row `marked` (true or false) and no longer `read`; `process_get` keeps `read`
+  and adds `why`, where the text from outside came from in one line (its first source and the module it last passed
+  through), and `trust`, the module whose `project_trust` takes the mark off; `call_explain` of a marked turn gives
+  `why` and `trust` too. A request of a marked call says plainly why it asks by the kind of its source, and its `read`
+  is that one line. Marks given by skills and memory say "written by" instead of "where … wrote".
+  Modules: a screen or skill that read `read` from `processes_list` reads `marked`, and `why` of `process_get`.
+- 2026-12-04: a request to save a document (`document_save`, `manifest_save`) that expires or goes stale still refuses
+  its caller "expired" or "stale", and its text now waits for the owner as deck's own `document_propose` of that
+  document, with the revision it was written from as `if_revision` and the writer's mark. That proposal does not
+  expire or go stale: it shows the diff of its text against the current one under the details, has no limit of its
+  diff, and the owner's yes saves it as a new revision over a newer one. `document_propose` takes a module's prompt,
+  script, custom block or manifest only from deck; a call of it naming one is refused.
+  Modules: nothing; an agent whose save expired need not save it again, the owner has it.
+- 2026-12-04: a script whose box has the network is no longer marked as having read text from outside when the result
+  schema of its command holds no free text: only numbers, integers, booleans, null and strings of an `enum` or `const`,
+  objects closed by `"additionalProperties": false` and arrays whose `items` are declared. Its writes of records into a
+  collection whose schema is the same do not mark its module. Its first other call (a document, a feed or chat line,
+  another command), a line on stderr, a failure or a result off its schema marks it by its network, as before.
+  Modules: a script that only counts can declare such schemas, and its data stays unmarked.

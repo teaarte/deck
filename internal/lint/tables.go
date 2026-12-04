@@ -20,7 +20,7 @@ var Tabled = map[string][]string{
 	"internal/fault":    {"Status"},
 	"internal/gateway":  {"decide"},
 	"internal/home":     {"Within", "Resolve", "ReadIn", "Unpack", "RemoveIn", "Fresh"},
-	"internal/manifest": {"ToolRight", "Covers", "Keyed"},
+	"internal/manifest": {"ToolRight", "Covers", "Keyed", "FreeText"},
 	"internal/registry": {"Permits", "Touched", "reachable"},
 	"internal/sandbox":  {"allowed", "parts", "rootLink"},
 	"internal/upgrade":  {"rights16"},

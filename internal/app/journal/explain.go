@@ -6,7 +6,10 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/events"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/untrusted"
+	"deck2/internal/words"
 )
 
 type callExplainIn struct {
@@ -25,11 +28,16 @@ type explainView struct {
 	Facts   map[string]any    `json:"facts"`
 	Need    *registry.Need    `json:"need,omitempty"`
 	Subject *registry.Subject `json:"subject,omitempty"`
+	// Why is where the text from outside its turn read came from in one line, and Trust the module whose project_trust
+	// takes that mark off. spec: GATE-040
+	Why   string `json:"why,omitempty"`
+	Trust string `json:"trust,omitempty"`
 }
 
 // callExplain says how deck would decide a call of a command now, by whom, without making it.
 func (s *Service) callExplain(ctx context.Context, act registry.Actor, in callExplainIn) (explainView, error) {
 	who := act
+	turn := act.ProcessID
 	switch {
 	case in.Process != 0:
 		p, err := s.St.Q.GetProcess(ctx, in.Process)
@@ -40,13 +48,13 @@ func (s *Service) callExplain(ctx context.Context, act registry.Actor, in callEx
 		if err != nil || proj.WorkspaceID != act.Workspace {
 			return explainView{}, registry.NotFound("no process %d", in.Process)
 		}
-		who = registry.ProcessOf(p, proj)
+		who, turn = registry.ProcessOf(p, proj), p.ID
 	case in.Project != "":
 		p, err := access.Project(ctx, s.St.Q, act, in.Project)
 		if err != nil {
 			return explainView{}, err
 		}
-		who = registry.ModuleOf(act.Workspace, p.ID)
+		who, turn = registry.ModuleOf(act.Workspace, p.ID), 0
 		if p.Builtin == 1 {
 			who.Kind = registry.Master
 		}
@@ -66,6 +74,11 @@ func (s *Service) callExplain(ctx context.Context, act registry.Actor, in callEx
 	if v.Subject.Print != "" || v.Subject.Where != "" || v.Subject.Changes != nil {
 		out.Subject = &v.Subject
 	}
+	if p, err := s.St.Q.GetProcess(ctx, turn); turn != 0 && err == nil && p.ReadUntrusted != "" {
+		from := untrusted.FromOf(p.ReadFrom)
+		out.Trust = from.Trust()
+		out.Why = from.Says(func(t string) string { return manifest.TrText(words.In(registry.Lang(ctx)), t) }, p.ReadUntrusted)
+	}
 	return out, nil
 }
 
@@ -73,7 +86,7 @@ func (s *Service) callExplain(ctx context.Context, act registry.Actor, in callEx
 func (s *Service) explainCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("call_explain", "Explain a call",
-			"Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on.",
+			"Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on; for a turn that read text from outside deck, why in one line (its source and the module it passed through) and trust, the module whose project_trust takes the mark off.",
 			registry.OwnerSide, s.callExplain).Brings(registry.FromDeck).On(events.Projects, events.Processes),
 	}
 }

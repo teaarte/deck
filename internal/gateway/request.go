@@ -35,9 +35,11 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	f.Diff, f.Cut = v.Subject.Diff, v.Subject.Cut
 	f.Offers = offers(act, v)
 	marked := v.Facts.Marked && (v.Facts.Exit || v.Facts.Instructs)
+	read := ""
 	if marked {
 		if p, ok := g.turn(ctx, act); ok {
-			f.Read, f.From = untrusted.Cut(p.ReadUntrusted, 300), fromOf(p.ReadFrom)
+			read = untrusted.Cut(p.ReadUntrusted, 300)
+			f.marks(p)
 		}
 	}
 	process := act.ProcessID
@@ -88,7 +90,7 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	if marked {
 		return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s waits for the owner's yes to this very call (ask %d): this turn read text from outside deck (%s) and holds something of value, "+
 			"so its ways out and its changes of what an enabled module runs go only with the owner's yes to each, whatever the owner allowed always. It was not made yet. Go on with other work, and do not ask the owner about it: "+
-			"once they answer, deck makes exactly this call if allowed and tells you the result.", c.Name, a.ID, f.Read), Link: ask.Link(a.ID)}, nil
+			"once they answer, deck makes exactly this call if allowed and tells you the result.", c.Name, a.ID, read), Link: ask.Link(a.ID)}, nil
 	}
 	if v.Facts.Over {
 		return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s waits for the owner's yes to this very call (ask %d): this run has spent the most its module declares per run of this money, "+
@@ -97,6 +99,13 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	}
 	return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s needs a right the owner has not given this module, so it waits for the owner's confirmation (ask %d); it was not made yet. "+
 		"Go on with other work, and do not ask the owner about it: once they answer, deck makes exactly this call if allowed and tells you the result.", c.Name, a.ID), Link: ask.Link(a.ID)}, nil
+}
+
+// marks puts on f the mark of turn p it shows, true: where its text from outside came from in one line, its source and
+// the module it last passed through with no chain of processes, and as data. spec: GATE-040
+func (f *Frozen) marks(p db.Process) bool {
+	f.Read, f.From = untrusted.FromOf(p.ReadFrom).Says(func(s string) string { return s }, p.ReadUntrusted), fromOf(p.ReadFrom)
+	return true
 }
 
 // offers are the answers beside once the owner may give to a call: for the work of its process, always and a no that
@@ -295,6 +304,10 @@ func (g *Gateway) Waits(ctx context.Context, payload string) (string, []any) {
 		}
 	}
 	says := waitsSays[row]
+	if (row == "marked" || row == "instructs") && f.From != nil && f.From.Reason() != "" {
+		// A marked call says plainly why it asks, by the kind of its first source. spec: GATE-040
+		says = f.From.Reason()
+	}
 	if strings.Contains(says, "%s") {
 		return says, []any{cmp.Or(f.Read, "?")}
 	}

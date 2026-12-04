@@ -49,7 +49,8 @@ type askView struct {
 	// Module is the module the call changes, which may not be the one that asks; Headline says it and what changes.
 	Module   string `json:"module,omitempty"`
 	Headline string `json:"headline,omitempty"`
-	// Read is where the text the turn read from outside came from, whole; Waits says it short.
+	// Read is where the text the turn read from outside came from in one line, with no chain of processes; Waits says
+	// plainly why it asks.
 	Read string `json:"read,omitempty"`
 	// Diff is the change of a document a yes makes, a line each; Folded says the input of the call is under the details,
 	// as the diff shows what it changes.
@@ -359,28 +360,12 @@ func questionTitle(q ask.Question) string {
 	return strings.Join(hs, " · ")
 }
 
-// sourceSays are the words of a first source by its kind, %s its host or name.
-var sourceSays = map[string]string{untrusted.Network: "the network (%s)", untrusted.WebFetch: "a web page (%s)",
-	untrusted.WebSearch: "a web search", untrusted.Tool: "an outside tool (%s)", untrusted.Token: "automation token %s",
-	untrusted.File: "files given with the message"}
-
-// viaSays are the words of the data of a module text from outside passed through, by what of the module it is.
-var viaSays = map[string]string{untrusted.Data: "data of %s", untrusted.Memory: "memory of %s", untrusted.Skills: "skills of %s"}
-
-// shortRead is where the text a turn read from outside came from, short in the words of tr: the data of the module
-// it last passed through and its first source; read cut for a mark written before deck kept it as data.
+// shortRead is where the text a turn read from outside came from, short in the words of tr.
 func shortRead(tr func(string) string, from *untrusted.From, read string) string {
-	if from == nil || sourceSays[from.Source.Kind] == "" {
-		return untrusted.Cut(tr(read), 120)
+	if from == nil {
+		return untrusted.From{}.Says(tr, read)
 	}
-	src := tr(sourceSays[from.Source.Kind])
-	if strings.Contains(src, "%s") {
-		src = fmt.Sprintf(src, cmp.Or(from.Source.Subject, "?"))
-	}
-	if from.Via == nil || viaSays[from.Via.Kind] == "" {
-		return src
-	}
-	return fmt.Sprintf(tr("%s; source: %s"), fmt.Sprintf(tr(viaSays[from.Via.Kind]), from.Via.Project), src)
+	return from.Says(tr, read)
 }
 
 func firstLine(s string) string {
@@ -516,7 +501,8 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	r.Change, r.Work = trLines(tr, r.Change), tr(r.Work)
 	short, shown := "", false
 	if r.Read != "" {
-		short, r.Read = shortRead(tr, r.from, r.Read), tr(r.Read)
+		short = shortRead(tr, r.from, r.Read)
+		r.Read = short
 	}
 	if n := strings.LastIndex(r.Diff, "\n"); n >= 0 && strings.HasPrefix(r.Diff[n+1:], "… ") {
 		// The line that counts the lines past the cut is deck's.

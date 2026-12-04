@@ -27,9 +27,9 @@ var carrierScenarios = map[string][]string{
 	"a remark of process %d, which read %s":                 {"TestAMarkedTurnsRemarkMarksTheProcessItSendsBack"},
 	"a remark of automation token %s":                       {"TestAnUntrustedTokensRemarkMarksTheProcessItSendsBack"},
 	"the input of automation token %s":                      {"TestATokenOfOneCommandMarksItsModuleAndTheRunItStarts"},
-	"the memory of %s, where %s wrote":                      {"TestAPoisonedMemoryMarksTheTurnsItReaches"},
-	"the skills of %s, where %s wrote":                      {"TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach"},
-	"the skills of the workspace in %s, where %s wrote":     {"TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach"},
+	"the memory of %s, written by %s":                       {"TestAPoisonedMemoryMarksTheTurnsItReaches"},
+	"the skills of %s, written by %s":                       {"TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach"},
+	"the skills of the workspace in %s, written by %s":      {"TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach"},
 }
 
 // TestEveryCarrierOfTheMarkHasItsScenario: each kind of text deck puts into a turn that carries the mark names
@@ -161,7 +161,7 @@ func TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach(t *testing.T) 
 		(SELECT d.id FROM document d JOIN project p ON p.id = d.project_id WHERE p.name = 'plain' AND d.name = 'skills/reader/SKILL.md')`)
 	first := e.Start("plain", "work", nil)
 	e.WaitState(first, "done")
-	if got := markOf(e, first); got != "the skills of plain (skills/reader/SKILL.md), where a page wrote" {
+	if got := markOf(e, first); got != "the skills of plain (skills/reader/SKILL.md), written by a page" {
 		t.Fatalf("the module's own skill marks its turn: %q", got)
 	}
 	shared := strings.Replace(harness.PlainManifest, `"prompt": "Do the work."}`, `"prompt": "Do the work.", "skills": ["memory"]}`, 1)
@@ -176,7 +176,7 @@ func TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach(t *testing.T) 
 		JOIN document_revision r ON r.document_id = d.id AND r.n = d.current WHERE d.project_id IS NULL AND d.name LIKE 'skills/memory/%')`)
 	marked := e.Start("shared", "work", nil)
 	e.WaitState(marked, "done")
-	if got := markOf(e, marked); got != "the skills of the workspace in master (skills/memory/SKILL.md), where a page wrote" {
+	if got := markOf(e, marked); got != "the skills of the workspace in master (skills/memory/SKILL.md), written by a page" {
 		t.Fatalf("a skill of the workspace marks the turn once the master's data holds text from outside: %q", got)
 	}
 }

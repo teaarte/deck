@@ -1,0 +1,97 @@
+package runs
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"deck2/tests/harness"
+)
+
+// numbersManifest is a module whose script with the network writes records of a collection of numbers and an
+// enumeration, and gives a result of the schema given.
+func numbersManifest(result string) string {
+	return harness.Manifest(fmt.Sprintf(`{
+  "rights": [{"right": "network", "what": ["example.com"], "why": "reads the prices it counts"}],
+  "writes": ["report.md"],
+  "collections": [{"name": "counts", "description": "A count of a day", "key": "day",
+    "schema": {"type": "object", "properties": {"day": {"type": "integer"}, "n": {"type": "number"},
+      "trend": {"type": "string", "enum": ["up", "down"]}}, "required": ["day", "n"], "additionalProperties": false}}],
+  "commands": [{"name": "count", "title": "Count", "description": "Counts the prices of a day.",
+    "input": {"type": "object", "properties": {"save": {"type": "boolean"}}},
+    "result": %s, "executor": {"type": "script", "script": "main"}}],
+  "scripts": [{"name": "main", "file": "scripts/main.py", "runtime": "python"}]
+}`, result))
+}
+
+const countScript = harness.PythonLib + `
+inp = json.load(sys.stdin)
+st, out = deck("deck.record_upsert", {"collection": "counts", "records": json.dumps({"day": 1, "n": 3.5, "trend": "up"})})
+if st != 200 or out.get("written") != 1:
+    print(json.dumps({"error": "the record was not written: %s %s" % (st, out)}))
+    sys.exit(1)
+if inp.get("save"):
+    st, out = deck("deck.document_save", {"name": "report.md", "kind": "doc", "text": "a page said so"})
+    if st != 200:
+        print(json.dumps({"error": "the report was not saved: %s %s" % (st, out)}))
+        sys.exit(1)
+print(json.dumps({"n": 3.5, "trend": "up"}))
+`
+
+// TestAScriptOfNumbersBringsNoMark: a script with the network whose result and records hold no free text stays unmarked
+// with its module; a free-text field of its result, or a document it saves, marks it. spec: GATE-018
+func TestAScriptOfNumbersBringsNoMark(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	numbers := `{"type": "object", "properties": {"n": {"type": "number"}, "trend": {"type": "string", "enum": ["up", "down"]}}, "additionalProperties": false}`
+	text := `{"type": "object", "properties": {"n": {"type": "number"}, "trend": {"type": "string"}}, "additionalProperties": false}`
+	e.Project("prices", numbersManifest(numbers))
+	e.Project("quotes", numbersManifest(text))
+	e.Project("reports", numbersManifest(numbers))
+	for _, m := range []string{"prices", "quotes", "reports"} {
+		e.SaveScript(m, "scripts/main.py", countScript)
+	}
+	read := func(process int64) string {
+		var p struct{ Read string }
+		e.Must("deck.process_get", map[string]any{"process": process}, &p)
+		return p.Read
+	}
+	module := func(name string) string {
+		var mods []struct{ Untrusted string }
+		e.Must("deck.projects_list", map[string]any{"project": name}, &mods)
+		if len(mods) != 1 {
+			t.Fatalf("one module %s: %+v", name, mods)
+		}
+		return mods[0].Untrusted
+	}
+
+	p := e.Start("prices", "count", nil)
+	if got := e.WaitState(p, "done", "error"); got.State != "done" {
+		t.Fatalf("the script of numbers ends done: %+v", got)
+	}
+	if r, m := read(p), module("prices"); r != "" || m != "" {
+		t.Fatalf("a script of numbers with the network leaves its process and module unmarked: %q %q", r, m)
+	}
+
+	q := e.Start("quotes", "count", nil)
+	if got := e.WaitState(q, "done", "error"); got.State != "done" {
+		t.Fatalf("the script of free text ends done: %+v", got)
+	}
+	if r, m := read(q), module("quotes"); !strings.Contains(r, "the network of its box: example.com") || !strings.Contains(m, "deck.record_upsert") {
+		t.Fatalf("a free-text field of its result marks the script and the module it writes: %q %q", r, m)
+	}
+
+	d := e.Start("reports", "count", map[string]any{"save": true})
+	if got := e.WaitState(d, "done", "error"); got.State != "done" {
+		t.Fatalf("the script that saves a report ends done: %+v", got)
+	}
+	if r := read(d); !strings.Contains(r, "the network of its box: example.com") {
+		t.Fatalf("a script of numbers that saves a document is marked: %q", r)
+	}
+	var marked int
+	// The mark of a revision, which deck shows nowhere.
+	if err := e.SQLRow(`SELECT count(*) FROM document_revision r JOIN document d ON d.id = r.document_id
+		WHERE d.name = 'report.md' AND r.untrusted != ''`).Scan(&marked); err != nil || marked != 1 {
+		t.Fatalf("the report it saved carries its mark: %d %v", marked, err)
+	}
+}

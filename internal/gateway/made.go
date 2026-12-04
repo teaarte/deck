@@ -107,6 +107,11 @@ func (g *Gateway) before(ctx context.Context, call Call, act registry.Actor, c *
 	if call.Inside {
 		return l, nil
 	}
+	if act.ProcessID != 0 && !g.numbers(ctx, act, c, input) {
+		if err := g.rows.Unveil(ctx, act.ProcessID); err != nil {
+			return nil, fault.Wrap(fmt.Sprintf("%s was not made: its mark could not be written", c.Name), err)
+		}
+	}
 	read, readFrom := g.brought(ctx, act, c, project, input)
 	taint, taintFrom, targets := g.taint(ctx, act, c, project, input, v, call.answer != 0 && !call.cut)
 	if m := revision(c, input, taint, taintFrom); m != (docs.Mark{}) {

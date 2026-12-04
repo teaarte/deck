@@ -116,6 +116,9 @@ type Gateway struct {
 type Rows interface {
 	MarkRead(ctx context.Context, q *db.Queries, process int64, text string, from untrusted.From) error
 	MarkWrote(ctx context.Context, q *db.Queries, process int64) error
+	// Unveil marks a process by the network of its box when that has not marked it yet, as a call of it goes beyond
+	// what its schemas cover.
+	Unveil(ctx context.Context, process int64) error
 	Ceiling(ctx context.Context, process int64, paused bool)
 }
 

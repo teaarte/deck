@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"deck2/internal/access"
@@ -36,7 +37,7 @@ func (s *Service) proposeCommands() []*registry.Command {
 		registry.OwnerSide, s.documentPropose).Brings(registry.FromDeck)
 	// The subject is the revision the proposal changes, so a yes does not apply it over a newer text.
 	c.Gate.Subject = func(ctx context.Context, at registry.At, input json.RawMessage) registry.Subject {
-		in, cur, err := s.proposed(ctx, s.St.Q, registry.MasterIn(at.Workspace), input)
+		in, _, cur, err := s.proposed(ctx, s.St.Q, registry.MasterIn(at.Workspace), input)
 		if in.Delete && errors.Is(err, errGone) {
 			return registry.Subject{InForce: true}
 		}
@@ -49,6 +50,11 @@ func (s *Service) proposeCommands() []*registry.Command {
 		}
 		out := registry.Subject{Print: fmt.Sprintf("document %d revision %d", cur.DocumentID, cur.N), InForce: !in.Delete && cur.Text == in.Text,
 			Where: where + ": " + in.Reason + "\n" + docs.Diff(cur.Text, in.Text)}
+		if gateway.Proposed(ctx) {
+			// deck's own proposal goes stale on no newer revision; its whole diff is under the details. spec: GATE-015
+			out.Print, out.Where = fmt.Sprintf("document %d", cur.DocumentID), where+": "+in.Reason
+			out.Diff = strings.Split(strings.TrimRight(docs.Diff(cur.Text, in.Text), "\n"), "\n")
+		}
 		if in.Delete {
 			out.Where, out.Changes = where+": "+in.Reason, []string{fmt.Sprintf("Delete %s", in.Name)}
 			return out
@@ -83,19 +89,24 @@ func (s *Service) proposeCommands() []*registry.Command {
 var errGone = registry.NotFound("no such document to change; a proposal changes a skill file or a memory fact that is there")
 
 // proposed is the document a proposal changes, as it is now.
-func (s *Service) proposed(ctx context.Context, q *db.Queries, act registry.Actor, input json.RawMessage) (documentProposeIn, db.DocumentRevision, error) {
+func (s *Service) proposed(ctx context.Context, q *db.Queries, act registry.Actor, input json.RawMessage) (documentProposeIn, db.Document, db.DocumentRevision, error) {
 	var in documentProposeIn
 	if err := json.Unmarshal(input, &in); err != nil {
-		return in, db.DocumentRevision{}, registry.Invalid("%v", err)
+		return in, db.Document{}, db.DocumentRevision{}, registry.Invalid("%v", err)
 	}
-	_, _, cur, err := s.proposable(ctx, q, act, in)
-	return in, cur, err
+	_, d, cur, err := s.proposable(ctx, q, act, in)
+	return in, d, cur, err
 }
 
-// proposable is a skill file, or a memory fact that is not a lesson, of the workspace or a project, with its current
-// revision; memory without a project is the owner's, in project master.
+// modules are the kinds of documents of a module deck alone proposes, of a request to save one that expired or went
+// stale. spec: GATE-015
+var modules = []string{docs.KindPrompt, docs.KindScript, docs.KindCustom, docs.KindManifest}
+
+// proposable is a skill file, or a memory fact not a lesson (the owner's in master without a project), with its current
+// revision; in deck's own proposal also a module's prompt, script, custom block or manifest.
 func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Actor, in documentProposeIn) (docs.Ref, db.Document, db.DocumentRevision, error) {
 	kind := docs.KindSkill
+	module := false
 	switch {
 	case docs.SkillOf(in.Name) != "":
 		if in.Delete {
@@ -103,8 +114,11 @@ func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Ac
 		}
 	case strings.HasPrefix(in.Name, docs.MemoryDir) && in.Name != docs.MemoryIndex:
 		kind = docs.KindMemory
+	case gateway.Proposed(ctx) && !in.Delete:
+		module = true
 	default:
-		return docs.Ref{}, db.Document{}, db.DocumentRevision{}, registry.Invalid("%q is neither a skill file skills/<skill>/<file> nor a memory fact memory/<fact>.md", in.Name)
+		return docs.Ref{}, db.Document{}, db.DocumentRevision{}, registry.Invalid("%q is neither a skill file skills/<skill>/<file> nor a memory fact memory/<fact>.md; "+
+			"a module's prompt, script or manifest is proposed only by deck, of a request to save it that expired or went stale", in.Name)
 	}
 	sc, err := access.DocScope(ctx, q, act, in.Project)
 	if err == nil && sc.Project == 0 && kind == docs.KindMemory {
@@ -117,7 +131,7 @@ func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Ac
 	}
 	ref := docs.Ref{Scope: sc, Name: in.Name}
 	d, err := docs.Find(ctx, q, ref)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && d.Kind != kind {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && (module && !slices.Contains(modules, d.Kind) || !module && d.Kind != kind) {
 		return ref, d, db.DocumentRevision{}, errGone
 	}
 	if err != nil {
@@ -137,9 +151,11 @@ func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Ac
 	return ref, d, cur, nil
 }
 
-// proposal refuses a proposal that could not be made before it waits for the owner; one in force already runs.
+// proposal refuses a proposal that could not be made before it waits for the owner; one in force already runs. deck's
+// own goes over a newer revision and has no limit of its diff. spec: GATE-015
 func (s *Service) proposal(ctx context.Context, act registry.Actor, input json.RawMessage) (bool, error) {
-	in, cur, err := s.proposed(ctx, s.St.Q, act, input)
+	own := gateway.Proposed(ctx)
+	in, d, cur, err := s.proposed(ctx, s.St.Q, act, input)
 	if err != nil {
 		return false, err
 	}
@@ -149,11 +165,11 @@ func (s *Service) proposal(ctx context.Context, act registry.Actor, input json.R
 	if !in.Delete && cur.Text == in.Text {
 		return true, nil
 	}
-	if cur.N != in.IfRevision {
+	if !own && cur.N != in.IfRevision {
 		return false, registry.Conflict("%s is at revision %d now, not %d: read it again and propose from it", in.Name, cur.N, in.IfRevision)
 	}
 	switch {
-	case in.Delete:
+	case in.Delete, slices.Contains(modules, d.Kind):
 	case docs.SkillOf(in.Name) != "":
 		err = docs.CheckText(docs.KindSkill, in.Name, in.Text)
 	default:
@@ -162,7 +178,7 @@ func (s *Service) proposal(ctx context.Context, act registry.Actor, input json.R
 	if err != nil {
 		return false, err
 	}
-	if n := len(docs.Diff(cur.Text, in.Text)); n > proposalDiff {
+	if n := len(docs.Diff(cur.Text, in.Text)); !own && n > proposalDiff {
 		return false, registry.Invalid("the change is a diff of %d bytes, more than the %d an ask shows the owner: propose a smaller change", n, proposalDiff)
 	}
 	return false, nil
@@ -185,8 +201,14 @@ func (s *Service) documentPropose(ctx context.Context, act registry.Actor, in do
 	if err := proposalShape(in); err != nil {
 		return nil, err
 	}
+	own := gateway.Proposed(ctx)
 	var n int64
 	var changed bool
+	var manifestOf int64
+	reason := in.Reason
+	if act.Kind != registry.Owner {
+		reason = fmt.Sprintf("proposed by %s: %s", act.Author(), in.Reason)
+	}
 	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		ref, d, cur, err := s.proposable(ctx, q, act, in)
 		if err != nil {
@@ -196,7 +218,7 @@ func (s *Service) documentPropose(ctx context.Context, act registry.Actor, in do
 			n = cur.N
 			return nil
 		}
-		if cur.N != in.IfRevision {
+		if !own && cur.N != in.IfRevision {
 			return registry.Conflict("%s is at revision %d now, not %d: read it again and propose from it", in.Name, cur.N, in.IfRevision)
 		}
 		if in.Delete {
@@ -204,16 +226,31 @@ func (s *Service) documentPropose(ctx context.Context, act registry.Actor, in do
 			_, err := q.DeleteDocument(ctx, db.DeleteDocumentParams{DeletedAt: store.At(s.St.Now()), ID: d.ID})
 			return err
 		}
-		// It applies only by the owner's yes, so it is the owner's edit; the reason says who proposed it.
-		reason := in.Reason
-		if act.Kind != registry.Owner {
-			reason = fmt.Sprintf("proposed by %s: %s", act.Author(), in.Reason)
+		if d.Kind == docs.KindManifest {
+			// A manifest saves through its checks, after this Tx.
+			manifestOf = d.ProjectID.Int64
+			return nil
 		}
-		_, n, changed, err = docs.Save(ctx, q, ref, d.Kind, in.Text, registry.Owner, reason)
-		return err
+		// It applies only by the owner's yes, so it is the owner's edit; the reason says who proposed it.
+		var saved db.Document
+		if saved, n, changed, err = docs.Save(ctx, q, ref, d.Kind, in.Text, registry.Owner, reason); err != nil || !changed {
+			return err
+		}
+		return s.docChanged(ctx, q, act, saved, n, reason)
 	})
 	if err != nil {
 		return nil, err
+	}
+	if manifestOf != 0 {
+		p, err := s.St.Q.GetProject(ctx, manifestOf)
+		if err != nil {
+			return nil, err
+		}
+		saved, err := s.SaveManifest(ctx, act, p, []byte(in.Text), reason, 0, 0)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"name": in.Name, "project": p.Name, "saved": saved}, nil
 	}
 	if in.Delete {
 		return map[string]any{"name": in.Name, "deleted": true}, nil

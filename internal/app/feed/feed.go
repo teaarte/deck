@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"deck2/internal/events"
 	"deck2/internal/gateway"
@@ -50,6 +51,10 @@ type Service struct {
 	Origins func() []auth.Origin
 
 	pushMu, keyMu sync.Mutex
+	// tailnet is the https address of deck on the owner's tailnet now, empty while it is not on one; tailnets are
+	// every address it gave this run.
+	tailnet  atomic.Pointer[string]
+	tailnets sync.Map
 }
 
 // Commands are the commands of the feed, notes, pushes and speech to text.

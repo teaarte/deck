@@ -576,7 +576,7 @@ func TestPushesThatStopTellTheOwnerOnceAndTheHealthStandsAlone(t *testing.T) {
 }
 
 // TestAPageWithoutAMicrophoneLearnsWhereToRecord: a browser that gives no microphone on plain http is sent to the https
-// address of deck on the tailnet once deck is on it, and to none before.
+// address of deck on the tailnet while deck is on it, and to none before or after.
 func TestAPageWithoutAMicrophoneLearnsWhereToRecord(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -594,6 +594,12 @@ func TestAPageWithoutAMicrophoneLearnsWhereToRecord(t *testing.T) {
 	e.Must("deck.secure_address_get", nil, &at)
 	if at.HTTPS != "https://deck.tail1234.ts.net" {
 		t.Fatalf("on the tailnet the page is sent to its https address: %+v", at)
+	}
+	e.App.TailnetHealth("needs_login", "sign in at https://login.tailscale.com/a/2", "")
+	at.HTTPS = ""
+	e.Must("deck.secure_address_get", nil, &at)
+	if at.HTTPS != "" {
+		t.Fatalf("off the tailnet again there is no secure address: %+v", at)
 	}
 }
 
@@ -613,5 +619,10 @@ func TestTheSecureAddressIsThePublicOne(t *testing.T) {
 	e.Must("deck.secure_address_get", nil, &at)
 	if at.HTTPS != "https://deck.example.com" {
 		t.Fatalf("the address of -public comes before the tailnet's: %+v", at)
+	}
+	e.App.TailnetHealth("needs_login", "sign in at https://login.tailscale.com/a/2", "")
+	e.Must("deck.secure_address_get", nil, &at)
+	if at.HTTPS != "https://deck.example.com" {
+		t.Fatalf("off the tailnet the page is sent to the address of -public: %+v", at)
 	}
 }

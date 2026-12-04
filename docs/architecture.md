@@ -37,17 +37,17 @@ answer.
   from the manifest. A button you press is your yes to the calls its row lists (`allows`). Changes made without the
   owner go to the feed as one "done without you" line per run, with an undo. A pending ask closes by itself once
   it is no longer needed or what it acts on has changed.
-- **What goes out with and without the owner's yes.** Enabling a module gives a lasting yes to the rights it declares
-  whose lasting yes takes no passkey: its files and folders, the data of its own tools, the records of deck of the runs and
+- **What goes out with and without the owner's yes.** Enabling a module answers always (one of the owner's answers to
+  a right, [CLAUDE.md](../CLAUDE.md): `app/rights`) to the rights it declares whose always takes no passkey: its files and folders, the data of its own tools, the records of deck of the runs and
   models of the modules it names, and the hosts its programs' network right names, which they reach and send to
   without asking. The subscription login, money, sending in the owner's name, other modules, other data of modules, a
   body posted to a tool that reads, the network of agents' shells and every host (`*`) wait for the owner's first
-  answer: once, for this work (the process and what it starts), a lasting yes, or no, which is kept; a lasting yes to
-  one of them takes a passkey. A turn is **marked** when it read text from outside deck (a page, an
+  answer: once, for this work (the process and what it starts), always, or no, which is kept; always to one of them
+  takes a passkey ([CLAUDE.md](../CLAUDE.md): the owner's answers of `app/rights`). A turn is **marked** when it read text from outside deck (a page, an
   outside tool's answer, data that holds such text, or the network of its box) and holds something of value (a
   subscription login, or the data of its module in a box without network). A marked turn's ways out — sending, money,
   another module, a host its module holds but does not name, a body posted to a tool — and its changes of what an
-  enabled module runs wait for the owner's yes to that very call, whatever lasting yes was given. One exception: the
+  enabled module runs wait for the owner's yes to that very call, whatever was answered always ([CLAUDE.md](../CLAUDE.md): `app/rights`). One exception: the
   owner's start of a work (a press of a button deck drew on the module's screen, or the master's turn of the owner's
   own word that read nothing from outside) is the yes to that work's changes of its own module's prompts, skills and
   scripts, which go to "done without you" with an undo. The hosts its module names stay open, and so does the web for the master when the owner lets it read the web marked (a setting). A
@@ -55,7 +55,7 @@ answer.
   search of Claude Code and Codex runs outside deck and does not mark a turn; it is off on Linux (deck's image) and on
   on macOS (a deck without Docker or a Mac node).
 - **Store and events.** One writer transaction at a time, with readers apart. Every committed write publishes the
-  topic of its table on the bus. A screen read declares its topics, so the client refreshes over SSE when that
+  topic of its table on the bus. A screen read declares its topics, so the client refreshes over SSE only when that
   data changes, without polling.
 - **Process runner.** It starts agent turns, scripts, HTTP and MCP tools and model calls, each in its own work
   folder. Agent turns take slots and the rest wait. The runner handles deadlines and resume. When a turn is
@@ -141,14 +141,14 @@ What the owner sees of the rules above, on three screens.
   table of decisions it took and, for a marked turn, where the text from outside came from in short (the data of the
   module it last passed through and its first source; the whole chain is under Details). A change of a prompt, skill
   or script shows its diff, the call's input folded under Details. The buttons are «Allow once: <what>», «Deny» (or
-  «No, and do not ask again», which keeps the no), «For this work» (this run and what it starts), the lasting
-  yes to the module where one may be given, «Deny because…» (the reason goes back to the agent) and «Rights»; «Later»
+  «No, and do not ask again», which keeps the no), «For this work» (this run and what it starts), «Always let
+  <module>: …» where always may be given ([CLAUDE.md](../CLAUDE.md): a button's label comes from the server), «Deny because…» (the reason goes back to the agent) and «Rights»; «Later»
   on Today leaves it waiting and shows the next. The requests of one work are one card with each part's buttons and
   buttons for all.
 - **Rights** (Settings → Rights) lists every right of every module, by module or by right: what it lets the module
-  do, why in the module's words, the answer (a lasting yes and since when, no, or asks you, and whether a lasting yes
-  takes the passkey) and when it was last used. Revoke, at one tap, turns a lasting yes back into asks you; the
-  buttons of a lasting yes and of Say no answer ahead; Ask again clears a no. The master's rights
+  do, why in the module's words, the answer (always and since when, no, or asks you, and whether always takes the
+  passkey) and when it was last used. Revoke, at one tap, turns an always back into asks you; Allow always and Say no
+  answer ahead ([CLAUDE.md](../CLAUDE.md): `app/rights` keeps the answers); Ask again clears a no. The master's rights
   are deck's own, without buttons. **Report** of a module (`deck.project_report`, the screen `rights-report`) says
   what it did in a period by the rights: the hosts reached with how many requests, the calls that needed a right,
   made or refused, turns on a login, paid model calls and turns that read text from outside. A draft's page says
@@ -230,7 +230,7 @@ A tag runs only on a commit of master that CI made green.
 **Server image.** Before the release the same workflow builds `Dockerfile` on native amd64 and arm64 runners and
 pushes `ghcr.io/teaarte/deck:<version>` and `:latest`. `compose.yaml` runs it on 127.0.0.1:7700 and 7701, where a browser of
 the machine opens deck at deck.localhost; with a domain (`DECK_DOMAIN` and the profile `domain`) Caddy is in front,
-HTTPS on 443 and the second origin on 8443, deck takes `-public` and reads X-Forwarded-For from Caddy (`-proxy caddy`); a request from any other address,
+HTTPS on 443 and the second origin on 8443, deck takes `-public` and X-Forwarded-For only from Caddy (`-proxy caddy`, [install.md](install.md#behind-the-hosts-tailscale-serve), the install [CLAUDE.md](../CLAUDE.md) names); a request from any other address,
 loopback and the gateway of its docker network too, counts by the address it came from;
 optionally on the tailnet (`DECK_TAILSCALE`, going away: [install.md](install.md#moving-off-the-built-in-tailscale) says how to move off it). A deck in an image (`DECK_IMAGE`) does not replace itself: a newer one is a newer image.
 Claude Code and Codex are signed in from Settings → Models (`deck.agent_login`); their logins live in the volume

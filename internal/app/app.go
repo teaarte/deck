@@ -514,6 +514,7 @@ func (a *App) Tailnet(name string, port int) {
 // TailnetHealth records the state of deck on the owner's tailnet: the sign-in link while it waits for one, its https
 // address once it is on it.
 func (a *App) TailnetHealth(status, text, address string) {
+	a.Feed.OnTailnet(address)
 	if _, known := a.Auth.Origins().Named(address); address != "" && !known {
 		a.Auth.Origins().Add(address, address+":8443")
 		// The tailnet's https address is often the first a browser pairs at.

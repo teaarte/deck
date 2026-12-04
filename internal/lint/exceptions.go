@@ -29,6 +29,8 @@ var exceptions = map[string][]string{
 		"internal/provider/codex/gen/main.go:93", "internal/provider/codex/gen/main.go:104",
 		"internal/provider/shellcheck.go:80", "internal/provider/shellcheck.go:81",
 	},
+	// The asset name of a release names the OS of the build.
+	"goos": {"internal/release/release.go:82"},
 	"env": {
 		"cmd/deck-release/main.go:33", "internal/provider/codex/config.go:29",
 		"internal/sandbox/env.go:15", "internal/sandbox/refused.go:32",

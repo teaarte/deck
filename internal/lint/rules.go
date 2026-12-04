@@ -64,7 +64,7 @@ var rules = []rule{
 		[]string{"internal/", "cmd/"}, []string{"internal/process/mark.go"}, markWrite},
 	// spec: OPS-003, DOPS-003
 	{"goos", "the OS named outside its adapters (runtime.GOOS, an OS file suffix or build tag): ask a function of internal/sandbox",
-		[]string{"internal/", "cmd/"}, []string{"internal/sandbox/", "internal/node/", "cmd/deck/", "internal/release/release.go"}, osUse},
+		[]string{"internal/", "cmd/"}, []string{"internal/sandbox/", "internal/node/", "cmd/deck/"}, osUse},
 }
 
 // sqlRules are the conventions of the SQL of the store, by line.

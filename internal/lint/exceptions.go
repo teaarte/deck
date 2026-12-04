@@ -24,7 +24,7 @@ var exceptions = map[string][]string{
 		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:116",
 	},
 	"write": {
-		"cmd/deck-release/main.go:53", "cmd/deck-release/main.go:56", "cmd/deck/main.go:60", "cmd/deck/main.go:281",
+		"cmd/deck-release/main.go:53", "cmd/deck-release/main.go:56", "cmd/deck/main.go:60", "cmd/deck/main.go:286",
 		"internal/app/snapshots/snapshot.go:168", "internal/app/updates/updates.go:329", "internal/process/settle.go:119",
 		"internal/provider/codex/gen/main.go:93", "internal/provider/codex/gen/main.go:104",
 		"internal/provider/shellcheck.go:80", "internal/provider/shellcheck.go:81",
@@ -59,7 +59,7 @@ var exceptions = map[string][]string{
 		"internal/app/providers/selfcheck.go:379", "internal/app/providers/selfcheck.go:381",
 		"internal/app/providers/sessions.go:51", "internal/app/secrets/move.go:38",
 		"internal/app/signins/agent_login.go:168", "internal/auth/auth.go:82", "internal/auth/browser.go:46",
-		"internal/auth/codes.go:47", "internal/auth/passkey.go:58", "internal/egress/node.go:60",
+		"internal/auth/codes.go:47", "internal/auth/passkey.go:60", "internal/egress/node.go:60",
 		"internal/egress/node.go:91", "internal/egress/node.go:94", "internal/files/files.go:105",
 		"internal/files/files.go:109", "internal/files/files.go:115", "internal/files/files.go:126",
 		"internal/files/light.go:43", "internal/files/light.go:57", "internal/home/home.go:140",

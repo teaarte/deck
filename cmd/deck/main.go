@@ -89,6 +89,10 @@ func run() (*release.Restart, error) {
 		}
 		publics = append(publics, p)
 	}
+	budget, err := snapshotBudget(os.Getenv("DECK_SNAPSHOT_BUDGET"))
+	if err != nil {
+		return nil, err
+	}
 	// What deck writes is its own.
 	syscall.Umask(0o077)
 
@@ -148,7 +152,7 @@ func run() (*release.Restart, error) {
 	a, err := app.New(app.Config{
 		Home: home, MCPBase: mcpBase(ln.Addr().(*net.TCPAddr)),
 		QuestionWait: 30 * time.Minute, ConfirmWait: 30 * time.Minute, ConfirmTTL: 24 * time.Hour,
-		Variant: release.Variant(tsnet.Built), Image: os.Getenv("DECK_IMAGE"), Origins: origins,
+		Variant: release.Variant(tsnet.Built), Image: os.Getenv("DECK_IMAGE"), Origins: origins, SnapshotBudget: budget,
 		Restart: func(r release.Restart) {
 			select {
 			case restarts <- r:
@@ -224,7 +228,8 @@ func run() (*release.Restart, error) {
 		os.Remove(a.Home.Update())
 		os.Remove(p.Old)
 	}
-	slog.Info("deck listening", "url", url0(origins, ln), "public", strings.Join(publics, ","), "home", home)
+	slog.Info("deck listening", "url", url0(origins, ln), "public", strings.Join(publics, ","), "home", home,
+		"snapshot_budget_mb", a.Snapshots.Budget>>20)
 	// The first device pairs by a link in the log; deck pair makes the next ones.
 	links, err := a.Owners.Welcome(ctx, a.Auth.Signed(ctx))
 	if err != nil {
@@ -249,7 +254,7 @@ func run() (*release.Restart, error) {
 // environment of every process of the owner.
 func cleanEnv() error {
 	clean := sandbox.Kept("HOME", "TMPDIR", "XDG_", "CODEX_HOME", "DECK_HOME", "DECK_ADDR", "DECK_TAILSCALE",
-		"DECK_PUBLIC", "DECK_PROXY", "DECK_IMAGE")
+		"DECK_PUBLIC", "DECK_PROXY", "DECK_IMAGE", "DECK_SNAPSHOT_BUDGET")
 	if len(clean) == len(os.Environ()) {
 		return nil
 	}
@@ -372,4 +377,26 @@ func listenPair(addr string) (net.Listener, net.Listener, error) {
 			return nil, nil, fmt.Errorf("second origin for custom blocks: %w", err)
 		}
 	}
+}
+
+// snapshotBudget reads DECK_SNAPSHOT_BUDGET: digits with an optional k, m or g (powers of 1024); empty is the default.
+// spec: OPS-009, DOPS-009
+func snapshotBudget(v string) (int64, error) {
+	if v == "" {
+		return 0, nil
+	}
+	digits, shift := v, 0
+	switch strings.ToLower(v[len(v)-1:]) {
+	case "k":
+		digits, shift = v[:len(v)-1], 10
+	case "m":
+		digits, shift = v[:len(v)-1], 20
+	case "g":
+		digits, shift = v[:len(v)-1], 30
+	}
+	n, err := strconv.ParseInt(digits, 10, 64)
+	if err != nil || n <= 0 || strings.TrimLeft(digits, "0123456789") != "" || n > (1<<63-1)>>shift {
+		return 0, fmt.Errorf("DECK_SNAPSHOT_BUDGET is the size of all snapshots together: digits above zero with an optional k, m or g, such as 4g; not %q", v)
+	}
+	return n << shift, nil
 }

@@ -7785,6 +7785,7 @@
                 "enum": [
                   "answer",
                   "sign_in",
+                  "right",
                   "limit",
                   "provider",
                   "slot",
@@ -8548,6 +8549,7 @@
                   "enum": [
                     "answer",
                     "sign_in",
+                    "right",
                     "limit",
                     "provider",
                     "slot",

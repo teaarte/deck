@@ -862,3 +862,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   and the yes goes only over the revision whose diff the owner saw. A proposal of an edit of parts of a marked revision
   keeps that revision's mark when its writer has none, as a live edit of parts does.
   Modules: nothing.
+- 2026-12-04: `process_get` of a process held before its turn for the owner's answer to a right (a host, a login)
+  gives `wait.reason` `right`, which its result schema now names among the reasons; it gave `right` before, off the
+  schema.
+  Modules: nothing.

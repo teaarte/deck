@@ -1094,6 +1094,8 @@
   "A browser signs in to deck only over https, or at deck.localhost on the machine deck runs on: open this link there.": "Браузер входит в deck только по https или по адресу deck.localhost на машине, где работает deck: откройте эту ссылку там.",
   "This link pairs this device with deck by a passkey: a new one made here, or the one of deck this browser already has; the passkey signs the device in from then on.": "Эта ссылка связывает устройство с deck ключом доступа: новым или тем ключом deck, что уже есть в этом браузере; дальше устройство входит по нему.",
   "deck: pair this device by a link from another device or by deck pair": "deck: свяжите это устройство ссылкой с другого устройства или командой deck pair",
+  "A new device, %s, signed in to deck by your passkey %s. Not yours? Revoke the passkey in Settings, Devices.": "Новое устройство, %s, вошло в deck по вашему ключу доступа %s. Не ваше? Отзовите ключ доступа в Настройках, Устройства.",
+  "A browser that holds a passkey of deck, such as one synced to it, signs in by it and becomes a device; one with none pairs by a link: run deck pair where deck runs, or make one in Settings on a device signed in.": "Браузер, в котором есть ключ доступа deck, например синхронизированный, входит по нему и становится устройством; браузер без ключа связывается по ссылке: запустите deck pair там, где работает deck, или сделайте её в Настройках на устройстве, которое уже вошло.",
   "deck: the sign-in did not go through; ask for a new link": "deck: вход не удался; попросите новую ссылку",
   "Name of this device": "Имя этого устройства",
   "Pair this device": "Связать это устройство",

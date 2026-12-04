@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/go-webauthn/webauthn/protocol"
@@ -14,6 +15,7 @@ import (
 	"deck2/internal/nonce"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 )
 
 // ceremonyLife is how long a passkey ceremony waits for the browser.
@@ -271,15 +273,17 @@ func (a *Auth) device(ctx context.Context, p db.CreateDeviceParams) (Begun, erro
 	})
 }
 
-// LoginBegin begins to sign in with a passkey of the origin; the browser offers those it has. A browser deck knows as a
-// device signs in by a passkey; another pairs by a link.
+// LoginBegin begins to sign in with a passkey of the origin: over https a browser answers by a passkey of the owner;
+// over plain http a browser deck does not know as a device is refused and pairs by a link. spec: DATA-008, DDATA-007
 func (a *Auth) LoginBegin(ctx context.Context, o Origin, br Client) (Begun, error) {
 	w, err := relying(o)
 	if err != nil {
 		return Begun{}, err
 	}
-	if _, err := known(ctx, a.st.Q, 0, br); err != nil {
-		return Begun{}, err
+	if !o.Secure() {
+		if _, err := known(ctx, a.st.Q, 0, br); err != nil {
+			return Begun{}, err
+		}
 	}
 	assertion, session, err := w.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationPreferred))
 	if err != nil {
@@ -288,8 +292,12 @@ func (a *Auth) LoginBegin(ctx context.Context, o Origin, br Client) (Begun, erro
 	return Begun{Ceremony: a.keep(ceremony{session: *session, origin: o.Main}), Options: assertion}, nil
 }
 
-// LoginFinish signs the browser in by the passkey that answered the ceremony, on the browser's device.
-func (a *Auth) LoginFinish(ctx context.Context, o Origin, id string, br Client, body []byte) (Begun, error) {
+// Told writes deck's note to the owner's feed of a workspace, in the transaction of what it tells.
+type Told func(ctx context.Context, q *db.Queries, workspace int64, text string) error
+
+// LoginFinish signs the browser in by the passkey that answered the ceremony, on the browser's device; over https a
+// browser deck does not know gets a new device, which told notes in the same transaction.
+func (a *Auth) LoginFinish(ctx context.Context, o Origin, id string, br Client, body []byte, told Told) (Begun, error) {
 	cer, err := a.finish(id, o)
 	if err != nil || cer.code != "" {
 		return Begun{}, ErrSignIn
@@ -306,7 +314,12 @@ func (a *Auth) LoginFinish(ctx context.Context, o Origin, id string, br Client, 
 		if err := a.used(ctx, q, key, cred); err != nil {
 			return Begun{}, err
 		}
-		return a.signIn(ctx, q, key.WorkspaceID, key.ID, "", br, false)
+		b, err := a.signIn(ctx, q, key.WorkspaceID, key.ID, "", br, o.Secure())
+		if err != nil || b.Mark == br.Mark {
+			return b, err
+		}
+		return b, told(ctx, q, key.WorkspaceID, fmt.Sprintf("A new device, %s, signed in to deck by your passkey %s. Not yours? Revoke the passkey in Settings, Devices.",
+			Named(br.Agent), untrusted.Flat(key.Name, 80)))
 	})
 }
 

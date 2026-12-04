@@ -158,6 +158,40 @@ func TestDeckRestartsItselfWithACleanEnvironment(t *testing.T) {
 	}
 }
 
+// TestTheOwnerSetsTheSnapshotBudget: spec: OPS-009. DECK_SNAPSHOT_BUDGET sets the budget of all snapshots, which the
+// start log names in MB and the clean restart keeps; empty is 2 GB, and any other form refuses the start.
+func TestTheOwnerSetsTheSnapshotBudget(t *testing.T) {
+	t.Parallel()
+	bin := buildDeck(t)
+	mb := regexp.MustCompile(`snapshot_budget_mb=([0-9]+)`)
+	budget := func(d *deckBinary) string {
+		for _, l := range d.said() {
+			if m := mb.FindStringSubmatch(l); m != nil {
+				return m[1]
+			}
+		}
+		return ""
+	}
+	d := runDeck(t, bin, t.TempDir(), nil, "DECK_SNAPSHOT_BUDGET=4m")
+	if got := budget(d); got != "4" {
+		t.Fatalf("deck logs a budget of 4 MB: %q in %q", got, d.said())
+	}
+	if env := startEnv(t, d.cmd.Process.Pid); !slices.Contains(env, "DECK_SNAPSHOT_BUDGET=4m") {
+		t.Fatalf("the clean restart keeps DECK_SNAPSHOT_BUDGET: %q", env)
+	}
+	if d := runDeck(t, bin, t.TempDir(), nil, "DECK_SNAPSHOT_BUDGET="); budget(d) != "2048" {
+		t.Fatalf("an empty budget is 2 GB: %q", d.said())
+	}
+	for _, v := range []string{"lots", "0"} {
+		cmd := exec.Command(bin, "-addr", "127.0.0.1:0")
+		cmd.Env = append(os.Environ(), "DECK_HOME="+t.TempDir(), "DECK_SNAPSHOT_BUDGET="+v)
+		out, err := cmd.CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "DECK_SNAPSHOT_BUDGET") {
+			t.Fatalf("a budget of %q refuses the start and names the variable: %v %s", v, err, out)
+		}
+	}
+}
+
 func TestAStopOfDeckLetsACallInFlightFinish(t *testing.T) {
 	t.Parallel()
 	slow := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {

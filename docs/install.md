@@ -244,7 +244,9 @@ line `image: ghcr.io/teaarte/deck:<older version>`, and `docker compose up -d`. 
 
 What deck wrote to its base after that update is gone; stored files and data folders stay as they are. A daily
 snapshot goes back the same way, with its `state/files` and `work/projects/*/data` too (`tar -xzf <snapshot>` in
-`/var/lib/deck`; data files past the snapshot's budget, 2 GB by default, are not in it). Without Docker the same steps run in `~/.deck2` with deck stopped. Back on the newest image, remove
+`/var/lib/deck`; data files past half the snapshots' budget are not in it). All snapshots together stay within that
+budget, the oldest daily ones going first: 2 GB by default, `DECK_SNAPSHOT_BUDGET=4g` in `.env` sets it (digits with
+an optional `k`, `m` or `g`; deck refuses to start on any other value and names its budget in MB in its log). Without Docker the same steps run in `~/.deck2` with deck stopped. Back on the newest image, remove
 that line `image` from `compose.override.yaml` before the install line runs again.
 
 A deck that updates itself as a binary (`deck.update_install`, without Docker) goes back by itself: when the new

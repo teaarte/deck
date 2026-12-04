@@ -55,17 +55,18 @@ func pairLink(t *testing.T, e *harness.Env, p *harness.Passkey) (string, error) 
 	return p.Pair(e.URL, e.Https(), link.Code, "")
 }
 
-// refusedUnknown checks a passkey signs in no browser deck does not know as a device, and says how it pairs.
+// refusedUnknown checks a passkey signs in at deck.localhost no browser deck does not know as a device, and says how
+// it pairs.
 func refusedUnknown(t *testing.T, e *harness.Env, p *harness.Passkey, why string) {
 	t.Helper()
-	_, err := p.Login(e.URL, e.Https())
+	_, err := p.Login(e.URL, e.Here)
 	if err == nil || !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), "pair this device by a link from another device or by deck pair") {
 		t.Fatalf("%s: %v", why, err)
 	}
 	req, _ := http.NewRequest("POST", e.URL+"/auth/login/begin", strings.NewReader("{}"))
-	u, _ := url.Parse(e.Https())
+	u, _ := url.Parse(e.Here)
 	req.Host = u.Host
-	req.Header.Set("Origin", e.Https())
+	req.Header.Set("Origin", e.Here)
 	req.Header.Set("Deck-Lang", "ru")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -77,19 +78,14 @@ func refusedUnknown(t *testing.T, e *harness.Env, p *harness.Passkey, why string
 	}
 }
 
-// TestOnePasskeySignsInEachBrowserAsADeviceOfItsOwn: a synced passkey signs in only a browser a link paired by it, a
-// device of its own with its own pushes, revoked alone; revoking the passkey signs both out and refuses it.
+// TestOnePasskeySignsInEachBrowserAsADeviceOfItsOwn: a link pairs a browser by the synced passkey it holds, a device
+// of its own with its own pushes, revoked alone; revoking the passkey signs both out and refuses it.
 func TestOnePasskeySignsInEachBrowserAsADeviceOfItsOwn(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	mac, macCookie := pairSecond(t, e, "Mac — Safari")
 	phone := mac.Synced()
 	phone.Agent = iPhone
-	before := browsers(t, e)
-	refusedUnknown(t, e, phone, "a passkey synced to a new browser does not sign it in")
-	if after := browsers(t, e); len(after) != len(before) {
-		t.Fatalf("a refused browser gets no device: %+v", after)
-	}
 	phoneCookie, err := pairLink(t, e, phone)
 	if err != nil {
 		t.Fatal(err)
@@ -139,12 +135,12 @@ func TestOnePasskeySignsInEachBrowserAsADeviceOfItsOwn(t *testing.T) {
 	if ds = browsers(t, e); !named(ds, "Mac — Safari").Push || named(ds, "iPhone — Safari").Push {
 		t.Fatalf("the Mac keeps its pushes, the phone has none: %+v", ds)
 	}
-	refusedUnknown(t, e, phone, "the passkey does not sign the revoked phone in")
-	if phoneCookie, err = pairLink(t, e, phone); err != nil {
+	// Over https the passkey the revoked phone holds signs it in again; only revoking the passkey keeps it out.
+	if phoneCookie, err = phone.Login(e.URL, e.Https()); err != nil {
 		t.Fatal(err)
 	}
 	if ds = browsers(t, e); len(ds) != 4 || ds[3].Name != "iPhone — Safari" || ds[3].Revoked || ds[3].ID == p.ID || ds[3].PasskeyID != m.PasskeyID {
-		t.Fatalf("a link pairs the revoked phone again as a new device of the same passkey: %+v", ds)
+		t.Fatalf("the passkey signs the revoked phone in again as a new device of the same passkey: %+v", ds)
 	}
 
 	// A second passkey made in the Mac's browser signs it in as the same device and ends the sessions of the first.
@@ -191,6 +187,79 @@ func TestOnePasskeySignsInEachBrowserAsADeviceOfItsOwn(t *testing.T) {
 	}
 	e.Refused("deck.passkey_revoke", map[string]any{"passkey": m.PasskeyID}, 404, "may still sign in")
 	e.Must("deck.menu_get", map[string]any{}, nil)
+}
+
+// feedNote is the text of deck's note in the owner's feed that names text, empty when there is none.
+func feedNote(t *testing.T, e *harness.Env, text string) string {
+	t.Helper()
+	var feed []struct{ Text string }
+	e.Must("deck.feed_list", map[string]any{"kind": "note"}, &feed)
+	for _, f := range feed {
+		if strings.Contains(f.Text, text) {
+			return f.Text
+		}
+	}
+	return ""
+}
+
+// TestASyncedPasskeySignsInANewBrowser: over https a synced passkey signs a browser deck does not know in as a new
+// device a feed note names; over plain http it pairs by a link. spec: DATA-008, DDATA-007
+func TestASyncedPasskeySignsInANewBrowser(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	mac, _ := pairSecond(t, e, "Mac — Safari")
+	phone := mac.Synced()
+	phone.Agent = iPhone
+	if phone.Mark() != "" {
+		t.Fatal("the synced browser has no device cookie")
+	}
+	before := browsers(t, e)
+	refusedUnknown(t, e, phone, "over plain http a synced passkey does not sign a new browser in")
+	if after := browsers(t, e); len(after) != len(before) || feedNote(t, e, "A new device") != "" {
+		t.Fatalf("a refused browser gets no device and no note: %+v", after)
+	}
+
+	cookie, err := phone.Login(e.URL, e.Https())
+	if err != nil {
+		t.Fatalf("over https the synced passkey signs the new browser in: %v", err)
+	}
+	if phone.Mark() == "" {
+		t.Fatal("the new browser keeps the mark of its new device")
+	}
+	ds := browsers(t, e)
+	m, p := named(ds, "Mac — Safari"), named(ds, "iPhone — Safari")
+	if len(ds) != len(before)+1 || p.ID == 0 || p.ID == m.ID || p.PasskeyID != m.PasskeyID || p.Revoked {
+		t.Fatalf("the new browser is a device of its own by the Mac's passkey, named by its browser: %+v", ds)
+	}
+	var on []browserDevice
+	e.Signed(cookie).Must("deck.devices_list", map[string]any{}, &on)
+	if !named(on, "iPhone — Safari").This {
+		t.Fatalf("the session is on the new device: %+v", on)
+	}
+	if note := feedNote(t, e, "A new device"); !strings.Contains(note, "iPhone — Safari") || !strings.Contains(note, "Mac — Safari") {
+		t.Fatalf("the feed names the new device and the passkey that signed it in: %q", note)
+	}
+
+	if _, err := phone.Login(e.URL, e.Https()); err != nil {
+		t.Fatal(err)
+	}
+	if after := browsers(t, e); len(after) != len(ds) {
+		t.Fatalf("the browser signs in again as its own device: %+v", after)
+	}
+	var feed []struct{ Text string }
+	e.Must("deck.feed_list", map[string]any{"kind": "note"}, &feed)
+	if n := len(slices.DeleteFunc(feed, func(f struct{ Text string }) bool { return !strings.Contains(f.Text, "A new device") })); n != 1 {
+		t.Fatalf("a known device signing in again writes no note: %d", n)
+	}
+
+	// A passkey made at deck.localhost on a browser deck does not know is refused there too.
+	var link struct{ Links []string }
+	e.Must("deck.pair_link", map[string]any{}, &link)
+	here := harness.NewPasskey()
+	if _, err := here.Pair(e.URL, e.Here, harness.Code(link.Links[1]), "laptop"); err != nil {
+		t.Fatal(err)
+	}
+	refusedUnknown(t, e, here.Synced(), "over plain http a passkey of deck.localhost signs in no new browser")
 }
 
 // TestTheOwnerRenamesAPasskeyAndStopsThePushesOfADevice: a passkey takes the name the owner gives it, a device stops

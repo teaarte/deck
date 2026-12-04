@@ -5,8 +5,8 @@ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { errorText } from '../lib/notify';
 import { login as signInByPasskey, pairCode, rite, signedIn } from '../lib/signin';
 
-// SignIn is the page of a device not signed in: a link pairs it by a new passkey or one it holds, a paired one signs in
-// by its passkey, and the page opens the route after the code; over plain http it says where deck signs in.
+// SignIn is the page of a device not signed in: a link pairs it by a new passkey or one it holds; a paired one, or over
+// https any that holds a passkey of deck, signs in by its passkey; over plain http it says where deck signs in.
 export function SignIn({ why }: { why: string }) {
   const { t } = useTranslation();
   // Browsers take deck.localhost to this machine and sign in there as over https.
@@ -56,7 +56,9 @@ export function SignIn({ why }: { why: string }) {
       <>
         <Text size="sm">{t('This device is not signed in to deck.')}</Text>
         <Button onClick={() => void login()} loading={busy} data-signin="passkey">{t('Sign in with a passkey')}</Button>
-        <Text size="xs" c="dimmed">{t('A device not paired yet pairs by a link: run deck pair where deck runs, or make one in Settings on a device signed in.')}</Text>
+        <Text size="xs" c="dimmed">{location.protocol === 'https:'
+          ? t('A browser that holds a passkey of deck, such as one synced to it, signs in by it and becomes a device; one with none pairs by a link: run deck pair where deck runs, or make one in Settings on a device signed in.')
+          : t('A device not paired yet pairs by a link: run deck pair where deck runs, or make one in Settings on a device signed in.')}</Text>
       </>
     );
   }

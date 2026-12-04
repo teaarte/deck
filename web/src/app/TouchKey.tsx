@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Modal, Stack, Text, getDefaultZIndex } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../lib/notify';
 import { login, useTouch } from '../lib/signin';
@@ -28,7 +28,8 @@ export function TouchKey() {
     }
   };
   return (
-    <Modal opened={touch !== null} onClose={close} title={t('Confirm with your passkey')} centered data-touch-key>
+    // Above every layer: the dialog whose call asked for the touch stays open beneath it.
+    <Modal opened={touch !== null} onClose={close} title={t('Confirm with your passkey')} centered data-touch-key zIndex={getDefaultZIndex('max')}>
       <Stack gap="sm">
         <Text size="sm">{touch?.why}</Text>
         <Text size="xs" c="dimmed">{t('One touch lets such answers through for five minutes.')}</Text>

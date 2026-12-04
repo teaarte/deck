@@ -152,10 +152,10 @@ type processView struct {
 	Hint string `json:"hint,omitempty"`
 }
 
-// waitView is the wait of a process: its reason (answer, sign_in, limit, provider, slot, folder, run), the ask,
+// waitView is the wait of a process: its reason (answer, sign_in, right, limit, provider, slot, folder, run), the ask,
 // provider, folder or run it waits on, its term and what comes at the term: retry, go_on or fail:<type>.
 type waitView struct {
-	Reason  string `json:"reason" enum:"answer|sign_in|limit|provider|slot|folder|run"`
+	Reason  string `json:"reason" enum:"answer|sign_in|right|limit|provider|slot|folder|run"`
 	On      string `json:"on,omitempty"`
 	Until   string `json:"until,omitempty"`
 	Silence string `json:"silence,omitempty"`

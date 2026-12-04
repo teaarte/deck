@@ -1,6 +1,7 @@
 package runs
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"strings"
@@ -8,8 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
 	"deck2/internal/app"
 	"deck2/internal/provider"
+	"deck2/schemas"
 	"deck2/tests/harness"
 )
 
@@ -63,5 +67,40 @@ func TestAnAllowedStartIsNotToldAsRejected(t *testing.T) {
 				t.Fatalf("the resume tells the allowed start as something else:\n%s", resumed)
 			}
 		})
+	}
+}
+
+// TestAWaitForARightReadsByTheSchema: a process held for the owner's answer to a right reads with the wait reason
+// right, and process_get's answer is valid against the command's result schema.
+func TestAWaitForARightReadsByTheSchema(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Result{Structured: json.RawMessage(`{"written": 0}`)}
+	}))
+	var p struct{ ID int64 }
+	e.Must("deck.project_create", map[string]any{"name": "ideas", "manifest": harness.Declare(harness.IdeasManifest,
+		`{"right": "network", "who": "agent", "what": ["example.com"], "why": "reads the news"}`)}, &p)
+	e.Names[p.ID] = "ideas"
+	id := e.Run(p.ID, "collect")
+	if w := e.WaitState(id, "waiting:right").Wait; w == nil || w.Reason != "right" {
+		t.Fatalf("want the wait reason right, got %+v", w)
+	}
+
+	var got json.RawMessage
+	e.Must("deck.process_get", map[string]any{"process": id}, &got)
+	var d struct {
+		Result json.RawMessage `json:"result"`
+	}
+	e.Must("deck.command_describe", map[string]any{"command": "deck.process_get"}, &d)
+	s, err := schemas.Compile(d.Result, "process_get.json")
+	if err != nil {
+		t.Fatalf("the result schema of process_get compiles: %v", err)
+	}
+	v, err := jsonschema.UnmarshalJSON(bytes.NewReader(got))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Validate(v); err != nil {
+		t.Fatalf("process_get of a process waiting for a right is valid against its result schema: %v\n%s", err, got)
 	}
 }

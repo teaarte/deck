@@ -26,6 +26,7 @@ const sealed = "deck-sealed 1 "
 type Key struct {
 	aead cipher.AEAD
 	id   string
+	file string
 }
 
 // NewKey is a new key of secrets: 32 random bytes in base64, one line.
@@ -74,7 +75,15 @@ func KeyAt(path, dir string) (*Key, error) {
 		return nil, err
 	}
 	sum := sha256.Sum256(raw)
-	return &Key{aead: aead, id: hex.EncodeToString(sum[:4])}, nil
+	return &Key{aead: aead, id: hex.EncodeToString(sum[:4]), file: abs}, nil
+}
+
+// File is the path of the key's file, which no box shows.
+func (k *Key) File() string {
+	if k == nil {
+		return ""
+	}
+	return k.file
 }
 
 // seal is value sealed: the line of the format and the key's id, then the nonce and the sealed bytes.

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"deck2/internal/app"
 	deckhome "deck2/internal/home"
 	"deck2/internal/release"
 	"deck2/tests/harness"
@@ -308,7 +309,38 @@ func TestSecretsAreSealedAtRest(t *testing.T) {
 	}
 }
 
-// TestDeckRefusesToStartWithoutTheKey: a key missing, inside DECK_HOME or a folder stops deck before its base, saying
+// TestNoBoxReadsTheKeyInAFolderItReads: the key lies in a folder every box reads; a boxed script reads the file
+// beside it, not the key. spec: DATA-011
+func TestNoBoxReadsTheKeyInAFolderItReads(t *testing.T) {
+	t.Parallel()
+	shared := t.TempDir()
+	keyFile, beside := filepath.Join(shared, "secrets.key"), filepath.Join(shared, "beside.txt")
+	if err := deckhome.WriteFile(keyFile, []byte(app.NewSecretsKey())); err != nil {
+		t.Fatal(err)
+	}
+	if err := deckhome.WriteFile(beside, []byte("open")); err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	e := harness.New(t, harness.WithHome(home), harness.WithConfig(func(c *app.Config) {
+		key, err := app.SecretsKey(keyFile, home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SecretsKey, c.Sandbox.Also.Read = key, append(c.Sandbox.Also.Read, shared)
+	}))
+	e.Project("tools", harness.ScriptManifest("collect", "", ""))
+	e.SaveScript("tools", "scripts/main.py", readsTheKeyScript)
+	for path, want := range map[string]bool{beside: true, keyFile: false} {
+		p := e.WaitState(e.Start("tools", "collect", map[string]any{"key": path}), "done", "error")
+		var got struct{ Read *bool }
+		if _ = json.Unmarshal(p.Result, &got); p.State != "done" || got.Read == nil || *got.Read != want {
+			t.Fatalf("a boxed script reads %s: want %v, got %s %s %s", path, want, p.State, p.Result, p.Error)
+		}
+	}
+}
+
+// TestDeckRefusesToStartWithoutTheKey:a key missing, inside DECK_HOME or a folder stops deck before its base, saying
 // why and how to make one; deck key makes one it starts on. spec: DATA-011
 func TestDeckRefusesToStartWithoutTheKey(t *testing.T) {
 	t.Parallel()
@@ -479,6 +511,9 @@ func TestPlainSecretsAreSealedOnce(t *testing.T) {
 	row := e.HealthRowOf("snapshot:plain")
 	if row == nil || row["status"] != "warning" || !strings.Contains(fmt.Sprint(row["error"], row["text"]), filepath.Base(snaps[0])) {
 		t.Fatalf("a health row names the snapshot that holds plain secrets: %v", row)
+	}
+	if !strings.Contains(fmt.Sprint(row["error"], row["text"]), "rm "+snaps[0]) {
+		t.Fatalf("the row says how the owner deletes the snapshot: %v", row)
 	}
 
 	for range 8 {

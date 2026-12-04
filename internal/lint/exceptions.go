@@ -18,7 +18,7 @@ var exceptions = map[string][]string{
 		"internal/files/files.go:50", "internal/node/allow.go:74", "internal/node/join.go:70", "internal/node/join.go:91",
 		"internal/process/input.go:192", "internal/process/log.go:145", "internal/provider/codex/codex.go:197",
 		"internal/provider/codex/codex.go:199", "internal/provider/codex/codex.go:228",
-		"internal/provider/codex/gen/main.go:111", "internal/provider/home.go:113", "internal/provider/program.go:154",
+		"internal/provider/codex/gen/main.go:111", "internal/provider/home.go:113", "internal/provider/program.go:157",
 		"internal/release/release.go:196", "internal/sandbox/bwrap_linux.go:66", "internal/sandbox/path.go:125",
 		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:115",
 	},

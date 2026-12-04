@@ -402,7 +402,7 @@
             "type": "array"
           },
           "env": {
-            "description": "KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy, the model and the proxy's token, not a connection's key",
+            "description": "KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy with the turn's token in its path, the model and a stand-in key the proxy ignores, never a connection's key",
             "items": {
               "type": "string"
             },

@@ -143,6 +143,9 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		return nil, err
 	}
 	cfg.defaults()
+	if f := cfg.SecretsKey.File(); f != "" {
+		cfg.Sandbox.Hidden = append(cfg.Sandbox.Hidden, f)
+	}
 	if len(builtin) == 0 {
 		builtin = providers.Build(cfg.Home, cfg.Sandbox)
 	}
@@ -262,7 +265,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Gateway: a.Gateway, Scheduler: a.Scheduler, Scripts: a.Scripts, Runner: a.Runner, StopServer: a.Host.Stop, Snapshot: a.Snapshots.BeforeDelete,
 		PrepareLater: a.Documents.PrepareLater, Noted: a.Feed.Noted, CheckScreens: a.Screens.CheckScreens,
 		Unassigned: a.Models.Unassigned, Missing: a.missingPrograms, Secrets: &a.Secrets,
-		Where: a.Providers.Where, NodeOf: a.Providers.NodeOf,
+		Where: a.Providers.Where, ScriptsAt: a.Folders.ScriptsAt,
 		Theme:     a.Themes.Current,
 		Ungranted: a.Rights.Ungranted, GrantDeclared: a.Rights.GrantDeclared, Grant: a.Rights.Grant, TellRights: a.Rights.TellRights,
 		Starter: appmodules.Starter, Uploads: &a.Modules, ReadFolder: appmodules.ReadFolder}

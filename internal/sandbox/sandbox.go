@@ -21,6 +21,8 @@ type Sandbox struct {
 	Program string
 	// Also are paths a box reads and writes besides its own: the fakes of the tests.
 	Also struct{ Read, Write []string }
+	// Hidden are files no box shows wherever they lie: the key of secrets.
+	Hidden []string
 
 	once  sync.Once
 	err   error

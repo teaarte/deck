@@ -64,6 +64,10 @@ func TestAModuleSaysWhatNoNodeHas(t *testing.T) {
 	if got := needOf(e, "other"); !slices.Equal(got.Missing, []string{"codex@Mac"}) {
 		t.Fatalf("an agent the node does not run is missing: %+v", got)
 	}
+	e.Project("ghost", onAgent("ghost/model-x"))
+	if got := needOf(e, "ghost"); !slices.Equal(got.Missing, []string{"ghost/model-x"}) {
+		t.Fatalf("a model no connection has is missing: %+v", got)
+	}
 
 	fresh := harness.New(t)
 	fresh.Must("deck.project_import", map[string]any{"starter": "free-models"}, nil)
@@ -74,6 +78,11 @@ func TestAModuleSaysWhatNoNodeHas(t *testing.T) {
 		"old": []string{`"provider": "claude-code"`}, "new": []string{`"provider": "claude-code@Studio"`}}, nil)
 	if ss := starters(fresh); len(ss) != 0 {
 		t.Fatalf("a starter whose agent no node has is not offered on the first run: %+v", ss)
+	}
+	fresh.Must("deck.manifest_save", map[string]any{"project": "free-models",
+		"old": []string{`"provider": "claude-code@Studio"`}, "new": []string{`"provider": "ghost/model-x"`}}, nil)
+	if ss := starters(fresh); len(ss) != 0 {
+		t.Fatalf("a starter naming a model no connection has is not offered on the first run: %+v", ss)
 	}
 }
 
@@ -116,5 +125,20 @@ func TestARunWaitsForItsNode(t *testing.T) {
 	n.Start()
 	if p := e.WaitState(id, "done", "error"); p.State != "done" {
 		t.Fatalf("the run starts on the node once it is back: %+v %v", p, e.Log(id))
+	}
+
+	// Folders on two machines: the list and the run say alike that its scripts have no one machine.
+	e.Must("deck.folder_add", map[string]any{"project": "lab", "path": folderOf(t, "green 7"), "name": "local"}, nil)
+	if got := needOf(e, "lab"); got.WaitsFor != "" || !slices.Equal(got.Missing, []string{"data", "local"}) {
+		t.Fatalf("a module whose folders are on two machines says they are missing together: %+v", got)
+	}
+	n.Stop()
+	e.WaitHealth("node:Mac", "warning")
+	if got := needOf(e, "lab"); got.WaitsFor != "" || !slices.Equal(got.Missing, []string{"data", "local"}) {
+		t.Fatalf("with the node off it waits for nothing the run would not: %+v", got)
+	}
+	if p := e.WaitState(e.Start("lab", "read", map[string]any{"allowed": data}), "done", "error"); p.State != "error" ||
+		!strings.Contains(p.Error, "different machines") {
+		t.Fatalf("the run is refused as the list says: %+v", p)
 	}
 }

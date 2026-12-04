@@ -931,3 +931,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   edits made since it was installed merged in (the manifest by its parts, other files by lines); it grants nothing.
   Where the version and an edit changed the same place nothing changes and `conflicts` lists each place.
   Modules: nothing.
+- 2026-12-04: `deck.manifest_save` and `deck.document_save` refuse a `reason` starting "the module's version at its
+  link", which only an update writes. A module whose command runs on a model or agent no machine has (no model, no
+  connection, no agent of deck) is `missing` it, and a starter naming one is not offered. `projects_list` says a
+  module's folders are missing when they lie on two machines, as its run is refused.
+  Modules: a reason of that start is refused; name a model or agent deck has.

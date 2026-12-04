@@ -266,8 +266,8 @@ func (s *Service) Plain(ctx context.Context) error {
 		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, health.Of{}, plainRow) })
 	} else {
 		err = health.Write(ctx, s.St, health.Of{}, plainRow, health.Warning, fmt.Sprintf(
-			"%s in %s hold the secrets and keys an older deck kept in plain text, kept to go back to it; delete them once this deck runs well",
-			text, s.Home.Backups()))
+			"%s in %s hold the secrets and keys an older deck kept in plain text, kept to go back to it; once this deck runs well, delete them: rm %s (with Docker: docker compose exec deck rm and the same paths)",
+			text, s.Home.Backups(), strings.Join(paths, " ")))
 	}
 	if err == nil {
 		s.plainSaid = &text

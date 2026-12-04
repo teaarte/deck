@@ -114,7 +114,7 @@ func (s *Sandbox) addr(net.Listener) string { return bridgeAddr }
 
 func (s *Sandbox) command(ctx context.Context, b Box, door *Door, env []string) (*exec.Cmd, error) {
 	env = merged(append(base(b), env...))
-	args, argv, pinned, err := allowed(b, door, env)
+	args, argv, pinned, err := allowed(b, door, env, s.Hidden)
 	if err != nil {
 		return nil, err
 	}
@@ -161,8 +161,8 @@ func roots() []string {
 var unshare = []string{"--die-with-parent", "--new-session", "--unshare-all", "--unshare-user", "--disable-userns"}
 
 // allowed are the arguments of bwrap for the box: only what is listed is there; the folders it reads and writes are
-// mounted by the files pinned opens, which bwrap takes from fd 4 on and closes.
-func allowed(b Box, door *Door, env []string) (args, argv []string, pinned []*os.File, err error) {
+// mounted by the files pinned opens, which bwrap takes from fd 4 on and closes; hidden are emptied wherever they lie.
+func allowed(b Box, door *Door, env, hidden []string) (args, argv []string, pinned []*os.File, err error) {
 	args = append(slices.Clone(unshare), roots()...)
 	// A box on the network of the machine resolves names as the machine does; the others reach out by their door.
 	if b.HostNet {
@@ -251,7 +251,7 @@ func allowed(b Box, door *Door, env []string) (args, argv []string, pinned []*os
 			private = append(private, p)
 		}
 	}
-	args = append(args, closed(private)...)
+	args = append(args, closed(append(private, hidden...))...)
 	argv = b.Argv
 	if door != nil && !b.HostNet {
 		self, err := os.Executable()

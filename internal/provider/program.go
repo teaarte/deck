@@ -10,6 +10,9 @@ import (
 	"syscall"
 )
 
+// CLIs are the programs of the CLI agents deck runs, by the agent.
+var CLIs = map[string]string{"claude-code": "claude", "codex": "codex"}
+
 // Killed is a program of a turn a signal ended that deck did not send: not a stop, the ceiling or a restart.
 type Killed struct {
 	Program string

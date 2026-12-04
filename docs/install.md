@@ -235,6 +235,11 @@ file.
 
 A deck of before kept its secrets plain; they are read as they are, and every secret written since is sealed.
 
+The first start that seals plain secrets keeps them plain in `state/backups/secrets-<time>.tar.gz`, to go back to the
+older deck (the health row `snapshot:plain` names it). That file reveals them as a copy of the volume would, so once
+the new deck runs well, delete it: `docker compose exec deck rm /var/lib/deck/state/backups/secrets-<time>.tar.gz`
+(without Docker, `rm` it in `DECK_HOME/state/backups`). The row goes at the next start, or a day later.
+
 ## Updating
 
 Run the install line again: it pulls the image, downloads `compose.yaml`, `seccomp.json`, `deck-box.apparmor` and

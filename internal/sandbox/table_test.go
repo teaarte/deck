@@ -43,9 +43,9 @@ func Test_allowed(t *testing.T) {
 		root    bool
 		what    string
 	}{
-		{box(nil), [][]string{unshare, {"--ro-bind", "/usr", "/usr"}, {"--proc", "/proc"}, {"--tmpfs", "/tmp"}, {"--chdir", at(filepath.Join(own, "work"))}, {"--clearenv"}, {"--setenv", "A", "1"}},
+		{box(nil), [][]string{unshare, {"--ro-bind", "/usr", "/usr"}, {"--proc", "/proc"}, {"--tmpfs", "/tmp"}, {"--chdir", at(filepath.Join(own, "work"))}, {"--clearenv"}, {"--setenv", "A", "1"}, {"--ro-bind", "/dev/null", at(login)}},
 			[][]string{{"--share-net"}, {"--dev-bind-try", "/dev/dri", "/dev/dri"}, {"--setenv", "DECK_T8_LEAK", "secret"}, {"--bind-fd"}, {"--ro-bind-fd"}}, false, false,
-			"a bare box: its own namespaces, no network, none of deck's environment, no folder of the machine"},
+			"a bare box: its own namespaces, no network, none of deck's environment, no folder of the machine, the hidden file emptied"},
 		{box(func(b *Box) { b.HostNet = true }), [][]string{{"--share-net"}, {"--ro-bind-try", "/etc/resolv.conf", "/etc/resolv.conf"}}, nil, false, false,
 			"the network of the machine for deck's browser of shots"},
 		{box(func(b *Box) { b.GPU = true }), [][]string{{"--dev-bind-try", "/dev/dri", "/dev/dri"}}, [][]string{{"--share-net"}}, false, false,
@@ -79,7 +79,7 @@ func Test_allowed(t *testing.T) {
 		if row.root && os.Getuid() == 0 {
 			continue
 		}
-		args, argv, pinned, err := allowed(row.box, nil, row.box.Env)
+		args, argv, pinned, err := allowed(row.box, nil, row.box.Env, []string{login})
 		closeAll(pinned)
 		if (err != nil) != row.refused {
 			t.Errorf("allowed: %v, want refused %v: %s", err, row.refused, row.what)

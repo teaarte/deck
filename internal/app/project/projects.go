@@ -87,7 +87,7 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 		Rights: []string{}, Asks: []string{}, Models: []string{}, Untrusted: manifest.TrText(words.In(lang), p.Untrusted)}
 	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
 	v.Folders = make([]folderView, 0, len(fs))
-	v.Missing, v.WaitsFor = s.nodeNeed(ctx, p.WorkspaceID, m, fs)
+	v.Missing, v.WaitsFor = s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
 	for _, f := range fs {
 		v.Folders = append(v.Folders, folderView{Name: f.Name, Path: f.Path})
 	}

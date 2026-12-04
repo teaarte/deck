@@ -81,6 +81,9 @@ func profile(p Policy) string {
 			fmt.Fprintf(&b, "(deny file-read-data (literal %s) (with no-report))\n", quote(d))
 		}
 	}
+	for _, h := range p.Secret {
+		fmt.Fprintf(&b, "(deny file-read* file-write* (literal %s))\n", quote(real(h)))
+	}
 	b.WriteString(`(allow file-write* file-ioctl (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper"))` + "\n")
 	b.WriteString("(allow mach-lookup")
 	for _, s := range services {

@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -233,6 +234,13 @@ func TestAListSignedOutsideTheTagIsTaken(t *testing.T) {
 	if !strings.Contains(string(workflow), hex.EncodeToString(pin[:])+"  signer/.github/sign-release.sh") ||
 		!strings.Contains(string(workflow), "ref: master") {
 		t.Fatal("release.yml takes this script from master, pinned by its sha256")
+	}
+	unpinned := exec.Command("bash", filepath.Join(harness.Root, ".github", "sign-release.sh"), "v0.2.0", "", t.TempDir(),
+		filepath.Join(harness.Root, ".github", "sign-release.sh"))
+	unpinned.Env = append(slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "DECK_RELEASE_") }),
+		"DECK_RELEASE_KEY="+base64.StdEncoding.EncodeToString(newRelease(t).key.Seed()))
+	if out, err := unpinned.CombinedOutput(); err == nil || !strings.Contains(string(out), "DECK_RELEASE_PUB") {
+		t.Fatalf("the script refuses to sign without deck's public key: %v %s", err, out)
 	}
 	for name, changed := range map[string]bool{"signed": false, "a byte changed": true} {
 		t.Run(name, func(t *testing.T) {

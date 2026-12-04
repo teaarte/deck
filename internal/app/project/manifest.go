@@ -69,6 +69,9 @@ type manifestSaveIn struct {
 }
 
 func (s *Service) manifestSave(ctx context.Context, act registry.Actor, in manifestSaveIn) (any, error) {
+	if err := docs.OwnReason(in.Reason); err != nil {
+		return nil, err
+	}
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err != nil {
 		return nil, err

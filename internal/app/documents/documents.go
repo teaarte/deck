@@ -273,6 +273,9 @@ func (s *Service) documentSave(ctx context.Context, act registry.Actor, in docum
 	if err := ownSave(in.Kind); err != nil {
 		return nil, err
 	}
+	if err := docs.OwnReason(in.Reason); err != nil {
+		return nil, err
+	}
 	sc, err := s.memoryScope(ctx, act, in.Project, in.Name)
 	if err != nil {
 		return nil, err

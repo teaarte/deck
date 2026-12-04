@@ -53,9 +53,6 @@ type running struct {
 	done   chan struct{}
 }
 
-// programs are the programs of the CLI agents deck runs, by the agent.
-var programs = map[string]string{"claude-code": "claude", "codex": "codex"}
-
 // Sweep removes the folders of turns a node before this one left.
 func (s *Server) Sweep() { _ = os.RemoveAll(filepath.Dir(s.Home.Mirror("x"))) }
 
@@ -63,7 +60,7 @@ func (s *Server) Sweep() { _ = os.RemoveAll(filepath.Dir(s.Home.Mirror("x"))) }
 func (s *Server) Has() []string {
 	var out []string
 	for _, a := range s.Allowed().Agents {
-		bin := programs[a]
+		bin := provider.CLIs[a]
 		if g, ok := acp.Shipped[a]; bin == "" && ok {
 			bin = g.Program()
 		}

@@ -146,8 +146,8 @@ func (s *Service) awayAnywhere(ctx context.Context, name string) bool {
 }
 
 // Where is the node an agent or model of a workspace needs, as Mac of claude-code@Mac, "" for deck's machine; off says
-// it is not connected now, ok false that no machine has it. spec: OPS-015
-func (s *Service) Where(ctx context.Context, workspace int64, name string) (node string, off, ok bool) {
+// it is not connected now, ok false that no machine has it; one spent through, not runs, may come later. spec: OPS-015
+func (s *Service) Where(ctx context.Context, workspace int64, name string, runs bool) (node string, off, ok bool) {
 	if base, at, isNode := provider.AtNode(name); isNode {
 		if s.Nodes == nil {
 			return at, false, false
@@ -168,7 +168,10 @@ func (s *Service) Where(ctx context.Context, workspace int64, name string) (node
 		c = row.Connection
 	} else {
 		conn, _, _ := strings.Cut(name, "/")
-		c, _ = s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: workspace, Name: conn})
+		if c, err = s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: workspace, Name: conn}); err != nil {
+			// No model and no connection: only an agent deck runs, or an ACP agent it finds.
+			return "", false, !runs || s.builtinNamed(name) != nil || provider.CLIs[name] != "" || s.Installed(name)
+		}
 	}
 	if !c.NodeID.Valid {
 		return "", false, true

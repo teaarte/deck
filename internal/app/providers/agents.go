@@ -113,7 +113,7 @@ func versionErr(c provider.Check) error {
 type agentSetIn struct {
 	Name    string   `desc:"The agent's name, lowercase letters, digits and '-'"`
 	Command []string `desc:"The command that starts it as an ACP agent, its program first, such as [\"my-agent\", \"acp\"]"`
-	Env     []string `opt:"" desc:"KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy, the model and the proxy's token, not a connection's key"`
+	Env     []string `opt:"" desc:"KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy with the turn's token in its path, the model and a stand-in key the proxy ignores, never a connection's key"`
 	Skills  string   `opt:"" desc:"The folder in its home where it reads skills; .agents/skills when left out"`
 }
 

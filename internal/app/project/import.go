@@ -202,10 +202,6 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 	return out, nil
 }
 
-// updateReason starts the reason of a revision holding the text of a module's version an update brought: the base of
-// the next update.
-const updateReason = "the module's version at its link"
-
 type projectUpdateIn struct {
 	Project string `type:"project" desc:"Project name"`
 }
@@ -343,7 +339,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 			ups = append(ups, fileUpdate{name: name, kind: moduleKind(pm.m, name), next: text, merged: text})
 		}
 	}
-	reason := updateReason + " " + p.Link
+	reason := docs.UpdateReason + " " + p.Link
 	if version != "" {
 		reason += ", version " + version
 	}
@@ -396,14 +392,15 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 	return out, nil
 }
 
-// installedText is the text of the newest revision of d that a module's version brought, at install or by an update.
+// installedText is the text of the newest revision of d that a module's version brought, at install or by the owner's
+// update.
 func installedText(ctx context.Context, q *db.Queries, d db.Document) (string, bool, error) {
 	rs, err := q.ListRevisions(ctx, d.ID)
 	if err != nil {
 		return "", false, err
 	}
 	for _, r := range rs {
-		if strings.HasPrefix(r.Reason, updateReason) || r.N == 1 && (r.Reason == "create project" || strings.HasPrefix(r.Reason, "imported from ")) {
+		if strings.HasPrefix(r.Reason, docs.UpdateReason) && r.Author == registry.Owner || r.N == 1 && (r.Reason == "create project" || strings.HasPrefix(r.Reason, "imported from ")) {
 			rev, err := docs.Revision(ctx, q, d, r.N)
 			return rev.Text, true, err
 		}

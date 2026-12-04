@@ -22,6 +22,8 @@ type Policy struct {
 	Read    []string
 	Hide    []string
 	Private []string
+	// Secret are files closed last, inside Read and Write too.
+	Secret []string
 	// Door is the way out of the program; without it the program has no network.
 	Door *Door
 }
@@ -73,7 +75,7 @@ func (s *Sandbox) command(ctx context.Context, b Box, door *Door, env []string) 
 		read = append(read, real(r))
 	}
 	return platform().Command(ctx, Policy{Argv: argv, Dir: b.Dir, Env: env, Write: write, Read: read, Hide: c.Hide,
-		Private: c.Private, Door: door})
+		Private: c.Private, Secret: s.Hidden, Door: door})
 }
 
 // follow are the real paths of the folders of a box, through links of the system (rootLink): sandbox-exec checks the

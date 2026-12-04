@@ -46,9 +46,10 @@ type Service struct {
 	Missing func(ctx context.Context, projectID int64, m *manifest.Manifest) map[string]error
 	Secrets Secrets
 	// Where is the node an agent or a model of a workspace needs, "" for deck's machine, whether it is off now, and
-	// false when no machine has it; NodeOf the name of a node device, whether it is off, false for one revoked.
-	Where  func(ctx context.Context, workspace int64, name string) (node string, off, ok bool)
-	NodeOf func(ctx context.Context, device int64) (name string, off, ok bool)
+	// false when no machine has it (runs: a command runs on it).
+	Where func(ctx context.Context, workspace int64, name string, runs bool) (node string, off, ok bool)
+	// ScriptsAt is where the scripts of a project run, the one say on whether its folders' node is away.
+	ScriptsAt func(ctx context.Context, projectID int64) (process.Place, error)
 	// Theme is the theme a workspace wears.
 	Theme func(ctx context.Context, workspace int64) string
 	// Ungranted are the rights a manifest declares the owner has not answered, in deck's words.

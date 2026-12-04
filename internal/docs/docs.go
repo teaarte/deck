@@ -343,6 +343,18 @@ func Revision(ctx context.Context, q *db.Queries, d db.Document, n int64) (db.Do
 	return r, err
 }
 
+// UpdateReason starts the reason of a revision holding the text of a module's version an update brought: the base of
+// the next update.
+const UpdateReason = "the module's version at its link"
+
+// OwnReason refuses a caller's reason that only an update of a module writes.
+func OwnReason(reason string) error {
+	if strings.HasPrefix(strings.TrimSpace(reason), UpdateReason) {
+		return registry.Invalid("a reason starting %q is deck's own, written by an update of a module", UpdateReason)
+	}
+	return nil
+}
+
 func RevertReason(n int64, reason string) string {
 	if reason == "" {
 		return fmt.Sprintf("revert to revision %d", n)

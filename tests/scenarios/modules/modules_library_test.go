@@ -239,6 +239,15 @@ func TestAnUpdateKeepsTheOwnersEdits(t *testing.T) {
 		t.Fatalf("the guide is the new version's: %q", g)
 	}
 
+	// The reason of an update's revision is deck's own: a save that gives it does not move the base of the next update.
+	master := registry.Actor{Kind: registry.Master, Workspace: 1}
+	forged, _ := json.Marshal(map[string]any{"project": "board", "old": []string{`"title": "Archive"`}, "new": []string{`"title": "Archive all"`},
+		"reason": "the module's version at its link " + link})
+	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.manifest_save", Input: forged}); err == nil ||
+		!strings.Contains(err.Error(), "deck's own") {
+		t.Fatalf("a save with the reason of an update is refused: %v", err)
+	}
+
 	v3 := strings.Replace(strings.Replace(v2, `"title": "Board"`, `"title": "Board 3"`, 1), archive, archive+`{"name": "sort", "title": "Sort", "description": "Sorts tasks.", "executor": {"type": "agent", "prompt": "Sort."}}, `, 1)
 	offer("3.0.0", v3, "Keep the board tidy.")
 	before := manifestOf()
@@ -250,7 +259,6 @@ func TestAnUpdateKeepsTheOwnersEdits(t *testing.T) {
 		t.Fatalf("a conflict keeps the owner's manifest and changes nothing:\n%s", m)
 	}
 
-	master := registry.Actor{Kind: registry.Master, Workspace: 1}
 	in, _ := json.Marshal(map[string]any{"project": "board"})
 	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.project_update", Input: in}); err == nil {
 		t.Fatal("only the owner updates a module from its link")

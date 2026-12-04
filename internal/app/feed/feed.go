@@ -5,8 +5,10 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -18,12 +20,14 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
+	"deck2/internal/fault"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 	"deck2/internal/words"
 )
 
@@ -319,6 +323,8 @@ func failingCheck(kind, subject string) string {
 		return fmt.Sprintf("The schedule of %s did not start", name)
 	case "secret":
 		return fmt.Sprintf("The secret %s is not set", name)
+	case health.OfUndo:
+		return fmt.Sprintf("An undo of a change of %s failed", name)
 	}
 	return fmt.Sprintf("The check %s fails", subject)
 }
@@ -394,7 +400,7 @@ func (s *Service) feedUndo(ctx context.Context, act registry.Actor, in feedUndoI
 			params, _ = json.Marshal(u.params)
 		}
 		if out, err = s.Call(ctx, gateway.Call{Who: act, Command: u.call.Command, Input: params}); err != nil {
-			return nil, err
+			return nil, s.undoFailed(ctx, r, u.call.Command, err)
 		}
 		if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 			for _, id := range u.ids {
@@ -408,10 +414,41 @@ func (s *Service) feedUndo(ctx context.Context, act registry.Actor, in feedUndoI
 		}
 	}
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		_, err := q.MarkFeedUndone(ctx, db.MarkFeedUndoneParams{ID: r.ID, Now: store.Time(s.St.Now())})
-		return err
+		if _, err := q.MarkFeedUndone(ctx, db.MarkFeedUndoneParams{ID: r.ID, Now: store.Time(s.St.Now())}); err != nil {
+			return err
+		}
+		p, err := q.GetProject(ctx, r.ProjectID)
+		if err != nil {
+			return err
+		}
+		return health.Clear(ctx, q, health.Project(p), health.Undo(p.Name))
 	})
 	return out, err
+}
+
+// undoFailed tells the owner of a failed undo call by a deck note and a health row; a Conflict or Invalid does not.
+// spec: GATE-017, DGATE-010
+func (s *Service) undoFailed(ctx context.Context, r db.Feed, command string, err error) error {
+	if st := fault.Status(err); fault.Refusal(err) != nil && (st == http.StatusConflict || st == http.StatusUnprocessableEntity) {
+		return err
+	}
+	why := untrusted.Line(err.Error(), 300)
+	if terr := s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
+		p, err := q.GetProject(ctx, r.ProjectID)
+		if err != nil {
+			return err
+		}
+		now := s.St.Now()
+		if _, err := health.Set(ctx, q, now, health.Project(p), health.Undo(p.Name), health.Error, why); err != nil {
+			return err
+		}
+		_, err = store.AddNote(ctx, q, db.AddFeedParams{CreatedAt: store.Time(now), WorkspaceID: p.WorkspaceID, ProjectID: p.ID,
+			Author: "deck", Text: fmt.Sprintf("The undo of %s failed: %s", command, why), Actions: "[]", Params: "{}"})
+		return err
+	}); terr != nil {
+		return errors.Join(err, terr)
+	}
+	return err
 }
 
 type feedMarkReadIn struct {

@@ -823,3 +823,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   six to seven days after it was drawn (it was seven to eight); past that a button that named no calls still presses, without the yes, and a field `allows` deck did not sign is refused,
   one of no calls too.
   Modules: nothing to change.
+- 2026-12-04: an undo from the owner's feed whose call fails (not one refused because the document changed since)
+  writes a note of deck in the feed and an error row `undo:<module>` in the module's health (`health_list` kind
+  `undo`); the module's next undo that succeeds clears it.
+  Modules: nothing to change.
+- 2026-12-04: the master reads another module's data (records, documents by name or id, search hits, the data folder,
+  runs and the work of models) by the right data of its built-in manifest, as a module reads by its own; its rights stay
+  deck's own, granted at deck's start, so its reach is the same as before.
+  Modules: nothing.

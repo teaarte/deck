@@ -1,0 +1,166 @@
+package chat
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"sync"
+	"testing"
+
+	"deck2/internal/provider"
+	"deck2/tests/harness"
+)
+
+// reachCall is one tool call a turn of the master makes, and what it got.
+type reachCall struct {
+	Key  string         `json:"key"`
+	Tool string         `json:"tool"`
+	In   map[string]any `json:"in"`
+	Bad  bool           `json:"bad"`
+	Out  string         `json:"out"`
+}
+
+// TestTheMasterReachesModulesByItsGrants: the master reads a module's data by its grant alone; the rest it does
+// goes on without it, and deck.right_set stays the owner's. spec: GATE-002, MST-009
+func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	var next []reachCall
+	release := make(chan struct{})
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() == "collect" {
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+			return provider.Result{Structured: json.RawMessage(`{"written": 0}`)}
+		}
+		mu.Lock()
+		calls := next
+		next = nil
+		mu.Unlock()
+		for i, call := range calls {
+			calls[i].Out, calls[i].Bad = c.Tool(ctx, call.Tool, call.In)
+		}
+		out, _ := json.Marshal(calls)
+		return provider.Result{Text: string(out)}
+	}))
+	t.Cleanup(func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+	})
+	e.Project("notes", harness.Declared(harness.IdeasManifest))
+	e.Must("deck.record_upsert", map[string]any{"project": "notes", "collection": "ideas",
+		"records": harness.Jsonl(map[string]any{"title": "IDEAWORD", "score": 7})}, nil)
+	e.Must("deck.document_save", map[string]any{"project": "master", "name": "memory/likes.md", "kind": "memory",
+		"text": harness.Fact("likes", "user", "LIKEWORD the owner likes short notes")}, nil)
+	var recs []struct{ ID int64 }
+	e.Must("deck.records_list", map[string]any{"project": "notes", "collection": "ideas"}, &recs)
+	if len(recs) != 1 {
+		t.Fatalf("one idea: %+v", recs)
+	}
+	e.Must("deck.document_save", map[string]any{"project": "notes", "name": "memory/plan.md", "kind": "memory",
+		"text": harness.Fact("plan", "project", "PLANWORD the ideas go out on Fridays")}, nil)
+	var plan struct{ ID int64 }
+	e.Must("deck.document_get", map[string]any{"project": "notes", "name": "memory/plan.md"}, &plan)
+	var skill struct {
+		Text     string
+		Revision int64
+	}
+	e.Must("deck.document_get", map[string]any{"name": "skills/memory/SKILL.md"}, &skill)
+
+	turn := func(calls ...reachCall) map[string]reachCall {
+		t.Helper()
+		mu.Lock()
+		next = calls
+		mu.Unlock()
+		said := e.MasterSaid(e.Say(0, "reach"), 1)[0].Text
+		var got []reachCall
+		if err := json.Unmarshal([]byte(said), &got); err != nil || len(got) != len(calls) {
+			t.Fatalf("the master's turn made its calls: %v %s", err, said)
+		}
+		out := map[string]reachCall{}
+		for _, g := range got {
+			out[g.Key] = g
+		}
+		return out
+	}
+	call := func(tool string, in map[string]any) reachCall { return reachCall{Key: tool, Tool: tool, In: in} }
+	named := func(key, tool string, in map[string]any) reachCall { return reachCall{Key: key, Tool: tool, In: in} }
+
+	got := turn(
+		call("records_list", map[string]any{"project": "notes", "collection": "ideas"}),
+		call("record_get", map[string]any{"record": recs[0].ID}),
+		call("project_create", map[string]any{"name": "sketch", "manifest": harness.PlainManifest}),
+		call("notes__collect", map[string]any{}),
+		call("owner_notify", map[string]any{"project": "notes", "text": "NOTEWORD the ideas are in"}),
+		call("right_set", map[string]any{"project": "master", "right": "data", "subject": "*", "answer": "no"}),
+		call("data_read", map[string]any{"project": "notes"}),
+		call("document_get", map[string]any{"document": plan.ID}),
+		call("memory_search", map[string]any{"query": "PLANWORD"}),
+		call("processes_list", map[string]any{"project": "notes"}),
+	)
+	for _, tool := range []string{"records_list", "record_get", "project_create", "notes__collect", "owner_notify", "data_read", "document_get", "memory_search", "processes_list"} {
+		if got[tool].Bad {
+			t.Fatalf("with its grant the master calls %s: %s", tool, got[tool].Out)
+		}
+	}
+	if !strings.Contains(got["records_list"].Out, "IDEAWORD") || !strings.Contains(got["record_get"].Out, "IDEAWORD") ||
+		!strings.Contains(got["document_get"].Out, "PLANWORD") || !strings.Contains(got["memory_search"].Out, "memory/plan.md") ||
+		!strings.Contains(got["processes_list"].Out, `"collect"`) {
+		t.Fatalf("with its grant the master reads the module's data: %+v", got)
+	}
+	if !got["right_set"].Bad {
+		t.Fatalf("deck.right_set stays the owner's: %s", got["right_set"].Out)
+	}
+	var started struct{ Process int64 }
+	if err := json.Unmarshal([]byte(got["notes__collect"].Out), &started); err != nil || started.Process == 0 {
+		t.Fatalf("the master started a command of the module: %v %s", err, got["notes__collect"].Out)
+	}
+
+	// A manifest that does not grant it: deck grants it again only at its start.
+	e.SQL(`DELETE FROM right_grant WHERE name = 'data' AND project_id = (SELECT id FROM project WHERE builtin = 1)`)
+	got = turn(
+		call("records_list", map[string]any{"project": "notes", "collection": "ideas"}),
+		call("record_get", map[string]any{"record": recs[0].ID}),
+		named("own memory", "document_get", map[string]any{"project": "master", "name": "memory/likes.md"}),
+		call("data_read", map[string]any{"project": "notes"}),
+		call("document_get", map[string]any{"document": plan.ID}),
+		call("memory_search", map[string]any{"query": "PLANWORD"}),
+		call("processes_list", map[string]any{"project": "notes"}),
+		call("document_propose", map[string]any{"name": "skills/memory/SKILL.md", "if_revision": skill.Revision,
+			"text": skill.Text + "\n- A lesson that repeats belongs in the skill.\n", "reason": "the lessons say the same"}),
+		call("process_get", map[string]any{"process": started.Process}),
+		call("process_stop", map[string]any{"process": started.Process}),
+		call("spend_list", map[string]any{}),
+		call("spend_days_list", map[string]any{}),
+		call("manifest_save", map[string]any{"project": "sketch", "manifest": harness.PlainManifest}),
+	)
+	if !got["records_list"].Bad || !strings.Contains(got["records_list"].Out, "the master holds no right data on notes.ideas") ||
+		!got["record_get"].Bad || strings.Contains(got["record_get"].Out, "IDEAWORD") {
+		t.Fatalf("without its grant the master's read of the module's data is refused: %+v", got)
+	}
+	if !got["data_read"].Bad || !got["document_get"].Bad || strings.Contains(got["document_get"].Out, "PLANWORD") ||
+		got["memory_search"].Bad || strings.Contains(got["memory_search"].Out, "memory/plan.md") || !got["processes_list"].Bad {
+		t.Fatalf("without its grant the master reads no data folder, document, search hit or run of the module: %+v", got)
+	}
+	if got["own memory"].Bad || !strings.Contains(got["own memory"].Out, "LIKEWORD") {
+		t.Fatalf("the master reads its own memory: %s", got["own memory"].Out)
+	}
+	for _, tool := range []string{"document_propose", "process_get", "process_stop", "spend_list", "spend_days_list", "manifest_save"} {
+		if got[tool].Bad {
+			t.Fatalf("without the data grant the master still calls %s: %s", tool, got[tool].Out)
+		}
+	}
+	close(release)
+	e.WaitState(started.Process, "stopped", "done", "error")
+	for _, n := range e.Notes() {
+		if strings.Contains(n.Text, "NOTEWORD") {
+			return
+		}
+	}
+	t.Fatalf("the master's note is in the feed: %+v", e.Notes())
+}

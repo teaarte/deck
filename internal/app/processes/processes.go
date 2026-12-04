@@ -267,15 +267,16 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 // listed is the project a list of processes narrows to, and whether the caller reads it only in brief: another
 // project whose runs reads of its manifest gives.
 func (s *Service) listed(ctx context.Context, act registry.Actor, name string) (int64, bool, error) {
-	if name == "" || !act.Confined() {
+	if name == "" || !act.Confined() && act.Kind != registry.Master {
 		pid, err := access.Filter(ctx, s.St.Q, act, name)
 		return pid, false, err
 	}
 	p, err := access.ByName(ctx, s.St.Q, act, name)
-	if err != nil || act.Within(p.ID) {
+	if err != nil || access.Whole(act, p.ID) {
 		return p.ID, false, err
 	}
-	return p.ID, true, access.ReadRuns(ctx, s.St.Q, act, p)
+	// The master reads the runs its grant gives whole, a module in brief.
+	return p.ID, act.Confined(), access.ReadRuns(ctx, s.St.Q, act, p)
 }
 
 // runOf is a process of another project as reads runs gives it: what ran, how it ended and on which models.

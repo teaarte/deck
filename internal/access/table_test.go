@@ -64,7 +64,12 @@ func Test_mayRead(t *testing.T) {
 	}{
 		{registry.Actor{Kind: registry.Owner}, diary, "", "", nil, nil, nil, true, "the owner reads any module"},
 		{registry.Actor{Kind: registry.Owner}, master, "", "memory/a.md", nil, nil, nil, true, "the owner reads the memory"},
-		{registry.Actor{Kind: registry.Master, ProjectID: 1}, diary, "items", "", nil, nil, nil, true, "the master reads a collection of any module"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, diary, "items", "", declares("*"), always("*"), nil, true, "the master reads a collection of a module its grant covers"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, diary, "items", "", declares("*"), nil, nil, false, "the master reads no collection without its grant"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, diary, "", "", declares("*"), nil, nil, false, "the master reads no module without its grant"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, diary, "", "memory/a.md", declares("*"), nil, nil, false, "the master reads no memory of a module without its grant"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, master, "", "memory/a.md", nil, nil, nil, true, "the master reads its own memory"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, master, "topics", "", nil, nil, nil, true, "the master reads its own collections"},
 		{agent, notes, "items", "", nil, nil, nil, true, "an agent reads its own collection"},
 		{agent, notes, "", "memory/a.md", nil, nil, nil, true, "an agent reads its own memory"},
 		{agent, diary, "", "memory/a.md", declares("diary"), always("diary"), nil, false, "an agent reads no memory of another module, even granted"},

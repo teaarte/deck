@@ -108,11 +108,12 @@ const (
 	OfRetention  = "retention"
 	OfScreen     = "screen"
 	OfProject    = "project"
+	OfUndo       = "undo"
 )
 
 // Kinds are the kinds of the subjects of health: of many rows, then of the subjects of one row each.
 var Kinds = []string{OfProvider, OfLimit, OfNode, OfAgent, OfModel, OfConnection, OfSite, OfTool, OfMCP, OfCommand, OfTrigger, OfSecret,
-	OfRetention, OfScreen, OfProject, Scripts, Sandbox, Tailscale, HTTPS, Snapshot, Disk, Outbox, Push, Search, Master,
+	OfRetention, OfScreen, OfProject, OfUndo, Scripts, Sandbox, Tailscale, HTTPS, Snapshot, Disk, Outbox, Push, Search, Master,
 	Update, Proxy, Consent}
 
 // Kind is the kind of a subject: the start before its colon, or the subject of one row itself.
@@ -168,6 +169,9 @@ func Screen(project, name string) string { return OfScreen + ":" + project + "."
 
 // Manifest is the subject of the manifest of a project.
 func Manifest(project string) string { return OfProject + ":" + project }
+
+// Undo is the subject of the last failed undo of a change of a project.
+func Undo(project string) string { return OfUndo + ":" + project }
 
 // FailingCheck is a failing check the owner has not read, as the owner's feed lists it, with the work it stands for:
 // the model of a command or its cron trigger, and the choices of that work.

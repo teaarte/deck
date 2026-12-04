@@ -97,9 +97,31 @@ func DocScope(ctx context.Context, q *db.Queries, act registry.Actor, project st
 	return docs.ProjectScope(p), err
 }
 
-// ReadProject resolves a project whose data a call reads: a confined actor reads another project as MayRead says.
+// granted is an actor that reads another project's data by the rights of its module: a confined one, or the master by
+// those of its built-in manifest. spec: GATE-002, DGATE-002
+func granted(act registry.Actor) bool { return act.Confined() || act.Kind == registry.Master }
+
+// own says p is the actor's own project, which it reads whole: the master's is the built-in project.
+func own(act registry.Actor, p db.Project) bool {
+	if act.Kind == registry.Master {
+		return p.Builtin == 1 || p.ID != 0 && p.ID == act.ProjectID
+	}
+	return act.Within(p.ID)
+}
+
+// Whole says the actor reads project id with no right of its module: the owner any, the master its own project, a
+// confined actor what Within gives; a row of another project goes through MayRead or Reads.
+func Whole(act registry.Actor, projectID int64) bool {
+	if act.Kind == registry.Master {
+		return projectID != 0 && projectID == act.ProjectID
+	}
+	return act.Within(projectID)
+}
+
+// ReadProject resolves a project whose data a call reads: a confined actor or the master reads another project as
+// MayRead says.
 func ReadProject(ctx context.Context, q *db.Queries, act registry.Actor, name, collection, document string) (db.Project, error) {
-	if name == "" || !act.Confined() {
+	if name == "" || !granted(act) {
 		return Project(ctx, q, act, name)
 	}
 	p, err := ByName(ctx, q, act, name)
@@ -114,8 +136,8 @@ func MayRead(ctx context.Context, q *db.Queries, act registry.Actor, p db.Projec
 	return mayRead(act, p, collection, document, rightsOf(ctx, q, act))
 }
 
-// Reads says whether a confined actor may read a subject of data of another project p: its own module holds the
-// right data on it; the master and its memory no module reads.
+// Reads says whether a confined actor or the master may read a subject of data of another project p: its own module
+// holds the right data on it; the master and its memory no module reads.
 func Reads(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project, subject string) error {
 	return reads(act, p, subject, rightsOf(ctx, q, act))
 }
@@ -124,7 +146,16 @@ func Reads(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project,
 type rights func() (*manifest.Manifest, manifest.Grants, error)
 
 func rightsOf(ctx context.Context, q *db.Queries, act registry.Actor) rights {
-	return func() (*manifest.Manifest, manifest.Grants, error) { return docs.Rights(ctx, q, act.ProjectID) }
+	return func() (*manifest.Manifest, manifest.Grants, error) {
+		if act.Kind != registry.Master {
+			return docs.Rights(ctx, q, act.ProjectID)
+		}
+		mp, err := Master(ctx, q, act.Workspace)
+		if err != nil {
+			return nil, nil, err
+		}
+		return docs.Rights(ctx, q, mp.ID)
+	}
 }
 
 // mayRead is MayRead by the rights of the actor's module.
@@ -141,7 +172,7 @@ func mayRead(act registry.Actor, p db.Project, collection, document string, load
 	case document != "":
 		return reads(act, p, p.Name+"/"+document, load)
 	}
-	if act.Within(p.ID) || !act.Confined() {
+	if own(act, p) || !granted(act) {
 		return nil
 	}
 	m, g, err := load()
@@ -159,7 +190,7 @@ func mayRead(act registry.Actor, p db.Project, collection, document string, load
 
 // reads is Reads by the rights of the actor's module.
 func reads(act registry.Actor, p db.Project, subject string, load rights) error {
-	if act.Within(p.ID) || !act.Confined() {
+	if own(act, p) || !granted(act) {
 		return nil
 	}
 	if act.Kind == registry.Token {
@@ -176,6 +207,8 @@ func reads(act registry.Actor, p db.Project, subject string, load rights) error 
 	switch {
 	case m.Reads(g, n):
 		return nil
+	case act.Kind == registry.Master:
+		return registry.Refuse("the master holds no right data on %s: its rights are deck's own, granted at deck's start by its built-in manifest", subject)
 	case m.Declares(n):
 		return registry.Refuse("this module declares the right data on %s, but the owner has not granted it; they grant it in the module's settings, Access → Rights", subject)
 	}
@@ -191,9 +224,9 @@ func unreached(act registry.Actor, p db.Project) error {
 }
 
 // ReadModels resolves a project whose models' work a call reads, the caller's own when the name is empty: a confined
-// actor reads another one where its module holds data on its models or on those of all projects (Reads).
+// actor or the master reads another one where its module holds data on its models or on those of all projects (Reads).
 func ReadModels(ctx context.Context, q *db.Queries, act registry.Actor, name string) (db.Project, error) {
-	if name == "" || !act.Confined() {
+	if name == "" || !granted(act) {
 		return Project(ctx, q, act, name)
 	}
 	p, err := ByName(ctx, q, act, name)

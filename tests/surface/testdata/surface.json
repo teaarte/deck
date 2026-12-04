@@ -4849,6 +4849,7 @@
                 "retention",
                 "screen",
                 "project",
+                "undo",
                 "scripts",
                 "sandbox",
                 "tailscale",

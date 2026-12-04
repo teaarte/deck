@@ -84,7 +84,8 @@ func Touched(a Actor, now time.Time) bool {
 	return a.Kind == Owner && !a.Passkey.IsZero() && !now.Before(a.Passkey) && now.Sub(a.Passkey) <= FreshKey
 }
 
-// Confined is an actor that stays inside its own project, an agent or a trigger, or a token inside its modules.
+// Confined is an actor that stays inside its own project, an agent or a trigger, or a token inside its modules; the
+// master acts across projects and reads another module's data by its manifest's rights (access).
 func (a Actor) Confined() bool { return a.Kind == Agent || a.Kind == Trigger || a.Kind == Token }
 
 // OwnerSide is the owner or the master, who work across the projects of the workspace; a token is not.

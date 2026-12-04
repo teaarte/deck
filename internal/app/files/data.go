@@ -116,6 +116,9 @@ var imageTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/g
 
 func (s *Service) dataRead(ctx context.Context, act registry.Actor, in dataReadIn) (dataView, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err == nil {
+		err = access.MayRead(ctx, s.St.Q, act, p, "", "")
+	}
 	if err != nil {
 		return dataView{}, err
 	}

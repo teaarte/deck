@@ -9873,8 +9873,8 @@
     {
       "name": "deck.record_update",
       "title": "Edit record",
-      "description": "Replaces the data of one record; key fields cannot change.",
-      "tool": "Replaces the data of one record; key fields cannot change. Answer: {\"ok\": true}. data: the whole new data, a JSON object or its JSON text: every field of the data record_get gives with the change, key fields as they are. Example input: {\"record\": 7, \"data\": {\"title\": \"Call the bank\", \"status\": \"done\"}}.",
+      "description": "Changes the data of records; key fields cannot change.",
+      "tool": "Changes the data of records; key fields cannot change. Answer: {\"ok\": true, \"changed\": n}. patch: only the fields given change, a field written meanwhile stays; or data: the whole new data, key fields as they are. if_updated_at: the updated_at read. where (as in records_list) with collection and patch changes every record it names, none when more than max match. Example input: {\"record\": 7, \"patch\": {\"status\": \"done\"}}.",
       "callers": [
         "owner",
         "master",
@@ -9892,16 +9892,41 @@
             "description": "New record JSON",
             "format": "json",
             "type": "string"
+          },
+          "patch": {
+            "description": "Only these fields change; null removes one",
+            "format": "json",
+            "type": "string"
+          },
+          "if_updated_at": {
+            "description": "Refused when a record changed after this time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "project": {
+            "description": "Project of where; the caller's own by default",
+            "format": "project",
+            "type": "string"
+          },
+          "collection": {
+            "description": "Collection of where",
+            "type": "string"
+          },
+          "where": {
+            "description": "Instead of record: the records to patch, as in records_list",
+            "format": "json",
+            "type": "string"
+          },
+          "max": {
+            "description": "Refused when where matches more records; 100 by default and at most",
+            "type": "integer"
           }
         },
-        "required": [
-          "record",
-          "data"
-        ],
+        "required": [],
         "type": "object"
       },
       "traits": [
-        "fields:data,record",
+        "fields:collection,data,if_updated_at,max,patch,project,record,where",
         "stays"
       ],
       "gate": {

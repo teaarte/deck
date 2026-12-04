@@ -866,3 +866,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   gives `wait.reason` `right`, which its result schema now names among the reasons; it gave `right` before, off the
   schema.
   Modules: nothing.
+- 2026-12-04: `record_update` takes `patch`, only the fields given (null removes one; key fields cannot change), so a
+  field another writer set meanwhile stays; `if_updated_at`, the `updated_at` read, refuses the edit as changed (409)
+  when the record changed after it; and instead of `record` a `where` of `records_list`'s form with `collection`
+  (`project` optional) and `max` (100 when omitted, at most 100): more matches than `max` refuse it with nothing
+  changed. It answers `{"ok": true, "changed": n}`. A batch by anyone but the owner, outside a draft, is one line of
+  made without you whose undo writes the records' data back. `data`, the whole new data of one record, stays.
+  Modules: a script or prompt that reads a record only to change one field can send `patch`; a loop of
+  `record_update` over many records can be one call with `where` and `max`.

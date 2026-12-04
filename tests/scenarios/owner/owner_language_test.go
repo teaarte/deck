@@ -394,7 +394,7 @@ func TestTheModulesWordsNameItsFieldsAndFilteredValues(t *testing.T) {
 		Choices map[string][]struct{ Label, Value string }
 	}
 	_ = json.Unmarshal(e.Screen("web", "note", map[string]any{"lang": "ru", "record": recs.IDs[0]})["b0"]["value"], &form)
-	if len(form.Commands) != 1 || form.Commands[0].Description != "Заменяет данные записи; ключевые поля не меняются." ||
+	if len(form.Commands) != 1 || form.Commands[0].Description != "Меняет данные записей; ключевые поля не меняются." ||
 		form.Commands[0].Input.Properties["source"].Title != "Источник" {
 		t.Fatalf("the edit of a record says what it does and names a field in the owner's language: %+v", form.Commands)
 	}

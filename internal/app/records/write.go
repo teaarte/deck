@@ -2,10 +2,13 @@ package records
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -15,6 +18,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 )
 
 type UpsertResult struct {
@@ -96,7 +100,7 @@ func upsert(ctx context.Context, q *db.Queries, now time.Time, projectID, proces
 	return out, nil
 }
 
-// Update replaces the data of a record; the key and immutable fields must stay the same.
+// Update writes the new data of a record; the key and immutable fields must stay the same.
 func Update(ctx context.Context, q *db.Queries, now time.Time, rec db.Record, m *manifest.Manifest, data map[string]any) error {
 	c := m.Collection(rec.Collection)
 	if c == nil {
@@ -156,15 +160,52 @@ func (s *Service) recordUpsert(ctx context.Context, act registry.Actor, in recor
 	return out, err
 }
 
+// maxBatch is the most records one record_update by where changes. spec: DATA-002
+const maxBatch = 100
+
 type recordUpdateIn struct {
-	Record int64  `type:"record" desc:"Record id"`
-	Data   string `type:"json" desc:"New record JSON"`
+	Record      int64  `type:"record" opt:"" desc:"Record id"`
+	Data        string `type:"json" opt:"" desc:"New record JSON"`
+	Patch       string `type:"json" opt:"" desc:"Only these fields change; null removes one"`
+	IfUpdatedAt string `json:"if_updated_at" type:"datetime" opt:"" desc:"Refused when a record changed after this time"`
+	Project     string `type:"project" opt:"" desc:"Project of where; the caller's own by default"`
+	Collection  string `opt:"" desc:"Collection of where"`
+	Where       string `type:"json" opt:"" desc:"Instead of record: the records to patch, as in records_list"`
+	Max         int    `opt:"" desc:"Refused when where matches more records; 100 by default and at most"`
 }
 
 func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recordUpdateIn) (any, error) {
-	data, err := manifest.DecodeObject([]byte(in.Data))
+	many := strings.TrimSpace(in.Where) != ""
+	switch {
+	case many && (in.Record != 0 || in.Data != ""):
+		return nil, registry.Invalid("where changes records by patch: give where with patch, or record with data or patch")
+	case many && in.Patch == "":
+		return nil, registry.Invalid("where needs patch: the fields that change in every record it names")
+	case many && in.Collection == "":
+		return nil, registry.Invalid("where needs collection")
+	case !many && in.Record == 0:
+		return nil, registry.Invalid("record or where is required")
+	case !many && (in.Data == "") == (in.Patch == ""):
+		return nil, registry.Invalid("give data, the whole new data, or patch, only the fields that change: one of them")
+	case !many && (in.Max != 0 || in.Project != "" || in.Collection != ""):
+		return nil, registry.Invalid("project, collection and max go with where; a record names its own")
+	case in.Max < 0 || in.Max > maxBatch:
+		return nil, registry.Invalid("max is from 1 to %d", maxBatch)
+	}
+	var since time.Time
+	if in.IfUpdatedAt != "" {
+		t, err := store.ParseTime(in.IfUpdatedAt)
+		if err != nil {
+			return nil, registry.Invalid("if_updated_at is not a time: %v", err)
+		}
+		since = t
+	}
+	edit, err := editOf(in.Data, in.Patch)
 	if err != nil {
-		return nil, registry.Invalid("data is not a JSON object: %v", err)
+		return nil, err
+	}
+	if many {
+		return s.updateWhere(ctx, act, in, since, edit)
 	}
 	rec, err := s.St.Q.GetRecord(ctx, in.Record)
 	rec, p, err := access.Owned(ctx, s.St.Q, act, rec, err, rec.ProjectID, registry.NotFound("no record %d", in.Record))
@@ -179,12 +220,131 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 		if err != nil {
 			return err
 		}
-		return Update(ctx, q, s.St.Now(), cur, m, data)
+		return s.change(ctx, q, m, cur, since, edit)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"ok": true}, nil
+	return map[string]any{"ok": true, "changed": 1}, nil
+}
+
+// updateWhere patches every record where names in one transaction, none when more than max match; a change not the
+// owner's is one line of made without you whose undo writes the records' data back. spec: DATA-002, DDATA-002
+func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in recordUpdateIn, since time.Time, edit func(map[string]any) map[string]any) (any, error) {
+	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err != nil {
+		return nil, err
+	}
+	most := cmp.Or(in.Max, maxBatch)
+	changed := 0
+	err = s.writeRecords(ctx, p, func(ctx context.Context, q *db.Queries, m *manifest.Manifest) error {
+		if m.Collection(in.Collection) == nil {
+			return registry.Invalid("unknown collection %q", in.Collection)
+		}
+		all, err := q.ListRecords(ctx, db.ListRecordsParams{ProjectID: p.ID, Collection: in.Collection})
+		if err != nil {
+			return err
+		}
+		recs, err := matching(all, in.Where)
+		if err != nil {
+			return err
+		}
+		if len(recs) > most {
+			return registry.Invalid("where matches %d records, more than max %d: nothing changed; narrow where or raise max (at most %d)", len(recs), most, maxBatch)
+		}
+		before := make([]string, 0, len(recs))
+		for _, r := range recs {
+			if err := s.change(ctx, q, m, r, since, edit); err != nil {
+				return err
+			}
+			before = append(before, r.Data)
+		}
+		changed = len(recs)
+		if changed == 0 || act.Kind == registry.Owner || p.Status == store.ProjectDraft {
+			return nil
+		}
+		back, _ := json.Marshal(map[string]any{"project": p.Name, "collection": in.Collection, "records": strings.Join(before, "\n")})
+		name := registry.Deck("record_update")
+		return store.AddChange(ctx, q, db.AddFeedParams{CreatedAt: store.Time(s.St.Now()), WorkspaceID: p.WorkspaceID, ProjectID: p.ID,
+			Author: act.Author(), Text: fmt.Sprintf("%s made without you: changed %d records of %s where %s", name, changed, in.Collection, untrusted.Line(in.Where, 200)),
+			Actions: "[]", Command: registry.Deck("record_upsert"), Params: string(back), ProcessID: store.ID(act.ProcessID),
+			What: name + " made without you"})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"ok": true, "changed": changed}, nil
+}
+
+// change writes the edit of one record, refused as changed when it changed after since.
+func (s *Service) change(ctx context.Context, q *db.Queries, m *manifest.Manifest, rec db.Record, since time.Time, edit func(map[string]any) map[string]any) error {
+	if !since.IsZero() {
+		if at, err := store.ParseTime(rec.UpdatedAt); err == nil && at.After(since) {
+			return registry.Conflict("record %d changed at %s, after if_updated_at %s: read it again", rec.ID, rec.UpdatedAt, store.Time(since))
+		}
+	}
+	old, err := manifest.DecodeObject([]byte(rec.Data))
+	if err != nil {
+		old = map[string]any{}
+	}
+	return Update(ctx, q, s.St.Now(), rec, m, edit(old))
+}
+
+// editOf is the edit of a record's data: the whole new data, or the old data with the fields of patch set.
+func editOf(data, patch string) (func(map[string]any) map[string]any, error) {
+	if data != "" {
+		whole, err := manifest.DecodeObject([]byte(data))
+		if err != nil {
+			return nil, registry.Invalid("data is not a JSON object: %v", err)
+		}
+		return func(map[string]any) map[string]any { return whole }, nil
+	}
+	fields, err := manifest.DecodeObject([]byte(patch))
+	if err != nil {
+		return nil, registry.Invalid("patch is not a JSON object: %v", err)
+	}
+	return func(old map[string]any) map[string]any {
+		next := maps.Clone(old)
+		for k, v := range fields {
+			if v == nil {
+				delete(next, k)
+			} else {
+				next[k] = v
+			}
+		}
+		return next
+	}, nil
+}
+
+// matching keeps the records where is true for, in records_list's form: an expression or a JSON object of field to value.
+func matching(recs []db.Record, where string) ([]db.Record, error) {
+	where = strings.TrimSpace(where)
+	if strings.HasPrefix(where, "{") {
+		var err error
+		if where, err = equality(where); err != nil {
+			return nil, registry.Invalid("where: %v", err)
+		}
+	}
+	keep, err := manifest.Filter(where)
+	if err != nil {
+		return nil, registry.Invalid("where: %v", err)
+	}
+	var out []db.Record
+	for _, r := range recs {
+		env, err := manifest.DecodeObject([]byte(r.Data))
+		if err != nil {
+			continue
+		}
+		env["_id"], env["_updated"] = r.ID, r.UpdatedAt
+		ok, err := keep(env)
+		if err != nil {
+			return nil, registry.Invalid("where: record %d: %v", r.ID, err)
+		}
+		if ok {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) writeCommands() []*registry.Command {
@@ -194,8 +354,8 @@ func (s *Service) writeCommands() []*registry.Command {
 			registry.Everyone, s.recordUpsert).Brings(registry.FromDeck).Stays().
 			Answers(`Answer: {"written", "ids": the ids of the records written, in order, "errors": a line for each record not written}. Example input: {"collection": "notes", "records": "{\"title\": \"A\"}\n{\"title\": \"B\"}"}.`),
 		registry.Def("record_update", "Edit record",
-			"Replaces the data of one record; key fields cannot change.",
+			"Changes the data of records; key fields cannot change.",
 			registry.Everyone, s.recordUpdate).Brings(registry.FromDeck).Stays().
-			Answers(`Answer: {"ok": true}. data: the whole new data, a JSON object or its JSON text: every field of the data record_get gives with the change, key fields as they are. Example input: {"record": 7, "data": {"title": "Call the bank", "status": "done"}}.`),
+			Answers(`Answer: {"ok": true, "changed": n}. patch: only the fields given change, a field written meanwhile stays; or data: the whole new data, key fields as they are. if_updated_at: the updated_at read. where (as in records_list) with collection and patch changes every record it names, none when more than max match. Example input: {"record": 7, "patch": {"status": "done"}}.`),
 	}
 }

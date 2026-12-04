@@ -52,7 +52,7 @@ func sources(out []string, parts ...*part) []process.Source {
 	var from []process.Source
 	for i, p := range parts {
 		if p != nil && out[i] != "" {
-			from = append(from, process.MemoryOf(p.project))
+			from = append(from, process.MemoryOf(p.project, p.revisions...))
 		}
 	}
 	return from
@@ -103,10 +103,11 @@ func (s *Service) topicProject(ctx context.Context, topic int64) (db.Project, bo
 // part is a piece of the memory a turn loads, as data: an index, or lessons with the documents they are.
 type part struct {
 	label, text, note string
-	// project is the module whose memory it is.
-	project int64
-	lessons []string
-	ids     []int64
+	// project is the module whose memory it is; revisions are those of its documents, whose marks mark a turn.
+	project   int64
+	lessons   []string
+	ids       []int64
+	revisions []int64
 	// left is how many lessons were left out before the budget.
 	left int
 }
@@ -186,7 +187,7 @@ func (s *Service) memoryIndex(ctx context.Context, p db.Project, label string) (
 		return nil, row.N, err
 	}
 	start, cut := docs.CutIndex(row.Text)
-	return &part{label: label, text: start, note: cut, project: p.ID}, row.N, nil
+	return &part{label: label, text: start, note: cut, project: p.ID, revisions: []int64{row.RevisionID}}, row.N, nil
 }
 
 // lessonsMax is how many lessons of a command a turn of it gets at most.
@@ -200,7 +201,7 @@ func (s *Service) lessons(ctx context.Context, proj db.Project, command string) 
 		return nil, err
 	}
 	type lesson struct {
-		id        int64
+		id, rev   int64
 		text, day string
 		times     int
 	}
@@ -210,7 +211,7 @@ func (s *Service) lessons(ctx context.Context, proj db.Project, command string) 
 		if r.Name == docs.MemoryIndex || err != nil || f.Type != docs.Lesson || f.Command != command || f.Expired(s.St.Now()) {
 			continue
 		}
-		all = append(all, lesson{r.ID, strings.TrimSpace(r.Text), lessonDay(f, r.CreatedAt), f.Times()})
+		all = append(all, lesson{r.ID, r.RevisionID, strings.TrimSpace(r.Text), lessonDay(f, r.CreatedAt), f.Times()})
 	}
 	if len(all) == 0 {
 		return nil, nil
@@ -222,7 +223,7 @@ func (s *Service) lessons(ctx context.Context, proj db.Project, command string) 
 			p.left = len(all) - i
 			break
 		}
-		p.lessons, p.ids = append(p.lessons, l.text), append(p.ids, l.id)
+		p.lessons, p.ids, p.revisions = append(p.lessons, l.text), append(p.ids, l.id), append(p.revisions, l.rev)
 	}
 	return p, nil
 }

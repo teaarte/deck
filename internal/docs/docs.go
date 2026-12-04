@@ -163,7 +163,12 @@ func Save(ctx context.Context, q *db.Queries, ref Ref, kind, text, author, reaso
 	if err != nil {
 		return d, 0, false, err
 	}
-	if _, err := q.AddRevision(ctx, db.AddRevisionParams{DocumentID: d.ID, N: n, Text: text, Author: author, Reason: reason}); err != nil {
+	m, err := markOf(ctx, q, d, text)
+	if err != nil {
+		return d, 0, false, err
+	}
+	if _, err := q.AddRevision(ctx, db.AddRevisionParams{DocumentID: d.ID, N: n, Text: text, Author: author, Reason: reason,
+		Untrusted: m.Text, ReadFrom: m.From}); err != nil {
 		return d, 0, false, err
 	}
 	if err := q.SetDocumentCurrent(ctx, db.SetDocumentCurrentParams{Current: n, ID: d.ID}); err != nil {
@@ -171,6 +176,43 @@ func Save(ctx context.Context, q *db.Queries, ref Ref, kind, text, author, reaso
 	}
 	d.Current = n
 	return d, n, true, nil
+}
+
+// Mark is the mark of a revision: where the untrusted text of its writer came from, in words and as data (untrusted.From);
+// Keep keeps the mark of the current revision under a writer without one, as an edit of a part does.
+type Mark struct {
+	Text, From string
+	Keep       bool
+}
+
+type markKey struct{}
+
+// Marking is ctx whose saves of documents carry m. spec: GATE-018, DGATE-011
+func Marking(ctx context.Context, m Mark) context.Context {
+	return context.WithValue(ctx, markKey{}, m)
+}
+
+// markOf is the mark of a revision of d with text: its writer's, else the current one's for a writer that keeps it, else
+// that of an earlier marked revision with the same text, which it brings back.
+func markOf(ctx context.Context, q *db.Queries, d db.Document, text string) (Mark, error) {
+	m, _ := ctx.Value(markKey{}).(Mark)
+	if m.Text != "" {
+		return m, nil
+	}
+	if m.Keep && d.Current != 0 {
+		r, err := q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: d.Current})
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return Mark{}, err
+		}
+		if r.Untrusted != "" {
+			return Mark{Text: r.Untrusted, From: r.ReadFrom}, nil
+		}
+	}
+	r, err := q.MarkOfText(ctx, db.MarkOfTextParams{DocumentID: d.ID, Text: text})
+	if errors.Is(err, sql.ErrNoRows) {
+		return Mark{}, nil
+	}
+	return Mark{Text: r.Untrusted, From: r.ReadFrom}, err
 }
 
 // ownMemory is the memory of the master in its own project, which it may write again after a delete.

@@ -831,3 +831,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   runs and the work of models) by the right data of its built-in manifest, as a module reads by its own; its rights stay
   deck's own, granted at deck's start, so its reach is the same as before.
   Modules: nothing.
+- 2026-12-04: the mark of text from outside that a turn writes into a document is the revision's, not its module's:
+  a `document_save`, `manifest_save` or `document_revert` by a marked turn or an untrusted token marks the revision it
+  writes; a turn given that skill or memory, or reading that document with `document_get`, is marked by it and the
+  mark names it. The next whole text an unmarked turn saves carries no mark; an edit of parts (`old`/`new`) and a
+  revert to a marked text keep it. Records still mark their module; `project_trust` clears its documents too.
+  Modules: nothing.

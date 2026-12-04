@@ -88,6 +88,8 @@ type Source struct {
 	of carrier
 	// id is the process, module or token the piece is of; topic is the topic a topic's piece is in.
 	id, topic int64
+	// revisions are the revisions of documents a piece of memory or skills gives, whose marks alone mark it.
+	revisions []int64
 }
 
 // carrier is a kind of text deck puts into a turn that may hold text from outside, by what it says of it.
@@ -154,14 +156,20 @@ func RemarkOf(process, token int64) Source {
 // InputOfToken is the input an automation token from outside deck (registry.Actor.Outside) gave a process it started.
 func InputOfToken(token int64) Source { return Source{of: ofTokenInput, id: token} }
 
-// MemoryOf is the memory of a module.
-func MemoryOf(project int64) Source { return Source{of: ofMemory, id: project} }
+// MemoryOf is the memory of a module, the revisions of its documents a turn is given. spec: GATE-018
+func MemoryOf(project int64, revisions ...int64) Source {
+	return Source{of: ofMemory, id: project, revisions: revisions}
+}
 
-// SkillsOf is the skills of a module.
-func SkillsOf(project int64) Source { return Source{of: ofSkills, id: project} }
+// SkillsOf is the skills of a module, the revisions of their files a turn is given. spec: GATE-018
+func SkillsOf(project int64, revisions ...int64) Source {
+	return Source{of: ofSkills, id: project, revisions: revisions}
+}
 
-// WorkspaceSkillsIn is the skills of the workspace, whose mark the master holds.
-func WorkspaceSkillsIn(master int64) Source { return Source{of: ofWorkspaceSkills, id: master} }
+// WorkspaceSkillsIn is the skills of the workspace, named by the master, the revisions of their files a turn is given.
+func WorkspaceSkillsIn(master int64, revisions ...int64) Source {
+	return Source{of: ofWorkspaceSkills, id: master, revisions: revisions}
+}
 
 // carried is where the untrusted text of the first of sources that holds some came from, in words and as data, empty for
 // none: the words of a topic first, then the input of a parent, then the work a process continues, then the rest.
@@ -178,9 +186,17 @@ func carried(ctx context.Context, q *db.Queries, sources ...Source) (string, unt
 				return fmt.Sprintf(carriers[s.of], t.Name), untrusted.Of(untrusted.Token, t.Name)
 			}
 		case ofMemory, ofSkills, ofWorkspaceSkills:
-			if p, err := q.GetProject(ctx, s.id); err == nil && p.Untrusted != "" {
+			if len(s.revisions) == 0 {
+				continue
+			}
+			rs, err := q.MarkedRevisions(ctx, s.revisions)
+			if err != nil || len(rs) == 0 {
+				continue
+			}
+			if p, err := q.GetProject(ctx, s.id); err == nil {
 				via := map[carrier]string{ofMemory: untrusted.Memory, ofSkills: untrusted.Skills, ofWorkspaceSkills: untrusted.Skills}[s.of]
-				return fmt.Sprintf(carriers[s.of], p.Name, p.Untrusted), untrusted.FromOf(p.ReadFrom).Through(via, p.Name)
+				// The module names the document whose revision holds the mark.
+				return fmt.Sprintf(carriers[s.of], fmt.Sprintf("%s (%s)", p.Name, rs[0].Name), rs[0].Untrusted), untrusted.FromOf(rs[0].ReadFrom).Through(via, p.Name)
 			}
 		case ofTopic:
 			if p, err := q.GetProcess(ctx, s.id); err == nil && p.ReadUntrusted != "" {

@@ -12,7 +12,7 @@ import (
 )
 
 const addRevision = `-- name: AddRevision :one
-INSERT INTO document_revision (document_id, n, text, author, reason) VALUES (?, ?, ?, ?, ?) RETURNING id, document_id, n, text, author, reason, created_at
+INSERT INTO document_revision (document_id, n, text, author, reason, untrusted, read_from) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id, document_id, n, text, author, reason, created_at, untrusted, read_from
 `
 
 type AddRevisionParams struct {
@@ -21,6 +21,8 @@ type AddRevisionParams struct {
 	Text       string
 	Author     string
 	Reason     string
+	Untrusted  string
+	ReadFrom   string
 }
 
 func (q *Queries) AddRevision(ctx context.Context, arg AddRevisionParams) (DocumentRevision, error) {
@@ -30,6 +32,8 @@ func (q *Queries) AddRevision(ctx context.Context, arg AddRevisionParams) (Docum
 		arg.Text,
 		arg.Author,
 		arg.Reason,
+		arg.Untrusted,
+		arg.ReadFrom,
 	)
 	var i DocumentRevision
 	err := row.Scan(
@@ -40,6 +44,8 @@ func (q *Queries) AddRevision(ctx context.Context, arg AddRevisionParams) (Docum
 		&i.Author,
 		&i.Reason,
 		&i.CreatedAt,
+		&i.Untrusted,
+		&i.ReadFrom,
 	)
 	return i, err
 }
@@ -53,6 +59,27 @@ func (q *Queries) AnyFinishedProcessRead(ctx context.Context) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const clearDocumentMarks = `-- name: ClearDocumentMarks :execrows
+UPDATE document_revision SET untrusted = '', read_from = ''
+WHERE untrusted != '' AND document_id IN (SELECT id FROM document WHERE workspace_id = ?1
+  AND (project_id = ?2 OR CAST(?3 AS INTEGER) = 1 AND project_id IS NULL))
+`
+
+type ClearDocumentMarksParams struct {
+	WorkspaceID  int64
+	ProjectID    sql.NullInt64
+	WorkspaceToo int64
+}
+
+// The owner trusts the documents of a module, and of the workspace with workspace_too: every revision of them.
+func (q *Queries) ClearDocumentMarks(ctx context.Context, arg ClearDocumentMarksParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, clearDocumentMarks, arg.WorkspaceID, arg.ProjectID, arg.WorkspaceToo)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const countMemoryRead = `-- name: CountMemoryRead :exec
@@ -125,7 +152,7 @@ func (q *Queries) CreateDocument(ctx context.Context, arg CreateDocumentParams) 
 }
 
 const currentText = `-- name: CurrentText :one
-SELECT d.id, d.kind, r.text, r.n FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+SELECT d.id, d.kind, r.text, r.n, r.id AS revision_id FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 WHERE d.workspace_id = ?1 AND d.project_id IS ?2 AND d.name = ?3
   AND d.record_id IS NULL AND (CAST(?4 AS TEXT) = '' OR d.kind = CAST(?4 AS TEXT)) AND d.deleted_at IS NULL
 `
@@ -138,10 +165,11 @@ type CurrentTextParams struct {
 }
 
 type CurrentTextRow struct {
-	ID   int64
-	Kind string
-	Text string
-	N    int64
+	ID         int64
+	Kind       string
+	Text       string
+	N          int64
+	RevisionID int64
 }
 
 func (q *Queries) CurrentText(ctx context.Context, arg CurrentTextParams) (CurrentTextRow, error) {
@@ -157,6 +185,7 @@ func (q *Queries) CurrentText(ctx context.Context, arg CurrentTextParams) (Curre
 		&i.Kind,
 		&i.Text,
 		&i.N,
+		&i.RevisionID,
 	)
 	return i, err
 }
@@ -221,6 +250,34 @@ func (q *Queries) FindDocument(ctx context.Context, arg FindDocumentParams) (Doc
 	return i, err
 }
 
+const firstMarkedDocument = `-- name: FirstMarkedDocument :one
+SELECT d.name, CAST(coalesce(p.name, '') AS TEXT) AS project, r.untrusted, r.read_from FROM document d
+JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+LEFT JOIN project p ON p.id = d.project_id
+WHERE d.workspace_id = ? AND d.deleted_at IS NULL AND r.untrusted != ''
+ORDER BY d.id LIMIT 1
+`
+
+type FirstMarkedDocumentRow struct {
+	Name      string
+	Project   string
+	Untrusted string
+	ReadFrom  string
+}
+
+// The first document of a workspace whose current revision is marked, with its module's name, empty for the workspace's.
+func (q *Queries) FirstMarkedDocument(ctx context.Context, workspaceID int64) (FirstMarkedDocumentRow, error) {
+	row := q.db.QueryRowContext(ctx, firstMarkedDocument, workspaceID)
+	var i FirstMarkedDocumentRow
+	err := row.Scan(
+		&i.Name,
+		&i.Project,
+		&i.Untrusted,
+		&i.ReadFrom,
+	)
+	return i, err
+}
+
 const getDocument = `-- name: GetDocument :one
 SELECT id, workspace_id, project_id, record_id, kind, name, "current", deleted_at, created_at FROM document WHERE id = ?
 `
@@ -259,7 +316,7 @@ func (q *Queries) GetProcessRead(ctx context.Context, arg GetProcessReadParams) 
 }
 
 const getRevision = `-- name: GetRevision :one
-SELECT id, document_id, n, text, author, reason, created_at FROM document_revision WHERE document_id = ? AND n = ?
+SELECT id, document_id, n, text, author, reason, created_at, untrusted, read_from FROM document_revision WHERE document_id = ? AND n = ?
 `
 
 type GetRevisionParams struct {
@@ -278,6 +335,8 @@ func (q *Queries) GetRevision(ctx context.Context, arg GetRevisionParams) (Docum
 		&i.Author,
 		&i.Reason,
 		&i.CreatedAt,
+		&i.Untrusted,
+		&i.ReadFrom,
 	)
 	return i, err
 }
@@ -453,7 +512,7 @@ func (q *Queries) ListMemoryReads(ctx context.Context, ids []int64) ([]MemoryRea
 }
 
 const listMemoryTexts = `-- name: ListMemoryTexts :many
-SELECT d.id, d.name, r.text, r.created_at FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+SELECT d.id, d.name, r.text, r.created_at, r.id AS revision_id FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 WHERE d.workspace_id = ?1 AND d.project_id = ?2 AND d.record_id IS NULL
   AND d.kind = 'memory' AND d.deleted_at IS NULL
 ORDER BY r.created_at DESC, r.id DESC
@@ -465,10 +524,11 @@ type ListMemoryTextsParams struct {
 }
 
 type ListMemoryTextsRow struct {
-	ID        int64
-	Name      string
-	Text      string
-	CreatedAt string
+	ID         int64
+	Name       string
+	Text       string
+	CreatedAt  string
+	RevisionID int64
 }
 
 func (q *Queries) ListMemoryTexts(ctx context.Context, arg ListMemoryTextsParams) ([]ListMemoryTextsRow, error) {
@@ -485,6 +545,7 @@ func (q *Queries) ListMemoryTexts(ctx context.Context, arg ListMemoryTextsParams
 			&i.Name,
 			&i.Text,
 			&i.CreatedAt,
+			&i.RevisionID,
 		); err != nil {
 			return nil, err
 		}
@@ -543,7 +604,7 @@ func (q *Queries) ListRevisions(ctx context.Context, documentID int64) ([]ListRe
 }
 
 const listSkillFiles = `-- name: ListSkillFiles :many
-SELECT CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, d.name, r.text FROM document d
+SELECT CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, d.name, r.text, r.id AS revision_id FROM document d
 JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 WHERE d.workspace_id = ? AND (d.project_id IS NULL OR d.project_id = ?2) AND d.record_id IS NULL
   AND d.kind = 'skill' AND d.deleted_at IS NULL
@@ -556,9 +617,10 @@ type ListSkillFilesParams struct {
 }
 
 type ListSkillFilesRow struct {
-	ProjectID int64
-	Name      string
-	Text      string
+	ProjectID  int64
+	Name       string
+	Text       string
+	RevisionID int64
 }
 
 func (q *Queries) ListSkillFiles(ctx context.Context, arg ListSkillFilesParams) ([]ListSkillFilesRow, error) {
@@ -570,7 +632,116 @@ func (q *Queries) ListSkillFiles(ctx context.Context, arg ListSkillFilesParams) 
 	var items []ListSkillFilesRow
 	for rows.Next() {
 		var i ListSkillFilesRow
-		if err := rows.Scan(&i.ProjectID, &i.Name, &i.Text); err != nil {
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Name,
+			&i.Text,
+			&i.RevisionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markOfText = `-- name: MarkOfText :one
+SELECT untrusted, read_from FROM document_revision WHERE document_id = ? AND text = ? AND untrusted != ''
+ORDER BY n DESC LIMIT 1
+`
+
+type MarkOfTextParams struct {
+	DocumentID int64
+	Text       string
+}
+
+type MarkOfTextRow struct {
+	Untrusted string
+	ReadFrom  string
+}
+
+// The mark of the newest marked revision of a document with this text, which a revision bringing it back keeps.
+func (q *Queries) MarkOfText(ctx context.Context, arg MarkOfTextParams) (MarkOfTextRow, error) {
+	row := q.db.QueryRowContext(ctx, markOfText, arg.DocumentID, arg.Text)
+	var i MarkOfTextRow
+	err := row.Scan(&i.Untrusted, &i.ReadFrom)
+	return i, err
+}
+
+const markedDocumentOf = `-- name: MarkedDocumentOf :one
+SELECT d.name, r.untrusted, r.read_from FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+WHERE d.workspace_id = ?1 AND d.deleted_at IS NULL AND r.untrusted != ''
+  AND (d.project_id = ?2 OR CAST(?3 AS INTEGER) = 1 AND d.project_id IS NULL)
+ORDER BY d.id LIMIT 1
+`
+
+type MarkedDocumentOfParams struct {
+	WorkspaceID  int64
+	ProjectID    sql.NullInt64
+	WorkspaceToo int64
+}
+
+type MarkedDocumentOfRow struct {
+	Name      string
+	Untrusted string
+	ReadFrom  string
+}
+
+// The first document of a module, and of the workspace with workspace_too, whose current revision is marked.
+func (q *Queries) MarkedDocumentOf(ctx context.Context, arg MarkedDocumentOfParams) (MarkedDocumentOfRow, error) {
+	row := q.db.QueryRowContext(ctx, markedDocumentOf, arg.WorkspaceID, arg.ProjectID, arg.WorkspaceToo)
+	var i MarkedDocumentOfRow
+	err := row.Scan(&i.Name, &i.Untrusted, &i.ReadFrom)
+	return i, err
+}
+
+const markedRevisions = `-- name: MarkedRevisions :many
+SELECT r.id, d.name, CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, r.untrusted, r.read_from
+FROM document_revision r JOIN document d ON d.id = r.document_id
+WHERE r.id IN (/*SLICE:ids*/?) AND r.untrusted != '' ORDER BY r.id
+`
+
+type MarkedRevisionsRow struct {
+	ID        int64
+	Name      string
+	ProjectID int64
+	Untrusted string
+	ReadFrom  string
+}
+
+// The marked ones of these revisions, with the module of their document, 0 for the workspace's.
+func (q *Queries) MarkedRevisions(ctx context.Context, ids []int64) ([]MarkedRevisionsRow, error) {
+	query := markedRevisions
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MarkedRevisionsRow
+	for rows.Next() {
+		var i MarkedRevisionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ProjectID,
+			&i.Untrusted,
+			&i.ReadFrom,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -277,7 +277,13 @@ func (s *Service) projectTrust(ctx context.Context, act registry.Actor, in proje
 		return nil, err
 	}
 	n, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (int64, error) {
-		return q.ClearProjectUntrusted(ctx, db.ClearProjectUntrustedParams{ID: p.ID, WorkspaceID: p.WorkspaceID})
+		n, err := q.ClearProjectUntrusted(ctx, db.ClearProjectUntrustedParams{ID: p.ID, WorkspaceID: p.WorkspaceID})
+		if err != nil {
+			return 0, err
+		}
+		// The marks of its documents go too, and of the workspace's, which the master holds. spec: GATE-018
+		docs, err := q.ClearDocumentMarks(ctx, db.ClearDocumentMarksParams{WorkspaceID: p.WorkspaceID, ProjectID: store.ID(p.ID), WorkspaceToo: p.Builtin})
+		return n + docs, err
 	})
 	if err != nil {
 		return nil, err

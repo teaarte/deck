@@ -1,10 +1,10 @@
 package gateway
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -15,6 +15,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
 	"deck2/master"
@@ -155,12 +156,36 @@ func (g *Gateway) taint(ctx context.Context, act registry.Actor, c *registry.Com
 	default:
 		return "", data, nil
 	}
+	text := untrusted.Cut(fmt.Sprintf("the call %s of %s", c.Name, from), 300)
+	if documented(c) {
+		// The revision it writes carries the mark, not its module (docs.Marking).
+		return text, data, nil
+	}
 	targets, modules := g.written(ctx, act.Workspace, c, project, input)
 	if modules && c.ProjectID == 0 && act.Confined() {
 		// A confined caller's call of deck's own command naming a module it is not within is refused by the command.
 		targets = slices.DeleteFunc(targets, func(id int64) bool { return !act.Within(id) })
 	}
-	return untrusted.Cut(fmt.Sprintf("the call %s of %s", c.Name, from), 300), data, targets
+	return text, data, targets
+}
+
+// documented says a call of c writes a revision of a document, which carries the mark of its writer itself.
+// spec: GATE-018, DGATE-011
+func documented(c *registry.Command) bool {
+	return slices.Contains([]string{registry.Deck("document_save"), registry.Deck("document_revert"), registry.Deck("manifest_save")}, c.Name)
+}
+
+// revision is the mark the documents a call saves carry: that of its taint, and for an edit of parts of a document the
+// mark its current revision has.
+func revision(c *registry.Command, input json.RawMessage, taint string, from untrusted.From) docs.Mark {
+	var in struct {
+		Old []string `json:"old"`
+	}
+	parts := c.Name == registry.Deck("document_save") && json.Unmarshal(input, &in) == nil && len(in.Old) > 0
+	if taint == "" {
+		return docs.Mark{Keep: parts}
+	}
+	return docs.Mark{Text: taint, From: from.String(), Keep: parts}
 }
 
 // written are the modules whose data a call of c writes, and whether they are modules rather than the workspace: those
@@ -188,6 +213,9 @@ func (g *Gateway) written(ctx context.Context, workspace int64, c *registry.Comm
 // dataFrom is where the untrusted text of the data a call reads came from, in words and as data, empty for none: of
 // what its input names, else of its module, else, read across modules, of any module of the workspace.
 func (g *Gateway) dataFrom(ctx context.Context, act registry.Actor, c *registry.Command, project int64, input json.RawMessage) (string, untrusted.From) {
+	if c.Name == registry.Deck("document_get") {
+		return g.documentFrom(ctx, act, input)
+	}
 	n := g.named(ctx, act.Workspace, c, input)
 	for _, id := range n.processes {
 		if p, err := g.st.Q.GetProcess(ctx, id); err == nil && p.ReadUntrusted != "" {
@@ -203,18 +231,85 @@ func (g *Gateway) dataFrom(ctx context.Context, act registry.Actor, c *registry.
 		n.projects = []int64{project}
 	}
 	for _, id := range n.projects {
-		if p, err := g.st.Q.GetProject(ctx, id); err == nil && p.Untrusted != "" {
+		p, err := g.st.Q.GetProject(ctx, id)
+		if err != nil {
+			continue
+		}
+		if p.Untrusted != "" {
 			return fmt.Sprintf("the data of %s, written by %s", p.Name, p.Untrusted), untrusted.FromOf(p.ReadFrom).Through(untrusted.Data, p.Name)
+		}
+		d, err := g.st.Q.MarkedDocumentOf(ctx, db.MarkedDocumentOfParams{WorkspaceID: p.WorkspaceID, ProjectID: store.ID(p.ID), WorkspaceToo: p.Builtin})
+		if err == nil {
+			return fmt.Sprintf("the document %s of %s, written by %s", d.Name, p.Name, d.Untrusted), untrusted.FromOf(d.ReadFrom).Through(untrusted.Data, p.Name)
 		}
 	}
 	if len(n.projects) > 0 || len(n.processes) > 0 || n.topic != 0 {
 		return "", untrusted.From{}
 	}
-	p, err := g.st.Q.FirstUntrustedProject(ctx, act.Workspace)
-	if errors.Is(err, sql.ErrNoRows) || err != nil {
+	if p, err := g.st.Q.FirstUntrustedProject(ctx, act.Workspace); err == nil {
+		return fmt.Sprintf("the data of %s, written by %s", p.Name, p.Untrusted), untrusted.FromOf(p.ReadFrom).Through(untrusted.Data, p.Name)
+	}
+	d, err := g.st.Q.FirstMarkedDocument(ctx, act.Workspace)
+	if err != nil {
 		return "", untrusted.From{}
 	}
-	return fmt.Sprintf("the data of %s, written by %s", p.Name, p.Untrusted), untrusted.FromOf(p.ReadFrom).Through(untrusted.Data, p.Name)
+	module := cmp.Or(d.Project, master.Name)
+	return fmt.Sprintf("the document %s of %s, written by %s", d.Name, module, d.Untrusted), untrusted.FromOf(d.ReadFrom).Through(untrusted.Data, module)
+}
+
+// documentFrom is where the untrusted text of the revision a document_get gives came from, by its mark; a name is
+// looked up in its module, the caller's, the workspace's and the master's, any of them marked counts. spec: GATE-018
+func (g *Gateway) documentFrom(ctx context.Context, act registry.Actor, input json.RawMessage) (string, untrusted.From) {
+	var in struct {
+		Document int64  `json:"document"`
+		Project  string `json:"project"`
+		Name     string `json:"name"`
+		Revision int64  `json:"revision"`
+		Record   int64  `json:"record"`
+	}
+	if json.Unmarshal(input, &in) != nil {
+		return "", untrusted.From{}
+	}
+	var found []db.Document
+	if in.Document != 0 {
+		if d, err := g.st.Q.GetDocument(ctx, in.Document); err == nil {
+			found = append(found, d)
+		}
+	} else if in.Name != "" {
+		scopes := []sql.NullInt64{{}}
+		if act.ProjectID != 0 {
+			scopes = append(scopes, store.ID(act.ProjectID))
+		}
+		if in.Project != "" {
+			if p, err := g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project}); err == nil {
+				scopes = append(scopes, store.ID(p.ID))
+			}
+		}
+		if m, err := g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: master.Name}); err == nil && m.Builtin == 1 {
+			scopes = append(scopes, store.ID(m.ID))
+		}
+		for _, sc := range scopes {
+			f := db.FindDocumentParams{WorkspaceID: act.Workspace, ProjectID: sc, Name: in.Name}
+			if in.Record != 0 {
+				f.RecordID = store.ID(in.Record)
+			}
+			if d, err := g.st.Q.FindDocument(ctx, f); err == nil {
+				found = append(found, d)
+			}
+		}
+	}
+	for _, d := range found {
+		r, err := g.st.Q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: cmp.Or(in.Revision, d.Current)})
+		if err != nil || r.Untrusted == "" {
+			continue
+		}
+		project := master.Name
+		if d.ProjectID.Valid {
+			project = g.projectName(ctx, d.ProjectID.Int64)
+		}
+		return fmt.Sprintf("the document %s of %s, written by %s", d.Name, project, r.Untrusted), untrusted.FromOf(r.ReadFrom).Through(untrusted.Data, project)
+	}
+	return "", untrusted.From{}
 }
 
 // names are the modules, processes and topic the input of a call names by the formats of its schema.

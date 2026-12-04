@@ -39,7 +39,44 @@ SELECT CAST(COALESCE(MAX(n), 0) + 1 AS INTEGER) FROM document_revision WHERE doc
 
 
 -- name: AddRevision :one
-INSERT INTO document_revision (document_id, n, text, author, reason) VALUES (?, ?, ?, ?, ?) RETURNING *;
+INSERT INTO document_revision (document_id, n, text, author, reason, untrusted, read_from) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *;
+
+
+-- name: MarkOfText :one
+-- The mark of the newest marked revision of a document with this text, which a revision bringing it back keeps.
+SELECT untrusted, read_from FROM document_revision WHERE document_id = ? AND text = ? AND untrusted != ''
+ORDER BY n DESC LIMIT 1;
+
+
+-- name: MarkedRevisions :many
+-- The marked ones of these revisions, with the module of their document, 0 for the workspace's.
+SELECT r.id, d.name, CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, r.untrusted, r.read_from
+FROM document_revision r JOIN document d ON d.id = r.document_id
+WHERE r.id IN (sqlc.slice(ids)) AND r.untrusted != '' ORDER BY r.id;
+
+
+-- name: MarkedDocumentOf :one
+-- The first document of a module, and of the workspace with workspace_too, whose current revision is marked.
+SELECT d.name, r.untrusted, r.read_from FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.deleted_at IS NULL AND r.untrusted != ''
+  AND (d.project_id = sqlc.arg(project_id) OR CAST(sqlc.arg(workspace_too) AS INTEGER) = 1 AND d.project_id IS NULL)
+ORDER BY d.id LIMIT 1;
+
+
+-- name: FirstMarkedDocument :one
+-- The first document of a workspace whose current revision is marked, with its module's name, empty for the workspace's.
+SELECT d.name, CAST(coalesce(p.name, '') AS TEXT) AS project, r.untrusted, r.read_from FROM document d
+JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+LEFT JOIN project p ON p.id = d.project_id
+WHERE d.workspace_id = ? AND d.deleted_at IS NULL AND r.untrusted != ''
+ORDER BY d.id LIMIT 1;
+
+
+-- name: ClearDocumentMarks :execrows
+-- The owner trusts the documents of a module, and of the workspace with workspace_too: every revision of them.
+UPDATE document_revision SET untrusted = '', read_from = ''
+WHERE untrusted != '' AND document_id IN (SELECT id FROM document WHERE workspace_id = sqlc.arg(workspace_id)
+  AND (project_id = sqlc.arg(project_id) OR CAST(sqlc.arg(workspace_too) AS INTEGER) = 1 AND project_id IS NULL));
 
 
 -- name: SetDocumentCurrent :exec
@@ -55,13 +92,13 @@ SELECT id, document_id, n, author, reason, created_at FROM document_revision WHE
 
 
 -- name: CurrentText :one
-SELECT d.id, d.kind, r.text, r.n FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+SELECT d.id, d.kind, r.text, r.n, r.id AS revision_id FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.project_id IS sqlc.narg(project_id) AND d.name = sqlc.arg(name)
   AND d.record_id IS NULL AND (CAST(sqlc.arg(kind) AS TEXT) = '' OR d.kind = CAST(sqlc.arg(kind) AS TEXT)) AND d.deleted_at IS NULL;
 
 
 -- name: ListSkillFiles :many
-SELECT CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, d.name, r.text FROM document d
+SELECT CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, d.name, r.text, r.id AS revision_id FROM document d
 JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 WHERE d.workspace_id = ? AND (d.project_id IS NULL OR d.project_id = sqlc.arg(project_id)) AND d.record_id IS NULL
   AND d.kind = 'skill' AND d.deleted_at IS NULL
@@ -70,7 +107,7 @@ ORDER BY coalesce(d.project_id, 0), d.name;
 
 
 -- name: ListMemoryTexts :many
-SELECT d.id, d.name, r.text, r.created_at FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+SELECT d.id, d.name, r.text, r.created_at, r.id AS revision_id FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.project_id = sqlc.arg(project_id) AND d.record_id IS NULL
   AND d.kind = 'memory' AND d.deleted_at IS NULL
 ORDER BY r.created_at DESC, r.id DESC;

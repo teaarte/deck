@@ -35,23 +35,29 @@ func (s *Service) Skills(ctx context.Context, projectID int64, names []string) (
 			has[fmt.Sprint(r.ProjectID, "/", str)] = true
 		}
 	}
-	// Without the built-in master the workspace holds no mark.
-	var workspace []process.Source
+	// The workspace's skills are named by the master; without it they name no module.
+	var master int64
 	if mp, err := access.Master(ctx, s.St.Q, p.WorkspaceID); err == nil {
-		workspace = []process.Source{process.WorkspaceSkillsIn(mp.ID)}
+		master = mp.ID
 	}
 	out := map[string]process.Text{}
 	for _, n := range names {
-		from, src := p.ID, []process.Source{process.SkillsOf(p.ID)}
+		from := p.ID
 		if !has[fmt.Sprint(p.ID, "/", n)] {
-			if from, src = 0, workspace; !has[fmt.Sprint(0, "/", n)] {
+			if from = 0; !has[fmt.Sprint(0, "/", n)] {
 				return nil, registry.Invalid("skill %q is missing: no skills/%s/SKILL.md in the project or the workspace", n, n)
 			}
 		}
 		for _, r := range rows {
-			if r.ProjectID == from && docs.SkillOf(r.Name) == n {
-				out[strings.TrimPrefix(r.Name, docs.SkillsDir)] = process.Text{Body: r.Text, From: src}
+			if r.ProjectID != from || docs.SkillOf(r.Name) != n {
+				continue
 			}
+			// A file marks a turn only by the mark of the revision it gives.
+			src := process.SkillsOf(p.ID, r.RevisionID)
+			if from == 0 {
+				src = process.WorkspaceSkillsIn(master, r.RevisionID)
+			}
+			out[strings.TrimPrefix(r.Name, docs.SkillsDir)] = process.Text{Body: r.Text, From: []process.Source{src}}
 		}
 	}
 	return out, nil

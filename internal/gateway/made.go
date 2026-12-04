@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"deck2/internal/docs"
 	"deck2/internal/fault"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -52,6 +53,9 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 	run := ctx
 	if l.marks != nil {
 		run = store.WithWrites(ctx, l.marks)
+	}
+	if l.revision != nil {
+		run = docs.Marking(run, *l.revision)
 	}
 	out, sent, err := g.run(run, act, c, input)
 	var change *db.AddFeedParams
@@ -105,6 +109,9 @@ func (g *Gateway) before(ctx context.Context, call Call, act registry.Actor, c *
 	}
 	read, readFrom := g.brought(ctx, act, c, project, input)
 	taint, taintFrom, targets := g.taint(ctx, act, c, project, input, v, call.answer != 0 && !call.cut)
+	if m := revision(c, input, taint, taintFrom); m != (docs.Mark{}) {
+		l.revision = &m
+	}
 	lined := !c.Readable && call.journaled()
 	l.key = keyOf(act, c, input, call.Key)
 	if len(targets) > 0 {
@@ -232,6 +239,8 @@ type line struct {
 	kept *registry.Result
 	// marks writes the mark of the modules the call writes, with its first write.
 	marks func(ctx context.Context, q *db.Queries) error
+	// revision is the mark of the revisions of documents the call saves.
+	revision *docs.Mark
 }
 
 // Making is the outcome of the line of a call deck is making; an intent to act outside deck makes it started.

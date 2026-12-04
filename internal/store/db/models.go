@@ -147,6 +147,8 @@ type DocumentRevision struct {
 	Author     string
 	Reason     string
 	CreatedAt  string
+	Untrusted  string
+	ReadFrom   string
 }
 
 type Feed struct {

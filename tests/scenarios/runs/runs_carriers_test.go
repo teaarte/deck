@@ -145,8 +145,8 @@ func TestATopicThatHoldsTheWordsOfAMarkedProcessMarksItsNextReply(t *testing.T) 
 	}
 }
 
-// TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach: a skill of a module whose data holds text from outside
-// marks the turn that gets it, and so does a skill of the workspace when the master's data holds some.
+// TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach: a skill of a module whose revision holds text from
+// outside marks the turn that gets it, and so does a skill of the workspace whose revision holds some.
 func TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -156,11 +156,12 @@ func TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach(t *testing.T) 
 	e.Project("plain", own)
 	e.Must("deck.document_save", map[string]any{"project": "plain", "name": "skills/reader/SKILL.md", "kind": "skill",
 		"text": "---\nname: reader\ndescription: Reads.\n---\nRead.\n"}, nil)
-	// Text from outside the data of the module holds, seeded.
-	e.SQL(`UPDATE project SET untrusted = 'a page' WHERE name = 'plain'`)
+	// Text from outside the skill's revision holds, seeded.
+	e.SQL(`UPDATE document_revision SET untrusted = 'a page' WHERE document_id IN
+		(SELECT d.id FROM document d JOIN project p ON p.id = d.project_id WHERE p.name = 'plain' AND d.name = 'skills/reader/SKILL.md')`)
 	first := e.Start("plain", "work", nil)
 	e.WaitState(first, "done")
-	if got := markOf(e, first); got != "the skills of plain, where a page wrote" {
+	if got := markOf(e, first); got != "the skills of plain (skills/reader/SKILL.md), where a page wrote" {
 		t.Fatalf("the module's own skill marks its turn: %q", got)
 	}
 	shared := strings.Replace(harness.PlainManifest, `"prompt": "Do the work."}`, `"prompt": "Do the work.", "skills": ["memory"]}`, 1)
@@ -170,11 +171,12 @@ func TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach(t *testing.T) 
 	if got := markOf(e, clean); got != "" {
 		t.Fatalf("a skill of a clean workspace marks nothing: %q", got)
 	}
-	// Text from outside the data of the master holds, seeded.
-	e.SQL(`UPDATE project SET untrusted = 'a page' WHERE builtin = 1`)
+	// Text from outside the current revision of the workspace's skill holds, seeded.
+	e.SQL(`UPDATE document_revision SET untrusted = 'a page' WHERE id IN (SELECT r.id FROM document d
+		JOIN document_revision r ON r.document_id = d.id AND r.n = d.current WHERE d.project_id IS NULL AND d.name LIKE 'skills/memory/%')`)
 	marked := e.Start("shared", "work", nil)
 	e.WaitState(marked, "done")
-	if got := markOf(e, marked); got != "the skills of the workspace in master, where a page wrote" {
+	if got := markOf(e, marked); got != "the skills of the workspace in master (skills/memory/SKILL.md), where a page wrote" {
 		t.Fatalf("a skill of the workspace marks the turn once the master's data holds text from outside: %q", got)
 	}
 }

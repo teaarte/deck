@@ -23,6 +23,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/release"
 	"deck2/internal/store"
+	"deck2/internal/store/db"
 
 	"github.com/google/uuid"
 )
@@ -154,19 +155,22 @@ func BeforeUpdate(h home.Layout, now func() time.Time) store.Before {
 	}
 }
 
-// archive writes kind-<time>.tar.gz of the copy of the base and files to backups/ and keeps the newest of its kind;
-// files "" and project -1 leave the base alone in it.
-func archive(h home.Layout, kind string, at time.Time, id, copyDB, files string, project, budget int64) (string, leftOut, error) {
+// archive writes kind-<time>.tar.gz of the copy of the base, files and the folders whole to backups/ and keeps the
+// newest of its kind but Plain; files "" and project -1 leave the base alone in it.
+func archive(h home.Layout, kind string, at time.Time, id, copyDB, files string, project, budget int64, whole ...string) (string, leftOut, error) {
 	dir := h.Backups()
 	path := filepath.Join(dir, kind+"-"+at.UTC().Format(home.SnapshotLayout)+".tar.gz")
 	part := path + "." + id + ".part"
-	left, err := writeSnapshot(part, h, copyDB, files, project, budget)
+	left, err := writeSnapshot(part, h, copyDB, files, project, budget, whole...)
 	if err != nil {
 		_ = os.Remove(part)
 		return "", leftOut{}, err
 	}
 	if err := os.Rename(part, path); err != nil {
 		return "", leftOut{}, err
+	}
+	if kind == Plain {
+		return path, left, nil
 	}
 	old, _ := filepath.Glob(filepath.Join(dir, kind+"-*.tar.gz"))
 	slices.Sort(old)
@@ -175,6 +179,76 @@ func archive(h home.Layout, kind string, at time.Time, id, copyDB, files string,
 		old = old[1:]
 	}
 	return path, left, nil
+}
+
+// Plain is the kind of a snapshot that holds the secrets and keys an older deck kept plain; deck never removes one.
+const Plain = "secrets"
+
+// plainRow is the health row that names the snapshots of kind Plain until the owner deletes them.
+const plainRow = health.Snapshot + ":plain"
+
+// BeforeSeal keeps the base, the secrets and the keys as they lie in backups/secrets-<time>.tar.gz before deck seals them.
+// spec: DATA-011, DDATA-012
+func (s *Service) BeforeSeal(ctx context.Context) (string, error) {
+	path, err := s.keepPlain(ctx)
+	if err != nil {
+		return "", err
+	}
+	return path, s.Plain(ctx)
+}
+
+func (s *Service) keepPlain(ctx context.Context) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	dir := s.Home.Backups()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	id := uuid.NewString()
+	copyDB := filepath.Join(dir, ".deck-"+id+".db")
+	defer os.Remove(copyDB)
+	if err := s.St.Backup(ctx, copyDB); err != nil {
+		return "", err
+	}
+	path, left, err := archive(s.Home, Plain, s.St.Now(), id, copyDB, "", -1, 0,
+		filepath.Dir(s.Home.Secrets(0)), filepath.Dir(s.Home.Keys(0)))
+	if err != nil {
+		return "", err
+	}
+	if len(left.unread) > 0 {
+		_ = os.Remove(path)
+		return "", fmt.Errorf("the snapshot could not read whole: %s", strings.Join(left.unread, "; "))
+	}
+	s.Emit(events.Event{Topic: events.Snapshots})
+	return path, nil
+}
+
+// Plain says in its health row which snapshots hold plain secrets, for the owner to delete; none clears it.
+func (s *Service) Plain(ctx context.Context) error {
+	paths, _ := filepath.Glob(filepath.Join(s.Home.Backups(), Plain+"-*.tar.gz"))
+	names := make([]string, 0, len(paths))
+	for _, p := range paths {
+		names = append(names, filepath.Base(p))
+	}
+	slices.Sort(names)
+	text := strings.Join(names, ", ")
+	s.plainMu.Lock()
+	defer s.plainMu.Unlock()
+	if s.plainSaid != nil && *s.plainSaid == text {
+		return nil
+	}
+	var err error
+	if text == "" {
+		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, health.Of{}, plainRow) })
+	} else {
+		err = health.Write(ctx, s.St, health.Of{}, plainRow, health.Warning, fmt.Sprintf(
+			"%s in %s hold the secrets and keys an older deck kept in plain text, kept to go back to it; delete them once this deck runs well",
+			text, s.Home.Backups()))
+	}
+	if err == nil {
+		s.plainSaid = &text
+	}
+	return err
 }
 
 // hold copies the base and links the stored files into files while no file comes or goes, so the copy names
@@ -273,9 +347,9 @@ type leftOut struct {
 	squeezed bool
 }
 
-// writeSnapshot archives the base, the stored files and the data folders, or one project's, but for rebuilt folders
-// and data past budget bytes; a file it cannot read whole is left out and named.
-func writeSnapshot(path string, h home.Layout, copyDB, files string, project, budget int64) (leftOut, error) {
+// writeSnapshot archives the base, the stored files, the folders whole and the data folders, or one project's, but for
+// rebuilt folders and data past budget bytes; a file it cannot read whole is left out and named.
+func writeSnapshot(path string, h home.Layout, copyDB, files string, project, budget int64, whole ...string) (leftOut, error) {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return leftOut{}, err
@@ -291,6 +365,9 @@ func writeSnapshot(path string, h home.Layout, copyDB, files string, project, bu
 	dirs := map[string]string{}
 	if files != "" {
 		dirs[files] = stored
+	}
+	for _, d := range whole {
+		dirs[d], _ = filepath.Rel(string(h), d)
 	}
 	data, _ := filepath.Glob(filepath.Join(h.Projects(), "*", "data"))
 	switch {
@@ -311,13 +388,14 @@ func writeSnapshot(path string, h home.Layout, copyDB, files string, project, bu
 				}
 				return nil
 			}
-			if d.IsDir() && p != dir && dir != files && home.Rebuilt(d.Name()) {
+			kept := dir == files || slices.Contains(whole, dir)
+			if d.IsDir() && p != dir && !kept && home.Rebuilt(d.Name()) {
 				return filepath.SkipDir
 			}
 			if !d.Type().IsRegular() {
 				return nil
 			}
-			if dir != files {
+			if !kept {
 				fi, err := d.Info()
 				if err == nil && fi.Size() > budget {
 					left.over += fi.Size()

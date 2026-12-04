@@ -919,3 +919,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `{model_url}`, `{model}` and `{key}` take deck's proxy, the model and the proxy's stand-in key; `deck.agent_delete`
   removes one no model runs in. `model_set` `agent` takes such an agent beside goose and is no longer an enum.
   Modules: nothing.
+- 2026-12-04: the setting `module_library` (the owner alone) is the https address of the library's index, a JSON
+  list of `link`, `version`, `sha256` and `author`; `deck.library_list` reads it, `refused` on an entry deck does not
+  take.
+  Modules: nothing.

@@ -37,6 +37,9 @@ type Service struct {
 	Budget int64
 	// mu takes one snapshot at a time.
 	mu sync.Mutex
+	// plainSaid is what the health row of the snapshots of plain secrets last said; nil before the first look.
+	plainMu   sync.Mutex
+	plainSaid *string
 }
 
 // Commands are the commands of snapshots.

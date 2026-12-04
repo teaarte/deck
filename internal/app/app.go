@@ -423,6 +423,9 @@ func (a *App) slow(ctx context.Context, now time.Time) {
 // update; it runs beside slow, so a push does not wait for a snapshot.
 func (a *App) daily(ctx context.Context, now time.Time) {
 	a.Snapshots.Daily(ctx, now)
+	if err := a.Snapshots.Plain(ctx); err != nil {
+		slog.Error("the snapshots of plain secrets", "err", err)
+	}
 	a.Updates.Daily(ctx, now)
 }
 

@@ -1,0 +1,106 @@
+package modules
+
+import (
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"deck2/internal/egress"
+	"deck2/internal/events"
+	"deck2/internal/fault"
+	"deck2/internal/registry"
+	"deck2/internal/settings"
+	"deck2/internal/untrusted"
+)
+
+// The limits of the library's index: its size in bytes and its entries.
+const (
+	maxIndex   = 1 << 20
+	maxEntries = 1000
+)
+
+// libraryEntry is a module of the library: its link, version, sha256 and author; Refused says why deck does not take
+// it. spec: MOD-028
+type libraryEntry struct {
+	Link    string `json:"link"`
+	Version string `json:"version"`
+	SHA256  string `json:"sha256"`
+	Author  string `json:"author"`
+	Refused string `json:"refused,omitempty"`
+}
+
+type libraryListIn struct{}
+
+// libraryList reads the index of the library of modules at the address of the setting module_library.
+func (s *Service) libraryList(ctx context.Context, act registry.Actor, _ libraryListIn) ([]libraryEntry, error) {
+	link := settings.Library(ctx, s.St.Q, act.Workspace)
+	if link == "" {
+		return nil, registry.NotFound("no library of modules is set: the owner sets module_library")
+	}
+	resp, err := egress.Fetch(ctx, egress.With(nil, link), link)
+	if err != nil {
+		return nil, fault.New(fault.Network, fmt.Sprintf("deck: the library at %s: %v", link, err))
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || resp.Request.URL.Scheme != "https" {
+		return nil, fault.New(fault.Network, fmt.Sprintf("deck: the library at %s answered %s", link, resp.Status))
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxIndex+1))
+	if err != nil {
+		return nil, fault.New(fault.Network, fmt.Sprintf("deck: the library at %s: %v", link, err))
+	}
+	if len(body) > maxIndex {
+		return nil, registry.Refuse("the index of the library at %s is over %d bytes", link, maxIndex)
+	}
+	var raw []json.RawMessage
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return nil, registry.Refuse("the index of the library at %s is not a JSON list: %v", link, err)
+	}
+	if len(raw) > maxEntries {
+		return nil, registry.Refuse("the index of the library at %s has %d entries, over %d", link, len(raw), maxEntries)
+	}
+	out := make([]libraryEntry, 0, len(raw))
+	for _, r := range raw {
+		var e libraryEntry
+		if err := json.Unmarshal(r, &e); err != nil {
+			out = append(out, libraryEntry{Refused: "the entry is not an object of link, version, sha256 and author"})
+			continue
+		}
+		e.Version, e.Author = untrusted.Flat(e.Version, 100), untrusted.Flat(e.Author, 200)
+		e.Refused = entryRefused(e)
+		out = append(out, e)
+	}
+	return out, nil
+}
+
+// entryRefused is why an entry of the index is not taken; empty when it is.
+func entryRefused(e libraryEntry) string {
+	u, err := url.Parse(e.Link)
+	_, hexErr := hex.DecodeString(e.SHA256)
+	switch {
+	case len(e.Link) > 2048 || err != nil || u.Scheme != "https" || u.Hostname() == "":
+		return "its link is not an https address"
+	case e.SHA256 == "":
+		return "it has no sha256"
+	case len(e.SHA256) != 64 || hexErr != nil || strings.ToLower(e.SHA256) != e.SHA256:
+		return "its sha256 is not 64 lowercase hex digits"
+	case e.Version == "":
+		return "it has no version"
+	case e.Author == "":
+		return "it has no author"
+	}
+	return ""
+}
+
+func (s *Service) libraryCommands() []*registry.Command {
+	return []*registry.Command{
+		registry.Read("library_list", "Module library",
+			"Lists the modules of the library the setting module_library names: link, version, sha256, author; refused says why one is not taken.",
+			registry.OwnerSide, s.libraryList).Brings(registry.FromOutside).On(events.Settings),
+	}
+}

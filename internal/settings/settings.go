@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,8 +26,9 @@ type def struct {
 	name, title    string
 	min, max       int64
 	steps, options []string
-	// zone marks a setting whose value is the name of a time zone.
-	zone bool
+	// zone marks a setting whose value is the name of a time zone; link one whose value is an https address, cleared
+	// by an empty one.
+	zone, link bool
 	// of is its default; ttl is deck's own wait of a confirmation.
 	of func(ttl time.Duration) any
 }
@@ -48,6 +50,8 @@ var defs = []def{
 		steps: []string{"UTC", "Europe/London", "Europe/Berlin", "Europe/Oslo", "Europe/Kyiv", "Europe/Moscow", "Asia/Dubai", "Asia/Kolkata",
 			"Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney", "America/Sao_Paulo", "America/New_York", "America/Chicago", "America/Los_Angeles"},
 		of: func(time.Duration) any { return "" }},
+	{name: "module_library", title: "Address of the library of modules, an https link to its index; none when empty", link: true,
+		of: func(time.Duration) any { return "" }},
 }
 
 // get is the value of a setting of a workspace, its default when the owner set none.
@@ -57,7 +61,7 @@ func get(ctx context.Context, q *db.Queries, workspace int64, name string, ttl t
 	switch {
 	case err != nil || v == "":
 		return d.of(ttl)
-	case d.options != nil || d.zone:
+	case d.options != nil || d.zone || d.link:
 		return v
 	}
 	if n, err := strconv.ParseInt(v, 10, 64); err == nil && n > 0 {
@@ -84,6 +88,11 @@ func AgentSlots(ctx context.Context, q *db.Queries, workspace int64) int {
 // MarkedWeb says the owner lets the master read pages by its right of always on a turn that read text from outside.
 func MarkedWeb(ctx context.Context, q *db.Queries, workspace int64) bool {
 	return get(ctx, q, workspace, "master_web", 0) == "always"
+}
+
+// Library is the address of the index of the library of modules the owner set; empty when none. spec: MOD-028
+func Library(ctx context.Context, q *db.Queries, workspace int64) string {
+	return fmt.Sprint(get(ctx, q, workspace, "module_library", 0))
 }
 
 // Zone is the owner's time zone of the workspace, whose wall clock schedules and the day read; deck's own when unset.
@@ -143,7 +152,7 @@ func Value(name, text string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if v == "" {
+	if v == "" && !defs[i].link {
 		return "", registry.Invalid("give %s a value", name)
 	}
 	return v, nil
@@ -157,6 +166,13 @@ func Set(ctx context.Context, q *db.Queries, workspace int64, name, value string
 // value is the stored text of a setting given as text; empty when it is not given.
 func (d def) value(text string) (string, error) {
 	text = strings.TrimSpace(text)
+	if d.link {
+		u, err := url.Parse(text)
+		if text != "" && (err != nil || u.Scheme != "https" || u.Hostname() == "") {
+			return "", registry.Invalid("%s is an https address, or empty for none", d.name)
+		}
+		return text, nil
+	}
 	if d.zone {
 		loc, err := time.LoadLocation(text)
 		if err != nil || text == "" {

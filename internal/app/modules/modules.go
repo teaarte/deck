@@ -29,5 +29,5 @@ type Service struct {
 
 // Commands are the commands of modules.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.startersCommands(), s.moduleZipCommands(), s.dataCommands())
+	return slices.Concat(s.startersCommands(), s.moduleZipCommands(), s.dataCommands(), s.libraryCommands())
 }

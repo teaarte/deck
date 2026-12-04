@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
@@ -353,4 +354,99 @@ func keyCmd(bin, home, path string) *exec.Cmd {
 	cmd := exec.Command(bin, "key", path)
 	cmd.Env = append(os.Environ(), "DECK_HOME="+home)
 	return cmd
+}
+
+// TestPlainSecretsAreSealedOnce: plain secrets an older deck left are sealed once, after a snapshot that keeps them
+// and stays, named by a health row until the owner deletes it. spec: DATA-011, DDATA-012
+func TestPlainSecretsAreSealedOnce(t *testing.T) {
+	t.Parallel()
+	const moduleValue, connValue = "module-value-left-plain", "sk-connection-value-left-plain"
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	home := t.TempDir()
+	e := harness.New(t, harness.WithHome(home))
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://api.example/v1", "key": "sk-sealed"}, nil)
+	e.Project("films", harness.Declared(keyManifest(svc.URL, "own")))
+	e.Secret("films", "own", "films-own")
+	h := deckhome.Layout(home)
+	module, key, sealedOwn := filepath.Join(h.Secrets(1), "films", "svc"), filepath.Join(h.Keys(1), "router"), filepath.Join(h.Secrets(1), "films", "own")
+	own, err := os.ReadFile(sealedOwn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// As an older deck kept them: plain files, and no workspace sealed.
+	for path, value := range map[string]string{module: moduleValue, key: connValue} {
+		if err := os.WriteFile(path, []byte(value+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A base of an older deck: no workspace is marked sealed.
+	e.SQL(`DELETE FROM mark WHERE name = 'secrets:sealed'`)
+	e = e.Restart()
+
+	for _, path := range []string{module, key} {
+		if b, err := os.ReadFile(path); err != nil || !strings.HasPrefix(string(b), "deck-sealed 1 ") {
+			t.Fatalf("%s is sealed at the start: %v %q", path, err, b)
+		}
+	}
+	if b, _ := os.ReadFile(sealedOwn); string(b) != string(own) {
+		t.Fatal("a secret sealed already is left as it is")
+	}
+	e.Must("films.post", map[string]any{}, nil)
+	if r := svc.Requests(); len(r) != 1 || r[0].Header.Get("X-Key") != moduleValue {
+		t.Fatalf("the module's call gets its secret sealed: %+v", r)
+	}
+	if got := e.App.Secrets.Key(1, "router"); got != connValue {
+		t.Fatalf("the connection gets its key sealed: %q", got)
+	}
+	snaps, _ := filepath.Glob(filepath.Join(h.Backups(), "secrets-*.tar.gz"))
+	if len(snaps) != 1 {
+		t.Fatalf("one snapshot keeps the plain secrets: %v", snaps)
+	}
+	held := map[string]string{}
+	f, err := os.Open(snaps[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for tr := tar.NewReader(gz); ; {
+		hd, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(tr)
+		held[hd.Name] = strings.TrimSpace(string(b))
+	}
+	f.Close()
+	if held["state/secrets/1/films/svc"] != moduleValue || held["state/keys/1/router"] != connValue || held["state/deck.db"] == "" {
+		t.Fatalf("the snapshot holds the base and the secrets and keys as they lay plain: %v", slices.Sorted(maps.Keys(held)))
+	}
+	row := e.HealthRowOf("snapshot:plain")
+	if row == nil || row["status"] != "warning" || !strings.Contains(fmt.Sprint(row["error"], row["text"]), filepath.Base(snaps[0])) {
+		t.Fatalf("a health row names the snapshot that holds plain secrets: %v", row)
+	}
+
+	for range 8 {
+		e.Must("deck.snapshot_create", nil, nil)
+	}
+	sealedKey, _ := os.ReadFile(key)
+	e = e.Restart()
+	if again, _ := filepath.Glob(filepath.Join(h.Backups(), "secrets-*.tar.gz")); !slices.Equal(again, snaps) {
+		t.Fatalf("a second start takes no snapshot of plain secrets again and the first stays: %v", again)
+	}
+	if b, _ := os.ReadFile(key); string(b) != string(sealedKey) {
+		t.Fatal("a second start seals nothing again")
+	}
+	if err := os.Remove(snaps[0]); err != nil {
+		t.Fatal(err)
+	}
+	e.Tick()
+	if row := e.HealthRowOf("snapshot:plain"); row != nil {
+		t.Fatalf("the row goes once the owner deleted the snapshot: %v", row)
+	}
 }

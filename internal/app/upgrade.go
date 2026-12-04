@@ -17,6 +17,8 @@ type step struct {
 func (a *App) steps() []step {
 	return []step{
 		{"move secrets", a.Secrets.Move, true},
+		// spec: DATA-011
+		{"seal secrets", func(ctx context.Context) error { return a.Secrets.Seal(ctx, a.Snapshots.BeforeSeal) }, true},
 		// Sessions that did not move go on as new sessions with what deck tells them; deck starts all the same.
 		{"move sessions", a.Providers.MoveSessions, false},
 		{"seed skills", a.Documents.SeedSkills, true},
@@ -33,6 +35,9 @@ func (a *App) upgrade(ctx context.Context) error {
 			}
 			slog.Error(s.name, "err", err)
 		}
+	}
+	if err := a.Snapshots.Plain(ctx); err != nil {
+		slog.Error("the snapshots of plain secrets", "err", err)
 	}
 	a.Projects.CheckManifests(ctx)
 	a.Themes.Settle(ctx)

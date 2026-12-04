@@ -138,6 +138,9 @@ func (s *Service) Seal(ctx context.Context, keep func(context.Context) (string, 
 	if s.Sealer == nil {
 		return nil
 	}
+	if err := s.match(); err != nil {
+		return err
+	}
 	spaces, err := s.St.Q.ListWorkspaces(ctx)
 	if err != nil {
 		return err
@@ -173,6 +176,35 @@ func (s *Service) Seal(ctx context.Context, keep func(context.Context) (string, 
 		if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 			return q.SetMark(ctx, db.SetMarkParams{WorkspaceID: ws, Name: sealedMark, Value: snap})
 		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// match refuses secrets and keys sealed by another key than deck's, as a snapshot put back with another key lays them.
+// spec: DATA-014
+func (s *Service) match() error {
+	for _, dir := range []string{filepath.Dir(s.Home.Secrets(0)), filepath.Dir(s.Home.Keys(0))} {
+		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			if err != nil || !d.Type().IsRegular() {
+				return err
+			}
+			b, err := home.ReadIn(filepath.Dir(path), d.Name(), 1<<20)
+			if err != nil {
+				return err
+			}
+			rest, ok := bytes.CutPrefix(b, []byte(sealed))
+			if id, _, _ := bytes.Cut(rest, []byte("\n")); ok && string(id) != s.Sealer.id {
+				return fmt.Errorf("the key of secrets does not match: %s is sealed by the key %s, deck's key is %s; start deck with the key the secrets were sealed by",
+					path, id, s.Sealer.id)
+			}
+			return nil
+		})
+		if err != nil {
 			return err
 		}
 	}

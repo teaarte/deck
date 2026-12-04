@@ -119,8 +119,8 @@ func TestADeletedModuleTakesItsSecretsAlong(t *testing.T) {
 	}
 }
 
-// TestASnapshotHoldsNoSecretOrKey: a snapshot has the base and files but no secret of a module and no key of a
-// connection, by path or by value.
+// TestASnapshotHoldsNoSecretOrKey: a snapshot has the base and files but no secret of a module, no key of a
+// connection and no key of secrets in plain text.
 func TestASnapshotHoldsNoSecretOrKey(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -154,8 +154,7 @@ func TestASnapshotHoldsNoSecretOrKey(t *testing.T) {
 		}
 		b, _ := io.ReadAll(tr)
 		names = append(names, hd.Name)
-		if strings.Contains(hd.Name, "secrets") || strings.Contains(hd.Name, "keys") ||
-			strings.Contains(string(b), "secret-in-no-snapshot") || strings.Contains(string(b), "sk-key-in-no-snapshot") ||
+		if strings.Contains(string(b), "secret-in-no-snapshot") || strings.Contains(string(b), "sk-key-in-no-snapshot") ||
 			strings.Contains(string(b), strings.TrimSpace(string(key))) {
 			t.Fatalf("a snapshot holds no secret, key or the key of secrets: %s", hd.Name)
 		}

@@ -187,6 +187,8 @@ type Pending struct {
 	Tried   bool   `json:"tried,omitempty"`
 	// Base is the snapshot of the base the update's first start kept before it migrated it.
 	Base string `json:"base,omitempty"`
+	// Plain is the snapshot of the base and the plain secrets the update's first start kept before it sealed them.
+	Plain string `json:"plain,omitempty"`
 }
 
 // ReadPending is the pending update kept at path, if there is one.

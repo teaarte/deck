@@ -43,6 +43,10 @@ DELETE FROM project WHERE id = ?;
 UPDATE project SET imported_from = ? WHERE id = ?;
 
 
+-- name: SetProjectLink :exec
+UPDATE project SET link = ?, library_version = ? WHERE id = ?;
+
+
 
 -- name: MarkProjectUntrusted :exec
 -- The data of a project holds untrusted text: what wrote it, the first that marked it.

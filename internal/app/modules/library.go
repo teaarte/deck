@@ -1,15 +1,20 @@
 package modules
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 
+	"deck2/internal/docs"
 	"deck2/internal/egress"
 	"deck2/internal/events"
 	"deck2/internal/fault"
@@ -42,6 +47,11 @@ func (s *Service) libraryList(ctx context.Context, act registry.Actor, _ library
 	if link == "" {
 		return nil, registry.NotFound("no library of modules is set: the owner sets module_library")
 	}
+	return readIndex(ctx, link)
+}
+
+// readIndex reads the index of a library at its https link.
+func readIndex(ctx context.Context, link string) ([]libraryEntry, error) {
 	resp, err := egress.Fetch(ctx, egress.With(nil, link), link)
 	if err != nil {
 		return nil, fault.New(fault.Network, fmt.Sprintf("deck: the library at %s: %v", link, err))
@@ -95,6 +105,74 @@ func entryRefused(e libraryEntry) string {
 		return "it has no author"
 	}
 	return ""
+}
+
+// The limits of a .zip of a module deck downloads: packed, and the sum of the sizes its entries unpack to.
+const (
+	maxPacked   = docs.MaxFolder
+	maxUnpacked = docs.MaxFolder
+)
+
+// ReadLink downloads and reads the .zip of a module at an https link, an entry's checked by its sha256; version is
+// the entry's, empty for a link not in the library. spec: MOD-029
+func (s *Service) ReadLink(ctx context.Context, act registry.Actor, link string) (files []docs.File, skipped []string, name, version string, err error) {
+	if act.Kind != registry.Owner {
+		return nil, nil, "", "", registry.Refuse("only the owner installs a module by a link")
+	}
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || len(link) > 2048 {
+		return nil, nil, "", "", registry.Invalid("%s is not an https address", untrusted.Flat(link, 200))
+	}
+	var entry *libraryEntry
+	if lib := settings.Library(ctx, s.St.Q, act.Workspace); lib != "" {
+		es, err := readIndex(ctx, lib)
+		if err != nil {
+			return nil, nil, "", "", err
+		}
+		for i := range es {
+			if es[i].Link == link {
+				entry = &es[i]
+				break
+			}
+		}
+	}
+	if entry != nil && entry.Refused != "" {
+		return nil, nil, "", "", registry.Refuse("the library's entry of %s is not taken: %s", link, entry.Refused)
+	}
+	resp, err := egress.Download(ctx, egress.With(nil, link), link)
+	if err != nil {
+		return nil, nil, "", "", fault.New(fault.Network, fmt.Sprintf("deck: %s: %v", link, err))
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || resp.Request.URL.Scheme != "https" {
+		return nil, nil, "", "", fault.New(fault.Network, fmt.Sprintf("deck: %s answered %s", link, resp.Status))
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxPacked+1))
+	if err != nil {
+		return nil, nil, "", "", fault.New(fault.Network, fmt.Sprintf("deck: %s: %v", link, err))
+	}
+	if len(body) > maxPacked {
+		return nil, nil, "", "", registry.Refuse("the .zip at %s is over %d bytes", link, maxPacked)
+	}
+	if entry != nil {
+		sum := sha256.Sum256(body)
+		if got := hex.EncodeToString(sum[:]); got != entry.SHA256 {
+			return nil, nil, "", "", registry.Refuse("the .zip at %s has sha256 %s, not %s of the library", link, got, entry.SHA256)
+		}
+		version = entry.Version
+	}
+	zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		return nil, nil, "", "", registry.Invalid("the file at %s is not a .zip: %v", link, err)
+	}
+	var unpacked uint64
+	for _, e := range zr.File {
+		if unpacked += e.UncompressedSize64; unpacked > maxUnpacked {
+			return nil, nil, "", "", registry.Refuse("the .zip at %s unpacks to over %d bytes", link, maxUnpacked)
+		}
+	}
+	files, skipped, name, err = readZip(path.Base(u.Path), bytes.NewReader(body), int64(len(body)))
+	return files, skipped, name, version, err
 }
 
 func (s *Service) libraryCommands() []*registry.Command {

@@ -72,12 +72,14 @@ type Secrets interface {
 	Drop(workspace int64, project string) error
 }
 
-// Uploads are the .zip files of modules the owner uploaded.
+// Uploads are the .zip files of modules the owner uploaded or gave a link of.
 type Uploads interface {
 	// ReadUpload reads the files of a module to import, what deck cannot take in skipped.
 	ReadUpload(ctx context.Context, act registry.Actor, ref string) (files []docs.File, skipped []string, name string, err error)
 	// RestoreUpload brings back the data of an uploaded .zip into the project made of it.
 	RestoreUpload(ctx context.Context, act registry.Actor, p db.Project, ref string) (int, error)
+	// ReadLink downloads and reads the .zip of a module at a link, with the version the library gives it.
+	ReadLink(ctx context.Context, act registry.Actor, link string) (files []docs.File, skipped []string, name, version string, err error)
 }
 
 // Commands are the commands of projects.

@@ -41,6 +41,7 @@ type projectImportIn struct {
 	Folder  string `opt:"" desc:"Absolute path of the folder"`
 	File    string `type:"file" opt:"" desc:"A .zip of a module folder, as deck.project_export makes it; instead of folder"`
 	Starter string `opt:"" desc:"A module deck ships for a start, by its name in deck.starters_list; instead of folder or file"`
+	Link    string `opt:"" desc:"An https link of a module's .zip; a library entry has its sha256 checked, another link is marked not from the library"`
 	Name    string `opt:"" desc:"Project name; the folder or file name when omitted"`
 }
 
@@ -72,15 +73,21 @@ func (s *Service) importable(ctx context.Context, act registry.Actor, dir string
 // projectImport creates a draft from a module folder, or from a .zip of one, in one transaction; hidden files are
 // left out.
 func (s *Service) projectImport(ctx context.Context, act registry.Actor, in projectImportIn) (any, error) {
-	if n := btoi(in.Folder != "") + btoi(in.File != "") + btoi(in.Starter != ""); n != 1 {
-		return nil, registry.Invalid("give folder, file or starter, one of them")
+	if n := btoi(in.Folder != "") + btoi(in.File != "") + btoi(in.Starter != "") + btoi(in.Link != ""); n != 1 {
+		return nil, registry.Invalid("give folder, file or starter, or a link: one of them")
 	}
 	var (
-		files      []docs.File
-		skipped    []string
-		from, name string
+		files               []docs.File
+		skipped             []string
+		from, name, version string
 	)
 	switch {
+	case in.Link != "":
+		var err error
+		if files, skipped, name, version, err = s.Uploads.ReadLink(ctx, act, in.Link); err != nil {
+			return nil, err
+		}
+		from = "link " + in.Link
 	case in.Starter != "":
 		var err error
 		if files, err = s.Starter(in.Starter); err != nil {
@@ -112,7 +119,7 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 	if len(skipped) > 0 {
 		return nil, registry.Invalid("%s has files deck cannot take: %s", from, strings.Join(skipped, "; "))
 	}
-	out, err := s.importFiles(ctx, act, cmp.Or(in.Name, name), from, files)
+	out, err := s.importFiles(ctx, act, cmp.Or(in.Name, name), from, files, source{link: in.Link, version: version})
 	if err != nil || in.File == "" {
 		return out, err
 	}
@@ -132,8 +139,12 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 	return res, nil
 }
 
+// source is the https link a module was installed from and the version the library gave it, empty when it is not
+// an entry of the library.
+type source struct{ link, version string }
+
 // importFiles creates a draft from the files of a module; from is the folder they came from, or the file in words.
-func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, from string, files []docs.File) (any, error) {
+func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, from string, files []docs.File, src source) (any, error) {
 	var raw, prompt string
 	total := 0
 	for _, f := range files {
@@ -163,6 +174,11 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 				return err
 			}
 		}
+		if src.link != "" {
+			if err := q.SetProjectLink(ctx, db.SetProjectLinkParams{Link: src.link, LibraryVersion: src.version, ID: p.ID}); err != nil {
+				return err
+			}
+		}
 		for _, f := range files {
 			if f.Name == docs.ManifestName || f.Name == docs.PromptName {
 				continue
@@ -188,7 +204,7 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 func (s *Service) importCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("project_import", "Import module",
-			"Creates a draft project from a module folder, from a .zip of one, or from a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
+			"Creates a draft project from a module folder, a .zip of one, a link of a .zip, or a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
 			registry.OwnerSide, s.projectImport).Brings(registry.FromDeck).Stays(),
 	}
 }

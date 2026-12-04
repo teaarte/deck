@@ -555,10 +555,13 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 			t.Fatalf("%s has the edit button: %+v", s.Name, r)
 		}
 		value := "2"
-		if s.Name == "time_zone" {
+		switch s.Name {
+		case "time_zone":
 			value = "UTC"
+		case "module_library":
+			value = "https://library.example/index.json"
 		}
-		if !slices.Contains(s.Options, value) {
+		if s.Name != "module_library" && !slices.Contains(s.Options, value) {
 			t.Fatalf("%s offers its values to pick: %+v", s.Name, s.Options)
 		}
 		in := map[string]any{r.Actions[0].Input: value}
@@ -573,7 +576,7 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 	}
 	e.Must("deck.settings_list", nil, &after)
 	for _, s := range after {
-		if fmt.Sprint(s.Value) != "2" && fmt.Sprint(s.Value) != "open" && fmt.Sprint(s.Value) != "ru" && fmt.Sprint(s.Value) != "hidden" && fmt.Sprint(s.Value) != "always" && fmt.Sprint(s.Value) != "UTC" {
+		if fmt.Sprint(s.Value) != "2" && fmt.Sprint(s.Value) != "open" && fmt.Sprint(s.Value) != "ru" && fmt.Sprint(s.Value) != "hidden" && fmt.Sprint(s.Value) != "always" && fmt.Sprint(s.Value) != "UTC" && fmt.Sprint(s.Value) != "https://library.example/index.json" {
 			t.Fatalf("the button set %s: %+v", s.Name, after)
 		}
 	}

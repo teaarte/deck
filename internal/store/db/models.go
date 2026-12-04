@@ -401,16 +401,18 @@ type ProcessRemark struct {
 }
 
 type Project struct {
-	ID           int64
-	WorkspaceID  int64
-	Name         string
-	Status       string
-	Paused       int64
-	Builtin      int64
-	CreatedAt    string
-	ImportedFrom string
-	Untrusted    string
-	ReadFrom     string
+	ID             int64
+	WorkspaceID    int64
+	Name           string
+	Status         string
+	Paused         int64
+	Builtin        int64
+	CreatedAt      string
+	ImportedFrom   string
+	Untrusted      string
+	ReadFrom       string
+	Link           string
+	LibraryVersion string
 }
 
 type ProjectFolder struct {

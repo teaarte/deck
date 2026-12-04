@@ -10,7 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -20,6 +22,7 @@ import (
 
 	"deck2/internal/app"
 	deckhome "deck2/internal/home"
+	"deck2/internal/release"
 	"deck2/internal/store"
 	"deck2/tests/harness"
 )
@@ -457,5 +460,186 @@ func TestARunPastHalfAYearKeepsTheStartOfItsInputAndResult(t *testing.T) {
 	var doc struct{ Text string }
 	if e.Must("deck.document_get", map[string]any{"project": "notes", "name": "notes.md"}, &doc); doc.Text != long {
 		t.Fatal("the revisions of documents stay whole")
+	}
+}
+
+// TestASnapshotCarriesTheSecretsSealed: a snapshot holds the secrets sealed; put back with the same key the calls get
+// them, with another key deck does not start, says the key does not match and reveals none. spec: DATA-014, DDATA-012
+func TestASnapshotCarriesTheSecretsSealed(t *testing.T) {
+	t.Parallel()
+	const moduleValue, connValue = "module-value-in-a-snapshot", "sk-connection-value-in-a-snapshot"
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	e := harness.New(t)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://api.example/v1", "key": connValue}, nil)
+	e.Project("films", harness.Declared(keyManifest(svc.URL, "own")))
+	e.Secret("films", "svc", moduleValue)
+	var snap struct{ Path string }
+	e.Must("deck.snapshot_create", nil, &snap)
+	e.Stop()
+	held := snapshotEntries(t, snap.Path)
+	key, err := os.ReadFile(harness.KeyFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"state/secrets/1/films/svc", "state/keys/1/router"} {
+		if !strings.HasPrefix(held[name], "deck-sealed 1 ") {
+			t.Fatalf("the snapshot holds %s sealed: %q", name, held[name])
+		}
+	}
+	for name, b := range held {
+		if strings.Contains(b, moduleValue) || strings.Contains(b, connValue) || strings.Contains(b, strings.TrimSpace(string(key))) {
+			t.Fatalf("no file of the snapshot holds a secret plain or the key of secrets: %s", name)
+		}
+	}
+
+	// docs/install.md: the snapshot unpacked into deck's folder on another machine, the same key beside it.
+	moved := t.TempDir()
+	unpack(t, snap.Path, moved)
+	e = harness.New(t, harness.WithHome(moved))
+	e.Must("films.post", map[string]any{}, nil)
+	if r := svc.Requests(); len(r) != 1 || r[0].Header.Get("X-Key") != moduleValue {
+		t.Fatalf("the module's call on the new machine gets its secret: %+v", r)
+	}
+	if got := e.App.Secrets.Key(1, "router"); got != connValue {
+		t.Fatalf("the connection on the new machine gets its key: %q", got)
+	}
+	e.Stop()
+
+	other := t.TempDir()
+	unpack(t, snap.Path, other)
+	path := filepath.Join(t.TempDir(), "other.key")
+	if err := deckhome.WriteFile(path, []byte(app.NewSecretsKey())); err != nil {
+		t.Fatal(err)
+	}
+	wrong, err := app.SecretsKey(path, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := app.New(app.Config{Home: other, SecretsKey: wrong}, &harness.Fake{})
+	if err == nil {
+		a.Close()
+	}
+	if err == nil || !strings.Contains(err.Error(), "the key of secrets does not match") {
+		t.Fatalf("deck with another key does not start and says the key does not match: %v", err)
+	}
+	h := deckhome.Layout(other)
+	for name, path := range map[string]string{"state/secrets/1/films/svc": filepath.Join(h.Secrets(1), "films", "svc"), "state/keys/1/router": filepath.Join(h.Keys(1), "router")} {
+		if b, err := os.ReadFile(path); err != nil || string(b) != held[name] {
+			t.Fatalf("another key reveals no secret and leaves %s sealed: %v", path, err)
+		}
+	}
+}
+
+// TestARollbackPastTheSealingPutsThePlainSecretsBack: an update that sealed plain secrets and did not start goes back
+// to the binary and base before it, the secrets plain, whether it migrated the base or not. spec: DATA-011, DATA-014
+func TestARollbackPastTheSealingPutsThePlainSecretsBack(t *testing.T) {
+	t.Parallel()
+	bin := buildDeck(t)
+	for _, migrated := range []bool{true, false} {
+		t.Run(map[bool]string{true: "migrated", false: "not_migrated"}[migrated], func(t *testing.T) {
+			t.Parallel()
+			rollBackPastTheSealing(t, bin, migrated)
+		})
+	}
+}
+
+func rollBackPastTheSealing(t *testing.T, bin string, migrated bool) {
+	const moduleValue, connValue = "module-value-of-the-older-deck", "sk-connection-value-of-the-older-deck"
+	e := harness.New(t)
+	h := deckhome.Layout(e.Home)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://api.example/v1", "key": "sk-sealed"}, nil)
+	e.Project("films", harness.Declared(keyManifest("https://api.example", "own")))
+	e.Secret("films", "svc", "sealed")
+	module, key := filepath.Join(h.Secrets(1), "films", "svc"), filepath.Join(h.Keys(1), "router")
+	// As an older deck kept them: plain files, no workspace sealed.
+	for path, value := range map[string]string{module: moduleValue, key: connValue} {
+		if err := os.WriteFile(path, []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A base of an older deck: no workspace is marked sealed; migrated, one the update migrates too.
+	e.SQL(`DELETE FROM mark WHERE name = 'secrets:sealed'`)
+	if migrated {
+		olderBase(e)
+	}
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "deck")
+	if err := harness.WriteProgram(exe+".old", []byte("#!/bin/sh\necho the deck before the update\n")); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(bin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := harness.WriteProgram(exe, b); err != nil {
+		t.Fatal(err)
+	}
+	// The update put in place has started once: it seals the secrets, and never serves.
+	pending := release.Pending{Exe: exe, Old: exe + ".old", Version: "v-next", Tried: true}
+	if err := os.WriteFile(h.Update(), pending.JSON(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e = e.Restart()
+	e.Stop()
+	for _, path := range []string{module, key} {
+		if b, _ := os.ReadFile(path); !strings.HasPrefix(string(b), "deck-sealed 1 ") {
+			t.Fatalf("the update sealed %s: %q", path, b)
+		}
+	}
+	if p, ok := release.ReadPending(h.Update()); !ok || (p.Base != "") != migrated || p.Plain == "" {
+		t.Fatalf("the update names the base it migrated, and the snapshot it kept before it sealed: %+v", p)
+	}
+
+	// The service manager starts deck again: it goes back to the binary before the update.
+	cmd := exec.Command(exe, "-addr", "127.0.0.1:0")
+	cmd.Env = append(os.Environ(), "DECK_HOME="+e.Home)
+	out, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "the deck before the update") {
+		t.Fatalf("deck goes back to the binary before the update: %v\n%s", err, out)
+	}
+	for path, value := range map[string]string{module: moduleValue, key: connValue} {
+		if b, _ := os.ReadFile(path); string(b) != value {
+			t.Fatalf("%s lies plain again, as the deck before the update reads it: %q", path, b)
+		}
+	}
+	base := harness.OpenBase(t, h.DB())
+	defer base.Close()
+	var sealed int
+	if err := base.QueryRow(`SELECT count(*) FROM mark WHERE name = 'secrets:sealed'`).Scan(&sealed); err != nil || sealed != 0 {
+		t.Fatalf("the base is the one before the update, no workspace sealed, so the next update seals again: %d %v", sealed, err)
+	}
+}
+
+// snapshotEntries are the files of the snapshot at path by name.
+func snapshotEntries(t *testing.T, path string) map[string]string {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := map[string]string{}
+	for tr := tar.NewReader(gz); ; {
+		hd, err := tr.Next()
+		if err == io.EOF {
+			return held
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(tr)
+		held[hd.Name] = string(b)
+	}
+}
+
+// unpack puts the snapshot at path into the deck's folder home, as docs/install.md, "Restoring a snapshot", does.
+func unpack(t *testing.T, path, home string) {
+	t.Helper()
+	if out, err := exec.Command("tar", "-xzf", path, "-C", home).CombinedOutput(); err != nil {
+		t.Fatalf("unpack the snapshot: %v %s", err, out)
 	}
 }

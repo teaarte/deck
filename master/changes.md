@@ -923,3 +923,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   list of `link`, `version`, `sha256` and `author`; `deck.library_list` reads it, `refused` on an entry deck does not
   take.
   Modules: nothing.
+- 2026-12-04: `deck.project_import` takes `link`, an https link of a module's .zip (the owner alone): an entry of the
+  library has its `sha256` checked, another link is marked not from the library on `deck.project_draft_list`
+  (`link`, `not_from_library`); a .zip over 32 MB packed or unpacked is refused. Either lands as a draft.
+  Modules: nothing.

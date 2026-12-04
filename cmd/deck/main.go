@@ -299,9 +299,10 @@ func pending(h deckhome.Layout) error {
 		p.Tried = true
 		return home.WriteFile(h.Update(), p.JSON())
 	}
-	slog.Error("the update did not start; deck goes back to the binary before it", "version", p.Version, "base", p.Base)
-	if p.Base != "" {
-		if err := h.PutBack(p.Base); err != nil {
+	slog.Error("the update did not start; deck goes back to the binary before it", "version", p.Version, "base", p.Base, "plain", p.Plain)
+	// An update that migrated nothing but sealed the secrets goes back to the base its sealing kept.
+	if base := cmp.Or(p.Base, p.Plain); base != "" {
+		if err := h.PutBack(base); err != nil {
 			return fmt.Errorf("go back from the update %s to the base before it (docs/install.md, \"Restoring a snapshot\"): %w", p.Version, err)
 		}
 	}

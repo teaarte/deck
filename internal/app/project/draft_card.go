@@ -30,6 +30,9 @@ type draftView struct {
 	Lacks       string `json:"lacks,omitempty"`
 	// Secrets says some secret it names is not set yet.
 	Secrets bool `json:"secrets"`
+	// Link is the https link it was installed from; NotFromLibrary says the link is not an entry of the library.
+	Link           string `json:"link,omitempty"`
+	NotFromLibrary bool   `json:"not_from_library,omitempty"`
 }
 
 type projectDraftGetIn struct {
@@ -73,6 +76,11 @@ func (s *Service) draftOf(ctx context.Context, act registry.Actor, in projectDra
 		}
 	}
 	var lines []string
+	// spec: MOD-029
+	out.Link, out.NotFromLibrary = p.Link, p.Link != "" && p.LibraryVersion == ""
+	if out.NotFromLibrary {
+		lines = append(lines, "- "+fmt.Sprintf(tr("it came by the link %s, not from the library"), p.Link))
+	}
 	if given+asks > 0 {
 		lines = append(lines, "- "+fmt.Sprintf(tr("enabling gives it %d of its rights, %d ask you the first time: see them in Rights"), given, asks))
 	}

@@ -9089,11 +9089,17 @@
             "lacks": {
               "type": "string"
             },
+            "link": {
+              "type": "string"
+            },
             "models": {
               "type": "string"
             },
             "name": {
               "type": "string"
+            },
+            "not_from_library": {
+              "type": "boolean"
             },
             "revision": {
               "type": "integer"
@@ -9197,8 +9203,8 @@
     {
       "name": "deck.project_import",
       "title": "Import module",
-      "description": "Creates a draft project from a module folder, from a .zip of one, or from a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
-      "tool": "Creates a draft project from a module folder, from a .zip of one, or from a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
+      "description": "Creates a draft project from a module folder, a .zip of one, a link of a .zip, or a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
+      "tool": "Creates a draft project from a module folder, a .zip of one, a link of a .zip, or a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
       "callers": [
         "owner",
         "master"
@@ -9219,6 +9225,10 @@
             "description": "A module deck ships for a start, by its name in deck.starters_list; instead of folder or file",
             "type": "string"
           },
+          "link": {
+            "description": "An https link of a module's .zip; a library entry has its sha256 checked, another link is marked not from the library",
+            "type": "string"
+          },
           "name": {
             "description": "Project name; the folder or file name when omitted",
             "type": "string"
@@ -9228,7 +9238,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:file,folder,name,starter",
+        "fields:file,folder,link,name,starter",
         "stays"
       ],
       "gate": {

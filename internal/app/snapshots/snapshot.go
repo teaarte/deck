@@ -35,14 +35,14 @@ const (
 	workKept = 7 * 24 * time.Hour
 )
 
-// Snapshot writes backups/deck-<time>.tar.gz with a copy of the base, files/, the model sessions deck keeps
-// and the data folders of projects, then keeps only the newest ones; secrets and the token stay out.
+// Snapshot writes backups/deck-<time>.tar.gz with a copy of the base, files/, the model sessions deck keeps, the
+// data folders of projects and the secrets and keys as they lie sealed, then keeps only the newest ones.
 func (s *Service) Snapshot(ctx context.Context) (string, error) {
 	return s.take(ctx, home.SnapshotDaily, 0)
 }
 
 // BeforeDelete is a snapshot before a project is deleted, kept in a turn of its own beside the daily ones: the base
-// with the rows of the project, and only its stored files and data folder.
+// with the rows of the project, and only its stored files, data folder and sealed secrets.
 func (s *Service) BeforeDelete(ctx context.Context, project int64) (string, error) {
 	return s.take(ctx, home.SnapshotDelete, project)
 }
@@ -112,13 +112,30 @@ func (s *Service) write(ctx context.Context, kind string, project int64) (string
 	if err := s.hold(ctx, copyDB, files, project); err != nil {
 		return "", leftOut{}, err
 	}
-	path, left, err := archive(s.Home, kind, s.St.Now(), id, copyDB, files, project, s.Budget/2)
+	sealed, err := s.sealed(ctx, project)
+	if err != nil {
+		return "", leftOut{}, err
+	}
+	path, left, err := archive(s.Home, kind, s.St.Now(), id, copyDB, files, project, s.Budget/2, sealed...)
 	if err != nil {
 		return "", leftOut{}, err
 	}
 	left.squeezed = s.fit(dir, path)
 	s.Emit(events.Event{Topic: events.Snapshots})
 	return path, left, nil
+}
+
+// sealed are the folders of the secrets and keys a snapshot holds as they lie sealed: all, or those of the one project.
+// spec: DATA-014
+func (s *Service) sealed(ctx context.Context, project int64) ([]string, error) {
+	if project == 0 {
+		return []string{filepath.Dir(s.Home.Secrets(0)), filepath.Dir(s.Home.Keys(0))}, nil
+	}
+	p, err := s.St.Q.GetProject(ctx, project)
+	if err != nil {
+		return nil, err
+	}
+	return []string{filepath.Join(s.Home.Secrets(p.WorkspaceID), p.Name)}, nil
 }
 
 // BeforeUpdate keeps the base a start of deck migrates in backups/update-<time>.tar.gz; a start of the same deck
@@ -182,7 +199,7 @@ func archive(h home.Layout, kind string, at time.Time, id, copyDB, files string,
 }
 
 // Plain is the kind of a snapshot that holds the secrets and keys an older deck kept plain; deck never removes one.
-const Plain = "secrets"
+const Plain = home.SnapshotPlain
 
 // plainRow is the health row that names the snapshots of kind Plain until the owner deletes them.
 const plainRow = health.Snapshot + ":plain"
@@ -193,6 +210,13 @@ func (s *Service) BeforeSeal(ctx context.Context) (string, error) {
 	path, err := s.keepPlain(ctx)
 	if err != nil {
 		return "", err
+	}
+	// The tried start of an update names it in the update, whose rollback puts the plain secrets back.
+	if p, ok := release.ReadPending(s.Home.Update()); ok && p.Tried && p.Plain == "" {
+		p.Plain = path
+		if err := home.WriteFile(s.Home.Update(), p.JSON()); err != nil {
+			return "", err
+		}
 	}
 	return path, s.Plain(ctx)
 }

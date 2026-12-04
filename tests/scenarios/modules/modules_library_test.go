@@ -1,6 +1,10 @@
 package modules
 
 import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -76,4 +80,94 @@ func TestTheLibraryIsAnIndex(t *testing.T) {
 
 	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": ""}, nil)
 	e.Refused("deck.library_list", map[string]any{}, 404, "no library of modules is set")
+}
+
+// moduleZip is a .zip of a module folder with the files given.
+func moduleZip(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, text := range files {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte(text)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// TestAModuleInstallsAsADraft: a library module and one by a link land as drafts, the link one marked; a wrong sha256
+// or a .zip unpacking over the limit is refused and nothing is saved. spec: MOD-029
+func TestAModuleInstallsAsADraft(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	zips := map[string][]byte{
+		"/notes.zip": moduleZip(t, map[string]string{"notes/manifest.json": harness.Manifest(`{"title": "Notes"}`), "notes/prompt.md": "Keep notes."}),
+		"/other.zip": moduleZip(t, map[string]string{"other/manifest.json": harness.Manifest(`{"title": "Other"}`)}),
+		"/bad.zip":   moduleZip(t, map[string]string{"bad/manifest.json": harness.Manifest(`{}`)}),
+		"/big.zip":   moduleZip(t, map[string]string{"big/manifest.json": harness.Manifest(`{}`), "big/zeros.md": strings.Repeat("0", 33<<20)}),
+	}
+	var index string
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/index.json" {
+			_, _ = w.Write([]byte(index))
+			return
+		}
+		b, ok := zips[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(b)
+	}))
+	t.Cleanup(srv.Close)
+	egress.AsPublic(srv.Listener.Addr().String())
+	sum := func(b []byte) string {
+		s := sha256.Sum256(b)
+		return hex.EncodeToString(s[:])
+	}
+	index = `[{"link": "` + srv.URL + `/notes.zip", "version": "1.0.0", "sha256": "` + sum(zips["/notes.zip"]) + `", "author": "someone"},
+		{"link": "` + srv.URL + `/bad.zip", "version": "1.0.0", "sha256": "` + strings.Repeat("ab", 32) + `", "author": "someone"}]`
+	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": srv.URL + "/index.json"}, nil)
+
+	type card struct {
+		Name, Link     string
+		Draft          bool
+		Rights         string
+		NotFromLibrary bool `json:"not_from_library"`
+	}
+	for _, c := range []struct {
+		zip, name string
+		outside   bool
+	}{{"/notes.zip", "notes", false}, {"/other.zip", "other", true}} {
+		var im struct{ Name, Status string }
+		e.Must("deck.project_import", map[string]any{"link": srv.URL + c.zip}, &im)
+		if im.Name != c.name || im.Status != "draft" {
+			t.Fatalf("%s lands as a draft: %+v", c.zip, im)
+		}
+		var cards []card
+		e.Must("deck.project_draft_list", map[string]any{"project": c.name}, &cards)
+		if len(cards) != 1 || !cards[0].Draft || cards[0].Link != srv.URL+c.zip || cards[0].NotFromLibrary != c.outside ||
+			strings.Contains(cards[0].Rights, "not from the library") != c.outside {
+			t.Fatalf("the card of %s: %+v", c.name, cards)
+		}
+	}
+
+	e.Refused("deck.project_import", map[string]any{"link": srv.URL + "/bad.zip"}, 403, "has sha256 "+sum(zips["/bad.zip"]))
+	e.Refused("deck.project_draft_list", map[string]any{"project": "bad"}, 404, `no project "bad"`)
+	e.Refused("deck.project_import", map[string]any{"link": srv.URL + "/big.zip"}, 403, "unpacks to over 33554432 bytes")
+	e.Refused("deck.project_draft_list", map[string]any{"project": "big"}, 404, `no project "big"`)
+	e.Refused("deck.project_import", map[string]any{"link": "http://modules.example/a.zip"}, 422, "not an https address")
+	master := registry.Actor{Kind: registry.Master, Workspace: 1}
+	in, _ := json.Marshal(map[string]any{"link": srv.URL + "/other.zip", "name": "other2"})
+	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.project_import", Input: in}); err == nil ||
+		!strings.Contains(err.Error(), "only the owner installs a module by a link") {
+		t.Fatalf("only the owner installs by a link: %v", err)
+	}
 }

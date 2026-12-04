@@ -3,6 +3,7 @@ package lint
 import (
 	"fmt"
 	"go/ast"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -61,6 +62,9 @@ var rules = []rule{
 		[]string{"internal/", "cmd/"}, []string{"internal/process/"}, processRow},
 	{"mark", "the mark of a process written beside its one writer (process/mark.go): what deck puts into a turn is a process.Text, which its door marks",
 		[]string{"internal/", "cmd/"}, []string{"internal/process/mark.go"}, markWrite},
+	// spec: OPS-003, DOPS-003
+	{"goos", "the OS named outside its adapters (runtime.GOOS, an OS file suffix or build tag): ask a function of internal/sandbox",
+		[]string{"internal/", "cmd/"}, []string{"internal/sandbox/", "internal/node/", "cmd/deck/", "internal/release/release.go"}, osUse},
 }
 
 // sqlRules are the conventions of the SQL of the store, by line.
@@ -107,7 +111,7 @@ func Rules(root string) ([]Violation, error) {
 			return err
 		}
 		fset := token.NewFileSet()
-		f, err := parser.ParseFile(fset, path, src, 0)
+		f, err := parser.ParseFile(fset, path, src, parser.ParseComments)
 		if err != nil {
 			return err
 		}
@@ -416,6 +420,51 @@ func markWrite(f *ast.File, fset *token.FileSet) []int {
 		return true
 	})
 	return out
+}
+
+// knownOS are the values of GOOS and the tag unix.
+var knownOS = []string{"aix", "android", "darwin", "dragonfly", "freebsd", "hurd", "illumos", "ios", "js", "linux",
+	"nacl", "netbsd", "openbsd", "plan9", "solaris", "unix", "wasip1", "windows", "zos"}
+
+// osUse are the lines that name the OS: runtime.GOOS, an OS suffix of the file's name (line 1) and a build
+// constraint with an OS tag.
+func osUse(f *ast.File, fset *token.FileSet) []int {
+	out := calls(f, fset, "runtime", "GOOS")
+	parts := strings.Split(strings.TrimSuffix(filepath.Base(fset.Position(f.Pos()).Filename), ".go"), "_")
+	if n := len(parts); n > 1 && (slices.Contains(knownOS, parts[n-1]) ||
+		n > 2 && slices.Contains(knownArch, parts[n-1]) && slices.Contains(knownOS, parts[n-2])) {
+		out = append(out, 1)
+	}
+	for _, g := range f.Comments {
+		if g.Pos() > f.Package {
+			break
+		}
+		for _, c := range g.List {
+			if e, err := constraint.Parse(c.Text); err == nil && namesOS(e) {
+				out = append(out, fset.Position(c.Pos()).Line)
+			}
+		}
+	}
+	return out
+}
+
+// knownArch are the values of GOARCH a file's name may end with.
+var knownArch = []string{"386", "amd64", "arm", "arm64", "loong64", "mips", "mipsle", "mips64", "mips64le", "ppc64",
+	"ppc64le", "riscv64", "s390x", "wasm"}
+
+// namesOS says a build constraint holds a tag of an OS.
+func namesOS(e constraint.Expr) bool {
+	switch x := e.(type) {
+	case *constraint.TagExpr:
+		return slices.Contains(knownOS, x.Tag)
+	case *constraint.NotExpr:
+		return namesOS(x.X)
+	case *constraint.AndExpr:
+		return namesOS(x.X) || namesOS(x.Y)
+	case *constraint.OrExpr:
+		return namesOS(x.X) || namesOS(x.Y)
+	}
+	return false
 }
 
 // rowWrites are the queries that write the mark or the ceiling of the row of a process.

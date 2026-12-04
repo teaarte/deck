@@ -143,7 +143,8 @@ hold; look inside a package for the rest.
   the built-in Tailscale").
 - `internal/lint` — code rules checked by `tests/lint`; `layers.go` is the table of layers L0–L9 (an import goes only
   down, a domain only `internal/app` imports, a package in no layer is an error); the rules of Go (`rules.go`: os/exec
-  only in sandbox, HTTP clients only in egress, file writes only in home, the environment only in cmd/deck, …) keep
+  only in sandbox, HTTP clients only in egress, file writes only in home, the environment only in cmd/deck, the OS only in the
+  adapters (`goos`: sandbox, node, cmd/deck, the asset name of release), …) keep
   their current exceptions by file:line in `exceptions.go`, a list that only shrinks; an interface has at most six
   methods (`port`); a domain calls another through an interface of the few methods it needs, which it declares.
 - `starters` — the modules deck offers on its first run, a folder each as `deck.project_export` makes it; data, no

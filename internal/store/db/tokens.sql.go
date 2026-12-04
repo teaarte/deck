@@ -44,6 +44,24 @@ func (q *Queries) CreateToken(ctx context.Context, arg CreateTokenParams) (Autom
 	return i, err
 }
 
+const deleteToken = `-- name: DeleteToken :execrows
+DELETE FROM automation_token WHERE id = ? AND workspace_id = ? AND revoked_at IS NOT NULL
+`
+
+type DeleteTokenParams struct {
+	ID          int64
+	WorkspaceID int64
+}
+
+// Only a revoked token goes; the journal lines of its calls name it by id and stay.
+func (q *Queries) DeleteToken(ctx context.Context, arg DeleteTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteToken, arg.ID, arg.WorkspaceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const findTokenByHash = `-- name: FindTokenByHash :one
 SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights FROM automation_token WHERE hash = ? AND revoked_at IS NULL
 `

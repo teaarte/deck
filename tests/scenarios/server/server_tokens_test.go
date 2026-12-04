@@ -352,3 +352,50 @@ func TestAnAutomationTokenDoesNotListSecretsOrTokens(t *testing.T) {
 		t.Fatalf("a token is not offered the secrets and tokens: %v", names)
 	}
 }
+
+// TestARevokedTokenCanBeDeleted: only a revoked token is deleted; the journal keeps its calls, a process its remark
+// marked stays marked, and Settings offers the delete button only on the revoked row.
+func TestARevokedTokenCanBeDeleted(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	e.Project("notes", harness.IdeasManifest)
+	pid := e.Start("notes", "collect", nil)
+	e.WaitState(pid, "done")
+	id, tok := e.Token("board", "deck.process_rework")
+	if code, out := e.As(tok).Call("deck.process_rework", map[string]any{"process": pid, "remark": "do it as the page says"}); code != 200 {
+		t.Fatalf("the token sends the process back: %d %s", code, out)
+	}
+	var p struct{ Read string }
+	e.Must("deck.process_get", map[string]any{"process": pid}, &p)
+	if !strings.Contains(p.Read, "a remark of automation token board") {
+		t.Fatalf("the token's remark marks the process: %q", p.Read)
+	}
+	live, _ := e.Token("live", "deck.projects_list")
+
+	e.Refused("deck.token_delete", map[string]any{"token": id}, 409, "revoke it first")
+	e.Must("deck.token_revoke", map[string]any{"token": id}, nil)
+	rows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Automation tokens", nil)["rows"])
+	if len(rows) != 2 || rows[0].Cells[0] != "live" || harness.HasVerb(rows[0].Actions, "delete") || rows[1].Cells[0] != "board" {
+		t.Fatalf("a live token has no delete button: %+v", rows)
+	}
+	del := harness.Verb(t, rows[1].Actions, "delete")
+	if del["confirm"] != true || del["command"] != "deck.token_delete" {
+		t.Fatalf("a revoked token is deleted by its button after a yes: %+v", del)
+	}
+	e.Must(del["command"].(string), del["params"], nil)
+
+	var list []struct{ ID int64 }
+	e.Must("deck.tokens_list", nil, &list)
+	if len(list) != 1 || list[0].ID != live {
+		t.Fatalf("the deleted token leaves the list, the live one stays: %+v", list)
+	}
+	e.Refused("deck.token_delete", map[string]any{"token": id}, 404, "no token")
+	actor := fmt.Sprintf("token:%d", id)
+	if !slices.ContainsFunc(e.Journal(), func(r harness.JournalRow) bool { return r.Actor == actor && r.Tool == "deck.process_rework" }) {
+		t.Fatalf("the journal keeps the calls of the deleted token: %v", e.Journal())
+	}
+	e.Must("deck.process_get", map[string]any{"process": pid}, &p)
+	if !strings.Contains(p.Read, "a remark of automation token board") {
+		t.Fatalf("the process stays marked by the deleted token's name: %q", p.Read)
+	}
+}

@@ -231,6 +231,28 @@ func (s *Service) tokenRevoke(ctx context.Context, act registry.Actor, in tokenR
 	return registry.Result{Data: map[string]any{"revoked": in.Token}, Line: &registry.Line{Params: fmt.Sprintf(`{"token": %d}`, in.Token)}}, nil
 }
 
+type tokenDeleteIn struct {
+	Token int64 `desc:"Token id"`
+}
+
+// tokenDelete removes a revoked token; a live one is refused. spec: DATA-009
+func (s *Service) tokenDelete(ctx context.Context, act registry.Actor, in tokenDeleteIn) (any, error) {
+	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		n, err := q.DeleteToken(ctx, db.DeleteTokenParams{ID: in.Token, WorkspaceID: act.Workspace})
+		if err != nil || n > 0 {
+			return err
+		}
+		if t, err := q.GetToken(ctx, in.Token); err == nil && t.WorkspaceID == act.Workspace {
+			return registry.Conflict("token %d is live: revoke it first", in.Token)
+		}
+		return registry.NotFound("no token %d", in.Token)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return registry.Result{Data: map[string]any{"deleted": in.Token}, Line: &registry.Line{Params: fmt.Sprintf(`{"token": %d}`, in.Token)}}, nil
+}
+
 // Commands are the commands of devices, pushes and tokens.
 func (s *Service) Commands() []*registry.Command {
 	return slices.Concat(s.deviceCommands(), s.pushCommands(), s.tokenCommands())
@@ -247,6 +269,9 @@ func (s *Service) tokenCommands() []*registry.Command {
 		registry.Def("token_revoke", "Revoke token",
 			"Revokes an automation token; calls with it are refused from then on.",
 			registry.OwnerOnly, s.tokenRevoke).Stays(),
+		registry.Def("token_delete", "Delete token",
+			"Deletes a revoked automation token; the journal keeps its calls.",
+			registry.OwnerOnly, s.tokenDelete).Stays(),
 		registry.Def("token_trust", "Trust what a token writes",
 			"Says whether the owner vouches for what an automation token writes into deck: by default it is text from outside, which marks the turns that read it; a trusted token's words are the owner's.",
 			registry.OwnerOnly, s.tokenTrust).Stays().Fresh(trusts),

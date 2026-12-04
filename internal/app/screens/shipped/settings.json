@@ -342,7 +342,8 @@
           "actions": [
             {"verb": "trust", "confirm": true, "command": "deck.token_trust", "params": {"token": "=id", "trusted": "true"}, "when": "!revoked && !trusted"},
             {"verb": "distrust", "command": "deck.token_trust", "params": {"token": "=id", "trusted": "false"}, "when": "!revoked && trusted"},
-            {"verb": "revoke", "confirm": true, "command": "deck.token_revoke", "params": {"token": "=id"}, "when": "!revoked"}
+            {"verb": "revoke", "confirm": true, "command": "deck.token_revoke", "params": {"token": "=id"}, "when": "!revoked"},
+            {"verb": "delete", "confirm": true, "command": "deck.token_delete", "params": {"token": "=id"}, "when": "revoked"}
           ]}
       ]}
     ]}

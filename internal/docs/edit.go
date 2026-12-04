@@ -1,6 +1,7 @@
 package docs
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -9,12 +10,12 @@ import (
 	"deck2/internal/untrusted"
 )
 
-// Loose says runs of spaces and line breaks of a document may be taken as one when an old part is found: in prose
-// and the manifest, not where indentation is meaning, as in scripts, custom blocks and other files.
+// Loose says an old part not found as it is may be looked for again: in prose and the manifest, not where
+// indentation is meaning, as in scripts, custom blocks and other files.
 func Loose(kind, name string) bool { return kind == KindManifest || Editable(kind, name) }
 
-// Edit replaces each old part of the text with its new one; each old part must occur in the text exactly once, as
-// it is or else, when loose, with runs of spaces and line breaks taken as one, and the parts may not overlap.
+// Edit replaces each old part once in the text, as it is or, when loose, by JSON tokens in a JSON object and with
+// runs of spaces as one elsewhere; the parts may not overlap. spec: MOD-027, DMOD-020
 func Edit(text string, old, new []string, loose bool) (string, error) {
 	if len(old) != len(new) {
 		return "", registry.Invalid("%d old texts and %d new ones; give one new text for each old one", len(old), len(new))
@@ -24,7 +25,9 @@ func Edit(text string, old, new []string, loose bool) (string, error) {
 		new        string
 	}
 	parts := make([]part, 0, len(old))
-	var flat *spaced
+	var flat, tokens *spaced
+	var inString []bool
+	isJSON := loose && strings.HasPrefix(strings.TrimSpace(text), "{") && json.Valid([]byte(text))
 	for i, o := range old {
 		if o == "" {
 			return "", registry.Invalid("old text %d is empty", i+1)
@@ -35,6 +38,38 @@ func Edit(text string, old, new []string, loose bool) (string, error) {
 			continue
 		case len(at) > 1:
 			return "", registry.Invalid("old text %d occurs %d times; take more of its surroundings so it occurs once: %q", i+1, len(at), untrusted.Cut(o, 80))
+		}
+		if isJSON {
+			if tokens == nil {
+				tokens, inString = tokensOf(text, false)
+			}
+			type found struct{ k, n int }
+			var at []found
+			var span [2]int
+			var f string
+			for _, in := range []bool{false, true} {
+				ot, _ := tokensOf(o, in)
+				if ot.text == "" {
+					continue
+				}
+				if !in {
+					f = ot.text
+				}
+				for _, k := range places(tokens.text, ot.text, func(k int) bool { return inString[k] == in }) {
+					at, span = append(at, found{k, len(ot.text)}), [2]int{ot.at[0], ot.at[len(ot.at)-1] + 1}
+				}
+			}
+			switch len(at) {
+			case 1:
+				nw := strings.TrimSuffix(strings.TrimPrefix(new[i], o[:span[0]]), o[span[1]:])
+				parts = append(parts, part{tokens.at[at[0].k], tokens.at[at[0].k+at[0].n-1] + 1, i, nw})
+				continue
+			case 0:
+				return "", registry.Invalid("old text %d is not in the current text, not even with spaces and line breaks outside strings taken as none: %q%s",
+					i+1, untrusted.Cut(o, 80), tokens.closest(text, f))
+			default:
+				return "", registry.Invalid("old text %d occurs %d times by its JSON; take more of its surroundings so it occurs once: %q", i+1, len(at), untrusted.Cut(o, 80))
+			}
 		}
 		if flat == nil {
 			flat = spacedOf(text)
@@ -120,6 +155,31 @@ func spacedOf(s string) *spaced {
 		}
 	}
 	return &spaced{b.String(), at}
+}
+
+// tokensOf is a JSON text without the spaces and line breaks outside its strings, and whether each of its bytes is
+// inside a string; in says whether the text starts inside one.
+func tokensOf(s string, in bool) (*spaced, []bool) {
+	var b strings.Builder
+	at, ins := make([]int, 0, len(s)), make([]bool, 0, len(s))
+	escaped := false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if !in && isSpace(c) {
+			continue
+		}
+		b.WriteByte(c)
+		at, ins = append(at, i), append(ins, in)
+		switch {
+		case escaped:
+			escaped = false
+		case in && c == '\\':
+			escaped = true
+		case c == '"':
+			in = !in
+		}
+	}
+	return &spaced{b.String(), at}, ins
 }
 
 func isSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }

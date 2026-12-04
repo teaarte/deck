@@ -874,3 +874,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   made without you whose undo writes the records' data back. `data`, the whole new data of one record, stays.
   Modules: a script or prompt that reads a record only to change one field can send `patch`; a loop of
   `record_update` over many records can be one call with `where` and `max`.
+- 2026-12-04: an `old` part of `manifest_save` is found by its JSON: spaces and line breaks outside strings mean
+  nothing, so a compact `"x": {"type": ["string", "null"]}` finds the saved laid-out one; inside a string a space
+  counts as written.
+  Modules: copy a part of the manifest in any layout; no read of its spacing first.

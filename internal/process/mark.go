@@ -155,6 +155,12 @@ var carriers = map[carrier]string{
 	ofWorkspaceSkills: "the skills of the workspace in %s, written by %s",
 }
 
+// deleted is what a token's carrier says once the token is gone.
+var deleted = map[carrier]string{
+	ofTokenRemark: "a remark of a deleted automation token",
+	ofTokenInput:  "the input of a deleted automation token",
+}
+
 // Carriers are the kinds of text a turn is given that carry the mark of where they came from, by what deck says of it.
 func Carriers() []string {
 	out := make([]string, 0, len(carriers))
@@ -214,6 +220,8 @@ func carried(ctx context.Context, q *db.Queries, sources ...Source) (string, unt
 			if t, err := q.GetToken(ctx, s.id); err == nil {
 				return fmt.Sprintf(carriers[s.of], t.Name), untrusted.Of(untrusted.Token, t.Name)
 			}
+			// A deleted token still marks. spec: DATA-009
+			return deleted[s.of], untrusted.Of(untrusted.Token, "(deleted)")
 		case ofMemory, ofSkills, ofWorkspaceSkills:
 			if len(s.revisions) == 0 {
 				continue

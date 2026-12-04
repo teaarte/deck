@@ -259,3 +259,29 @@ func TestAnOldPartOfAScriptKeepsItsSpaces(t *testing.T) {
 		t.Fatalf("the script: %q, want %q", d.Text, want)
 	}
 }
+
+// TestAManifestEditFindsCompactJSON: an old part of a manifest is found by its JSON tokens, so spaces and line breaks
+// outside strings mean nothing; inside a string a space counts, and a miss names the closest line.
+func TestAManifestEditFindsCompactJSON(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("web", strings.Replace(harness.WebNotes, `"note": {"type": "string"}}`,
+		`"note": {"type": "string"}, "shock_dir": {"type": ["string", "null"]}}`, 1))
+	var m struct{ Manifest string }
+	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &m)
+	compact := `"shock_dir": {"type": ["string", "null"]}`
+	if strings.Contains(m.Manifest, compact) || !strings.Contains(m.Manifest, `"shock_dir"`) {
+		t.Fatalf("the saved manifest writes the part with spaces and line breaks:\n%s", m.Manifest)
+	}
+	e.Must("deck.manifest_save", map[string]any{"project": "web", "reason": "a dir is a string",
+		"old": []string{compact}, "new": []string{`"shock_dir": {"type": "string"}`}}, nil)
+	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &m)
+	if !strings.Contains(m.Manifest, `"shock_dir": {`+"\n") || strings.Contains(m.Manifest, `"null"`) {
+		t.Fatalf("the compact part replaced the laid-out one:\n%s", m.Manifest)
+	}
+	code, body := e.Call("deck.manifest_save", map[string]any{"project": "web",
+		"old": []string{`"shock_dir":{"type":"string "}`}, "new": []string{`"shock_dir": {"type": "number"}`}})
+	if code != 422 || !strings.Contains(string(body), "not in the current text") || !regexp.MustCompile(`closest is at line \d+`).Match(body) {
+		t.Fatalf("a space inside a string counts and the miss names the closest line: %d %s", code, body)
+	}
+}

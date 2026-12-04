@@ -11600,6 +11600,33 @@
       "gate": {}
     },
     {
+      "name": "deck.token_delete",
+      "title": "Delete token",
+      "description": "Deletes a revoked automation token; the journal keeps its calls.",
+      "tool": "Deletes a revoked automation token; the journal keeps its calls.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "Token id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:token",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.token_revoke",
       "title": "Revoke token",
       "description": "Revokes an automation token; calls with it are refused from then on.",
@@ -13835,6 +13862,7 @@
       "deck.themes_list",
       "deck.today_get",
       "deck.token_create",
+      "deck.token_delete",
       "deck.token_revoke",
       "deck.token_trust",
       "deck.tokens_list",

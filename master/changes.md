@@ -971,3 +971,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   what a yes changes, why, which rights and what the owner risks. The request's card waits in that topic; only the
   owner's press on it answers it, never your reply.
   Modules: nothing.
+- 2026-12-05: a failure row of `deck.feed_list` (`kind: failure` or `failures`) gains `hint`, one line in the owner's
+  words of what broke and what to do by its `error_type` (or that you are on it, while a run of yours for it is open),
+  and `running`, true while the run it would start again runs; the owner's Health shows `hint`, the raw error under
+  details, and no "Run again" while `running`.
+  Modules: nothing.

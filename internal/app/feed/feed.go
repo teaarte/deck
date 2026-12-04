@@ -4,6 +4,7 @@ package feed
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -141,6 +142,10 @@ type feedView struct {
 	// ChoiceGroups are the group of each choice, in its order.
 	ChoiceGroups []string `json:"choice_groups,omitempty"`
 	Trigger      int64    `json:"trigger,omitempty"`
+	// Hint is one line of what broke and what to do, or that the master is on it; Running, that the run it would start
+	// again runs.
+	Hint    string `json:"hint,omitempty"`
+	Running bool   `json:"running,omitempty"`
 }
 
 // FeedFailure is the kind of a failure among the lines of the feed.
@@ -291,17 +296,37 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 	if err != nil {
 		return nil, err
 	}
+	var open, mastered []db.Process
+	if len(runs)+len(checks) > 0 {
+		if open, mastered, err = s.openWork(ctx, act); err != nil {
+			return nil, err
+		}
+	}
+	ws := words.In(registry.Lang(ctx))
 	var out []feedView
 	for _, p := range runs {
 		text := cmp.Or(p.Title, p.Command)
 		if p.RecordTitle != "" {
 			text += " · " + p.RecordTitle
 		}
-		out = append(out, feedView{ID: -p.ID, Kind: FeedFailure, Project: p.Project, Author: "deck", Text: text, Buttons: []Button{},
+		v := feedView{ID: -p.ID, Kind: FeedFailure, Project: p.Project, Author: "deck", Text: text, Buttons: []Button{},
 			CreatedAt: p.FinishedAt, Process: p.ID, Error: p.Error, ErrorType: p.ErrorType, Retry: p.Retry, Repeats: p.Repeats,
-			Open: map[string]any{"verb": "open", "screen": "process", "record": p.ID}})
+			Open: map[string]any{"verb": "open", "screen": "process", "record": p.ID}, Hint: failedRunHint(p.ErrorType)}
+		if row, err := s.St.Q.GetProcess(ctx, p.ID); err == nil {
+			v.Running = slices.ContainsFunc(open, func(o db.Process) bool {
+				return o.ProjectID == row.ProjectID && o.Command == row.Command && sameWork(o.Input, row.Input)
+			})
+			if slices.ContainsFunc(mastered, func(m db.Process) bool {
+				return m.ID == row.ID || m.ProjectID == row.ProjectID && m.Command == row.Command && m.ErrorType == row.ErrorType
+			}) {
+				v.Hint = "Deki is on it"
+			}
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+		v.Hint = manifest.TrText(ws, v.Hint)
+		out = append(out, v)
 	}
-	ws := words.In(registry.Lang(ctx))
 	for _, c := range checks {
 		h := fnv.New32a()
 		h.Write([]byte(c.Project + "\x00" + c.Subject))
@@ -309,9 +334,91 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject)), Buttons: []Button{}, CreatedAt: c.UpdatedAt,
 			Error: c.Error, Check: c.Subject, DeckScreen: true, SelfCheck: c.SelfCheck, Role: c.Role, Command: c.Command,
 			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, Trigger: c.Trigger,
-			Open: map[string]any{"verb": "open", "screen": "settings", "params": map[string]any{"tab": "Health"}}})
+			Open:    map[string]any{"verb": "open", "screen": "settings", "params": map[string]any{"tab": "Health"}},
+			Hint:    manifest.TrText(ws, checkHint(c.Kind)),
+			Running: c.Trigger != 0 && slices.ContainsFunc(open, func(o db.Process) bool { return o.TriggerID.Int64 == c.Trigger })})
 	}
 	return out, nil
+}
+
+// openWork are the open processes of the workspace and the processes the open runs of the master are about.
+func (s *Service) openWork(ctx context.Context, act registry.Actor) (open, mastered []db.Process, err error) {
+	if open, err = s.St.Q.ListOpenProcesses(ctx, db.ListOpenProcessesParams{WorkspaceID: act.Workspace}); err != nil {
+		return nil, nil, err
+	}
+	mp, err := access.Master(ctx, s.St.Q, act.Workspace)
+	if fault.Refusal(err) != nil {
+		return open, nil, nil
+	} else if err != nil {
+		return nil, nil, err
+	}
+	for _, o := range open {
+		var in struct{ Process int64 }
+		if o.ProjectID != mp.ID || json.Unmarshal([]byte(o.Input), &in) != nil || in.Process == 0 {
+			continue
+		}
+		p, err := s.St.Q.GetProcess(ctx, in.Process)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		} else if err != nil {
+			return nil, nil, err
+		}
+		mastered = append(mastered, p)
+	}
+	return open, mastered, nil
+}
+
+// sameWork says whether two inputs start the same work: the same record when the first names one, else the same input.
+func sameWork(a, b string) bool {
+	var ra, rb struct{ Record json.RawMessage }
+	if json.Unmarshal([]byte(b), &rb) == nil && len(rb.Record) > 0 && string(rb.Record) != "null" {
+		return json.Unmarshal([]byte(a), &ra) == nil && string(ra.Record) == string(rb.Record)
+	}
+	return a == b
+}
+
+// runHints say what broke and what to do by the type of a failure.
+var runHints = map[string]string{
+	fault.ModelLimit:       "The model hit its limit: wait until it resets, or change the model",
+	fault.ModelUnavailable: "The model did not answer: check it again, or change the model",
+	fault.ModelLogin:       "The sign-in of the model ended: sign in again in Models",
+	fault.AgentLoop:        "The agent went round in circles: run it again, or change the model",
+	fault.AgentLeft:        "The agent stopped before its result: run it again",
+	fault.DeckRestart:      "deck restarted during the run: run it again",
+	fault.DeckInternal:     "deck failed inside: run it again",
+	fault.DeckStopped:      "deck stopped the run, as its work was gone or taken",
+	fault.Timeout:          "The run took too long: run it again, or ask Deki to look",
+	fault.ScriptFailed:     "The module's script failed: ask Deki to look",
+	fault.ResultInvalid:    "The result came in a wrong shape: ask Deki to look",
+	fault.TaskFailed:       "The work could not be done, see why: run it again or ask Deki",
+	fault.InputInvalid:     "The run got a wrong input: ask Deki to look",
+	fault.ProgramMissing:   "A program the work needs is missing: ask Deki to set it up",
+	fault.RightsDenied:     "A right was not given: give it in Rights, then run it again",
+	fault.Network:          "The internet did not answer: run it again later",
+	fault.Killed:           "Something outside deck stopped the program: run it again",
+	fault.Stopped:          "You stopped it",
+}
+
+// failedRunHint is the hint of a failed run by the type of its failure.
+func failedRunHint(errorType string) string {
+	return cmp.Or(runHints[errorType], "The run failed: run it again")
+}
+
+// checkHint says what to do about a failing check by its kind.
+func checkHint(kind string) string {
+	switch kind {
+	case "provider", "model":
+		return "Check it again, or change the model"
+	case "agent":
+		return "See its sign-in in Models"
+	case "trigger":
+		return "Run it again"
+	case "secret":
+		return "Set it"
+	case health.OfUndo:
+		return "Return the document from its history"
+	}
+	return "See the details, or ask Deki"
 }
 
 // failingCheck says what a failing check means for the owner by its kind, naming what it checks.

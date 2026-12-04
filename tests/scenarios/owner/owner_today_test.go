@@ -134,7 +134,7 @@ func TestTodayHealthAndTheScheduleSayOneThing(t *testing.T) {
 		t.Fatalf("Today counts the failure: %+v", h)
 	}
 	broken := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Broken now", nil)["items"])
-	if len(broken) != 1 || broken[0].Text != ts[0].Failure && !strings.Contains(broken[0].Text, "the model is down") || !hasLabel(broken[0].Actions, "Run again") {
+	if len(broken) != 1 || broken[0].Details != ts[0].Failure && !strings.Contains(broken[0].Details, "the model is down") || !hasLabel(broken[0].Actions, "Run again") {
 		t.Fatalf("Health says the same failure with a way to run it again: %+v", broken)
 	}
 	counted := false

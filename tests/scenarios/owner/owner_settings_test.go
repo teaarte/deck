@@ -338,7 +338,7 @@ func TestSettingsHealthShowsWhatIsRedFirstWithWhy(t *testing.T) {
 	failing := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Broken now", nil)["items"])
 	var why []string
 	for _, it := range failing {
-		why = append(why, it.Text)
+		why = append(why, it.Details)
 	}
 	if len(failing) != 2 || !slices.Contains(why, "the server exited: 1") || !slices.Contains(why, "no python3") {
 		t.Fatalf("what is broken now comes apart with why, each once, the rest not: %+v", failing)

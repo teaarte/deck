@@ -208,14 +208,14 @@
       {"title": "Health", "icon": "heartbeat", "count": "failures", "blocks": [
         {"type": "list", "cards": true, "title": "Broken now", "icon": "alert-triangle", "span": "full", "source": {"from": "deck.feed_list", "input": {"kind": "failure"}},
           "empty": "Everything works",
-          "item": {"title": "text", "text": "error", "since": "created_at", "tone": "'error'",
+          "item": {"title": "text", "text": "hint ?? error", "since": "created_at", "tone": "'error'",
             "icon": "(process ?? 0) != 0 ? 'player-play' : 'heartbeat'",
             "meta": "join(filter([project, (repeats ?? 0) > 1 ? '×' + string(repeats) : ''], # != ''), ' · ')",
-            "details": "(process ?? 0) != 0 ? '#' + string(process) + ((error_type ?? '') != '' ? ' · ' + error_type : '') : check"},
+            "marks": "(running ?? false) ? [{'text': 'Runs…', 'icon': 'loader'}] : nil", "details": "error"},
           "actions": [
             {"label": "Check again", "icon": "refresh", "primary": true, "command": "deck.provider_check", "params": {"provider": "=trimPrefix(check, 'provider:')"}, "when": "self_check ?? false"},
-            {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.process_retry", "params": {"process": "=process"}, "when": "retry ?? false"},
-            {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=trigger"}, "when": "(trigger ?? 0) != 0 && (process ?? 0) == 0"},
+            {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.process_retry", "params": {"process": "=process"}, "when": "(retry ?? false) && !(running ?? false)"},
+            {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=trigger"}, "when": "(trigger ?? 0) != 0 && (process ?? 0) == 0 && !(running ?? false)"},
             {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project != '' ? project : nil", "command": "=command ?? nil"},
               "input": "model", "options": "=choices", "groups": "=choice_groups", "when": "len(choices ?? []) > 0"},
             {"verb": "open", "screen": "process", "record": "=process", "when": "(process ?? 0) != 0"},

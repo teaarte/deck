@@ -4100,6 +4100,9 @@
             "error_type": {
               "type": "string"
             },
+            "hint": {
+              "type": "string"
+            },
             "id": {
               "type": "integer"
             },
@@ -4158,6 +4161,9 @@
             },
             "role": {
               "type": "string"
+            },
+            "running": {
+              "type": "boolean"
             },
             "screen": {
               "type": "string"

@@ -856,3 +856,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   collection whose schema is the same do not mark its module. Its first other call (a document, a feed or chat line,
   another command), a line on stderr, a failure or a result off its schema marks it by its network, as before.
   Modules: a script that only counts can declare such schemas, and its data stays unmarked.
+- 2026-12-04: deck's own `document_propose` of an expired or stale save is held in the same transaction that closes
+  the save, so a crash between them loses no text. When the document changes after it is held, deck closes it and holds
+  it again with the diff against the newer text and that revision as `if_revision`; a yes to the old one is refused,
+  and the yes goes only over the revision whose diff the owner saw. A proposal of an edit of parts of a marked revision
+  keeps that revision's mark when its writer has none, as a live edit of parts does.
+  Modules: nothing.

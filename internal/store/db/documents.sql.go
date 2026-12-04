@@ -701,6 +701,41 @@ func (q *Queries) MarkedDocumentOf(ctx context.Context, arg MarkedDocumentOfPara
 	return i, err
 }
 
+const markedFindable = `-- name: MarkedFindable :one
+SELECT d.name, CAST(coalesce(p.name, '') AS TEXT) AS project, r.untrusted, r.read_from FROM document d
+JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+LEFT JOIN project p ON p.id = d.project_id
+WHERE d.workspace_id = ?1 AND d.deleted_at IS NULL AND r.untrusted != ''
+  AND (coalesce(d.project_id, 0) IN (0, CAST(?2 AS INTEGER)) OR d.kind = 'skill' AND p.builtin = 0)
+ORDER BY d.id LIMIT 1
+`
+
+type MarkedFindableParams struct {
+	WorkspaceID int64
+	Own         int64
+}
+
+type MarkedFindableRow struct {
+	Name      string
+	Project   string
+	Untrusted string
+	ReadFrom  string
+}
+
+// The first document a confined search of module own finds whose current revision is marked: of own, of the workspace,
+// a skill of any module but the master; with its module's name, empty for the workspace's.
+func (q *Queries) MarkedFindable(ctx context.Context, arg MarkedFindableParams) (MarkedFindableRow, error) {
+	row := q.db.QueryRowContext(ctx, markedFindable, arg.WorkspaceID, arg.Own)
+	var i MarkedFindableRow
+	err := row.Scan(
+		&i.Name,
+		&i.Project,
+		&i.Untrusted,
+		&i.ReadFrom,
+	)
+	return i, err
+}
+
 const markedRevisions = `-- name: MarkedRevisions :many
 SELECT r.id, d.name, CAST(coalesce(d.project_id, 0) AS INTEGER) AS project_id, r.untrusted, r.read_from
 FROM document_revision r JOIN document d ON d.id = r.document_id

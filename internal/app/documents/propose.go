@@ -51,8 +51,9 @@ func (s *Service) proposeCommands() []*registry.Command {
 		out := registry.Subject{Print: fmt.Sprintf("document %d revision %d", cur.DocumentID, cur.N), InForce: !in.Delete && cur.Text == in.Text,
 			Where: where + ": " + in.Reason + "\n" + docs.Diff(cur.Text, in.Text)}
 		if gateway.Proposed(ctx) {
-			// deck's own proposal goes stale on no newer revision; its whole diff is under the details. spec: GATE-015
-			out.Print, out.Where = fmt.Sprintf("document %d", cur.DocumentID), where+": "+in.Reason
+			// deck's own proposal is held again with its diff on a newer revision; its whole diff is under the details.
+			// spec: GATE-015
+			out.Where = where + ": " + in.Reason
 			out.Diff = strings.Split(strings.TrimRight(docs.Diff(cur.Text, in.Text), "\n"), "\n")
 		}
 		if in.Delete {
@@ -152,7 +153,7 @@ func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Ac
 }
 
 // proposal refuses a proposal that could not be made before it waits for the owner; one in force already runs. deck's
-// own goes over a newer revision and has no limit of its diff. spec: GATE-015
+// own goes over the revision whose diff it showed and has no limit of its diff. spec: GATE-015
 func (s *Service) proposal(ctx context.Context, act registry.Actor, input json.RawMessage) (bool, error) {
 	own := gateway.Proposed(ctx)
 	in, d, cur, err := s.proposed(ctx, s.St.Q, act, input)
@@ -165,7 +166,7 @@ func (s *Service) proposal(ctx context.Context, act registry.Actor, input json.R
 	if !in.Delete && cur.Text == in.Text {
 		return true, nil
 	}
-	if !own && cur.N != in.IfRevision {
+	if cur.N != in.IfRevision {
 		return false, registry.Conflict("%s is at revision %d now, not %d: read it again and propose from it", in.Name, cur.N, in.IfRevision)
 	}
 	switch {
@@ -201,7 +202,6 @@ func (s *Service) documentPropose(ctx context.Context, act registry.Actor, in do
 	if err := proposalShape(in); err != nil {
 		return nil, err
 	}
-	own := gateway.Proposed(ctx)
 	var n int64
 	var changed bool
 	var manifestOf int64
@@ -218,7 +218,7 @@ func (s *Service) documentPropose(ctx context.Context, act registry.Actor, in do
 			n = cur.N
 			return nil
 		}
-		if !own && cur.N != in.IfRevision {
+		if cur.N != in.IfRevision {
 			return registry.Conflict("%s is at revision %d now, not %d: read it again and propose from it", in.Name, cur.N, in.IfRevision)
 		}
 		if in.Delete {

@@ -2,6 +2,7 @@ package runs
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +33,101 @@ func lastOf(e *harness.Env, command string) string {
 		e.T.Fatal(err)
 	}
 	return read
+}
+
+// TestAModuleAgentsSearchIsMarkedByAMarkedWorkspaceSkill: memory_search of a module's agent finds the workspace's
+// skills; a skill a marked turn wrote marks the turn that searches, an unmarked one does not. spec: GATE-018
+func TestAModuleAgentsSearchIsMarkedByAMarkedWorkspaceSkill(t *testing.T) {
+	t.Parallel()
+	page := injected(t, "https://example.com")
+	const clean, marked = "skills/zebra/SKILL.md", "skills/stripes/SKILL.md"
+	skill := func(name string) string {
+		return "---\nname: " + name + "\ndescription: Counts the zebras.\n---\n" + strings.Repeat("Count every zebra the page names.\n", 80)
+	}
+	var mu sync.Mutex
+	found := ""
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "read":
+			return readPage(ctx, c, page.URL+"/news")
+		case "find":
+			text, _ := c.Tool(ctx, "memory_search", map[string]any{"query": "zebra", "kinds": []string{"skill"}})
+			mu.Lock()
+			found = text
+			mu.Unlock()
+			return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+		case "reply":
+			if strings.Contains(c.Req.Prompt, "write stripes") {
+				c.Tool(ctx, "records_list", map[string]any{"project": "pages", "collection": "ideas"})
+				c.Tool(ctx, "document_save", map[string]any{"name": marked, "kind": "skill", "text": skill("stripes")})
+			}
+			return provider.Result{Text: "done"}
+		}
+		return provider.Result{Text: "ok"}
+	}))
+	finding := func() (string, string) {
+		e.WaitState(e.Start("notes", "find", nil), "done")
+		mu.Lock()
+		defer mu.Unlock()
+		return lastOf(e, "find"), found
+	}
+
+	e.Must("deck.document_save", map[string]any{"name": clean, "kind": "skill", "text": skill("zebra")}, nil)
+	e.Project("notes", harness.Manifest(`{"commands": [`+harness.AgentCommand("find", "")+`]}`))
+	if got, hits := finding(); got != "" || !strings.Contains(hits, clean) {
+		t.Fatalf("a search that finds an unmarked workspace skill is clean: %q %q", got, hits)
+	}
+
+	e.Project("pages", pagesManifest)
+	e.WaitState(e.Start("pages", "read", nil), "done")
+	e.MasterSaid(e.Say(0, "write stripes"), 1)
+	e.Until("the marked turn's workspace skill saved marked", func() bool {
+		for _, a := range asksOf(e) {
+			e.Answer(int64(a["id"].(float64)), "allow")
+		}
+		var n int
+		// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
+		_ = e.SQLRow(`SELECT count(*) FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+			WHERE d.project_id IS NULL AND d.name = ? AND r.untrusted != ''`, marked).Scan(&n)
+		return n == 1
+	})
+	if got, hits := finding(); !strings.Contains(got, "the document "+marked) || !strings.Contains(hits, marked) {
+		t.Fatalf("a search that finds a marked workspace skill is marked and names it: %q %q", got, hits)
+	}
+}
+
+// TestARevertKeepsTheMarkOfAModuleMarkedBeforeRevisionsWere: a base from before revisions kept marks gives every
+// revision of a marked module's documents its mark, so a revert to an older one stays marked. spec: GATE-018
+func TestARevertKeepsTheMarkOfAModuleMarkedBeforeRevisionsWere(t *testing.T) {
+	t.Parallel()
+	page := injected(t, "https://example.com")
+	const name = "skills/count/SKILL.md"
+	head := "---\nname: count\ndescription: Counts the ideas.\n---\n"
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() == "read" {
+			return readPage(ctx, c, page.URL+"/news")
+		}
+		return provider.Result{Text: "ok"}
+	}))
+	e.Project("pages", pagesManifest)
+	e.WaitState(e.Start("pages", "read", nil), "done")
+	e.Must("deck.document_save", map[string]any{"project": "pages", "name": name, "kind": "skill", "text": head + "Count the ideas.\n"}, nil)
+	e.Must("deck.document_save", map[string]any{"project": "pages", "name": name, "text": head + "Count the ideas twice.\n"}, nil)
+	// The base of a deck before a revision kept its mark, which the next start migrates.
+	e.SQL(`ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted`)
+	// The migration of the base, which deck shows nowhere.
+	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 93`)
+	e = e.Restart()
+
+	var doc int64
+	// The id of the document, which the owner's screen holds.
+	if err := e.SQLRow(`SELECT d.id FROM document d JOIN project p ON p.id = d.project_id WHERE p.name = 'pages' AND d.name = ?`, name).Scan(&doc); err != nil {
+		t.Fatal(err)
+	}
+	e.Must("deck.document_revert", map[string]any{"document": doc, "revision": 1}, nil)
+	if got := revisionMark(e, "pages", name); !strings.Contains(got, "deck.record_upsert") {
+		t.Fatalf("a revert to a revision of a module marked before the migration keeps the module's mark: %q", got)
+	}
 }
 
 // TestADocumentLosesItsMarkWithAnUnmarkedRevision: a marked turn's skill of the master holds the mark, not the

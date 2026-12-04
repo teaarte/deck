@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -51,9 +52,13 @@ func (g *Gateway) Freshness(ctx context.Context, a db.Ask, probe bool) int {
 		return AsAsked
 	}
 	if ownProposal(f) {
-		// deck's own proposal goes stale on nothing; it is done once its text is the document's.
-		if c.Gate.Subject(Proposing(ctx), registry.At{Workspace: f.Who.Workspace, Look: probe}, f.Call.Input).InForce {
+		// deck's own proposal is done once its text is the document's, and held again when the document moved since.
+		s := c.Gate.Subject(Proposing(ctx), registry.At{Workspace: f.Who.Workspace, Look: probe}, f.Call.Input)
+		switch {
+		case s.InForce:
 			return InForce
+		case s.Print != "" && s.Print != f.Tool:
+			return Changed
 		}
 		return AsAsked
 	}
@@ -126,17 +131,44 @@ func (g *Gateway) Done(ctx context.Context, a db.Ask) (bool, error) {
 	return true, nil
 }
 
-// Stale closes a frozen call whose subject changed as refused, so its caller asks again if it still needs it.
-func (g *Gateway) Stale(ctx context.Context, a db.Ask) (bool, error) {
-	if err := g.asks.Answer(ctx, a.ID, ask.Stale); err != nil {
-		if err == ask.ErrNotOpen {
-			return false, nil
-		}
-		return false, err
+// Stale closes a frozen call whose subject changed as refused; a save of a document, or deck's own proposal of one,
+// waits as deck's proposal held in the same Tx, its ask proposed. spec: GATE-015, DGATE-008
+func (g *Gateway) Stale(ctx context.Context, a db.Ask) (closed bool, proposed int64, err error) {
+	k, err := g.Keeps(ctx, a, "went stale")
+	if err != nil {
+		return false, 0, err
 	}
-	g.Record(ctx, a, "rejected", "out of date: what it acts on changed since it was asked for")
-	return true, nil
+	err = g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		if err := g.asks.AnswerIn(ctx, q, a.ID, ask.Stale); err != nil {
+			return err
+		}
+		held, err := k.Hold(ctx, q, g.st.Now())
+		proposed = held.ID
+		return err
+	})
+	if errors.Is(err, ask.ErrNotOpen) {
+		return false, 0, nil
+	}
+	if err != nil {
+		return false, 0, err
+	}
+	err = g.asks.Woken(ctx, a.ID, ask.Stale)
+	why := "out of date: what it acts on changed since it was asked for"
+	if f, _ := ask.Decode[Frozen](a.Payload); ownProposal(f) {
+		why = "the document changed since: deck holds its proposal again with what diverged"
+	}
+	g.Record(ctx, a, "rejected", why)
+	return true, proposed, err
 }
+
+// OwnProposal says a is deck's own proposal of a document.
+func OwnProposal(a db.Ask) bool {
+	f, err := ask.Decode[Frozen](a.Payload)
+	return err == nil && ownProposal(f)
+}
+
+// ErrReproposed tells the owner deck's proposal they answer is out of date: the document changed since it was held.
+var ErrReproposed = registry.Conflict("this proposal is out of date: the document changed since deck held it, so deck holds it again with what diverged; read it and answer again")
 
 type proposalKey struct{}
 
@@ -175,12 +207,34 @@ func (g *Gateway) Proposal(ctx context.Context, a db.Ask) context.Context {
 	return docs.Marking(ctx, m)
 }
 
-// Propose keeps the text of an expired or stale save of a document as deck's own proposal of it, from its revision, with
-// the writer's mark and no term; 0 for another call, a document not there yet or a text it has. spec: GATE-015, DGATE-008
-func (g *Gateway) Propose(ctx context.Context, a db.Ask, became string) (int64, error) {
+// Kept is deck's proposal of a document, read before the Tx that holds it.
+type Kept struct {
+	act     registry.Actor
+	project int64
+	text    string
+	f       Frozen
+}
+
+// Hold holds k inside the caller's Tx; nothing for a nil k.
+func (k *Kept) Hold(ctx context.Context, q *db.Queries, now time.Time) (db.Ask, error) {
+	if k == nil {
+		return db.Ask{}, nil
+	}
+	return Hold(ctx, q, k.act, k.project, 0, ask.KindCall, "", k.text, k.f, time.Time{}, now)
+}
+
+// Keeps reads deck's proposal of the text an expired or stale save of a holds, or deck's own proposal a anew; nil for
+// another call, a document not there or a text it has. spec: GATE-015, DGATE-008, GATE-018
+func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, error) {
 	f, err := ask.Decode[Frozen](a.Payload)
-	if err != nil || a.Kind != ask.KindCall || f.As != "" {
-		return 0, nil
+	if err != nil || a.Kind != ask.KindCall {
+		return nil, nil
+	}
+	if ownProposal(f) {
+		return g.anew(ctx, a, f)
+	}
+	if f.As != "" {
+		return nil, nil
 	}
 	var in struct {
 		Text     string   `json:"text"`
@@ -191,7 +245,7 @@ func (g *Gateway) Propose(ctx context.Context, a db.Ask, became string) (int64, 
 	}
 	var doc, rev int64
 	if _, err := fmt.Sscanf(f.Tool, "document %d revision %d", &doc, &rev); err != nil || json.Unmarshal(f.Call.Input, &in) != nil {
-		return 0, nil
+		return nil, nil
 	}
 	text := in.Text
 	switch f.Call.Command {
@@ -199,40 +253,46 @@ func (g *Gateway) Propose(ctx context.Context, a db.Ask, became string) (int64, 
 	case registry.Deck("manifest_save"):
 		text = in.Manifest
 	default:
-		return 0, nil
+		return nil, nil
 	}
 	d, err := g.st.Q.GetDocument(ctx, doc)
-	if err != nil || d.WorkspaceID != a.WorkspaceID || d.RecordID.Valid || d.DeletedAt.Valid {
-		return 0, nil
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
+	if err != nil {
+		return nil, err
+	}
+	if d.WorkspaceID != a.WorkspaceID || d.RecordID.Valid || d.DeletedAt.Valid {
+		return nil, nil
+	}
+	var base db.DocumentRevision
 	if len(in.Old) > 0 {
-		r, err := g.st.Q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: rev})
-		if err != nil {
-			return 0, err
+		if base, err = g.st.Q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: rev}); errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		} else if err != nil {
+			return nil, err
 		}
-		if text, err = docs.Edit(r.Text, in.Old, in.New, docs.Loose(d.Kind, d.Name)); err != nil {
-			return 0, nil
+		if text, err = docs.Edit(base.Text, in.Old, in.New, docs.Loose(d.Kind, d.Name)); err != nil {
+			return nil, nil
 		}
 	}
 	project := ""
 	if d.ProjectID.Valid {
 		p, err := g.st.Q.GetProject(ctx, d.ProjectID.Int64)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 		project = p.Name
 	}
-	act, err := g.who(ctx, g.st.Q, f.Who)
-	if err != nil {
-		return 0, err
-	}
+	// A caller gone since is named by its reference all the same.
+	act, _ := g.who(ctx, g.st.Q, f.Who)
 	saves, err := g.reg.Lookup(ctx, a.WorkspaceID, f.Call.Command)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	c, err := g.reg.Lookup(ctx, a.WorkspaceID, registry.Deck("document_propose"))
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	why := cmp.Or(f.Reason, strings.TrimSpace(in.Reason))
 	reason := fmt.Sprintf("the request of %s to save it %s; deck keeps its text as a proposal", act.Author(), became)
@@ -240,19 +300,57 @@ func (g *Gateway) Propose(ctx context.Context, a db.Ask, became string) (int64, 
 		reason += ": " + untrusted.Line(why, 300)
 	}
 	input, _ := json.Marshal(map[string]any{"name": d.Name, "project": project, "text": text, "reason": reason, "if_revision": rev})
-	sub := c.Gate.Subject(Proposing(ctx), registry.At{Workspace: a.WorkspaceID, Project: d.ProjectID.Int64}, input)
-	if sub.Print == "" || sub.InForce {
-		return 0, nil
-	}
 	p := Freeze(act, c.Name, input)
-	p.As, p.Tool, p.Target, p.Changes, p.Diff, p.Reason = AsOwner, sub.Print, sub.Where, sub.Changes, sub.Diff, why
-	// The writer's mark goes with the text to the revision the owner's yes saves. spec: GATE-018
+	p.As, p.Reason = AsOwner, why
+	// The writer's mark goes with the text to the revision the owner's yes saves; an edit of parts keeps the mark of
+	// the revision it edits, as a live one does. spec: GATE-018
 	if read, from, _ := g.taint(ctx, act, saves, d.ProjectID.Int64, f.Call.Input, Verdict{}, false); read != "" {
 		p.Read, p.From = read, fromOf(from.String())
+	} else if base.Untrusted != "" {
+		p.Read, p.From = base.Untrusted, fromOf(base.ReadFrom)
 	}
-	held, err := store.TxGet(g.st, ctx, func(ctx context.Context, q *db.Queries) (db.Ask, error) {
-		return Hold(ctx, q, act, d.ProjectID.Int64, 0, ask.KindCall, "", fmt.Sprintf("deck keeps the text %s asked to save in %s as a proposal: its request %s",
-			act.Author(), strings.TrimSpace(d.Name+" "+project), became), p, time.Time{}, g.st.Now())
-	})
-	return held.ID, err
+	if !g.shown(ctx, c, &p, a.WorkspaceID, d.ProjectID.Int64) {
+		return nil, nil
+	}
+	return &Kept{act: act, project: d.ProjectID.Int64, f: p, text: fmt.Sprintf("deck keeps the text %s asked to save in %s as a proposal: its request %s",
+		act.Author(), strings.TrimSpace(d.Name+" "+project), became)}, nil
+}
+
+// anew is deck's own proposal f held anew with what diverged since: the diff against the document as it is now.
+func (g *Gateway) anew(ctx context.Context, a db.Ask, f Frozen) (*Kept, error) {
+	c, err := g.reg.Lookup(ctx, a.WorkspaceID, f.Call.Command)
+	if err != nil {
+		return nil, err
+	}
+	act, _ := g.who(ctx, g.st.Q, f.Who)
+	var in struct{ Name, Project string }
+	_ = json.Unmarshal(f.Call.Input, &in)
+	if !g.shown(ctx, c, &f, a.WorkspaceID, a.ProjectID.Int64) {
+		return nil, nil
+	}
+	return &Kept{act: act, project: a.ProjectID.Int64, f: f, text: fmt.Sprintf("deck holds again its proposal of %s: the document changed since, and the diff is against its text now",
+		strings.TrimSpace(in.Name+" "+in.Project))}, nil
+}
+
+// shown sets what the owner's yes to p acts on and sees as the document is now, and the revision it goes over; false
+// when its text is the document's already or the document is gone.
+func (g *Gateway) shown(ctx context.Context, c *registry.Command, p *Frozen, workspace, project int64) bool {
+	sub := c.Gate.Subject(Proposing(ctx), registry.At{Workspace: workspace, Project: project}, p.Call.Input)
+	if sub.InForce || sub.Print == "" {
+		return false
+	}
+	var doc, rev int64
+	if _, err := fmt.Sscanf(sub.Print, "document %d revision %d", &doc, &rev); err != nil {
+		return false
+	}
+	var input map[string]any
+	if json.Unmarshal(p.Call.Input, &input) != nil {
+		return false
+	}
+	// The yes goes over only the revision whose diff the owner saw. spec: GATE-015
+	input["if_revision"] = rev
+	b, _ := json.Marshal(input)
+	p.Call.Input = json.RawMessage(Canonical(b))
+	p.Tool, p.Target, p.Changes, p.Diff = sub.Print, sub.Where, sub.Changes, sub.Diff
+	return true
 }

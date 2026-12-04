@@ -63,6 +63,17 @@ WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.deleted_at IS NULL AND r.unt
 ORDER BY d.id LIMIT 1;
 
 
+-- name: MarkedFindable :one
+-- The first document a confined search of module own finds whose current revision is marked: of own, of the workspace,
+-- a skill of any module but the master; with its module's name, empty for the workspace's.
+SELECT d.name, CAST(coalesce(p.name, '') AS TEXT) AS project, r.untrusted, r.read_from FROM document d
+JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+LEFT JOIN project p ON p.id = d.project_id
+WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.deleted_at IS NULL AND r.untrusted != ''
+  AND (coalesce(d.project_id, 0) IN (0, CAST(sqlc.arg(own) AS INTEGER)) OR d.kind = 'skill' AND p.builtin = 0)
+ORDER BY d.id LIMIT 1;
+
+
 -- name: FirstMarkedDocument :one
 -- The first document of a workspace whose current revision is marked, with its module's name, empty for the workspace's.
 SELECT d.name, CAST(coalesce(p.name, '') AS TEXT) AS project, r.untrusted, r.read_from FROM document d

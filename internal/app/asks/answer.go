@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -135,6 +136,8 @@ func (s *Service) decide(ctx context.Context, act registry.Actor, q db.Ask, answ
 			return nil, err
 		case got == gateway.InForce:
 			return map[string]any{"ok": true, "in_force": true}, nil
+		case got == proposed && gateway.OwnProposal(q):
+			return nil, gateway.ErrReproposed
 		case got == proposed:
 			return nil, gateway.ErrProposed
 		case got == gateway.Changed:
@@ -172,10 +175,42 @@ func (s *Service) LateAnswer(ctx context.Context, q db.Ask) {
 	}
 }
 
-// ExpireAsks closes the asks the owner left past their term and tells the processes that asked.
+// ExpireAsks closes the asks the owner left past their term and tells the processes that asked; a save of a document
+// waits as deck's proposal held in the Tx that expires it, else nothing expires till the next tick. spec: GATE-015
 func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
+	open, err := s.St.Q.ListOpenCallAsks(ctx)
+	if err != nil {
+		slog.Error("expire confirmations", "err", err)
+		return
+	}
+	kept := map[int64]*gateway.Kept{}
+	for _, a := range open {
+		if !a.ExpiresAt.Valid || a.ExpiresAt.String > store.Time(now) {
+			continue
+		}
+		if kept[a.ID], err = s.Gateway.Keeps(ctx, a, "expired"); err != nil {
+			slog.Error("expire confirmations: keep an expired save as a proposal", "ask", a.ID, "err", err)
+			return
+		}
+	}
 	expired, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) ([]db.Ask, error) {
-		return q.ExpireStaleAsks(ctx, store.Time(now))
+		expired, err := q.ExpireStaleAsks(ctx, store.Time(now))
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range expired {
+			if a.Kind != ask.KindCall {
+				continue
+			}
+			k, ok := kept[a.ID]
+			if !ok {
+				return nil, fmt.Errorf("request %d came due after its read; the next tick expires it", a.ID)
+			}
+			if _, err := k.Hold(ctx, q, s.St.Now()); err != nil {
+				return nil, err
+			}
+		}
+		return expired, nil
 	})
 	if err != nil {
 		slog.Error("expire confirmations", "err", err)
@@ -185,10 +220,6 @@ func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
 	for _, q := range expired {
 		if q.Kind == ask.KindCall {
 			s.Gateway.Record(ctx, q, "expired", "the owner did not answer in time")
-			// A save of a document is not lost: its text waits as deck's proposal. spec: GATE-015
-			if _, err := s.Gateway.Propose(ctx, q, "expired"); err != nil {
-				slog.Error("propose an expired save", "ask", q.ID, "err", err)
-			}
 		}
 		if seen[q.ProcessID.Int64] {
 			continue

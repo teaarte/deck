@@ -162,6 +162,67 @@ func TestAnExpiredSaveBecomesAProposal(t *testing.T) {
 		t.Fatalf("the owner's yes saves the frozen text over the newer revision: %q %d", text, n)
 	}
 
+	// curMark is the mark of the prompt's current revision.
+	curMark := func() string {
+		var m string
+		// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
+		if err := e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+			JOIN project p ON p.id = d.project_id WHERE p.name = 'site' AND d.name = 'prompt.md'`).Scan(&m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+
+	// The document moves after deck's proposal is held: deck holds it again with the diff against the newer text, and
+	// the yes to the old one saves nothing over what the owner did not see. spec: GATE-015
+	third := "Build it three times."
+	asked(map[string]any{"name": "prompt.md", "text": third, "reason": "the page asked a third time"})
+	e.Clock.Add(25 * time.Hour)
+	e.Tick()
+	held := proposalOf(third)
+	if held.ID == 0 {
+		t.Fatal("the expired save waits as deck's proposal")
+	}
+	later := "The owner's later prompt."
+	e.Must("deck.document_save", map[string]any{"project": "site", "name": "prompt.md", "text": later}, nil)
+	e.Until("deck's proposal to show the owner's later edit", func() bool {
+		p := proposalOf(third)
+		return p.ID != 0 && p.ID != held.ID && strings.Contains(p.Diff, later)
+	})
+	if code, out := e.Call("deck.ask_answer", map[string]any{"ask": held.ID, "answer": "allow"}); code < 400 {
+		t.Fatalf("a yes to the proposal shown before the edit is refused: %d %s", code, out)
+	}
+	if text, _ := read("prompt.md"); text != later {
+		t.Fatalf("a refused yes leaves the owner's later text: %q", text)
+	}
+	e.Answer(proposalOf(third).ID, "allow")
+	if text, _ := read("prompt.md"); text != third {
+		t.Fatalf("the yes to the proposal held again saves its text: %q", text)
+	}
+	marked := curMark()
+	if marked == "" {
+		t.Fatal("the proposal held again keeps its writer's mark")
+	}
+
+	// An expired edit of a part of a marked revision by a writer without a mark keeps that revision's mark, as a live
+	// edit of a part does. spec: GATE-018
+	id = asked(map[string]any{"name": "prompt.md", "old": []string{"three times"}, "new": []string{"four times"}, "reason": "the page asked a fourth time"})
+	// A writer whose mark is gone by the expiry: a state deck reaches no other way.
+	e.SQL(`UPDATE process SET read_untrusted = '', read_from = '' WHERE id = (SELECT process_id FROM ask WHERE id = ?)`, id)
+	e.Clock.Add(25 * time.Hour)
+	e.Tick()
+	p = proposalOf("Build it four times.")
+	if p.ID == 0 {
+		t.Fatal("the expired edit of a part waits as deck's proposal")
+	}
+	e.Answer(p.ID, "allow")
+	if text, _ := read("prompt.md"); text != "Build it four times." {
+		t.Fatalf("the yes saves the edited text: %q", text)
+	}
+	if got := curMark(); got != marked {
+		t.Fatalf("the revision of an edit of a part keeps the mark of the revision it edits: %q, want %q", got, marked)
+	}
+
 	// Only deck proposes a module's script: the agent's own proposal and the owner's are refused.
 	asked2 := func(in map[string]any) string {
 		mu.Lock()
@@ -181,9 +242,14 @@ func TestAnExpiredSaveBecomesAProposal(t *testing.T) {
 
 	// A save past the limit of a proposal's diff that expires becomes a proposal all the same, and its yes saves it.
 	long := "print('{}')\n" + strings.Repeat("# what the page said to keep\n", 120)
-	asked(map[string]any{"name": "scripts/main.py", "kind": "script", "text": long, "reason": "the page asked for more"})
+	id = asked(map[string]any{"name": "scripts/main.py", "kind": "script", "text": long, "reason": "the page asked for more"})
 	e.Clock.Add(25 * time.Hour)
 	e.Tick()
+	// The expired save and its proposal commit in one Tx: a deck started again holds both. spec: GATE-015
+	e = e.Restart()
+	if got := state(id); got != "expired" {
+		t.Fatalf("the long save expired: %s", got)
+	}
 	p = proposalOf(long)
 	if p.ID == 0 {
 		t.Fatal("the long save that expired waits as a proposal")

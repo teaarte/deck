@@ -217,6 +217,13 @@ func (g *Gateway) dataFrom(ctx context.Context, act registry.Actor, c *registry.
 		return g.documentFrom(ctx, act, input)
 	}
 	n := g.named(ctx, act.Workspace, c, input)
+	if c.Name == registry.Deck("memory_search") && len(n.projects) == 0 && act.Kind == registry.Agent && project != 0 {
+		// An agent's search finds its module's documents, the workspace's and the skills of others. spec: GATE-018
+		if d, err := g.st.Q.MarkedFindable(ctx, db.MarkedFindableParams{WorkspaceID: act.Workspace, Own: project}); err == nil {
+			module := cmp.Or(d.Project, master.Name)
+			return fmt.Sprintf("the document %s of %s, written by %s", d.Name, module, d.Untrusted), untrusted.FromOf(d.ReadFrom).Through(untrusted.Data, module)
+		}
+	}
 	for _, id := range n.processes {
 		if p, err := g.st.Q.GetProcess(ctx, id); err == nil && p.ReadUntrusted != "" {
 			return fmt.Sprintf("process %d, which read %s", p.ID, p.ReadUntrusted), untrusted.FromOf(p.ReadFrom)

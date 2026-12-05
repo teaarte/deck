@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"deck2/internal/access"
@@ -16,9 +17,11 @@ import (
 // workView is how a reply of the master went: who answered, what it cost, how long it worked and in how many
 // steps, and the processes it started that failed or wait; what it said on the way is in the log of its process.
 type workView struct {
-	Provider string   `json:"provider"`
-	Model    string   `json:"model,omitempty"`
-	CostUSD  *float64 `json:"cost_usd,omitempty"`
+	Provider string `json:"provider"`
+	// Logo are the words naming the model that answered for its mark.
+	Logo    string   `json:"logo,omitempty"`
+	Model   string   `json:"model,omitempty"`
+	CostUSD *float64 `json:"cost_usd,omitempty"`
 	// SubscriptionUSD is what the calls on a subscription would cost, an estimate out of the money spent.
 	SubscriptionUSD *float64   `json:"subscription_usd,omitempty"`
 	Seconds         int64      `json:"seconds"`
@@ -64,7 +67,7 @@ func (s *Service) running(ctx context.Context, workspace, topic int64, tr func(s
 		v := runningView{procView: procView{ID: p.ID, Project: project, Command: p.Command, State: p.State, Open: openProcess(p.ID),
 			Shown: process.Show(p, "", false, tr)}, Model: p.Provider, StartedAt: cmp.Or(p.ReopenedAt.String, p.StartedAt), FinishedAt: p.FinishedAt.String}
 		if p.Provider != "" {
-			_, v.Logo, _ = facts(p.Provider)
+			_, v.Logo, _, _ = facts(p.Provider)
 		}
 		return v
 	}
@@ -82,6 +85,15 @@ func (s *Service) running(ctx context.Context, workspace, topic int64, tr func(s
 		recent = append(recent, view(r.Process, r.Project))
 	}
 	return open, recent
+}
+
+// logo are the words naming a model of a workspace for its mark, none for no model.
+func (s *Service) logo(ctx context.Context, workspace int64, model string) string {
+	if model == "" {
+		return ""
+	}
+	_, logo, _, _ := s.Facts(ctx, workspace, registry.Lang(ctx))(model)
+	return logo
 }
 
 // busy are the topics of a workspace whose reply or work it started goes on, by id.
@@ -120,11 +132,11 @@ func (s *Service) children(ctx context.Context, processID int64, owed bool, tr f
 }
 
 // work is how a finished reply went.
-func (s *Service) work(ctx context.Context, p db.Process, tr func(string) string) *workView {
+func (s *Service) work(ctx context.Context, workspace int64, p db.Process, tr func(string) string) *workView {
 	if !p.FinishedAt.Valid {
 		return nil
 	}
-	v := &workView{Provider: p.Provider, Processes: s.children(ctx, p.ID, true, tr)}
+	v := &workView{Provider: p.Provider, Logo: s.logo(ctx, workspace, p.Provider), Processes: s.children(ctx, p.ID, true, tr)}
 	if calls, err := s.St.Q.ListTurnCalls(ctx, store.ID(p.ID)); err == nil && len(calls) > 0 {
 		for _, c := range calls {
 			if c.GenAiResponseModel != "" {
@@ -141,7 +153,12 @@ func (s *Service) work(ctx context.Context, p db.Process, tr func(string) string
 		}
 	}
 	tools, _ := s.Runner.Tail(p.ID, workLines, "tool")
-	v.Steps = int64(len(tools))
+	for _, raw := range tools {
+		var l struct{ Title string }
+		if json.Unmarshal(raw, &l) == nil && !innerCall(l.Title) {
+			v.Steps++
+		}
+	}
 	return v
 }
 

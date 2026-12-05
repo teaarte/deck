@@ -1009,3 +1009,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-05: `deck.projects_list` no longer puts a module's folders in `missing` when they are on different machines:
   that is a fault of its setup, which its `meta` says, and the module keeps its card.
   Modules: nothing.
+- 2026-12-05: the chat is lighter: `deck.chat_topics_list` has no `modules` (the topics' module filter goes; its
+  `module` input stays) and gives `paid`, the models priced in deck's settings; the `work` of a reply in
+  `deck.chat_get` and the turn of `deck.chat_turn_get` carry `logo`, the words of the model's mark; a turn's lines
+  and steps leave out deck's own permission calls.
+  Modules: nothing.

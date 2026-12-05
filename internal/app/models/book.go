@@ -304,13 +304,20 @@ func (s *Service) Works(ctx context.Context, workspace int64, lang string) func(
 	return func(projectID int64, command string) provider.Work { return s.commandWork(ctx, b, projectID, command) }
 }
 
-// Facts say each model of a workspace in short in a language, the words naming it for its mark and the group of its
-// provider.
-func (s *Service) Facts(ctx context.Context, workspace int64, lang string) func(model string) (note, logo, group string) {
+// Facts say each model of a workspace in short in a language, the words naming it for its mark, the group of its
+// provider and whether it is paid.
+func (s *Service) Facts(ctx context.Context, workspace int64, lang string) func(model string) (note, logo, group string, paid bool) {
 	b := s.book(ctx, workspace, lang)
-	return func(model string) (string, string, string) {
-		return b.Note(model), b.Logo(model), b.models[model].Provider
+	return func(model string) (string, string, string, bool) {
+		return b.Note(model), b.Logo(model), b.models[model].Provider, paid(b.models[model])
 	}
+}
+
+// paid is a model priced in deck's settings, not on a subscription and not free; an unpriced one is not paid.
+// spec: MST-008
+func paid(v modelView) bool {
+	set := func(p *float64) bool { return p != nil && *p > 0 }
+	return !v.Subscription && !v.Free && (set(v.InputUSD) || set(v.OutputUSD) || set(v.CallUSD))
 }
 
 // Agents are the models of the book that run agent turns: the built-in providers and the models in an agent.

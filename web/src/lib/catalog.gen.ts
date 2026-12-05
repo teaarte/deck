@@ -1235,6 +1235,10 @@ export interface ChatValue {
      */
     work?: {
       provider: string;
+      /**
+       * words naming the model that answered, whose mark the client draws
+       */
+      logo?: string;
       model?: string;
       cost_usd?: number;
       /**
@@ -1271,6 +1275,10 @@ export interface ChatValue {
     process: number;
     state: string;
     provider?: string;
+    /**
+     * words naming the model of the turn, whose mark the client draws
+     */
+    logo?: string;
     /**
      * when the reply last started work
      */
@@ -1333,6 +1341,12 @@ export interface ChatValue {
     project: string;
     last: number;
   }[];
+  /**
+   * the models priced in deck's settings, which cost money a call
+   */
+  paid?: {
+    [k: string]: boolean;
+  };
   /**
    * each model in short, in words: its price, speed and context
    */

@@ -4,11 +4,16 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 
+	"deck2/internal/app"
 	"deck2/internal/fault"
+	"deck2/internal/gateway"
 	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
@@ -133,5 +138,108 @@ func TestAStoppedReplySaysHowFarItGotAndGoesOnOnItsOwnModel(t *testing.T) {
 	})
 	if cut.Stopped || cut.Reason != "the agent reported an error" || len(cut.Retry) != 1 || cut.Retry[0].Verb != "retry" {
 		t.Fatalf("a broken reply names why in words and the other model: %+v", cut)
+	}
+}
+
+// TestTheChatMarksAPaidModelAndShowsOneLineACall: only a model priced in deck's settings is paid; a turn reads one line
+// a call, none for deck's inner calls, and it and its reply carry their model's logo. spec: MST-008
+func TestTheChatMarksAPaidModelAndShowsOneLineACall(t *testing.T) {
+	t.Parallel()
+	release := make(chan struct{})
+	f := harness.NewACP(t)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: "t1", Title: "projects_list", Text: "{}"})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: "t1", Status: "completed"})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: "t2", Title: gateway.PermissionTool(), Text: `{"tool_name": "Read"}`})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: "t2", Status: "completed"})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: "t3", Title: "Read", Text: `{"file_path": "a"}`})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: "t3", Status: "completed"})
+		select {
+		case <-release:
+		case <-ctx.Done():
+		}
+		return provider.Result{Text: "read"}
+	}), harness.WithConfig(func(c *app.Config) { c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")} }))
+	// Two agent models of a connection, one priced and one on a subscription, without a self-check of their agent.
+	e.SQL(`INSERT INTO connection (workspace_id, name, url) VALUES (1, 'cloud', 'https://api.example/v1');
+		INSERT INTO model (workspace_id, connection_id, name, model, agent, input_usd, output_usd) SELECT 1, id, 'priced', 'gpt-5', 'goose', 1, 4 FROM connection WHERE name = 'cloud';
+		INSERT INTO model (workspace_id, connection_id, name, model, agent, input_usd, subscription) SELECT 1, id, 'monthly', 'glm-5', 'goose', 1, 1 FROM connection WHERE name = 'cloud'`)
+
+	var marks struct {
+		Models  []string          `json:"models"`
+		Logos   map[string]string `json:"logos"`
+		Paid    map[string]bool   `json:"paid"`
+		Modules any               `json:"modules"`
+	}
+	e.Must("deck.chat_topics_list", nil, &marks)
+	if !slices.Contains(marks.Models, "priced") || !slices.Contains(marks.Models, "monthly") {
+		t.Fatalf("the models of the master's replies: %+v", marks)
+	}
+	if !marks.Paid["priced"] || marks.Paid["monthly"] || marks.Paid["fake"] || len(marks.Paid) != 1 {
+		t.Fatalf("only the model priced in deck's settings is paid: %+v", marks.Paid)
+	}
+	if !strings.Contains(marks.Logos["priced"], "gpt-5") || !strings.Contains(marks.Logos["monthly"], "glm-5") || marks.Logos["fake"] != "fake" {
+		t.Fatalf("each model gives the words of its mark: %+v", marks.Logos)
+	}
+	if marks.Modules != nil {
+		t.Fatalf("the topics have no module filter: %+v", marks.Modules)
+	}
+
+	topic := e.Say(0, "read the notes")
+	var turn struct {
+		Turn *struct {
+			Logo  string `json:"logo"`
+			Lines []struct {
+				Kind  string `json:"kind"`
+				ID    string `json:"id"`
+				Title string `json:"title"`
+			} `json:"lines"`
+		} `json:"turn"`
+	}
+	in := map[string]any{"topic": strconv.FormatInt(topic, 10)}
+	e.Until("the turn's calls", func() bool {
+		e.Must("deck.chat_turn_get", in, &turn)
+		return turn.Turn != nil && len(turn.Turn.Lines) >= 4
+	})
+	var calls []string
+	for _, l := range turn.Turn.Lines {
+		if l.ID == "t2" {
+			t.Fatalf("no line of deck's inner call: %+v", turn.Turn.Lines)
+		}
+		if l.Kind == "tool" {
+			calls = append(calls, l.Title)
+		}
+	}
+	if len(calls) != 2 || calls[0] != "projects_list" || calls[1] != "Read" || turn.Turn.Logo != "fake" {
+		t.Fatalf("one line a call of the agent and the logo of the turn's model: %+v", turn.Turn)
+	}
+	close(release)
+	said := e.MasterSaid(topic, 1)
+	var chat struct {
+		Messages []struct {
+			ID   int64 `json:"id"`
+			Work *struct {
+				Provider string `json:"provider"`
+				Logo     string `json:"logo"`
+				Steps    int64  `json:"steps"`
+			} `json:"work"`
+		} `json:"messages"`
+	}
+	var work *struct {
+		Provider string `json:"provider"`
+		Logo     string `json:"logo"`
+		Steps    int64  `json:"steps"`
+	}
+	e.Until("the reply's work", func() bool {
+		e.Must("deck.chat_get", in, &chat)
+		for _, m := range chat.Messages {
+			if m.ID == said[0].ID {
+				work = m.Work
+			}
+		}
+		return work != nil
+	})
+	if work.Logo != "fake" || work.Provider != "fake" || work.Steps != 2 {
+		t.Fatalf("the reply's work names its model with its logo and counts the agent's calls only: %+v", work)
 	}
 }

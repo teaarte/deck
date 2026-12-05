@@ -1501,6 +1501,9 @@
                     "cost_usd": {
                       "type": "number"
                     },
+                    "logo": {
+                      "type": "string"
+                    },
                     "model": {
                       "type": "string"
                     },
@@ -2139,21 +2142,10 @@
             },
             "type": "array"
           },
-          "modules": {
-            "items": {
-              "properties": {
-                "last": {
-                  "type": "integer"
-                },
-                "project": {
-                  "type": "string"
-                }
-              },
-              "type": "object"
-            },
-            "type": "array"
-          },
           "notes": {
+            "type": "object"
+          },
+          "paid": {
             "type": "object"
           },
           "topics": {
@@ -2468,6 +2460,9 @@
                   "type": "object"
                 },
                 "type": "array"
+              },
+              "logo": {
+                "type": "string"
               },
               "open": {
                 "type": "object"

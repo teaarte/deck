@@ -13,6 +13,7 @@ import (
 	"deck2/internal/ask"
 	"deck2/internal/docs"
 	"deck2/internal/files"
+	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/registry"
@@ -125,9 +126,11 @@ type questionView struct {
 }
 
 type turnView struct {
-	Process   int64            `json:"process"`
-	State     string           `json:"state"`
-	Provider  string           `json:"provider"`
+	Process  int64  `json:"process"`
+	State    string `json:"state"`
+	Provider string `json:"provider"`
+	// Logo are the words naming the model of the turn for its mark.
+	Logo      string           `json:"logo,omitempty"`
 	StartedAt string           `json:"started_at,omitempty"`
 	Lines     []map[string]any `json:"lines"`
 	Processes []procView       `json:"processes"`
@@ -156,22 +159,14 @@ type chatView struct {
 type topicsView struct {
 	Topics   []topicView `json:"topics"`
 	Archived []topicView `json:"archived"`
-	// Modules are the modules any topic of the workspace is about, - for none, with the newest topic of each, whatever
-	// the topics given.
-	Modules []moduleView `json:"modules"`
-	Models  []string     `json:"models"`
-	Model   string       `json:"model,omitempty"`
+	Models   []string    `json:"models"`
+	Model    string      `json:"model,omitempty"`
 	// Notes say each model in short, such as its price and speed; Logos are the words naming the model for its mark,
-	// Groups the provider it stands under, whose mark is the provider's.
+	// Groups the provider it stands under, whose mark is the provider's; Paid the models priced in deck's settings.
 	Notes  map[string]string `json:"notes"`
 	Logos  map[string]string `json:"logos"`
 	Groups map[string]string `json:"groups"`
-}
-
-// moduleView is a module the topics are about and its newest topic.
-type moduleView struct {
-	Project string `json:"project"`
-	Last    int64  `json:"last"`
+	Paid   map[string]bool   `json:"paid"`
 }
 
 // turnPart is the turn going on in the topic picked: its lines, the questions of its reply and what it and the
@@ -233,7 +228,7 @@ func (s *Service) topics(ctx context.Context, workspace int64, archived bool, to
 }
 
 // messages are messages of a topic with the reply each message of the owner got and the files it has.
-func (s *Service) messages(ctx context.Context, topic int64, rows []db.ChatMessage, ws map[string]string, tr func(string) string) []messageView {
+func (s *Service) messages(ctx context.Context, workspace, topic int64, rows []db.ChatMessage, ws map[string]string, tr func(string) string) []messageView {
 	replies := map[int64]*replyView{}
 	files := map[int64][]fileView{}
 	if fs, err := s.St.Q.ListMessageFiles(ctx, topic); err == nil {
@@ -254,7 +249,7 @@ func (s *Service) messages(ctx context.Context, topic int64, rows []db.ChatMessa
 		m := viewMessage(r, asked)
 		if last[r.ProcessID] == r.ID && r.Role == roleMaster {
 			if p, err := s.St.Q.GetProcess(ctx, r.ProcessID); err == nil {
-				m.Work = s.work(ctx, p, tr)
+				m.Work = s.work(ctx, workspace, p, tr)
 				files[r.ID] = append(files[r.ID], s.made(ctx, p)...)
 			}
 		}
@@ -342,7 +337,7 @@ func (s *Service) chat(ctx context.Context, act registry.Actor, in chatGetIn) (c
 			return v, err
 		}
 		lang := s.Lang(ctx, act.Workspace, t.ID)
-		v.Messages = s.messages(ctx, t.ID, rows, words.In(lang), s.words(lang))
+		v.Messages = s.messages(ctx, act.Workspace, t.ID, rows, words.In(lang), s.words(lang))
 	}
 	if len(v.Messages) == 0 {
 		v.Suggest = s.suggest(ctx, act.Workspace, in.Project, registry.Lang(ctx))
@@ -366,20 +361,12 @@ func (s *Service) chatTopics(ctx context.Context, act registry.Actor, in chatTop
 	if v.Archived, err = s.topics(ctx, act.Workspace, true, 0, 20, in.Module, tr); err != nil {
 		return v, err
 	}
-	mods, err := s.St.Q.ListTopicProjects(ctx, act.Workspace)
-	if err != nil {
-		return v, err
-	}
-	v.Modules = make([]moduleView, 0, len(mods))
-	for _, m := range mods {
-		v.Modules = append(v.Modules, moduleView{Project: m.Project, Last: m.LastTopic})
-	}
 	v.Models, v.Model = s.models(ctx, act.Workspace)
 	facts := s.Facts(ctx, act.Workspace, registry.Lang(ctx))
 	busy := s.busy(ctx, act.Workspace)
 	for _, ts := range [][]topicView{v.Topics, v.Archived} {
 		for i := range ts {
-			_, ts[i].Logo, _ = facts(cmp.Or(ts[i].RepliedOn, ts[i].Model, v.Model))
+			_, ts[i].Logo, _, _ = facts(cmp.Or(ts[i].RepliedOn, ts[i].Model, v.Model))
 			ts[i].Tokens, _ = s.St.Q.TopicTokens(ctx, ts[i].ID)
 			ts[i].Read = untrusted.Cut(manifest.TrText(words.In(registry.Lang(ctx)), s.topicRead(ctx, db.ChatTopic{ID: ts[i].ID, WorkspaceID: act.Workspace})), 300)
 			if b, ok := busy[ts[i].ID]; ok {
@@ -388,18 +375,21 @@ func (s *Service) chatTopics(ctx context.Context, act registry.Actor, in chatTop
 			}
 		}
 	}
-	v.Notes, v.Logos, v.Groups = map[string]string{}, map[string]string{}, map[string]string{}
+	v.Notes, v.Logos, v.Groups, v.Paid = map[string]string{}, map[string]string{}, map[string]string{}, map[string]bool{}
 	for _, m := range append([]string{v.Model}, v.Models...) {
 		if m == "" {
 			continue
 		}
-		note, logo, group := facts(m)
+		note, logo, group, paid := facts(m)
 		if note != "" {
 			v.Notes[m] = note
 		}
 		v.Logos[m] = logo
 		if group != "" {
 			v.Groups[m] = group
+		}
+		if paid {
+			v.Paid[m] = true
 		}
 	}
 	return v, nil
@@ -425,8 +415,9 @@ func (s *Service) chatTurn(ctx context.Context, act registry.Actor, in chatGetIn
 		return v, err
 	}
 	open := t.Reply
-	v.Turn = &turnView{Process: open.Process, State: open.State, Provider: open.Provider, Processes: s.children(ctx, open.Process, false, tr),
-		Lines: s.turnLines(ctx, act.Workspace, open.Process, tr), Stop: chatAction("stop", registry.Deck("process_stop"), map[string]any{"process": open.Process}),
+	v.Turn = &turnView{Process: open.Process, State: open.State, Provider: open.Provider, Logo: s.logo(ctx, act.Workspace, open.Provider),
+		Processes: s.children(ctx, open.Process, false, tr),
+		Lines:     s.turnLines(ctx, act.Workspace, open.Process, tr), Stop: chatAction("stop", registry.Deck("process_stop"), map[string]any{"process": open.Process}),
 		Open: openProcess(open.Process), Shown: open.Shown}
 	if p, err := s.St.Q.GetProcess(ctx, open.Process); err == nil {
 		v.Turn.StartedAt = cmp.Or(p.ReopenedAt.String, p.StartedAt)
@@ -481,14 +472,30 @@ func (s *Service) models(ctx context.Context, workspace int64) ([]string, string
 	return s.Able(ctx, m, cmd), own
 }
 
-// turnLines are the last calls and messages in the log of a process still open, each call with what it does.
+// innerCall is a call of deck's gateway that only carries another, the permission its CLI asks for a call.
+// spec: MST-008
+func innerCall(title string) bool {
+	return title == gateway.PermissionTool() || title == gateway.ApproveTool
+}
+
+// turnLines are the last calls and messages in the log of a process still open, each call with what it does, but
+// deck's inner calls.
 func (s *Service) turnLines(ctx context.Context, workspace, processID int64, tr func(string) string) []map[string]any {
 	out := []map[string]any{}
 	lines, _ := s.Runner.Tail(processID, chatLines, "tool", "tool_update", "message")
 	said := map[string][2]string{}
+	inner := map[string]bool{}
 	for _, raw := range lines {
 		var l map[string]any
 		_ = json.Unmarshal(raw, &l)
+		id, _ := l["id"].(string)
+		if title, _ := l["title"].(string); l["kind"] == "tool" && innerCall(title) {
+			inner[id] = true
+			continue
+		}
+		if l["kind"] == "tool_update" && id != "" && inner[id] {
+			continue
+		}
 		if text, ok := l["text"].(string); ok {
 			l["text"] = untrusted.Cut(text, 300)
 		}

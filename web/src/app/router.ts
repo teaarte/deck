@@ -52,6 +52,18 @@ export const keepParam = (r: Route, name: string) => kept.set(screenOf(r), new S
 // held are the params a button gave the dialog it opened on its own screen, by the screen: only the dialog reads them,
 // so the screen stays drawn as they come and go with it.
 const held = new Map<string, Set<string>>();
+
+// drawn counts the dialogs on the screens shown by name: params given to a dialog not drawn, one its when hides, draw
+// the screen again with them.
+const drawn = new Map<string, number>();
+export function drawDialog(name: string) {
+  drawn.set(name, (drawn.get(name) ?? 0) + 1);
+  return () => {
+    const n = (drawn.get(name) ?? 1) - 1;
+    if (n > 0) drawn.set(name, n);
+    else drawn.delete(name);
+  };
+}
 const without = (r: Route, names?: Set<string>): Route =>
   names ? { ...r, params: Object.fromEntries(Object.entries(r.params ?? {}).filter(([k]) => !names.has(k))) } : r;
 
@@ -112,7 +124,7 @@ export function go(r: Route) {
     // A button inside the dialog open gives it new params: the screen is read again with them, the dialog stays open.
     const mine = Object.keys(r.params).filter((k) => !LOCAL.includes(k) && r.params![k] !== now.params?.[k]);
     if (r.params.dialog === now.params?.dialog) held.delete(screenOf(r));
-    else if (mine.length) held.set(screenOf(r), new Set(mine));
+    else if (mine.length && drawn.has(r.params.dialog)) held.set(screenOf(r), new Set(mine));
   }
   location.hash = href(r);
   moved();

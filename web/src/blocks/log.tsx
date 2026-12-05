@@ -199,7 +199,8 @@ function useAnchor(lines: unknown) {
     const line = [...el.querySelectorAll<HTMLElement>('[data-key]')].find((x) => x.getBoundingClientRect().bottom > edge);
     held.current = line ? { key: line.dataset.key!, top: line.getBoundingClientRect().top } : null;
   };
-  useLayoutEffect(() => {
+  // keep scrolls by what the held line moved, then holds the line now under the reader.
+  const keep = () => {
     const el = box.current;
     const h = held.current;
     if (el && h) {
@@ -208,11 +209,18 @@ function useAnchor(lines: unknown) {
       if (moved) scroller(el).scrollBy(0, moved);
     }
     hold();
-  }, [lines]);
+  };
+  useLayoutEffect(keep, [lines]);
+  // A line that changes its height after it is drawn moves those below it too.
   useEffect(() => {
     const on = () => hold();
+    const seen = new ResizeObserver(keep);
+    if (box.current) seen.observe(box.current);
     window.addEventListener('scroll', on, { capture: true, passive: true });
-    return () => window.removeEventListener('scroll', on, { capture: true });
+    return () => {
+      seen.disconnect();
+      window.removeEventListener('scroll', on, { capture: true });
+    };
   }, []);
   return box;
 }

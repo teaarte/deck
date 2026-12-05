@@ -40,8 +40,9 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 		e.Must("deck.right_set", map[string]any{"project": "notes", "right": "send", "subject": "post", "answer": "always"}, nil)
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/settings?tab=Rights")
+		// notes holds send and reach declares it and asks: the card counts both.
 		b.until(size.name+": a card a right of the catalog, each with its count", `document.querySelectorAll('[data-stat-block]').length >= 7 && `+
-			card("Sending in your name")+`?.querySelector('[data-stat]')?.innerText.trim() === '1'`)
+			card("Sending in your name")+`?.querySelector('[data-stat]')?.innerText.trim() === '2'`)
 		b.shot("rights-cards-" + size.name)
 		if got := b.eval(`String(document.documentElement.scrollWidth <= window.innerWidth)`); got != "true" {
 			t.Fatalf("%s: Rights does not scroll sideways", size.name)

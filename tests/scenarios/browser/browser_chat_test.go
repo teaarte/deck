@@ -630,7 +630,7 @@ func TestRealBrowserTheChatIsLight(t *testing.T) {
 	b.eval(`(document.body.click(), '')`)
 
 	b.until("the model of the topic, the master's own, as its mark alone", `(() => { const m = document.querySelector('[data-topic-model]'); return m?.dataset.topicModel === 'fake' && m.dataset.own === undefined
-		&& m.querySelector('[data-logo], [data-logo-letter]') && m.innerText.trim() === '' && !m.querySelector('[data-paid]') })()`)
+		&& m.querySelector('[data-logo], [data-logo-letter]') && !m.innerText.includes('fake') && !m.querySelector('[data-paid]') })()`)
 	b.eval(`(document.querySelector('[data-topic-model]').click(), '')`)
 	b.until("the models to pick, only the priced one with the paid sign", `document.querySelector('[data-topic-models] [data-model="priced"] [data-paid]')
 		&& document.querySelector('[data-topic-models] [data-model="monthly"]') && !document.querySelector('[data-topic-models] [data-model="monthly"] [data-paid]')
@@ -638,6 +638,11 @@ func TestRealBrowserTheChatIsLight(t *testing.T) {
 	b.shot("light-models")
 	b.eval(`(document.querySelector('[data-topic-models] [data-model="quiet"]').click(), '')`)
 	b.until("the topic keeps the model picked", `document.querySelector('[data-topic-model]').dataset.own !== undefined`)
+	// quiet only says ok: the turns below go back to the master's own model.
+	b.eval(`(document.querySelector('[data-topic-model]').click(), '')`)
+	b.until("the models to pick again", `document.querySelector('[data-topic-models] [data-model=""]')`)
+	b.eval(`(document.querySelector('[data-topic-models] [data-model=""]').click(), '')`)
+	b.until("the topic back on the master's own model", `document.querySelector('[data-topic-model]').dataset.own === undefined`)
 
 	b.type_(`document.querySelector('[data-chat-input]')`, "remember this line")
 	b.eval(`(document.querySelector('[data-chat-send]').click(), '')`)

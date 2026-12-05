@@ -225,6 +225,23 @@ func (b *playwright) until(what, cond string) {
 	})
 }
 
+// untilInFrame waits until cond, an expression of document, holds in a frame of the page: a custom block is one.
+func (b *playwright) untilInFrame(what, cond string) {
+	b.t.Helper()
+	code := `async (page) => { for (const f of page.frames()) { try { if (await f.evaluate(() => !!(` + cond + `))) return 'in-' + 'frame'; } catch {} } return 'none' }`
+	done := false
+	defer func() {
+		if !done {
+			b.shot("failed")
+		}
+	}()
+	harness.UntilWithin(b.t, pageWait, what+" in a frame", func() bool {
+		out, failed := b.try("browser_run_code_unsafe", map[string]any{"code": code})
+		done = !failed && strings.Contains(out, "in-frame")
+		return done
+	})
+}
+
 func (b *playwright) shot(name string) {
 	b.call("browser_take_screenshot", map[string]any{"filename": fmt.Sprintf("web-%s.png", name), "fullPage": true})
 }

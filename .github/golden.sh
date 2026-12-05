@@ -13,6 +13,15 @@ flows=(
   TestRealBrowserRussianTodayAndChat                    # the client in the language of the settings
   TestRealBrowserRightsByModuleAndByRightRevokeAtOneTap # the rights screen
   TestRealBrowserTheHomeIsArrangedLikeAPhone            # the phone width
+  TestPairingPromptOverTheDialog                        # the passkey prompt of a pairing link above its dialog
+  TestRealBrowserThemeCorners                           # the corners of a card and the chat island by their parts
+  TestRealBrowserTileDragAppliesOnDrop                  # a dragged tile moves nothing before the drop
+  TestRealBrowserModuleHeadBackAndMenu                  # a module's head: name once, back arrow, menu on the right
+  TestRealBrowserRunsFilterSurvivesReload               # the model filter of Runs in the address, kept by a reload
+  TestRealBrowserTheProcessPageReadsQuietly             # a running agent's page: folded calls, copy, scroll kept
+  TestRealBrowserTheChatIsLight                         # the light chat: model marks, one line a call, folded processes
+  TestRealBrowserAWorkToldInItsTopic                    # a done work told whole in its topic, computer and phone
+  TestRealBrowserChatRepliesWithAQuote                  # a reply quotes a fragment and scrolls to its original
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

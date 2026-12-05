@@ -171,8 +171,9 @@
             "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == param.right && !(builtin ?? false)"},
             "empty": "No module declares a right of this kind",
             "item": {"group": "module", "title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state",
-              "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
+              "tone": "answer == 'always' ? 'ok' : 'muted'"},
             "actions": [
+              {"verb": "report", "screen": "rights-report", "params": {"project": "=project"}},
               {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"},
               {"label": "Allow always", "icon": "check", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "always"}, "when": "declared && answer != 'always'"},
               {"label": "Say no", "icon": "ban", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "no"}, "when": "declared && answer == ''"},

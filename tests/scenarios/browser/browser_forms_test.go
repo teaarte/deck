@@ -196,8 +196,12 @@ func TestRealBrowserWebClientII(t *testing.T) {
 
 	e.Project("timed", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
 	b.open(b.base + "/#/deck/schedule")
-	b.until("the schedule in words", `[...document.querySelectorAll('tr')].some((r) => r.innerText.toLowerCase().includes('timed') && r.innerText.includes('job') && r.innerText.includes('09:00') && !r.innerText.includes('0 9 * * *'))`)
-	b.eval(`([...document.querySelectorAll('tr')].find((r) => r.innerText.toLowerCase().includes('timed') && r.innerText.includes('job')).querySelector('[data-verb=run_now]').click(), '')`)
+	// The Schedule tab is a custom block: its rows are in its frame.
+	row := `[...document.querySelectorAll('.run')].find((r) => r.innerText.toLowerCase().includes('timed') && r.innerText.includes('job'))`
+	b.untilInFrame("the schedule in words", row+`?.innerText.includes('09:00') && !`+row+`.innerText.includes('0 9 * * *')`)
+	b.untilInFrame("run now pressed", `(() => { const b = `+row+`?.querySelector('button[title="▶"]'); return b && (b.click(), true) })()`)
+	b.until("the block asks before it runs a command", `document.querySelector('[data-custom-ask] [data-custom-allow]:not([disabled])')`)
+	b.eval(`(document.querySelector('[data-custom-ask] [data-custom-allow]').click(), '')`)
 	e.Until("the run of the trigger", func() bool { return e.CountOf("job") == 1 })
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.shot("web2-schedule-phone")

@@ -1,9 +1,10 @@
+import { useEffect } from 'react';
 import { createComponentImplementation } from '@a2ui/react/v0_9';
 import { ModalApi } from '@a2ui/web_core/v0_9';
 import { Button, Group, Modal, Stack, Text } from '@mantine/core';
 import s from './blocks.module.css';
 import { DialogClose } from '../screen/dialogContext';
-import { dropParam, setParam, useRoute } from '../app/router';
+import { drawDialog, dropParam, setParam, useRoute } from '../app/router';
 import { NamedIcon } from '../ui/NamedIcon';
 import { Around } from './around';
 
@@ -19,6 +20,7 @@ export const modal = createComponentImplementation(ModalApi, ({ props, buildChil
   const route = useRoute();
   const open = route.params?.dialog === name;
   const close = () => dropParam('dialog');
+  useEffect(() => drawDialog(name), [name]);
   return (
     <>
       <Button variant={trigger.variant === 'primary' ? 'filled' : 'default'} data-dialog-open={name} onClick={() => setParam('dialog', name)}

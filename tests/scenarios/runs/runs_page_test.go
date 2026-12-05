@@ -1,11 +1,14 @@
 package runs
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -67,6 +70,57 @@ func TestTheProcessPageSaysHowFastAndOffersAnotherModel(t *testing.T) {
 		if a.Project == "films" && a.Command == "factcheck" && (len(a.Models) == 0 || a.Models[0] != "groq/spare") {
 			t.Fatalf("the change of model is the command's from then on: %+v", a)
 		}
+	}
+}
+
+// TestTheProcessPageGivesEachCallOneLineWithItsEnd: the model's text whole, a call one line of its title and id with
+// its end under the same id, input and result in a folded card. spec: PROC-018, DPROC-017
+func TestTheProcessPageGivesEachCallOneLineWithItsEnd(t *testing.T) {
+	t.Parallel()
+	said := strings.TrimSpace(strings.Repeat("The dates check out. ", 150))
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Req.OnEvent(provider.Event{Kind: provider.EventMessage, Text: said})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: "c1", Title: "read_file", Text: `{"path": "notes.md"}`})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: "c1", Status: "completed", Text: "three notes"})
+		return provider.Result{Text: "ok"}
+	}))
+	id := e.Run(e.Project("plain", harness.PlainManifest), "work")
+	e.WaitState(id, "done")
+
+	var page struct {
+		Lines []struct{ Kind, ID, Title, Text, Status string }
+	}
+	e.Must("deck.process_chat_get", map[string]any{"process": id}, &page)
+	var msg, call, end int
+	for _, l := range page.Lines {
+		switch {
+		case l.Kind == "message" && l.Text == said:
+			msg++
+		case l.Kind == "tool" && l.ID == "c1" && l.Title == "read_file" && strings.Contains(l.Text, "notes.md"):
+			call++
+		case l.Kind == "tool_update" && l.ID == "c1" && l.Text == "three notes" && l.Status == "completed":
+			end++
+		}
+	}
+	if msg != 1 || call != 1 || end != 1 {
+		t.Fatalf("the whole text, one line a call with its input, its end under the same id: %d %d %d, %+v", msg, call, end, page.Lines)
+	}
+
+	var msgs []map[string]json.RawMessage
+	e.Must("deck.screen_get", map[string]any{"screen": "process", "record": id}, &msgs)
+	folded := false
+	for _, m := range msgs {
+		var uc struct{ Components []map[string]any }
+		if json.Unmarshal(m["updateComponents"], &uc) == nil {
+			for _, c := range uc.Components {
+				if c["title"] == "Input and result" && c["collapsed"] == true {
+					folded = true
+				}
+			}
+		}
+	}
+	if !folded {
+		t.Fatal("the page keeps the input and result under a folded card")
 	}
 }
 

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
-import { ActionIcon, Badge, CloseButton, Code, Group, Spoiler, Stack, Text, TextInput } from '@mantine/core';
-import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconMessage, IconPaperclip, IconSend, IconTerminal2, IconTool } from '@tabler/icons-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ActionIcon, Badge, CloseButton, Code, Collapse, CopyButton, Group, Spoiler, Stack, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconMessage, IconPaperclip, IconSend, IconTerminal2, IconTool } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action, Data } from '../lib/catalog.gen';
 import { formatted } from '../lib/format';
@@ -125,38 +125,134 @@ function Owner({ l }: { l: Line }) {
       <Group gap={6}>
         <Text size="xs" c="dimmed">{t(STATUS[l.status ?? 'taken'] ?? l.status ?? '')}</Text>
         <At at={l.at} />
+        {l.text && <Copy text={l.text} />}
         {l.delete && <ActionButton act={l.delete} />}
       </Group>
     </Stack>
   );
 }
 
-// LogLines are the lines of a run, newest first: messages in markdown, thoughts, tools, each tool with how it ended,
-// and the owner's messages.
+// Copy is the button that copies the text of a message.
+function Copy({ text }: { text: string }) {
+  const { t } = useTranslation();
+  return (
+    <CopyButton value={text}>{({ copied, copy }) => (
+      <Tooltip label={copied ? t('Copied') : t('Copy')}>
+        <ActionIcon variant="subtle" color="gray" size="sm" onClick={copy} aria-label={t('Copy')} data-log-copy>
+          {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+        </ActionIcon>
+      </Tooltip>
+    )}</CopyButton>
+  );
+}
+
+// Call is a tool call as one line, its icon and the tool's name, that unfolds to its input and how it ended.
+function Call({ l, end }: { l: Line; end?: Line }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const failed = end?.status === 'failed';
+  const Chevron = open ? IconChevronDown : IconChevronRight;
+  return (
+    <Stack gap={4} miw={0} data-line="tool" data-open={open || undefined} data-failed={failed || undefined}>
+      <UnstyledButton className={s.call} onClick={() => setOpen(!open)} aria-expanded={open} data-log-call>
+        <Group gap={6} wrap="nowrap" miw={0}>
+          <Chevron size={14} aria-hidden />
+          <IconTool size={15} color={failed ? 'var(--mantine-color-red-7)' : undefined} aria-label={t('Tool')} />
+          <Text size="sm" ff="monospace" truncate>{l.title || t('Tool')}</Text>
+          {failed && <Badge size="xs" variant="light" color="red" className="deck-fixed">{t('failed')}</Badge>}
+          <At at={l.at} />
+        </Group>
+      </UnstyledButton>
+      <Collapse expanded={open} w="100%">
+        <Stack gap={4} miw={0}>
+          {l.text && <Raw text={l.text} mark="data-tool-input" />}
+          {end?.text && <Raw text={end.text} mark="data-tool-result" />}
+        </Stack>
+      </Collapse>
+    </Stack>
+  );
+}
+
+// keyOf is a key of a line that stays as lines come above it.
+function keyOf(l: Line, seen: Map<string, number>): string {
+  const base = `${l.at}|${l.kind}|${l.id ?? ''}|${l.title ?? ''}`;
+  const n = (seen.get(base) ?? 0) + 1;
+  seen.set(base, n);
+  return `${base}|${n}`;
+}
+
+// scroller is the nearest box around el that scrolls, else the page.
+function scroller(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY;
+    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
+}
+
+// useAnchor keeps the line under the reader where it is as new lines come on top, unless the reader is at the top.
+function useAnchor(lines: unknown) {
+  const box = useRef<HTMLDivElement>(null);
+  const held = useRef<{ key: string; top: number } | null>(null);
+  const hold = () => {
+    const el = box.current;
+    if (!el) return;
+    const sc = scroller(el);
+    const edge = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top;
+    if (el.getBoundingClientRect().top >= edge) {
+      held.current = null;
+      return;
+    }
+    const line = [...el.querySelectorAll<HTMLElement>('[data-key]')].find((x) => x.getBoundingClientRect().bottom > edge);
+    held.current = line ? { key: line.dataset.key!, top: line.getBoundingClientRect().top } : null;
+  };
+  useLayoutEffect(() => {
+    const el = box.current;
+    const h = held.current;
+    if (el && h) {
+      const line = [...el.querySelectorAll<HTMLElement>('[data-key]')].find((x) => x.dataset.key === h.key);
+      const moved = line ? line.getBoundingClientRect().top - h.top : 0;
+      if (moved) scroller(el).scrollBy(0, moved);
+    }
+    hold();
+  }, [lines]);
+  useEffect(() => {
+    const on = () => hold();
+    window.addEventListener('scroll', on, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', on, { capture: true });
+  }, []);
+  return box;
+}
+
+// LogLines are the lines of a run, newest first: messages in markdown with a copy button, thoughts, a tool call a line
+// that unfolds to how it ended, and the owner's messages; new lines keep the line under a reader below the top in place.
 function LogLines({ d }: { d: Data }) {
   const { t } = useTranslation();
   const lines = d.lines ?? [];
+  const box = useAnchor(d.lines);
   const done = new Map(lines.filter((l) => l.kind === 'tool_update' && l.id).map((l) => [l.id, l]));
+  const seen = new Map<string, number>();
   return (
-    <Stack gap="sm">
+    <Stack gap="sm" ref={box} className={s.log}>
       {d.since && <Live since={d.since} steps={lines.filter((l) => l.kind === 'tool').length} />}
       {d.say && <Say act={d.say} project={d.attach} />}
-      {lines.filter((l) => l.kind !== 'tool_update' || !l.id).map((l, i) => {
-        if (l.kind === 'owner') return <Owner key={i} l={l} />;
-        const end = l.kind === 'tool' && l.id ? done.get(l.id) : undefined;
+      {lines.filter((l) => l.kind !== 'tool_update' || !l.id).map((l) => {
+        const key = keyOf(l, seen);
+        if (l.kind === 'owner') return <div key={key} data-key={key}><Owner l={l} /></div>;
+        if (l.kind === 'tool' && l.id) return <div key={key} data-key={key}><Call l={l} end={done.get(l.id)} /></div>;
         const Mark = MARKS[l.kind];
         return (
-          <Stack key={i} gap={4} miw={0} data-line={l.kind}>
+          <Stack key={key} data-key={key} gap={4} miw={0} data-line={l.kind}>
             <Group gap="xs" wrap="nowrap" miw={0}>
-              <Badge size="xs" variant="light" color={end?.status === 'failed' || l.kind === 'denied' ? 'red' : 'gray'} className="deck-fixed"
+              <Badge size="xs" variant="light" color={l.kind === 'denied' ? 'red' : 'gray'} className="deck-fixed"
                 leftSection={Mark ? <Mark size={11} stroke={2} /> : undefined}>{t(KINDS[l.kind] ?? l.kind)}</Badge>
               {l.title && <Text size="xs" ff="monospace" truncate>{l.title}</Text>}
               <At at={l.at} />
+              {l.text && (l.kind === 'message' || l.kind === 'deck') && <Copy text={l.text} />}
             </Group>
-            {l.text && (l.kind === 'message' ? <Spoiler maxHeight={260} showLabel={t('Show more')} hideLabel={t('Show less')}><Markdown text={l.text} /></Spoiler>
+            {l.text && (l.kind === 'message' ? <Markdown text={l.text} />
               : l.kind === 'thought' ? <Spoiler maxHeight={72} showLabel={t('Show more')} hideLabel={t('Show less')}><Text size="sm" c="dimmed" fs="italic" className="deck-pre">{l.text}</Text></Spoiler>
               : <Raw text={l.text} mark="data-tool-input" />)}
-            {end?.text && <Raw text={end.text} mark="data-tool-result" />}
           </Stack>
         );
       })}

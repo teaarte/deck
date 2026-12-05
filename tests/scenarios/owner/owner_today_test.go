@@ -371,3 +371,73 @@ func TestTodayTakesTheButtonsOfADecisionFromItsRow(t *testing.T) {
 		t.Fatalf("a module names its buttons itself: %d %s", code, out)
 	}
 }
+
+// TestTodayOffersTheFirstSetup: with a model that works and no module set up, a line of Today opens a topic of the
+// master whose first message names the skill first-setup; access goes first while no model works.
+func TestTodayOffersTheFirstSetup(t *testing.T) {
+	t.Parallel()
+	// spec: MST-032
+	e := harness.New(t)
+	type line struct {
+		ID, Kind, Title string
+		Actions         []map[string]any
+	}
+	read := func(lang string) map[string]line {
+		var lines []line
+		e.In(lang).Must("deck.today_get", nil, &lines)
+		out := map[string]line{}
+		for _, l := range lines {
+			out[l.Kind] = l
+		}
+		return out
+	}
+	var models struct {
+		Models []struct{ Name, Agent string }
+	}
+	e.Must("deck.models_list", nil, &models)
+	var agents []string
+	for _, m := range models.Models {
+		if m.Agent != "" {
+			agents = append(agents, m.Name)
+		}
+	}
+	// The self-checks of the agents of the test say what a CLI signed out says.
+	for _, name := range agents {
+		e.SQL(`INSERT INTO health (subject, status, error) VALUES (?, 'needs_login', 'not signed in')`, "provider:"+name)
+	}
+	lines := read("")
+	if a, ok := lines["access"]; len(agents) == 0 || !ok || len(a.Actions) != 1 || a.Actions[0]["screen"] != "settings" ||
+		fmt.Sprint(a.Actions[0]["params"]) != "map[tab:Models]" {
+		t.Fatalf("while no model works the line of access opens Settings → Models: %+v", lines)
+	}
+	if _, ok := lines["setup"]; ok {
+		t.Fatalf("no line of setup while no model works: %+v", lines)
+	}
+
+	// The self-checks of the agents say they work again.
+	e.SQL(`DELETE FROM health WHERE subject LIKE 'provider:%'`)
+	lines = read("")
+	setup, ok := lines["setup"]
+	if _, access := lines["access"]; access || !ok || len(setup.Actions) != 1 || setup.Actions[0]["command"] != "deck.chat_send" || setup.Actions[0]["chat"] != true {
+		t.Fatalf("with a model that works and no module, Today offers the first setup in the chat: %+v", lines)
+	}
+	ru := read("ru")["setup"]
+	if ru.Title != words.In("ru")[setup.Title] || ru.Title == "" {
+		t.Fatalf("the line speaks the owner's language: %+v", ru)
+	}
+	var sent struct{ Topic, Message int64 }
+	e.Must("deck.chat_send", setup.Actions[0]["params"], &sent)
+	var chat struct {
+		Topic    struct{ Title string }
+		Messages []struct{ Role, Text string }
+	}
+	e.Must("deck.chat_get", map[string]any{"topic": fmt.Sprint(sent.Topic)}, &chat)
+	if chat.Topic.Title != "First setup of deck" || len(chat.Messages) == 0 || chat.Messages[0].Role != "owner" || !strings.Contains(chat.Messages[0].Text, "first-setup") {
+		t.Fatalf("the press opens a topic of the master whose first message names first-setup: %+v", chat)
+	}
+
+	e.Project("notes", harness.ScriptManifest("go", "", ""))
+	if _, ok := read("")["setup"]; ok {
+		t.Fatal("a module set up takes the line of setup away")
+	}
+}

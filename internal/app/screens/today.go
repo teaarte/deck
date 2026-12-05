@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -23,11 +24,11 @@ type todayGetIn struct {
 	Lang string `opt:"" desc:"Language of the lines, such as ru; English without one"`
 }
 
-// todayLine is a line of the card of Today, the most pressing first: no model to work, what waits, what failed, what
-// runs, what the day did and cost and what runs next; a calm day says so first.
+// todayLine is a line of the card of Today, the most pressing first: no model to work or the first setup, what waits,
+// what failed, what runs, what the day did and cost and what runs next; a calm day says so first.
 type todayLineView struct {
 	ID    string `json:"id"`
-	Kind  string `json:"kind" enum:"access|asks|failures|running|opens|calm|day|asked|spent|next"`
+	Kind  string `json:"kind" enum:"access|setup|asks|failures|running|opens|calm|day|asked|spent|next"`
 	Title string `json:"title"`
 	Text  string `json:"text,omitempty"`
 	Icon  string `json:"icon"`
@@ -49,6 +50,14 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 	if !works {
 		out = append(out, todayLineView{ID: "access", Kind: "access", Title: tr("No model can work as an agent yet"),
 			Text: tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"), Icon: "key", Tone: "warn"})
+	} else if set, err := s.moduleSetUp(ctx, act); err != nil {
+		return nil, err
+	} else if !set {
+		// spec: MST-032
+		out = append(out, todayLineView{ID: "setup", Kind: "setup", Title: tr("Set deck up with Deki"),
+			Text: tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you"), Icon: "sparkles",
+			Actions: []map[string]any{{"label": tr("Start the setup"), "icon": "sparkles", "command": registry.Deck("chat_send"), "chat": true,
+				"params": map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}})
 	}
 	var asks []struct{ What, Allow string }
 	if err := s.read(ctx, act, "asks_list", map[string]any{}, &asks); err != nil {
@@ -137,9 +146,20 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 			Since: ts[next].NextAt})
 	}
 	for i := range out {
-		out[i].Actions = opensOf(out[i])
+		if out[i].Actions == nil {
+			out[i].Actions = opensOf(out[i])
+		}
 	}
 	return out, nil
+}
+
+// moduleSetUp says the owner has set up a module of their own: one not built in and no longer a draft.
+func (s *Service) moduleSetUp(ctx context.Context, act registry.Actor) (bool, error) {
+	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(ps, func(p db.Project) bool { return p.Builtin == 0 && p.Status != "draft" }), nil
 }
 
 // read calls a read of deck as the caller and takes its result.

@@ -1019,3 +1019,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   omitted); the reply turn gets the quote as a quoted block above the owner's text, a retelling keeps it, and a
   message of `deck.chat_get` gives its `quote` (`message`, `role`, `text`).
   Modules: nothing.
+- 2026-12-05: once a model works as an agent and the owner has no module set up, `deck.today_get` holds a line of
+  kind `setup` whose button sends the owner's message "First setup of deck" (in their language) to a new topic of
+  the master, naming the skill `first-setup`: lead the first setup by that skill. deck installs nothing.
+  Modules: nothing.

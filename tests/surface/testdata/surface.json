@@ -11965,6 +11965,7 @@
             "kind": {
               "enum": [
                 "access",
+                "setup",
                 "asks",
                 "failures",
                 "running",

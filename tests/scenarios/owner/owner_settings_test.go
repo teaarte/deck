@@ -221,8 +221,8 @@ func TestSettingsSecretsAndTokensShowOnlyNames(t *testing.T) {
 		t.Fatalf("no secret value or token is on the screen after it was made: %s", all)
 	}
 	rows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Automation tokens", map[string]any{"topic": "devices"})["rows"])
-	if len(rows) != 1 || rows[0].Cells[0] != "shortcuts" || rows[0].Cells[2] != "deck.owner_notify" || rows[0].Cells[3] != "web" || rows[0].Cells[1] != "live" {
-		t.Fatalf("a token shows its name, commands, modules and state: %+v", rows)
+	if len(rows) != 1 || rows[0].Cells[0] != "shortcuts" || rows[0].Cells[1] != "live" {
+		t.Fatalf("a token shows its name and state: %+v", rows)
 	}
 	revoke := harness.Verb(t, rows[0].Actions, "revoke")
 	if revoke["confirm"] != true {
@@ -245,6 +245,50 @@ func TestSettingsSecretsAndTokensShowOnlyNames(t *testing.T) {
 	_, other := e.Token("terminal", "deck.*")
 	if code, _ := e.As(other).Call("deck.calls_list", nil); code != 403 {
 		t.Fatalf("only the owner reads the journal: %d", code)
+	}
+}
+
+// TestAdvancedTabFitsTheScreen: on Advanced the state of the version is a short tag with a failed look under its
+// details, a token is created from the head of the block of tokens, and the tokens table names no commands, modules or data.
+func TestAdvancedTabFitsTheScreen(t *testing.T) {
+	t.Parallel()
+	// spec: SCR-031
+	e := harness.New(t)
+	failure := "deck could not look for an update: dial tcp: lookup releases.example: no such host"
+	if err := health.Write(t.Context(), e.App.Store, health.Of{}, health.Update, health.Warning, failure); err != nil {
+		t.Fatal(err)
+	}
+	tab := map[string]any{"tab": "Advanced"}
+	d, _ := blockWith(e, "deck", tab)
+	rows := harness.BlockData[[]harness.ScreenRow](t, d["rows"])
+	if len(rows) != 1 || rows[0].Cells[1] != "needs a look" || rows[0].Details[1] != failure {
+		t.Fatalf("the version's state is a short tag, the failure under its details: %+v", rows)
+	}
+	if strings.Contains(fmt.Sprint(rows[0].Cells), "could not look") {
+		t.Fatalf("no cell of the version binds the error text: %+v", rows[0].Cells)
+	}
+	d, _ = blockWith(e, "Automation tokens", tab)
+	var head []map[string]any
+	_ = json.Unmarshal(d["head"], &head)
+	if len(head) != 1 || head[0]["label"] != "Create a token" || fmt.Sprint(head[0]["params"]) != "map[dialog:token tab:Advanced]" {
+		t.Fatalf("the head of the block of tokens holds the button that creates one: %s", d["head"])
+	}
+	var labels []string
+	for _, m := range e.ScreenMessages("", "settings", tab) {
+		var uc struct{ Components []map[string]any }
+		_ = json.Unmarshal(m["updateComponents"], &uc)
+		for _, c := range uc.Components {
+			if c["title"] != "Automation tokens" {
+				continue
+			}
+			cols, _ := c["columns"].([]any)
+			for _, col := range cols {
+				labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
+			}
+		}
+	}
+	if len(labels) == 0 || slices.Contains(labels, "Commands") || slices.Contains(labels, "Modules") || slices.Contains(labels, "Reads the data of") {
+		t.Fatalf("the tokens table lays out no commands, modules or data: %v", labels)
 	}
 }
 

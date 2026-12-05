@@ -334,7 +334,7 @@
           "description": "The version of deck and whether a newer one is out; deck looks once a day.",
           "columns": [
             {"label": "Version", "bind": "version"},
-            {"label": "Status", "bind": "error != '' ? error : text ?? status", "format": "tag", "tone": "status == 'ok' ? 'ok' : 'warn'"}
+            {"label": "Status", "bind": "status == 'ok' ? 'up to date' : status == 'error' ? 'check failed' : 'needs a look'", "format": "tag", "tone": "status == 'ok' ? 'ok' : 'warn'", "details": "error != '' ? error : text ?? ''"}
           ],
           "actions": [
             {"label": "Update", "icon": "download", "command": "deck.update_install", "when": "status == 'warning'"},
@@ -369,12 +369,10 @@
         {"type": "table", "title": "Automation tokens", "icon": "lock-access", "source": {"from": "deck.tokens_list", "sort": "-id"},
           "description": "A way in for Shortcuts or your scripts: to the commands of deck it lists, in the modules it names.",
           "empty": "No tokens yet: make one for a script or a service outside deck that calls its commands",
+          "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Advanced", "dialog": "token"}}],
           "columns": [
             {"label": "Name", "bind": "name"},
             {"label": "State", "bind": "revoked ? 'revoked' : 'live'", "format": "tag", "tone": "revoked ? 'muted' : 'ok'", "details": "'POST /api/commands/<command> with Authorization: Bearer <token>'"},
-            {"label": "Commands", "bind": "join(commands, ', ')"},
-            {"label": "Modules", "bind": "join(modules, ', ')"},
-            {"label": "Reads the data of", "bind": "join(data, ', ')"},
             {"label": "What it writes", "bind": "trusted ? 'yours' : 'from outside'", "format": "tag", "tone": "trusted ? 'ok' : 'muted'"},
             {"label": "Created", "bind": "created_at", "format": "relative"}
           ],

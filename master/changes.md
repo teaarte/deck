@@ -984,3 +984,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   set; Settings → Modules shows a module by its name and cover alone, a badge of its secrets opening their form, with
   no table "Secrets of the modules" and no "Arrange the tiles" there.
   Modules: nothing.
+- 2026-12-05: a filter of a table or list whose field the input of its source reads from the param of the screen of
+  the same name (`"model": "=param.model ?? ''"`) stays in the address: the screen read with the param shows it picked,
+  the command narrows by it, and a reload keeps it. Schedule → Runs filters its History so by model, module and state,
+  by period and least paid on its side, shows the model that answered and what a run paid (unknown, never 0), and the
+  calls of the gateway under it; a model's card in Settings opens Runs filtered by that model.
+  Modules: a filter of yours can be kept in the address this way.

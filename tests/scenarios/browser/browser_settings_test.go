@@ -1,8 +1,12 @@
 package browser
 
 import (
+	"context"
+	"encoding/json"
+	"sync/atomic"
 	"testing"
 
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -77,4 +81,35 @@ func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	b.until("the module's settings from the menu", `location.hash === '#/p/tasks/settings' && document.querySelector('[data-module-head]')`)
 	b.eval(`(document.querySelector('[data-module-back]').click(), '')`)
 	b.until("the back arrow reaches the tiles", `document.querySelector('[data-app="tasks"]') && !document.querySelector('[data-module-head]')`)
+}
+
+// TestRealBrowserRunsFilterSurvivesReload: a model picked in the filter of the Runs tab goes into the address, the
+// History shows only its runs, and a reload keeps both (SCR-024).
+func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	models := []string{"big", "small", "big"}
+	var n atomic.Int64
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		m := models[(n.Add(1)-1)%int64(len(models))]
+		c.Req.OnUsage(provider.Usage{RequestModel: m, Model: m, Input: 100, Output: 10})
+		return provider.Result{Structured: json.RawMessage(`{}`)}
+	}))
+	p := e.Project("costs", harness.TestManifest([]string{harness.AgentCommand("check", "")}, nil))
+	for range models {
+		e.WaitState(e.Run(p, "check"), "done")
+	}
+
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 1000})
+	b.Open(e, "#/deck/schedule?tab=Runs")
+	history := `[...document.querySelectorAll('[data-block]')].find((x) => x.querySelector('[data-filter="model"]'))`
+	rows := history + `?.querySelectorAll('tbody tr:not([data-row-more])').length`
+	b.until("every run in the History", rows+` === 3`)
+	b.pick(`[data-filter="model"]`, "big")
+	b.until("the model in the address and only its runs", `location.hash.includes('model=big') && `+rows+` === 2 && !`+history+`.innerText.includes('small')`)
+	b.eval(`(location.reload(), '')`)
+	b.until("the filter and its runs after a reload", `location.hash.includes('model=big') && `+rows+` === 2
+		&& document.querySelector('[data-filter="model"]')?.value === 'big'`)
+	b.shot("runs-filter-reload")
 }

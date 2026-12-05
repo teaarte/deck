@@ -424,6 +424,10 @@ export interface Data {
      */
     label?: string;
     value?: string;
+    /**
+     * the pick is the param of the screen named by field, kept in the address: the client sets the param and reads the screen whole
+     */
+    param?: boolean;
     options: string[];
     /**
      * each option in the owner's language, when one differs

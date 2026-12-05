@@ -2,7 +2,11 @@
   "name": "schedule",
   "icon": "calendar-time",
   "title": "Schedule",
-  "params": {"project": "string", "command": "string", "models": "string"},
+  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "period": "string", "paid": "string"},
+  "side": [
+    {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
+    {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]}
+  ],
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
@@ -45,19 +49,37 @@
           ]}
       ]},
       {"title": "Runs", "icon": "list", "blocks": [
-        {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask Deki in the chat", "source": {"from": "deck.processes_list", "input": {"limit": 100}, "sort": "-id"}, "filter": ["project", "state"],
+        {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask Deki in the chat",
+          "source": {"from": "deck.processes_list", "sort": "-id", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
+            "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",
+            "cost": "={'from $0.01': 0.01, 'from $0.10': 0.1, 'from $1': 1}[param.paid ?? ''] ?? 0"}}, "filter": ["model", "project", "state"],
           "description": "Every run, by schedule, by a button or by Deki; a run shows its log and the calls it made.",
           "columns": [
             {"label": "What", "bind": "(title ?? '') != '' ? title : command"},
-            {"label": "Model", "bind": "kind == 'script' ? 'script' : kind == 'tool' ? 'tool' : provider ?? ''", "format": "logo"},
-            {"label": "Module", "bind": "project", "format": "tag"},
+            {"label": "Model", "bind": "kind == 'script' ? 'script' : kind == 'tool' ? 'tool' : model ?? provider ?? ''", "format": "logo"},
             {"label": "State", "bind": "word", "format": "tag", "tone": "tone ?? ''"},
+            {"label": "Paid", "bind": "cost_usd ?? ((model ?? '') != '' && subscription_usd == nil ? 'unknown' : nil)", "format": "money", "currency": "USD"},
+            {"label": "Module", "bind": "project", "format": "tag"},
             {"label": "Started", "bind": "started_at", "format": "relative"},
-            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : project == 'master' || (topic ?? '') != '' ? 'Deki' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"}
+            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : project == 'master' || (topic ?? '') != '' ? 'Deki' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
+            {"label": "Subscription", "bind": "subscription_usd", "format": "money", "currency": "USD"}
           ],
           "actions": [
             {"verb": "open", "screen": "process", "record": "=id"},
             {"verb": "stop", "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
+          ]},
+        {"type": "table", "title": "Calls of the gateway", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"limit": 100, "project": "=param.project ?? ''"}},
+          "filter": ["project", "outcome"],
+          "description": "The tools and commands the runs called through deck, and how each ended.",
+          "empty": "Nothing called through deck yet",
+          "columns": [
+            {"label": "When", "bind": "created_at", "format": "relative"},
+            {"label": "Tool", "bind": "tool"},
+            {"label": "Outcome", "bind": "outcome", "format": "tag", "details": "error", "tone": "outcome == 'done' ? 'ok' : outcome == 'rejected' || outcome == 'expired' ? 'error' : ''"},
+            {"label": "Module", "bind": "project", "format": "tag"}
+          ],
+          "actions": [
+            {"verb": "open", "screen": "process", "record": "=process", "when": "process != 0"}
           ]}
       ]}
     ]}

@@ -142,7 +142,22 @@ func (r *renderer) input(in map[string]any) (map[string]any, error) {
 // filtered are the items of a source narrowed by the values picked and the words looked for in the fields of search,
 // sorted and cut, with how many the cut left out; a filter offers the values its field has among the items kept.
 func (r *renderer) filtered(src manifest.Source, fields, search []string, picked map[string]string) ([]map[string]any, []map[string]any, int, error) {
-	items, err := r.items(src, nil)
+	// A field the input reads from the param of its name is a pick of the address, its options of the read without it.
+	all, bound := src, map[string]bool{}
+	for _, f := range fields {
+		if e, _ := src.Input[f].(string); strings.HasPrefix(e, "=") && strings.Contains(e, "param."+f) {
+			if _, ok := r.req.Screen.Params[f]; ok {
+				bound[f] = true
+			}
+		}
+	}
+	if len(bound) > 0 {
+		all.Input = maps.Clone(src.Input)
+		for f := range bound {
+			all.Input[f] = ""
+		}
+	}
+	items, err := r.items(all, nil)
 	if err != nil {
 		return nil, nil, 0, err
 	}
@@ -162,7 +177,13 @@ func (r *renderer) filtered(src manifest.Source, fields, search []string, picked
 		if l := r.tr(f); l != f {
 			fl["label"] = l
 		}
-		if v := picked[f]; v != "" {
+		switch v := picked[f]; {
+		case bound[f]:
+			fl["param"] = true
+			if v := cmp.Or(v, text(r.params[f])); v != "" {
+				fl["value"], seen[v] = v, true
+			}
+		case v != "":
 			fl["value"], seen[v], chosen[f] = v, true, v
 		}
 		options := slices.Sorted(maps.Keys(seen))
@@ -178,10 +199,15 @@ func (r *renderer) filtered(src manifest.Source, fields, search []string, picked
 		filters = append(filters, fl)
 	}
 	again := maps.Clone(chosen)
+	for f := range bound {
+		if v := picked[f]; v != "" {
+			again[f] = v
+		}
+	}
 	if q := picked[manifest.SearchKey]; q != "" && len(search) > 0 {
 		again[manifest.SearchKey] = q
 	}
-	if len(again) > 0 && src.From != "" && src.From != "collection" {
+	if (len(again) > 0 || len(bound) > 0) && src.From != "" && src.From != "collection" {
 		if items, err = r.items(src, again); err != nil {
 			return nil, nil, 0, err
 		}

@@ -252,7 +252,7 @@
         "fields": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "Only for a custom block: the only fields of each item it gets, with _id; where and sort read all of them."}
       }
     },
-    "filter": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "Fields of an item the owner narrows the block by."},
+    "filter": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "Fields of an item the owner narrows the block by. A field the input of the source reads from the param of the screen of the same name, such as \"model\": \"=param.model ?? ''\", stays in the address and narrows by the command."},
     "search": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "minItems": 1, "description": "Fields of an item the words the owner types in the search of the block are looked for in, each word in one of them."},
     "cover": {"type": "string", "description": "Expression giving a picture on a card or a folder tile: a stored file id, a path in the data folder, or a cover as deck's reads give one ({light, dark, color, dark_color}); the client shows its light copy."},
     "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}},

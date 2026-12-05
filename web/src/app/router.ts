@@ -45,6 +45,9 @@ const screenOf = (r: Route) => href({ project: r.project, screen: r.screen, reco
 export const pickParams = (r: Route, params: string[]) => picks.set(screenOf(r), new Set(params));
 // A pick of the side panel empty is the owner's pick of all, which the address keeps: without it the default holds.
 const picked = (r: Route, name: string) => picks.get(screenOf(r))?.has(name) === true;
+// kept are the params the filters of the blocks of a screen set, by the screen: a pick reads it again in place too.
+const kept = new Map<string, Set<string>>();
+export const keepParam = (r: Route, name: string) => kept.set(screenOf(r), new Set([...(kept.get(screenOf(r)) ?? []), name]));
 
 // held are the params a button gave the dialog it opened on its own screen, by the screen: only the dialog reads them,
 // so the screen stays drawn as they come and go with it.
@@ -52,8 +55,9 @@ const held = new Map<string, Set<string>>();
 const without = (r: Route, names?: Set<string>): Route =>
   names ? { ...r, params: Object.fromEntries(Object.entries(r.params ?? {}).filter(([k]) => !names.has(k))) } : r;
 
-// placeKey is the key of a screen but for the picks of its side panel: the screen stays drawn while they change.
-export const placeKey = (r: Route) => screenKey(without(without(r, picks.get(screenOf(r))), held.get(screenOf(r))));
+// placeKey is the key of a screen but for the picks of its side panel and its blocks: the screen stays drawn while
+// they change.
+export const placeKey = (r: Route) => screenKey(without(without(without(r, picks.get(screenOf(r))), kept.get(screenOf(r))), held.get(screenOf(r))));
 
 // wholeKey is the key of a screen as it is read whole: the params of its open dialog read only the dialog.
 export const wholeKey = (r: Route) => screenKey(without(r, held.get(screenOf(r))));

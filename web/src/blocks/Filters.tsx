@@ -4,17 +4,23 @@ import { Group, Select, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { keepParam, setParam, useRoute } from '../app/router';
 import type { Data } from '../lib/catalog.gen';
 import { readBlock } from '../screen/press';
 
 type Filter = NonNullable<Data['filters']>[number];
 
 // Filters narrow a block by the values its source has and by the words the owner types; a pick reads the block
-// again with it.
+// again with it, or, of a param of the screen, goes into the address, which reads the screen again in place.
 export function Filters({ filters, context }: { filters?: Filter[]; context?: ComponentContext }) {
   const { t } = useTranslation();
+  const route = useRoute();
   if (!filters?.length || !context) return null;
-  const pick = (field: string, value: string | null) => readBlock(context, 'filter', { field, value: value ?? '' });
+  const pick = (field: string, value: string | null) => {
+    if (!filters.find((f) => f.field === field)?.param) return readBlock(context, 'filter', { field, value: value ?? '' });
+    keepParam(route, field);
+    setParam(field, value || null);
+  };
   return (
     <Group gap="xs">
       {filters.map((f) => f.search ? <Search key={f.field} value={f.value ?? ''} onSearch={(v) => pick(f.field, v)} placeholder={t('Search')} /> : (

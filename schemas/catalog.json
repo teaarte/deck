@@ -454,7 +454,7 @@
         "tone": {"$ref": "#/$defs/tone"},
         "filters": {"type": "array", "description": "Choices the owner narrows the block by; the client sends the picked ones back to deck.screen_get.", "items": {
           "type": "object", "required": ["field", "options"], "additionalProperties": false,
-          "properties": {"field": {"type": "string"}, "search": {"type": "boolean", "description": "the words the owner looks for in the fields of search, sent as the value of the field ~"}, "label": {"type": "string", "description": "the field in the owner's language"}, "value": {"type": "string"}, "options": {"type": "array", "items": {"type": "string"}}, "labels": {"type": "array", "description": "each option in the owner's language, when one differs", "items": {"type": "string"}}}
+          "properties": {"field": {"type": "string"}, "search": {"type": "boolean", "description": "the words the owner looks for in the fields of search, sent as the value of the field ~"}, "label": {"type": "string", "description": "the field in the owner's language"}, "value": {"type": "string"}, "param": {"type": "boolean", "description": "the pick is the param of the screen named by field, kept in the address: the client sets the param and reads the screen whole"}, "options": {"type": "array", "items": {"type": "string"}}, "labels": {"type": "array", "description": "each option in the owner's language, when one differs", "items": {"type": "string"}}}
         }},
         "rows": {"type": "array", "items": {
           "type": "object", "required": ["id", "cells"], "additionalProperties": false,

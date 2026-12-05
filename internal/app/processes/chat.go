@@ -57,7 +57,7 @@ func (s *Service) processChat(ctx context.Context, act registry.Actor, in proces
 		if m.Author == process.RemarkByDeck || m.Author == process.RemarkByProcess {
 			kind = "deck"
 		}
-		l := map[string]any{"at": m.CreatedAt, "kind": kind, "text": untrusted.Cut(m.Text, 4000), "status": "taken"}
+		l := map[string]any{"at": m.CreatedAt, "kind": kind, "text": untrusted.Cut(m.Text, process.MaxSaid), "status": "taken"}
 		if !m.DeliveredAt.Valid {
 			l["status"] = "waiting"
 			l["delete"] = map[string]any{"verb": "delete", "command": registry.Deck("process_message_delete"),

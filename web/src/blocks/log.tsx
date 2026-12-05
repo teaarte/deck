@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActionIcon, Badge, CloseButton, Code, Collapse, CopyButton, Group, Spoiler, Stack, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconCheck, IconChevronDown, IconChevronRight, IconCopy, IconMessage, IconPaperclip, IconSend, IconTerminal2, IconTool } from '@tabler/icons-react';
+import { ActionIcon, Badge, CloseButton, Code, Collapse, Group, Spoiler, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconChevronDown, IconChevronRight, IconMessage, IconPaperclip, IconSend, IconTerminal2, IconTool } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action, Data } from '../lib/catalog.gen';
 import { formatted } from '../lib/format';
@@ -8,6 +8,7 @@ import { useClock } from '../hooks/useClock';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
+import { CopyText } from '../ui/CopyText';
 import { Markdown } from '../ui/Markdown';
 import { blockImpl } from './blockImpl';
 import s from './log.module.css';
@@ -125,24 +126,10 @@ function Owner({ l }: { l: Line }) {
       <Group gap={6}>
         <Text size="xs" c="dimmed">{t(STATUS[l.status ?? 'taken'] ?? l.status ?? '')}</Text>
         <At at={l.at} />
-        {l.text && <Copy text={l.text} />}
+        {l.text && <CopyText text={l.text} data-log-copy />}
         {l.delete && <ActionButton act={l.delete} />}
       </Group>
     </Stack>
-  );
-}
-
-// Copy is the button that copies the text of a message.
-function Copy({ text }: { text: string }) {
-  const { t } = useTranslation();
-  return (
-    <CopyButton value={text}>{({ copied, copy }) => (
-      <Tooltip label={copied ? t('Copied') : t('Copy')}>
-        <ActionIcon variant="subtle" color="gray" size="sm" onClick={copy} aria-label={t('Copy')} data-log-copy>
-          {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-        </ActionIcon>
-      </Tooltip>
-    )}</CopyButton>
   );
 }
 
@@ -173,12 +160,18 @@ function Call({ l, end }: { l: Line; end?: Line }) {
   );
 }
 
-// keyOf is a key of a line that stays as lines come above it.
-function keyOf(l: Line, seen: Map<string, number>): string {
-  const base = `${l.at}|${l.kind}|${l.id ?? ''}|${l.title ?? ''}`;
-  const n = (seen.get(base) ?? 0) + 1;
-  seen.set(base, n);
-  return `${base}|${n}`;
+// keysOf are the keys of lines given newest first, numbered from the oldest, so a key stays as lines come above it.
+function keysOf(ls: Line[]): string[] {
+  const seen = new Map<string, number>();
+  const keys: string[] = [];
+  for (let i = ls.length - 1; i >= 0; i--) {
+    const l = ls[i];
+    const base = `${l.at}|${l.kind}|${l.id ?? ''}|${l.title ?? ''}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    keys[i] = `${base}|${n}`;
+  }
+  return keys;
 }
 
 // scroller is the nearest box around el that scrolls, else the page.
@@ -231,13 +224,14 @@ function LogLines({ d }: { d: Data }) {
   const lines = d.lines ?? [];
   const box = useAnchor(d.lines);
   const done = new Map(lines.filter((l) => l.kind === 'tool_update' && l.id).map((l) => [l.id, l]));
-  const seen = new Map<string, number>();
+  const shown = lines.filter((l) => l.kind !== 'tool_update' || !l.id);
+  const keys = keysOf(shown);
   return (
     <Stack gap="sm" ref={box} className={s.log}>
       {d.since && <Live since={d.since} steps={lines.filter((l) => l.kind === 'tool').length} />}
       {d.say && <Say act={d.say} project={d.attach} />}
-      {lines.filter((l) => l.kind !== 'tool_update' || !l.id).map((l) => {
-        const key = keyOf(l, seen);
+      {shown.map((l, i) => {
+        const key = keys[i];
         if (l.kind === 'owner') return <div key={key} data-key={key}><Owner l={l} /></div>;
         if (l.kind === 'tool' && l.id) return <div key={key} data-key={key}><Call l={l} end={done.get(l.id)} /></div>;
         const Mark = MARKS[l.kind];
@@ -248,7 +242,7 @@ function LogLines({ d }: { d: Data }) {
                 leftSection={Mark ? <Mark size={11} stroke={2} /> : undefined}>{t(KINDS[l.kind] ?? l.kind)}</Badge>
               {l.title && <Text size="xs" ff="monospace" truncate>{l.title}</Text>}
               <At at={l.at} />
-              {l.text && (l.kind === 'message' || l.kind === 'deck') && <Copy text={l.text} />}
+              {l.text && (l.kind === 'message' || l.kind === 'deck') && <CopyText text={l.text} data-log-copy />}
             </Group>
             {l.text && (l.kind === 'message' ? <Markdown text={l.text} />
               : l.kind === 'thought' ? <Spoiler maxHeight={72} showLabel={t('Show more')} hideLabel={t('Show less')}><Text size="sm" c="dimmed" fs="italic" className="deck-pre">{l.text}</Text></Spoiler>

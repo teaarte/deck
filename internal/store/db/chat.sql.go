@@ -601,47 +601,6 @@ func (q *Queries) ListSummariesChangedIn(ctx context.Context, arg ListSummariesC
 	return items, nil
 }
 
-const listTopicProjects = `-- name: ListTopicProjects :many
-SELECT CAST(p AS TEXT) AS project, CAST(id AS INTEGER) AS last_topic, CAST(MAX(updated_at) AS TEXT) AS updated_at FROM (
-    SELECT t.id, t.updated_at, COALESCE((SELECT pr.name FROM project pr WHERE pr.workspace_id = t.workspace_id AND pr.name =
-        (SELECT json_extract(m.context, '$.project') FROM chat_message m
-            WHERE m.topic_id = t.id AND json_valid(m.context) AND COALESCE(json_extract(m.context, '$.project'), '') != ''
-            ORDER BY m.id LIMIT 1)), '-') AS p
-    FROM chat_topic t WHERE t.workspace_id = ?1 AND t.deleted_at IS NULL AND t.archived = 0)
-GROUP BY p
-ORDER BY p
-`
-
-type ListTopicProjectsRow struct {
-	Project   string
-	LastTopic int64
-	UpdatedAt string
-}
-
-// The modules the topics of a workspace are about, - for none, each with its newest topic not archived.
-func (q *Queries) ListTopicProjects(ctx context.Context, workspaceID int64) ([]ListTopicProjectsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTopicProjects, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListTopicProjectsRow
-	for rows.Next() {
-		var i ListTopicProjectsRow
-		if err := rows.Scan(&i.Project, &i.LastTopic, &i.UpdatedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listTopicSummaries = `-- name: ListTopicSummaries :many
 SELECT t.id, t.title, t.archived, t.updated_at, t.model,
     CAST(COALESCE((SELECT m.text FROM chat_message m WHERE m.topic_id = t.id ORDER BY m.id DESC LIMIT 1), '') AS TEXT) AS last_text,

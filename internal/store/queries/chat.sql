@@ -200,17 +200,6 @@ WITH RECURSIVE turn(id) AS (
 SELECT CAST(COALESCE(SUM(c.gen_ai_usage_input_tokens + c.gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens
 FROM llm_call c WHERE c.process_id IN (SELECT id FROM turn);
 
--- name: ListTopicProjects :many
--- The modules the topics of a workspace are about, - for none, each with its newest topic not archived.
-SELECT CAST(p AS TEXT) AS project, CAST(id AS INTEGER) AS last_topic, CAST(MAX(updated_at) AS TEXT) AS updated_at FROM (
-    SELECT t.id, t.updated_at, COALESCE((SELECT pr.name FROM project pr WHERE pr.workspace_id = t.workspace_id AND pr.name =
-        (SELECT json_extract(m.context, '$.project') FROM chat_message m
-            WHERE m.topic_id = t.id AND json_valid(m.context) AND COALESCE(json_extract(m.context, '$.project'), '') != ''
-            ORDER BY m.id LIMIT 1)), '-') AS p
-    FROM chat_topic t WHERE t.workspace_id = sqlc.arg(workspace_id) AND t.deleted_at IS NULL AND t.archived = 0)
-GROUP BY p
-ORDER BY p;
-
 -- name: ListOwnerMessagesIn :many
 -- The messages of the owner in the topics of a workspace in a period, oldest first.
 -- CROSS JOIN keeps chat_message outer, so the period reads chat_message_owner in order.

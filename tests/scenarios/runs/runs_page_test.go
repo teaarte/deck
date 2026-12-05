@@ -78,8 +78,10 @@ func TestTheProcessPageSaysHowFastAndOffersAnotherModel(t *testing.T) {
 func TestTheProcessPageGivesEachCallOneLineWithItsEnd(t *testing.T) {
 	t.Parallel()
 	said := strings.TrimSpace(strings.Repeat("The dates check out. ", 150))
+	long := strings.Repeat("A long answer, ", 1334)[:20000]
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		c.Req.OnEvent(provider.Event{Kind: provider.EventMessage, Text: said})
+		c.Req.OnEvent(provider.Event{Kind: provider.EventMessage, Text: long})
 		c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: "c1", Title: "read_file", Text: `{"path": "notes.md"}`})
 		c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: "c1", Status: "completed", Text: "three notes"})
 		return provider.Result{Text: "ok"}
@@ -91,19 +93,21 @@ func TestTheProcessPageGivesEachCallOneLineWithItsEnd(t *testing.T) {
 		Lines []struct{ Kind, ID, Title, Text, Status string }
 	}
 	e.Must("deck.process_chat_get", map[string]any{"process": id}, &page)
-	var msg, call, end int
+	var msg, whole, call, end int
 	for _, l := range page.Lines {
 		switch {
 		case l.Kind == "message" && l.Text == said:
 			msg++
+		case l.Kind == "message" && l.Text == long:
+			whole++
 		case l.Kind == "tool" && l.ID == "c1" && l.Title == "read_file" && strings.Contains(l.Text, "notes.md"):
 			call++
 		case l.Kind == "tool_update" && l.ID == "c1" && l.Text == "three notes" && l.Status == "completed":
 			end++
 		}
 	}
-	if msg != 1 || call != 1 || end != 1 {
-		t.Fatalf("the whole text, one line a call with its input, its end under the same id: %d %d %d, %+v", msg, call, end, page.Lines)
+	if msg != 1 || whole != 1 || call != 1 || end != 1 {
+		t.Fatalf("the whole text, a long one too, one line a call with its input, its end under the same id: %d %d %d %d", msg, whole, call, end)
 	}
 
 	var msgs []map[string]json.RawMessage

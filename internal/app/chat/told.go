@@ -91,6 +91,14 @@ func (s *Service) tell(ctx context.Context, p db.Process) error {
 	state, _ := json.Marshal(it)
 	text, key, now := strings.TrimSpace(text), workKey(p), store.Time(s.St.Now())
 	return s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		// A hook that heard an older row tells nothing: the hook of the row's later change tells it.
+		cur, err := q.GetProcess(ctx, p.ID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil || cur.State != p.State || runOf(cur) != runOf(p) || cur.FinishedAt.Valid != p.FinishedAt.Valid {
+			return err
+		}
 		m, err := q.FindMessageByKey(ctx, db.FindMessageByKeyParams{WorkspaceID: ws, RetryKey: key})
 		switch {
 		case errors.Is(err, sql.ErrNoRows):

@@ -51,7 +51,7 @@ func (r *Runner) event(ctx context.Context, processID int64, stream *os.File, e 
 	}
 	now := r.now()
 	if !program || r.stderrRoom(processID, stream, now) {
-		b, _ := json.Marshal(logLine{At: store.Time(now), Kind: e.Kind, ID: e.ID, Title: e.Title, Status: e.Status, Text: untrusted.Cut(e.Text, 4000)})
+		b, _ := json.Marshal(logLine{At: store.Time(now), Kind: e.Kind, ID: e.ID, Title: e.Title, Status: e.Status, Text: untrusted.Cut(e.Text, kept(e.Kind))})
 		_, _ = stream.Write(append(b, '\n'))
 		if said != "" {
 			b, _ := json.Marshal(logLine{At: store.Time(now), Kind: provider.EventStderr, Text: said})
@@ -204,4 +204,16 @@ func (r *Runner) Said(processID int64) string {
 // LogPath is the file with the log of a process.
 func (r *Runner) LogPath(processID int64) string {
 	return r.cfg.Home.Stream(processID)
+}
+
+// MaxSaid is how much of a message of a model, of deck or of the owner a line of the log keeps: the text in full,
+// well below the line the log's reader takes. spec: PROC-018
+const MaxSaid = 1 << 20
+
+// kept is how much of the text of an event its line keeps: a message whole, a call or a program's output its head.
+func kept(kind string) int {
+	if kind == provider.EventMessage {
+		return MaxSaid
+	}
+	return 4000
 }

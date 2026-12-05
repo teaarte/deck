@@ -1,6 +1,6 @@
 import { createContext, lazy, memo, Suspense, useContext, useState, type MouseEvent } from 'react';
-import { ActionIcon, Badge, CopyButton, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconCheck, IconCopy, IconCornerUpLeft, IconPaperclip, IconTrash } from '@tabler/icons-react';
+import { ActionIcon, Badge, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconCornerUpLeft, IconPaperclip, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
 import { formatted, toneColor } from '../lib/format';
@@ -8,6 +8,7 @@ import type { ChatData } from './chatData';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
+import { CopyText } from '../ui/CopyText';
 import { Details } from '../ui/Details';
 import { Markdown } from '../ui/Markdown';
 import s from './chat.module.css';
@@ -63,19 +64,17 @@ type Told = NonNullable<ChatMessage['told']>;
 function Told({ m, told }: { m: ChatMessage; told: Told }) {
   const { t } = useTranslation();
   const mascot = useMascot();
+  const onReply = useContext(Replying);
   const open = <ActionButton act={{ ...told.open, label: t('Open the process'), verb: undefined }} />;
   if (told.state === 'done' && m.text) {
     return (
-      <div className={`${s.masterLine} ${s.toldDone}`} data-message="deck" data-told={told.state} data-tone={told.tone} data-avatar={mascot || undefined}>
+      <div className={`${s.masterLine} ${s.toldDone}`} data-message="deck" data-message-id={m.id} data-told={told.state} data-tone={told.tone} data-avatar={mascot || undefined}>
         {mascot && <span className={s.avatar}><DekiHead size={28} /></span>}
         <div data-told-result><Markdown text={m.text} /></div>
         <Group gap={4} mt={2} data-told-tools>
           {open}
-          <CopyButton value={m.text}>{({ copied, copy }) => (
-            <Tooltip label={copied ? t('Copied') : t('Copy')}>
-              <ActionIcon variant="subtle" color="gray" size="sm" onClick={copy} aria-label={t('Copy')}>{copied ? <IconCheck size={14} /> : <IconCopy size={14} />}</ActionIcon>
-            </Tooltip>
-          )}</CopyButton>
+          <CopyText text={m.text} />
+          <ReplyTo onReply={() => onReply(m.id)} />
         </Group>
       </div>
     );
@@ -254,11 +253,7 @@ export const Message = memo(function Message({ m, latest }: { m: ChatMessage; la
       {!!m.files?.length && <div className={s.made} data-message-files><Suspense><Media items={m.files} /></Suspense></div>}
       {m.work && <Work w={m.work} />}
       <Group gap={4} className={s.lineTools} data-line-tools>
-        <CopyButton value={m.text}>{({ copied, copy }) => (
-          <Tooltip label={copied ? t('Copied') : t('Copy')}>
-            <ActionIcon variant="subtle" color="gray" size="sm" onClick={copy} aria-label={t('Copy')}>{copied ? <IconCheck size={14} /> : <IconCopy size={14} />}</ActionIcon>
-          </Tooltip>
-        )}</CopyButton>
+        <CopyText text={m.text} />
         <ReplyTo onReply={() => onReply(m.id)} />
         <Meta w={m.work} at={m.created_at} />
       </Group>

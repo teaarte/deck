@@ -423,8 +423,8 @@ func TestProcessPageShowsItsLogInTheWordsOfACP(t *testing.T) {
 	data := e.Screen("", "process", map[string]any{"record": id})
 	lines := harness.BlockData[[]map[string]string](t, data["b2"]["lines"])
 	if len(lines) != 4 || lines[3]["kind"] != "thought" || lines[2]["kind"] != "tool" || lines[2]["id"] != "t1" || lines[2]["title"] != "Read" ||
-		lines[1]["kind"] != "tool_update" || lines[1]["id"] != "t1" || lines[1]["status"] != "failed" || len(lines[0]["text"]) > 4100 {
-		t.Fatalf("the log keeps the words of ACP, newest first, and cuts long text: %v", lines)
+		lines[1]["kind"] != "tool_update" || lines[1]["id"] != "t1" || lines[1]["status"] != "failed" || len(lines[0]["text"]) != 5000 {
+		t.Fatalf("the log keeps the words of ACP, newest first, and keeps a message whole: %v", lines)
 	}
 	card := harness.BlockData[struct {
 		Fields []struct {

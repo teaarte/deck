@@ -1,13 +1,13 @@
-import { lazy, memo, Suspense, useState, type MouseEvent } from 'react';
+import { createContext, lazy, memo, Suspense, useContext, useState, type MouseEvent } from 'react';
 import { ActionIcon, Badge, CopyButton, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconCheck, IconCopy, IconPaperclip, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconCopy, IconCornerUpLeft, IconPaperclip, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
 import { formatted, toneColor } from '../lib/format';
 import type { ChatData } from './chatData';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
-import { DekiHead, useMascot } from '../ui/deki/Deki';
+import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
 import { Details } from '../ui/Details';
 import { Markdown } from '../ui/Markdown';
 import s from './chat.module.css';
@@ -123,6 +123,43 @@ function Left({ undo }: { undo: { text: string; action: Action }[] }) {
   );
 }
 
+type Quote = NonNullable<ChatMessage['quote']>;
+
+// markOriginal scrolls the feed to the message a quote names and marks it a moment; a message no longer in the feed
+// is not there to show.
+function markOriginal(message: number) {
+  const el = document.querySelector<HTMLElement>(`[data-message-id="${message}"]`);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.dataset.marked = '';
+  setTimeout(() => delete el.dataset.marked, 1800);
+}
+
+// Quoted is the message, or the part of it, a message of the owner replies to; a press shows the original.
+function Quoted({ q }: { q: Quote }) {
+  const { t } = useTranslation();
+  const master = useMasterName();
+  return (
+    <UnstyledButton className={s.quote} onClick={() => markOriginal(q.message)} data-quote={q.message}>
+      <Text size="xs" fw={650} truncate>{q.role === 'owner' ? t('You') : q.role === 'master' ? master : 'deck'}</Text>
+      <Text size="xs" lineClamp={3} className="deck-wrap">{q.text}</Text>
+    </UnstyledButton>
+  );
+}
+
+// ReplyTo is the button that replies to a message with it quoted whole.
+function ReplyTo({ onReply }: { onReply: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Tooltip label={t('Answer')}>
+      <ActionIcon variant="subtle" color="gray" size="sm" onClick={onReply} aria-label={t('Answer')} data-reply-to><IconCornerUpLeft size={14} /></ActionIcon>
+    </Tooltip>
+  );
+}
+
+// Replying quotes a message of the topic in the message being written.
+export const Replying = createContext<(message: number) => void>(() => undefined);
+
 type Reply = NonNullable<ChatMessage['reply']>;
 type Cut = NonNullable<Reply['cut']>;
 
@@ -170,6 +207,7 @@ function ReplyState({ reply, latest }: { reply: Reply; latest: boolean }) {
 // the face of Deki; latest marks the last one of the topic.
 export const Message = memo(function Message({ m, latest }: { m: ChatMessage; latest: boolean }) {
   const { t } = useTranslation();
+  const onReply = useContext(Replying);
   const mascot = useMascot();
   // A press shows how the message went, for a phone has no hover; a press on a link or a button, or a selection, does not.
   const [shown, setShown] = useState(false);
@@ -186,15 +224,16 @@ export const Message = memo(function Message({ m, latest }: { m: ChatMessage; la
     // The viewer is beside the line, so a press inside it does not reach the line's own.
     return (
       <>
-        <Stack gap={2} align="flex-end" className={s.ownerLine} data-message="owner" data-shown={shown || undefined} onClick={show}>
+        <Stack gap={2} align="flex-end" className={s.ownerLine} data-message="owner" data-message-id={m.id} data-shown={shown || undefined} onClick={show}>
           <div className={s.ownerBubble} data-bubble>
+            {m.quote && <Quoted q={m.quote} />}
             {pictures.length > 0 && <Group gap={4} mb={6}>{pictures.map((f, i) => (
               <UnstyledButton key={f.id} onClick={() => setOpen(i)} aria-label={f.name} data-attached><Thumb it={f} size={72} /></UnstyledButton>
             ))}</Group>}
             {files.length > 0 && <Group gap={4} mb={6}>{files.map((f) => <Badge key={f} size="sm" variant="white" leftSection={<IconPaperclip size={11} />}>{f}</Badge>)}</Group>}
             <Text size="sm" className="deck-pre">{m.text}</Text>
           </div>
-          <div className={s.lineTools} data-line-tools><Meta at={m.created_at} /></div>
+          <Group gap={4} wrap="nowrap" className={s.lineTools} data-line-tools><ReplyTo onReply={() => onReply(m.id)} /><Meta at={m.created_at} /></Group>
           {(m.reply?.tone === 'error' || m.reply?.tone === 'muted') && <ReplyState reply={m.reply} latest={latest} />}
           {m.delete && (
             <Group gap={2} data-not-taken>
@@ -208,7 +247,7 @@ export const Message = memo(function Message({ m, latest }: { m: ChatMessage; la
     );
   }
   return (
-    <div className={s.masterLine} data-message="master" data-avatar={mascot || undefined} data-shown={shown || undefined} tabIndex={-1} onClick={show}>
+    <div className={s.masterLine} data-message="master" data-message-id={m.id} data-avatar={mascot || undefined} data-shown={shown || undefined} tabIndex={-1} onClick={show}>
       {mascot && <span className={s.avatar}><DekiHead size={28} /></span>}
       {m.text && <Markdown text={m.text} />}
       {m.block && <Shown b={m.block} />}
@@ -220,6 +259,7 @@ export const Message = memo(function Message({ m, latest }: { m: ChatMessage; la
             <ActionIcon variant="subtle" color="gray" size="sm" onClick={copy} aria-label={t('Copy')}>{copied ? <IconCheck size={14} /> : <IconCopy size={14} />}</ActionIcon>
           </Tooltip>
         )}</CopyButton>
+        <ReplyTo onReply={() => onReply(m.id)} />
         <Meta w={m.work} at={m.created_at} />
       </Group>
     </div>

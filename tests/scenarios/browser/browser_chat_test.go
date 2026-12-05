@@ -816,3 +816,72 @@ func TestRealBrowserTopicMarkExplainsOnTap(t *testing.T) {
 	b.until("a tap on the mark says where the text came from", `[...document.querySelectorAll('[role=dialog], [role=tooltip], [data-topic-read-why]')].some((d) => d.getBoundingClientRect().width > 0 && d.innerText.includes('read text from outside'))`)
 	b.shot("topic-read-tap-390")
 }
+
+// TestRealBrowserChatRepliesWithAQuote: a fragment picked in a reply is quoted, sent and shown above the message, and a
+// press on the quote scrolls to the original and marks it. spec: MST-030
+func TestRealBrowserChatRepliesWithAQuote(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	filler := strings.Repeat("A long line of the reply that takes room in the feed. ", 14)
+	var n atomic.Int32
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if n.Add(1) == 1 {
+			return provider.Result{Text: "First a plan.\n\nThen **pick this** part of it, and more.\n\n" + filler}
+		}
+		return provider.Result{Text: filler}
+	}))
+	topic := e.Say(0, "tell me a plan")
+	original := e.MasterSaid(topic, 1)[0]
+	for i := range 4 {
+		e.Say(topic, fmt.Sprintf("and then %d?", i))
+		e.MasterSaid(topic, i+2)
+	}
+
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 800})
+	b.Open(e, "#/deck/cockpit")
+	b.until("the cockpit", `document.querySelector('[data-chat-toggle]')`)
+	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
+	b.until("the original in the feed", fmt.Sprintf(`document.querySelector('[data-message-id="%d"] strong')`, original.ID))
+	b.eval(fmt.Sprintf(`(() => { const s = document.querySelector('[data-message-id="%d"] strong'); s.scrollIntoView({ block: 'center' });
+		const r = document.createRange(); r.setStart(s.firstChild, 0); r.setEnd(s.nextSibling, ' part of it'.length);
+		getSelection().removeAllRanges(); getSelection().addRange(r); return '' })()`, original.ID))
+	b.until("Reply under the selection", `document.querySelector('[data-reply-picked]')?.getBoundingClientRect().width > 0`)
+	b.shot("quote-picked")
+	b.eval(`(document.querySelector('[data-reply-picked]').click(), '')`)
+	b.until("the fragment quoted over the input", fmt.Sprintf(`(() => { const q = document.querySelector('[data-quoting="%d"] [data-quoting-text]');
+		return q && q.innerText.includes('pick this') && q.innerText.includes('part of it') && !q.innerText.includes('First a plan') })()`, original.ID))
+	b.type_(`document.querySelector('[data-chat-input]')`, "Why this part?")
+	b.eval(`(document.querySelector('[data-chat-send]').click(), '')`)
+	b.until("the quote gone from the input once sent", `!document.querySelector('[data-quoting]') && document.querySelector('[data-chat-input]').value === ''`)
+	sent := fmt.Sprintf(`[...document.querySelectorAll('[data-message="owner"]')].find((m) => m.innerText.includes('Why this part?'))?.querySelector('[data-quote="%d"]')`, original.ID)
+	b.until("the quote over the sent message", sent+`?.innerText.includes('part of it')`)
+	b.shot("quote-sent")
+
+	var view struct {
+		Messages []struct {
+			Text  string `json:"text"`
+			Quote *struct {
+				Message int64  `json:"message"`
+				Text    string `json:"text"`
+			} `json:"quote"`
+		} `json:"messages"`
+	}
+	e.ChatRead(map[string]any{"topic": fmt.Sprint(topic)}, &view)
+	quoted := ""
+	for _, m := range view.Messages {
+		if m.Text == "Why this part?" && m.Quote != nil && m.Quote.Message == original.ID {
+			quoted = m.Quote.Text
+		}
+	}
+	if !strings.Contains(quoted, "pick this") || !strings.Contains(quoted, "part of it") || strings.Contains(quoted, "First a plan") {
+		t.Fatalf("the message keeps the fragment picked, not the whole reply: %q", quoted)
+	}
+
+	inView := fmt.Sprintf(`(() => { const o = document.querySelector('[data-message-id="%d"]').getBoundingClientRect(), v = document.querySelector('[data-feed]').getBoundingClientRect();
+		return o.bottom > v.top && o.top < v.bottom })()`, original.ID)
+	b.until("the feed at the last message, the original out of view", `document.querySelectorAll('[data-message="master"]').length === 6 && !`+inView)
+	b.eval(`(` + sent + `.click(), '')`)
+	b.until("the original scrolled to and marked", fmt.Sprintf(`document.querySelector('[data-message-id="%d"]').hasAttribute('data-marked') && `, original.ID)+inView)
+	b.shot("quote-original")
+}

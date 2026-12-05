@@ -633,3 +633,53 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A quote above a message of the owner: whose and what, on a soft bar; a press shows the original. */
+.quote {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  border-left: 3px solid var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  color: var(--mantine-color-text);
+}
+
+/* The quote of the message being written, above the field. */
+.quoting {
+  padding: 4px 4px 4px 10px;
+  border-left: 3px solid var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-primary-color-light);
+}
+
+.quotingIcon {
+  flex: none;
+  color: var(--mantine-primary-color-filled);
+}
+
+/* The reply to a text selected in the feed, under the selection. */
+.picked {
+  position: fixed;
+  z-index: 300;
+  transform: translateX(-50%);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+/* The original a quote was pressed on, marked a moment. */
+[data-feed] [data-message-id][data-marked] {
+  border-radius: var(--mantine-radius-md);
+  animation: marked 1.8s ease-out;
+}
+
+@keyframes marked {
+  0%,
+  40% {
+    background: var(--mantine-primary-color-light);
+  }
+
+  100% {
+    background: transparent;
+  }
+}

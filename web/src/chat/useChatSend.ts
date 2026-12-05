@@ -6,10 +6,11 @@ import { notifyError } from '../lib/notify';
 import type { ChatData } from './chatData';
 import { chatScreen } from './chatStore';
 
-// useChatSend sends a message once at a time with the screen of the owner unless detached; a retry of the same draft
-// keeps its key, so the server takes it once.
-export function useChatSend(value: ChatData, { before, files, model, sent }: {
-  before: () => void; files: () => Promise<string[] | undefined>; model: () => string; sent: (topic: number) => void;
+// useChatSend sends a message once at a time with the screen of the owner unless detached and the quote it replies
+// with; a retry of the same draft keeps its key, so the server takes it once.
+export function useChatSend(value: ChatData, { before, files, model, quote, sent }: {
+  before: () => void; files: () => Promise<string[] | undefined>; model: () => string;
+  quote: () => { message: number; text?: string } | undefined; sent: (topic: number) => void;
 }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
@@ -23,8 +24,10 @@ export function useChatSend(value: ChatData, { before, files, model, sent }: {
     key.current ||= newKey();
     try {
       const ids = await files();
+      const q = quote();
       const r = await press(ctx, value.send, {
         text: message, ...(detached ? {} : { screen: chatScreen() }), ...(ids ? { files: ids } : {}), ...(model() ? { model: model() } : {}),
+        ...(q ? { quote: JSON.stringify(q) } : {}),
       }, key.current);
       if (r.error !== undefined) throw new Error(r.error);
       key.current = '';

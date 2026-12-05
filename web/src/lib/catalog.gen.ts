@@ -1176,6 +1176,14 @@ export interface ChatValue {
      * the screen the owner wrote it on: project, screen, record, process
      */
     screen?: {};
+    /**
+     * of a message of the owner: the message of the topic it replies to, whose it is, and the part quoted or its text
+     */
+    quote?: {
+      message: number;
+      role: string;
+      text: string;
+    };
     reply?: Reply;
     created_at: string;
     delete?: Action7;

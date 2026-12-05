@@ -2,7 +2,7 @@ import type { Action } from '../lib/catalog.gen';
 import { useEffect, useRef, useState } from 'react';
 import { onVoiceWanted } from './chatStore';
 import { ActionIcon, Anchor, Badge, Button, CloseButton, Group, Menu, Modal, Stack, Text, Textarea, Tooltip } from '@mantine/core';
-import { IconArrowUp, IconFileMusic, IconMapPin, IconMessagePlus, IconMicrophone, IconMicrophoneFilled, IconPaperclip, IconPlayerStopFilled, IconPlus } from '@tabler/icons-react';
+import { IconArrowUp, IconCornerUpLeft, IconFileMusic, IconMapPin, IconMessagePlus, IconMicrophone, IconMicrophoneFilled, IconPaperclip, IconPlayerStopFilled, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../lib/i18n';
 import { useRoute } from '../app/router';
@@ -25,9 +25,13 @@ function Picture({ file }: { file: File }) {
   return url ? <img src={url} alt={file.name} title={file.name} /> : null;
 }
 
-// Composer is where the owner writes: the screen the message goes with, the files, the text, voice and send.
-export function Composer({ text, setText, files, busy, transcribe, onSend, onNewTopic, onEdit, onWalk }: {
+// Quoting is the message, or the part of it, the message being written replies to: its text as the composer shows it.
+export type Quoting = { message: number; text: string; part?: string };
+
+// Composer is where the owner writes: the screen the message goes with, the quote, the files, the text, voice and send.
+export function Composer({ text, setText, files, busy, transcribe, quote, onUnquote, onSend, onNewTopic, onEdit, onWalk }: {
   text: string; setText: (f: (prev: string) => string) => void; files: ReturnType<typeof useAttachments>; busy: boolean; transcribe?: Action;
+  quote?: Quoting; onUnquote: () => void;
   onSend: (detached: boolean) => void; onNewTopic: () => void; onEdit: (text: string) => void;
   onWalk: (dir: 1 | -1, text: string) => string | undefined;
 }) {
@@ -46,6 +50,9 @@ export function Composer({ text, setText, files, busy, transcribe, onSend, onNew
   useEffect(() => onVoiceWanted(() => mic.current?.focus()), []);
   const voice = useVoice((heard) => setText((prev) => (prev.trim() ? prev.trimEnd() + ' ' : '') + heard), transcribe);
   const recording = useRef<HTMLInputElement>(null);
+  // A reply picked puts the cursor in the field.
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (quote) input.current?.focus(); }, [quote]);
   const send = () => onSend(detached);
   return (
     <div className={s.composer} data-composer data-drop={files.dropping || undefined}
@@ -63,6 +70,13 @@ export function Composer({ text, setText, files, busy, transcribe, onSend, onNew
               {place}
             </Badge>
           )}
+        </Group>
+      )}
+      {quote && (
+        <Group gap={6} wrap="nowrap" className={s.quoting} data-quoting={quote.message}>
+          <IconCornerUpLeft size={14} className={s.quotingIcon} />
+          <Text size="xs" lineClamp={2} className="deck-grow deck-wrap" data-quoting-text>{quote.text}</Text>
+          <CloseButton size="xs" onClick={onUnquote} aria-label={t('Drop the quote')} data-unquote />
         </Group>
       )}
       {files.files.length > 0 && (
@@ -90,7 +104,7 @@ export function Composer({ text, setText, files, busy, transcribe, onSend, onNew
           <IconMicrophoneFilled size={18} color="var(--mantine-color-red-filled)" />
           <span>{t('Speak — the recording becomes text')}</span>
         </div>
-      ) : <Textarea variant="unstyled" autosize minRows={1} maxRows={10} placeholder={t('Message to the master')} value={text} data-chat-input
+      ) : <Textarea variant="unstyled" autosize minRows={1} maxRows={10} placeholder={t('Message to the master')} value={text} data-chat-input ref={input}
         onChange={(e) => onEdit(e.currentTarget.value)}
         onPaste={(e) => {
           // A copy from an app comes as rich text with a picture of it: the text is what was meant.
@@ -100,6 +114,7 @@ export function Composer({ text, setText, files, busy, transcribe, onSend, onNew
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); return; }
+          if (e.key === 'Escape' && quote) { e.preventDefault(); onUnquote(); return; }
           if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
             const v = onWalk(e.key === 'ArrowUp' ? 1 : -1, text);
             if (v !== undefined) { e.preventDefault(); onEdit(v); }

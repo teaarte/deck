@@ -1002,3 +1002,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   module and pick a command's model, each only after the owner says yes. "Did not pass" stays on top; the tables of
   what runs and what is paused are gone.
   Modules: nothing.
+- 2026-12-05: `deck.menu_get` gives a module's card `waits`, the node off now that alone has what the module needs, and
+  the client dims that card as waiting for it; a module whose need no node has (what `projects_list` says in
+  `missing`) gets no card, and Settings → Modules says what it lacks.
+  Modules: nothing.

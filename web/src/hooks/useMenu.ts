@@ -29,6 +29,8 @@ export interface MenuEntry {
   next?: { title: string; at: string };
   // draft says the project waits to be enabled.
   draft?: boolean;
+  // waits is the node, off now, that alone has what the module needs.
+  waits?: string;
   // draw is the button that asks Deki for a view of the card for a size.
   draw?: Action;
 }

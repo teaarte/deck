@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"deck2/internal/gateway"
+	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -35,6 +36,8 @@ type Service struct {
 	File         func(ctx context.Context, p db.Project, ref any) (map[string]any, error)
 	// Theme is the name of the theme the workspace wears.
 	Theme func(ctx context.Context, workspace int64) string
+	// Need is what a module needs of the machines: what no machine has, and the node off that alone has the rest.
+	Need func(ctx context.Context, p db.Project, m *manifest.Manifest) (missing []string, waitsFor string)
 }
 
 // Commands are the commands of screens and the menu.

@@ -1214,6 +1214,7 @@
   "Reset the data of a module": "Сбросить данные модуля",
   "Before you enable it": "Перед включением",
   "{{w}} by {{h}} cells": "{{w}} на {{h}} клетки",
+  "Waits for {{node}}": "Ждёт {{node}}",
   "By provider and model": "По провайдерам и моделям",
   "Paid, $": "Оплачено, $",
   "On subscriptions, about $": "По подпискам, около $",

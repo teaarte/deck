@@ -46,6 +46,13 @@ func (s *Service) nodeNeed(ctx context.Context, workspace, projectID int64, m *m
 	return missing, waitsFor
 }
 
+// Need is what a module needs of the machines, as projects_list says it: what no machine has, and the node off that
+// alone has the rest.
+func (s *Service) Need(ctx context.Context, p db.Project, m *manifest.Manifest) (missing []string, waitsFor string) {
+	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
+	return s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
+}
+
 // Lacks are the agents and models a manifest names that no machine of a workspace has.
 func (s *Service) Lacks(ctx context.Context, workspace int64, m *manifest.Manifest) []string {
 	missing, _ := s.nodeNeed(ctx, workspace, 0, m, nil)

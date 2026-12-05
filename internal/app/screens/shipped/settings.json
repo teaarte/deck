@@ -118,8 +118,8 @@
           {"type": "form", "command": "deck.project_import", "description": "A .zip of a module or a folder of this machine; it comes as a draft, and deck shows what it may do before you enable it."}]},
         {"type": "list", "title": "Modules", "icon": "apps", "empty": "No modules yet: tell Deki what to do, or import a module", "cards": true, "source": {"from": "deck.projects_list", "sort": "name"}, "filter": ["status"],
           "item": {"title": "title", "cover": "cover ?? (builtin ? {'light': '/deki/chill.webp', 'color': '#f4ede4', 'dark_color': '#2a2522'} : nil)", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : ''",
-            "meta": "status != 'enabled' || paused ? meta : ''", "marks": "len(secrets ?? []) > 0 ? [{'text': string(len(secrets)), 'icon': 'key'}] : nil",
-            "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
+            "meta": "status != 'enabled' || paused || len(missing ?? []) > 0 || (waits_for ?? '') != '' ? meta : ''", "marks": "len(secrets ?? []) > 0 ? [{'text': string(len(secrets)), 'icon': 'key'}] : nil",
+            "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' || len(missing ?? []) > 0 ? 'warn' : ''"},
           "actions": [
             {"verb": "settings", "primary": true, "screen": "settings", "project": "=name", "when": "status != 'draft' || manifest_error != ''"},
             {"verb": "review", "primary": true, "screen": "draft", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},

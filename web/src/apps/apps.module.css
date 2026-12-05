@@ -29,6 +29,11 @@
 }
 
 
+.card[data-waits] {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
 .card:has(.open:focus-visible) {
   outline: 3px solid var(--mantine-primary-color-filled);
   outline-offset: 3px;

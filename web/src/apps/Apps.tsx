@@ -224,23 +224,28 @@ export function Apps() {
       </Button>
     );
     const extra = <>{ask}{corner}</>;
+    // A module whose node is off is dimmed as waiting for it.
+    const waits: Record<string, string> = p.waits ? { 'data-waits': p.waits } : {};
+    const waitsLine = p.waits && <Text size="xs" fw={600} data-waits-for={p.waits}>{t('Waits for {{node}}', { node: p.waits })}</Text>;
     if (view) {
       // A view with nothing to show gives way to the cover of the module, as a card without a view.
       return (
         <Tile to={open(p)} title={p.title} seed={id} plain={!cover} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
-          data={{ 'data-module': id, ...(cover ? { 'data-veiled': '' } : {}) }} extra={extra}
+          data={{ 'data-module': id, ...waits, ...(cover ? { 'data-veiled': '' } : {}) }} extra={extra}
           art={<span className={s.emptyCover} aria-hidden>{cover ? <CoverImg at={cover} /> : <span className={s.icon}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
             <Title order={3} className={s.title}>{p.title}</Title></span>}>
           <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={2} lh={1.25}>{p.title}</Text></span>
+          {waitsLine}
           <Widget project={id} screen="widget" size={`${w}x${h}`} />
         </Tile>
       );
     }
     return (
       <Tile to={open(p)} title={p.title} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
-        seed={id} data={{ 'data-module': id }} extra={extra}>
+        seed={id} data={{ 'data-module': id, ...waits }} extra={extra}>
         {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
+        {waitsLine}
         <NavStatus m={p} words />
       </Tile>
     );

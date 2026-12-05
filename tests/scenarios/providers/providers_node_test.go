@@ -382,3 +382,47 @@ func TestAnAnswerWithAPictureReachesATurnOnANodeWithItsNextTurn(t *testing.T) {
 		t.Fatalf("one reply process takes the question, its answer and the next turn: %+v", rs)
 	}
 }
+
+// menuCard is the card of a module on the tiles as menu_get gives it.
+type menuCard struct {
+	Project string `json:"project"`
+	Waits   string `json:"waits"`
+}
+
+// cardOf is the card of project on the tiles; ok is false when the menu gives it none.
+func cardOf(e *harness.Env, project string) (menuCard, bool) {
+	e.T.Helper()
+	var all []menuCard
+	e.MenuOf(&all)
+	for _, c := range all {
+		if c.Project == project {
+			return c, true
+		}
+	}
+	return menuCard{}, false
+}
+
+// TestTileWaitsForItsNode: a card waits for its node while it is off, plain once back; a module needing what no node
+// has gets no card, and Settings → Modules names what it lacks. spec: SCR-026, OPS-015
+func TestTileWaitsForItsNode(t *testing.T) {
+	t.Parallel()
+	e, _, _, n := claudeOnNode(t, time.Minute)
+	e.Project("lab", onAgent("claude-code@Mac"))
+	if c, ok := cardOf(e, "lab"); !ok || c.Waits != "" {
+		t.Fatalf("the card of a module whose node is on is plain: %+v %v", c, ok)
+	}
+	n.Stop()
+	e.Until("the card to wait for its node", func() bool { c, _ := cardOf(e, "lab"); return c.Waits == "Mac" })
+
+	e.Project("far", onAgent("claude-code@Studio"))
+	if c, ok := cardOf(e, "far"); ok {
+		t.Fatalf("a module whose agent no node has gets no card: %+v", c)
+	}
+	far := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules", nil)["items"]), "far")
+	if !strings.Contains(far.Meta, "no node has: claude-code@Studio") {
+		t.Fatalf("Settings → Modules names what the module lacks: %+v", far)
+	}
+
+	n.Start()
+	e.Until("the card to be plain again", func() bool { c, ok := cardOf(e, "lab"); return ok && c.Waits == "" })
+}

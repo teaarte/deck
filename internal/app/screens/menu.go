@@ -46,6 +46,8 @@ type menuEntry struct {
 	Draw map[string]any `json:"draw,omitempty"`
 	// Draft says the project waits to be enabled: its card opens the card of what enabling it means.
 	Draft bool `json:"draft,omitempty"`
+	// Waits is the node, off now, that alone has what the module needs: its card is dimmed as waiting for it.
+	Waits string `json:"waits,omitempty"`
 }
 
 // nextRun is the command a trigger of the schedule runs next, by its title, and when.
@@ -143,6 +145,12 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		if p.Paused != 0 {
 			continue
 		}
+		// A module whose need no node has gets no card; Settings → Modules says what it lacks. spec: SCR-026, OPS-015
+		missing, waits := s.Need(ctx, p, m)
+		if len(missing) > 0 {
+			continue
+		}
+		e.Waits = waits
 		if len(e.Screens) == 1 {
 			e.Open = &e.Screens[0]
 		}
@@ -216,7 +224,8 @@ func (s *Service) menuCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("menu_get", "Menu",
 			"Lists the screens to navigate: deck's own, then each project's menu.",
-			registry.OwnerSide, s.menu).On(events.Projects, events.Documents, events.Settings, events.Files, events.Triggers, events.Assignments).
+			registry.OwnerSide, s.menu).On(events.Projects, events.Documents, events.Settings, events.Files, events.Triggers, events.Assignments,
+			events.Folders, events.Models, events.Health).
 			Follows(registry.Deck("asks_list"), registry.Deck("processes_list"), registry.Deck("health_list"), registry.Deck("feed_list")),
 	}
 }

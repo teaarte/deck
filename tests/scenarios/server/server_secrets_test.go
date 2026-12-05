@@ -189,8 +189,8 @@ func TestASecretSetBeforeItsManifestNamesItIsSeen(t *testing.T) {
 	e := harness.New(t)
 	e.Project("mail", harness.Declared(harness.PostManifest("https://api.example", "")))
 	e.Project("notes", harness.Declared(harness.PlainManifest))
-	if rows := secretRows(e, "notes"); len(rows) != 0 {
-		t.Fatalf("the Secrets table of a module without secrets is there and empty: %v", rows)
+	if id, _ := e.FindBlock("notes", "settings", "Secrets"); id != "" {
+		t.Fatal("a module without secrets has no Secrets table")
 	}
 	e.Secret("mail", "svc", "named-value")
 	e.Secret("mail", "early", "early-value")

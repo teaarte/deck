@@ -179,9 +179,6 @@ func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {
 	if notes = harness.FindItem(t, items(), "notes"); !strings.HasPrefix(notes.Meta, "enabled, paused") || !harness.HasVerb(notes.Actions, "resume") {
 		t.Fatalf("a paused project says so and resumes: %+v", notes)
 	}
-	if f := e.ScreenForm("notes", "settings", "deck.command_try"); !strings.Contains(string(f["value"]), `"deck.command_try"`) {
-		t.Fatalf("trying a command is a form of the settings of the project: %s", f["value"])
-	}
 }
 
 // TestSettingsSecretsAndTokensShowOnlyNames: a secret is set in the settings of its module, its value hidden and never

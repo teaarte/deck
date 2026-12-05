@@ -28,6 +28,18 @@
              "undo": {"command": "deck.file_restore", "params": {"file": "=id", "owner_kind": "=owner_kind", "owner_id": "=owner_id"}}}
           ]}
       ]},
+      {"title": "Master's documents", "icon": "file-text", "blocks": [
+        {"type": "media", "title": "Master's documents", "icon": "file-text", "span": "full",
+          "source": {"from": "deck.files_folder_list", "input": {"path": "master/documents"}, "rows": "entries"},
+          "description": "What it works by: its prompts, skills, scripts and memory",
+          "search": ["name"],
+          "item": {"file": "file ?? ''", "title": "name", "icon": "icon ?? 'file-text'"},
+          "actions": [
+            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=id", "when": "!deleted"},
+            {"verb": "restore", "command": "deck.document_restore", "params": {"document": "=id"}, "when": "deleted"},
+            {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=id"}, "when": "!deleted && doc_kind != 'manifest' && !(doc_kind == 'prompt' && owner_kind == '')"}
+          ]}
+      ]},
       {"title": "Snapshots", "icon": "camera", "blocks": [
         {"type": "actions", "title": "Take a snapshot now", "icon": "camera-plus", "actions": [{"label": "Take a snapshot", "icon": "camera-plus", "primary": true, "command": "deck.snapshot_create"}]},
         {"type": "table", "title": "Snapshots", "icon": "camera", "source": {"from": "deck.snapshots_list"},

@@ -10,10 +10,6 @@
             "item": {"title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'"},
             "actions": [
               {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"}]},
-          {"type": "dialog", "name": "try-command", "title": "Try a command", "icon": "flask", "blocks": [
-            {"type": "form", "command": "deck.command_try", "keep_open": true, "values": {"command": "=param.command"},
-              "description": "Runs a command once to see what it does: its calls outside deck are declined, and a paid model waits for your yes.",
-              "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "name", "label": "title + ' (' + name + ')'"}}}]},
           {"type": "list", "title": "Module", "icon": "box", "source": {"from": "deck.projects_list"},
             "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : description",
               "details": "untrusted != '' ? 'Text from outside is in the data of' + ' ' + title : nil",
@@ -32,8 +28,8 @@
               {"label": "Reset the data", "icon": "eraser", "confirm": true, "command": "deck.project_reset", "params": {"project": "=name"}, "when": "!builtin"},
               {"verb": "delete", "confirm": true, "command": "deck.project_delete", "params": {"project": "=name"}, "when": "!builtin"}
             ]},
-          {"type": "dialog", "name": "cover", "title": "Upload a cover", "icon": "photo-up", "blocks": [
-            {"type": "form", "command": "deck.project_cover_set", "fixed": ["remove"], "description": "A picture for the card of the module: for one theme or for every theme, one for the light scheme, one for the dark."}]},
+          {"type": "form", "title": "Upload a cover", "icon": "photo-up", "collapsed": true, "command": "deck.project_cover_set", "fixed": ["remove"],
+            "description": "A picture for the card of the module: for one theme or for every theme, one for the light scheme, one for the dark."},
           {"type": "media", "title": "Covers", "icon": "photo", "collapsed": true, "description": "The picture of the module's card in each theme, light and dark; the card shows the one of the theme in use, else one for every theme, else any.",
             "source": {"from": "deck.project_covers_list"},
             "item": {"file": "file", "title": "title + ' · ' + (scheme == 'dark' ? 'dark scheme' : 'light scheme') + (shown ? ' · ' + 'on the card' : '')"},
@@ -59,10 +55,9 @@
             ]},
           {"type": "list", "title": "Commands", "icon": "terminal-2", "cards": true, "collapsed": true,
             "source": {"from": "deck.commands_list", "input": {"fields": ["name", "title", "description", "executor", "tool", "cron", "document", "model"]}, "where": "tool == ''", "sort": "name"},
-            "description": "What the module can do; try one, or open the file of its script or prompt.",
+            "description": "What the module can do; open the file of its script or prompt.",
             "item": {"title": "title", "text": "description ?? ''", "meta": "(cron ?? '') != '' ? 'by schedule' : executor", "logo": "logo ?? model ?? ''"},
             "actions": [
-              {"verb": "try", "screen": "settings", "params": {"dialog": "try-command", "command": "=name"}, "when": "executor != ''"},
               {"label": "Open the file", "icon": "file-code", "screen": "document", "record": "=document", "when": "(document ?? 0) != 0"}
             ]},
           {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "when": "(param.role ?? '') != ''", "blocks": [
@@ -101,9 +96,8 @@
               {"verb": "edit", "screen": "settings", "params": {"dialog": "edit-folder", "folder": "=name", "path": "=path", "node": "=node"}},
               {"verb": "remove", "confirm": true, "command": "deck.folder_delete", "params": {"name": "=name", "node": "=node"}}
             ]},
-          {"type": "table", "title": "Secrets", "icon": "key", "source": {"from": "deck.secrets_list"},
+          {"type": "table", "title": "Secrets", "icon": "key", "when": "len(rows) > 0", "source": {"from": "deck.secrets_list"},
             "description": "Keys and passwords its tools need.",
-            "empty": "No secrets: set one its tools need with Set a secret",
             "columns": [
               {"label": "Secret", "bind": "name", "format": "copy"},
               {"label": "State", "bind": "!named ? 'not named by the manifest' : set ? 'set' : 'not set'", "format": "tag", "tone": "!named ? '' : set ? 'ok' : 'warn'"},
@@ -123,15 +117,13 @@
               "icon": "status == 'ok' ? 'circle-check' : 'alert-triangle'"},
             "actions": [
               {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "run_now", "command": "deck.trigger_run", "params": {"trigger": "=trigger"}, "when": "(trigger ?? 0) != 0"},
               {"verb": "check", "command": "deck.program_check", "when": "hasPrefix(subject, 'command:') && status != 'ok'"}
             ]},
           {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "No schedule failed its last run", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "command"},
-            "description": "What runs by itself and failed its last run; change its model and run it again.",
+            "description": "What runs by itself and failed its last run; change its model, and it runs on it next time.",
             "item": {"title": "title", "text": "failure", "meta": "model ?? ''", "logo": "logo ?? model ?? ''", "tone": "'error'", "icon": "'alert-triangle'"},
             "actions": [
               {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "run_now", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
               {"verb": "open", "screen": "process", "project": "", "record": "=last_process", "when": "last_process != 0"}
             ]}
       ]},

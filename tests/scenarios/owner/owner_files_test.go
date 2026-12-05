@@ -23,6 +23,7 @@ import (
 	"testing"
 	"time"
 
+	"deck2/internal/fault"
 	deckhome "deck2/internal/home"
 	"deck2/internal/provider"
 	"deck2/tests/harness"
@@ -673,5 +674,73 @@ func TestTheFileManagerHoldsEveryModuleInOnePlace(t *testing.T) {
 		return l.Path == "data/cache/empty" && l.Dir
 	}) || cache.Names["data"] != "Папка данных" {
 		t.Fatalf("a folder of a module lists its lines with paths inside the module, the steps named in the language: %+v", cache)
+	}
+}
+
+// TestFilesAndProjectSettingsShowWhatToDo: Files has a tab of the master's documents; a module's settings hide empty
+// Secrets, try no command, run nothing now on Health and upload the cover in place.
+func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Fail(fault.TaskFailed, "the model is down")
+	}))
+	var tabs []any
+	for _, m := range e.ScreenMessages("", "files", nil) {
+		var uc struct{ Components []map[string]any }
+		_ = json.Unmarshal(m["updateComponents"], &uc)
+		for _, c := range uc.Components {
+			if c["component"] == "screen" && c["key"] != nil {
+				tabs = append(tabs, c["key"])
+			}
+		}
+	}
+	if fmt.Sprint(tabs) != "[Files Master's documents Snapshots]" {
+		t.Fatalf("Files has three tabs, the master's documents one of them: %v", tabs)
+	}
+	type doc struct {
+		Title   string
+		Actions []map[string]any
+	}
+	docs := harness.BlockData[[]doc](t, e.ScreenBlock("", "files", "Master's documents", nil)["files"])
+	if len(docs) == 0 || !slices.ContainsFunc(docs, func(d doc) bool { return strings.HasPrefix(d.Title, "skills/") }) ||
+		slices.ContainsFunc(docs, func(d doc) bool {
+			return !slices.ContainsFunc(d.Actions, func(a map[string]any) bool { return a["screen"] == "document" && a["project"] == "master" })
+		}) {
+		t.Fatalf("the master's documents are its own tab, each opening on its page: %+v", docs)
+	}
+
+	e.Project("digest", harness.TestManifest([]string{harness.AgentCommand("work", "")}, []string{`{"command": "work", "cron": "0 9 * * *"}`}))
+	if id, _ := e.FindBlock("digest", "settings", "Secrets"); id != "" {
+		t.Fatal("a module with no secrets shows no Secrets table")
+	}
+	dialogs := fmt.Sprint(e.DialogsOf("digest", "settings"))
+	if strings.Contains(dialogs, "try-command") || strings.Contains(dialogs, "cover") {
+		t.Fatalf("no dialog to try a command or to upload a cover: %s", dialogs)
+	}
+	if id, _ := e.FindBlock("digest", "settings", "Upload a cover"); id == "" {
+		t.Fatal("the cover is uploaded on the module's tab")
+	}
+	var ts []struct {
+		ID          int64
+		LastProcess int64 `json:"last_process"`
+	}
+	e.Must("deck.triggers_list", map[string]any{"project": "digest"}, &ts)
+	e.Must("deck.trigger_run", map[string]any{"trigger": ts[0].ID}, nil)
+	e.Must("deck.triggers_list", map[string]any{"project": "digest"}, &ts)
+	e.WaitState(ts[0].LastProcess, "error")
+	failed := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("digest", "settings", "Failed runs", nil)["items"])
+	if len(failed) != 1 || harness.HasVerb(failed[0].Actions, "run_now") {
+		t.Fatalf("a failed run is on Health with no run now: %+v", failed)
+	}
+	id, _ := e.FindBlock("digest", "settings", "Failed runs")
+	tab := id[:strings.LastIndex(id, "-")+1]
+	for block, d := range e.Screen("digest", "settings", map[string]any{"tab": "Health"}) {
+		if strings.HasPrefix(block, tab) && strings.Contains(fmt.Sprint(d), "run_now") {
+			t.Fatalf("the Health tab of a module runs nothing by hand: %s %s", block, d)
+		}
+	}
+	e.Secret("digest", "svc", "value")
+	if id, _ := e.FindBlock("digest", "settings", "Secrets"); id == "" {
+		t.Fatal("a module with a secret shows its Secrets table")
 	}
 }

@@ -20,8 +20,8 @@ type reachCall struct {
 	Out  string         `json:"out"`
 }
 
-// TestTheMasterReachesModulesByItsGrants: the master reads a module's data by its grant alone; the rest it does
-// goes on without it, and deck.right_set stays the owner's. spec: GATE-002, MST-009
+// TestTheMasterReachesModulesByItsGrants: the master reads and writes a module's data by its grant data alone and
+// saves its manifest by its grant modules; the rest goes on without them, and deck.right_set stays the owner's. spec: GATE-002, MST-009
 func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
@@ -102,8 +102,9 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("document_get", map[string]any{"document": plan.ID}),
 		call("memory_search", map[string]any{"query": "PLANWORD"}),
 		call("processes_list", map[string]any{"project": "notes"}),
+		call("record_update", map[string]any{"record": recs[0].ID, "patch": `{"score": 8}`}),
 	)
-	for _, tool := range []string{"records_list", "record_get", "project_create", "notes__collect", "owner_notify", "data_read", "document_get", "memory_search", "processes_list"} {
+	for _, tool := range []string{"records_list", "record_get", "project_create", "notes__collect", "owner_notify", "data_read", "document_get", "memory_search", "processes_list", "record_update"} {
 		if got[tool].Bad {
 			t.Fatalf("with its grant the master calls %s: %s", tool, got[tool].Out)
 		}
@@ -138,7 +139,27 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("spend_list", map[string]any{}),
 		call("spend_days_list", map[string]any{}),
 		call("manifest_save", map[string]any{"project": "sketch", "manifest": harness.PlainManifest}),
+		call("record_upsert", map[string]any{"project": "notes", "collection": "ideas", "records": harness.Jsonl(map[string]any{"title": "NEWWORD", "score": 1})}),
+		call("record_update", map[string]any{"record": recs[0].ID, "patch": `{"score": 1}`}),
+		named("update where", "record_update", map[string]any{"project": "notes", "collection": "ideas", "where": `{"score": 8}`, "patch": `{"score": 1}`}),
+		call("record_delete", map[string]any{"record": recs[0].ID}),
+		call("document_save", map[string]any{"project": "notes", "name": "notes/plan.md", "kind": "doc", "text": "SAVEWORD"}),
+		named("own save", "document_save", map[string]any{"project": "master", "name": "notes/own.md", "kind": "doc", "text": "OWNWORD"}),
 	)
+	// spec: GATE-002, MST-009
+	for _, tool := range []string{"record_upsert", "record_update", "update where", "record_delete", "document_save"} {
+		if !got[tool].Bad || !strings.Contains(got[tool].Out, "the master holds no right data on notes") {
+			t.Fatalf("without its grant the master's write %s of the module's data is refused: %s", tool, got[tool].Out)
+		}
+	}
+	if got["own save"].Bad {
+		t.Fatalf("the master writes its own project: %s", got["own save"].Out)
+	}
+	var left []struct{ Data map[string]any }
+	e.Must("deck.records_list", map[string]any{"project": "notes", "collection": "ideas"}, &left)
+	if len(left) != 1 || left[0].Data["score"] != float64(8) {
+		t.Fatalf("the refused writes left the module's records as they were: %+v", left)
+	}
 	if !got["records_list"].Bad || !strings.Contains(got["records_list"].Out, "the master holds no right data on notes.ideas") ||
 		!got["record_get"].Bad || strings.Contains(got["record_get"].Out, "IDEAWORD") {
 		t.Fatalf("without its grant the master's read of the module's data is refused: %+v", got)
@@ -154,6 +175,13 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		if got[tool].Bad {
 			t.Fatalf("without the data grant the master still calls %s: %s", tool, got[tool].Out)
 		}
+	}
+
+	// Without the right modules its change of another module's manifest is refused.
+	e.SQL(`DELETE FROM right_grant WHERE name = 'modules' AND project_id = (SELECT id FROM project WHERE builtin = 1)`)
+	got = turn(call("manifest_save", map[string]any{"project": "sketch", "manifest": harness.PlainManifest, "reason": "again"}))
+	if !got["manifest_save"].Bad || !strings.Contains(got["manifest_save"].Out, "the master holds no right modules on sketch") {
+		t.Fatalf("without its grant the master's save of a module's manifest is refused: %s", got["manifest_save"].Out)
 	}
 	close(release)
 	e.WaitState(started.Process, "stopped", "done", "error")

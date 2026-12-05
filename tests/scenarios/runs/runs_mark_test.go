@@ -1523,4 +1523,15 @@ func TestAMarkSaysItsSourceInOneLine(t *testing.T) {
 			t.Fatalf("%s: one call says why in one line and the module to trust: %+v", lang, x)
 		}
 	}
+	var p struct{ Read string }
+	e.Must("deck.process_get", map[string]any{"process": id}, &p)
+	var screen []map[string]json.RawMessage
+	e.Must("deck.screen_get", map[string]any{"screen": "process", "record": id}, &screen)
+	shown, _ := json.Marshal(screen)
+	if !strings.Contains(string(shown), short["en"]) || strings.Contains(string(shown), p.Read) {
+		t.Fatalf("the process page says why in one line, its chain only under a folded card: %s", shown)
+	}
+	if e.Button("", "process", map[string]any{"record": id}, "deck.project_trust", map[string]any{"project": "master"}) == nil {
+		t.Fatal("the process page offers to trust the module that takes the mark off")
+	}
 }

@@ -149,6 +149,9 @@ type recordUpsertIn struct {
 
 func (s *Service) recordUpsert(ctx context.Context, act registry.Actor, in recordUpsertIn) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err == nil {
+		err = access.MayWrite(ctx, s.St.Q, act, p, in.Collection, "")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -209,6 +212,9 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 	}
 	rec, err := s.St.Q.GetRecord(ctx, in.Record)
 	rec, p, err := access.Owned(ctx, s.St.Q, act, rec, err, rec.ProjectID, registry.NotFound("no record %d", in.Record))
+	if err == nil {
+		err = access.MayWrite(ctx, s.St.Q, act, p, rec.Collection, "")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -232,6 +238,9 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 // owner's is one line of made without you whose undo writes the records' data back. spec: DATA-002, DDATA-002
 func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in recordUpdateIn, since time.Time, edit func(map[string]any) map[string]any) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err == nil {
+		err = access.MayWrite(ctx, s.St.Q, act, p, in.Collection, "")
+	}
 	if err != nil {
 		return nil, err
 	}

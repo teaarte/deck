@@ -16,7 +16,7 @@ import (
 
 var (
 	// mechanicNames are the fields of a read that hold deck's inner mechanics. spec: SCR-034
-	mechanicNames = []string{"payload", "diff", "command", "marks", "opens"}
+	mechanicNames = []string{"payload", "diff", "command", "marks", "opens", "read"}
 	processNumber = regexp.MustCompile(`'#'\s*\+\s*string\(`)
 	// mechanicsLeft are the places of deck's screens that still show mechanics, by file, block and field; a list that
 	// only shrinks.

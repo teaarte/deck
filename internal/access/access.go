@@ -215,6 +215,40 @@ func reads(act registry.Actor, p db.Project, subject string, load rights) error 
 	return registry.Refuse("this module does not read %s: the right data in its manifest names what it may ask the owner to read, and it never writes to another module", subject)
 }
 
+// MayWrite says whether the actor may change a collection or document of p, both empty for the project's data: the
+// master changes another module's data by the right data of its built-in manifest, as it reads it. spec: GATE-002, DGATE-002
+func MayWrite(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project, collection, document string) error {
+	subject := p.Name
+	switch {
+	case collection != "":
+		subject += "." + collection
+	case document != "":
+		subject += "/" + document
+	}
+	return writes(act, p, registry.Need{Right: manifest.Data, Subject: subject}, rightsOf(ctx, q, act))
+}
+
+// MayChange says whether the actor may change the manifest of p: the master another module by the right modules of
+// its built-in manifest. spec: GATE-002, DGATE-002
+func MayChange(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project) error {
+	return writes(act, p, registry.Need{Right: manifest.Modules, Subject: p.Name}, rightsOf(ctx, q, act))
+}
+
+// writes is MayWrite and MayChange by the rights of the master's module; other actors are left to Within.
+func writes(act registry.Actor, p db.Project, n registry.Need, load rights) error {
+	if act.Kind != registry.Master || own(act, p) {
+		return nil
+	}
+	m, g, err := load()
+	if err != nil {
+		return err
+	}
+	if m.Holds(g, n) {
+		return nil
+	}
+	return registry.Refuse("the master holds no right %s on %s: its rights are deck's own, granted at deck's start by its built-in manifest", n.Right, n.Subject)
+}
+
 // unreached refuses a token a project its rights do not reach.
 func unreached(act registry.Actor, p db.Project) error {
 	if act.Within(p.ID) {

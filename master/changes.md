@@ -1028,3 +1028,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   result or collection has such an object is marked by its network. `deck.manifest_save` with `old` and `new` by a
   turn that read nothing from outside keeps the mark of the manifest's current revision, as `deck.document_save` does.
   Modules: a script that only counts closes its objects with `"additionalProperties": false` or fixes their names.
+- 2026-12-05: the master's writes to another module go by its grants, as its reads do: `deck.record_upsert`,
+  `deck.record_update`, `deck.record_delete`, `deck.collection_delete` and `deck.document_save` need the right data on
+  the module (its collection or document), and `deck.manifest_save` and a manifest's `deck.document_revert` the right
+  modules on it. Its built-in manifest grants both on `*`, so nothing it does now is refused.
+  Modules: nothing.

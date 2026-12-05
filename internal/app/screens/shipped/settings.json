@@ -294,7 +294,7 @@
           "actions": [
             {"verb": "edit", "command": "deck.device_rename", "params": {"device": "=id"}, "input": "name"},
             {"verb": "revoke", "confirm": true, "command": "deck.device_revoke", "params": {"device": "=id"}, "when": "!this"},
-            {"label": "Revoke this browser: you sign out for good", "icon": "ban", "confirm": true, "command": "deck.device_revoke", "params": {"device": "=id"}, "when": "this"}
+            {"label": "Revoke this browser: you sign out, but its passkey can sign it back in", "icon": "ban", "confirm": true, "command": "deck.device_revoke", "params": {"device": "=id"}, "when": "this"}
           ]},
         {"type": "table", "title": "Passkeys", "icon": "fingerprint", "collapsed": true, "source": {"from": "deck.passkeys_list", "where": "!revoked"}, "span": 2,
           "description": "A passkey is the key your device keeps instead of a password (by a fingerprint or a face). One synced to several browsers signs each in as a device of its own; revoking it signs all of them out.",

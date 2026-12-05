@@ -220,7 +220,9 @@ is pure Go). On start, deck migrates the database and the stored manifests to th
 amd64/arm64, each with and without the tailnet.
 `.github/sign-release.sh` writes `release.json` with the size and sha256 of each file and signs it with the ed25519
 key in the secret `DECK_RELEASE_KEY` of the GitHub environment `release`. The job that signs checks out only that
-script, from master, and checks its sha256 against the one the workflow pins; it runs no program of the tag. The public key is `internal/release/release.pub`, built into deck. `-ldflags -X deck2/internal/release.Version=…` sets the version; `deck -version`
+script, from master, and checks its sha256 against the one the workflow pins, so no Go code of the tag runs with
+the key. That check and the pin are lines of the tag's own `release.yml`, which GitHub runs for the pushed tag: a tag
+that edits the workflow edits them too, and the environment `release` admits any tag `v*`. The public key is `internal/release/release.pub`, built into deck. `-ldflags -X deck2/internal/release.Version=…` sets the version; `deck -version`
 prints it with the build. `internal/app/updates` reads the latest list once a day through `egress.Fetch` and keeps
 the health row `update`. Its `deck.update_install` puts the binary of its build in place and restarts deck with
 `syscall.Exec` after a full stop. It takes a snapshot first and keeps the old binary until the new deck serves

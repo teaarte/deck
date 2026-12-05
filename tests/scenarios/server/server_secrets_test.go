@@ -121,9 +121,9 @@ func TestADeletedModuleTakesItsSecretsAlong(t *testing.T) {
 	}
 }
 
-// TestASnapshotHoldsNoSecretOrKey: a snapshot has the base and files but no secret of a module, no key of a
+// TestASnapshotHoldsNoSecretInPlainText: a snapshot has the base and files but no secret of a module, no key of a
 // connection and no key of secrets in plain text.
-func TestASnapshotHoldsNoSecretOrKey(t *testing.T) {
+func TestASnapshotHoldsNoSecretInPlainText(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://api.example/v1", "key": "sk-key-in-no-snapshot"}, nil)
@@ -158,7 +158,7 @@ func TestASnapshotHoldsNoSecretOrKey(t *testing.T) {
 		names = append(names, hd.Name)
 		if strings.Contains(string(b), "secret-in-no-snapshot") || strings.Contains(string(b), "sk-key-in-no-snapshot") ||
 			strings.Contains(string(b), strings.TrimSpace(string(key))) {
-			t.Fatalf("a snapshot holds no secret, key or the key of secrets: %s", hd.Name)
+			t.Fatalf("a snapshot holds no secret, key or the key of secrets in plain text: %s", hd.Name)
 		}
 	}
 	if len(names) == 0 || !strings.HasSuffix(names[0], "deck.db") {

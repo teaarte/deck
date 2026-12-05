@@ -3,6 +3,8 @@ package providers
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -431,4 +433,93 @@ func TestAModuleProposesSeveralAssignmentsWithOneButton(t *testing.T) {
 	}
 	e.Refused("deck.assignment_set", map[string]any{"role": "text", "assignments": "[]"}, 422, "instead of")
 	e.Refused("deck.assignment_set", map[string]any{}, 422, "give role")
+}
+
+// TestFallbacksFormPicksFromLists: both fallbacks forms pick the command and models from lists, hold one ordered
+// list and keep the module they open from; the owner's order from a module holds at once (MDL-045, MDL-044).
+func TestFallbacksFormPicksFromLists(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "https://openrouter.ai/api/v1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "openrouter", "model": "qwen", "kind": "text", "call_usd": 0.01}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "openrouter", "model": "gemma", "kind": "text", "call_usd": 0.02}, nil)
+	e.Project("films", harness.ModelManifest)
+	e.Must("deck.assignment_set", map[string]any{"role": "text", "project": "films", "command": "factcheck", "models": []string{"openrouter/qwen", "openrouter/gemma"}}, nil)
+
+	type form struct {
+		Commands []struct {
+			Input struct {
+				Properties map[string]any `json:"properties"`
+			} `json:"input"`
+		} `json:"commands"`
+		Values   map[string]any              `json:"values"`
+		Fixed    map[string]any              `json:"fixed"`
+		Readonly []string                    `json:"readonly"`
+		Choices  map[string][]map[string]any `json:"choices"`
+	}
+	read := func(project string, params map[string]any) form {
+		t.Helper()
+		raw, _ := json.Marshal(params)
+		for _, d := range e.Screen(project, "settings", map[string]any{"params": string(raw), "dialog": "assign"}) {
+			var f form
+			if strings.Contains(string(d["value"]), `"name":"deck.assignment_set"`) && json.Unmarshal(d["value"], &f) == nil && len(f.Commands) == 1 {
+				return f
+			}
+		}
+		t.Fatalf("no fallbacks form on %s settings with %v", project, params)
+		return form{}
+	}
+	picks := func(f form, field string) []any {
+		var out []any
+		for _, o := range f.Choices[field] {
+			out = append(out, o["value"])
+		}
+		return out
+	}
+	check := func(where string, f form) {
+		t.Helper()
+		props := f.Commands[0].Input.Properties
+		if props["model"] != nil || props["assignments"] != nil || props["models"] == nil {
+			t.Fatalf("%s: one ordered list of models, no model beside it: %v", where, slices.Collect(maps.Keys(props)))
+		}
+		if !slices.Contains(picks(f, "command"), any("factcheck")) || slices.Contains(picks(f, "command"), any("films.factcheck")) {
+			t.Fatalf("%s: the command is picked from the module's commands by its name: %v", where, f.Choices["command"])
+		}
+		if m := picks(f, "models"); !slices.Contains(m, any("openrouter/qwen")) || !slices.Contains(m, any("openrouter/gemma")) {
+			t.Fatalf("%s: the models are picked from the list of models: %v", where, f.Choices["models"])
+		}
+	}
+	check("the Models tab", read("", map[string]any{"tab": "Models"}))
+	if f := read("", map[string]any{"tab": "Models", "role": "text", "project": "films", "command": "factcheck"}); f.Fixed["project"] != "films" {
+		t.Fatalf("opened from a module's work, the form keeps its module: %+v", f)
+	}
+
+	open := e.Button("films", "settings", nil, "", map[string]any{"dialog": "assign", "command": "factcheck"})
+	params, _ := open["params"].(map[string]any)
+	if params["role"] != "text" || params["models"] != "openrouter/qwen,openrouter/gemma" {
+		t.Fatalf("a command's card in the module's settings opens its fallbacks: %v", open)
+	}
+	f := read("films", params)
+	check("the module's settings", f)
+	if f.Values["project"] != "films" || !slices.Contains(f.Readonly, "project") {
+		t.Fatalf("the module's form keeps its module: %+v", f)
+	}
+	if got := f.Values["models"]; fmt.Sprint(got) != "[openrouter/qwen openrouter/gemma]" {
+		t.Fatalf("the form holds the order in force: %v", got)
+	}
+
+	in := maps.Clone(f.Values)
+	maps.Copy(in, f.Fixed)
+	in["models"] = []string{"openrouter/gemma", "openrouter/qwen"}
+	e.Must("deck.assignment_set", in, nil)
+	var left []harness.Ask
+	if e.Must("deck.asks_list", nil, &left); len(left) != 0 {
+		t.Fatalf("the owner's press asks nothing more: %+v", left)
+	}
+	var m harness.ModelsOut
+	e.Must("deck.models_list", map[string]any{"project": "films"}, &m)
+	i := slices.IndexFunc(m.Assignments, func(a harness.AssignmentOut) bool { return a.Command == "factcheck" && a.Role == "text" })
+	if i < 0 || !slices.Equal(m.Assignments[i].Models, []string{"openrouter/gemma", "openrouter/qwen"}) {
+		t.Fatalf("the new order of the fallbacks holds: %+v", m.Assignments)
+	}
 }

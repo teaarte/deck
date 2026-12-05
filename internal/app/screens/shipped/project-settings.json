@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "adjustments",
   "title": "Settings",
-  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string"},
+  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Module", "icon": "box", "blocks": [
@@ -65,6 +65,12 @@
               {"verb": "try", "screen": "settings", "params": {"dialog": "try-command", "command": "=name"}, "when": "executor != ''"},
               {"label": "Open the file", "icon": "file-code", "screen": "document", "record": "=document", "when": "(document ?? 0) != 0"}
             ]},
+          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "when": "(param.role ?? '') != ''", "blocks": [
+            {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
+              "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
+              "fixed": ["model", "assignments"],
+              "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title"},
+                "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
           {"type": "list", "title": "Models", "icon": "cpu", "cards": true, "source": {"from": "deck.models_list", "rows": "work"},
             "description": "The model each command and each kind of work of its scripts runs on; change it on its card.",
             "item": {"title": "command != nil ? title : role", "text": "join(filter([model ?? '', price ?? ''], # != ''), ' · ')", "meta": "own ? 'chosen here' : 'default'", "logo": "logo ?? model ?? ''",
@@ -73,6 +79,7 @@
             "actions": [
               {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''"},
                 "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
+              {"verb": "fallbacks", "screen": "settings", "params": {"dialog": "assign", "role": "=role", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
               {"label": "Health", "icon": "heartbeat", "screen": "settings", "params": {"tab": "Health"}, "when": "(why ?? '') != ''"}
             ]}
       ]},

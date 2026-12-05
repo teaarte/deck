@@ -116,13 +116,13 @@
         {"type": "dialog", "name": "import-project", "title": "Import module", "icon": "file-import", "blocks": [
           {"type": "form", "command": "deck.project_import", "description": "A .zip of a module or a folder of this machine; it comes as a draft, and deck shows what it may do before you enable it."}]},
         {"type": "list", "title": "Modules", "icon": "apps", "empty": "No modules yet: tell Deki what to do, or import a module", "cards": true, "source": {"from": "deck.projects_list", "sort": "name"}, "filter": ["status"],
-          "head": [{"label": "Arrange the tiles", "icon": "layout-grid", "screen": "apps", "params": {"edit": "1"}}],
-          "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? (builtin ? {'light': '/deki/chill.webp', 'color': '#f4ede4', 'dark_color': '#2a2522'} : nil)", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : ''",
-            "meta": "status != 'enabled' || paused ? meta : ''",
+          "item": {"title": "title", "cover": "cover ?? (builtin ? {'light': '/deki/chill.webp', 'color': '#f4ede4', 'dark_color': '#2a2522'} : nil)", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : ''",
+            "meta": "status != 'enabled' || paused ? meta : ''", "marks": "len(secrets ?? []) > 0 ? [{'text': string(len(secrets)), 'icon': 'key'}] : nil",
             "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
           "actions": [
             {"verb": "settings", "primary": true, "screen": "settings", "project": "=name", "when": "status != 'draft' || manifest_error != ''"},
             {"verb": "review", "primary": true, "screen": "draft", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
+            {"label": "Secrets", "icon": "key", "screen": "settings", "project": "=name", "params": {"tab": "Access", "dialog": "secret", "name": "=len(secrets) == 1 ? secrets[0] : ''"}, "when": "len(secrets ?? []) > 0"},
             {"verb": "pause", "command": "deck.project_pause", "params": {"project": "=name", "paused": "true"}, "when": "!paused"},
             {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=name", "paused": "false"}, "when": "paused"},
             {"label": "Draw a cover", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the cover of this module for the theme in use.", "screen": "={'project': name}"}, "chat": true, "when": "!builtin"},
@@ -130,18 +130,6 @@
             {"verb": "export", "command": "deck.project_export", "params": {"project": "=name"}, "download": true, "when": "!(builtin ?? false) && manifest_error == ''"},
             {"label": "Export with data", "icon": "database-export", "command": "deck.project_export", "params": {"project": "=name", "data": "true"}, "download": true, "when": "!(builtin ?? false) && manifest_error == ''"},
             {"verb": "delete", "confirm": true, "command": "deck.project_delete", "params": {"project": "=name"}, "when": "!builtin"}
-          ]},
-        {"type": "table", "title": "Secrets of the modules", "icon": "key", "source": {"from": "deck.secrets_list", "sort": "project"}, "filter": ["project"],
-          "description": "The secrets each module keeps apart; set, replace or delete one in the settings of its module.",
-          "empty": "No module names or keeps a secret",
-          "columns": [
-            {"label": "Module", "bind": "project"},
-            {"label": "Secret", "bind": "name"},
-            {"label": "State", "bind": "!named ? 'not named by the manifest' : set ? 'set' : 'not set'", "format": "tag", "tone": "!named ? '' : set ? 'ok' : 'warn'"},
-            {"label": "Changed", "bind": "changed_at ?? ''", "format": "relative"}
-          ],
-          "actions": [
-            {"verb": "settings", "screen": "settings", "project": "=project", "params": {"tab": "Access"}}
           ]}
       ]},
       {"title": "Rights", "icon": "shield-check", "blocks": [

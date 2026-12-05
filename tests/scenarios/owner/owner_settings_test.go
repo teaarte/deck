@@ -80,6 +80,60 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 	}
 }
 
+// TestModulesTabShowsModulesAlike: Settings → Modules shows each module by its name and cover alone, a badge of its
+// secrets opening their form, no table of secrets or arranging of tiles. spec: SCR-025
+func TestModulesTabShowsModulesAlike(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.project_create", map[string]any{"name": "mail", "manifest": harness.PostManifest("https://api.example", ""),
+		"prompt": "Posts the notes of the owner to a service.\n\nMore."}, nil)
+	e.GiveAtUse("mail")
+	e.Project("notes", harness.FilesManifest())
+	if id, _ := e.FindBlock("", "settings", "Secrets of the modules"); id != "" {
+		t.Fatal("Modules has no table of the modules' secrets")
+	}
+	block := e.SettingsBlock("Modules", nil)
+	if raw := string(block["head"]) + string(block["items"]); strings.Contains(raw, "Arrange the tiles") || strings.Contains(raw, "Posts the notes") {
+		t.Fatalf("Modules arranges no tiles and binds no description: %s", raw)
+	}
+	type card struct {
+		Title, Icon string
+		Cover       map[string]string
+		Marks       []struct{ Text, Icon string }
+		Actions     []map[string]any
+	}
+	var cards []card
+	_ = json.Unmarshal(block["items"], &cards)
+	find := func(name string) int { return slices.IndexFunc(cards, func(c card) bool { return c.Title == name }) }
+	m, n := find("mail"), find("notes")
+	if m < 0 || n < 0 {
+		t.Fatalf("both modules are cards: %+v", cards)
+	}
+	for _, i := range []int{m, n} {
+		if cards[i].Icon != "" || cards[i].Cover != nil {
+			t.Fatalf("a module without a cover binds no icon, its letter stands in the client: %+v", cards[i])
+		}
+	}
+	if len(cards[n].Marks) != 0 || hasLabel(cards[n].Actions, "Secrets") {
+		t.Fatalf("a module without secrets wears no badge: %+v", cards[n])
+	}
+	if len(cards[m].Marks) != 1 || cards[m].Marks[0].Text != "1" {
+		t.Fatalf("a module with a secret wears a badge of how many: %+v", cards[m].Marks)
+	}
+	i := slices.IndexFunc(cards[m].Actions, func(a map[string]any) bool { return a["label"] == "Secrets" })
+	if i < 0 {
+		t.Fatalf("the badge is a button of the card: %+v", cards[m].Actions)
+	}
+	a := cards[m].Actions[i]
+	params, _ := a["params"].(map[string]any)
+	if a["icon"] != cards[m].Marks[0].Icon || a["screen"] != "settings" || a["project"] != "mail" || params["dialog"] != "secret" || params["name"] != "svc" {
+		t.Fatalf("the badge opens the secret form of its module: %+v", a)
+	}
+	if e.ScreenForm("mail", "settings", "deck.secret_set") == nil {
+		t.Fatal("the settings of the module hold the secret form the badge opens")
+	}
+}
+
 // TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice: the look is the client's, so the block
 // carries no data, and a project screen cannot hold it.
 func TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice(t *testing.T) {

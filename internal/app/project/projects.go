@@ -54,6 +54,8 @@ type projectView struct {
 	// has what it needs, empty when none. spec: OPS-015
 	Missing  []string `json:"missing"`
 	WaitsFor string   `json:"waits_for,omitempty"`
+	// Secrets are the names of the secrets its manifest has the owner set. spec: SCR-025
+	Secrets []string `json:"secrets"`
 }
 
 type projectsListIn struct {
@@ -84,7 +86,7 @@ func (s *Service) projectsList(ctx context.Context, act registry.Actor, in proje
 // viewProject is a project as the owner sees it, with its manifest when that loads.
 func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Manifest, err error, lang string) projectView {
 	v := projectView{ID: p.ID, Name: p.Name, Title: p.Name, Status: p.Status, Paused: p.Paused == 1, Builtin: p.Builtin == 1, Screens: []manifest.ScreenLink{},
-		Rights: []string{}, Asks: []string{}, Models: []string{}, Untrusted: manifest.TrText(words.In(lang), p.Untrusted)}
+		Rights: []string{}, Asks: []string{}, Models: []string{}, Secrets: []string{}, Untrusted: manifest.TrText(words.In(lang), p.Untrusted)}
 	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
 	v.Folders = make([]folderView, 0, len(fs))
 	v.Missing, v.WaitsFor = s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
@@ -122,6 +124,7 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 		}
 	}
 	v.Models = append(v.Models, m.Uses()...)
+	v.Secrets = append(v.Secrets, m.Keys()...)
 	v.Meta = s.meta(words.In(lang), v)
 	return v
 }

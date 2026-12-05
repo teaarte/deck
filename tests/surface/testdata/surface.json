@@ -9855,6 +9855,12 @@
               },
               "type": "array"
             },
+            "secrets": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "status": {
               "enum": [
                 "enabled",

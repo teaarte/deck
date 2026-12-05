@@ -3,10 +3,11 @@ import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconAlertTriangle, IconArrowRight, IconCheck, IconChevronRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './list.module.css';
-import { relative, show, when } from '../lib/format';
+import { relative, show, tagColor, when } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
+import { usePress } from '../ui/actions/usePress';
 import { Actions } from '../ui/actions/Actions';
 import { Holding } from '../ui/actions/undo';
 import { actionIcon } from '../ui/actions/ActionButton';
@@ -19,7 +20,7 @@ import { NamedIcon } from '../ui/NamedIcon';
 import { Logo } from '../ui/logo/Logo';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import { opener, opens as isOpener, rowOpen } from '../ui/rowOpen';
-import type { Data } from '../lib/catalog.gen';
+import type { Action, Data } from '../lib/catalog.gen';
 import { press, useBlockContext } from '../screen/press';
 import { Fit } from './around';
 import { blockImpl } from './blockImpl';
@@ -97,7 +98,12 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
 function Items({ items, cards }: { items: Item[]; cards?: boolean }) {
   const line = (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} />;
   if (items.some((it) => it.group)) return <Groups items={items} cards={cards} line={line} />;
-  if (cards) return <div className={s.cards} data-cards>{items.map(line)}</div>;
+  if (cards) {
+    // Cards look alike: when one wears a cover, one without gets the placeholder of its letter.
+    const lettered = items.some((it) => it.cover);
+    const card = (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} lettered={lettered} />;
+    return <div className={s.cards} data-cards>{items.map(card)}</div>;
+  }
   return <Virtual items={items} row={56} gap={0} className={s.items} render={line} />;
 }
 
@@ -239,26 +245,32 @@ function FitLine({ it }: { it: Item }) {
 }
 
 // Line is one item of a list; later is the way to put it last, in a focus list.
-export function Line({ it, big, quiet, max, later }: { it: Item; big?: boolean; quiet?: boolean; max?: number; later?: () => void }) {
+export function Line({ it, big, quiet, max, later, lettered }: { it: Item; big?: boolean; quiet?: boolean; max?: number; later?: () => void; lettered?: boolean }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
   const answer = it.questions ? it.actions?.find((a) => a.input) : undefined;
   const own = isOpener(it.actions);
   // The button that opens goes: a click on the line opens it, the chevron at its end says so.
-  const rest = (it.actions ?? []).filter((a) => a !== answer && !own(a));
+  // A mark with the icon of a button of its item is that button, drawn as a badge beside the title.
+  const badge = (m: Mark) => (m.icon ? it.actions?.find((a) => a.icon === m.icon && a !== answer && !own(a)) : undefined);
+  const badges = (it.marks ?? []).map(badge).filter((a) => !!a);
+  const rest = (it.actions ?? []).filter((a) => a !== answer && !own(a) && !badges.includes(a));
   const opens = rowOpen(it.actions, ctx);
   const until = (it.actions ?? []).map((a) => a.until).filter(Boolean).sort()[0];
   const marked = mark(it);
   return (
     <div className={s.item} data-item data-tone={it.tone} data-big={big || undefined} data-marked={marked ? true : undefined}
       title={it.since ? when(it.since)?.toLocaleString(locale()) : undefined} {...opens}>
-      {it.cover && <Cover cover={it.cover} className={s.cover} />}
+      {it.cover ? <Cover cover={it.cover} className={s.cover} /> : lettered && <Letter title={it.title} />}
       <Group gap={12} wrap="nowrap" align="flex-start">
         {marked}
         <Stack gap={2} miw={0} className="deck-grow">
           <Group gap={6} wrap="wrap" className={s.titleRow}>
             <Text fw={600} lh={1.35} className={s.itemTitle}>{it.title}</Text>
-            {it.marks?.map((m, i) => <Pill key={i} mark={m} />)}
+            {it.marks?.map((m, i) => {
+              const act = badge(m);
+              return act ? <Badged key={i} mark={m} act={act} /> : <Pill key={i} mark={m} />;
+            })}
           </Group>
           {it.text && <Text size="sm" c="var(--deck-text-2)" lh={1.45} className="deck-pre">{it.text}</Text>}
           {(it.meta || it.since || until) && (
@@ -299,12 +311,37 @@ function Since({ at, inline }: { at: string; inline?: boolean }) {
   return <Text size="xs" c="dimmed" className={s.meta} data-since>{relative(d, now)}</Text>;
 }
 
+type Mark = NonNullable<Item['marks']>[number];
+
 // Pill is a small label beside the title of a line: a host a run reaches with its icon, a login with its mark.
-function Pill({ mark }: { mark: NonNullable<Item['marks']>[number] }) {
+function Pill({ mark }: { mark: Mark }) {
   return (
     <span className={s.pill} data-pill={mark.text}>
       {mark.logo ? <Logo names={mark.logo} size={13} /> : mark.icon ? <NamedIcon name={mark.icon} fallback={mark.text} size={13} /> : null}
       <span className={s.pillText}>{mark.text}</span>
+    </span>
+  );
+}
+
+// Badged is a mark that presses its button, such as the secrets of a module that open their form.
+function Badged({ mark, act }: { mark: Mark; act: Action }) {
+  const { label, send, busy } = usePress(act);
+  return (
+    <UnstyledButton className={s.pill} data-pill={mark.text} data-badge={act.icon} aria-label={label} title={label} disabled={busy}
+      onClick={(e) => { e.stopPropagation(); void send(); }}>
+      {mark.icon && <NamedIcon name={mark.icon} fallback={mark.text} size={13} />}
+      <span className={s.pillText}>{mark.text}</span>
+    </UnstyledButton>
+  );
+}
+
+// Letter stands for the cover of a card without one: the first letter of its title on a color of its name.
+function Letter({ title }: { title: string }) {
+  const color = tagColor(title);
+  return (
+    <span className={`${s.cover} ${s.letter}`} data-letter aria-hidden
+      style={{ color: `var(--mantine-color-${color}-7)`, background: `var(--mantine-color-${color}-light)` }}>
+      {[...title.trim()][0]?.toUpperCase() ?? '?'}
     </span>
   );
 }

@@ -11,7 +11,6 @@
   & > .item,
   & > .item:first-child,
   & > .item:last-child {
-    justify-content: space-between;
     padding: 14px;
     border: 1px solid var(--deck-line, var(--mantine-color-default-border));
     border-radius: var(--deck-block-radius);
@@ -24,6 +23,11 @@
 
   & > .item[data-marked] > .under {
     padding-left: 0;
+  }
+
+  /* The buttons of the cards of a row stand on one line at their foot. */
+  & > .item > .under {
+    margin-top: auto;
   }
 }
 
@@ -384,6 +388,24 @@
   line-height: 1.5;
   color: var(--deck-text-2);
   background: var(--mantine-color-default-hover);
+}
+
+button.pill {
+  cursor: pointer;
+}
+
+button.pill:hover {
+  color: var(--mantine-color-text);
+}
+
+.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--deck-block-radius);
+  font-size: 56px;
+  font-weight: 750;
+  line-height: 1;
 }
 
 .pillText {

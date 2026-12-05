@@ -980,3 +980,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `kind`, the agents that may run it; Settings → Models adds a model by steps (a connection, a kind, then the form),
   so a link that opens the `model` dialog without `kind` lands on the step of the kind.
   Modules: nothing.
+- 2026-12-05: `deck.projects_list` gives each module's `secrets`, the names of the secrets its manifest has the owner
+  set; Settings → Modules shows a module by its name and cover alone, a badge of its secrets opening their form, with
+  no table "Secrets of the modules" and no "Arrange the tiles" there.
+  Modules: nothing.

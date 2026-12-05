@@ -1,52 +1,34 @@
 package documents
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"path/filepath"
+	"net/url"
 	"strings"
 	"time"
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
 	"deck2/internal/events"
-	"deck2/internal/home"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
-	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
 	"deck2/internal/words"
 )
 
-// MapPicture is the picture of the memory map in the data folder of the master.
-const MapPicture = "memory-map.svg"
-
 type memoryMapIn struct {
 	Days int `opt:"" desc:"How many days back repeated failures and runs count; 30 without it"`
 }
 
 type memoryMap struct {
-	Picture  []pictureRow `json:"picture"`
-	Nodes    []nodeRow    `json:"nodes"`
-	Projects []memoryRow  `json:"projects"`
-	Lessons  []lessonRow  `json:"lessons"`
-	Repeats  []repeatRow  `json:"repeats"`
-	// summaries, skills and edited are counts the picture says in its own language.
-	summaries      int64
-	skills, edited int
-}
-
-// pictureRow is the picture of what feeds what, a file of the master a media block shows.
-type pictureRow struct {
-	File  string `json:"file"`
-	Title string `json:"title"`
+	Nodes    []nodeRow   `json:"nodes"`
+	Projects []memoryRow `json:"projects"`
+	Lessons  []lessonRow `json:"lessons"`
+	Repeats  []repeatRow `json:"repeats"`
 }
 
 // nodeRow is one part of memory as its card shows it: what it holds, how it runs, when it last changed or ran.
@@ -62,6 +44,10 @@ type nodeRow struct {
 	// Command is the command of the master the node is; Trigger its schedule, which the owner runs now.
 	Command string `json:"command,omitempty"`
 	Trigger int64  `json:"trigger,omitempty"`
+	Paused  bool   `json:"paused,omitempty"`
+	// Feeds are the ids of the parts it writes into; Open the address of the screen of deck that shows its facts.
+	Feeds []string `json:"feeds"`
+	Open  string   `json:"open"`
 }
 
 // memoryRow is the memory of one project: facts of the owner's words, lessons and lines of its index.
@@ -106,7 +92,7 @@ type repeatRow struct {
 func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMapIn) (memoryMap, error) {
 	ws := words.In(registry.Lang(ctx))
 	say := func(format string, a ...any) string { return fmt.Sprintf(manifest.Tr(ws, format), a...) }
-	out := memoryMap{Picture: []pictureRow{}, Nodes: []nodeRow{}, Projects: []memoryRow{}, Lessons: []lessonRow{}, Repeats: []repeatRow{}}
+	out := memoryMap{Nodes: []nodeRow{}, Projects: []memoryRow{}, Lessons: []lessonRow{}, Repeats: []repeatRow{}}
 	if in.Days <= 0 {
 		in.Days = 30
 	}
@@ -178,41 +164,47 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 			Failures: r.Failures, Repeats: r.Failures - 1, Last: r.LastAt})
 		repeats += r.Failures - 1
 	}
+	files := "#/deck/files?path=" + url.QueryEscape(mp.Name+"/documents")
+	index := files
+	if owner.Index != 0 {
+		index = fmt.Sprintf("#/p/%s/document/%d", url.PathEscape(mp.Name), owner.Index)
+	}
 	out.Nodes = append(out.Nodes,
-		nodeRow{ID: "owner", Title: manifest.Tr(ws, "The owner's memory"), Icon: "user-heart", At: owner.Changed,
+		nodeRow{ID: "owner", Title: manifest.Tr(ws, "The owner's memory"), Icon: "user-heart", At: owner.Changed, Open: index,
 			Text: say("%d facts, %d lessons", owner.Facts, owner.Lessons), Meta: say("%d of %d index lines", owner.IndexLines, docs.IndexLimit)},
-		nodeRow{ID: "projects", Title: manifest.Tr(ws, "Memory of modules"), Icon: "apps",
+		nodeRow{ID: "projects", Title: manifest.Tr(ws, "Memory of modules"), Icon: "apps", Open: "#/deck/files",
 			Text: say("%d facts, %d lessons", facts, lessons), Meta: say("%d modules", len(out.Projects)-1)},
-		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest,
-			Text: say("%d topics summed up", sums.N)},
-		nodeRow{ID: "skills", Title: manifest.Tr(ws, "Skills"), Icon: "school",
+		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest, Open: "#/deck/chat",
+			Text: say("%d topics summed up", sums.N), Feeds: []string{"sleep"}},
+		nodeRow{ID: "skills", Title: manifest.Tr(ws, "Skills"), Icon: "school", Open: files,
 			Text: say("%d skills, %d changed by you", len(skills), edited)},
 	)
 	m, err := docs.Manifest(ctx, s.St.Q, mp)
 	if err != nil {
 		return out, err
 	}
+	feeds := map[string][]string{"sleep": {"owner", "projects", "skills"}, "on_incident": {"projects"}}
 	for _, c := range []struct{ name, icon string }{{"sleep", "moon"}, {"review", "sunrise"}, {"on_error", "bug"}, {"on_incident", "first-aid-kit"}} {
 		n, err := s.commandNode(ctx, act.Workspace, mp, m, c.name, since, say)
 		if err != nil {
 			return out, err
 		}
-		n.Icon = c.icon
+		n.Icon, n.Feeds = c.icon, feeds[c.name]
+		n.Open = "#/deck/schedule?" + url.Values{"tab": {"Runs"}, "project": {mp.Name}, "command": {c.name}}.Encode()
 		out.Nodes = append(out.Nodes, n)
 	}
 	out.Nodes = append(out.Nodes,
-		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted",
+		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted", Open: "#/deck/settings?tab=Models",
 			Text:    manifest.Tr(ws, "Off: Claude Code, Codex and Goose keep no memory of their own; deck keeps the one"),
 			Details: manifest.Tr(ws, "Claude Code: autoMemoryEnabled false, CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; Codex: features.memories false; Goose: only the developer and skills extensions")},
-		nodeRow{ID: "repeats", Title: manifest.Tr(ws, "Repeated failures"), Icon: "repeat",
+		nodeRow{ID: "repeats", Title: manifest.Tr(ws, "Repeated failures"), Icon: "repeat", Open: "#/deck/schedule?tab=Runs&state=error", Feeds: []string{"sleep"},
 			Text: say("%d repeats in %d commands", repeats, len(rs)), Meta: say("last %d days", in.Days), Tone: tone(repeats > 0, "warn")},
 	)
-	out.summaries, out.skills, out.edited = sums.N, len(skills), edited
-	pic, err := s.picture(ctx, mp, out)
-	if err != nil {
-		return out, err
+	for i := range out.Nodes {
+		if out.Nodes[i].Feeds == nil {
+			out.Nodes[i].Feeds = []string{}
+		}
 	}
-	out.Picture = append(out.Picture, pictureRow{File: mp.Name + "/" + pic, Title: manifest.Tr(ws, "Drawn by deck from the memory as it is now")})
 	return out, nil
 }
 
@@ -271,7 +263,7 @@ func (s *Service) commandNode(ctx context.Context, workspace int64, mp db.Projec
 			continue
 		}
 		if t.Kind == "cron" {
-			n.Trigger = t.ID
+			n.Trigger, n.Paused = t.ID, t.Paused == 1
 		}
 		switch {
 		case t.Kind == "cron" && (t.Paused == 1 || mp.Paused == 1):
@@ -315,25 +307,10 @@ func tone(on bool, t string) string {
 	return ""
 }
 
-// picture writes the picture of what feeds what in the data folder of the master when it changed, in the language of
-// the workspace; its name with the version of its text.
-func (s *Service) picture(ctx context.Context, mp db.Project, m memoryMap) (string, error) {
-	lang := settings.Language(ctx, s.St.Q, mp.WorkspaceID)
-	svg := []byte(mapSVG(m, words.In(lang)))
-	sum := sha256.Sum256(svg)
-	dir := s.Home.Data(mp.ID)
-	if old, err := home.ReadIn(dir, MapPicture, int64(len(svg))); err != nil || !bytes.Equal(old, svg) {
-		if err := home.WriteFile(filepath.Join(dir, MapPicture), svg); err != nil {
-			return "", err
-		}
-	}
-	return MapPicture + "?v=" + hex.EncodeToString(sum[:6]), nil
-}
-
 func (s *Service) mapCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("memory_map", "Memory map",
-			"The parts of deck's memory and what feeds what: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the master's sleep, review and analysis of failures (models, schedule, last run), the agents' own memory (off), the commands that failed the same way more than once lately, and a picture of it all.",
+			"The parts of deck's memory and what feeds what: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the master's sleep, review and analysis of failures (models, schedule, last run), the agents' own memory (off), the commands that failed the same way more than once lately; each part says what it feeds and the address of the screen of deck that shows its facts.",
 			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models),
 	}
 }

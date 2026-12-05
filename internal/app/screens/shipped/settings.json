@@ -233,8 +233,13 @@
             ]}]}
       ]},
       {"title": "Memory", "icon": "brain", "blocks": [
-        {"type": "media", "title": "What feeds what", "icon": "sitemap", "span": "full", "source": {"from": "deck.memory_map", "rows": "picture"},
-          "item": {"file": "file", "title": "title"}},
+        {"type": "custom", "title": "What feeds what", "icon": "sitemap", "span": "full", "document": "custom/memory-map.html",
+          "source": {"from": "deck.memory_map", "rows": "nodes"},
+          "actions": [
+            {"verb": "run_now", "command": "deck.trigger_run", "from_block": ["trigger"]},
+            {"verb": "pause", "command": "deck.trigger_pause", "params": {"paused": "true"}, "from_block": ["trigger"]},
+            {"verb": "resume", "command": "deck.trigger_pause", "params": {"paused": "false"}, "from_block": ["trigger"]}
+          ]},
         {"type": "list", "title": "Parts of memory", "icon": "brain", "span": "full", "cards": true, "source": {"from": "deck.memory_map", "rows": "nodes"},
           "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "since": "at ?? nil", "details": "details ?? nil", "tone": "tone ?? nil"},
           "actions": [

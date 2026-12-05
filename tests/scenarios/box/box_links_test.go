@@ -1,16 +1,12 @@
 package box
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
 
-	"deck2/internal/app/documents"
-	"deck2/internal/store/db"
-	"deck2/master"
 	"deck2/tests/harness"
 )
 
@@ -51,26 +47,5 @@ func TestALinkToDevZeroInARepoDoesNotEatDecksMemory(t *testing.T) {
 	heapGuard(t)
 	if got := e.WaitState(e.Run(p, "work"), "done", "error"); got.State != "done" {
 		t.Errorf("the turn in a repo whose settings link to /dev/zero ended %s: %s", got.State, got.Error)
-	}
-}
-
-func TestALinkToDevZeroInTheMastersDataDoesNotEatDecksMemory(t *testing.T) {
-	e := harness.New(t)
-	mp, err := e.App.Store.Q.GetProjectByName(context.Background(), db.GetProjectByNameParams{WorkspaceID: 1, Name: master.Name})
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := e.App.Home.Data(mp.ID)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	pic := filepath.Join(dir, documents.MapPicture)
-	if err := os.Symlink("/dev/zero", pic); err != nil {
-		t.Fatal(err)
-	}
-	heapGuard(t)
-	e.Must("deck.memory_map", map[string]any{}, nil)
-	if fi, err := os.Lstat(pic); err != nil || !fi.Mode().IsRegular() {
-		t.Errorf("memory_map left no picture of its own in place of the link: %v", err)
 	}
 }

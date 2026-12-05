@@ -203,7 +203,8 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[
 		fromBlock := slices.DeleteFunc(slices.Clone(a.FromBlock), registry.Reserved)
 		if len(fromBlock) > 0 {
 			act["from_block"] = fromBlock
-			if c := r.req.Manifest.Command(a.Command); c != nil && !r.deck() {
+			// A screen of deck has no manifest of its own, so no record of a module to name.
+			if c := r.moduleCommand(a.Command); c != nil {
 				var recs []string
 				for _, f := range manifest.FieldsOf(c.InputSchema(), "record") {
 					if slices.Contains(fromBlock, f) {
@@ -320,4 +321,12 @@ func (r *renderer) inputTypes(name string) map[string]string {
 	}
 	r.types[name] = out
 	return out
+}
+
+// moduleCommand is a command of the screen's module by its name; none on a screen of deck.
+func (r *renderer) moduleCommand(name string) *manifest.Command {
+	if r.deck() {
+		return nil
+	}
+	return r.req.Manifest.Command(name)
 }

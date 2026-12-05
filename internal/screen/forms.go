@@ -12,6 +12,7 @@ import (
 	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/master"
 )
 
 // form gives a form the commands it can call with their schemas; on a record page the edit of the record
@@ -274,7 +275,12 @@ func (r *renderer) enum(p any) []map[string]any {
 // custom gives a custom block its HTML, the items of its source, the record of the page, its params, the buttons
 // it may press and the project whose files it reads; the client passes them through the MCP Apps bridge and nothing else.
 func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
-	got, err := r.src.Read(r.ctx, documentRead, map[string]any{"project": r.req.Project.Name, "name": b.Document}, r.scope)
+	from := r.req.Project.Name
+	if r.deck() {
+		// A custom block of a screen of deck is a document the master ships.
+		from = master.Name
+	}
+	got, err := r.src.Read(r.ctx, documentRead, map[string]any{"project": from, "name": b.Document}, r.scope)
 	if err != nil && fault.Status(err) != http.StatusNotFound {
 		return nil, err
 	}
@@ -291,7 +297,7 @@ func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
 	}
 	for _, act := range acts {
 		name, _ := act["command"].(string)
-		if local := strings.TrimPrefix(name, r.req.Project.Name+"."); r.req.Manifest.Command(local) != nil {
+		if local := strings.TrimPrefix(name, r.req.Project.Name+"."); !r.deck() && r.req.Manifest.Command(local) != nil {
 			if _, ok := r.req.Manifest.CommandNeed(local); !ok {
 				act["stays"] = true
 			}

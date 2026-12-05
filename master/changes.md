@@ -990,3 +990,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   by period and least paid on its side, shows the model that answered and what a run paid (unknown, never 0), and the
   calls of the gateway under it; a model's card in Settings opens Runs filtered by that model.
   Modules: a filter of yours can be kept in the address this way.
+- 2026-12-05: `deck.memory_map` has no `picture` any more: deck draws no picture of memory. Each of its `nodes` says
+  what it feeds (`feeds`, ids of other nodes), the address of the screen of deck that shows its facts (`open`) and,
+  for a command on a schedule, whether its trigger is paused (`paused`). Settings → Memory draws the map live in a
+  custom block, `custom/memory-map.html`, a document of yours like any other: edit it to change the map; its buttons
+  run or pause a schedule only after the owner says yes, and a revision a marked turn writes carries its mark.
+  Modules: nothing.

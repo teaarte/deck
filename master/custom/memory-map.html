@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font-family: var(--font-sans); font-size: var(--font-text-sm-size, 14px);
+         color: var(--color-text-primary); background: var(--color-background-primary); }
+  .map { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px 56px; padding: 4px; }
+  .col { display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .alone { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 18px; padding: 4px; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .node { position: relative; z-index: 1; padding: 10px 12px; cursor: pointer; border-radius: var(--border-radius-lg, 10px);
+          border: 1px solid var(--color-ring-primary); background: color-mix(in srgb, var(--color-ring-primary) 10%, var(--color-background-primary)); }
+  .node:hover { background: color-mix(in srgb, var(--color-ring-primary) 20%, var(--color-background-primary)); }
+  .node.muted { border-color: var(--color-border-primary); background: var(--color-background-primary); opacity: .75; }
+  .node.warn { border-color: #f59e0b; }
+  .node.error { border-color: #ef4444; }
+  .title { font-weight: 600; line-height: 1.3; padding-right: 52px; }
+  .text, .meta, .to { color: var(--color-text-secondary); font-size: 13px; line-height: 1.35; margin-top: 3px; overflow-wrap: anywhere; }
+  .to { display: none; }
+  .tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+  .tools button { width: 24px; height: 24px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+                  color: var(--color-text-primary); background: var(--color-background-primary); border: 1px solid var(--color-border-primary); }
+  .tools button:hover { border-color: var(--color-ring-primary); }
+  @media (max-width: 560px) {
+    .map { grid-auto-flow: row; grid-auto-columns: auto; }
+    svg { display: none; }
+    .to { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="map" id="map"><svg id="lines"></svg></div>
+<div class="alone" id="alone"></div>
+<script type="module">
+import { App, applyDocumentTheme, applyHostStyleVariables } from "/ext-apps.js";
+
+const app = new App({ name: "memory-map", version: "1" });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const PLAY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
+const PAUSE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+let nodes = [];
+
+// layers puts a part that feeds others left of what it feeds; a part with no link stands apart below.
+function layers() {
+  const by = new Map(nodes.map((n) => [n.id, n]));
+  const fed = new Set(nodes.flatMap((n) => (n.feeds || []).filter((t) => by.has(t))));
+  const linked = nodes.filter((n) => fed.has(n.id) || (n.feeds || []).some((t) => by.has(t)));
+  const depth = new Map(linked.map((n) => [n.id, 0]));
+  for (let i = 0; i < linked.length; i++) {
+    for (const n of linked) for (const t of n.feeds || []) {
+      if (depth.has(t)) depth.set(t, Math.max(depth.get(t), depth.get(n.id) + 1));
+    }
+  }
+  const cols = [];
+  for (const n of linked) (cols[depth.get(n.id)] ||= []).push(n);
+  return { cols: cols.filter(Boolean), alone: nodes.filter((n) => !depth.has(n.id)) };
+}
+
+// call presses a button of the block; deck asks the owner first.
+async function call(name, args) {
+  try { await app.callServerTool({ name, arguments: args }); } catch { /* the owner declined or deck refused */ }
+}
+
+function card(n) {
+  const el = document.createElement("div");
+  el.className = "node" + (n.tone ? " " + n.tone : "");
+  el.dataset.node = n.id;
+  const to = (n.feeds || []).map((t) => nodes.find((x) => x.id === t)?.title).filter(Boolean);
+  el.innerHTML = `<div class="title">${esc(n.title)}</div>` +
+    (n.text ? `<div class="text">${esc(n.text)}</div>` : "") +
+    (n.meta ? `<div class="meta">${esc(n.meta)}</div>` : "") +
+    (to.length ? `<div class="to">→ ${esc(to.join(", "))}</div>` : "");
+  if (n.trigger) {
+    const tools = document.createElement("div");
+    tools.className = "tools";
+    const run = document.createElement("button");
+    run.innerHTML = PLAY;
+    run.onclick = (e) => { e.stopPropagation(); call("deck.trigger_run", { trigger: n.trigger }); };
+    const pause = document.createElement("button");
+    pause.innerHTML = n.paused ? PLAY : PAUSE;
+    pause.style.opacity = n.paused ? ".6" : "1";
+    pause.onclick = (e) => { e.stopPropagation(); call("deck.trigger_pause", { trigger: n.trigger, paused: !n.paused }); };
+    tools.append(run, pause);
+    el.appendChild(tools);
+  }
+  if (n.open) el.onclick = () => app.openLink({ url: n.open });
+  return el;
+}
+
+function lines() {
+  const svg = $("lines");
+  const box = $("map").getBoundingClientRect();
+  const at = (id) => document.querySelector(`#map [data-node="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+  let out = '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" fill="var(--color-text-secondary)"/></marker></defs>';
+  for (const n of nodes) for (const t of n.feeds || []) {
+    const a = at(n.id), b = at(t);
+    if (!a || !b) continue;
+    const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
+    const x2 = b.left - box.left - 2, y2 = b.top + b.height / 2 - box.top;
+    const mid = (x1 + x2) / 2;
+    out += `<path d="M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}" fill="none" stroke="var(--color-text-secondary)" stroke-width="1.5" marker-end="url(#a)"/>`;
+  }
+  svg.innerHTML = out;
+}
+
+function render() {
+  const { cols, alone } = layers();
+  const map = $("map");
+  for (const c of [...map.querySelectorAll(".col")]) c.remove();
+  for (const col of cols) {
+    const el = document.createElement("div");
+    el.className = "col";
+    for (const n of col) el.appendChild(card(n));
+    map.appendChild(el);
+  }
+  const rest = $("alone");
+  rest.innerHTML = "";
+  for (const n of alone) rest.appendChild(card(n));
+  requestAnimationFrame(lines);
+}
+
+function theme() {
+  const c = app.getHostContext() || {};
+  if (c.theme) applyDocumentTheme(c.theme);
+  if (c.styles?.variables) applyHostStyleVariables(c.styles.variables);
+}
+
+new ResizeObserver(() => lines()).observe(document.body);
+app.ontoolresult = (r) => {
+  nodes = r.structuredContent?.items || [];
+  render();
+};
+app.onhostcontextchanged = () => { theme(); render(); };
+await app.connect();
+theme();
+render();
+</script>
+</body>
+</html>

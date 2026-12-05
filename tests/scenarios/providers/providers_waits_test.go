@@ -94,7 +94,7 @@ func TestTheModelsTabSaysFirstWhatWaitsForTheOwner(t *testing.T) {
 	}
 
 	tab := harness.DataOf(t, e.ScreenMessages("", "settings", map[string]any{"tab": "Models", "block": "b0", "open": "[]"}))
-	for _, title := range []string{"Models in use", "Models not in use", "Connections"} {
+	for _, title := range []string{"Models", "Agents", "Connections"} {
 		id, _ := e.FindBlock("", "settings", title)
 		if tab[id] != nil || tab["b0-0-5"] == nil {
 			t.Fatalf("a tab shown reads its blocks but %s, collapsed: %v", title, id)

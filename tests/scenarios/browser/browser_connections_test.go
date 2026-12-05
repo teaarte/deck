@@ -46,8 +46,8 @@ func TestRealBrowserTheModelsTabActsFirst(t *testing.T) {
 			return w && d && w.getBoundingClientRect().top < d.getBoundingClientRect().top;
 		})()`)
 		b.until(size.name+": the rest stands collapsed", `[...document.querySelectorAll('[data-fold=closed]')].some((x) => x.innerText.includes('Connections'))`)
-		b.eval(`((f) => (f.dataset.fold === 'closed' && f.click(), ''))([...document.querySelectorAll('[data-fold]')].find((x) => x.innerText.includes('Models in use')))`)
-		b.until(size.name+": the models in use open with the mark of their maker", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('claude-haiku') && x.querySelector('[data-logo] svg'))`)
+		b.eval(`((f) => (f.dataset.fold === 'closed' && f.click(), ''))([...document.querySelectorAll('[data-fold]')].find((x) => x.innerText.trim().toUpperCase().startsWith('MODELS')))`)
+		b.until(size.name+": the models open with the mark of their maker", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('claude-haiku') && x.querySelector('[data-logo] svg'))`)
 		if size.name == "desktop" {
 			b.until("a card of who does what wears the mark of its model", `[...document.querySelectorAll('[data-block]')].find((x) => x.innerText.toUpperCase().includes('WHO DOES WHAT'))?.querySelector('[data-item] [data-logo] svg')`)
 		}

@@ -364,11 +364,10 @@ type ListItem struct {
 	Logo      string           `json:"logo"`
 }
 
-// AllModels are the cards of the models of Settings, those in use and then the others, each in their order.
+// AllModels are the items of the one list of models of Settings, in its order.
 func (e *Env) AllModels(extra map[string]any) []ListItem {
 	e.T.Helper()
-	return append(BlockData[[]ListItem](e.T, e.SettingsBlock("Models in use", extra)["items"]),
-		BlockData[[]ListItem](e.T, e.SettingsBlock("Models not in use", extra)["items"])...)
+	return BlockData[[]ListItem](e.T, e.SettingsBlock("Models", extra)["items"])
 }
 
 func (e *Env) CockpitItems() []ListItem {

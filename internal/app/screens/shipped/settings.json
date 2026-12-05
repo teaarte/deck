@@ -34,7 +34,7 @@
             {"label": "Health", "icon": "heartbeat", "screen": "settings", "params": {"tab": "Health"}, "when": "kind == 'down'"},
             {"label": "Add the key", "icon": "key", "primary": true, "screen": "settings", "params": {"tab": "Models", "dialog": "connections", "name": "=connection.name", "api": "=connection.api", "url": "=connection.url", "local": "=connection.local", "node": "=connection.node ?? ''"}, "when": "kind == 'key'"},
             {"label": "Devices", "icon": "devices", "primary": true, "screen": "settings", "params": {"tab": "Devices"}, "when": "kind == 'node'"},
-            {"label": "Agents", "icon": "robot", "primary": true, "screen": "settings", "params": {"tab": "Advanced"}, "when": "kind == 'install'"}
+            {"label": "Agents", "icon": "robot", "primary": true, "screen": "settings", "params": {"tab": "Models"}, "when": "kind == 'install'"}
           ]},
         {"type": "table", "title": "Sign in to agents", "icon": "login", "source": {"from": "deck.agent_logins_list"},
           "empty": "No sign-in waits; Sign in on an agent that needs one gives its link here",
@@ -61,13 +61,13 @@
             {"verb": "fallbacks", "screen": "settings", "params": {"tab": "Models", "dialog": "assign", "role": "=role", "project": "=project", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
             {"verb": "remove", "confirm": true, "command": "deck.assignment_set", "params": {"role": "=role"}, "when": "kind == 'default' && own"}
           ]},
-        {"type": "list", "title": "Models in use", "icon": "cpu", "collapsed": true, "cards": true, "source": {"from": "deck.models_list", "rows": "models", "where": "used"}, "filter": ["kind", "connection", "status"],
+        {"type": "list", "title": "Models", "icon": "cpu", "collapsed": true, "source": {"from": "deck.models_list", "rows": "models"}, "filter": ["kind", "connection", "status"],
           "description": "By provider; a model's details say where it works.",
-          "empty": "No model does any work yet",
-          "item": {"title": "name", "text": "join(filter([used_in ?? '', price], # != ''), ' · ')", "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "provider",
-            "logo": "logo",
+          "empty": "No models yet: add one with Add a model",
+          "item": {"title": "name", "text": "(error ?? '') != '' ? split(error, '\\n')[0][:120] : join(filter([used_in ?? '', price], # != ''), ' · ')",
+            "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "provider", "logo": "logo",
             "details": "(error ?? '') != '' ? error : len(places ?? []) > 0 ? join(places, '; ') : status == nil ? 'No work has gone to it yet' : nil",
-            "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : status == 'missing' || status == 'off' ? 'muted' : status != nil ? 'warn' : nil"},
+            "tone": "status == 'error' ? 'error' : !used || status == 'missing' || status == 'off' ? 'muted' : status == 'ok' ? 'ok' : status != nil ? 'warn' : nil"},
           "actions": [
             {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=login"}, "when": "(login ?? '') != '' && (status == 'needs_login' || status == 'error' || status == 'warning')"},
             {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "(agent ?? '') != '' && status != 'missing'"},
@@ -79,23 +79,18 @@
               "input_usd": "=input_usd", "output_usd": "=output_usd", "call_usd": "=call_usd", "unit": "=unit", "options": "=options ?? ''", "tpm": "=tpm ?? 0", "context": "=context ?? 0"}, "when": "!builtin && (login ?? '') != name"},
             {"verb": "remove", "confirm": true, "command": "deck.model_delete", "params": {"name": "=name"}, "when": "!builtin && (login ?? '') != name"}
           ]},
-        {"type": "list", "title": "Models not in use", "icon": "archive", "collapsed": true, "cards": true, "source": {"from": "deck.models_list", "rows": "models", "where": "!used"}, "filter": ["kind", "connection", "status"],
-          "description": "No work goes to these: assign one in Who does what, or remove it. For agent work, add a text model again with the agent goose.",
-          "empty": "Every model does some work",
-          "item": {"title": "name", "text": "price", "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "provider",
-            "logo": "logo",
-            "details": "(error ?? '') != '' ? error : status == nil ? 'No work has gone to it yet' : nil",
-            "tone": "status == 'error' ? 'error' : 'muted'"},
+        {"type": "table", "title": "Agents", "icon": "robot", "empty": "No agent found: install Claude Code or Codex, or add an ACP agent", "collapsed": true, "source": {"from": "deck.models_list", "rows": "agents"},
+          "description": "The programs agent commands run in, with their version; change them only when an agent breaks.",
+          "columns": [
+            {"label": "Agent", "bind": "name"},
+            {"label": "Version", "bind": "version"},
+            {"label": "Status", "bind": "status == 'missing' ? 'not installed' : status == 'off' ? 'turned off' : status", "format": "tag", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : status == 'missing' || status == 'off' ? 'muted' : 'warn'", "details": "error"}
+          ],
           "actions": [
-            {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=login"}, "when": "(login ?? '') != '' && (status == 'needs_login' || status == 'error' || status == 'warning')"},
-            {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "(agent ?? '') != '' && status != 'missing'"},
-            {"verb": "check", "command": "deck.model_call", "params": {"kind": "text", "model": "=name", "prompt": "This is a short check of the model: reply with the one word ok."}, "when": "kind == 'text' && (agent ?? '') == ''"},
-            {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"},
-            {"verb": "edit", "screen": "settings", "params": {"tab": "Models", "dialog": "model", "name": "=name", "connection": "=connection", "model": "=model", "kind": "=kind", "agent": "=agent ?? ''", "free": "=free", "subscription": "=subscription",
-              "input_usd": "=input_usd", "output_usd": "=output_usd", "call_usd": "=call_usd", "unit": "=unit", "options": "=options ?? ''", "tpm": "=tpm ?? 0", "context": "=context ?? 0"}, "when": "!builtin && (login ?? '') != name"},
-            {"verb": "remove", "confirm": true, "command": "deck.model_delete", "params": {"name": "=name"}, "when": "!builtin && (login ?? '') != name"}
+            {"verb": "turn_off", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "true"}, "when": "builtin && status != 'missing' && status != 'off'"},
+            {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"}
           ]},
-        {"type": "list", "title": "Connections", "icon": "plug", "collapsed": true, "cards": true, "source": {"from": "deck.models_list", "rows": "connections"},
+        {"type": "list", "title": "Connections", "icon": "plug", "collapsed": true, "source": {"from": "deck.models_list", "rows": "connections"},
           "description": "An API on the web, a server of deck's machine, or one of a Mac through its node (deck pair --node). claude-code@Mac is Claude Code on that Mac, by its sign-in. Another subscription of a CLI is a login of its own: Add a login on its card.",
           "empty": "No connections yet: add one with the address of a model API and its key",
           "item": {"title": "name", "text": "where", "meta": "api == 'cli' ? '' : key == 'set' ? 'Key set' : 'No key'", "logo": "name + ' ' + url",
@@ -354,17 +349,6 @@
           ],
           "actions": [
             {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
-          ]},
-        {"type": "table", "title": "Agents", "icon": "robot", "empty": "No agent found: install Claude Code or Codex, or add an ACP agent", "source": {"from": "deck.models_list", "rows": "agents"},
-          "description": "The programs agent commands run in, with their version; change them only when an agent breaks.",
-          "columns": [
-            {"label": "Agent", "bind": "name"},
-            {"label": "Version", "bind": "version"},
-            {"label": "Status", "bind": "status == 'missing' ? 'not installed' : status == 'off' ? 'turned off' : status", "format": "tag", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : status == 'missing' || status == 'off' ? 'muted' : 'warn'", "details": "error"}
-          ],
-          "actions": [
-            {"verb": "turn_off", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "true"}, "when": "builtin && status != 'missing' && status != 'off'"},
-            {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"}
           ]},
         {"type": "table", "title": "Automation tokens", "icon": "lock-access", "source": {"from": "deck.tokens_list", "sort": "-id"},
           "description": "A way in for Shortcuts or your scripts: to the commands of deck it lists, in the modules it names.",

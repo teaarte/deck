@@ -1046,3 +1046,60 @@ func TestModelCardShowsUseAndSpendOverAPeriod(t *testing.T) {
 		t.Fatalf("without a period no use is read: %+v", plain.Models[0])
 	}
 }
+
+// TestModelsTabHoldsAllOfModels: the Models tab holds one list of every model with filters by kind, connection and
+// state, the agents with their version, and a model in error says it in one line, the whole error in its details.
+func TestModelsTabHoldsAllOfModels(t *testing.T) {
+	t.Parallel()
+	// spec: MDL-045, DMDL-029
+	e := harness.New(t)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "http://127.0.0.1:1/v1", "key": "k"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "m", "name": "broken", "kind": "text"}, nil)
+	e.Until("the self-check of the model", func() bool {
+		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{Workspace: 1}, health.Model("broken"))
+		return err != nil || h.Status != "checking"
+	})
+	whole := "the model answered 500: upstream failed\n" + strings.Repeat("a trace of the failure ", 20)
+	if err := health.Write(t.Context(), e.App.Store, health.Of{Workspace: 1}, health.Model("broken"), health.Error, whole); err != nil {
+		t.Fatal(err)
+	}
+
+	id, shown := e.FindBlock("", "settings", "Models")
+	if shown["tab"] != "Models" {
+		t.Fatalf("the one list of models is on the Models tab: %s %v", id, shown)
+	}
+	block := e.SettingsBlock("Models", nil)
+	var filters []map[string]any
+	_ = json.Unmarshal(block["filters"], &filters)
+	var fields []string
+	for _, f := range filters {
+		fields = append(fields, fmt.Sprint(f["field"]))
+	}
+	if !slices.Equal(fields, []string{"kind", "connection", "status"}) {
+		t.Fatalf("the models filter by kind, connection and state: %v", fields)
+	}
+	items := e.AllModels(nil)
+	var broken *harness.ListItem
+	builtin := false
+	for i, r := range items {
+		builtin = builtin || r.Title == "fake"
+		if r.Title == "broken" {
+			broken = &items[i]
+		}
+	}
+	if broken == nil || !builtin {
+		t.Fatalf("one list holds the built-in agents and the models of connections: %+v", items)
+	}
+	if broken.Tone != "error" || strings.Contains(broken.Text, "\n") || !strings.HasPrefix(broken.Text, "the model answered 500") ||
+		len([]rune(broken.Text)) > 120 || broken.Details != whole {
+		t.Fatalf("a model in error says it in one line, the whole error in its details: %+v", broken)
+	}
+
+	if _, shown := e.FindBlock("", "settings", "Agents"); shown["tab"] != "Models" {
+		t.Fatalf("the agents stand on the Models tab, not on Advanced: %v", shown)
+	}
+	agents := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Agents", nil)["rows"])
+	if len(agents) == 0 {
+		t.Fatal("the Models tab lists the agents with their version")
+	}
+}

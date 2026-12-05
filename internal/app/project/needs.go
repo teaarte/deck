@@ -9,12 +9,12 @@ import (
 	"deck2/internal/store/db"
 )
 
-// nodeNeed is what a module needs of the machines, from the agents and models its manifest names and where its scripts
-// run (ScriptsAt): what no machine has, and the node off that alone has the rest. spec: OPS-015, DOPS-014
-func (s *Service) nodeNeed(ctx context.Context, workspace, projectID int64, m *manifest.Manifest, folders []db.ProjectFolder) (missing []string, waitsFor string) {
+// nodeNeed is what a module needs of the machines (agents, models, ScriptsAt): what no machine has, the node off that
+// alone has the rest, and setup, why its scripts have no one machine (not a lack). spec: OPS-015, DOPS-014
+func (s *Service) nodeNeed(ctx context.Context, workspace, projectID int64, m *manifest.Manifest, folders []db.ProjectFolder) (missing []string, waitsFor string, setup error) {
 	missing = []string{}
 	if s.Where == nil {
-		return missing, ""
+		return missing, "", nil
 	}
 	wait := func(node string) {
 		if waitsFor == "" {
@@ -36,26 +36,25 @@ func (s *Service) nodeNeed(ctx context.Context, workspace, projectID int64, m *m
 	if len(folders) > 0 && s.ScriptsAt != nil {
 		switch place, err := s.ScriptsAt(ctx, projectID); {
 		case err != nil:
-			for _, f := range folders {
-				missing = once(missing, f.Name)
-			}
+			setup = err
 		case place.Away != "":
 			wait(place.Away)
 		}
 	}
-	return missing, waitsFor
+	return missing, waitsFor, setup
 }
 
 // Need is what a module needs of the machines, as projects_list says it: what no machine has, and the node off that
 // alone has the rest.
 func (s *Service) Need(ctx context.Context, p db.Project, m *manifest.Manifest) (missing []string, waitsFor string) {
 	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
-	return s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
+	missing, waitsFor, _ = s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
+	return missing, waitsFor
 }
 
 // Lacks are the agents and models a manifest names that no machine of a workspace has.
 func (s *Service) Lacks(ctx context.Context, workspace int64, m *manifest.Manifest) []string {
-	missing, _ := s.nodeNeed(ctx, workspace, 0, m, nil)
+	missing, _, _ := s.nodeNeed(ctx, workspace, 0, m, nil)
 	return missing
 }
 

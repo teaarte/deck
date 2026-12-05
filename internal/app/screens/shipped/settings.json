@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "settings",
   "title": "Settings",
-  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number"},
+  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
@@ -265,7 +265,7 @@
         {"type": "list", "title": "Lessons", "icon": "bulb", "span": "full", "source": {"from": "deck.memory_map", "rows": "lessons"}, "filter": ["project", "command"],
           "description": "What deck's agents concluded from their runs, not your words; delete what you do not want.",
           "empty": "No lessons yet",
-          "item": {"title": "name", "text": "description", "meta": "join(filter([project, command ?? '', counts], # != ''), ' · ')", "since": "changed", "details": "source", "icon": "'bulb'"},
+          "item": {"title": "name", "text": "description", "meta": "join(filter([project, counts], # != ''), ' · ')", "since": "changed", "details": "join(filter([command ?? '', source ?? ''], # != ''), ' · ')", "icon": "'bulb'"},
           "actions": [
             {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
             {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
@@ -273,7 +273,7 @@
         {"type": "table", "title": "Repeated failures", "icon": "repeat", "span": "full", "source": {"from": "deck.memory_map", "rows": "repeats"},
           "empty": "No command failed the same way twice lately",
           "columns": [
-            {"label": "Module", "bind": "project"}, {"label": "Command", "bind": "command"}, {"label": "Failure", "bind": "error_type"},
+            {"label": "Module", "bind": "project"}, {"label": "Failure", "bind": "error_type", "details": "command"},
             {"label": "Failures", "bind": "failures", "format": "number"}, {"label": "Last", "bind": "last", "format": "relative"}
           ]}
       ]},
@@ -337,7 +337,7 @@
             {"label": "Update", "icon": "download", "command": "deck.update_install", "when": "status == 'warning'"},
             {"label": "Look for an update", "icon": "refresh", "command": "deck.update_check", "when": "version startsWith 'v'"}
           ]},
-        {"type": "dialog", "name": "token", "title": "Create a token", "icon": "ticket", "blocks": [
+        {"type": "dialog", "name": "token", "title": "Create a token", "icon": "ticket", "when": "(param.create ?? '') == 'token'", "blocks": [
           {"type": "form", "command": "deck.token_create", "keep_open": true,
             "choices": {"commands": {"source": {"from": "deck.commands_list", "sort": "name", "where": "name startsWith 'deck.'"}, "value": "name"},
               "data": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"},
@@ -355,7 +355,7 @@
         {"type": "table", "title": "Automation tokens", "icon": "lock-access", "source": {"from": "deck.tokens_list", "sort": "-id"},
           "description": "A way in for Shortcuts or your scripts: to the commands of deck it lists, in the modules it names.",
           "empty": "No tokens yet: make one for a script or a service outside deck that calls its commands",
-          "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Advanced", "dialog": "token"}}],
+          "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Advanced", "dialog": "token", "create": "token"}}],
           "columns": [
             {"label": "Name", "bind": "name"},
             {"label": "State", "bind": "revoked ? 'revoked' : 'live'", "format": "tag", "tone": "revoked ? 'muted' : 'ok'", "details": "'POST /api/commands/<command> with Authorization: Bearer <token>'"},

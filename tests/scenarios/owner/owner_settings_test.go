@@ -299,8 +299,8 @@ func TestSettingsSecretsAndTokensShowOnlyNames(t *testing.T) {
 	}
 }
 
-// TestAdvancedTabFitsTheScreen: on Advanced the state of the version is a short tag with a failed look under its
-// details, a token is created from the head of the block of tokens, and the tokens table names no commands, modules or data.
+// TestAdvancedTabFitsTheScreen: on Advanced the version is a short tag with a failed look under its details, a token
+// is created only from the head of the tokens block, and the tokens table names no commands, modules or data.
 func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	t.Parallel()
 	// spec: SCR-031
@@ -321,8 +321,27 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	d, _ = blockWith(e, "Automation tokens", tab)
 	var head []map[string]any
 	_ = json.Unmarshal(d["head"], &head)
-	if len(head) != 1 || head[0]["label"] != "Create a token" || fmt.Sprint(head[0]["params"]) != "map[dialog:token tab:Advanced]" {
+	if len(head) != 1 || head[0]["label"] != "Create a token" || fmt.Sprint(head[0]["params"]) != "map[create:token dialog:token tab:Advanced]" {
 		t.Fatalf("the head of the block of tokens holds the button that creates one: %s", d["head"])
+	}
+	// The button of a dialog is a component; the head of a block is its data.
+	buttons := func(params map[string]any) (n int) {
+		for _, m := range e.ScreenMessages("", "settings", params) {
+			var uc struct{ Components []map[string]any }
+			_ = json.Unmarshal(m["updateComponents"], &uc)
+			for _, c := range uc.Components {
+				if c["component"] == "Text" && c["text"] == "Create a token" {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if n := buttons(tab); n != 0 {
+		t.Fatalf("the dialog of a token puts no second button beside the tab's title: %d", n)
+	}
+	if n := buttons(map[string]any{"tab": "Advanced", "dialog": "token", "params": `{"create": "token"}`}); n != 1 {
+		t.Fatalf("the head button opens the dialog of a token: %d", n)
 	}
 	var labels []string
 	for _, m := range e.ScreenMessages("", "settings", tab) {

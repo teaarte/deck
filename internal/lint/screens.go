@@ -21,13 +21,7 @@ var (
 	// mechanicsLeft are the places of deck's screens that still show mechanics, by file, block and field; a list that
 	// only shrinks.
 	mechanicsLeft = []string{
-		"cockpit.json/Running/title",
-		"process.json//Continues",
-		"process.json//Continued by",
 		"project-settings.json/Model calls/Command",
-		"schedule.json/History/What",
-		"settings.json/Lessons/meta",
-		"settings.json/Repeated failures/Command",
 	}
 )
 

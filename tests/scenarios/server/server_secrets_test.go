@@ -183,7 +183,7 @@ func TestAKeyOutlivesItsConnection(t *testing.T) {
 }
 
 // TestASecretSetBeforeItsManifestNamesItIsSeen: a secret of a module its manifest does not name yet is listed with
-// its mark and time, shown in the Secrets table of its Access tab and in the summary of the settings, and deleted there.
+// its mark and time, shown in the Secrets table of its Access tab and deleted there; Settings → Modules shows no value.
 func TestASecretSetBeforeItsManifestNamesItIsSeen(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -214,8 +214,10 @@ func TestASecretSetBeforeItsManifestNamesItIsSeen(t *testing.T) {
 	if !slices.ContainsFunc(rows[i].Actions, func(a map[string]any) bool { return a["command"] == "deck.secret_delete" }) {
 		t.Fatalf("a secret set has a delete button: %+v", rows[i].Actions)
 	}
-	if summary := fmt.Sprint(e.Screen("", "settings", map[string]any{"tab": "Modules"})); !strings.Contains(summary, "early") || strings.Contains(summary, "early-value") {
-		t.Fatalf("the settings sum up the secrets of the modules without a value: %s", summary)
+	// Settings → Modules has no table of secrets, a badge on the module's card instead. spec: SCR-025
+	if raw := string(e.SettingsBlock("Modules", nil)["items"]); !strings.Contains(raw, `"icon":"key"`) ||
+		strings.Contains(raw, "early-value") || strings.Contains(raw, "named-value") {
+		t.Fatalf("the card of a module with secrets wears a badge and no value: %s", raw)
 	}
 	e.Must("deck.secret_delete", map[string]any{"project": "mail", "name": "early"}, nil)
 	e.Must("deck.secrets_list", map[string]any{"project": "mail"}, &listed)

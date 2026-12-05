@@ -155,7 +155,7 @@ func TestABrowserThatDoesNotDrawFailsTheHealthOfShotsInOneLine(t *testing.T) {
 }
 
 // The row of the shots is ok only once the browser wrote the picture of a page (SCR-029): started and drawing
-// nothing it is an error, drawing it is ok.
+// nothing it is an error, drawing it is ok, and a page of deck that fails after the blank one drew is an error again.
 func TestTheHealthOfShotsIsOkOnlyAfterAPicture(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -175,6 +175,13 @@ func TestTheHealthOfShotsIsOkOnlyAfterAPicture(t *testing.T) {
 	e.Must("deck.screen_capture", map[string]any{"address": "#/"}, nil)
 	if row := shotRow(e); row == nil || row.Status != "ok" {
 		t.Fatalf("a browser that draws makes the row ok: %+v", row)
+	}
+	if err := os.WriteFile(e.Browser+"/nodraw", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.Refused("deck.screen_capture", map[string]any{"address": "#/"}, 500, "ERR_CONNECTION_REFUSED")
+	if row := shotRow(e); row == nil || row.Status != "error" || !strings.Contains(row.Error, "ERR_CONNECTION_REFUSED") {
+		t.Fatalf("a page of deck that fails turns the row to an error: %+v", row)
 	}
 }
 

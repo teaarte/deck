@@ -27,8 +27,8 @@ func TestTheMemoryTabMapsMemoryWithButtons(t *testing.T) {
 		"text": "---\nname: site-waits\ndescription: The site answers after a minute\ntype: lesson\nsource: process:1\ncommand: collect\n---\n\nWait a minute.\n"}, nil)
 
 	type line struct {
-		Title, Text, Meta string
-		Actions           []struct{ Label, Command string }
+		Title, Text, Meta, Details string
+		Actions                    []struct{ Label, Command string }
 	}
 	lines := func(title string) []line {
 		var ls []line
@@ -73,8 +73,8 @@ func TestTheMemoryTabMapsMemoryWithButtons(t *testing.T) {
 	}
 
 	ls := lines("Lessons")
-	if len(ls) != 1 || ls[0].Title != "site-waits" || labels(ls[0]) != "Open,Delete" || ls[0].Meta != "shop · collect · confirmed 1, read 0" {
-		t.Fatalf("a lesson opens and deletes: %+v", ls)
+	if len(ls) != 1 || ls[0].Title != "site-waits" || labels(ls[0]) != "Open,Delete" || ls[0].Meta != "shop · confirmed 1, read 0" || !strings.HasPrefix(ls[0].Details, "collect") {
+		t.Fatalf("a lesson opens and deletes, its command under details: %+v", ls)
 	}
 	mods := map[string]line{}
 	for _, l := range lines("Memory of each module") {

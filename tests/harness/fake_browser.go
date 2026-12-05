@@ -16,7 +16,7 @@ import (
 )
 
 // browserTools is a fake Playwright MCP server: one tab, pages are only their URLs; a nocurrent file hides
-// which tab is current, a nopicture file leaves its screenshots without a picture.
+// which tab is current, a nopicture file leaves its screenshots without a picture, a nodraw file fails its run of code.
 func browserTools(dir string) []fakeTool {
 	mode := "headed"
 	if slices.Contains(os.Args, "--headless") {
@@ -99,6 +99,9 @@ func browserTools(dir string) []fakeTool {
 		{name: "browser_run_code_unsafe", desc: "Runs code", run: func(a map[string]any) *mcp.CallToolResult {
 			code, _ := a["code"].(string)
 			note(dir, "code")
+			if _, err := os.Stat(filepath.Join(dir, "nodraw")); err == nil {
+				return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: "### Error\npage.goto: net::ERR_CONNECTION_REFUSED"}}}
+			}
 			if strings.Contains(code, "waitForFunction") {
 				return Text("### Result\n\"{\\\"ms\\\":12,\\\"error\\\":\\\"\\\"}\"\n")
 			}

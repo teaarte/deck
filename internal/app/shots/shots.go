@@ -155,6 +155,12 @@ func (s *Service) shot(ctx context.Context, act registry.Actor, in screenCapture
 	if err := s.check(ctx, key, spec); err != nil {
 		return nil, err
 	}
+	// A page of deck that fails after the blank one drew turns the row of the browser to an error too. spec: SCR-029
+	failed := func(err error) error {
+		line, log := brief(err.Error())
+		_ = health.Write(context.WithoutCancel(ctx), s.St, health.Of{}, key, health.Error, health.WithDetails(line, log))
+		return err
+	}
 	token := s.Owners.Lend(act, 2*time.Minute)
 	defer s.Owners.Return(token)
 	// The page leaves on every way out, so it hears no more of the workspace once its token is back.
@@ -196,7 +202,7 @@ func (s *Service) shot(ctx context.Context, act registry.Actor, in screenCapture
 }`, "Bearer "+token, page, ready, ready, device == "phone", ready)
 	res, err := s.call(ctx, key, spec, "browser_run_code_unsafe", map[string]any{"code": code})
 	if err != nil {
-		return nil, err
+		return nil, failed(err)
 	}
 	var drawn struct {
 		MS     int64           `json:"ms"`
@@ -205,18 +211,18 @@ func (s *Service) shot(ctx context.Context, act registry.Actor, in screenCapture
 		Grown  bool            `json:"grown"`
 	}
 	if err := json.Unmarshal([]byte(result(res)), &drawn); err != nil {
-		return nil, fault.New(fault.DeckInternal, fmt.Sprintf("deck: the screen did not draw: %s", strings.TrimSpace(text(res))))
+		return nil, failed(fault.New(fault.DeckInternal, fmt.Sprintf("deck: the screen did not draw: %s", strings.TrimSpace(text(res)))))
 	}
 	pic, err := s.call(ctx, key, spec, "browser_take_screenshot", map[string]any{"type": "png", "fullPage": true})
 	if drawn.Grown {
 		_, _ = s.call(ctx, key, spec, "browser_run_code_unsafe", map[string]any{"code": fmt.Sprintf("async (page) => { await page.setViewportSize(%s); }", drawn.Window)})
 	}
 	if err != nil {
-		return nil, err
+		return nil, failed(err)
 	}
 	png, err := s.picture(pic)
 	if err != nil {
-		return nil, err
+		return nil, failed(err)
 	}
 	out := map[string]any{"ms": drawn.MS, "type": "image/png", "size": len(png)}
 	if drawn.Error != "" {

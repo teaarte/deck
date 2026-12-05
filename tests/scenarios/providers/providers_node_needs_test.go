@@ -127,14 +127,18 @@ func TestARunWaitsForItsNode(t *testing.T) {
 		t.Fatalf("the run starts on the node once it is back: %+v %v", p, e.Log(id))
 	}
 
-	// Folders on two machines: the list and the run say alike that its scripts have no one machine.
+	// Folders on two machines: a fault of the setup, not a lack of the nodes; the list and the run say alike that its
+	// scripts have no one machine, and the card stays. spec: SCR-026
 	e.Must("deck.folder_add", map[string]any{"project": "lab", "path": folderOf(t, "green 7"), "name": "local"}, nil)
-	if got := needOf(e, "lab"); got.WaitsFor != "" || !slices.Equal(got.Missing, []string{"data", "local"}) {
-		t.Fatalf("a module whose folders are on two machines says they are missing together: %+v", got)
+	if got := needOf(e, "lab"); got.WaitsFor != "" || len(got.Missing) != 0 || !strings.Contains(got.Meta, "different machines") {
+		t.Fatalf("a module whose folders are on two machines says so in its meta, lacking nothing: %+v", got)
+	}
+	if _, ok := cardOf(e, "lab"); !ok {
+		t.Fatal("a module whose folders are on two machines keeps its card")
 	}
 	n.Stop()
 	e.WaitHealth("node:Mac", "warning")
-	if got := needOf(e, "lab"); got.WaitsFor != "" || !slices.Equal(got.Missing, []string{"data", "local"}) {
+	if got := needOf(e, "lab"); got.WaitsFor != "" || len(got.Missing) != 0 || !strings.Contains(got.Meta, "different machines") {
 		t.Fatalf("with the node off it waits for nothing the run would not: %+v", got)
 	}
 	if p := e.WaitState(e.Start("lab", "read", map[string]any{"allowed": data}), "done", "error"); p.State != "error" ||

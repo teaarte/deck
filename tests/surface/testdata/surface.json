@@ -5962,6 +5962,9 @@
               "title": {
                 "type": "string"
               },
+              "waits": {
+                "type": "string"
+              },
               "widgets": {
                 "items": {
                   "type": "string"
@@ -6074,6 +6077,9 @@
               "title": {
                 "type": "string"
               },
+              "waits": {
+                "type": "string"
+              },
               "widgets": {
                 "items": {
                   "type": "string"
@@ -6184,6 +6190,9 @@
                 "title": {
                   "type": "string"
                 },
+                "waits": {
+                  "type": "string"
+                },
                 "widgets": {
                   "items": {
                     "type": "string"
@@ -6273,7 +6282,10 @@
         "settings",
         "files",
         "triggers",
-        "assignments"
+        "assignments",
+        "folders",
+        "models",
+        "health"
       ],
       "traits": [
         "fields:fields,lang",

@@ -1006,3 +1006,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the client dims that card as waiting for it; a module whose need no node has (what `projects_list` says in
   `missing`) gets no card, and Settings → Modules says what it lacks.
   Modules: nothing.
+- 2026-12-05: `deck.projects_list` no longer puts a module's folders in `missing` when they are on different machines:
+  that is a fault of its setup, which its `meta` says, and the module keeps its card.
+  Modules: nothing.

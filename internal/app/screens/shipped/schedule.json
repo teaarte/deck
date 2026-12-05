@@ -37,7 +37,7 @@
             "cost": "={'from $0.01': 0.01, 'from $0.10': 0.1, 'from $1': 1}[param.paid ?? ''] ?? 0"}}, "filter": ["model", "project", "state"],
           "description": "Every run, by schedule, by a button or by Deki; a run shows its log and the calls it made.",
           "columns": [
-            {"label": "What", "bind": "(title ?? '') != '' ? title : command"},
+            {"label": "What", "bind": "(title ?? '') != '' ? title : project"},
             {"label": "Model", "bind": "kind == 'script' ? 'script' : kind == 'tool' ? 'tool' : model ?? provider ?? ''", "format": "logo"},
             {"label": "State", "bind": "word", "format": "tag", "tone": "tone ?? ''"},
             {"label": "Paid", "bind": "cost_usd ?? ((model ?? '') != '' && subscription_usd == nil ? 'unknown' : nil)", "format": "money", "currency": "USD"},

@@ -89,7 +89,8 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 		Rights: []string{}, Asks: []string{}, Models: []string{}, Secrets: []string{}, Untrusted: manifest.TrText(words.In(lang), p.Untrusted)}
 	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
 	v.Folders = make([]folderView, 0, len(fs))
-	v.Missing, v.WaitsFor = s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
+	var setup error
+	v.Missing, v.WaitsFor, setup = s.nodeNeed(ctx, p.WorkspaceID, p.ID, m, fs)
 	for _, f := range fs {
 		v.Folders = append(v.Folders, folderView{Name: f.Name, Path: f.Path})
 	}
@@ -99,7 +100,7 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 	ws := maps.Clone(words.In(lang))
 	if err != nil {
 		v.ManifestError = err.Error()
-		v.Meta = s.meta(words.In(lang), v)
+		v.Meta = s.meta(words.In(lang), v, setup)
 		return v
 	}
 	if lang != "" {
@@ -125,13 +126,13 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 	}
 	v.Models = append(v.Models, m.Uses()...)
 	v.Secrets = append(v.Secrets, m.Keys()...)
-	v.Meta = s.meta(words.In(lang), v)
+	v.Meta = s.meta(words.In(lang), v, setup)
 	return v
 }
 
 // meta is the line of a project under its title in deck's words alone: its state, its network, its folders and what
-// enabling a draft grants and asks.
-func (s *Service) meta(ws map[string]string, v projectView) string {
+// enabling a draft grants and asks, and why its scripts have no machine to run on (setup).
+func (s *Service) meta(ws map[string]string, v projectView, setup error) string {
 	say := func(phrase string, a ...any) string { return fmt.Sprintf(manifest.Tr(ws, phrase), a...) }
 	parts := []string{manifest.Tr(ws, v.Status)}
 	if v.Paused {
@@ -155,6 +156,9 @@ func (s *Service) meta(ws map[string]string, v projectView) string {
 	}
 	if len(v.Missing) > 0 {
 		parts = append(parts, say("no node has: %s", strings.Join(v.Missing, ", ")))
+	}
+	if setup != nil {
+		parts = append(parts, setup.Error())
 	}
 	if v.Untrusted != "" {
 		parts = append(parts, manifest.Tr(ws, "its data holds text from outside"))

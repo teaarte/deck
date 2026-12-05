@@ -1,0 +1,16 @@
+{
+  "name": "bad",
+  "title": "Bad",
+  "blocks": [
+    {"type": "list", "title": "Requests", "source": {"from": "deck.asks_list"},
+      "item": {"title": "(diff ?? '') != '' ? what : headline", "text": "toJSON(payload)", "details": "diff"}},
+    {"type": "table", "title": "Runs", "source": {"from": "deck.processes_list"},
+      "columns": [{"label": "What", "bind": "title"}, {"label": "Follows", "bind": "'#' + string(follows)"}]},
+    {"type": "table", "title": "Folded", "collapsed": true, "source": {"from": "deck.processes_list"},
+      "columns": [{"label": "Command", "bind": "command"}]},
+    {"type": "dialog", "name": "raw", "title": "Raw", "blocks": [
+      {"type": "list", "title": "Calls", "source": {"from": "deck.processes_list"}, "item": {"title": "command"}}]},
+    {"type": "list", "title": "Lessons", "source": {"from": "deck.memory_map", "rows": "lessons"},
+      "item": {"title": "name", "meta": "command"}}
+  ]
+}

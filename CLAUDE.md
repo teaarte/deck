@@ -201,6 +201,8 @@ hold; look inside a package for the rest.
 - A change modules see — a command, a field of an input or result, a right, a format, a program of deck's image — comes
   with a line in `master/changes.md` in the same commit (the master reads it after an update); a new format without
   its line fails `tests/lint`.
+- deck's own screens show the owner what to do or decide; mechanics (code, payloads, diffs, command names, process
+  numbers) go under `details`, a collapsed block or a dialog, `lint.Mechanics` (spec: SCR-034).
 - New behaviour is a registry command (`deck.<name>` builtin or `<project>.<name>` from a manifest), not a
   new HTTP endpoint.
 - An engine lives in `internal/<x>`, the commands deck declares for it (`Commands()`) in its domain in `internal/app/`

@@ -154,7 +154,9 @@ to pick and how they fit.
   schema rule, such as `missing property 'item'` or `additional properties 'source' not allowed`): `table`, `list`, `card` (the
   record of a record page), `stat`, `chart`, `media`, `actions`, `form`, `custom`, `dialog` (a button that opens
   blocks in a window) and `columns`/`tabs` to lay them out. A screen longer than a screenful is split into `tabs`
-  by meaning (the work, its models, its access, its health). A table:
+  by meaning (the work, its models, its access, its health). A screen shows the owner what to do or decide: raw
+  payloads, code, prompts, ids and command names go under an item's `details`, a `collapsed` block or a `dialog`;
+  failures and what is dangerous stay seen. A table:
   `{"type": "table", "source": {"collection": "items", "where": "score >= 7", "sort": "-score", "limit": 20},
   "columns": [{"label": "Title", "bind": "title"}], "actions": [{"label": "Rate", "command": "rate", "params":
   {"id": "=_id"}}]}` — `_id` is the id of the record, `record.<field>` the record of a record page, `limit` a page.

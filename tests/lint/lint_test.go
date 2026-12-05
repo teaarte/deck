@@ -286,3 +286,35 @@ func TestLawsCatchQuantifiersWithoutATable(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// TestDecksScreensShowNoMechanics: deck's shipped screens show no field of mechanics or process number unfolded.
+// spec: SCR-034
+func TestDecksScreensShowNoMechanics(t *testing.T) {
+	vs, err := lint.Mechanics("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vs {
+		t.Error(v)
+	}
+}
+
+func TestTheMechanicsCheckCatchesAScreenShowingThem(t *testing.T) {
+	vs, err := lint.MechanicsOf("testdata/mechanics", []string{"bad.json/Lessons/meta", "bad.json/Gone/title"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, v := range vs {
+		got = append(got, v.String())
+	}
+	tail := "; put it under details, a collapsed block or a dialog (SCR-034)"
+	want := []string{
+		`internal/app/screens/shipped/bad.json:6: mechanics: text of block "Requests" shows payload` + tail,
+		`internal/app/screens/shipped/bad.json:8: mechanics: Follows of block "Runs" shows a process number` + tail,
+		`internal/lint/screens.go:1: mechanics: "bad.json/Gone/title" shows no mechanics now; take it out of mechanicsLeft`,
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

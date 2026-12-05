@@ -370,27 +370,28 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	e.Project("alpha", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
 	e.Project("beta", harness.TestManifest([]string{harness.AgentCommand("sync", "")}, []string{`{"command": "sync", "cron": "0 10 * * *"}`}))
 	check.Messages(t, e.ScreenMessages("", "schedule", nil))
-	rows := func() []harness.ScreenRow {
-		var out []harness.ScreenRow
-		for _, r := range harness.BlockData[[]harness.ScreenRow](t, e.Screen("", "schedule", nil)["b0-0-1"]["rows"]) {
-			if fmt.Sprint(r.Cells[4]) != "master" {
-				out = append(out, r)
+	// The schedule is a custom block: its items are the triggers, its buttons get the field of the item they act on.
+	block := func() (items, acts []map[string]any) {
+		v := harness.BlockData[struct {
+			Items   []map[string]any `json:"items"`
+			Actions []map[string]any `json:"actions"`
+		}](t, e.Screen("", "schedule", nil)["b0-0-1"]["value"])
+		for _, it := range v.Items {
+			if it["project"] != "master" {
+				items = append(items, it)
 			}
 		}
-		return out
+		return items, v.Actions
 	}
-	// What is paused stands apart, folded.
-	paused := func() []harness.ScreenRow {
-		return harness.BlockData[[]harness.ScreenRow](t, e.Screen("", "schedule", nil)["b0-0-2"]["rows"])
-	}
-	find := func(rs []harness.ScreenRow, project string) harness.ScreenRow {
-		for _, r := range rs {
-			if slices.ContainsFunc(r.Cells, func(c any) bool { return fmt.Sprint(c) == project }) {
-				return r
+	find := func(project string) map[string]any {
+		items, _ := block()
+		for _, it := range items {
+			if it["project"] == project {
+				return it
 			}
 		}
-		t.Fatalf("no trigger of %s in %+v", project, rs)
-		return harness.ScreenRow{}
+		t.Fatalf("no trigger of %s in %+v", project, items)
+		return nil
 	}
 	state := func(project string) (word, last, next string) {
 		var ts []struct {
@@ -401,40 +402,53 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		e.Must("deck.triggers_list", map[string]any{"project": project}, &ts)
 		return ts[0].Word, ts[0].LastWord, ts[0].NextRunAt
 	}
-	button := func(r harness.ScreenRow, verb string) map[string]any {
-		for _, a := range r.Actions {
-			if a["verb"] == verb {
-				return a
-			}
-		}
-		t.Fatalf("row %v has no %s: %+v", r.Cells, verb, r.Actions)
-		return nil
-	}
-	press := func(a map[string]any, out any) {
+	press := func(it map[string]any, verb string, out any) {
 		t.Helper()
-		e.Must(a["command"].(string), a["params"], out)
+		_, acts := block()
+		for _, a := range acts {
+			if a["verb"] != verb {
+				continue
+			}
+			params := map[string]any{}
+			for k, v := range a["params"].(map[string]any) {
+				params[k] = v
+			}
+			for _, k := range a["from_block"].([]any) {
+				field := k.(string)
+				if field == "trigger" {
+					field = "id"
+				}
+				params[k.(string)] = it[field]
+			}
+			e.Must(a["command"].(string), params, out)
+			return
+		}
+		t.Fatalf("the schedule has no %s: %+v", verb, acts)
 	}
-	rs := rows()
-	job := find(rs, "alpha")
-	if len(rs) != 2 || job.Cells[0] != "job" || job.Cells[2] != "0 9 * * *" || job.Cells[1] != "fake" {
-		t.Fatalf("every trigger of every project with its command, how often and its model: %+v", rs)
+	items, acts := block()
+	job := find("alpha")
+	if len(items) != 2 || job["title"] != "job" || job["model"] != "fake" || job["next_at"] == "" {
+		t.Fatalf("every trigger of every project with its command, when next and its model: %+v", items)
 	}
-	if m := button(job, "model"); m["pick"] != "model" || m["params"].(map[string]any)["command"] != "job" || m["params"].(map[string]any)["project"] != "alpha" {
-		t.Fatalf("the model of a trigger is picked in its row: %+v", m)
+	if i := slices.IndexFunc(acts, func(a map[string]any) bool { return a["verb"] == "model" }); i < 0 ||
+		fmt.Sprint(acts[i]["command"], " ", acts[i]["from_block"]) != "deck.assignment_set [role project command model]" {
+		t.Fatalf("the model of a trigger is picked in its row: %+v", acts)
 	}
 	_, _, next := state("alpha")
 
 	var started struct{ Process int64 }
-	press(button(job, "run_now"), &started)
+	press(job, "run_now", &started)
 	e.WaitState(started.Process, "done")
 	if _, last, now := state("alpha"); last != "done" || now != next {
 		t.Fatalf("run now starts the command and keeps its slot: %s %s", last, now)
 	}
-	button(find(rows(), "alpha"), "open")
+	if find("alpha")["last_process"] != float64(started.Process) {
+		t.Fatalf("the trigger links its last run: %+v", find("alpha"))
+	}
 
 	e.Must("deck.project_pause", map[string]any{"project": "alpha", "paused": true}, nil)
-	if word, _, _ := state("alpha"); word != "module paused" || len(rows()) != 1 || fmt.Sprint(find(paused(), "alpha").Cells[3]) != "module paused" {
-		t.Fatalf("a paused project's triggers stand apart with why: %s %+v", word, paused())
+	if word, _, _ := state("alpha"); word != "module paused" || find("alpha")["word"] != "module paused" || find("alpha")["project_paused"] != true {
+		t.Fatalf("a paused project's triggers say why: %s %+v", word, find("alpha"))
 	}
 	e.Clock.Add(26 * time.Hour)
 	e.Schedule()
@@ -444,11 +458,14 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		t.Fatalf("a paused project runs nothing on schedule, only what the owner ran: %d", n)
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "alpha", "paused": false}, nil)
-	press(button(find(rows(), "alpha"), "pause"), nil)
+	press(find("alpha"), "pause", nil)
 	if word, _, _ := state("alpha"); word != "paused" {
 		t.Fatalf("a trigger pauses alone: %s", word)
 	}
-	press(button(find(paused(), "alpha"), "resume"), nil)
+	press(find("alpha"), "resume", nil)
+	if word, _, _ := state("alpha"); word != "on" {
+		t.Fatalf("a trigger resumes: %s", word)
+	}
 
 	history := e.Screen("", "schedule", map[string]any{"filter": `{"b0-1-0": {"project": "alpha"}}`})["b0-1-0"]
 	hrows := harness.BlockData[[]harness.ScreenRow](t, history["rows"])
@@ -701,20 +718,30 @@ func TestTheScheduleReadsInTheOrderOfADay(t *testing.T) {
 			e.Must("deck.trigger_pause", map[string]any{"trigger": tr.ID, "paused": true}, nil)
 		}
 	}
-	page := e.Screen("", "schedule", nil)
-	rows := func(id string, module int) []string {
+	items := harness.BlockData[struct {
+		Items []struct {
+			Project, Title string
+			Step           int
+			Paused, Held   bool
+		}
+	}](t, e.Screen("", "schedule", nil)["b0-0-1"]["value"]).Items
+	rows := func(off bool) []string {
 		var got []string
-		for _, r := range harness.BlockData[[]harness.ScreenRow](t, page[id]["rows"]) {
-			if fmt.Sprint(r.Cells[module]) == "day" {
-				got = append(got, fmt.Sprint(r.Cells[0]))
+		for _, it := range items {
+			if it.Project != "day" || (it.Paused || it.Held) != off {
+				continue
 			}
+			if it.Step > 0 {
+				it.Title = strings.Repeat("\u00a0\u00a0", it.Step-1) + "↳ " + it.Title
+			}
+			got = append(got, it.Title)
 		}
 		return got
 	}
-	if got, want := rows("b0-0-1", 4), []string{"early", "↳ aside", "↳ then", "\u00a0\u00a0↳ last", "late", "early"}; !slices.Equal(got, want) {
+	if got, want := rows(false), []string{"early", "↳ aside", "↳ then", "\u00a0\u00a0↳ last", "late", "early"}; !slices.Equal(got, want) {
 		t.Fatalf("the schedule goes by the time of day, a chain under its earliest schedule, deeper steps further in: %q, not %q", got, want)
 	}
-	if got, want := rows("b0-0-2", 2), []string{"night", "↳ after_night"}; !slices.Equal(got, want) {
+	if got, want := rows(true), []string{"night", "↳ after_night"}; !slices.Equal(got, want) {
 		t.Fatalf("a command after a paused schedule stands with it: %q, not %q", got, want)
 	}
 }

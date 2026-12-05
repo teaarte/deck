@@ -7,8 +7,9 @@ import (
 	"deck2/tests/harness"
 )
 
-// lightScreens are the most a whole read of each screen of deck may weigh on lightEnv, in bytes.
-var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 10_000, "schedule": 10_000, "cockpit": 10_000, "chat": 10_000}
+// lightScreens are the most a whole read of each screen of deck may weigh on lightEnv, in bytes; schedule's carries
+// the 10 KB of the HTML of its timeline.
+var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 10_000, "schedule": 17_000, "cockpit": 10_000, "chat": 10_000}
 
 // TestTheScreensOfDeckStayLight: a whole read of each screen of deck stays within its weight on a working week, the
 // tabs not shown, the collapsed blocks, the pages and the light copies left out.

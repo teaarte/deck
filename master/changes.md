@@ -996,3 +996,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   custom block, `custom/memory-map.html`, a document of yours like any other: edit it to change the map; its buttons
   run or pause a schedule only after the owner says yes, and a revision a marked turn writes carries its mark.
   Modules: nothing.
+- 2026-12-05: Schedule → Schedule draws what runs by itself in a custom block, `custom/schedule.html`, a document of
+  yours over `deck.triggers_list`: the next runs by day and time with the next day on an axis, each command with those
+  that run after it, the module of each with its pause. Its buttons run a schedule now, pause or resume it or its whole
+  module and pick a command's model, each only after the owner says yes. "Did not pass" stays on top; the tables of
+  what runs and what is paused are gone.
+  Modules: nothing.

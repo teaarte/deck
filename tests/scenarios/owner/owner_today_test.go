@@ -148,10 +148,12 @@ func TestTodayHealthAndTheScheduleSayOneThing(t *testing.T) {
 	if len(top) != 1 || !strings.Contains(top[0].Title, "work") || !hasLabel(top[0].Actions, "Run again") {
 		t.Fatalf("the schedule says on top what did not pass: %+v", top)
 	}
-	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "What runs by itself", nil)["rows"])
-	rows = slices.DeleteFunc(rows, func(r harness.ScreenRow) bool { return !strings.HasPrefix(fmt.Sprint(r.Cells[0]), "work") })
-	if len(rows) != 1 || rows[0].Cells[3] != "see above" || rows[0].Tones[3] != "error" {
-		t.Fatalf("the row of the schedule points up instead of saying it twice: %+v", rows)
+	runs := harness.BlockData[struct {
+		Items []map[string]any `json:"items"`
+	}](t, e.ScreenBlock("", "schedule", "What runs by itself", nil)["value"]).Items
+	runs = slices.DeleteFunc(runs, func(r map[string]any) bool { return r["title"] != "work" })
+	if len(runs) != 1 || !strings.Contains(fmt.Sprint(runs[0]["failure"]), "the model is down") {
+		t.Fatalf("the timeline marks the run that did not pass, as on top: %+v", runs)
 	}
 
 	var got []struct{ Label, Command string }

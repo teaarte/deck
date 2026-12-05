@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"slices"
 	"sync/atomic"
 	"testing"
 
 	"deck2/internal/provider"
+	"deck2/master"
 	"deck2/tests/harness"
 )
 
@@ -87,4 +89,105 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 	if rows, _ = history(`{"model": "fake"}`); len(rows) != 3 {
 		t.Fatalf("Runs by the model of the card list its runs: %+v", rows)
 	}
+}
+
+// TestScheduleIsATimeline: Schedule draws the triggers in the master's custom block, no table of them left; its
+// buttons run, pause and resume a trigger or a module, each only on the owner's press. spec: SCR-024, DSCR-020
+func TestScheduleIsATimeline(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())
+	e.Project("alpha", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
+	shipped, err := fs.ReadFile(master.FS, "custom/schedule.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range e.ScreenMessages("", "schedule", map[string]any{"tab": "Schedule"}) {
+		var uc struct{ Components []map[string]any }
+		_ = json.Unmarshal(m["updateComponents"], &uc)
+		for _, c := range uc.Components {
+			if c["component"] == "table" && c["title"] != "History" && c["title"] != "Calls of the gateway" {
+				t.Fatalf("no table of triggers is left on the Schedule tab: %+v", c)
+			}
+		}
+	}
+
+	v := harness.BlockData[struct {
+		HTML    string           `json:"html"`
+		Items   []map[string]any `json:"items"`
+		Actions []map[string]any `json:"actions"`
+	}](t, e.ScreenBlock("", "schedule", "What runs by itself", map[string]any{"tab": "Schedule"})["value"])
+	if v.HTML != string(shipped) {
+		t.Fatalf("the block is the HTML the master ships: %.80q", v.HTML)
+	}
+	var job map[string]any
+	for _, it := range v.Items {
+		if it["project"] == "alpha" {
+			job = it
+		}
+		if it["params"] != nil || it["spec"] != nil {
+			t.Fatalf("the block gets only the fields it draws: %+v", it)
+		}
+	}
+	if job == nil || job["title"] != "job" || job["next_at"] == "" || job["kind"] != "cron" {
+		t.Fatalf("the block has every trigger with its next run: %+v", v.Items)
+	}
+	commands := map[string]bool{}
+	button := func(command, paused string) map[string]any {
+		for _, a := range v.Actions {
+			p, _ := a["params"].(map[string]any)
+			if a["command"] == command && (paused == "" || fmt.Sprint(p["paused"]) == paused) {
+				return a
+			}
+		}
+		t.Fatalf("no button %s %s: %+v", command, paused, v.Actions)
+		return nil
+	}
+	for _, a := range v.Actions {
+		commands[a["command"].(string)] = true
+		if p, _ := a["params"].(map[string]any); a["stays"] != nil || p["allows"] != nil {
+			t.Fatalf("a button of deck's own custom block waits for the owner as any custom block's: %+v", a)
+		}
+	}
+	for _, c := range []string{"deck.trigger_run", "deck.trigger_pause", "deck.project_pause"} {
+		if !commands[c] {
+			t.Fatalf("the block runs now, pauses a trigger and a module: %+v", v.Actions)
+		}
+	}
+	state := func() (own, project bool) {
+		var ts []struct {
+			Own     bool `json:"own_paused"`
+			Project bool `json:"project_paused"`
+		}
+		e.Must("deck.triggers_list", map[string]any{"project": "alpha"}, &ts)
+		return ts[0].Own, ts[0].Project
+	}
+	if own, _ := state(); own {
+		t.Fatal("the block's trigger_pause without the owner's press is not done")
+	}
+	press := func(a map[string]any, fill map[string]any) {
+		t.Helper()
+		params := map[string]any{}
+		for k, val := range a["params"].(map[string]any) {
+			params[k] = val
+		}
+		for _, k := range a["from_block"].([]any) {
+			params[k.(string)] = fill[k.(string)]
+		}
+		if code, out := e.Press(map[string]any{"command": a["command"], "params": params}); code >= 300 {
+			t.Fatalf("the owner's press of %s: %d %s", a["command"], code, out)
+		}
+	}
+	trigger := map[string]any{"trigger": job["id"]}
+	press(button("deck.trigger_pause", "true"), trigger)
+	if own, _ := state(); !own {
+		t.Fatal("the pause the owner pressed is done")
+	}
+	press(button("deck.trigger_pause", "false"), trigger)
+	press(button("deck.project_pause", "true"), map[string]any{"project": "alpha"})
+	if own, project := state(); own || !project {
+		t.Fatalf("the owner resumes the trigger and pauses its whole module from the schedule: %v %v", own, project)
+	}
+	press(button("deck.project_pause", "false"), map[string]any{"project": "alpha"})
+	press(button("deck.trigger_run", ""), trigger)
+	e.Until("the run the owner pressed", func() bool { return e.CountOf("job") == 1 })
 }

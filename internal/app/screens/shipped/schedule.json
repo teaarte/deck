@@ -17,35 +17,17 @@
             {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
             {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"}
           ]},
-        {"type": "table", "title": "What runs by itself", "icon": "repeat", "source": {"from": "deck.triggers_list", "where": "!paused && !draft && !(held ?? false)", "sort": "order"}, "filter": ["project"],
-          "description": "In the order of a day: each command by the time it runs, and under it the commands that run after it, in their order; its model is picked in its row.",
-          "empty": "Nothing runs by itself yet: the schedules of a module show here once it is enabled",
-          "columns": [
-            {"label": "What", "bind": "step > 0 ? repeat('\u00a0\u00a0', step - 1) + '↳ ' + title : title"},
-            {"label": "Model", "bind": "model ?? ''", "pick": "model", "format": "logo"},
-            {"label": "When", "bind": "kind == 'cron' ? spec : every ?? spec", "format": "cron"},
-            {"label": "Result", "bind": "(failure ?? '') != '' ? 'see above' : last_word ?? ''", "format": "tag", "tone": "(failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "last_at"},
-            {"label": "Module", "bind": "project_title"},
-            {"label": "Next", "bind": "kind == 'cron' && (next_at ?? '') != '' ? next_at : nil", "format": "relative"},
-            {"label": "Price", "bind": "price ?? ''"}
-          ],
+        {"type": "custom", "title": "What runs by itself", "icon": "repeat", "span": "full", "document": "custom/schedule.html",
+          "description": "By day and time of the next run, each command with those that run after it; what is paused or a draft at the end.",
+          "source": {"from": "deck.triggers_list", "sort": "order", "fields": ["id", "project", "project_title", "command", "title", "kind", "every", "next_at", "at", "step",
+            "paused", "project_paused", "own_paused", "draft", "held", "word", "last_word", "last_tone", "last_process", "failure", "role", "model", "choices"]},
           "actions": [
-            {"verb": "run_now", "icon": "player-play", "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
-            {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-            {"verb": "pause", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "true"}},
-            {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"}
-          ]},
-        {"type": "table", "title": "Paused and drafts", "icon": "player-pause", "collapsed": true, "source": {"from": "deck.triggers_list", "where": "paused || draft || (held ?? false)", "sort": "order"}, "filter": ["project"],
-          "description": "What would run by itself but does not now: paused here or with its module, or of a draft not enabled yet.",
-          "empty": "Nothing paused",
-          "columns": [
-            {"label": "What", "bind": "step > 0 ? repeat('\u00a0\u00a0', step - 1) + '↳ ' + title : title"},
-            {"label": "When", "bind": "kind == 'cron' ? spec : every ?? spec", "format": "cron"},
-            {"label": "Module", "bind": "project_title"},
-            {"label": "State", "bind": "word", "format": "tag", "tone": "'muted'"}
-          ],
-          "actions": [
-            {"verb": "resume", "icon": "player-play", "primary": true, "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "when": "own_paused"}
+            {"verb": "run_now", "command": "deck.trigger_run", "from_block": ["trigger"]},
+            {"verb": "pause", "command": "deck.trigger_pause", "params": {"paused": "true"}, "from_block": ["trigger"]},
+            {"verb": "resume", "command": "deck.trigger_pause", "params": {"paused": "false"}, "from_block": ["trigger"]},
+            {"label": "Pause project", "icon": "player-pause", "command": "deck.project_pause", "params": {"paused": "true"}, "from_block": ["project"]},
+            {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"paused": "false"}, "from_block": ["project"]},
+            {"verb": "model", "command": "deck.assignment_set", "from_block": ["role", "project", "command", "model"]}
           ]}
       ]},
       {"title": "Runs", "icon": "list", "blocks": [

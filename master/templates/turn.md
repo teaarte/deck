@@ -11,6 +11,7 @@
 {{end}}{{if gt (len .Pending) 1}}The owner's {{len .Pending}} new messages in chat topic {{.Topic}}, oldest first:
 {{else}}The owner's new message in chat topic {{.Topic}}:
 {{end}}{{range .Pending}}{{if .Where}}(written on {{.Where}})
+{{end}}{{with .Quote}}{{.}}
 {{end}}{{.Text}}
 {{with .Ask}}{{.}}
 {{end}}

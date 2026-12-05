@@ -1014,3 +1014,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.chat_get` and the turn of `deck.chat_turn_get` carry `logo`, the words of the model's mark; a turn's lines
   and steps leave out deck's own permission calls.
   Modules: nothing.
+- 2026-12-05: the owner may reply to a message of a topic or a part of it: `deck.chat_send` takes `quote`, a JSON
+  object with `message` (the id of a message of the same topic) and `text` (the part quoted, the whole when
+  omitted); the reply turn gets the quote as a quoted block above the owner's text, a retelling keeps it, and a
+  message of `deck.chat_get` gives its `quote` (`message`, `role`, `text`).
+  Modules: nothing.

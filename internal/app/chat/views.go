@@ -81,8 +81,10 @@ type messageView struct {
 	Text    string          `json:"text"`
 	Screen  json.RawMessage `json:"screen,omitempty"`
 	Process int64           `json:"process,omitempty"`
-	Reply   *replyView      `json:"reply,omitempty"`
-	Files   []fileView      `json:"files,omitempty"`
+	// Quote is the message of the topic, or the part of it, a message of the owner replies to. spec: MST-030
+	Quote *quoteView `json:"quote,omitempty"`
+	Reply *replyView `json:"reply,omitempty"`
+	Files []fileView `json:"files,omitempty"`
 	// Work is how the reply went, on the last message of the master of each reply.
 	Work *workView `json:"work,omitempty"`
 	// Told is how a work started from the topic went, on a message of deck.
@@ -257,6 +259,9 @@ func (s *Service) messages(ctx context.Context, workspace, topic int64, rows []d
 			m.Told = s.told(ctx, r, ws, tr)
 		}
 		m.Files = files[r.ID]
+		if r.Role == roleOwner {
+			m.Quote = s.quoteOf(ctx, r.Context, quoteInView)
+		}
 		if r.Role == roleOwner && r.ProcessID == 0 && unstarted != "" {
 			m.Reply = &replyView{State: process.StateError, Error: untrusted.Cut("the reply did not start: "+unstarted, 500),
 				Shown: process.Show(db.Process{State: process.StateError}, "", false, tr)}

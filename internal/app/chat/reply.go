@@ -329,7 +329,7 @@ func (s *Service) masterNotes(ctx context.Context, workspace int64) (process.Tex
 // chatPrompt is what a reply turn gets: on resume the messages its session missed and the memory when it changed, then
 // the owner's new messages with their screens and where the summary of the topic is; and the sign of the memory given.
 func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.ChatMessage, session, provider string, notes process.Text, resume bool) (process.Text, string, error) {
-	type message struct{ Where, Text, Ask string }
+	type message struct{ Where, Quote, Text, Ask string }
 	v := struct {
 		MemoryChanged, Explains bool
 		Memory, Retold, Missed  string
@@ -385,7 +385,7 @@ func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.C
 	}
 	for _, m := range pending {
 		b := s.explains(ctx, t, m)
-		v.Pending, given = append(v.Pending, message{Where: screenText(m.Context), Text: strings.TrimSpace(m.Text), Ask: b.Body}), append(given, b.From...)
+		v.Pending, given = append(v.Pending, message{Where: screenText(m.Context), Quote: s.quoteText(ctx, m.Context), Text: strings.TrimSpace(m.Text), Ask: b.Body}), append(given, b.From...)
 		v.Explains = v.Explains || b.Body != ""
 	}
 	sum, err := s.summary(ctx, t)
@@ -529,7 +529,11 @@ func transcript(ms []db.ChatMessage) string {
 			fmt.Fprintf(&b, "deck: process #%d %s: %s\n", m.ProcessID, s.State, cmp.Or(text, toldNothing(s.State)))
 			continue
 		}
-		fmt.Fprintf(&b, "%s: %s%s\n", m.Role, text, shownLine(m))
+		quote := ""
+		if m.Role == roleOwner {
+			quote = quoteLine(m.Context)
+		}
+		fmt.Fprintf(&b, "%s: %s%s%s\n", m.Role, quote, text, shownLine(m))
 	}
 	return b.String()
 }

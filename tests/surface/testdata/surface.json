@@ -1365,6 +1365,20 @@
                 "process": {
                   "type": "integer"
                 },
+                "quote": {
+                  "properties": {
+                    "message": {
+                      "type": "integer"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
                 "reply": {
                   "properties": {
                     "cut": {
@@ -1826,6 +1840,11 @@
           "model": {
             "description": "The model the replies of the topic go on from now; the master's model when omitted on a new topic",
             "type": "string"
+          },
+          "quote": {
+            "description": "The message of the topic this one replies to, as JSON: message, its id, and text, the part of its text quoted, the whole when omitted",
+            "format": "json",
+            "type": "string"
           }
         },
         "required": [
@@ -1834,7 +1853,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:files,model,screen,text,topic",
+        "fields:files,model,quote,screen,text,topic",
         "stays"
       ],
       "gate": {}

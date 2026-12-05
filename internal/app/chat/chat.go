@@ -113,6 +113,7 @@ type chatSendIn struct {
 	Screen string   `type:"json" opt:"" desc:"The screen the owner is on, as JSON: project, screen, record, process"`
 	Files  []string `type:"file[]" opt:"" desc:"Uploads of project master the owner attaches; the turn that takes the message gets copies"`
 	Model  string   `opt:"" desc:"The model the replies of the topic go on from now; the master's model when omitted on a new topic"`
+	Quote  string   `type:"json" opt:"" desc:"The message of the topic this one replies to, as JSON: message, its id, and text, the part of its text quoted, the whole when omitted"`
 }
 
 func (s *Service) chatSend(ctx context.Context, act registry.Actor, in chatSendIn) (any, error) {
@@ -129,17 +130,24 @@ func (s *Service) chatSend(ctx context.Context, act registry.Actor, in chatSendI
 			return nil, registry.Invalid("screen is a JSON object: %v", err)
 		}
 	}
-	it.Files = nil
+	it.Files, it.Quote = nil, nil
+	if strings.TrimSpace(in.Quote) != "" {
+		var q quoted
+		if err := json.Unmarshal([]byte(in.Quote), &q); err != nil || q.Message == 0 {
+			return nil, registry.Invalid("quote is a JSON object with the id of a message of the topic as message")
+		}
+		q.Role, q.Text = "", strings.TrimSpace(q.Text)
+		if len(q.Text) > maxChatText {
+			return nil, registry.Invalid("a quote is at most %d bytes", maxChatText)
+		}
+		it.Quote = &q
+	}
 	for _, f := range in.Files {
 		id, err := strconv.ParseInt(f, 10, 64)
 		if err != nil {
 			return nil, registry.Invalid("a file is the id of an upload: %q", f)
 		}
 		it.Files = append(it.Files, id)
-	}
-	screen := ""
-	if b, _ := json.Marshal(it); string(b) != "{}" {
-		screen = string(b)
 	}
 	master, err := access.Master(ctx, s.St.Q, act.Workspace)
 	if err != nil {
@@ -165,6 +173,15 @@ func (s *Service) chatSend(ctx context.Context, act registry.Actor, in chatSendI
 			}
 		} else if t, err = q.CreateTopic(ctx, db.CreateTopicParams{WorkspaceID: act.Workspace, Title: topicTitle(text)}); err != nil {
 			return err
+		}
+		if it.Quote != nil {
+			if err := quotes(ctx, q, t.ID, it.Quote); err != nil {
+				return err
+			}
+		}
+		screen := ""
+		if b, _ := json.Marshal(it); string(b) != "{}" {
+			screen = string(b)
 		}
 		if in.Model != "" && in.Model != t.Model {
 			if err := q.SetTopicModel(ctx, db.SetTopicModelParams{Model: in.Model, ID: t.ID}); err != nil {

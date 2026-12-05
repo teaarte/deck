@@ -352,7 +352,9 @@ func (q *Queries) GetTopic(ctx context.Context, id int64) (ChatTopic, error) {
 }
 
 const lastMessages = `-- name: LastMessages :many
-SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM (SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message WHERE topic_id = ?1 AND id < ?2 ORDER BY id DESC LIMIT ?3)
+SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM (SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message m WHERE m.topic_id = ?1 AND m.id < ?2
+  AND NOT (m.role = 'deck' AND EXISTS (SELECT 1 FROM chat_message n WHERE n.process_id = m.process_id AND n.role = 'deck' AND n.topic_id = m.topic_id AND n.id > m.id))
+  ORDER BY m.id DESC LIMIT ?3)
 ORDER BY id
 `
 
@@ -398,7 +400,9 @@ func (q *Queries) LastMessages(ctx context.Context, arg LastMessagesParams) ([]C
 }
 
 const listMessages = `-- name: ListMessages :many
-SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message WHERE topic_id = ?1 AND id > ?2 ORDER BY id
+SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message m WHERE m.topic_id = ?1 AND m.id > ?2
+  AND NOT (m.role = 'deck' AND EXISTS (SELECT 1 FROM chat_message n WHERE n.process_id = m.process_id AND n.role = 'deck' AND n.topic_id = m.topic_id AND n.id > m.id))
+ORDER BY m.id
 `
 
 type ListMessagesParams struct {
@@ -406,6 +410,7 @@ type ListMessagesParams struct {
 	After   int64
 }
 
+// Of the messages deck wrote of one work, an older base may hold several: only the newest is read.
 func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]ChatMessage, error) {
 	rows, err := q.db.QueryContext(ctx, listMessages, arg.TopicID, arg.After)
 	if err != nil {
@@ -887,6 +892,32 @@ func (q *Queries) ReplaceShownBlock(ctx context.Context, arg ReplaceShownBlockPa
 	return id, err
 }
 
+const retellMessage = `-- name: RetellMessage :execrows
+UPDATE chat_message SET text = ?1, context = ?2, created_at = ?3
+WHERE id = ?4 AND (text != ?1 OR context != ?2)
+`
+
+type RetellMessageParams struct {
+	Text    string
+	Context string
+	At      string
+	ID      int64
+}
+
+// The one message deck keeps of a work, told again in place when the work's state or text changed.
+func (q *Queries) RetellMessage(ctx context.Context, arg RetellMessageParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, retellMessage,
+		arg.Text,
+		arg.Context,
+		arg.At,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const seeChat = `-- name: SeeChat :exec
 UPDATE chat_session SET seen = MAX(seen, CAST(?1 AS INTEGER)) WHERE topic_id = ?2 AND session_id = ?3
 `
@@ -1086,7 +1117,8 @@ const turnSeen = `-- name: TurnSeen :one
 SELECT CAST(COALESCE(MIN(
     (SELECT MAX(o.id) FROM chat_message o WHERE o.topic_id = ?1 AND o.process_id = ?2 AND o.role = 'owner'),
     COALESCE((SELECT MIN(d.id) - 1 FROM chat_message d WHERE d.topic_id = ?1 AND d.role = 'deck'
-        AND d.id > (SELECT MIN(f.id) FROM chat_message f WHERE f.topic_id = ?1 AND f.process_id = ?2 AND f.role = 'owner')),
+        AND (d.id > (SELECT MIN(f.id) FROM chat_message f WHERE f.topic_id = ?1 AND f.process_id = ?2 AND f.role = 'owner')
+            OR d.created_at >= (SELECT p.started_at FROM process p WHERE p.id = ?2))),
         9223372036854775807)), 0) AS INTEGER) AS seen
 `
 
@@ -1095,10 +1127,25 @@ type TurnSeenParams struct {
 	ProcessID int64
 }
 
-// What a reply turn saw of its topic: the owner's messages it took, short of the first deck wrote after them.
+// What a reply turn saw of its topic: the owner's messages it took, short of the first deck wrote or told again after them.
 func (q *Queries) TurnSeen(ctx context.Context, arg TurnSeenParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, turnSeen, arg.TopicID, arg.ProcessID)
 	var seen int64
 	err := row.Scan(&seen)
 	return seen, err
+}
+
+const unseeChat = `-- name: UnseeChat :exec
+UPDATE chat_session SET seen = MIN(seen, CAST(?1 AS INTEGER)) WHERE topic_id = ?2
+`
+
+type UnseeChatParams struct {
+	Below   int64
+	TopicID int64
+}
+
+// A message told again in place is new to the sessions of its topic that saw it.
+func (q *Queries) UnseeChat(ctx context.Context, arg UnseeChatParams) error {
+	_, err := q.db.ExecContext(ctx, unseeChat, arg.Below, arg.TopicID)
+	return err
 }

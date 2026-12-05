@@ -35,12 +35,28 @@ LIMIT 1;
 
 
 -- name: ListMessages :many
-SELECT * FROM chat_message WHERE topic_id = sqlc.arg(topic_id) AND id > sqlc.arg(after) ORDER BY id;
+-- Of the messages deck wrote of one work, an older base may hold several: only the newest is read.
+SELECT * FROM chat_message m WHERE m.topic_id = sqlc.arg(topic_id) AND m.id > sqlc.arg(after)
+  AND NOT (m.role = 'deck' AND EXISTS (SELECT 1 FROM chat_message n WHERE n.process_id = m.process_id AND n.role = 'deck' AND n.topic_id = m.topic_id AND n.id > m.id))
+ORDER BY m.id;
 
 
 -- name: LastMessages :many
-SELECT * FROM (SELECT * FROM chat_message WHERE topic_id = sqlc.arg(topic_id) AND id < sqlc.arg(before) ORDER BY id DESC LIMIT sqlc.arg(lim))
+SELECT * FROM (SELECT * FROM chat_message m WHERE m.topic_id = sqlc.arg(topic_id) AND m.id < sqlc.arg(before)
+  AND NOT (m.role = 'deck' AND EXISTS (SELECT 1 FROM chat_message n WHERE n.process_id = m.process_id AND n.role = 'deck' AND n.topic_id = m.topic_id AND n.id > m.id))
+  ORDER BY m.id DESC LIMIT sqlc.arg(lim))
 ORDER BY id;
+
+
+-- name: RetellMessage :execrows
+-- The one message deck keeps of a work, told again in place when the work's state or text changed.
+UPDATE chat_message SET text = sqlc.arg(text), context = sqlc.arg(context), created_at = sqlc.arg(at)
+WHERE id = sqlc.arg(id) AND (text != sqlc.arg(text) OR context != sqlc.arg(context));
+
+
+-- name: UnseeChat :exec
+-- A message told again in place is new to the sessions of its topic that saw it.
+UPDATE chat_session SET seen = MIN(seen, CAST(sqlc.arg(below) AS INTEGER)) WHERE topic_id = sqlc.arg(topic_id);
 
 
 -- name: ListPendingMessages :many
@@ -168,11 +184,12 @@ UPDATE chat_message SET process_id = 0 WHERE topic_id = sqlc.arg(topic_id) AND p
 
 
 -- name: TurnSeen :one
--- What a reply turn saw of its topic: the owner's messages it took, short of the first deck wrote after them.
+-- What a reply turn saw of its topic: the owner's messages it took, short of the first deck wrote or told again after them.
 SELECT CAST(COALESCE(MIN(
     (SELECT MAX(o.id) FROM chat_message o WHERE o.topic_id = sqlc.arg(topic_id) AND o.process_id = sqlc.arg(process_id) AND o.role = 'owner'),
     COALESCE((SELECT MIN(d.id) - 1 FROM chat_message d WHERE d.topic_id = sqlc.arg(topic_id) AND d.role = 'deck'
-        AND d.id > (SELECT MIN(f.id) FROM chat_message f WHERE f.topic_id = sqlc.arg(topic_id) AND f.process_id = sqlc.arg(process_id) AND f.role = 'owner')),
+        AND (d.id > (SELECT MIN(f.id) FROM chat_message f WHERE f.topic_id = sqlc.arg(topic_id) AND f.process_id = sqlc.arg(process_id) AND f.role = 'owner')
+            OR d.created_at >= (SELECT p.started_at FROM process p WHERE p.id = sqlc.arg(process_id)))),
         9223372036854775807)), 0) AS INTEGER) AS seen;
 
 -- name: TopicTokens :one

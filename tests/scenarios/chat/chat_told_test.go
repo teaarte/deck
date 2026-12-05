@@ -116,7 +116,7 @@ func TestAWorkFromATopicTellsTheTopicHowItEnded(t *testing.T) {
 	}
 }
 
-// A work sent back for rework tells its topic again how the new run ended.
+// A work sent back for rework tells its topic again how the new run ended, in the one message of the work.
 func TestAWorkSentBackTellsItsTopicAgain(t *testing.T) {
 	t.Parallel()
 	var from atomic.Int64
@@ -142,8 +142,67 @@ func TestAWorkSentBackTellsItsTopicAgain(t *testing.T) {
 				said = append(said, m.Text)
 			}
 		}
-		return strings.Join(said, " | ") == "Counted: 3 records. | Recounted: 4 records."
+		return strings.Join(said, " | ") == "Recounted: 4 records."
 	})
+}
+
+// TestAWorkIsOneCardOfItsTopic: a work that waits for the owner's button, runs and ends is one message of deck, its
+// state the work's and its text the whole result; of several an older deck left, only the newest shows. spec: MST-029
+func TestAWorkIsOneCardOfItsTopic(t *testing.T) {
+	t.Parallel()
+	long := strings.Repeat("| row | of the table of the result |\n", 1000)[:30000]
+	var from atomic.Int64
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Req.Resume {
+			return provider.Result{Text: long}
+		}
+		if c.Command() != "work" {
+			return harness.HandOver(ctx, c, &from)
+		}
+		out, bad := c.Tool(ctx, "chat_block_show", map[string]any{"block": `{"type": "choice", "title": "Collection",
+  "options": [{"label": "tasks"}, {"label": "notes"}]}`})
+		if bad {
+			return provider.Result{Text: "refused: " + out}
+		}
+		return provider.Result{Text: "Asked which collection."}
+	}))
+
+	topic := e.Say(0, "count the records")
+	waits := e.Told(topic, "waiting", "en")
+	a := e.WaitAsk()
+	e.Must("deck.ask_answer", map[string]any{"ask": a.ID, "answer": "tasks"}, nil)
+	done := e.Told(topic, "done", "en")
+	if done.Process != waits.Process || done.Text != long {
+		t.Fatalf("the work ends in its one message with its whole result of %d bytes: process %d, %d bytes", len(long), done.Process, len(done.Text))
+	}
+	deck := func() []harness.ToldMessage {
+		var view struct{ Messages []harness.ToldMessage }
+		e.ChatRead(map[string]any{"topic": fmt.Sprint(topic), "lang": "en"}, &view)
+		var out []harness.ToldMessage
+		for _, m := range view.Messages {
+			if m.Role == "deck" {
+				out = append(out, m)
+			}
+		}
+		return out
+	}
+	if ms := deck(); len(ms) != 1 || ms[0].Told == nil || ms[0].Told.State != "done" {
+		t.Fatalf("one message of deck for one work, done: %+v", ms)
+	}
+	var rows int
+	// The rows of the work: chat_get cannot tell one message told again from a new one in its place.
+	_ = e.SQLRow(`SELECT COUNT(*) FROM chat_message WHERE role = 'deck' AND process_id = ?`, done.Process).Scan(&rows)
+	if rows != 1 {
+		t.Fatalf("the message is told again in place: %d rows", rows)
+	}
+
+	// An older deck kept a message of each end: the topic shows the newest alone.
+	e.SQL(`INSERT INTO chat_message (topic_id, role, text, context, process_id, retry_key, created_at)
+		SELECT topic_id, role, 'A later message of the work.', context, process_id, 'deck:' || process_id || ':end:old', created_at
+		FROM chat_message WHERE role = 'deck' AND process_id = ?`, done.Process)
+	if ms := deck(); len(ms) != 1 || ms[0].Text != "A later message of the work." {
+		t.Fatalf("of several messages of one work the topic shows the newest: %+v", ms)
+	}
 }
 
 // A long result of a work comes to its topic whole, and the master's next turn reads it whole.
@@ -318,7 +377,7 @@ fi`)
 }
 
 // A work that failed and was sent on in its session tells its topic how it stands now, not the failure, until it ends
-// again.
+// again in the same message.
 func TestAFailedWorkSentOnTellsItsTopicItRunsAgain(t *testing.T) {
 	t.Parallel()
 	var from atomic.Int64
@@ -348,10 +407,14 @@ func TestAFailedWorkSentOnTellsItsTopicItRunsAgain(t *testing.T) {
 	}
 	close(release)
 	if done := e.Told(topic, "done", "en"); done.Process != failed.Process || done.Text != "Counted: 3 records." {
-		t.Fatalf("then a message of its new end: %+v", done)
+		t.Fatalf("then its new end: %+v", done)
 	}
-	if was := e.Told(topic, "error", "en"); was.Text != failed.Text {
-		t.Fatalf("and the first message tells its failure again: %+v", was)
+	var view struct{ Messages []harness.ToldMessage }
+	e.ChatRead(map[string]any{"topic": fmt.Sprint(topic), "lang": "en"}, &view)
+	for _, m := range view.Messages {
+		if m.Role == "deck" && m.Told != nil && m.Told.State != "done" {
+			t.Fatalf("the one message of the work tells its new end, not the failure: %+v", m)
+		}
 	}
 }
 

@@ -108,7 +108,7 @@ func TestRealBrowserAWorkTellsItsTopic(t *testing.T) {
 	b.until("the cockpit", `document.querySelector('[data-chat-toggle]')`)
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
 	told := `document.querySelector('[data-chat-panel] [data-told="done"]')`
-	b.until("the line of deck with the result", told+`?.innerText.includes('Counted: 3 records') && `+told+`.innerText.includes('master.work')`)
+	b.until("the line of deck with the result", told+`?.innerText.includes('Counted: 3 records')`)
 	b.shot("chat-told")
 	b.eval(`(` + told + `.querySelector('button').click(), '')`)
 	b.until("the process of the work", `location.hash.includes('/deck/process/')`)

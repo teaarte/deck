@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useState, type MouseEvent } from 'react';
-import { ActionIcon, Badge, CopyButton, Group, Spoiler, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Badge, CopyButton, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCheck, IconCopy, IconPaperclip, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
@@ -58,28 +58,51 @@ function Meta({ w, at }: { w?: WorkValue; at: string }) {
 
 type Told = NonNullable<ChatMessage['told']>;
 
-// Told is a line deck wrote itself: how a work started from the topic ended, with its result, why it failed or what
-// it waits for, and the button that opens its process.
+// Told is a work started from the topic, one message of deck told again in place: a quiet line while it waits or
+// runs, its result whole as a message of the master when done, or why it failed with what it left and its go-on.
 function Told({ m, told }: { m: ChatMessage; told: Told }) {
   const { t } = useTranslation();
-  const failed = told.tone === 'error';
+  const mascot = useMascot();
+  const open = <ActionButton act={{ ...told.open, label: t('Open the process'), verb: undefined }} />;
+  if (told.state === 'done' && m.text) {
+    return (
+      <div className={`${s.masterLine} ${s.toldDone}`} data-message="deck" data-told={told.state} data-tone={told.tone} data-avatar={mascot || undefined}>
+        {mascot && <span className={s.avatar}><DekiHead size={28} /></span>}
+        <div data-told-result><Markdown text={m.text} /></div>
+        <Group gap={4} mt={2} data-told-tools>
+          {open}
+          <CopyButton value={m.text}>{({ copied, copy }) => (
+            <Tooltip label={copied ? t('Copied') : t('Copy')}>
+              <ActionIcon variant="subtle" color="gray" size="sm" onClick={copy} aria-label={t('Copy')}>{copied ? <IconCheck size={14} /> : <IconCopy size={14} />}</ActionIcon>
+            </Tooltip>
+          )}</CopyButton>
+        </Group>
+      </div>
+    );
+  }
+  const head = (
+    <Text size={told.tone === 'error' ? 'sm' : 'xs'} fw={told.tone === 'error' ? 650 : undefined} c={told.tone === 'error' ? undefined : 'dimmed'} truncate data-told-head>
+      {t('Work {{work}}:', { work: `${told.project}.${told.command}` })} <Text span c={toneColor(told.tone) ?? 'dimmed'} inherit>{told.word}</Text>
+    </Text>
+  );
+  if (told.tone !== 'error') {
+    return (
+      <Group gap={6} wrap="nowrap" justify="space-between" className={s.toldLine} data-message="deck" data-told={told.state} data-tone={told.tone}>
+        {head}
+        {open}
+      </Group>
+    );
+  }
   return (
     <Stack gap={6} className={s.told} data-message="deck" data-told={told.state} data-tone={told.tone}>
       <Group gap={6} wrap="nowrap" justify="space-between">
-        <Text size="sm" fw={650} data-told-head>
-          {t('Work {{work}}:', { work: `${told.project}.${told.command}` })} <Text span c={toneColor(told.tone) ?? 'dimmed'} inherit>{told.word}</Text>
-        </Text>
-        <ActionButton act={{ ...told.open, label: t('Open the process'), verb: undefined }} />
+        {head}
+        {open}
       </Group>
-      {failed && told.reason && <Text size="sm">{told.reason}</Text>}
-      {failed && told.error && <Details text={told.error} />}
-      {failed && !!told.left?.length && <Left undo={told.left} />}
-      {failed && told.go && <Group gap={6}><ActionButton act={{ ...told.go, primary: true }} /></Group>}
-      {told.state === 'done' && m.text && (
-        <Spoiler maxHeight={360} showLabel={t('Show all')} hideLabel={t('Show less')} data-told-result>
-          <Markdown text={m.text} />
-        </Spoiler>
-      )}
+      {told.reason && <Text size="sm">{told.reason}</Text>}
+      {told.error && <Details text={told.error} />}
+      {!!told.left?.length && <Left undo={told.left} />}
+      {told.go && <Group gap={6}><ActionButton act={{ ...told.go, primary: true }} /></Group>}
     </Stack>
   );
 }

@@ -334,17 +334,26 @@
   }
 }
 
+/* A work that failed: why, what it left and its go-on. */
 .told {
   max-width: min(100%, 560px);
   padding: 10px 12px;
   border-radius: var(--deck-block-radius);
-  border: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-default-hover);
+  border: 1px solid color-mix(in srgb, var(--mantine-color-red-6) 30%, transparent);
+  background: color-mix(in srgb, var(--mantine-color-red-6) 6%, transparent);
+}
 
-  &[data-tone='error'] {
-    border-color: color-mix(in srgb, var(--mantine-color-red-6) 30%, transparent);
-    background: color-mix(in srgb, var(--mantine-color-red-6) 6%, transparent);
-  }
+/* A work that waits or runs: one quiet line. */
+.toldLine {
+  padding: 0 2px;
+  min-width: 0;
+}
+
+/* A done work's result: a wide table scrolls inside it. */
+.toldDone table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .left {

@@ -676,12 +676,13 @@ func TestRealBrowserTheChatIsLight(t *testing.T) {
 	b.shot("light-paid")
 }
 
-// TestRealBrowserAWorkToldInItsTopic: a work of the master that failed says so in its topic with a button that goes
-// on; gone on, its long result comes whole, folded with a button that shows all, on a computer and a phone.
+// TestRealBrowserAWorkToldInItsTopic: a failed work goes on by its button; then one block tells the long result whole,
+// its table seen without "Show all", a small "Open the process", on a computer and a phone. spec: MST-029
 func TestRealBrowserAWorkToldInItsTopic(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
-	long := strings.Repeat("Шаг сделан, одна фраза — одно дело. ", 90) + "Что заводить первым?"
+	long := strings.Repeat("Шаг сделан, одна фраза — одно дело. ", 90) +
+		"\n\n| Модуль | Состояние | Что дальше |\n| --- | --- | --- |\n| Заметки | готов | завести |\n| Календарь | ждёт ключ | спросить |\n\nЧто заводить первым?"
 	var from atomic.Int64
 	var works atomic.Int32
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -723,13 +724,18 @@ func TestRealBrowserAWorkToldInItsTopic(t *testing.T) {
 			open(phone)
 		}
 		look := map[bool]string{false: "computer", true: "phone"}[phone]
-		b.until("the whole result, folded", `document.querySelector('[data-told="done"] [data-told-result]')?.innerText.includes('Что заводить первым?')`)
-		if got := b.eval(`(() => { const r = document.querySelector('[data-told="done"] [data-told-result]'); return r.getBoundingClientRect().height < 480 && [...r.querySelectorAll('button')].some((x) => x.innerText.trim() === 'Показать всё') ? 'folded' : r.innerText.slice(-200); })()`); got != "folded" {
-			t.Fatalf("a long result on a %s is folded with a button that shows all: %s", look, got)
+		b.until("the whole result", `document.querySelector('[data-told="done"] [data-told-result]')?.innerText.includes('Что заводить первым?')`)
+		if got := b.eval(`(() => { const r = document.querySelector('[data-told="done"] [data-told-result]'), t = r.querySelector('table'),
+			o = [...document.querySelectorAll('[data-told="done"] button')].find((x) => x.innerText.trim() === 'Открыть процесс'),
+			tr = t && t.getBoundingClientRect(), ob = o && o.getBoundingClientRect();
+			if (document.querySelectorAll('[data-told]').length !== 1) return 'blocks of the work: ' + document.querySelectorAll('[data-told]').length;
+			if ([...document.querySelectorAll('[data-told] button')].some((x) => x.innerText.trim() === 'Показать всё')) return 'folded behind Show all';
+			if (r.getBoundingClientRect().height < 600) return 'cut in height: ' + r.getBoundingClientRect().height;
+			if (!t || !t.innerText.includes('ждёт ключ') || tr.width < 120 || tr.height < 40) return 'no readable table';
+			if (!o || ob.height > 32) return 'no small Open the process';
+			return 'whole' })()`); got != "whole" {
+			t.Fatalf("a long result on a %s is one block, whole, its table readable, a small Open the process: %s", look, got)
 		}
-		b.shot("told-folded-" + look)
-		b.eval(`([...document.querySelectorAll('[data-told="done"] [data-told-result] button')].find((x) => x.innerText.trim() === 'Показать всё').click(), '')`)
-		b.until("the whole result shown", `document.querySelector('[data-told="done"] [data-told-result]').getBoundingClientRect().height > 600`)
 		b.shot("told-whole-" + look)
 		if !phone {
 			break

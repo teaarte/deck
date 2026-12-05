@@ -183,25 +183,22 @@
   padding: 0 6px;
 }
 
-.step {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  font-size: var(--mantine-font-size-xs);
-  line-height: 1.5;
-  color: var(--mantine-color-dimmed);
-
-  &[data-now] {
-    color: var(--mantine-color-text);
-    font-weight: 600;
-  }
+.callDoing {
+  font-family: var(--mantine-font-family);
 }
 
-.stepMark {
+/* A model as its mark, with the sign of a paid one at its side. */
+.modelMark {
+  display: inline-flex;
   flex: none;
-  width: 12px;
-  text-align: center;
+  align-items: center;
+  gap: 2px;
+}
+
+.paid {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mantine-color-orange-text);
 }
 
 .log {
@@ -385,6 +382,25 @@
   min-height: 24px;
 }
 
+.procsFold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--mantine-color-dimmed);
+}
+
+.procDots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.procDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mantine-radius-xl);
+}
+
 .work {
   margin-top: 4px;
 }
@@ -505,6 +521,7 @@
   flex: none;
   gap: 6px;
   align-items: center;
+  min-height: 28px;
   padding-inline: 2px;
 }
 

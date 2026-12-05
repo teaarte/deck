@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActionIcon, Button, Combobox, Group, Menu, Popover, Select, Stack, Text, Tooltip } from '@mantine/core';
-import { IconActivity, IconCheck, IconCpu, IconMessage, IconPlus, IconStack2, IconWorld, IconWorldExclamation } from '@tabler/icons-react';
+import { IconCheck, IconCpu, IconMessage, IconPlus, IconWorld, IconWorldExclamation } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { ChatData } from './chatData';
 import { notifyError } from '../lib/notify';
@@ -8,6 +8,7 @@ import { ActionsMenu } from '../ui/actions/ActionsMenu';
 import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
 import { bare } from '../ui/OptionLine';
+import { PaidSign } from './Turn';
 import { press, useBlockContext } from '../screen/press';
 import { MORE, type useTopics } from './useTopics';
 import type { Topic } from '../lib/catalog.gen';
@@ -53,15 +54,14 @@ function TopicLine({ topic, label, checked, icon }: { topic?: Topic; label: stri
   );
 }
 
-// TopicBar picks the topic of the chat and the model it answers on, narrows the topics to a module, starts a new one,
-// and holds its buttons; it shrinks to the width it has. A pulsing dot marks the modules whose own work goes on.
+// TopicBar picks the topic of the chat and the model it answers on, shown as its mark, starts a new one, and holds
+// its buttons; it shrinks to the width it has.
 export function TopicBar({ value, topics, model, setModel }: {
   value: ChatData; topics: ReturnType<typeof useTopics>; model: string; setModel: (m: string) => void;
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const topic = value.topic;
-  const narrowed = topics.scopes.find((x) => x.value === topics.scope && topics.scope !== topics.scopes[0]?.value);
   const own = topic ? topic.model ?? '' : model;
   const picked = topic ? topics.topicOf(String(topic.id)) ?? topic : undefined;
   const others = [...value.topics, ...value.archived].filter((x) => x.busy && x.id !== topic?.id);
@@ -75,7 +75,8 @@ export function TopicBar({ value, topics, model, setModel }: {
       {value.notes?.[m] && <Text component="span" size="xs" c="dimmed" data-model-note>{value.notes[m]}</Text>}
     </span>
   );
-  const mark = (m?: string, via = false) => (m ? <Logo names={value.logos?.[m] ?? m} via={via ? value.groups?.[m] : undefined} size={14} /> : undefined);
+  const mark = (m?: string, via = false) => (m ? <>
+    <Logo names={value.logos?.[m] ?? m} via={via ? value.groups?.[m] : undefined} size={14} />{value.paid?.[m] && <PaidSign />}</> : undefined);
   // groups are the models of the menu under their providers, each group where its first model stands.
   const groups = new Map<string, string[]>();
   for (const m of (value.models ?? []).filter((x) => x !== value.model || own === x)) {
@@ -116,9 +117,8 @@ export function TopicBar({ value, topics, model, setModel }: {
         <Menu position="bottom-end" shadow="md" withinPortal>
           <Tooltip label={`${t('Model of this topic')}: ${shown}`}>
             <Menu.Target>
-              <Button size="compact-xs" variant="light" maw={150}
-                leftSection={shown ? mark(shown, true) : <IconCpu size={13} />} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{bare(shown, value.groups?.[shown])}</span>
+              <Button size="compact-xs" variant="light" px={6} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
+                <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu size={13} />}</span>
               </Button>
             </Menu.Target>
           </Tooltip>
@@ -136,24 +136,6 @@ export function TopicBar({ value, topics, model, setModel }: {
                   </Menu.Item>
                 ))}
               </div>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-      )}
-      {topics.scopes.length > 0 && (
-        <Menu position="bottom-end" shadow="md" withinPortal>
-          <Tooltip label={narrowed ? `${t('Module')}: ${narrowed.label}` : t('Module')}>
-            <Menu.Target>
-              <ActionIcon variant={narrowed ? 'light' : 'subtle'} color={narrowed ? undefined : 'gray'} size={28}
-                aria-label={t('Module')} data-topic-project={topics.scope}>
-                <IconStack2 size={15} />
-              </ActionIcon>
-            </Menu.Target>
-          </Tooltip>
-          <Menu.Dropdown data-topic-projects>
-            {topics.scopes.map((x) => (
-              <Menu.Item key={x.value} onClick={() => topics.setScope(x.value)} data-scope={x.value} leftSection={<Group gap={6} wrap="nowrap">{check(x.value === topics.scope)}{x.icon && <NamedIcon name={x.icon} fallback={x.label} size={15} />}</Group>}
-                rightSection={topics.working.has(x.value) ? <IconActivity size={14} color="var(--mantine-color-green-text)" aria-label={t('The master is working')} data-busy /> : undefined}>{x.label}</Menu.Item>
             ))}
           </Menu.Dropdown>
         </Menu>

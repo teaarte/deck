@@ -11,7 +11,7 @@ import { DekiHead, useMascot } from '../ui/deki/Deki';
 import { Details } from '../ui/Details';
 import { Markdown } from '../ui/Markdown';
 import s from './chat.module.css';
-import { Processes } from './Turn';
+import { ModelMark, Processes } from './Turn';
 import { Shown } from './Shown';
 
 import { Thumb } from '../blocks/media/Thumb';
@@ -41,13 +41,19 @@ const sent = (at: string) => {
   return new Intl.DateTimeFormat(locale(), today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(d);
 };
 
-// Meta is how a reply went in one line, the model, cost, time and steps, and when it was written.
+// Meta is how a reply went in one line, the mark of its model, cost, time and steps, and when it was written.
 function Meta({ w, at }: { w?: WorkValue; at: string }) {
   const { t } = useTranslation();
-  const parts = w ? [w.model || w.provider, w.cost_usd !== undefined ? cost(w.cost_usd) : '',
+  const parts = w ? [w.cost_usd !== undefined ? cost(w.cost_usd) : '',
     w.subscription_usd !== undefined ? t('subscription ≈ {{cost}}', { cost: cost(w.subscription_usd) }) : '',
     t('worked {{time}}', { time: formatted(w.seconds, { format: 'duration' }) }), w.steps > 0 ? t('Steps: {{count}}', { count: w.steps }) : ''] : [];
-  return <Text size="xs" c="dimmed" data-work-meta>{[...parts, sent(at)].filter(Boolean).join(' · ')}</Text>;
+  const name = w ? w.provider || w.model || '' : '';
+  return (
+    <Group gap={6} wrap="nowrap" miw={0} data-work-meta>
+      {name && <ModelMark name={name} logo={w?.logo} size={12} />}
+      <Text size="xs" c="dimmed" truncate>{[...parts, sent(at)].filter(Boolean).join(' · ')}</Text>
+    </Group>
+  );
 }
 
 type Told = NonNullable<ChatMessage['told']>;

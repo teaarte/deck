@@ -26,10 +26,11 @@ function Pill({ p, now, icon, ended }: { p: Running; now: number; icon?: string;
   );
 }
 
-// WorkStrip is the work the replies of the topic started while it goes on, above the input: how many, a pill each, and
-// the recent that ended within the hour folded behind a button.
+// WorkStrip is the work the replies of the topic started while it goes on, above the input: one line of how many that
+// opens into a pill each, and the recent that ended within the hour folded behind a button.
 export function WorkStrip({ running, recent, iconOf }: { running: Running[]; recent: Running[]; iconOf: (project?: string) => string | undefined }) {
   const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
   const now = useClock(1000, running.length > 0);
   if (!running.length) return null;
@@ -37,14 +38,15 @@ export function WorkStrip({ running, recent, iconOf }: { running: Running[]; rec
   return (
     <div className={s.workBox}>
       <div className={s.workStrip} role="status" aria-label={t('Running')} data-chat-work={running.length}>
-        <span className={s.workCount}>
+        <UnstyledButton className={s.workCount} onClick={() => setShown(!shown)} aria-expanded={shown} data-chat-work-fold>
           <span className={s.busyDot} data-waits={waits || undefined} aria-hidden />
           <Text span size="xs" fw={600} className={s.workLabel}>{t('Running')}</Text>
           <Text span size="xs" fw={700}>{running.length}</Text>
-        </span>
-        {running.map((p) => <Pill key={p.id} p={p} now={now} icon={iconOf(p.project)} />)}
-        {open && recent.map((p) => <Pill key={p.id} p={p} now={now} icon={iconOf(p.project)} ended />)}
-        {recent.length > 0 && (
+          {shown ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
+        </UnstyledButton>
+        {shown && running.map((p) => <Pill key={p.id} p={p} now={now} icon={iconOf(p.project)} />)}
+        {shown && open && recent.map((p) => <Pill key={p.id} p={p} now={now} icon={iconOf(p.project)} ended />)}
+        {shown && recent.length > 0 && (
           <UnstyledButton className={s.workRecent} onClick={() => setOpen(!open)} aria-expanded={open} data-chat-work-recent={recent.length}>
             <Text span size="xs" c="dimmed">{t('Recent')}</Text>
             {open ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}

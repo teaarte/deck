@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"image/color"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -478,8 +480,8 @@ func TestRealBrowserChatInput(t *testing.T) {
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.mouse.move(5, 890); }`})
 	b.until("how a message went hidden without hover", `getComputedStyle(`+tools(`[data-message="master"]`)+`).opacity === '0'`)
 	hover(`[data-message="master"]`)
-	b.until("the model, the time it took and when, on hover", `(() => { const m = `+tools(`[data-message="master"]`)+`; return getComputedStyle(m).opacity === '1' &&
-		/^fake · .* · \d{1,2}:\d\d/.test(m.querySelector('[data-work-meta]').innerText) })()`)
+	b.until("the mark of the model, the time it took and when, on hover", `(() => { const m = `+tools(`[data-message="master"]`)+`; return getComputedStyle(m).opacity === '1' &&
+		m.querySelector('[data-work-meta] [data-model-mark="fake"]') && /\d{1,2}:\d\d/.test(m.querySelector('[data-work-meta]').innerText) })()`)
 	b.shot("input-hover-pc")
 	hover(`[data-message="owner"]`)
 	b.until("when the owner wrote it, on hover", `(() => { const m = `+tools(`[data-message="owner"]`)+`; return getComputedStyle(m).opacity === '1' &&
@@ -491,7 +493,7 @@ func TestRealBrowserChatInput(t *testing.T) {
 	b.until("the turn in one line: what it does, a timer, the model and Stop, its steps folded", oneLineTurn)
 	b.shot("input-turn-pc")
 	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
-	b.until("the steps and the calls under the line, as wide as it and not moved right", openedTurn)
+	b.until("one line a call under the line, as wide as it and not moved right", openedTurn)
 	b.shot("input-turn-open-pc")
 	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
 	b.until("the turn folded again", `!document.querySelector('[data-turn-open]') && document.querySelector('[data-turn-fold]').getAttribute('aria-expanded') === 'false'`)
@@ -501,7 +503,7 @@ func TestRealBrowserChatInput(t *testing.T) {
 	b.until("the turn in one line on the phone", oneLineTurn)
 	b.shot("input-turn-phone")
 	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
-	b.until("the steps and the calls on the phone, not moved right", openedTurn)
+	b.until("one line a call on the phone, not moved right", openedTurn)
 	b.shot("input-turn-open-phone")
 	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.mouse.move(5, 5); }`})
@@ -523,16 +525,17 @@ const pasteFiles = `(() => { const i = document.querySelector('[data-chat-input]
 const oneLineTurn = `(() => { const t = document.querySelector('[data-turn="running"]'); const h = t?.querySelector('[data-turn-head]'); if (!h) return false;
 	const r = h.getBoundingClientRect(); const parts = ['[data-pose]', '[data-turn-now]', '[data-turn-timer]', '[data-turn-model]', '[data-verb="stop"]'].map((q) => h.querySelector(q));
 	return parts.every((p) => p && p.getBoundingClientRect().width > 0 && p.getBoundingClientRect().top >= r.top - 1 && p.getBoundingClientRect().bottom <= r.bottom + 1) &&
-		r.height <= 46 && h.querySelector('[data-turn-now]').innerText === 'runs a command' && h.querySelector('[data-turn-model]').innerText.trim().endsWith('fake') &&
+		r.height <= 46 && h.querySelector('[data-turn-now]').innerText === 'runs a command' && h.querySelector('[data-turn-model]').dataset.turnModel === 'fake' &&
+		h.querySelector('[data-turn-model] [data-logo], [data-turn-model] [data-logo-letter]') &&
 		h.querySelector('[data-turn-fold]').getAttribute('aria-expanded') === 'false' && !t.querySelector('[data-turn-step]') && !t.querySelector('[data-turn-open]') &&
 		t.getBoundingClientRect().height < r.height + 2 })()`
 
-// openedTurn holds when the turn shows its two steps and its calls under its line, starting at most a few pixels
-// right of the line and ending within it.
+// openedTurn holds when the turn shows its two calls under its line, one line each and no list of steps, starting at
+// most a few pixels right of the line and ending within it.
 const openedTurn = `(() => { const t = document.querySelector('[data-turn="running"]'); const h = t?.querySelector('[data-turn-head]'); const body = t?.querySelector('[data-turn-open]');
 	if (!body) return false; const r = h.getBoundingClientRect();
-	const inner = [...body.querySelectorAll('[data-turn-step], [data-turn-line]')];
-	return h.querySelector('[data-turn-fold]').getAttribute('aria-expanded') === 'true' && body.querySelectorAll('[data-turn-step]').length === 2 && inner.some((l) => l.innerText.includes('records_list')) &&
+	const inner = [...body.querySelectorAll('[data-turn-line]')];
+	return h.querySelector('[data-turn-fold]').getAttribute('aria-expanded') === 'true' && !body.querySelector('[data-turn-step]') && inner.length === 2 && inner.some((l) => l.innerText.includes('records_list')) &&
 		[body, ...body.querySelectorAll('*')].every((x) => { const q = x.getBoundingClientRect(); return q.width === 0 || (q.left >= r.left - 1 && q.right <= r.right + 1) }) &&
 		inner.every((l) => l.getBoundingClientRect().left - r.left <= 20) })()`
 
@@ -575,12 +578,38 @@ func TestRealBrowserChatStaysOnTheLastReply(t *testing.T) {
 	b.until("the feed at the reply to a message the owner sent from above", `document.querySelectorAll('[data-message="master"]').length === 7 && `+bottom)
 }
 
-// TestRealBrowserChatTopicsFollowTheModuleFilter: the module picked above the chat narrows its topics, without a
-// module too: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserChatTopicsFollowTheModuleFilter -v.
-func TestRealBrowserChatTopicsFollowTheModuleFilter(t *testing.T) {
+// TestRealBrowserTheChatIsLight: no module filter, a model as its mark, a paid one signed, one line a call, started
+// processes folded: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserTheChatIsLight -v. spec: MST-008
+func TestRealBrowserTheChatIsLight(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
-	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result { return provider.Result{Text: "ok"} }))
+	f := harness.NewACP(t)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch {
+		case c.Command() == "work":
+			<-ctx.Done()
+			return provider.Result{}
+		case strings.Contains(c.Req.Prompt, "start two works"):
+			var in struct{ Topic int64 }
+			if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
+				_ = json.Unmarshal([]byte(m[1]), &in)
+			}
+			c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: "t1", Title: "records_list", Text: "{}"})
+			c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: "t1", Status: "completed"})
+			for _, task := range []string{"first", "second"} {
+				if out, bad := c.Tool(ctx, "master__work", map[string]any{"task": task, "topic": in.Topic}); bad {
+					return provider.Result{Text: "refused: " + out}
+				}
+			}
+			<-ctx.Done()
+			return provider.Result{}
+		}
+		return provider.Result{Text: "ok"}
+	}), harness.WithConfig(func(c *app.Config) { c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")} }))
+	// Two agent models of a connection, one priced and one on a subscription, without a self-check of their agent.
+	e.SQL(`INSERT INTO connection (workspace_id, name, url) VALUES (1, 'cloud', 'https://api.example/v1');
+		INSERT INTO model (workspace_id, connection_id, name, model, agent, input_usd, output_usd) SELECT 1, id, 'priced', 'gpt-5', 'goose', 1, 4 FROM connection WHERE name = 'cloud';
+		INSERT INTO model (workspace_id, connection_id, name, model, agent, input_usd, subscription) SELECT 1, id, 'monthly', 'glm-5', 'goose', 1, 1 FROM connection WHERE name = 'cloud'`)
 	e.Project("web", harness.WebNotes)
 	e.MasterSaid(e.Say(0, "about web", map[string]any{"screen": `{"project":"web","screen":"main"}`}), 1)
 	e.MasterSaid(e.Say(0, "about master", map[string]any{"screen": `{"project":"master","screen":"documents"}`}), 1)
@@ -588,41 +617,25 @@ func TestRealBrowserChatTopicsFollowTheModuleFilter(t *testing.T) {
 
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
-	b.Open(e, "#/deck/cockpit")
-	b.until("the cockpit", `document.querySelector('[data-chat-toggle]')`)
+	b.Open(e, "#/p/web/main")
+	b.until("the chat button", `document.querySelector('[data-chat-toggle]')`)
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
-	b.until("the module filter", `document.querySelector('[data-topic-project]')`)
-	topics := func() string {
-		return `(() => { document.querySelector('[data-topics]').click(); const id = document.querySelector('[data-topics]').getAttribute('aria-controls');
-			const box = id && document.getElementById(id); return [...(box || document).querySelectorAll('[role=option]')].map((o) => (o.querySelector('[data-topic-title]') || o).innerText.trim()).sort().join('|') })()`
-	}
-	b.until("all topics", topics()+` === 'about master|about nothing|about web'`)
-	b.eval(`(document.body.click(), '')`)
-	scope := func(label string) {
-		b.eval(`(document.querySelector('[data-topic-project]').click(), '')`)
-		b.until("the module "+label, `[...document.querySelectorAll('[data-topic-projects] [role=menuitem]')].some((x) => x.innerText.trim() === '`+label+`')`)
-		b.eval(`([...document.querySelectorAll('[data-topic-projects] [role=menuitem]')].find((x) => x.innerText.trim() === '` + label + `').click(), '')`)
-	}
-	scope("web")
-	b.until("the last topic of web open", `document.querySelector('[data-topics]').value === 'about web'`)
-	b.until("only the topics of web", topics()+` === 'about web'`)
-	b.eval(`(document.body.click(), '')`)
-	scope("Without a module")
-	b.until("only the topics without a module", topics()+` === 'about nothing'`)
-	b.eval(`(document.querySelector('[data-topic-project]').click(), '')`)
-	b.until("the modules opened last on top", `[...document.querySelectorAll('[data-topic-projects] [role=menuitem]')].map((x) => x.innerText.trim()).slice(1, 3).join('|') === 'Without a module|web'`)
-	b.eval(`([...document.querySelectorAll('[data-topic-projects] [role=menuitem]')].find((x) => x.innerText.trim() === 'All modules').click(), '')`)
+	b.until("the bar of the chat without a module filter", `document.querySelector('[data-topics]') && document.querySelector('[data-new-topic]') && document.querySelector('[data-topic-model]') && !document.querySelector('[data-topic-project]')`)
 	options := `(() => { document.querySelector('[data-topics]').click(); const id = document.querySelector('[data-topics]').getAttribute('aria-controls');
 		const box = id && document.getElementById(id); return [...(box || document).querySelectorAll('[role=option]')].map((o) => (o.querySelector('[data-topic-title]') || o).innerText.trim()).join('|') })()`
-	b.until("the topics newest first", options+` === 'about nothing|about master|about web'`)
+	b.until("every topic on a module's screen, newest first", options+` === 'about nothing|about master|about web'`)
 	b.eval(`([...document.querySelectorAll('[role=option]')].find((o) => (o.querySelector('[data-topic-title]') || o).innerText.trim() === 'about web').click(), '')`)
 	b.until("the topic picked", `document.querySelector('[data-topics]').value === 'about web'`)
 	b.until("the open topic first", options+` === 'about web|about nothing|about master'`)
 	b.eval(`(document.body.click(), '')`)
 
-	b.until("the model of the topic, the master's own", `document.querySelector('[data-topic-model]')?.dataset.topicModel === 'fake' && document.querySelector('[data-topic-model]').dataset.own === undefined`)
+	b.until("the model of the topic, the master's own, as its mark alone", `(() => { const m = document.querySelector('[data-topic-model]'); return m?.dataset.topicModel === 'fake' && m.dataset.own === undefined
+		&& m.querySelector('[data-logo], [data-logo-letter]') && m.innerText.trim() === '' && !m.querySelector('[data-paid]') })()`)
 	b.eval(`(document.querySelector('[data-topic-model]').click(), '')`)
-	b.until("the models to pick, the master's own once", `document.querySelector('[data-topic-models] [data-model="quiet"]') && !document.querySelector('[data-topic-models] [data-model="fake"]')`)
+	b.until("the models to pick, only the priced one with the paid sign", `document.querySelector('[data-topic-models] [data-model="priced"] [data-paid]')
+		&& document.querySelector('[data-topic-models] [data-model="monthly"]') && !document.querySelector('[data-topic-models] [data-model="monthly"] [data-paid]')
+		&& !document.querySelector('[data-topic-models] [data-model="quiet"] [data-paid]')`)
+	b.shot("light-models")
 	b.eval(`(document.querySelector('[data-topic-models] [data-model="quiet"]').click(), '')`)
 	b.until("the topic keeps the model picked", `document.querySelector('[data-topic-model]').dataset.own !== undefined`)
 
@@ -636,6 +649,31 @@ func TestRealBrowserChatTopicsFollowTheModuleFilter(t *testing.T) {
 	b.until("arrow up brings back the message sent", `document.querySelector('[data-chat-input]').value === 'remember this line'`)
 	key("ArrowDown")
 	b.until("arrow down goes back to an empty input", `document.querySelector('[data-chat-input]').value === ''`)
+
+	b.type_(`document.querySelector('[data-chat-input]')`, "start two works")
+	b.eval(`(document.querySelector('[data-chat-send]').click(), '')`)
+	b.until("the work strip folded in one line of how many", `(() => { const w = document.querySelector('[data-chat-work]'); return w?.dataset.chatWork === '2' && !w.querySelector('[data-chat-work-pill]') })()`)
+	b.eval(`(document.querySelector('[data-chat-work-fold]').click(), '')`)
+	b.until("the work strip opened into a pill each", `document.querySelectorAll('[data-chat-work] [data-chat-work-pill]').length === 2`)
+	b.until("the turn with its model's mark", `document.querySelector('[data-turn="running"] [data-turn-model] [data-model-mark]')`)
+	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
+	b.until("one line a call, none for deck's inner calls, and the processes folded in one line", `(() => { const body = document.querySelector('[data-turn-open]'); if (!body) return false;
+		const calls = [...body.querySelectorAll('[data-turn-line]')]; const p = body.querySelector('[data-turn-processes]');
+		return calls.some((l) => l.innerText.includes('records_list')) && calls.filter((l) => l.innerText.includes('records_list')).length === 1 && !body.querySelector('[data-turn-step]')
+			&& p?.dataset.turnProcesses === '2' && p.querySelector('[data-turn-processes-fold]') && !p.querySelector('[data-process]') })()`)
+	b.shot("light-turn")
+	b.eval(`(document.querySelector('[data-turn-processes-fold]').click(), '')`)
+	b.until("the processes opened, a line each", `document.querySelectorAll('[data-turn-processes] [data-process]').length === 2`)
+	b.eval(`(document.querySelector('[data-turn] [data-verb="stop"]').click(), '')`)
+	b.until("the turn stopped", `!document.querySelector('[data-turn="running"]')`)
+
+	b.eval(`(document.querySelector('[data-new-topic]').click(), '')`)
+	b.until("a new topic", `document.querySelector('[data-topics]').value === ''`)
+	b.eval(`(document.querySelector('[data-topic-model]').click(), '')`)
+	b.until("the models of a new topic", `document.querySelector('[data-topic-models] [data-model="priced"]')`)
+	b.eval(`(document.querySelector('[data-topic-models] [data-model="priced"]').click(), '')`)
+	b.until("the paid model wears its sign by its mark in the bar", `document.querySelector('[data-topic-model="priced"] [data-paid]')`)
+	b.shot("light-paid")
 }
 
 // TestRealBrowserAWorkToldInItsTopic: a work of the master that failed says so in its topic with a button that goes

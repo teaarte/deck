@@ -18,7 +18,7 @@ import { setTurnLive } from './chatStore';
 import { Composer } from './Composer';
 import { Feed } from './Feed';
 import { TopicBar } from './TopicBar';
-import { Turn } from './Turn';
+import { PaidModels, Turn } from './Turn';
 import { WorkStrip } from './WorkStrip';
 import { useAttachments } from './useAttachments';
 import { useInputHistory } from './useInputHistory';
@@ -28,6 +28,8 @@ import { useTopics } from './useTopics';
 import { useVoiceState } from './voiceStore';
 
 type Decision = ChatData['asks'][number];
+
+const NOTHING: Record<string, boolean> = {};
 
 const ICONS: Record<string, typeof IconSparkles> = { sparkles: IconSparkles, 'player-play': IconPlayerPlay };
 
@@ -130,21 +132,23 @@ export function Chat({ value, context }: { value: ChatData; context: ComponentCo
   const live = value.turn?.state === 'running';
   useEffect(() => { setTurnLive(live); return () => setTurnLive(false); }, [live]);
   return (
-    <Stack gap="sm" h="calc(100dvh - 190px)" mih={360} data-chat>
-      <TopicBar value={value} topics={topics} model={model} setModel={setModel} />
-      <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} />}>
-        {value.questions.map((q) => (
-          <div key={q.ask} className={s.question} data-question={q.ask}>
-            <QuestionPicker questions={q.questions} act={q.answer} />
-          </div>
-        ))}
-        {value.asks.map((d) => <DecisionCard key={d.id} d={d} />)}
-      </Feed>
-      {value.turn && <Turn turn={value.turn} />}
-      <WorkStrip running={value.running ?? []} recent={value.recent ?? []} iconOf={topics.iconOf} />
-      <Composer text={text} setText={setText} files={files} busy={chat.busy} transcribe={value.transcribe} onNewTopic={() => topics.pick('new')}
-        onSend={(detached) => { if (text.trim()) history.push(text.trim()); void chat.send(text, detached); }} onWalk={history.walk}
-        onEdit={(v) => { setText(v); chat.forgetKey(); }} />
-    </Stack>
+    <PaidModels.Provider value={value.paid ?? NOTHING}>
+      <Stack gap="sm" h="calc(100dvh - 190px)" mih={360} data-chat>
+        <TopicBar value={value} topics={topics} model={model} setModel={setModel} />
+        <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} />}>
+          {value.questions.map((q) => (
+            <div key={q.ask} className={s.question} data-question={q.ask}>
+              <QuestionPicker questions={q.questions} act={q.answer} />
+            </div>
+          ))}
+          {value.asks.map((d) => <DecisionCard key={d.id} d={d} />)}
+        </Feed>
+        {value.turn && <Turn turn={value.turn} />}
+        <WorkStrip running={value.running ?? []} recent={value.recent ?? []} iconOf={topics.iconOf} />
+        <Composer text={text} setText={setText} files={files} busy={chat.busy} transcribe={value.transcribe} onNewTopic={() => topics.pick('new')}
+          onSend={(detached) => { if (text.trim()) history.push(text.trim()); void chat.send(text, detached); }} onWalk={history.walk}
+          onEdit={(v) => { setText(v); chat.forgetKey(); }} />
+      </Stack>
+    </PaidModels.Provider>
   );
 }

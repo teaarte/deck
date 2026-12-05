@@ -1335,13 +1335,6 @@ export interface ChatValue {
    */
   models?: string[];
   /**
-   * the modules any topic is about, - for none, with the newest topic of each not archived, whatever the topics given
-   */
-  modules?: {
-    project: string;
-    last: number;
-  }[];
-  /**
    * the models priced in deck's settings, which cost money a call
    */
   paid?: {

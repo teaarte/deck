@@ -6375,7 +6375,7 @@
       }
     },
     {
-      "name": "deck.model_choices_get",
+      "name": "deck.model_choices_list",
       "title": "Model choices",
       "description": "The kinds a model of a connection may make and the agents that may run one of a kind.",
       "tool": "The kinds a model of a connection may make and the agents that may run one of a kind.",
@@ -14234,7 +14234,7 @@
       "deck.memory_search",
       "deck.menu_get",
       "deck.model_call",
-      "deck.model_choices_get",
+      "deck.model_choices_list",
       "deck.model_delete",
       "deck.model_replace",
       "deck.model_set",

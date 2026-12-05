@@ -279,7 +279,7 @@ func TestTheListOfCommandsIsBriefAndTheModelsOfOneAreAskedFor(t *testing.T) {
 }
 
 // TestAddAModelOffersOnlyValidChoices: adding a model goes by steps of a dialog, each offering only the valid choices
-// of model_choices_get: no CLI for OpenRouter, only text in its own CLI for a login (MDL-045).
+// of model_choices_list: no CLI for OpenRouter, only text in its own CLI for a login (MDL-045).
 func TestAddAModelOffersOnlyValidChoices(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -294,7 +294,7 @@ func TestAddAModelOffersOnlyValidChoices(t *testing.T) {
 	read := func(in map[string]any) (kinds, agents []string) {
 		t.Helper()
 		var got choices
-		e.Must("deck.model_choices_get", in, &got)
+		e.Must("deck.model_choices_list", in, &got)
 		for _, k := range got.Kinds {
 			kinds = append(kinds, k.Kind)
 		}
@@ -313,7 +313,7 @@ func TestAddAModelOffersOnlyValidChoices(t *testing.T) {
 	if kinds, agents := read(map[string]any{"connection": "claude-code-2", "kind": "text"}); !slices.Equal(kinds, []string{"text"}) || !slices.Equal(agents, []string{"claude-code"}) {
 		t.Fatalf("a login of a CLI makes text in its own CLI alone: %v %v", kinds, agents)
 	}
-	e.Refused("deck.model_choices_get", map[string]any{"connection": "nowhere"}, 404, "no connection")
+	e.Refused("deck.model_choices_list", map[string]any{"connection": "nowhere"}, 404, "no connection")
 
 	// next are the screen and params the Continue of a step opens, by the title of its item.
 	next := func(params string) map[string]map[string]any {

@@ -65,7 +65,7 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 
 func (s *Service) choiceCommands() []*registry.Command {
 	return []*registry.Command{
-		registry.Read("model_choices_get", "Model choices", "The kinds a model of a connection may make and the agents that may run one of a kind.",
+		registry.Read("model_choices_list", "Model choices", "The kinds a model of a connection may make and the agents that may run one of a kind.",
 			registry.OwnerOnly, s.modelChoices).Brings(registry.FromDeck).On(events.Models, events.Health),
 	}
 }

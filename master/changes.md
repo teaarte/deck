@@ -976,7 +976,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   and `running`, true while the run it would start again runs; the owner's Health shows `hint`, the raw error under
   details, and no "Run again" while `running`.
   Modules: nothing.
-- 2026-12-05: `deck.model_choices_get` (owner only) gives the kinds a model of a `connection` may make and, with a
+- 2026-12-05: `deck.model_choices_list` (owner only) gives the kinds a model of a `connection` may make and, with a
   `kind`, the agents that may run it; Settings → Models adds a model by steps (a connection, a kind, then the form),
   so a link that opens the `model` dialog without `kind` lands on the step of the kind.
   Modules: nothing.

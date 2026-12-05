@@ -181,7 +181,8 @@ func revision(c *registry.Command, input json.RawMessage, taint string, from unt
 	var in struct {
 		Old []string `json:"old"`
 	}
-	parts := c.Name == registry.Deck("document_save") && json.Unmarshal(input, &in) == nil && len(in.Old) > 0
+	edits := c.Name == registry.Deck("document_save") || c.Name == registry.Deck("manifest_save")
+	parts := edits && json.Unmarshal(input, &in) == nil && len(in.Old) > 0
 	if taint == "" {
 		return docs.Mark{Keep: parts}
 	}

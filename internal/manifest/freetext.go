@@ -3,7 +3,7 @@ package manifest
 import "encoding/json"
 
 // FreeText says a value of schema may hold text from outside: a string not of enum or const, no type, a $ref, an object
-// open to undeclared fields or an array of undeclared items, or a part of them; a missing schema may. spec: GATE-018
+// open to undeclared fields or names, an array of undeclared items, or a part of them; no schema. spec: GATE-018
 func FreeText(schema json.RawMessage) bool {
 	var v any
 	if len(schema) == 0 || json.Unmarshal(schema, &v) != nil {
@@ -78,7 +78,8 @@ func free(v any) bool {
 	return true
 }
 
-// freeObject says an object schema may hold free text in a property or in properties it does not declare.
+// freeObject says an object schema may hold free text in a property, in properties it does not declare, or in the names
+// of properties a pattern or additionalProperties admits, unless propertyNames fixes them.
 func freeObject(s map[string]any) bool {
 	for _, k := range []string{"properties", "patternProperties"} {
 		ps, _ := s[k].(map[string]any)
@@ -89,7 +90,15 @@ func freeObject(s map[string]any) bool {
 		}
 	}
 	extra, ok := s["additionalProperties"]
-	return !ok || free(extra)
+	if !ok || free(extra) {
+		return true
+	}
+	patterns, _ := s["patternProperties"].(map[string]any)
+	if extra == false && len(patterns) == 0 {
+		return false
+	}
+	names, named := s["propertyNames"]
+	return !named || free(names)
 }
 
 // freeArray says an array schema may hold free text in its items.

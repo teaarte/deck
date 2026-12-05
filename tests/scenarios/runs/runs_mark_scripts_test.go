@@ -8,20 +8,20 @@ import (
 	"deck2/tests/harness"
 )
 
-// numbersManifest is a module whose script with the network writes records of a collection of numbers and an
-// enumeration, and gives a result of the schema given.
-func numbersManifest(result string) string {
+// numbersManifest is a module whose script with the network writes records of a collection of numbers and a field
+// trend of the schema given, and gives a result of the schema given.
+func numbersManifest(result, trend string) string {
 	return harness.Manifest(fmt.Sprintf(`{
   "rights": [{"right": "network", "what": ["example.com"], "why": "reads the prices it counts"}],
   "writes": ["report.md"],
   "collections": [{"name": "counts", "description": "A count of a day", "key": "day",
     "schema": {"type": "object", "properties": {"day": {"type": "integer"}, "n": {"type": "number"},
-      "trend": {"type": "string", "enum": ["up", "down"]}}, "required": ["day", "n"], "additionalProperties": false}}],
+      "trend": %s}, "required": ["day", "n"], "additionalProperties": false}}],
   "commands": [{"name": "count", "title": "Count", "description": "Counts the prices of a day.",
     "input": {"type": "object", "properties": {"save": {"type": "boolean"}}},
     "result": %s, "executor": {"type": "script", "script": "main"}}],
   "scripts": [{"name": "main", "file": "scripts/main.py", "runtime": "python"}]
-}`, result))
+}`, trend, result))
 }
 
 const countScript = harness.PythonLib + `
@@ -39,16 +39,18 @@ print(json.dumps({"n": 3.5, "trend": "up"}))
 `
 
 // TestAScriptOfNumbersBringsNoMark: a script with the network whose result and records hold no free text stays unmarked
-// with its module; a free-text field of its result, or a document it saves, marks it. spec: GATE-018
+// with its module; a free-text field of its result or collection, or a document it saves, marks it. spec: GATE-018
 func TestAScriptOfNumbersBringsNoMark(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	numbers := `{"type": "object", "properties": {"n": {"type": "number"}, "trend": {"type": "string", "enum": ["up", "down"]}}, "additionalProperties": false}`
 	text := `{"type": "object", "properties": {"n": {"type": "number"}, "trend": {"type": "string"}}, "additionalProperties": false}`
-	e.Project("prices", numbersManifest(numbers))
-	e.Project("quotes", numbersManifest(text))
-	e.Project("reports", numbersManifest(numbers))
-	for _, m := range []string{"prices", "quotes", "reports"} {
+	enum, free := `{"type": "string", "enum": ["up", "down"]}`, `{"type": "string"}`
+	e.Project("prices", numbersManifest(numbers, enum))
+	e.Project("quotes", numbersManifest(text, enum))
+	e.Project("reports", numbersManifest(numbers, enum))
+	e.Project("notes", numbersManifest(numbers, free))
+	for _, m := range []string{"prices", "quotes", "reports", "notes"} {
 		e.SaveScript(m, "scripts/main.py", countScript)
 	}
 	read := func(process int64) string {
@@ -79,6 +81,14 @@ func TestAScriptOfNumbersBringsNoMark(t *testing.T) {
 	}
 	if r, m := read(q), module("quotes"); !strings.Contains(r, "the network of its box: example.com") || !strings.Contains(m, "deck.record_upsert") {
 		t.Fatalf("a free-text field of its result marks the script and the module it writes: %q %q", r, m)
+	}
+
+	f := e.Start("notes", "count", nil)
+	if got := e.WaitState(f, "done", "error"); got.State != "done" {
+		t.Fatalf("the script that writes a free-text collection ends done: %+v", got)
+	}
+	if r, m := read(f), module("notes"); !strings.Contains(r, "the network of its box: example.com") || !strings.Contains(m, "deck.record_upsert") {
+		t.Fatalf("a script of numbers writing a collection with a free-text field marks itself and its module: %q %q", r, m)
 	}
 
 	d := e.Start("reports", "count", map[string]any{"save": true})

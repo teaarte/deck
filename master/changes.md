@@ -1023,3 +1023,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   kind `setup` whose button sends the owner's message "First setup of deck" (in their language) to a new topic of
   the master, naming the skill `first-setup`: lead the first setup by that skill. deck installs nothing.
   Modules: nothing.
+- 2026-12-05: a schema whose object admits names it does not declare (`additionalProperties` other than `false`, or
+  `patternProperties`) holds free text in those names unless `propertyNames` is an `enum` or `const`, so a script whose
+  result or collection has such an object is marked by its network. `deck.manifest_save` with `old` and `new` by a
+  turn that read nothing from outside keeps the mark of the manifest's current revision, as `deck.document_save` does.
+  Modules: a script that only counts closes its objects with `"additionalProperties": false` or fixes their names.

@@ -242,3 +242,58 @@ func TestADocumentLosesItsMarkWithAnUnmarkedRevision(t *testing.T) {
 		t.Fatalf("a fresh turn given the trusted skill is clean: %q", got)
 	}
 }
+
+// TestAnEditOfPartsOfAManifestKeepsItsMark: a marked turn's manifest holds the mark of its revision; an unmarked turn
+// that edits a part of it with old and new, without reading it, keeps that mark. spec: GATE-018, DGATE-011
+func TestAnEditOfPartsOfAManifestKeepsItsMark(t *testing.T) {
+	t.Parallel()
+	page := injected(t, "https://example.com")
+	// Long enough that the owner's yes sees it cut, so the save keeps its writer's mark.
+	marked := strings.Replace(harness.Manifest(`{"commands": [`+harness.AgentCommand("count", "")+`]}`),
+		`"Do count."`, `"`+strings.Repeat("Count what the page said. ", 80)+`"`, 1)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "read":
+			return readPage(ctx, c, page.URL+"/news")
+		case "reply":
+			if strings.Contains(c.Req.Prompt, "rewrite notes") {
+				c.Tool(ctx, "records_list", map[string]any{"project": "pages", "collection": "ideas"})
+				c.Tool(ctx, "manifest_save", map[string]any{"project": "notes", "manifest": marked})
+			}
+			if strings.Contains(c.Req.Prompt, "shorten notes") {
+				c.Tool(ctx, "manifest_save", map[string]any{"project": "notes", "old": []string{"Does count."}, "new": []string{"Counts."}})
+			}
+			return provider.Result{Text: "done"}
+		}
+		return provider.Result{Text: "ok"}
+	}))
+	e.Project("pages", pagesManifest)
+	e.Project("notes", harness.Manifest(`{"commands": [`+harness.AgentCommand("count", "")+`]}`))
+	e.WaitState(e.Start("pages", "read", nil), "done")
+
+	e.MasterSaid(e.Say(0, "rewrite notes"), 1)
+	e.Until("the marked turn's manifest saved marked", func() bool {
+		for _, a := range asksOf(e) {
+			e.Answer(int64(a["id"].(float64)), "allow")
+		}
+		return revisionMark(e, "notes", "manifest.json") != ""
+	})
+	before := revisionMark(e, "notes", "manifest.json")
+
+	// A new topic's turn, given nothing of the notes, edits a part without reading the manifest.
+	e.MasterSaid(e.Say(0, "shorten notes"), 1)
+	e.Until("the unmarked turn's edit made", func() bool {
+		for _, a := range asksOf(e) {
+			e.Answer(int64(a["id"].(float64)), "allow")
+		}
+		var m struct{ Manifest string }
+		e.Must("deck.manifest_get", map[string]any{"project": "notes"}, &m)
+		return strings.Contains(m.Manifest, "Counts.")
+	})
+	if got := lastOf(e, "reply"); got != "" {
+		t.Fatalf("the turn that edits a part read nothing from outside: %q", got)
+	}
+	if got := revisionMark(e, "notes", "manifest.json"); got != before {
+		t.Fatalf("an unmarked turn's edit of a part of a manifest keeps the mark of its revision: %q, was %q", got, before)
+	}
+}

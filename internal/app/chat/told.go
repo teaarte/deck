@@ -183,8 +183,13 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 	proj, _ := s.St.Q.GetProject(ctx, p.ProjectID)
 	if !slices.Contains(process.Final, it.State) && !s.stillAsks(ctx, m, it) {
 		// The owner answered what this message told the work waits for: it tells how the work stands now.
-		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: p.State, Open: openProcess(p.ID),
-			Shown: process.Show(p, "", false, tr)}}
+		at := p
+		if slices.Contains(process.Final, p.State) {
+			// The end is told only with its text, by the hook of the end.
+			at.State, at.FinishedAt = process.StateRunning, sql.NullString{}
+		}
+		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: openProcess(p.ID),
+			Shown: process.Show(at, "", false, tr)}}
 	}
 	run := toldRun(m, it)
 	live := slices.Contains(process.Final, it.State) && p.ReopenedAt.Valid && run != runOf(p) &&

@@ -277,3 +277,80 @@ func TestTheListOfCommandsIsBriefAndTheModelsOfOneAreAskedFor(t *testing.T) {
 	e.Start("plain", "work", nil)
 	e.Refused("deck.processes_list", map[string]any{"fields": []string{"state", "nope"}}, 422, "has no field nope")
 }
+
+// TestAddAModelOffersOnlyValidChoices: adding a model goes by steps of a dialog, each offering only the valid choices
+// of model_choices_get: no CLI for OpenRouter, only text in its own CLI for a login (MDL-045).
+func TestAddAModelOffersOnlyValidChoices(t *testing.T) {
+	t.Parallel()
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	e := harness.New(t, harness.WithCLI(c))
+	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "http://127.0.0.1:1/v1"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "claude-code-2", "api": "cli", "agent": "claude-code"}, nil)
+	type choices struct {
+		Kinds  []struct{ Kind string }
+		Agents []struct{ Name string }
+	}
+	read := func(in map[string]any) (kinds, agents []string) {
+		t.Helper()
+		var got choices
+		e.Must("deck.model_choices_get", in, &got)
+		for _, k := range got.Kinds {
+			kinds = append(kinds, k.Kind)
+		}
+		for _, a := range got.Agents {
+			agents = append(agents, a.Name)
+		}
+		return kinds, agents
+	}
+	kinds, agents := read(map[string]any{"connection": "openrouter", "kind": "text"})
+	if !slices.Contains(kinds, "image") || slices.Contains(agents, "claude-code") || slices.Contains(agents, "codex") {
+		t.Fatalf("a model of OpenRouter takes any kind and no CLI runs it: %v %v", kinds, agents)
+	}
+	if _, agents := read(map[string]any{"connection": "openrouter", "kind": "image"}); len(agents) != 0 {
+		t.Fatalf("no agent runs a picture model: %v", agents)
+	}
+	if kinds, agents := read(map[string]any{"connection": "claude-code-2", "kind": "text"}); !slices.Equal(kinds, []string{"text"}) || !slices.Equal(agents, []string{"claude-code"}) {
+		t.Fatalf("a login of a CLI makes text in its own CLI alone: %v %v", kinds, agents)
+	}
+	e.Refused("deck.model_choices_get", map[string]any{"connection": "nowhere"}, 404, "no connection")
+
+	// next are the screen and params the Continue of a step opens, by the title of its item.
+	next := func(params string) map[string]map[string]any {
+		t.Helper()
+		out := map[string]map[string]any{}
+		for _, d := range e.Screen("", "settings", map[string]any{"params": params, "dialog": "model"}) {
+			var items []harness.ListItem
+			if json.Unmarshal(d["items"], &items) != nil {
+				continue
+			}
+			for _, it := range items {
+				for _, a := range it.Actions {
+					if a["verb"] == "continue" && a["screen"] == "settings" {
+						out[it.Title], _ = a["params"].(map[string]any)
+					}
+				}
+			}
+		}
+		return out
+	}
+	if p := next(`{}`)["openrouter"]; p["dialog"] != "model" || p["connection"] != "openrouter" {
+		t.Fatalf("the first step picks the connection and opens the next: %v", p)
+	}
+	steps := next(`{"connection": "claude-code-2"}`)
+	if p := steps["text"]; len(steps) != 1 || p["dialog"] != "model" || p["connection"] != "claude-code-2" || p["kind"] != "text" {
+		t.Fatalf("the second step offers a login of a CLI only text: %v", steps)
+	}
+	var form struct {
+		Fixed   map[string]any              `json:"fixed"`
+		Choices map[string][]map[string]any `json:"choices"`
+	}
+	for _, d := range e.Screen("", "settings", map[string]any{"params": `{"connection": "claude-code-2", "kind": "text"}`, "dialog": "model"}) {
+		if strings.Contains(string(d["value"]), `"name":"deck.model_set"`) {
+			_ = json.Unmarshal(d["value"], &form)
+		}
+	}
+	if form.Fixed["connection"] != "claude-code-2" || form.Fixed["kind"] != "text" || len(form.Choices["agent"]) != 1 || form.Choices["agent"][0]["value"] != "claude-code" {
+		t.Fatalf("the last step is the form of the picks, its agent only the login's CLI: %+v", form)
+	}
+}

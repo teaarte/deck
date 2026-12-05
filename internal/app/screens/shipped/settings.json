@@ -7,17 +7,23 @@
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
         {"type": "dialog", "name": "model", "title": "Add a model", "icon": "plus", "primary": true, "blocks": [
-          {"type": "form", "command": "deck.model_set", "description": "A model of a connection; its kind and price come from the connection's catalog when left out. A model of the connection claude-code or codex runs agent turns in that CLI on the subscription, its effort in options, such as {\"effort\": \"low\"}.",
+          {"type": "list", "when": "(param.connection ?? '') == ''", "source": {"from": "deck.models_list", "rows": "connections"},
+            "item": {"title": "name", "text": "where", "logo": "name + ' ' + url"},
+            "actions": [{"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "model", "connection": "=name", "model": "=param.model ?? ''", "agent": "=param.agent ?? ''"}}]},
+          {"type": "list", "title": "Kind", "when": "(param.connection ?? '') != '' && (param.kind ?? '') == ''", "source": {"from": "deck.model_choices_get", "input": {"connection": "=param.connection"}, "rows": "kinds"},
+            "item": {"title": "title"},
+            "actions": [{"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "model", "connection": "=connection", "kind": "=kind", "model": "=param.model ?? ''", "agent": "=param.agent ?? ''"}}]},
+          {"type": "form", "command": "deck.model_set", "when": "(param.kind ?? '') != ''", "description": "Its price comes from the connection's catalog when left out; the effort of a CLI's model goes in options, such as {\"effort\": \"low\"}.",
             "values": {"connection": "=param.connection", "model": "=param.model", "name": "=param.name", "kind": "=param.kind", "agent": "=param.agent", "free": "=param.free", "subscription": "=param.subscription",
               "input_usd": "=param.input_usd", "output_usd": "=param.output_usd", "call_usd": "=param.call_usd", "unit": "=param.unit", "options": "=param.options",
               "tpm": "=param.tpm", "context": "=param.context"},
-            "choices": {"connection": {"source": {"from": "deck.models_list", "rows": "connections"}, "value": "name"},
-              "agent": {"source": {"from": "deck.models_list", "rows": "agents", "where": "status != 'missing' && status != 'off'"}, "value": "name", "logo": "name"}}}]},
+            "fixed": ["connection", "kind"],
+            "choices": {"agent": {"source": {"from": "deck.model_choices_get", "input": {"connection": "=param.connection", "kind": "=param.kind"}, "rows": "agents"}, "value": "name", "logo": "name"}}}]},
         {"type": "dialog", "name": "connections", "title": "Add a connection", "icon": "plug", "blocks": [
           {"type": "form", "command": "deck.connection_set", "description": "The address of a model API and its key, kept apart from modules. A server of a Mac on 127.0.0.1 is reached through its node.",
             "values": {"name": "=param.name", "api": "=param.api", "url": "=param.url", "local": "=param.local", "node": "=param.node"},
             "choices": {"node": {"source": {"from": "deck.devices_list", "where": "kind == 'node' && !revoked"}, "value": "name"}}}]},
-        {"type": "dialog", "name": "login", "title": "Add a login", "icon": "login", "blocks": [
+        {"type": "dialog", "name": "login", "title": "Add a login", "icon": "login", "when": "(param.agent ?? '') != '' && (param.connection ?? '') == ''", "blocks": [
           {"type": "form", "command": "deck.connection_set", "description": "Another subscription of Claude Code or Codex, a login of its own: put it after the first in the fallbacks of the work, and the work goes to it once the first one's quota is spent. Sign in to it on its card; a module runs on it once it declares login on its name.",
             "values": {"name": "=param.name", "agent": "=param.agent", "api": "cli", "url": "=''", "key": "=''", "local": "false", "node": "=''"},
             "fixed": ["api", "url", "key", "local", "node"]}]},

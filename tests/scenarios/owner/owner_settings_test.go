@@ -303,9 +303,6 @@ func TestSettingsModelsAddAndRemoveOnTheScreen(t *testing.T) {
 	}))
 
 	stream := e.Events(t.Context())
-	if f := e.ScreenForm("", "settings", "deck.model_set"); !strings.Contains(string(f["value"]), `"deck.model_set"`) {
-		t.Fatalf("the models tab adds a model with a form: %s", f["value"])
-	}
 	e.Must("deck.connection_set", map[string]any{"name": "ollama", "api": "openai", "url": "http://127.0.0.1:1/v1", "local": true}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "ollama", "model": "small", "name": "ollama-small", "agent": "goose"}, nil)
 	harness.WaitEvent(t, stream, events.Event{Topic: "health"})
@@ -329,8 +326,12 @@ func TestSettingsModelsAddAndRemoveOnTheScreen(t *testing.T) {
 		t.Fatalf("edit opens the dialog of the model filled with its values: %+v", edit)
 	}
 	var fv harness.FormV
-	_ = json.Unmarshal(e.Screen("", "settings", map[string]any{"params": `{"connection": "ollama", "model": "small"}`, "dialog": "model"})[formID(t, e, "deck.model_set")]["value"], &fv)
-	if fv.Values["connection"] != "ollama" || fv.Values["model"] != "small" {
+	for _, d := range e.Screen("", "settings", map[string]any{"params": `{"connection": "ollama", "model": "small", "kind": "text"}`, "dialog": "model"}) {
+		if strings.Contains(string(d["value"]), `"name":"deck.model_set"`) {
+			_ = json.Unmarshal(d["value"], &fv)
+		}
+	}
+	if fv.Values["model"] != "small" {
 		t.Fatalf("the form of a model takes its values from the address: %+v", fv.Values)
 	}
 	e.Until("the self-check", func() bool {

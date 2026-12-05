@@ -6375,6 +6375,93 @@
       }
     },
     {
+      "name": "deck.model_choices_get",
+      "title": "Model choices",
+      "description": "The kinds a model of a connection may make and the agents that may run one of a kind.",
+      "tool": "The kinds a model of a connection may make and the agents that may run one of a kind.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "description": "The connection picked",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind picked",
+            "enum": [
+              "text",
+              "image",
+              "tts",
+              "stt",
+              "music",
+              "video",
+              "search"
+            ],
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "connection"
+        ],
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "agents": {
+            "items": {
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "properties": {
+                "connection": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "topics": [
+        "models",
+        "health"
+      ],
+      "traits": [
+        "fields:connection,fields,kind",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
       "name": "deck.model_delete",
       "title": "Remove model",
       "description": "Removes a model and takes it out of the assignments that name it. A module the owner lets send it always removes without the owner a free model its own call added that no assignment names, and the owner sees it with an undo; any other removal waits for the owner.",
@@ -14147,6 +14234,7 @@
       "deck.memory_search",
       "deck.menu_get",
       "deck.model_call",
+      "deck.model_choices_get",
       "deck.model_delete",
       "deck.model_replace",
       "deck.model_set",

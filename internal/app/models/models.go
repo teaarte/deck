@@ -73,7 +73,7 @@ type Service struct {
 
 // Commands are the commands of the work: assignments, calls of models and speech to text.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.listCommands(), s.assignmentCommands(), s.replaceCommands(), s.callCommands(), s.transcribeCommands())
+	return slices.Concat(s.listCommands(), s.choiceCommands(), s.assignmentCommands(), s.replaceCommands(), s.callCommands(), s.transcribeCommands())
 }
 
 // plainOf is the flag of a model whose API takes no reasoning back, kept while deck runs.

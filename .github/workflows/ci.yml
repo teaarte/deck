@@ -1,6 +1,6 @@
 # Every push of a branch and pull request from a fork: the web client built, the checks, the tests with and without the
-# race detector on Linux a shard a package of scenarios (owner and providers in halves), the golden flows of the web
-# client in Chrome, the tests in Linux containers; a tag needs it green (release.yml); macOS runs nightly and only tells (macos.yml).
+# race detector on Linux a shard a package of scenarios (modules, owner and providers in halves, runs in
+# thirds), the golden flows of the web client in Chrome, the tests in Linux containers; a tag needs it green (release.yml); macOS runs nightly and only tells (macos.yml).
 name: ci
 
 on:
@@ -100,12 +100,15 @@ jobs:
           - { os: ubuntu-latest, areas: box }
           - { os: ubuntu-latest, areas: chat }
           - { os: ubuntu-latest, areas: egress }
-          - { os: ubuntu-latest, areas: modules }
+          - { os: ubuntu-latest, areas: modules/1/2 }
+          - { os: ubuntu-latest, areas: modules/2/2 }
           - { os: ubuntu-latest, areas: owner/1/2 }
           - { os: ubuntu-latest, areas: owner/2/2 }
           - { os: ubuntu-latest, areas: providers/1/2 }
           - { os: ubuntu-latest, areas: providers/2/2 }
-          - { os: ubuntu-latest, areas: runs }
+          - { os: ubuntu-latest, areas: runs/1/3 }
+          - { os: ubuntu-latest, areas: runs/2/3 }
+          - { os: ubuntu-latest, areas: runs/3/3 }
           - { os: ubuntu-latest, areas: server }
           - { os: ubuntu-latest, areas: rest }
     runs-on: ${{ matrix.os }}

@@ -221,6 +221,10 @@ var memoryOff = []struct {
 	off   []string
 }{{"Claude Code", claudecode.MemoryOff}, {"Codex", codex.MemoryOff}, {"Goose", acp.MemoryOff}}
 
+// onEvent is what a node says of a trigger on an event of deck.
+var onEvent = map[string]string{manifest.OnMessage: "on a message", manifest.OnFailure: "on a failure",
+	manifest.OnIncident: "on an incident", manifest.OnAsk: "on an ask"}
+
 // icons are the icons of a node of the master's command by the kind of its trigger.
 var icons = map[string]string{trigger.KindCron: "clock", trigger.KindAfter: "arrow-right", manifest.OnMessage: "message",
 	manifest.OnFailure: "bug", manifest.OnIncident: "first-aid-kit", manifest.OnAsk: "help"}
@@ -287,6 +291,8 @@ func (s *Service) commandNode(ctx context.Context, mp db.Project, m *manifest.Ma
 			meta = append(meta, say("at %s", spec))
 		case kind == trigger.KindAfter:
 			meta = append(meta, say("after %s", spec))
+		case onEvent[kind] != "":
+			meta = append(meta, say(onEvent[kind]))
 		default:
 			meta = append(meta, say("on %s", kind))
 		}

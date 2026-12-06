@@ -8,8 +8,8 @@ type Amount float64
 
 type Data map[string]any
 
-// A JSON Patch (RFC 6902) whose paths are JSON Pointers (RFC 6901) into the
-// block's data.
+// A JSON Patch (RFC 6902) of the block's data; deck sends one op, an add at the
+// path "" that gives the block's data whole.
 type JsonPatch []PatchOp
 
 // A message of deck's protocol: a whole screen or widget, or a patch of one
@@ -92,29 +92,22 @@ type Patch struct {
 	Version Version `json:"version"`
 }
 
-// One operation of a JSON Patch (RFC 6902).
+// The one operation of a patch: the block's data whole. An adapter refuses any
+// other op as a newer protocol.
 type PatchOp struct {
-	// The JSON Pointer a move or copy takes the value from.
-	From *string `json:"from,omitempty,omitzero"`
-
 	// Op corresponds to the JSON schema field "op".
 	Op PatchOpOp `json:"op"`
 
-	// A JSON Pointer (RFC 6901) into the block's data.
+	// The JSON Pointer of the whole block's data.
 	Path string `json:"path"`
 
-	// The value an add, replace or test gives.
-	Value interface{} `json:"value,omitempty,omitzero"`
+	// Value corresponds to the JSON schema field "value".
+	Value Data `json:"value"`
 }
 
 type PatchOpOp string
 
 const PatchOpOpAdd PatchOpOp = "add"
-const PatchOpOpCopy PatchOpOp = "copy"
-const PatchOpOpMove PatchOpOp = "move"
-const PatchOpOpRemove PatchOpOp = "remove"
-const PatchOpOpReplace PatchOpOp = "replace"
-const PatchOpOpTest PatchOpOp = "test"
 
 // a picture on a card or a folder tile: where the client reads its light copy in
 // the light and the dark scheme, and its main color in each, shown while it loads

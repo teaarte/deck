@@ -21,32 +21,7 @@ export type Message = Screen | Patch;
  */
 export type Amount = number;
 /**
- * One operation of a JSON Patch (RFC 6902).
- *
- * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "patchOp".
- */
-export type PatchOp = {
-  [k: string]: unknown;
-} & {
-  op: "add" | "remove" | "replace" | "move" | "copy" | "test";
-  /**
-   * A JSON Pointer (RFC 6901) into the block's data.
-   */
-  path: string;
-  /**
-   * The JSON Pointer a move or copy takes the value from.
-   */
-  from?: string;
-  /**
-   * The value an add, replace or test gives.
-   */
-  value?: {
-    [k: string]: unknown;
-  };
-};
-/**
- * A JSON Patch (RFC 6902) whose paths are JSON Pointers (RFC 6901) into the block's data.
+ * A JSON Patch (RFC 6902) of the block's data; deck sends one op, an add at the path "" that gives the block's data whole.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "jsonPatch".
@@ -231,6 +206,20 @@ export interface Patch {
    */
   block: string;
   ops: JsonPatch;
+}
+/**
+ * The one operation of a patch: the block's data whole. An adapter refuses any other op as a newer protocol.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "patchOp".
+ */
+export interface PatchOp {
+  op: "add";
+  /**
+   * The JSON Pointer of the whole block's data.
+   */
+  path: "";
+  value: Data;
 }
 /**
  * A named line of numbers, as a chart draws it.

@@ -10,7 +10,7 @@ import (
 )
 
 // TestAScreenAnswersInDecksProtocol: a whole read is one screen of deck's protocol whose containers are deck's own
-// kinds, a topic read is a JSON Patch of the block it changes, and a block keeps its kind and id for any adapter.
+// kinds, a topic read is a patch of the block it changes, its data whole, and a block keeps its kind and id for any adapter.
 func TestAScreenAnswersInDecksProtocol(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.WebAgent()))
@@ -67,10 +67,8 @@ func TestAScreenAnswersInDecksProtocol(t *testing.T) {
 	if len(raw) != 1 || json.Unmarshal(raw[0], &p) != nil || p.Version != protocol.Current || p.Block != list.ID || len(p.Ops) == 0 {
 		t.Fatalf("a topic read of one block is only its patch: %s", raw)
 	}
-	for _, op := range p.Ops {
-		if op.Path != "" && !strings.HasPrefix(op.Path, "/") || op.Value == nil {
-			t.Fatalf("a patch's paths are JSON Pointers into the block's data, with the value they give: %+v", op)
-		}
+	if len(p.Ops) != 1 || p.Ops[0].Op != protocol.PatchOpOpAdd || p.Ops[0].Path != "" || p.Ops[0].Value == nil {
+		t.Fatalf("a patch is one add at the path \"\" that gives the block's data whole: %+v", p.Ops)
 	}
 	if v.Whole || v.Data[list.ID].String("state") == "" {
 		t.Fatalf("the patch gives the block its data and draws nothing else: %v", v.Paths())

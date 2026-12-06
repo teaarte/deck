@@ -1,7 +1,6 @@
 import i18n from '../lib/i18n';
 import type { Data } from '../lib/catalog.gen';
 import type { Message, Node, Patch, Screen } from '../lib/protocol.gen';
-import { applyPatch } from './patch';
 
 export type { Message, Node } from '../lib/protocol.gen';
 
@@ -32,11 +31,14 @@ export class Store {
     return () => { this.heard.delete(f); };
   };
 
-  // apply takes the messages of one read made with ticket; a message of another version throws and changes nothing.
+  // apply takes the messages of one read made with ticket; a message of another version, or a patch op other than
+  // the one deck sends, the block's data whole at path "", throws and changes nothing.
   apply(msgs: Message[], ticket: number) {
     for (const m of msgs) {
-      if (m.version !== VERSION) {
-        throw new Error(i18n.t('This screen speaks {{got}}; this client speaks {{want}}. Reload the page.', { got: m.version ?? '?', want: VERSION }));
+      const odd = isScreen(m) ? undefined : (m.ops as { op: string; path: string }[]).find((o) => o.op !== 'add' || o.path !== '');
+      if (m.version !== VERSION || odd) {
+        const got = odd ? `${m.version} ${odd.op} "${odd.path}"` : m.version ?? '?';
+        throw new Error(i18n.t('This screen speaks {{got}}; this client speaks {{want}}. Reload the page.', { got, want: VERSION }));
       }
     }
     for (const m of msgs) {
@@ -56,8 +58,7 @@ export class Store {
   }
 
   private patch(m: Patch, ticket: number) {
-    if ((this.fresh[m.block] ?? 0) > ticket) return;
-    this.put(m.block, applyPatch(this.data[m.block], m.ops), ticket);
+    for (const o of m.ops) this.put(m.block, o.value, ticket);
   }
 
   private put(id: string, d: Data | undefined, ticket: number) {

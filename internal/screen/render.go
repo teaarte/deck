@@ -113,7 +113,6 @@ func (d Drawn) Messages() ([]json.RawMessage, error) {
 	}
 	out := []json.RawMessage{}
 	for _, id := range slices.Sorted(maps.Keys(d.Data)) {
-		// A block's data is never nil, so the value of the op, which the encoder drops when nil, is always sent.
 		b, err := protocol.Encode(protocol.Patch{Block: id, Ops: protocol.JsonPatch{{Op: protocol.PatchOpOpAdd, Path: "", Value: d.Data[id]}}})
 		if err != nil {
 			return nil, err

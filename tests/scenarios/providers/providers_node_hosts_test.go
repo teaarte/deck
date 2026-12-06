@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -40,7 +41,9 @@ func TestANodeReachesNoHostBeyondItsList(t *testing.T) {
 	e := harness.New(t, harness.WithACP(own, llm), harness.WithConfig(func(c *app.Config) { c.NodeWait = time.Minute }))
 	n := e.PairNode("Mac")
 	n.RunScripts()
+	var agentDir atomic.Value
 	n.RunAgents(func(spec remote.Spec, home string, api func(provider.ModelHooks) http.Handler) provider.Provider {
+		agentDir.Store(deckhome.Layout(home).ACP())
 		a, err := acp.New(acp.Config{Name: spec.Name, Agent: spec.Agent, Binary: filepath.Join(onNode.Dir, "goose"), Model: spec.Model,
 			CallLimit: spec.CallLimit, API: api, Home: deckhome.Layout(home), Sandbox: harness.FakeBox(home, onNode.Dir)})
 		if err != nil {
@@ -83,8 +86,15 @@ func TestANodeReachesNoHostBeyondItsList(t *testing.T) {
 	if f := e.Fault(id); !strings.Contains(f.Error, "node Mac refused the turn") || !strings.Contains(f.Error, "did not allow 192.168.0.0/16") {
 		t.Fatalf("the node refuses a turn with a host not public, naming it: %+v %v", f, e.Log(id))
 	}
-	if onNode.Calls() != 0 {
-		t.Fatal("the agent of the node takes no turn it refused")
+	// The refusal breaks the provider, whose self-check may then run on the node, in the agent's own folder.
+	dir, _ := agentDir.Load().(string)
+	dir, _ = filepath.EvalSymlinks(dir)
+	for i := 1; i <= onNode.Calls(); i++ {
+		var cwd string
+		e.Until("the folder of a call of the node's agent", func() bool { cwd = onNode.Call(i).Cwd; return cwd != "" })
+		if dir == "" || !deckhome.Within(dir, cwd) {
+			t.Fatalf("the agent of the node takes no turn it refused: call %d in %s", i, cwd)
+		}
 	}
 
 	n.Allow("goose", data)

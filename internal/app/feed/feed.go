@@ -60,6 +60,15 @@ func (s *Service) Commands() []*registry.Command {
 	return slices.Concat(s.feedCommands(), s.notifyCommands(), s.pushCommands(), s.voiceCommands())
 }
 
+// Told writes deck's note in the feed of the master of a workspace, in the caller's transaction.
+func (s *Service) Told(ctx context.Context, q *db.Queries, workspace int64, text string) error {
+	m, err := access.Master(ctx, q, workspace)
+	if err != nil {
+		return err
+	}
+	return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: m.ID, Text: text})
+}
+
 // Noted lists a change of a document by someone other than the owner in an enabled project, with its undo; what is
 // the text without who made it, as a line of the changes of a run counts it.
 func (s *Service) Noted(ctx context.Context, q *db.Queries, act registry.Actor, projectID int64, prev db.Document, n int64, text, what, reason string) error {

@@ -204,6 +204,44 @@ func TestARevokedDeviceLosesItsStreamAndItsCookie(t *testing.T) {
 	e.Refused("deck.device_revoke", map[string]any{"device": tablet.ID}, 404, "may still sign in")
 }
 
+// TestARevokedDeviceSigningBackInIsInTheFeed: a revoked device's passkey signs its browser in as a new device, and
+// the master's feed has the one note of it. spec: DDATA-007
+func TestARevokedDeviceSigningBackInIsInTheFeed(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	p, _ := pairSecond(t, e, "tablet")
+	var ds []device
+	e.Must("deck.devices_list", map[string]any{}, &ds)
+	e.Must("deck.device_revoke", map[string]any{"device": ds[len(ds)-1].ID}, nil)
+	if got := notes(t, e, "A new device"); len(got) != 0 {
+		t.Fatalf("pairing and revoking write no note of a new device: %+v", got)
+	}
+	cookie, err := p.Login(e.URL, e.Https())
+	if err != nil {
+		t.Fatalf("the passkey of a revoked device signs its browser in: %v", err)
+	}
+	if code, out := call(t, e, cookie, e.Https(), "deck.menu_get"); code != 200 {
+		t.Fatalf("the browser signed back in calls commands: %d %s", code, out)
+	}
+	got := notes(t, e, "A new device")
+	if len(got) != 1 || !strings.Contains(got[0].Text, "tablet") || got[0].Project != "master" {
+		t.Fatalf("the master's feed has the one note of the device signed back in: %+v", got)
+	}
+}
+
+type note struct {
+	Text    string
+	Project string
+}
+
+// notes are deck's notes in the owner's feed that name text.
+func notes(t *testing.T, e *harness.Env, text string) []note {
+	t.Helper()
+	var feed []note
+	e.Must("deck.feed_list", map[string]any{"kind": "note"}, &feed)
+	return slices.DeleteFunc(feed, func(n note) bool { return !strings.Contains(n.Text, text) })
+}
+
 // TestACookieCallsOnlyFromAPageOfDeck: a cookie writes only from deck's https page and reads only from its pages; the
 // second origin sets none; on plain http, localhost too, no cookie signs in and deck names its https address.
 func TestACookieCallsOnlyFromAPageOfDeck(t *testing.T) {

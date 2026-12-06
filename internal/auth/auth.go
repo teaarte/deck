@@ -39,13 +39,16 @@ type Config struct {
 
 type Deps struct {
 	Store *store.Store
+	// Told notes a new device signed in by a passkey in the owner's feed.
+	Told Told
 }
 
 // Auth signs devices in; its codes are files, its ceremonies and live connections in memory.
 type Auth struct {
-	cfg Config
-	st  *store.Store
-	mu  sync.Mutex
+	cfg  Config
+	st   *store.Store
+	told Told
+	mu   sync.Mutex
 	// ceremonies are the passkey ceremonies begun and not finished, by their id.
 	ceremonies map[string]ceremony
 	live       live
@@ -54,7 +57,7 @@ type Auth struct {
 }
 
 func New(cfg Config, deps Deps) *Auth {
-	return &Auth{cfg: cfg, st: deps.Store, ceremonies: map[string]ceremony{},
+	return &Auth{cfg: cfg, st: deps.Store, told: deps.Told, ceremonies: map[string]ceremony{},
 		Tries:  NewLimiter(30, time.Minute, deps.Store.Now),
 		Misses: NewLimiter(10, 10*time.Minute, deps.Store.Now)}
 }

@@ -9,12 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"deck2/internal/access"
 	"deck2/internal/auth"
 	"deck2/internal/node"
 	"deck2/internal/registry"
-	"deck2/internal/store"
-	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
 )
 
@@ -160,19 +157,8 @@ func (s *Server) loginBegin(w http.ResponseWriter, r *http.Request, _ riteIn) {
 }
 
 func (s *Server) loginFinish(w http.ResponseWriter, r *http.Request, in riteIn) {
-	b, err := s.app.Auth.LoginFinish(r.Context(), originOf(r), in.Ceremony, client(r), in.Credential, told(s.app.Store))
+	b, err := s.app.Auth.LoginFinish(r.Context(), originOf(r), in.Ceremony, client(r), in.Credential)
 	s.begun(w, r, b, err)
-}
-
-// told writes deck's note in the feed of the master of a workspace.
-func told(st *store.Store) auth.Told {
-	return func(ctx context.Context, q *db.Queries, workspace int64, text string) error {
-		m, err := access.Master(ctx, q, workspace)
-		if err != nil {
-			return err
-		}
-		return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(st.Now()), ProjectID: m.ID, Text: text})
-	}
 }
 
 // logout ends the session of the cookie or the key and drops the cookie.

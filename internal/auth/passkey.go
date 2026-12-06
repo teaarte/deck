@@ -296,8 +296,8 @@ func (a *Auth) LoginBegin(ctx context.Context, o Origin, br Client) (Begun, erro
 type Told func(ctx context.Context, q *db.Queries, workspace int64, text string) error
 
 // LoginFinish signs the browser in by the passkey that answered the ceremony, on the browser's device; over https a
-// browser deck does not know gets a new device, which told notes in the same transaction.
-func (a *Auth) LoginFinish(ctx context.Context, o Origin, id string, br Client, body []byte, told Told) (Begun, error) {
+// browser deck does not know gets a new device, which Told notes in the same transaction.
+func (a *Auth) LoginFinish(ctx context.Context, o Origin, id string, br Client, body []byte) (Begun, error) {
 	cer, err := a.finish(id, o)
 	if err != nil || cer.code != "" {
 		return Begun{}, ErrSignIn
@@ -318,7 +318,7 @@ func (a *Auth) LoginFinish(ctx context.Context, o Origin, id string, br Client, 
 		if err != nil || b.Mark == br.Mark {
 			return b, err
 		}
-		return b, told(ctx, q, key.WorkspaceID, fmt.Sprintf("A new device, %s, signed in to deck by your passkey %s. Not yours? Revoke the passkey in Settings, Devices.",
+		return b, a.told(ctx, q, key.WorkspaceID, fmt.Sprintf("A new device, %s, signed in to deck by your passkey %s. Not yours? Revoke the passkey in Settings, Devices.",
 			Named(br.Agent), untrusted.Flat(key.Name, 80)))
 	})
 }

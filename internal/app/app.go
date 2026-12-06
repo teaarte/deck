@@ -246,7 +246,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
 		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup}
 	a.Records = records.Service{St: st, Stop: a.Runner.Cancel}
-	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st})
+	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st, Told: a.Feed.Told})
 	a.Owners = owners.Service{St: st, MCPBase: cfg.MCPBase, Auth: a.Auth,
 		Origins: cfg.Origins.List, PushNew: a.Feed.PushNew, Hub: a.Nodes, Go: a.bg.Go}
 	a.Shots = shots.Service{St: st, Host: a.Host, Argv: cfg.Browser, Home: h, Base: cfg.MCPBase, Owners: &a.Owners,

@@ -167,17 +167,12 @@ func (e *Env) ScreenMessages(project, screen string, extra map[string]any) []map
 	return msgs
 }
 
-// Screen is the data model of a resolved screen, by block id; a whole read reads the tabs not shown too, each
-// by its block, as the client does when the owner shows it.
+// Screen is the data of a resolved screen by the path of each block, its tabs read as View reads them.
 func (e *Env) Screen(project, screen string, extra map[string]any) map[string]map[string]json.RawMessage {
 	e.T.Helper()
-	msgs := e.ScreenMessages(project, screen, extra)
-	out := DataOf(e.T, msgs)
-	if extra["topic"] != nil || extra["block"] != nil {
-		return out
-	}
-	for _, panel := range TabPanels(msgs) {
-		maps.Copy(out, DataOf(e.T, e.ScreenMessages(project, screen, Merge(extra, map[string]any{"block": panel[0], "tab": panel[1]}))))
+	out := map[string]map[string]json.RawMessage{}
+	for path, d := range e.View(project, screen, extra).Data {
+		out[path] = d
 	}
 	return out
 }
@@ -388,16 +383,18 @@ func (e *Env) CockpitRunning() []ListItem {
 func (e *Env) DialogsOf(project, screen string) []map[string]any {
 	e.T.Helper()
 	var out []map[string]any
-	for _, m := range e.ScreenMessages(project, screen, nil) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if name, _ := c["name"].(string); c["component"] == "screen" && name != "" {
-				out = append(out, map[string]any{"dialog": name})
-			}
-		}
+	for _, d := range e.Read(project, screen, nil).Dialogs() {
+		out = append(out, map[string]any{"dialog": d.Fields["name"]})
 	}
 	return out
+}
+
+// View checks the protocol's answers a view was read from.
+func (k *catalogCheck) View(t *testing.T, v *View) {
+	t.Helper()
+	for _, msgs := range v.reads {
+		k.Messages(t, msgs)
+	}
 }
 
 func (k *catalogCheck) Messages(t *testing.T, msgs []map[string]json.RawMessage) {
@@ -468,7 +465,7 @@ func (e *Env) SettingsBlock(title string, extra map[string]any) map[string]json.
 	return e.ScreenBlock("", "settings", title, extra)
 }
 
-// ScreenBlock is the data of the block of a screen with this title, found by its component in the tab it is in.
+// ScreenBlock is the data of the block of a screen with this title, found in the tab it is in.
 func (e *Env) ScreenBlock(project, screen, title string, extra map[string]any) map[string]json.RawMessage {
 	e.T.Helper()
 	id, shown := e.FindBlock(project, screen, title)
@@ -481,78 +478,26 @@ func (e *Env) ScreenBlock(project, screen, title string, extra map[string]any) m
 		extra["open"] = `["` + id + `"]`
 	}
 	if extra["topic"] == nil {
-		return e.Screen(project, screen, extra)[id]
+		return e.View(project, screen, extra).Data[id]
 	}
-	for _, m := range e.ScreenMessages(project, screen, extra) {
-		var dm struct {
-			Path  string
-			Value map[string]json.RawMessage
-		}
-		if json.Unmarshal(m["updateDataModel"], &dm) == nil && dm.Path == "/"+id {
-			return dm.Value
-		}
+	if d, ok := e.Read(project, screen, extra).Data[id]; ok {
+		return d
 	}
 	e.T.Fatalf("topic %v does not read block %q", extra["topic"], title)
 	return nil
 }
 
-// FindBlock is the id of the block of a screen with this title and the tabs and dialog that show it: a block shown by a when in
-// a tab is drawn only with its tab shown.
+// FindBlock is the id of the block of a screen with this title and the tabs and dialog that show it: a block shown by
+// a when in a tab is drawn only with its tab shown.
 func (e *Env) FindBlock(project, screen, title string) (string, map[string]any) {
 	e.T.Helper()
-	comps := func(extra map[string]any) []map[string]any {
-		var out []map[string]any
-		for _, m := range e.ScreenMessages(project, screen, extra) {
-			var uc struct{ Components []map[string]any }
-			if json.Unmarshal(m["updateComponents"], &uc) == nil {
-				out = append(out, uc.Components...)
-			}
-		}
-		return out
+	all := e.Read(project, screen, nil)
+	if b := all.Find(title); b != nil {
+		return b.ID, b.In
 	}
-	all := comps(nil)
-	shown := func(drawn []map[string]any, id string) map[string]any {
-		out := map[string]any{}
-		n := 0
-		for _, c := range drawn {
-			p, _ := c["id"].(string)
-			if name, _ := c["name"].(string); name != "" {
-				p = strings.TrimSuffix(p, "-in")
-			}
-			if c["component"] != "screen" || id != p && !strings.HasPrefix(id, p+"-") {
-				continue
-			}
-			if c["key"] != nil {
-				out[[]string{"tab", "sub"}[min(n, 1)]] = c["key"]
-				n++
-			} else if name, _ := c["name"].(string); name != "" {
-				out["dialog"] = name
-			}
-		}
-		return out
-	}
-	find := func(cs []map[string]any) string {
-		for _, c := range cs {
-			if c["title"] == title {
-				return c["id"].(string)
-			}
-		}
-		for _, c := range cs {
-			if c["component"] == "Text" && c["text"] == title {
-				return c["id"].(string)
-			}
-		}
-		return ""
-	}
-	if id := find(all); id != "" {
-		return id, shown(all, id)
-	}
-	for _, c := range all {
-		if p, _ := c["id"].(string); c["component"] == "screen" && c["key"] != nil {
-			drawn := comps(shown(all, p))
-			if id := find(drawn); id != "" {
-				return id, shown(drawn, id)
-			}
+	for _, t := range all.everyTab() {
+		if b := e.Read(project, screen, t.In).Find(title); b != nil {
+			return b.ID, b.In
 		}
 	}
 	return "", nil
@@ -600,4 +545,152 @@ func HasVerb(acts []map[string]any, v string) bool {
 
 type ScreenTable struct {
 	Rows []ScreenRow `json:"rows"`
+}
+
+// view reads the protocol's answer of one deck.screen_get into a View; this is the one place that knows the
+// protocol's messages, so a new protocol rewrites only it.
+func (e *Env) view(msgs []map[string]json.RawMessage) *View {
+	e.T.Helper()
+	v := &View{Data: map[string]Data{}, t: e.T, reads: [][]map[string]json.RawMessage{msgs}}
+	comps := map[string]map[string]any{}
+	for _, m := range msgs {
+		if m["createSurface"] != nil {
+			v.Whole = true
+		}
+		var uc struct{ Components []map[string]any }
+		if json.Unmarshal(m["updateComponents"], &uc) == nil {
+			for _, c := range uc.Components {
+				id, _ := c["id"].(string)
+				comps[id] = c
+			}
+		}
+	}
+	for path, data := range DataOf(e.T, msgs) {
+		v.Data[path] = data
+	}
+	root := comps["root"]
+	if root == nil {
+		return v
+	}
+	v.Title, _ = root["title"].(string)
+	v.Icon, _ = root["icon"].(string)
+	v.Empty, _ = root["empty"].(bool)
+	for _, t := range asList(root["topics"]) {
+		v.Topics = append(v.Topics, fmt.Sprint(t))
+	}
+	d := decoder{comps: comps, view: v}
+	v.Blocks = d.panel(root, map[string]any{}, 0)
+	v.Side = d.blocks(asList(root["side"]), map[string]any{}, 0)
+	v.link()
+	return v
+}
+
+type decoder struct {
+	comps map[string]map[string]any
+	view  *View
+}
+
+// panel are the blocks of a screen, a tab or the window of a dialog, its dialogs after them.
+func (d decoder) panel(c map[string]any, in map[string]any, depth int) []*Block {
+	return d.blocks(append(asList(c["children"]), asList(c["dialogs"])...), in, depth)
+}
+
+func (d decoder) blocks(ids []any, in map[string]any, depth int) []*Block {
+	out := []*Block{}
+	for _, id := range ids {
+		if b := d.block(fmt.Sprint(id), in, depth); b != nil {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+func (d decoder) text(id string) string {
+	s, _ := d.comps[id]["text"].(string)
+	return s
+}
+
+// block is the block of a component; depth counts the tabs it is inside.
+func (d decoder) block(id string, in map[string]any, depth int) *Block {
+	c := d.comps[id]
+	if c == nil {
+		return nil
+	}
+	b := &Block{ID: id, Fields: map[string]any{}, In: maps.Clone(in), parts: map[string]string{}, view: d.view}
+	kids := asList(c["children"])
+	// A container with a title or description is a Column of Texts over the container at id-in.
+	if inner := d.comps[id+"-in"]; c["component"] == "Column" && inner != nil && len(kids) > 0 && kids[len(kids)-1] == id+"-in" {
+		got := d.block(id+"-in", in, depth)
+		got.ID, got.Title = id, d.text(id+"-title")
+		if s := d.text(id + "-description"); s != "" {
+			got.Fields["description"] = s
+		}
+		if w, ok := c["weight"]; ok {
+			got.Fields["weight"] = w
+		}
+		return got
+	}
+	switch c["component"] {
+	case "Modal":
+		button := d.comps[fmt.Sprint(c["trigger"])]
+		window := d.comps[fmt.Sprint(c["content"])]
+		name, _ := window["name"].(string)
+		b.Kind, b.Title = "dialog", d.text(fmt.Sprint(button["child"]))
+		b.Fields["name"] = name
+		if icon, ok := window["icon"]; ok {
+			b.Fields["icon"] = icon
+		}
+		if button["variant"] == "primary" {
+			b.Fields["primary"] = true
+		}
+		b.In["dialog"] = name
+		b.Blocks = d.panel(window, b.In, depth)
+		return b
+	case "Row", "Column":
+		b.Kind = "columns"
+		b.Blocks = d.blocks(kids, in, depth)
+		for k, x := range c {
+			if k != "id" && k != "component" && k != "children" {
+				b.Fields[k] = x
+			}
+		}
+		return b
+	case "Tabs":
+		b.Kind = "tabs"
+		for _, x := range asList(c["tabs"]) {
+			entry, _ := x.(map[string]any)
+			panel := d.comps[fmt.Sprint(entry["child"])]
+			t := &Tab{ID: fmt.Sprint(entry["child"]), In: maps.Clone(in)}
+			t.Title, _ = entry["title"].(string)
+			t.Key, _ = panel["key"].(string)
+			t.Icon, _ = panel["icon"].(string)
+			t.Count, _ = panel["count"].(string)
+			t.In[[]string{"tab", "sub"}[min(depth, 1)]] = t.Key
+			t.Blocks = d.panel(panel, t.In, depth+1)
+			b.Tabs = append(b.Tabs, t)
+		}
+		return b
+	}
+	b.Kind, _ = c["component"].(string)
+	b.Title, _ = c["title"].(string)
+	b.path = id
+	for k, x := range c {
+		m, _ := x.(map[string]any)
+		at, bound := m["path"].(string)
+		switch {
+		case k == "id" || k == "component" || k == "title":
+		case k == "data" && bound:
+			b.path = strings.TrimPrefix(at, "/")
+		case bound:
+			b.parts[k] = strings.TrimPrefix(at, "/")
+		default:
+			b.Fields[k] = x
+		}
+	}
+	return b
+}
+
+func asList(x any) []any {
+	l, _ := x.([]any)
+	return l
 }

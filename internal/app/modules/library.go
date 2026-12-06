@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 
 	"deck2/internal/docs"
@@ -19,6 +20,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/fault"
 	"deck2/internal/registry"
+	"deck2/internal/release"
 	"deck2/internal/settings"
 	"deck2/internal/untrusted"
 )
@@ -29,9 +31,10 @@ const (
 	maxEntries = 1000
 )
 
-// libraryEntry is a module of the library: its link, version, sha256 and author; Refused says why deck does not take
-// it. spec: MOD-028
+// libraryEntry is a module of the library: its name, link, version, sha256 and author; Refused says why deck does not
+// take it. spec: MOD-028
 type libraryEntry struct {
+	Name    string `json:"name"`
 	Link    string `json:"link"`
 	Version string `json:"version"`
 	SHA256  string `json:"sha256"`
@@ -78,10 +81,10 @@ func readIndex(ctx context.Context, link string) ([]libraryEntry, error) {
 	for _, r := range raw {
 		var e libraryEntry
 		if err := json.Unmarshal(r, &e); err != nil {
-			out = append(out, libraryEntry{Refused: "the entry is not an object of link, version, sha256 and author"})
+			out = append(out, libraryEntry{Refused: "the entry is not an object of name, link, version, sha256 and author"})
 			continue
 		}
-		e.Version, e.Author = untrusted.Flat(e.Version, 100), untrusted.Flat(e.Author, 200)
+		e.Name, e.Version, e.Author = untrusted.Flat(e.Name, 200), untrusted.Flat(e.Version, 100), untrusted.Flat(e.Author, 200)
 		e.Refused = entryRefused(e)
 		out = append(out, e)
 	}
@@ -93,6 +96,8 @@ func entryRefused(e libraryEntry) string {
 	u, err := url.Parse(e.Link)
 	_, hexErr := hex.DecodeString(e.SHA256)
 	switch {
+	case e.Name == "":
+		return "it names no module"
 	case len(e.Link) > 2048 || err != nil || u.Scheme != "https" || u.Hostname() == "":
 		return "its link is not an https address"
 	case e.SHA256 == "":
@@ -113,29 +118,100 @@ const (
 	maxUnpacked = docs.MaxFolder
 )
 
-// ReadLink downloads and reads the .zip of a module at an https link, an entry's checked by its sha256; version is
-// the entry's, empty for a link not in the library. spec: MOD-029
-func (s *Service) ReadLink(ctx context.Context, act registry.Actor, link string) (files []docs.File, skipped []string, name, version string, err error) {
+// index is the library's index of the workspace; nil, and no error, when no library is set.
+func (s *Service) index(ctx context.Context, workspace int64) ([]libraryEntry, error) {
+	lib := settings.Library(ctx, s.St.Q, workspace)
+	if lib == "" {
+		return nil, nil
+	}
+	return readIndex(ctx, lib)
+}
+
+// entryOf is the entry of the index at link; nil when the index has none.
+func entryOf(es []libraryEntry, link string) *libraryEntry {
+	for i := range es {
+		if es[i].Link == link {
+			return &es[i]
+		}
+	}
+	return nil
+}
+
+// linkOf checks that the owner gives a module's link and that it is an https address.
+func linkOf(act registry.Actor, link string) (*url.URL, error) {
 	if act.Kind != registry.Owner {
-		return nil, nil, "", "", registry.Refuse("only the owner installs a module by a link")
+		return nil, registry.Refuse("only the owner installs a module by a link")
 	}
 	u, err := url.Parse(link)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || len(link) > 2048 {
-		return nil, nil, "", "", registry.Invalid("%s is not an https address", untrusted.Flat(link, 200))
+		return nil, registry.Invalid("%s is not an https address", untrusted.Flat(link, 200))
 	}
-	var entry *libraryEntry
-	if lib := settings.Library(ctx, s.St.Q, act.Workspace); lib != "" {
-		es, err := readIndex(ctx, lib)
-		if err != nil {
-			return nil, nil, "", "", err
+	return u, nil
+}
+
+// ReadLink downloads and reads the .zip of a module at an https link, an entry's checked by its sha256; version is
+// the entry's, empty for a link not in the library; unread is why the library's index did not read. spec: MOD-029
+func (s *Service) ReadLink(ctx context.Context, act registry.Actor, link string) (files []docs.File, skipped []string, name, version, unread string, err error) {
+	u, err := linkOf(act, link)
+	if err != nil {
+		return nil, nil, "", "", "", err
+	}
+	es, err := s.index(ctx, act.Workspace)
+	if err != nil {
+		unread = strings.TrimPrefix(err.Error(), "deck: ")
+	}
+	files, skipped, name, version, err = s.fetch(ctx, u, entryOf(es, link))
+	return files, skipped, name, version, unread, err
+}
+
+// ReadUpdate downloads the newest version of the module installed from link at version installed: the newest entry
+// of the name the entry of link gives, when above installed. spec: MOD-030
+func (s *Service) ReadUpdate(ctx context.Context, act registry.Actor, link, installed string) (files []docs.File, skipped []string, next, version string, err error) {
+	u, err := linkOf(act, link)
+	if err != nil {
+		return nil, nil, "", "", err
+	}
+	es, err := s.index(ctx, act.Workspace)
+	if err != nil {
+		why := strings.TrimPrefix(err.Error(), "deck: ")
+		if f := fault.Failure(err); f != nil {
+			return nil, nil, "", "", fault.New(f.Type, "deck: the library did not read, so it gives no newer version: "+why)
 		}
-		for i := range es {
-			if es[i].Link == link {
-				entry = &es[i]
-				break
-			}
+		return nil, nil, "", "", registry.Refuse("the library did not read, so it gives no newer version: %s", why)
+	}
+	cur := entryOf(es, link)
+	switch {
+	case cur == nil && installed != "":
+		return nil, nil, "", "", registry.Refuse("the library no longer lists %s, the link this module came from", link)
+	case cur == nil:
+		files, skipped, _, version, err = s.fetch(ctx, u, nil)
+		return files, skipped, link, version, err
+	case cur.Name == "":
+		return nil, nil, "", "", registry.Refuse("the library's entry of %s is not taken: %s", link, cur.Refused)
+	}
+	best := cur
+	for i := range es {
+		e := &es[i]
+		if e.Name == cur.Name && e.Refused == "" && newer(e.Version, best.Version) && newer(e.Version, installed) {
+			best = e
 		}
 	}
+	if u, err = url.Parse(best.Link); err != nil {
+		return nil, nil, "", "", registry.Invalid("%s is not an https address", untrusted.Flat(best.Link, 200))
+	}
+	files, skipped, _, version, err = s.fetch(ctx, u, best)
+	return files, skipped, best.Link, version, err
+}
+
+// newer reports whether version a is above b, each read as major, minor and patch.
+func newer(a, b string) bool {
+	x, y := release.Numbers(a), release.Numbers(b)
+	return x != nil && (y == nil || slices.Compare(x, y) > 0)
+}
+
+// fetch downloads and reads the .zip at u, checked by the sha256 of entry when it is one of the library.
+func (s *Service) fetch(ctx context.Context, u *url.URL, entry *libraryEntry) (files []docs.File, skipped []string, name, version string, err error) {
+	link := u.String()
 	if entry != nil && entry.Refused != "" {
 		return nil, nil, "", "", registry.Refuse("the library's entry of %s is not taken: %s", link, entry.Refused)
 	}
@@ -178,7 +254,7 @@ func (s *Service) ReadLink(ctx context.Context, act registry.Actor, link string)
 func (s *Service) libraryCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("library_list", "Module library",
-			"Lists the modules of the library the setting module_library names: link, version, sha256, author; refused says why one is not taken.",
+			"Lists the modules of the library the setting module_library names: name, link, version, sha256, author; refused says why one is not taken.",
 			registry.OwnerSide, s.libraryList).Brings(registry.FromOutside).On(events.Settings),
 	}
 }

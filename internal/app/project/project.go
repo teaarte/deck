@@ -80,8 +80,11 @@ type Uploads interface {
 	ReadUpload(ctx context.Context, act registry.Actor, ref string) (files []docs.File, skipped []string, name string, err error)
 	// RestoreUpload brings back the data of an uploaded .zip into the project made of it.
 	RestoreUpload(ctx context.Context, act registry.Actor, p db.Project, ref string) (int, error)
-	// ReadLink downloads and reads the .zip of a module at a link, with the version the library gives it.
-	ReadLink(ctx context.Context, act registry.Actor, link string) (files []docs.File, skipped []string, name, version string, err error)
+	// ReadLink downloads and reads the .zip of a module at a link, with the version the library gives it and why the
+	// library did not read.
+	ReadLink(ctx context.Context, act registry.Actor, link string) (files []docs.File, skipped []string, name, version, unread string, err error)
+	// ReadUpdate downloads the newest version of the module installed from link, with its link and version.
+	ReadUpdate(ctx context.Context, act registry.Actor, link, installed string) (files []docs.File, skipped []string, next, version string, err error)
 }
 
 // Commands are the commands of projects.

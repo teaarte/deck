@@ -1106,3 +1106,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: `deck.models_list` gives each agent `own`: an ACP agent the owner added, which Settings removes by
   `deck.agent_delete`; Settings adds one by `deck.agent_set`.
   Modules: nothing.
+- 2026-12-06: an entry of the library's index names its module: `name` beside `link`, `version`, `sha256` and
+  `author` (`deck.library_list` gives it; an entry without it is `refused`). `deck.project_update` takes the newest
+  entry of the module's name above the installed version, at any link, its `sha256` checked, and the module then
+  follows that link. While the index does not read, `deck.project_import` by a link still makes a draft not from the
+  library, the reason in `warnings`, and `deck.project_update` fails with it.
+  Modules: a library's entries give `name`; skills/module-builder/SKILL.md, "Publish a module in a library".

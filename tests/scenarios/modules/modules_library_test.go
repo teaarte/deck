@@ -20,11 +20,11 @@ import (
 )
 
 type libraryRow struct {
-	Link, Version, SHA256, Author, Refused string
+	Name, Link, Version, SHA256, Author, Refused string
 }
 
-// TestTheLibraryIsAnIndex: deck reads the library's index from module_library; an entry without sha256 or an index
-// over the limit is refused with its reason, and only the owner sets the library. spec: MOD-028
+// TestTheLibraryIsAnIndex: deck reads the library's index from module_library; an entry without sha256 or a name, or an
+// index over the limit, is refused with its reason, and only the owner sets the library. spec: MOD-028
 func TestTheLibraryIsAnIndex(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -58,14 +58,16 @@ func TestTheLibraryIsAnIndex(t *testing.T) {
 	e.Refused("deck.library_list", map[string]any{}, 404, "no library of modules is set")
 
 	sum := strings.Repeat("ab", 32)
-	serve(`[{"link": "https://modules.example/notes.zip", "version": "1.2.0", "sha256": "` + sum + `", "author": "someone"},
-		{"link": "https://modules.example/bare.zip", "version": "0.1.0", "author": "someone"}]`)
+	serve(`[{"name": "notes", "link": "https://modules.example/notes.zip", "version": "1.2.0", "sha256": "` + sum + `", "author": "someone"},
+		{"name": "bare", "link": "https://modules.example/bare.zip", "version": "0.1.0", "author": "someone"},
+		{"link": "https://modules.example/nameless.zip", "version": "0.1.0", "sha256": "` + sum + `", "author": "someone"}]`)
 	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": link}, nil)
 	var rows []libraryRow
 	e.Must("deck.library_list", map[string]any{}, &rows)
-	want := []libraryRow{{Link: "https://modules.example/notes.zip", Version: "1.2.0", SHA256: sum, Author: "someone"},
-		{Link: "https://modules.example/bare.zip", Version: "0.1.0", Author: "someone", Refused: "it has no sha256"}}
-	if len(rows) != 2 || rows[0] != want[0] || rows[1] != want[1] {
+	want := []libraryRow{{Name: "notes", Link: "https://modules.example/notes.zip", Version: "1.2.0", SHA256: sum, Author: "someone"},
+		{Name: "bare", Link: "https://modules.example/bare.zip", Version: "0.1.0", Author: "someone", Refused: "it has no sha256"},
+		{Link: "https://modules.example/nameless.zip", Version: "0.1.0", SHA256: sum, Author: "someone", Refused: "it names no module"}}
+	if !slices.Equal(rows, want) {
 		t.Fatalf("the entries of the index: %+v", rows)
 	}
 	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.library_list", Input: json.RawMessage(`{}`)}); err != nil {
@@ -133,8 +135,8 @@ func TestAModuleInstallsAsADraft(t *testing.T) {
 		s := sha256.Sum256(b)
 		return hex.EncodeToString(s[:])
 	}
-	index = `[{"link": "` + srv.URL + `/notes.zip", "version": "1.0.0", "sha256": "` + sum(zips["/notes.zip"]) + `", "author": "someone"},
-		{"link": "` + srv.URL + `/bad.zip", "version": "1.0.0", "sha256": "` + strings.Repeat("ab", 32) + `", "author": "someone"}]`
+	index = `[{"name": "notes", "link": "` + srv.URL + `/notes.zip", "version": "1.0.0", "sha256": "` + sum(zips["/notes.zip"]) + `", "author": "someone"},
+		{"name": "bad", "link": "` + srv.URL + `/bad.zip", "version": "1.0.0", "sha256": "` + strings.Repeat("ab", 32) + `", "author": "someone"}]`
 	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": srv.URL + "/index.json"}, nil)
 
 	type card struct {
@@ -198,7 +200,7 @@ func TestAnUpdateKeepsTheOwnersEdits(t *testing.T) {
 		defer mu.Unlock()
 		zipped = moduleZip(t, map[string]string{"board/manifest.json": m, "board/prompt.md": prompt, "board/guide.md": "Guide " + version})
 		s := sha256.Sum256(zipped)
-		index = `[{"link": "` + link + `", "version": "` + version + `", "sha256": "` + hex.EncodeToString(s[:]) + `", "author": "someone"}]`
+		index = `[{"name": "board", "link": "` + link + `", "version": "` + version + `", "sha256": "` + hex.EncodeToString(s[:]) + `", "author": "someone"}]`
 	}
 	offer("1.0.0", harness.BoardManifest, "Keep the board.")
 	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": srv.URL + "/index.json"}, nil)
@@ -263,4 +265,121 @@ func TestAnUpdateKeepsTheOwnersEdits(t *testing.T) {
 	if _, err := e.App.Gateway.Call(t.Context(), gateway.Call{Who: master, Command: "deck.project_update", Input: in}); err == nil {
 		t.Fatal("only the owner updates a module from its link")
 	}
+}
+
+// TestAnUpdateFollowsTheNewestEntryOfItsName: an update takes the newest entry of the name at another link, edits kept,
+// no entry of another name; a version failing its sha256 is refused. spec: MOD-028, MOD-030
+func TestAnUpdateFollowsTheNewestEntryOfItsName(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	var mu sync.Mutex
+	index := ""
+	zips := map[string][]byte{}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Path == "/index.json" {
+			_, _ = w.Write([]byte(index))
+			return
+		}
+		b, ok := zips[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(b)
+	}))
+	t.Cleanup(srv.Close)
+	egress.AsPublic(t, srv.Listener.Addr().String())
+	entry := func(name, file, version, sum string) string {
+		return `{"name": "` + name + `", "link": "` + srv.URL + file + `", "version": "` + version + `", "sha256": "` + sum + `", "author": "someone"}`
+	}
+	sum := func(b []byte) string {
+		s := sha256.Sum256(b)
+		return hex.EncodeToString(s[:])
+	}
+	archive := `"commands": [{"name": "archive", "title": "Archive", "description": "Archives tasks.", "executor": {"type": "agent", "prompt": "Archive."}}, `
+	v2 := strings.Replace(harness.BoardManifest, `"commands": [`, archive, 1)
+	mu.Lock()
+	zips["/board-1.zip"] = moduleZip(t, map[string]string{"board/manifest.json": harness.BoardManifest, "board/prompt.md": "Keep the board."})
+	zips["/board-2.zip"] = moduleZip(t, map[string]string{"board/manifest.json": v2, "board/prompt.md": "Keep the board tidy."})
+	zips["/board-3.zip"] = moduleZip(t, map[string]string{"board/manifest.json": v2, "board/prompt.md": "Keep the board neat."})
+	zips["/other.zip"] = moduleZip(t, map[string]string{"other/manifest.json": harness.Manifest(`{"title": "Other"}`)})
+	index = `[` + entry("board", "/board-1.zip", "1.0.0", sum(zips["/board-1.zip"])) + `]`
+	mu.Unlock()
+	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": srv.URL + "/index.json"}, nil)
+	e.Must("deck.project_import", map[string]any{"link": srv.URL + "/board-1.zip"}, nil)
+	e.Must("deck.manifest_save", map[string]any{"project": "board", "old": []string{`"title": "Board"`}, "new": []string{`"title": "My board"`}}, nil)
+
+	mu.Lock()
+	index = `[` + entry("board", "/board-1.zip", "1.0.0", sum(zips["/board-1.zip"])) + `,` +
+		entry("other", "/other.zip", "9.0.0", sum(zips["/other.zip"])) + `,` +
+		entry("board", "/board-2.zip", "2.0.0", sum(zips["/board-2.zip"])) + `]`
+	mu.Unlock()
+	var up struct {
+		Version   string
+		Conflicts []any
+	}
+	e.Must("deck.project_update", map[string]any{"project": "board"}, &up)
+	if up.Version != "2.0.0" || len(up.Conflicts) != 0 {
+		t.Fatalf("the update follows the name to 2.0.0: %+v", up)
+	}
+	var m struct{ Manifest string }
+	e.Must("deck.manifest_get", map[string]any{"project": "board"}, &m)
+	if !strings.Contains(m.Manifest, `"title": "My board"`) || !strings.Contains(m.Manifest, `"name": "archive"`) {
+		t.Fatalf("the owner's title and version 2's command are both there:\n%s", m.Manifest)
+	}
+	var cards []struct{ Link string }
+	e.Must("deck.project_draft_list", map[string]any{"project": "board"}, &cards)
+	if len(cards) != 1 || cards[0].Link != srv.URL+"/board-2.zip" {
+		t.Fatalf("the module now follows the link of version 2: %+v", cards)
+	}
+
+	mu.Lock()
+	index = `[` + entry("board", "/board-2.zip", "2.0.0", sum(zips["/board-2.zip"])) + `,` +
+		entry("board", "/board-3.zip", "3.0.0", sum(zips["/board-2.zip"])) + `]`
+	mu.Unlock()
+	e.Refused("deck.project_update", map[string]any{"project": "board"}, 403, "has sha256 "+sum(zips["/board-3.zip"]))
+	var d struct{ Text string }
+	e.Must("deck.document_get", map[string]any{"project": "board", "name": "prompt.md"}, &d)
+	if d.Text != "Keep the board tidy." {
+		t.Fatalf("a refused version changes nothing: %q", d.Text)
+	}
+}
+
+// TestALinkInstallsWhenTheLibraryDoesNotRead: with an index that does not read, a link installs as a draft not from
+// the library that says why, and an update fails with that reason. spec: MOD-029
+func TestALinkInstallsWhenTheLibraryDoesNotRead(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	notes := moduleZip(t, map[string]string{"notes/manifest.json": harness.Manifest(`{"title": "Notes"}`)})
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/notes.zip" {
+			_, _ = w.Write(notes)
+			return
+		}
+		http.Error(w, "down", http.StatusInternalServerError)
+	}))
+	t.Cleanup(srv.Close)
+	egress.AsPublic(t, srv.Listener.Addr().String())
+	e.Must("deck.setting_set", map[string]any{"name": "module_library", "value": srv.URL + "/index.json"}, nil)
+
+	var im struct {
+		Name, Status string
+		Warnings     []string
+	}
+	e.Must("deck.project_import", map[string]any{"link": srv.URL + "/notes.zip"}, &im)
+	if im.Name != "notes" || im.Status != "draft" || !slices.ContainsFunc(im.Warnings, func(w string) bool {
+		return strings.Contains(w, "the library did not read") && strings.Contains(w, "500")
+	}) {
+		t.Fatalf("the link lands as a draft that says the library did not read: %+v", im)
+	}
+	var cards []struct {
+		NotFromLibrary bool `json:"not_from_library"`
+	}
+	e.Must("deck.project_draft_list", map[string]any{"project": "notes"}, &cards)
+	if len(cards) != 1 || !cards[0].NotFromLibrary {
+		t.Fatalf("the draft is marked not from the library: %+v", cards)
+	}
+	e.Refused("deck.project_update", map[string]any{"project": "notes"}, 502, "the library did not read")
 }

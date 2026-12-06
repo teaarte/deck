@@ -9056,8 +9056,8 @@
     {
       "name": "deck.library_list",
       "title": "Module library",
-      "description": "Lists the modules of the library the setting module_library names: link, version, sha256, author; refused says why one is not taken.",
-      "tool": "Lists the modules of the library the setting module_library names: link, version, sha256, author; refused says why one is not taken.",
+      "description": "Lists the modules of the library the setting module_library names: name, link, version, sha256, author; refused says why one is not taken.",
+      "tool": "Lists the modules of the library the setting module_library names: name, link, version, sha256, author; refused says why one is not taken.",
       "callers": [
         "owner",
         "master"
@@ -9083,6 +9083,9 @@
               "type": "string"
             },
             "link": {
+              "type": "string"
+            },
+            "name": {
               "type": "string"
             },
             "refused": {

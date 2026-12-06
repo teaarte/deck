@@ -78,14 +78,14 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 		return nil, registry.Invalid("give folder, file or starter, or a link: one of them")
 	}
 	var (
-		files               []docs.File
-		skipped             []string
-		from, name, version string
+		files                       []docs.File
+		skipped                     []string
+		from, name, version, unread string
 	)
 	switch {
 	case in.Link != "":
 		var err error
-		if files, skipped, name, version, err = s.Uploads.ReadLink(ctx, act, in.Link); err != nil {
+		if files, skipped, name, version, unread, err = s.Uploads.ReadLink(ctx, act, in.Link); err != nil {
 			return nil, err
 		}
 		from = "link " + in.Link
@@ -120,7 +120,7 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 	if len(skipped) > 0 {
 		return nil, registry.Invalid("%s has files deck cannot take: %s", from, strings.Join(skipped, "; "))
 	}
-	out, err := s.importFiles(ctx, act, cmp.Or(in.Name, name), from, files, source{link: in.Link, version: version})
+	out, err := s.importFiles(ctx, act, cmp.Or(in.Name, name), from, files, source{link: in.Link, version: version, unread: unread})
 	if err != nil || in.File == "" {
 		return out, err
 	}
@@ -141,8 +141,8 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 }
 
 // source is the https link a module was installed from and the version the library gave it, empty when it is not
-// an entry of the library.
-type source struct{ link, version string }
+// an entry of the library; unread is why the library's index did not read.
+type source struct{ link, version, unread string }
 
 // importFiles creates a draft from the files of a module; from is the folder they came from, or the file in words.
 func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, from string, files []docs.File, src source) (any, error) {
@@ -195,7 +195,11 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 		return nil, err
 	}
 	out := map[string]any{"id": p.ID, "name": p.Name, "status": p.Status, "files": len(files), "rights": s.Ungranted(ctx, p, pm.m)}
-	if w := append(s.unassigned(ctx, p, pm.m), s.untold(ctx, p, pm.m)...); len(w) > 0 {
+	w := append(s.unassigned(ctx, p, pm.m), s.untold(ctx, p, pm.m)...)
+	if src.unread != "" {
+		w = append(w, "the library did not read, so this module is not from the library: "+src.unread)
+	}
+	if len(w) > 0 {
 		out["warnings"] = w
 	}
 	out["needs"] = slices.DeleteFunc(s.needs(ctx, p, pm.m, nil, nil), func(n needView) bool { return n.Done })
@@ -229,7 +233,7 @@ type fileUpdate struct {
 	gone                     bool
 }
 
-// projectUpdate brings the newer version of a module from its link, with the edits made since it was installed merged
+// projectUpdate brings the newest version of a module, the library's newest entry of its name or its link, with the edits made since it was installed merged
 // in; where both changed the same place nothing changes and the conflicts come back. spec: MOD-030
 func (s *Service) projectUpdate(ctx context.Context, act registry.Actor, in projectUpdateIn) (any, error) {
 	out, err := s.update(ctx, act, in)
@@ -247,19 +251,19 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 	if p.Link == "" {
 		return updateView{}, registry.Invalid("%s was not installed by a link, so it has no newer version", p.Name)
 	}
-	files, skipped, _, version, err := s.Uploads.ReadLink(ctx, act, p.Link)
+	files, skipped, link, version, err := s.Uploads.ReadUpdate(ctx, act, p.Link, p.LibraryVersion)
 	if err != nil {
 		return updateView{}, err
 	}
 	if len(skipped) > 0 {
-		return updateView{}, registry.Invalid("%s has files deck cannot take: %s", p.Link, strings.Join(skipped, "; "))
+		return updateView{}, registry.Invalid("%s has files deck cannot take: %s", link, strings.Join(skipped, "; "))
 	}
 	next := map[string]string{}
 	for _, f := range files {
 		next[f.Name] = f.Text
 	}
 	if next[docs.ManifestName] == "" {
-		return updateView{}, registry.Invalid("%s has no %s", p.Link, docs.ManifestName)
+		return updateView{}, registry.Invalid("%s has no %s", link, docs.ManifestName)
 	}
 	nm, err := s.parseManifest([]byte(upgrade.Manifest(next[docs.ManifestName])), false)
 	if err != nil {
@@ -339,7 +343,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 			ups = append(ups, fileUpdate{name: name, kind: moduleKind(pm.m, name), next: text, merged: text})
 		}
 	}
-	reason := docs.UpdateReason + " " + p.Link
+	reason := docs.UpdateReason + " " + link
 	if version != "" {
 		reason += ", version " + version
 	}
@@ -378,7 +382,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 				}
 			}
 		}
-		return q.SetProjectLink(ctx, db.SetProjectLinkParams{Link: p.Link, LibraryVersion: version, ID: p.ID})
+		return q.SetProjectLink(ctx, db.SetProjectLinkParams{Link: link, LibraryVersion: version, ID: p.ID})
 	})
 	if err != nil {
 		return out, err

@@ -431,6 +431,11 @@ always says. So keep reading apart from acting: a script fetches pages, or a rea
   document of kind manifest, prompt, script, skill, custom and doc that has no `owner_kind`, written under its
   name. Artifacts are data, not the module. `project_import` of that folder gives the module back as a draft; kinds
   come from the path, so keep scripts listed in `scripts[].file` and custom blocks under `custom/`.
+- **Publish a module in a library**: a library is a JSON list at the https address of the setting
+  `module_library`; an entry is `name`, `link` (an https .zip as `project_export` makes it), `version`
+  (`major.minor.patch`), `sha256` of the .zip and `author`. Keep the `name` the same across versions and give each
+  version its own entry: `project_update` follows the newest entry of the name, at any link. An entry without `name`
+  is listed as refused.
 - **Import the owner's Claude Code skills**: for each folder `~/.claude/skills/<name>/`, save `SKILL.md` first with
   `document_save`, kind `skill`, name `skills/<name>/SKILL.md`, no project (a skill of the workspace); if deck took
   it, save the other text files as `skills/<name>/<path>`. Skip a file whose text equals what `document_get`

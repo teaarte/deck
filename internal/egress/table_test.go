@@ -131,7 +131,7 @@ func Test_destination(t *testing.T) {
 		}
 		return out, nil
 	}
-	AsPublic("127.0.0.1:65001")
+	AsPublic(t, "127.0.0.1:65001")
 	for _, row := range []struct {
 		domains  []string
 		hostport string

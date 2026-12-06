@@ -173,7 +173,7 @@ func TestMCPServerByURLAndTheEnvironmentOfAProgram(t *testing.T) {
 		})
 	ts := httptest.NewServer(mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return remote }, nil))
 	t.Cleanup(ts.Close)
-	egress.AsPublic(ts.Listener.Addr().String())
+	egress.AsPublic(t, ts.Listener.Addr().String())
 	t.Setenv("DECK_LEAK", "deck's own")
 	got := map[string]harness.ToolCall{}
 	e := harness.New(t, harness.WithAgent(stepAgent(got, nil)))

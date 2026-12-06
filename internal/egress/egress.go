@@ -38,6 +38,9 @@ var errUnresolved = errors.New("does not resolve")
 // resolve is how deck resolves a name: as its machine does.
 func resolve(ctx context.Context, host string) ([]netip.Addr, error) {
 	txguard.Check(ctx, "a lookup of egress")
+	if v, ok := local.Load(strings.ToLower(strings.TrimSuffix(host, "."))); ok {
+		return []netip.Addr{v.(netip.AddrPort).Addr()}, nil
+	}
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 }
 
@@ -223,11 +226,23 @@ func port(u *url.URL) string {
 // Anywhere are the domains of all public places.
 var Anywhere = []string{"*"}
 
-var stand sync.Map
+var stand, local sync.Map
 
-// AsPublic has deck take the address host:port for a public one where a URL names it or a program dials it: a
-// test's service on loopback stands for one on the internet.
-func AsPublic(hostport string) { stand.Store(hostport, true) }
+// AsPublic has deck take the address host:port for a public one where a URL names it or a program dials it, until
+// the test of c ends: a test's service on loopback stands for one on the internet.
+func AsPublic(c interface{ Cleanup(func()) }, hostport string) {
+	stand.Store(hostport, true)
+	c.Cleanup(func() { stand.Delete(hostport) })
+}
+
+// AsLocal has deck resolve name to a test's loopback service at hostport and take that address for one of the local
+// network, not loopback, until the test of c ends: a service on the owner's network.
+func AsLocal(c interface{ Cleanup(func()) }, name, hostport string) {
+	ap := netip.MustParseAddrPort(hostport)
+	key := strings.ToLower(strings.TrimSuffix(name, "."))
+	local.Store(key, ap)
+	c.Cleanup(func() { local.Delete(key) })
+}
 
 func standing(hostport string) bool {
 	_, ok := stand.Load(hostport)

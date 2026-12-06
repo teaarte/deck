@@ -37,7 +37,7 @@ func TestTheLibraryIsAnIndex(t *testing.T) {
 		_, _ = w.Write([]byte(index))
 	}))
 	t.Cleanup(srv.Close)
-	egress.AsPublic(srv.Listener.Addr().String())
+	egress.AsPublic(t, srv.Listener.Addr().String())
 	serve := func(s string) {
 		mu.Lock()
 		index = s
@@ -128,7 +128,7 @@ func TestAModuleInstallsAsADraft(t *testing.T) {
 		_, _ = w.Write(b)
 	}))
 	t.Cleanup(srv.Close)
-	egress.AsPublic(srv.Listener.Addr().String())
+	egress.AsPublic(t, srv.Listener.Addr().String())
 	sum := func(b []byte) string {
 		s := sha256.Sum256(b)
 		return hex.EncodeToString(s[:])
@@ -191,7 +191,7 @@ func TestAnUpdateKeepsTheOwnersEdits(t *testing.T) {
 		_, _ = w.Write(zipped)
 	}))
 	t.Cleanup(srv.Close)
-	egress.AsPublic(srv.Listener.Addr().String())
+	egress.AsPublic(t, srv.Listener.Addr().String())
 	link := srv.URL + "/board.zip"
 	offer := func(version, m, prompt string) {
 		mu.Lock()

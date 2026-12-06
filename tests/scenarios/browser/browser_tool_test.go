@@ -42,8 +42,8 @@ func TestRealBrowser(t *testing.T) {
 	t.Cleanup(second.Close)
 	other := second.URL
 	// The browser reaches only public addresses: the pages of the test stand for public ones.
-	egress.AsPublic(host)
-	egress.AsPublic(strings.TrimPrefix(other, "http://"))
+	egress.AsPublic(t, host)
+	egress.AsPublic(t, strings.TrimPrefix(other, "http://"))
 	e.Project("web", harness.BrowserManifest(`{"read": ["`+strings.TrimPrefix(other, "http://")+`"], "act": ["`+host+`"]}`))
 	e.Grant("web", "send", host)
 	e.WaitState(e.Start("web", "browse", harness.Steps(harness.Nav(page.URL), harness.Step{Tool: "browser_snapshot", Args: map[string]any{}})), "done")

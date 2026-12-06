@@ -71,8 +71,20 @@ type seenRequest struct {
 	Header             http.Header
 }
 
-func NewService(t *testing.T, h func(w http.ResponseWriter, r *http.Request, n int)) *Service {
+// ServiceOption changes how NewService stands its service.
+type ServiceOption func(*serviceSetup)
+
+type serviceSetup struct{ private bool }
+
+// Private leaves the service on its loopback address, not standing for a public one.
+func Private() ServiceOption { return func(s *serviceSetup) { s.private = true } }
+
+func NewService(t *testing.T, h func(w http.ResponseWriter, r *http.Request, n int), opts ...ServiceOption) *Service {
 	t.Helper()
+	var setup serviceSetup
+	for _, o := range opts {
+		o(&setup)
+	}
 	s := &Service{}
 	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -84,7 +96,9 @@ func NewService(t *testing.T, h func(w http.ResponseWriter, r *http.Request, n i
 		h(w, r, n)
 	}))
 	t.Cleanup(s.Close)
-	egress.AsPublic(s.Listener.Addr().String())
+	if !setup.private {
+		egress.AsPublic(t, s.Listener.Addr().String())
+	}
 	return s
 }
 

@@ -178,7 +178,7 @@ func NewModels(t *testing.T, path map[string]func(n int, body map[string]any) (i
 		_, _ = io.WriteString(w, text)
 	}))
 	t.Cleanup(srv.Close)
-	egress.AsPublic(srv.Listener.Addr().String())
+	egress.AsPublic(t, srv.Listener.Addr().String())
 	f.URL = srv.URL
 	return f
 }

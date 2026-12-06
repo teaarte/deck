@@ -516,7 +516,7 @@ func TestFall12ATransactionWaitsOnTheNetwork(t *testing.T) {
 	e := harness.New(t)
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }))
 	t.Cleanup(page.Close)
-	egress.AsPublic(strings.TrimPrefix(page.URL, "http://"))
+	egress.AsPublic(t, strings.TrimPrefix(page.URL, "http://"))
 	doors := []struct {
 		name string
 		open func(ctx context.Context)

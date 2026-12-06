@@ -83,7 +83,7 @@ func TestBrowserReadsAnySiteWithAStarAndSendsOnlyOwnFiles(t *testing.T) {
 	e.Project("web", harness.BrowserManifest(`{"read": ["*"], "act": ["jobs.example"]}`))
 	e.Grant("web", "send", "jobs.example")
 	// A documentation address stands for a site on the internet.
-	egress.AsPublic("198.51.100.7:443")
+	egress.AsPublic(t, "198.51.100.7:443")
 	// A turn that read a page acts by the owner's once: the uploads come in a turn of their own.
 	e.WaitState(e.Start("web", "browse", harness.Steps(harness.Nav("https://198.51.100.7/x"), harness.Nav("https://jobs.example/apply"))), "done")
 	// A browser's call marks its turn whatever it answers, so each upload is a turn of its own.
@@ -159,7 +159,7 @@ func TestAHungBrowserToolFreesTheBrowserForOtherProjects(t *testing.T) {
 	e.Project("one", harness.BrowserManifest(`{"read": ["*"]}`))
 	e.Project("two", harness.BrowserManifest(`{"read": ["*"]}`))
 	// A documentation address stands for a site on the internet.
-	egress.AsPublic("198.51.100.1:443")
+	egress.AsPublic(t, "198.51.100.1:443")
 	e.WaitState(e.Start("one", "browse", harness.Steps(harness.Nav("https://198.51.100.1/"))), "done")
 	if err := os.WriteFile(filepath.Join(e.Browser, "hang"), nil, 0o600); err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestAHungBrowserToolFreesTheBrowserForOtherProjects(t *testing.T) {
 	snap := harness.Step{Tool: "browser_snapshot", Args: map[string]any{}}
 	e.WaitState(e.Start("one", "browse", harness.Steps(snap)), "done")
 	// A documentation address stands for a site on the internet.
-	egress.AsPublic("198.51.100.2:443")
+	egress.AsPublic(t, "198.51.100.2:443")
 	e.WaitState(e.Start("two", "browse", harness.Steps(harness.Nav("https://198.51.100.2/"), snap)), "done")
 	got := ag.Last(3)
 	if !got[0].IsErr || !strings.Contains(got[0].Out, "did not answer") || got[1].IsErr || got[2].IsErr {
@@ -263,7 +263,7 @@ func TestAProjectThatReadsAnySiteGetsABrowserWithoutSignIns(t *testing.T) {
 	e.Project("research", harness.BrowserManifest(`{"read": ["*"]}`))
 	e.WaitState(e.Start("mail", "browse", harness.Steps(harness.Nav("https://mail.example/inbox/offer-from-acme"))), "done")
 	// A documentation address stands for a site on the internet.
-	egress.AsPublic("198.51.100.3:443")
+	egress.AsPublic(t, "198.51.100.3:443")
 	e.WaitState(e.Start("research", "browse", harness.Steps(harness.Nav("https://198.51.100.3/inbox"),
 		harness.Step{Tool: "browser_tabs", Args: map[string]any{"action": "list"}})), "done")
 	got := ag.Last(2)
@@ -336,7 +336,7 @@ func TestTheBrowserWithoutSignInsReachesNoLocalAddress(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(ag.Script))
 	e.Project("research", harness.BrowserManifest(`{"read": ["*"]}`))
 	// A documentation address stands for a site on the internet.
-	egress.AsPublic("198.51.100.4:80")
+	egress.AsPublic(t, "198.51.100.4:80")
 	e.WaitState(e.Start("research", "browse", harness.Steps(harness.Nav("http://198.51.100.4/a"))), "done")
 	var config struct {
 		Browser struct {

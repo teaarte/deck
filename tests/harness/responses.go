@@ -29,7 +29,7 @@ func NewResponses(t *testing.T) *fakeResponses {
 	f := &fakeResponses{t: t, seen: map[string]bool{}}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
-	egress.AsPublic(srv.Listener.Addr().String())
+	egress.AsPublic(t, srv.Listener.Addr().String())
 	f.URL = srv.URL + "/v1"
 	return f
 }

@@ -245,6 +245,9 @@ type triggerRunIn struct {
 // as its slot: its schedule stays, a run of it still going is returned, and only the owner's run passes a pause.
 func (s *Service) triggerRun(ctx context.Context, act registry.Actor, in triggerRunIn) (any, error) {
 	t, p, err := s.ownTrigger(ctx, act, in.Trigger)
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, p)
+	}
 	if err != nil {
 		return nil, err
 	}

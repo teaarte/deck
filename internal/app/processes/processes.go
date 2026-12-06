@@ -623,7 +623,12 @@ type processReworkIn struct {
 }
 
 func (s *Service) processRework(ctx context.Context, act registry.Actor, in processReworkIn) (any, error) {
-	if _, err := s.ownProcess(ctx, act, in.Process); err != nil {
+	p, err := s.St.Q.GetProcess(ctx, in.Process)
+	_, mod, err := access.Owned(ctx, s.St.Q, act, p, err, p.ProjectID, registry.NotFound("no process %d", in.Process))
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, mod)
+	}
+	if err != nil {
 		return nil, err
 	}
 	given, err := s.give(ctx, in.Process, in.Files)

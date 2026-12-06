@@ -208,6 +208,8 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("document_delete", map[string]any{"document": scripts[0].ID}),
 		named("delete by name", "document_delete", map[string]any{"project": "notes", "name": "scripts/keep.py"}),
 		call("process_stop", map[string]any{"process": started.Process}),
+		call("process_rework", map[string]any{"process": started.Process, "remark": "REWORKWORD"}),
+		call("trigger_run", map[string]any{"trigger": triggers[0].ID}),
 		call("trigger_pause", map[string]any{"trigger": triggers[0].ID, "paused": false}),
 		call("project_pause", map[string]any{"project": "notes", "paused": true}),
 		named("own memory", "document_get", map[string]any{"project": "master", "name": "memory/likes.md"}),
@@ -219,7 +221,7 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		t.Fatalf("without its grant the master's save of a module's manifest is refused: %s", got["manifest_save"].Out)
 	}
 	// spec: GATE-002, DGATE-002
-	for _, tool := range []string{"document_revert", "document_delete", "delete by name", "process_stop", "trigger_pause", "project_pause"} {
+	for _, tool := range []string{"document_revert", "document_delete", "delete by name", "process_stop", "process_rework", "trigger_run", "trigger_pause", "project_pause"} {
 		if !got[tool].Bad || !strings.Contains(got[tool].Out, "the master holds no right modules on notes") {
 			t.Fatalf("without its grant modules the master's %s of the module is refused: %s", tool, got[tool].Out)
 		}

@@ -2,16 +2,24 @@ package project
 
 import (
 	"context"
+	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	"deck2/internal/access"
+	"deck2/internal/ask"
 	"deck2/internal/docs"
+	"deck2/internal/gateway"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 )
 
 type projectEnableIn struct {
@@ -115,6 +123,73 @@ func (s *Service) liveTrial(ctx context.Context, c *registry.Command, live bool)
 		}
 	}
 	return nil
+}
+
+// updateDiff is the most of an update's diff its request shows; the rest is cut, and the request says so.
+const updateDiff = 20000
+
+// holdUpdate lays the update of an enabled module as a draft that waits for the owner's yes with its diff, which deck
+// then makes as the owner; the same update already waiting is the same request. spec: MOD-030, DMOD-023
+func (s *Service) holdUpdate(ctx context.Context, act registry.Actor, p db.Project, link, version, print, curManifest, nextManifest string, ups []fileUpdate) (int64, string, error) {
+	input, _ := json.Marshal(map[string]any{"project": p.Name, "draft": print})
+	f := gateway.Freeze(act, registry.Deck("project_update"), input)
+	f.As, f.Target = gateway.AsOwner, p.Name
+	size := 0
+	add := func(name, old, next string) {
+		d := strings.TrimRight(docs.Diff(old, next), "\n")
+		if d == "" {
+			return
+		}
+		added, removed := 0, 0
+		for _, l := range strings.Split(d, "\n") {
+			switch {
+			case strings.HasPrefix(l, "+ "):
+				added++
+			case strings.HasPrefix(l, "- "):
+				removed++
+			}
+		}
+		f.Changes = append(f.Changes, fmt.Sprintf("Rewrite %s: %d lines added, %d removed", name, added, removed))
+		for _, l := range append([]string{name + ":"}, strings.Split(d, "\n")...) {
+			if size += len(l) + 1; size > updateDiff {
+				f.Cut = true
+				return
+			}
+			f.Diff = append(f.Diff, l)
+		}
+	}
+	add(docs.ManifestName, curManifest, nextManifest)
+	for _, up := range ups {
+		if up.gone {
+			f.Changes = append(f.Changes, fmt.Sprintf("Delete %s", up.name))
+			continue
+		}
+		add(up.name, up.cur, up.merged)
+	}
+	what := "version " + version
+	if version == "" {
+		what = "the version"
+	}
+	text := fmt.Sprintf("deck holds the update of %s to %s at %s as a draft: your yes saves it with your edits kept, your no keeps the module as it is",
+		p.Name, what, untrusted.Line(link, 300))
+	id, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (int64, error) {
+		a, err := q.FindOpenCallAsk(ctx, db.FindOpenCallAskParams{ProjectID: p.ID, Payload: f.String(), ProcessID: act.ProcessID})
+		if errors.Is(err, sql.ErrNoRows) {
+			a, err = gateway.Hold(ctx, q, act, p.ID, act.ProcessID, ask.KindCall, "", text, f, time.Time{}, s.St.Now())
+		}
+		return a.ID, err
+	})
+	return id, fmt.Sprintf("%s is enabled, so its update waits for your yes to its diff (request %d); nothing changed yet", p.Name, id), err
+}
+
+// updatePrint is what an update of p writes, so a yes makes only the update whose diff the owner saw.
+func updatePrint(p db.Project, link, version string, manifestRev int64, manifest []byte, ups []fileUpdate) string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%s\x00%s\x00%d\x00%s\x00", link, version, manifestRev, manifest)
+	for _, up := range ups {
+		fmt.Fprintf(h, "%s\x00%d\x00%d\x00%t\x00%s\x00%s\x00", up.name, up.doc.ID, up.doc.Current, up.gone, up.next, up.merged)
+	}
+	return fmt.Sprintf("update of %s %x", p.Name, h.Sum(nil)[:12])
 }
 
 func (s *Service) draftsCommands() []*registry.Command {

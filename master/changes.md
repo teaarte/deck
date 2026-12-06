@@ -1116,3 +1116,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the command's title, else that description; `processes_list`'s `sort` also takes `project` and `command` (a leading
   `-` descends).
   Modules: a screen that shows a trigger shows `title`, the command's name only under `details`.
+- 2026-12-06: `deck.project_update` of an enabled module changes nothing at once: it holds the merged version as a
+  request with its diff and gives `waiting` (that request) and `text`; the owner's yes saves it, edits kept, and a no
+  keeps the module as it was. A draft updates at once as before; a right the newer version adds still waits.
+  Modules: nothing.

@@ -3,7 +3,7 @@ package lint
 // exceptions are the places that break a rule today, by file:line; the lists only shrink.
 var exceptions = map[string][]string{
 	// The trial of a command is the run of deck.command_try, which the gateway decided.
-	"handler": {"internal/app/project/drafts.go:95"},
+	"handler": {"internal/app/project/drafts.go:103"},
 	"exec": {
 		"internal/app/updates/updates.go:18", "internal/provider/codex/gen/main.go:11",
 		"internal/script/runtime.go:7",
@@ -55,7 +55,7 @@ var exceptions = map[string][]string{
 		"internal/process/wake.go:221",
 	},
 	"failure": {
-		"internal/app/owners/devices.go:236", "internal/app/project/import.go:135",
+		"internal/app/owners/devices.go:236", "internal/app/project/import.go:136",
 		"internal/app/modules/module_data.go:288", "internal/app/project/project_delete.go:39",
 		"internal/app/providers/selfcheck.go:371", "internal/app/providers/selfcheck.go:373",
 		"internal/app/signins/agent_login.go:168", "internal/auth/auth.go:82", "internal/auth/browser.go:46",

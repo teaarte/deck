@@ -10,6 +10,7 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
+	"deck2/internal/gateway"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
@@ -208,6 +209,7 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 
 type projectUpdateIn struct {
 	Project string `type:"project" desc:"Project name"`
+	Draft   string `opt:"" desc:"Set by deck on the request it holds: the print of the update whose diff the owner's yes saves"`
 }
 
 // updateConflict is a place of a file both the module's new version and an edit changed, each its own way.
@@ -223,18 +225,28 @@ type updateView struct {
 	Version   string           `json:"version,omitempty"`
 	Changed   []string         `json:"changed,omitempty"`
 	Conflicts []updateConflict `json:"conflicts,omitempty"`
+	// Waiting is the ask that holds the update of an enabled module as a draft until the owner's yes.
+	Waiting int64  `json:"waiting,omitempty"`
+	Text    string `json:"text,omitempty"`
 	Saved
+}
+
+func (v updateView) Effect() (registry.Effect, int64) {
+	if v.Waiting != 0 {
+		return registry.Waiting, v.Waiting
+	}
+	return registry.Done, 0
 }
 
 // fileUpdate is what an update writes of a file: the new version's text, and the text with the edits merged in.
 type fileUpdate struct {
-	name, kind, next, merged string
-	doc                      db.Document
-	gone                     bool
+	name, kind, cur, next, merged string
+	doc                           db.Document
+	gone                          bool
 }
 
-// projectUpdate brings the newest version of a module, the library's newest entry of its name or its link, with the edits made since it was installed merged
-// in; where both changed the same place nothing changes and the conflicts come back. spec: MOD-030
+// projectUpdate brings the newest version of a module, the library's newest entry of its name or its link, with the
+// edits since merged in; conflicts change nothing, and an enabled module's update waits for the owner's yes. spec: MOD-030
 func (s *Service) projectUpdate(ctx context.Context, act registry.Actor, in projectUpdateIn) (any, error) {
 	out, err := s.update(ctx, act, in)
 	if err != nil {
@@ -293,7 +305,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 		}
 		n, inNext := next[d.Name]
 		delete(next, d.Name)
-		up := fileUpdate{name: d.Name, kind: d.Kind, next: n, merged: n, doc: d}
+		up := fileUpdate{name: d.Name, kind: d.Kind, cur: cur.Text, next: n, merged: n, doc: d}
 		switch {
 		case !inNext && (!had || cur.Text != base):
 			if had {
@@ -343,6 +355,23 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 			ups = append(ups, fileUpdate{name: name, kind: moduleKind(pm.m, name), next: text, merged: text})
 		}
 	}
+	slices.SortFunc(ups, func(a, b fileUpdate) int { return strings.Compare(a.name, b.name) })
+	if string(pm.text) != curManifest {
+		out.Changed = append(out.Changed, docs.ManifestName)
+	}
+	for _, up := range ups {
+		out.Changed = append(out.Changed, up.name)
+	}
+	if p.Status == store.ProjectEnabled && len(out.Changed) > 0 {
+		print := updatePrint(p, link, version, manifestRev, pm.text, ups)
+		if _, yes := gateway.Approved(ctx); !yes {
+			out.Waiting, out.Text, err = s.holdUpdate(ctx, act, p, link, version, print, curManifest, string(pm.text), ups)
+			return out, err
+		}
+		if in.Draft != print {
+			return out, registry.Conflict("the update of %s changed since you saw it: the module or its newer version moved; update it again to see the change as it is now", p.Name)
+		}
+	}
 	reason := docs.UpdateReason + " " + link
 	if version != "" {
 		reason += ", version " + version
@@ -384,16 +413,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 		}
 		return q.SetProjectLink(ctx, db.SetProjectLinkParams{Link: link, LibraryVersion: version, ID: p.ID})
 	})
-	if err != nil {
-		return out, err
-	}
-	if string(pm.text) != curManifest {
-		out.Changed = append(out.Changed, docs.ManifestName)
-	}
-	for _, up := range ups {
-		out.Changed = append(out.Changed, up.name)
-	}
-	return out, nil
+	return out, err
 }
 
 // installedText is the text of the newest revision of d that a module's version brought, at install or by the owner's
@@ -425,7 +445,7 @@ func (s *Service) importCommands() []*registry.Command {
 			"Creates a draft project from a module folder, a .zip of one, a link of a .zip, or a starter module deck ships: manifest.json, prompt.md and the other files by their document names; the result names what it needs to work.",
 			registry.OwnerSide, s.projectImport).Brings(registry.FromDeck).Stays(),
 		registry.Def("project_update", "Update module",
-			"Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them.",
+			"Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them. An enabled module's update waits for the owner's yes to its diff: waiting names that request; a no keeps the module as it is.",
 			registry.OwnerOnly, s.projectUpdate).Brings(registry.FromOutside).Stays(),
 	}
 }

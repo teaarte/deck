@@ -13958,8 +13958,8 @@
     {
       "name": "deck.project_update",
       "title": "Update module",
-      "description": "Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them.",
-      "tool": "Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them.",
+      "description": "Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them. An enabled module's update waits for the owner's yes to its diff: waiting names that request; a no keeps the module as it is.",
+      "tool": "Brings the newer version of a module installed by a link, the edits since merged in; grants nothing. Where both changed one place nothing changes and conflicts lists them. An enabled module's update waits for the owner's yes to its diff: waiting names that request; a no keeps the module as it is.",
       "callers": [
         "owner"
       ],
@@ -13970,6 +13970,10 @@
             "description": "Project name",
             "format": "project",
             "type": "string"
+          },
+          "draft": {
+            "description": "Set by deck on the request it holds: the print of the update whose diff the owner's yes saves",
+            "type": "string"
           }
         },
         "required": [
@@ -13978,7 +13982,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:project",
+        "fields:draft,project",
         "stays"
       ],
       "gate": {

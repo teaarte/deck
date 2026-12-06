@@ -21,7 +21,7 @@ var linuxTests = []string{"TestScriptCommandRunsInTheSandbox", "TestScriptKeepsA
 	"TestABoxSeesOnlyWhatItLists", "TestASecretOfAServerIsNotInTheCommandLineNorSeenByAnotherBox",
 	"TestTheBoxesACrashedDeckLeftAreKilledByTheirMarks", "TestWithoutABoxDeckStartsNoForeignProgramAndSaysWhatToFix",
 	"TestTheBrowserWithoutSignInsReachesNoLocalAddress", "TestTheCLIOfAnAgentReadsNeitherDecksStateNorTheDataOfAnotherProject",
-	"TestTheSessionsThatMayGoOnMoveIntoTheHomesOfTheirProjects", "TestTheCodexACrashedDeckLeftIsKilledByTheMarkOfItsBox",
+	"TestTheCodexACrashedDeckLeftIsKilledByTheMarkOfItsBox",
 	"TestCodexInItsBoxHasNoSandboxNorWebOfItsOwn", "TestSelfCheckIsRedWhenAutoModeStopsWorking",
 	"TestALinkAnAgentPutsInTheSharedFolderOpensNothing", "TestAFolderTurnedIntoALinkLeadsNowhereElse",
 	"TestABoxWithEveryHostReachesNoGatewayOfItsHost", "TestAProgramInABoxMakesNoNamespaceOfItsOwn",

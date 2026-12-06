@@ -156,7 +156,8 @@ func TestOnlyDecksProxySaysWhereACallComesFrom(t *testing.T) {
 			req.Host = u.Host
 			req.Header.Set("Origin", e.Here)
 			req.Header.Set("X-Forwarded-For", forwarded)
-			resp, err := http.DefaultClient.Do(req)
+			// No proxy of the environment: the call comes to deck from this machine's address on the network.
+			resp, err := (&http.Client{Transport: &http.Transport{Proxy: nil}}).Do(req)
 			if err != nil {
 				t.Fatal(err)
 			}

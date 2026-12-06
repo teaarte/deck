@@ -22,6 +22,7 @@ import (
 	"deck2/internal/api"
 	"deck2/internal/app"
 	"deck2/internal/auth"
+	"deck2/internal/gateway"
 	"deck2/internal/home"
 	deckhome "deck2/internal/home"
 	"deck2/internal/release"
@@ -217,6 +218,12 @@ func run() (*release.Restart, error) {
 	}), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	side := &http.Server{Handler: server.Sandbox(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
 		WriteTimeout: time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
+	// A call still waiting when deck stops ends at the stop.
+	calls, endCalls := context.WithCancel(context.Background())
+	defer endCalls()
+	for _, hs := range []*http.Server{srv, side} {
+		hs.BaseContext = func(net.Listener) context.Context { return gateway.Serving(calls) }
+	}
 	served := make(chan error, len(mains)+len(sides))
 	for _, l := range sides {
 		go func() { served <- side.Serve(l) }()
@@ -229,6 +236,7 @@ func run() (*release.Restart, error) {
 		defer close(stopped)
 		<-ctx.Done()
 		a.Stop()
+		endCalls()
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = side.Shutdown(sctx)

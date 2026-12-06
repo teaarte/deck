@@ -15,6 +15,7 @@ import (
 	"deck2/internal/api"
 	"deck2/internal/app"
 	"deck2/internal/auth"
+	"deck2/internal/gateway"
 	deckhome "deck2/internal/home"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
@@ -223,6 +224,11 @@ func New(t *testing.T, opts ...Option) *Env {
 	}
 	a.Asks.Poll = 20 * time.Millisecond
 	srv := api.New(a, web.FS(), s.proxies)
+	// A call still waiting when deck stops ends at the stop, as a crash would end it.
+	calls, endCalls := context.WithCancel(context.Background())
+	for _, h := range []*httptest.Server{ts, side} {
+		h.Config.BaseContext = func(net.Listener) context.Context { return gateway.Serving(calls) }
+	}
 	side.Config.Handler = srv.Sandbox()
 	side.Start()
 	ts.Config.Handler = srv.Handler()
@@ -241,7 +247,13 @@ func New(t *testing.T, opts ...Option) *Env {
 					f.mu.Unlock()
 				}
 			}
+			a.Stop()
+			// A restart ends the calls once deck can no longer write, as a crash would.
+			if wait {
+				endCalls()
+			}
 			_ = a.Close()
+			endCalls()
 			e.secure.close()
 			ts.CloseClientConnections()
 			// A restart does not wait for the calls deck still served, as a crash would not.

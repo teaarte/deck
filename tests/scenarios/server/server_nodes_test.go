@@ -398,12 +398,18 @@ func TestANodeGoneSilentBeforeItsAnswerHandsTheCallOn(t *testing.T) {
 	t.Parallel()
 	cloud := nodeModels(t, "from the cloud")
 	var f *freezer
-	local := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
-		"/v1/chat/completions": func(int, map[string]any) (int, string, string) {
-			f.stall()
-			time.Sleep(time.Minute)
-			return 200, "application/json", harness.ChatText("from the node")
-		},
+	local := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, _ int) {
+		if r.URL.Path != "/v1/chat/completions" {
+			http.NotFound(w, r)
+			return
+		}
+		f.stall()
+		select {
+		case <-r.Context().Done():
+		case <-time.After(time.Minute):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(harness.ChatText("from the node")))
+		}
 	})
 	e := harness.New(t)
 	f = newFreezer(t, strings.TrimPrefix(e.URL, "http://"))

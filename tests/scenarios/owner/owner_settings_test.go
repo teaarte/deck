@@ -948,10 +948,15 @@ func TestRightsTabIsCardsByCategory(t *testing.T) {
 	if pages != 1 {
 		t.Fatalf("the master's network row lets it read pages after text from outside by its right: %+v", master)
 	}
-	d, _ = block("Data that holds text from outside", map[string]any{"tab": "Rights", "dialog": "right", "params": `{"right": "data"}`})
-	trust := harness.BlockData[[]harness.ListItem](t, d["items"])
-	if len(trust) != 1 || len(trust[0].Actions) == 0 || trust[0].Actions[0]["command"] != "deck.project_trust" {
-		t.Fatalf("trusting a module's data is its act in the data card: %+v", trust)
+	d, _ = block("By module", map[string]any{"tab": "Rights", "dialog": "right", "params": `{"right": "data"}`})
+	var trust []harness.ListItem
+	for _, it := range harness.BlockData[[]harness.ListItem](t, d["items"]) {
+		if slices.ContainsFunc(it.Actions, func(a map[string]any) bool { return a["command"] == "deck.project_trust" }) {
+			trust = append(trust, it)
+		}
+	}
+	if len(trust) != 1 {
+		t.Fatalf("trusting a module's data is its act on its data row in the data card: %+v", trust)
 	}
 
 	d, _ = block("Revoke?", tab)

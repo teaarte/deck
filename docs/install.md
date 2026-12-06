@@ -381,9 +381,10 @@ build from a git worktree does not know its commit, and `deck.version_get` answe
 ## Without Docker
 
 For developing deck: macOS or Linux, Go 1.27.1 or later, and at least one agent CLI (`claude` or `codex`) or an ACP agent on a
-local model. Node.js is needed only to rebuild the web client, which is embedded in the binary.
+local model, and Node.js 24 to build the web client, which is embedded in the binary.
 
 ```bash
+go generate ./web                       # the web client, after each pull
 go build -o deck ./cmd/deck
 ./deck key                              # the key of secrets, once: ~/.config/deck/secrets.key
 ./deck                                  # prints http://deck.localhost:7700 and, until a device pairs, the link that pairs one
@@ -402,5 +403,5 @@ a note in the feed show an **Update** button, which only the owner can press. de
 against `release.json` and that file's ed25519 signature with the key built into it, takes a snapshot, puts the new
 binary in place and restarts; the agents go on in their sessions. If the new version never gets as far as serving, the
 next start goes back to the old one; if a signature or a sha256 does not match, deck stays as it is. A deck built from
-source calls itself `dev`, offers no updates, and is updated with `git pull` and `go build`, or, built into the image `deck:local`, with `sh install.sh` in its checkout. On start, deck migrates
+source calls itself `dev`, offers no updates, and is updated with `git pull`, `go generate ./web` and `go build`, or, built into the image `deck:local`, with `sh install.sh` in its checkout. On start, deck migrates
 its database and the stored manifests.

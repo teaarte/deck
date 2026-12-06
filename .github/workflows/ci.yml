@@ -1,6 +1,6 @@
-# Every push of a branch and pull request from a fork: the checks, the tests with and without the race detector on Linux
-# a shard a package of scenarios (owner and providers in halves), the golden flows of the web client in Chrome, the
-# tests in Linux containers; a tag needs it green (release.yml); macOS runs nightly and only tells (macos.yml).
+# Every push of a branch and pull request from a fork: the web client built, the checks, the tests with and without the
+# race detector on Linux a shard a package of scenarios (owner and providers in halves), the golden flows of the web
+# client in Chrome, the tests in Linux containers; a tag needs it green (release.yml); macOS runs nightly and only tells (macos.yml).
 name: ci
 
 on:
@@ -23,6 +23,25 @@ env:
   SEGMENT_DOWNLOAD_TIMEOUT_MINS: "2"
 
 jobs:
+  # The web client, type checked and built once; the Go jobs serve it from web/dist.
+  web:
+    if: ${{ !github.event.pull_request || github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci && npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-dist
+          path: web/dist
+          retention-days: 1
+
   check:
     if: ${{ !github.event.pull_request || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
@@ -41,12 +60,6 @@ jobs:
           [ -z "$out" ] || { echo "not formatted:"; echo "$out"; exit 1; }
       - run: go vet ./...
       - run: go test -count=1 ./tests/lint
-      - name: web/dist is the build of web
-        run: |
-          cd web && npm ci && npm run build
-          if [ -n "$(git status --porcelain -- .)" ]; then
-            echo "web/dist is not the build of web: rebuild and commit it"; git status --short -- .; exit 1
-          fi
       - name: The code of sqlc is generated from the queries
         run: |
           curl -sSfL "https://github.com/sqlc-dev/sqlc/releases/download/v$SQLC_VERSION/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin sqlc
@@ -65,8 +78,13 @@ jobs:
     if: ${{ !github.event.pull_request || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: web-dist
+          path: web/dist
       - uses: ./.github/actions/setup
         with:
           sandbox: true
@@ -92,8 +110,13 @@ jobs:
           - { os: ubuntu-latest, areas: rest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    needs: web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: web-dist
+          path: web/dist
       - uses: ./.github/actions/setup
         with:
           sandbox: true

@@ -203,13 +203,12 @@ records or data, and imports from one as a draft. The owner reads what the draft
 
 ## Build and run
 
-You need Go 1.27 and at least one agent CLI on the machine (`claude` or `codex`). Node.js rebuilds the client and is not
-needed otherwise. Installing and running deck for use is Docker ([install](install.md)); nodes are in [node.md](node.md).
+You need Go 1.27, Node.js 24 for the client and at least one agent CLI on the machine (`claude` or `codex`). Installing and running deck for use is Docker ([install](install.md)); nodes are in [node.md](node.md).
 
 ```bash
+go generate ./web                           # type check and build the embedded client (web/dist, not in git)
 go build -o deck ./cmd/deck
 DECK_HOME=/tmp/deckhome ./deck              # prints http://deck.localhost:7700 and the first link (default home ~/.deck2)
-cd web && npm ci && npm run build           # type check and rebuild the embedded client (web/dist)
 sqlc generate                               # after editing internal/store/queries or migrations
 ```
 

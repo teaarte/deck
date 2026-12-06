@@ -25,7 +25,6 @@ import (
 	"deck2/internal/sandbox"
 	"deck2/internal/store"
 	"deck2/internal/upgrade"
-	"deck2/web"
 )
 
 // template is a base every migration ran on, made once by Main; a test's fresh home starts on a copy of it.
@@ -123,6 +122,7 @@ type setup struct {
 	owner     *Passkey
 	cookie    string
 	nodes     []func(owners.Nodes) owners.Nodes
+	client    string
 }
 
 // WithAgent runs the turns of agents on the fake agent script; without a provider deck runs on one that says ok.
@@ -267,7 +267,7 @@ func New(t *testing.T, opts ...Option) *Env {
 	for _, f := range s.nodes {
 		a.Owners.Hub = f(a.Owners.Hub)
 	}
-	srv := api.New(a, web.FS(), s.proxies)
+	srv := api.New(a, clientFS(cmp.Or(s.client, ClientDir)), s.proxies)
 	// A tool call still waiting when deck stops ends at the stop.
 	calls, endCalls := context.WithCancel(context.Background())
 	for _, h := range []*httptest.Server{ts, side} {

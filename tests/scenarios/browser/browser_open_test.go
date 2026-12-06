@@ -1,19 +1,16 @@
 package browser
 
 import (
-	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -21,55 +18,14 @@ import (
 	"deck2/internal/app"
 	"deck2/internal/auth"
 	"deck2/tests/harness"
-	"deck2/web"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// builtClient says once for the package what is wrong with the embedded client, empty when it is the build of web.
-var builtClient = sync.OnceValue(func() string {
-	out, err := os.MkdirTemp("", "deck-web-")
-	if err != nil {
-		return err.Error()
-	}
-	defer os.RemoveAll(out)
-	cmd := exec.Command("npm", "run", "build", "--", "--outDir", out, "--emptyOutDir")
-	cmd.Dir = filepath.Join(harness.Root, "web")
-	if b, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Sprintf("the web client builds: %v\n%s", err, b)
-	}
-	built := map[string][]byte{}
-	_ = filepath.WalkDir(out, func(path string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			rel, _ := filepath.Rel(out, path)
-			built[rel], _ = os.ReadFile(path)
-		}
-		return nil
-	})
-	embedded := map[string][]byte{}
-	_ = fs.WalkDir(web.FS(), ".", func(path string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			embedded[path], _ = fs.ReadFile(web.FS(), path)
-		}
-		return nil
-	})
-	if len(built) != len(embedded) {
-		return fmt.Sprintf("web/dist is stale: run npm run build in web (%d files built, %d embedded)", len(built), len(embedded))
-	}
-	for name, b := range built {
-		if !bytes.Equal(b, embedded[name]) {
-			return fmt.Sprintf("web/dist is stale: run npm run build in web (%s differs)", name)
-		}
-	}
-	return ""
-})
-
-// checkBuiltClient fails when the embedded client is not the build of its sources, built once for the package.
+// checkBuiltClient builds web/dist when a source of it is newer, once for the package.
 func checkBuiltClient(t *testing.T) {
 	t.Helper()
-	if why := builtClient(); why != "" {
-		t.Fatal(why)
-	}
+	harness.BuildClient(t)
 }
 
 type playwright struct {
@@ -84,7 +40,7 @@ type playwright struct {
 	paired bool
 }
 
-// Open starts the browser of a test on deck's client, after it checks that the embedded client is the build of web.
+// Open starts the browser of a test on deck's client, after it builds web/dist when that is older than web.
 func Open(t *testing.T, kind ...string) *playwright {
 	t.Helper()
 	checkBuiltClient(t)

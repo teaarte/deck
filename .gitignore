@@ -5,6 +5,8 @@
 .DS_Store
 /web/node_modules
 /web/tsconfig.tsbuildinfo
+# the built client: go generate ./web, or the image and CI build it
+/web/dist
 
 # docs stay on the owner's disk; git keeps only what README links to
 /docs/*

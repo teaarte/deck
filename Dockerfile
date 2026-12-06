@@ -7,12 +7,23 @@ ARG CODEX_VERSION=0.165.0
 # Goose, the ACP agent that runs agent turns on any model of deck's settings.
 ARG GOOSE_VERSION=1.53.0
 
+# The web client deck embeds, built on the builder's platform: its output is the same for every target.
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web ./
+COPY schemas /src/schemas
+COPY internal/words/ru.json /src/internal/words/
+RUN npm run build
+
 FROM --platform=$BUILDPLATFORM golang:1.27-bookworm@sha256:d9b6a1beb9474adc2a1ce842573639b44b2a0dd49b6669f51d3821baf9ec37c9 AS build
 ARG TARGETOS TARGETARCH VERSION=dev COMMIT=
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+COPY --from=web /src/web/dist web/dist
 # A build without COMMIT takes the commit of the HEAD of its checkout (.dockerignore lets in HEAD and the refs only);
 # a worktree's .git is a file naming a folder outside, so install.sh gives COMMIT.
 RUN if [ -z "$COMMIT" ] && [ -f .git/HEAD ]; then \

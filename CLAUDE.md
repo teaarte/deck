@@ -9,7 +9,8 @@ the spec, plans, reviews and session journals; `docs/` keeps only what README li
 
 ## Commands
 
-- Build: `go build -o deck ./cmd/deck`; web client: `cd web && npm ci && npm run build` (type check + `web/dist`)
+- Build: `go generate ./web` (the web client: type check + `web/dist`, which git does not keep), then
+  `go build -o deck ./cmd/deck`; without the client the binary serves a page that says it is not built
 - Run: `./deck key` once (the key of secrets, `~/.config/deck/secrets.key` or `DECK_SECRETS_KEY_FILE`, outside
   `DECK_HOME`), then `DECK_HOME=/tmp/deckhome ./deck` (prints http://deck.localhost:7700 and, until a device pairs, the link that
   pairs one; `./deck pair` makes the next; the next port is the second origin of `custom` blocks); as the owner and
@@ -20,7 +21,7 @@ the spec, plans, reviews and session journals; `docs/` keeps only what README li
 - The ACP agent Goose on a local Ollama: `DECK_REAL_ACP=1 go test ./tests/scenarios/real -run TestRealACPAgents -v`
   (`DECK_OLLAMA_MODEL`, default `laguna-xs-2.1:nvfp4`; a cloud model: `DECK_ACP_URL`, `DECK_ACP_MODEL`, `DECK_ACP_KEY`)
 - Script packages from PyPI and npm through deck's proxy: `DECK_REAL_PACKAGES=1 go test ./tests/scenarios/real -run TestRealScriptPackages -v`
-- Web client in a real browser (Playwright MCP; checks that `web/dist` is fresh):
+- Web client in a real browser (Playwright MCP; builds `web/dist` when its sources are newer):
   `DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowser -v` (`DECK_SCREENSHOTS=<dir>` keeps screenshots); the golden flows CI runs on
   every push: `.github/golden.sh` (the list of their tests, one retry)
 - The README's screenshots on demo modules: `DECK_REAL_BROWSER=1 DECK_SCREENSHOTS=<dir> go test ./tests/scenarios/browser
@@ -157,10 +158,11 @@ hold; look inside a package for the rest.
   types generated into `src/lib/protocol.gen.ts` and `catalog.gen.ts` by `scripts/catalog-types.mjs`, no outside renderer;
   folders by owner in `src/` (`app` the frame, `protocol`, `screen` the host of a screen, `apps` the cards that stand for the side menu in that look, `blocks` a folder or file per block,
   `chat`, `ui` (`ui/logo` the marks of models and providers, a subset of `@lobehub/icons-static-svg`, `web/THIRD_PARTY.md`), `hooks`, `lib`, `settings`, `theme`); a block `collapsed` is read once opened;
-  `custom` blocks are hosted with `@modelcontextprotocol/ext-apps` 2; `web/dist` is the embedded build — rebuild and
-  commit it with the sources. Every button presses through `screen/press.ts`: the action of its node, by its block's port,
-  the one handler in `useScreen` acts (`screen/act.ts`, `outcome()`) and replies in `/press/<reply>`; a block never
-  calls a command itself, and a button the client needs comes from the server in the block's data.
+  `custom` blocks are hosted with `@modelcontextprotocol/ext-apps` 2; `web/dist` is the embedded build, never committed:
+  the image, CI and `release.yml` build it, `web/dist-missing` stands for it unbuilt. Every button presses through
+  `screen/press.ts`: the action of its node, by its block's port, the one handler in `useScreen` acts
+  (`screen/act.ts`, `outcome()`) and replies in `/press/<reply>`; a block never calls a command itself, and a button
+  the client needs comes from the server in the block's data.
   The client's words are `internal/words/ru.json` by their English text; a button's label and icon come from the server
   (`manifest/verbs.go`); commands are called only by `lib/live.ts`, `useScreen`/`act.ts` and `pressStore` (`lint.Client`).
   `web/foreign` is a test page: a screen drawn by `ProtocolView` and the registry alone, none of deck's shell.

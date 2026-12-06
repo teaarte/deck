@@ -5,6 +5,7 @@
 .claude
 docs
 web/node_modules
+web/dist
 deck
 *.db
 *.db-*

@@ -56,6 +56,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Build the web client deck embeds
+        run: go generate ./web
       - name: Build deck for each system
         env:
           VERSION: ${{ needs.version.outputs.version }}

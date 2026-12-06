@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # golden.sh runs the golden flows of the web client in a real browser, then once more each that did not pass;
-# DECK_SCREENSHOTS keeps the pictures of each try. A flow is a test of tests/scenarios/browser.
+# DECK_SCREENSHOTS keeps the pictures of each try. A flow is a test of tests/scenarios/browser; it builds web/dist first
+# when the client's sources are newer.
 set -euo pipefail
 flows=(
   TestRealBrowserSignsInWithAPasskey                    # sign-in by the code of a link, then by a passkey

@@ -1375,6 +1375,8 @@
   "%d requests in a day, most from %s": "%d запросов за сутки, больше всего от %s",
   "%d of %d yeses this week came within %d seconds of the request showing: requests are no longer read": "%d из %d «да» за неделю даны в первые %d с после показа запроса: запросы больше не читают",
   "%d requests in a day, most from %s; %d of %d yeses this week came within %d seconds of the request showing: requests are no longer read": "%d запросов за сутки, больше всего от %s; %d из %d «да» за неделю даны в первые %d с после показа запроса: запросы больше не читают",
+  "%d requests past their term stay open: deck could not keep what they would save as a proposal": "%d запросов с истёкшим сроком остаются открытыми: deck не смог сохранить их изменения как предложения",
+  "Request %d (%s %s) expired a day past its term without its save: deck could not keep it as a proposal: %s": "Запрос %d (%s %s) истёк через сутки после срока без сохранения: deck не смог оставить его как предложение: %s",
   "process %d, which read %s": "процесс %d, прочитавший %s",
   "topic %d: process %d, which read %s": "тема %d: процесс %d, прочитавший %s",
   "the input of process %d, which read %s": "вход процесса %d, прочитавшего %s",

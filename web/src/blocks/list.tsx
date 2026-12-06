@@ -23,7 +23,6 @@ import { opener, opens as isOpener, rowOpen } from '../ui/rowOpen';
 import type { Action, Data } from '../lib/catalog.gen';
 import { press, useBlockContext } from '../screen/press';
 import { Fit } from './around';
-import { blockImpl } from './blockImpl';
 import { plain } from '../protocol/plain';
 import { Virtual } from '../ui/Virtual';
 import { locale } from '../lib/i18n';
@@ -37,7 +36,6 @@ export const listPlain = plain<{ cards?: boolean; focus?: boolean }>('list', (p,
   empty: (p, d) => (p.focus ? <Done text={d.empty} /> : undefined),
   bare: (p, d) => (p.focus ? 'plain' : !p.cards && !d?.board && !!d?.items?.length && d.items.every(chip) ? 'row' : undefined),
 });
-export const list = blockImpl(listPlain);
 
 function Listed({ cards, focus, d }: { cards?: boolean; focus?: boolean; d: Data }) {
   const fit = useContext(Fit);

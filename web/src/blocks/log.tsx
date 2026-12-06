@@ -10,7 +10,6 @@ import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { CopyText } from '../ui/CopyText';
 import { Markdown } from '../ui/Markdown';
-import { blockImpl } from './blockImpl';
 import { plain } from '../protocol/plain';
 import s from './log.module.css';
 import { locale } from '../lib/i18n';
@@ -264,4 +263,3 @@ function LogLines({ d }: { d: Data }) {
 }
 
 export const logPlain = plain('log', (_, d) => <LogLines d={d} />);
-export const log = blockImpl(logPlain);

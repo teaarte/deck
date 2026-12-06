@@ -1679,7 +1679,7 @@ export interface ScreenProps {
   description?: string;
   children: string[];
   /**
-   * The dialogs of the screen, Modals whose buttons stand beside its title.
+   * The dialog nodes of the screen, whose buttons stand beside its title.
    */
   dialogs?: string[];
   /**
@@ -1695,7 +1695,7 @@ export interface ScreenProps {
    */
   count?: "failures";
   /**
-   * Of the window of a Modal: the name of its dialog, ?dialog=<name> in the address opens it.
+   * Of the window of a dialog: the name of its dialog, ?dialog=<name> in the address opens it.
    */
   name?: string;
   /**

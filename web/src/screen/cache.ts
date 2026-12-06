@@ -1,32 +1,25 @@
-import type { Message } from './feed';
+import type { Screen } from '../lib/protocol.gen';
 
 // KEPT is how many screens the tab remembers.
 const KEPT = 30;
 
-// kept are the screens read in this tab by address and language, the last read first, as the messages that draw
-// them now: a screen opened again shows them at once while it is read again.
-const kept = new Map<string, Message[]>();
+// kept are the screens read in this tab by address and language, the last read first, each as one screen message of
+// what it shows now: a screen opened again shows it at once while it is read again.
+const kept = new Map<string, Screen>();
 
-// remembered are the messages of a screen read before, none for one not read yet.
-export function remembered(key: string): Message[] | undefined {
-  const msgs = kept.get(key);
-  if (msgs) {
+// remembered is the screen read before, none for one not read yet.
+export function remembered(key: string): Screen | undefined {
+  const s = kept.get(key);
+  if (s) {
     kept.delete(key);
-    kept.set(key, msgs);
+    kept.set(key, s);
   }
-  return msgs;
+  return s;
 }
 
-// remember keeps a read of a screen: a whole read in place of what was kept, a read of some blocks over it.
-export function remember(key: string, msgs: Message[], whole: boolean) {
-  const before = kept.get(key);
-  if (!whole && !before) return;
-  let all = msgs;
-  if (!whole && before && !msgs.some((m) => m.updateComponents)) {
-    const paths = new Set(msgs.map((m) => m.updateDataModel?.path).filter(Boolean));
-    all = [...before.filter((m) => !paths.has(m.updateDataModel?.path)), ...msgs];
-  }
+// remember keeps what a screen shows after a read.
+export function remember(key: string, s: Screen) {
   kept.delete(key);
-  kept.set(key, all);
+  kept.set(key, s);
   while (kept.size > KEPT) kept.delete(kept.keys().next().value!);
 }

@@ -1,26 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "catalogId": "https://deck2.local/catalog/v1",
   "final_states": ["done", "error", "interrupted", "stopped"],
   "widget": {"description": "A widget is laid in thirds of a line, the server and the client alike: a card of h rows of cells holds row × h − head under its head; a line of a list takes line, the title of a block title, a stat stat, a chart at least chart.", "row": 9, "head": 3, "title": 1, "line": 3, "stat": 3, "chart": 3},
   "topics": ["collection", "asks", "processes", "feed", "health", "log", "triggers", "secrets", "devices", "settings", "documents", "files", "snapshots", "chat", "calls", "usage", "projects", "models", "folders", "assignments", "tools"],
-  "description": "The schema of deck's protocol (its messages in $defs: screen and patch) and the catalog of deck screens: the basic catalog of A2UI and the blocks of deck as components of their own. A block's data is at the path of its data property: {state, error?, filters?, rows | items | value | lines}. block is the form a manifest stores the block in; its refs are the $defs of the manifest schema.",
-  "basic": {"catalogId": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json", "components": ["Row", "Column", "Tabs", "Modal", "Button", "Text"],
-    "description": "The standard components of A2UI a screen is drawn with besides the blocks of deck; a container block of a manifest is drawn by one of them, the server translates it."},
+  "description": "The schema of deck's protocol (its messages in $defs: screen and patch) and the catalog of deck screens: its nodes: the containers and the blocks of deck. A block's data is at the path of its data property: {state, error?, filters?, rows | items | value | lines}. block is the form a manifest stores the block in; its refs are the $defs of the manifest schema.",
   "blocks": {
     "columns": {
       "description": "Blocks side by side.",
-      "drawn": "Row, or Column inside columns",
+      "drawn": "a node of kind columns, one column inside columns",
       "block": {"description": "Holds at least one block in blocks, side by side; nothing else.", "required": ["blocks"], "properties": {"blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
     },
     "dialog": {
       "description": "A button that opens its blocks in a window over the screen; ?dialog=<name> in the address of the screen opens it too, and a form in it closes it once its call went through.",
-      "drawn": "Modal with a Button of a Text that opens it",
+      "drawn": "a node of kind dialog: its button, and its window once open",
       "block": {"description": "Needs title (the label of its button), name and at least one block in blocks; primary paints its button in the accent.", "required": ["title", "name", "blocks"], "properties": {"name": {"$ref": "#/$defs/name"}, "primary": {"type": "boolean"}, "blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
     },
     "tabs": {
       "description": "Blocks in tabs.",
-      "drawn": "Tabs",
+      "drawn": "a node of kind tabs, each tab a node of kind screen",
       "block": {"description": "Holds its tabs in tabs, each with a title and at least one block; nothing else.", "required": ["tabs"], "properties": {"tabs": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["title", "blocks"], "properties": {"title": {"type": "string", "minLength": 1}, "icon": {"$ref": "#/$defs/icon"}, "count": {"enum": ["failures"], "deck_only": true, "description": "a count of deck shown beside the title, such as the open failures."}, "blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}}}}
     }
   },
@@ -35,10 +32,10 @@
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "description": {"type": "string"},
         "children": {"$ref": "common_types.json#/$defs/ChildList"},
-        "dialogs": {"$ref": "common_types.json#/$defs/ChildList", "description": "The dialogs of the screen, Modals whose buttons stand beside its title."},
+        "dialogs": {"$ref": "common_types.json#/$defs/ChildList", "description": "The dialog nodes of the screen, whose buttons stand beside its title."},
         "empty": {"type": "boolean", "description": "Of a widget: none of its blocks has anything to show, so its card shows the cover of its module instead."},
         "key": {"type": "string", "description": "Of a tab of Tabs: its title as written, its name in the address in every language."}, "count": {"enum": ["failures"], "description": "Of a tab of Tabs: a count of deck the client shows beside its title, kept fresh, such as the open failures."},
-        "name": {"type": "string", "description": "Of the window of a Modal: the name of its dialog, ?dialog=<name> in the address opens it."},
+        "name": {"type": "string", "description": "Of the window of a dialog: the name of its dialog, ?dialog=<name> in the address opens it."},
         "spans": {"type": "object", "additionalProperties": {"enum": [1, 2]}, "description": "The cells of the grid a standard child narrower than the screen takes, by its id."},
         "topics": {"type": "array", "items": {"type": "string"}, "description": "Of the root screen: the event topics after which the client reads it again; it ignores the others."},
         "side": {"$ref": "common_types.json#/$defs/ChildList", "description": "Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone."}

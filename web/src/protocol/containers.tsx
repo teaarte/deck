@@ -92,6 +92,7 @@ export function TabsBody({ p }: { p: NodeProps }) {
   const at = Math.max(0, keys.indexOf(route.params?.[param] ?? ''));
   return (
     <div data-span="full" data-node="tabs">
+      {p.title && <Text fw={700} mb="xs">{p.title}</Text>}
       {p.description && <Text size="sm" c="dimmed" mb="xs">{p.description}</Text>}
       <Tabs value={String(at)} onChange={(v) => setParam(param, v === '0' ? null : keys[Number(v)])} keepMounted={false}>
         <Tabs.List>{tabs.map((t, i) => {

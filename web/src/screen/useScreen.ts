@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageProcessor, type SurfaceModel } from '@a2ui/web_core/v0_9';
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9';
 import { call } from '../lib/api';
 import { events, type LiveEvent } from '../lib/events';
 import i18n from '../lib/i18n';
@@ -9,9 +7,9 @@ import { notifyError } from '../lib/notify';
 import catalogSchema from '../lib/catalogSchema';
 import type { Action } from '../lib/catalog.gen';
 import { pickParams, placeKey, serverParams, wholeKey, type Route } from '../app/router';
-import { catalog } from './catalog';
+import type { Message, Screen } from '../lib/protocol.gen';
+import { Store, VERSION } from '../protocol/store';
 import { remember, remembered } from './cache';
-import { Feed, type Message } from './feed';
 import type { Read, ScreenHost } from './port';
 import { run } from './press';
 
@@ -21,19 +19,21 @@ const TOPICS: string[] = catalogSchema.topics;
 const SLOW = 12_000;
 const QUICK = 3_000;
 
-// rootTopics are the topics the root of a whole screen names, after which it is read again.
-const rootTopics = (msgs: Message[]): string[] | undefined =>
-  msgs.flatMap((m) => (m.updateComponents?.components ?? []) as Message[]).find((c) => c.id === 'root')?.topics;
+type Props = Record<string, unknown> | undefined;
 
-type Processor = MessageProcessor<ReactComponentImplementation>;
+// rootTopics are the topics the root of a screen names, after which it is read again.
+const rootTopics = (store: Store): string[] | undefined => (store.nodes[store.root ?? '']?.props as Props)?.topics as string[] | undefined;
+
+// shownOf is what a store shows as one screen message, none before a whole read.
+const shownOf = (store: Store): Screen | undefined => store.root === undefined ? undefined
+  : { version: VERSION, root: store.root, nodes: store.nodes, data: Object.fromEntries(Object.entries(store.data).filter(([, d]) => d !== undefined)) as Screen['data'] };
 
 // useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its host acts on a press
 // and answers it, and reads the block of a filter, a next page, an opened dialog or a tab shown.
 export function useScreen(route: Route, shownNow = true) {
-  const [drawn, setDrawn] = useState<{ surface: SurfaceModel<ReactComponentImplementation>; key: string; host: ScreenHost }>();
+  const [drawn, setDrawn] = useState<{ store: Store; key: string; host: ScreenHost }>();
   const [error, setError] = useState('');
   const [slow, setSlow] = useState(false);
-  const proc = useRef<Processor>(undefined);
   const routeRef = useRef(route);
   routeRef.current = route;
   const lang = useTranslation().i18n.language;
@@ -43,7 +43,7 @@ export function useScreen(route: Route, shownNow = true) {
   const missedHidden = useRef(false);
   const again = useRef<() => void>(() => undefined);
   const retry = useRef<() => void>(() => undefined);
-  // A pick of the side panel reads the screen again into the same surface; another key draws another screen. A
+  // A pick of the side panel reads the screen again into the same store; another key draws another screen. A
   // screen whose picks became known after its first read keeps its key.
   const place = useRef<{ key: string; route: Route }>(undefined);
   const key = place.current && placeKey(place.current.route) === placeKey(route) ? place.current.key : placeKey(route);
@@ -74,13 +74,7 @@ export function useScreen(route: Route, shownNow = true) {
         ...extra,
       };
     };
-    const feed = new Feed((m) => {
-      try {
-        proc.current!.processMessages([m as any]);
-      } catch (e) {
-        setError((e as Error).message);
-      }
-    });
+    const store = new Store();
     let generation = 0;
     // wide is the ticket of the last read of the whole screen or of a topic, which leaves the tabs not shown as they were.
     let wide = 0;
@@ -109,7 +103,7 @@ export function useScreen(route: Route, shownNow = true) {
         case 'tab': {
           // A tab shown with what the last wide read gave it is not read again.
           const ids = (c.children as string[] | undefined) ?? [];
-          if (wide > 0 && ids.length > 0 && ids.every((id) => feed.since(id) >= wide)) return;
+          if (wide > 0 && ids.length > 0 && ids.every((id) => store.since(id) >= wide)) return;
           return void readBlock(block, { [String(c.param)]: String(c.key ?? '') });
         }
       }
@@ -126,25 +120,31 @@ export function useScreen(route: Route, shownNow = true) {
     };
     const host: ScreenHost = { press, read };
     const kept = () => wholeKey(routeRef.current) + ' ' + i18n.language;
-    // draw feeds a whole read to the processor of the screen, made by the first.
-    const draw = (msgs: Message[], ticket: number) => {
-      if (!proc.current) {
-        const p: Processor = new MessageProcessor<ReactComponentImplementation>([catalog]);
-        p.onSurfaceCreated((s) => {
-          shown = true;
-          setDrawn({ surface: s, key, host });
-        });
-        proc.current = p;
-        feed.reset();
+    // apply gives the store a read and keeps what it shows; a read of another version is the screen's error.
+    const apply = (msgs: Message[], ticket: number) => {
+      try {
+        store.apply(msgs, ticket);
+      } catch (e) {
+        setError((e as Error).message);
+        return false;
       }
-      topics = rootTopics(msgs) ?? topics;
-      pickParams(routeRef.current, msgs.flatMap((m) => (m.updateComponents?.components ?? []) as Message[])
-        .filter((c) => c.component === 'filter').map((c) => String(c.param)));
-      feed.whole(msgs, ticket);
+      topics = rootTopics(store) ?? topics;
+      const now = shownOf(store);
+      if (now) remember(kept(), now);
+      return true;
+    };
+    // draw gives the store a whole read; the first draws the screen.
+    const draw = (msgs: Message[], ticket: number) => {
+      if (!apply(msgs, ticket)) return;
+      pickParams(routeRef.current, Object.values(store.nodes).filter((n) => n.kind === 'filter').map((n) => String((n.props as Props)?.param)));
+      if (!shown && store.root !== undefined) {
+        shown = true;
+        setDrawn({ store, key, host });
+      }
     };
     const load = async () => {
       const mine = ++generation;
-      const ticket = feed.ticket();
+      const ticket = store.ticket();
       // A first read that takes long says so, rather than a skeleton without end.
       const late = setTimeout(() => { if (!gone && !shown && mine === generation) setSlow(true); }, SLOW);
       try {
@@ -154,7 +154,6 @@ export function useScreen(route: Route, shownNow = true) {
         setSlow(false);
         wide = ticket;
         draw(msgs, ticket);
-        remember(kept(), msgs, true);
         // A change heard while the screen was first read is read again now that it is drawn.
         flush();
       } catch (e) {
@@ -169,13 +168,11 @@ export function useScreen(route: Route, shownNow = true) {
     // readBlock reads the data of one block and those inside it; a read of a block with a when draws the screen whole.
     const readBlock = async (block: string, extra: Record<string, unknown> = {}) => {
       const mine = generation;
-      const ticket = feed.ticket();
+      const ticket = store.ticket();
       try {
         const msgs = await call<Message[]>('deck.screen_get', input({ block, ...extra }));
         if (gone || mine !== generation) return;
-        topics = rootTopics(msgs) ?? topics;
-        feed.feed(msgs, ticket);
-        remember(kept(), msgs, false);
+        apply(msgs, ticket);
       } catch (e) {
         if (!gone) notifyError(e);
       }
@@ -189,7 +186,7 @@ export function useScreen(route: Route, shownNow = true) {
     const flush = () => {
       clearTimeout(timer);
       timer = undefined;
-      if (reading || !proc.current || pending.size === 0) return;
+      if (reading || !shown || pending.size === 0) return;
       const es = [...pending.values()];
       pending.clear();
       reading = true;
@@ -203,16 +200,14 @@ export function useScreen(route: Route, shownNow = true) {
     };
     const reread = async (es: LiveEvent[]) => {
       const mine = generation;
-      const ticket = feed.ticket();
+      const ticket = store.ticket();
       const projects = new Set(es.map((x) => x.project ?? ''));
       const changed = projects.size === 1 ? [...projects][0] : '';
       try {
         const msgs = await call<Message[]>('deck.screen_get', input({ topic: [...new Set(es.map((x) => x.topic))].join(' '), ...(changed ? { changed } : {}) }));
         if (gone || mine !== generation) return;
         wide = ticket;
-        topics = rootTopics(msgs) ?? topics;
-        feed.feed(msgs, ticket);
-        remember(kept(), msgs, false);
+        apply(msgs, ticket);
       } catch (e) {
         if (!gone) notifyError(e);
       }
@@ -234,12 +229,11 @@ export function useScreen(route: Route, shownNow = true) {
       setError('');
       void load();
     };
-    proc.current = undefined;
     setDrawn(undefined);
     setSlow(false);
     // A screen read before shows at once and is read again.
     const before = remembered(kept());
-    if (before) draw(before, feed.ticket());
+    if (before) draw([before], store.ticket());
     void load();
     return () => {
       gone = true;
@@ -260,7 +254,7 @@ export function useScreen(route: Route, shownNow = true) {
     picked.current = { key, whole };
     if (was.key === key && was.whole !== whole) again.current();
   }, [key, whole]);
-  // Another language reads the screen again into the same surface, so what is open and typed stays.
+  // Another language reads the screen again into the same store, so what is open and typed stays.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
@@ -268,7 +262,7 @@ export function useScreen(route: Route, shownNow = true) {
     else missedHidden.current = true;
   }, [lang]);
 
-  // A surface of the screen before is not drawn again under the key of the next one.
+  // A store of the screen before is not drawn again under the key of the next one.
   const shown = drawn?.key === key ? drawn : undefined;
-  return { surface: shown?.surface, host: shown?.host, error, slow, retry: () => retry.current(), key };
+  return { store: shown?.store, host: shown?.host, error, slow, retry: () => retry.current(), key };
 }

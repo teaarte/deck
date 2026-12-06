@@ -44,8 +44,11 @@ func TestRealBrowserWebClient(t *testing.T) {
 	b.OpenVia(front.URL, e, "#/deck/cockpit")
 	card := `document.querySelector('[data-focus-card]')`
 	buttons := `[...` + card + `.querySelectorAll('button')].map(x => x.innerText.trim())`
+	// in are the card and its menu of the answers past its room.
+	in := `[` + card + `, (m => m && document.querySelector('[data-more-menu="' + m.dataset.more + '"]'))(` + card + `.querySelector('[data-more]'))].filter(Boolean)`
+	menu := `[...document.querySelectorAll('[data-more-menu="' + ` + card + `.querySelector('[data-more]')?.dataset.more + '"] button')].map(x => x.innerText.trim())`
 	press := func(label string) string {
-		return `([...` + card + `.querySelectorAll('button')].find(x => x.innerText.trim() === '` + label + `').click(), '')`
+		return `(` + in + `.flatMap(r => [...r.querySelectorAll('button')]).find(x => x.innerText.trim() === '` + label + `').click(), '')`
 	}
 	b.until("the decisions one at a time, three of them", `document.querySelector('[data-focus]')?.dataset.left === '3' && document.querySelector('[data-of]')?.innerText === '1 of 3'`)
 	b.shot("cockpit")
@@ -57,8 +60,11 @@ func TestRealBrowserWebClient(t *testing.T) {
 	}
 	b.eval(`(document.querySelector('[data-later]').click(), '')`)
 	b.until("Later shows the next one", `document.querySelector('[data-kind]')?.innerText === 'Action' && `+card+`.innerText.includes('POST')`)
-	if got := b.eval(`JSON.stringify(` + buttons + `)`); got != `["Details","Allow once: post","No, and do not ask again","For this work","Deny because…","Rights","Later"]` {
-		t.Fatalf("a fresh request says what its yes once allows first, then no, for this work and always, and where it is decided: %s", got)
+	if got := b.eval(`JSON.stringify(` + buttons + `)`); got != `["Details","Allow once: post","Explain","No, and do not ask again","For this work","","Later"]` {
+		t.Fatalf("a fresh request says what its yes once allows first, then explain, no, for this work and its menu: %s", got)
+	}
+	if got := b.eval(`JSON.stringify(` + menu + `)`); got != `["Deny because…","Rights"]` {
+		t.Fatalf("the menu of a fresh request holds deny with a reason and where it is decided: %s", got)
 	}
 	if got := b.eval(card + `.innerText`); !strings.Contains(got, "post") || !strings.Contains(got, "POST "+svc.URL+"/items/n2") || !strings.Contains(got, "notes") || strings.Contains(got, "notes.post") {
 		t.Fatalf("a confirmation says what by its title, where and its module, the command under its details: %q", got)
@@ -66,8 +72,8 @@ func TestRealBrowserWebClient(t *testing.T) {
 	b.eval(press("Details"))
 	b.until("the frozen call", card+`.querySelector('pre')?.innerText.includes('"id": "n2"')`)
 	b.eval(press("Deny because…"))
-	b.until("the reason field", card+`.querySelector('input')`)
-	b.eval(`(() => { const i = ` + card + `.querySelector('input');
+	b.until("the reason field", in+`.some(r => r.querySelector('input'))`)
+	b.eval(`(() => { const i = ` + in + `.map(r => r.querySelector('input')).find(Boolean);
 		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'keep me');
 		i.dispatchEvent(new Event('input', { bubbles: true })); return '' })()`)
 	b.eval(press("Send"))
@@ -146,7 +152,7 @@ func TestRealBrowserWebClient(t *testing.T) {
 	}
 
 	b.open(front.URL + "/#/deck/legacy")
-	b.until("the refusal of an unknown protocol", `document.querySelector('[data-screen-error]')?.innerText.includes('speaks A2UI v0.8')`)
+	b.until("the refusal of an unknown protocol", `document.querySelector('[data-screen-error]')?.innerText.includes('speaks deck/0')`)
 }
 
 // pastUntil moves the end of every button that allows always into the past, as if its confirmation ran out on screen.
@@ -289,19 +295,19 @@ func newFront(t *testing.T, e *harness.Env) *frontServer {
 		if resp.StatusCode == 200 && json.Unmarshal(out, &msgs) == nil {
 			for _, m := range msgs {
 				if legacy {
-					m["version"] = "v0.8"
+					m["version"] = "deck/0"
 				}
-				if dm, ok := m["updateDataModel"].(map[string]any); ok && in.Screen == "cockpit" {
-					pastUntil(dm["value"])
+				if in.Screen == "cockpit" {
+					pastUntil(m["data"])
+					pastUntil(m["ops"])
 				}
-				uc, ok := m["updateComponents"].(map[string]any)
+				nodes, ok := m["nodes"].(map[string]any)
 				if !ok || in.Screen != "cockpit" {
 					continue
 				}
-				comps := uc["components"].([]any)
-				root := comps[0].(map[string]any)
+				root := nodes[m["root"].(string)].(map[string]any)
 				root["children"] = append(root["children"].([]any), "alien")
-				uc["components"] = append(comps, map[string]any{"id": "alien", "component": "hologram", "depth": 3})
+				nodes["alien"] = map[string]any{"id": "alien", "kind": "hologram", "props": map[string]any{"depth": 3}}
 			}
 			out, _ = json.Marshal(msgs)
 		}

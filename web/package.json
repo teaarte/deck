@@ -8,8 +8,6 @@
     "types": "node scripts/catalog-types.mjs"
   },
   "dependencies": {
-    "@a2ui/react": "0.11.1",
-    "@a2ui/web_core": "0.11.0",
     "@lobehub/icons-static-svg": "1.102.0",
     "@mantine/charts": "9.6.3",
     "@mantine/core": "9.6.3",

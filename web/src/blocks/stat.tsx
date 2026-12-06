@@ -10,13 +10,11 @@ import { Pending } from '../ui/Pending';
 import { Value } from '../ui/Value';
 import b from './blocks.module.css';
 import { Fit } from './around';
-import { blockImpl } from './blockImpl';
 import { plain, type BlockProps } from '../protocol/plain';
 import s from './stat.module.css';
 
 // stat is one number with its icon in the color of its tone and its title under it; a click opens what it counts.
 export const statPlain = plain<Shown>('stat', (p, d, port) => <Stat p={p} d={d} port={port} />, { own: true });
-export const stat = blockImpl(statPlain);
 
 // useOneLine makes the text of el smaller until it stands in one line of its width.
 function useOneLine(on: boolean, key: unknown) {

@@ -4,7 +4,6 @@ import type { CardValue, Data } from '../lib/catalog.gen';
 import { Actions } from '../ui/actions/Actions';
 import { Markdown } from '../ui/Markdown';
 import { Value } from '../ui/Value';
-import { blockImpl } from './blockImpl';
 import { plain } from '../protocol/plain';
 
 type Field = CardValue['fields'][number];
@@ -19,7 +18,6 @@ const long = (v: unknown) => typeof v === 'string' && v.length > LONG;
 // card draws the fields of one record: the short ones in one line, the rest label by value, a long one folded, and
 // its buttons.
 export const cardPlain = plain('card', (_, d) => <Card d={d} />);
-export const card = blockImpl(cardPlain);
 
 export function Card({ d }: { d: Data }) {
   const { t } = useTranslation();

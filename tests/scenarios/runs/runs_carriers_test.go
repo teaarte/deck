@@ -30,6 +30,7 @@ var carrierScenarios = map[string][]string{
 	"the memory of %s, written by %s":                       {"TestAPoisonedMemoryMarksTheTurnsItReaches"},
 	"the skills of %s, written by %s":                       {"TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach"},
 	"the skills of the workspace in %s, written by %s":      {"TestTheSkillsOfAMarkedModuleOrWorkspaceMarkTheTurnsTheyReach"},
+	"the data of %s, written by %s":                         {"TestABlockThatFailsInAMarkedModuleMarksItsHandler"},
 }
 
 // TestEveryCarrierOfTheMarkHasItsScenario: each kind of text deck puts into a turn that carries the mark names

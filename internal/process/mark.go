@@ -136,6 +136,7 @@ const (
 	ofMemory
 	ofSkills
 	ofWorkspaceSkills
+	ofData
 	carrierEnd
 )
 
@@ -153,6 +154,7 @@ var carriers = map[carrier]string{
 	ofMemory:          "the memory of %s, written by %s",
 	ofSkills:          "the skills of %s, written by %s",
 	ofWorkspaceSkills: "the skills of the workspace in %s, written by %s",
+	ofData:            "the data of %s, written by %s",
 }
 
 // deleted is what a token's carrier says once the token is gone.
@@ -190,6 +192,9 @@ func RemarkOf(process, token int64) Source {
 
 // InputOfToken is the input an automation token from outside deck (registry.Actor.Outside) gave a process it started.
 func InputOfToken(token int64) Source { return Source{of: ofTokenInput, id: token} }
+
+// DataOf is the data of a module, which marks by the module's own mark.
+func DataOf(project int64) Source { return Source{of: ofData, id: project} }
 
 // MemoryOf is the memory of a module, the revisions of its documents a turn is given. spec: GATE-018
 func MemoryOf(project int64, revisions ...int64) Source {
@@ -234,6 +239,10 @@ func carried(ctx context.Context, q *db.Queries, sources ...Source) (string, unt
 				via := map[carrier]string{ofMemory: untrusted.Memory, ofSkills: untrusted.Skills, ofWorkspaceSkills: untrusted.Skills}[s.of]
 				// The module names the document whose revision holds the mark.
 				return fmt.Sprintf(carriers[s.of], fmt.Sprintf("%s (%s)", p.Name, rs[0].Name), rs[0].Untrusted), untrusted.FromOf(rs[0].ReadFrom).Through(via, p.Name)
+			}
+		case ofData:
+			if p, err := q.GetProject(ctx, s.id); err == nil && p.Untrusted != "" {
+				return fmt.Sprintf(carriers[s.of], p.Name, p.Untrusted), untrusted.FromOf(p.ReadFrom).Through(untrusted.Data, p.Name)
 			}
 		case ofTopic:
 			if p, err := q.GetProcess(ctx, s.id); err == nil && p.ReadUntrusted != "" {

@@ -1150,3 +1150,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   master's own failures come too, but a failure of `on_error` or `on_incident` is a note in the owner's feed.
   `feed_list` failures and `attention_get` items say `on_it` while a run of the master that took the failure goes.
   Modules: nothing.
+- 2026-12-06: `screen_get` takes what the owner opened as one object `state` (`filters`, `pages`, `open`,
+  `dialog`, `tab`, `sub`, the `readState` of `schemas/catalog.json`); the JSON text fields `filter`, `pages` and
+  `open` and the fields `dialog`, `tab` and `sub` are gone and refused as unknown; a read with `block` is as before.
+  The result schema of every command names its `required` fields, those it always gives; `schemas/frame.json` holds
+  the results of the reads a client's frame calls.
+  Modules: a script that read a screen with `filter`, `pages`, `open`, `dialog`, `tab` or `sub` sends them in `state`
+  as JSON values, not text.

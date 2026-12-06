@@ -3,6 +3,7 @@ package registry
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -45,26 +46,32 @@ func schemaOf(t reflect.Type, in map[reflect.Type]bool) map[string]any {
 		}
 		in[t] = true
 		defer delete(in, t)
-		props := map[string]any{}
-		resultFields(t, props, in)
-		return map[string]any{"type": "object", "properties": props}
+		props, required := map[string]any{}, []string{}
+		resultFields(t, props, &required, in)
+		slices.Sort(required)
+		return map[string]any{"type": "object", "properties": props, "required": required}
 	}
 	return map[string]any{}
 }
 
-func resultFields(t reflect.Type, props map[string]any, in map[reflect.Type]bool) {
+// resultFields puts the fields of t in props; a field JSON always writes, one without omitempty, is required.
+func resultFields(t reflect.Type, props map[string]any, required *[]string, in map[reflect.Type]bool) {
 	for i := range t.NumField() {
 		f := t.Field(i)
 		if f.Anonymous && f.Type.Kind() == reflect.Struct {
-			resultFields(f.Type, props, in)
+			resultFields(f.Type, props, required, in)
 			continue
 		}
 		name, ok := fieldName(f)
 		if !ok {
 			continue
 		}
-		if n, _, _ := strings.Cut(f.Tag.Get("json"), ","); n == "" {
+		n, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if n == "" {
 			panic("registry: field " + f.Name + " of a result has no json name")
+		}
+		if !slices.Contains(strings.Split(opts, ","), "omitempty") && !slices.Contains(strings.Split(opts, ","), "omitzero") {
+			*required = append(*required, name)
 		}
 		props[name] = schemaOf(f.Type, in)
 		if e := f.Tag.Get("enum"); e != "" && f.Type.Kind() == reflect.String {

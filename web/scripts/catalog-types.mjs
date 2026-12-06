@@ -1,5 +1,5 @@
-// Writes src/lib/catalog.gen.ts, the types of block data and of block props, and src/lib/protocol.gen.ts, the types of
-// the protocol's messages, from schemas/catalog.json.
+// Writes src/lib/catalog.gen.ts, the types of block data and props, and src/lib/protocol.gen.ts, of the protocol's
+// messages, from schemas/catalog.json; src/lib/frame.gen.ts, of the results of the frame's reads, from schemas/frame.json.
 import { compile } from 'json-schema-to-typescript';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -35,3 +35,14 @@ const messages = Object.fromEntries(MESSAGES.map((k) => [k, name($defs[k])]));
 const pts = await compile({ title: 'Protocol', type: 'object', $defs: messages, properties: refs(Object.fromEntries(MESSAGES.map((k) => [k, 1]))) }, 'Protocol',
   options("\nimport type { Action, Data } from './catalog.gen';"));
 writeFileSync(new URL('../src/lib/protocol.gen.ts', import.meta.url), pts);
+
+// src/lib/frame.gen.ts is the types of the results of the reads the frame calls, from schemas/frame.json; a button in
+// them, an object of the fields of the catalog's action, is the Action of catalog.gen.ts.
+const frame = JSON.parse(readFileSync(new URL('../../schemas/frame.json', import.meta.url), 'utf8'));
+const pressKeys = Object.keys($defs.action.properties).sort().join(' ');
+const press = (v) => (Array.isArray(v) ? v.map(press) : v && typeof v === 'object'
+  ? (v.properties && Object.keys(v.properties).sort().join(' ') === pressKeys ? { tsType: 'Action' } : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, press(x)]))) : v);
+const reads = Object.fromEntries(Object.entries(frame.$defs).map(([k, v]) => [k.split('_').map(title).join(''), press(v)]));
+const fts = await compile({ title: 'Frame', type: 'object', $defs: reads, properties: refs(reads) }, 'Frame',
+  { ...options(''), bannerComment: "// Code generated from schemas/frame.json by scripts/catalog-types.mjs. DO NOT EDIT.\nimport type { Action } from './catalog.gen';" });
+writeFileSync(new URL('../src/lib/frame.gen.ts', import.meta.url), fts);

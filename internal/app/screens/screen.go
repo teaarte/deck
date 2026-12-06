@@ -11,50 +11,57 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/screen"
 	"deck2/internal/store/db"
+	"deck2/schemas"
 )
 
 type screenGetIn struct {
-	Project string `type:"project" opt:"" desc:"Project name; deck's own screens without one"`
-	Screen  string `desc:"Screen name"`
-	Record  int64  `opt:"" desc:"Record id of a record page"`
-	Topic   string `opt:"" desc:"Event topics that changed, separated by spaces: only the blocks they change are read"`
-	Changed string `opt:"" desc:"Project the topics changed in; blocks that read no part of it are left out"`
-	Filter  string `type:"json" opt:"" desc:"Values the owner picked in block filters, as JSON: block id to field to value"`
-	Params  string `type:"json" opt:"" desc:"Parameters of the screen from its address, as a JSON object of names to text: param.<name> in the screen, typed as it declares them"`
-	Lang    string `opt:"" desc:"Language of the texts of the screen, such as ru; as written without one"`
-	Dialog  string `opt:"" desc:"Name of the dialog open on the screen; the blocks of the others are read when they open"`
-	Tab     string `opt:"" desc:"Key of the tab shown, its title as written; the first without one; other tabs' blocks are read when shown, by block"`
-	Sub     string `opt:"" desc:"Key of the tab shown inside a tab; the first without one"`
-	Block   string `opt:"" desc:"Id of a block: only the data of it and of the blocks inside it"`
-	Pages   string `type:"json" opt:"" desc:"How many pages of its limit a block shows, as JSON: block id to a number"`
-	Open    string `type:"json" opt:"" desc:"Ids of the collapsed blocks the owner opened, as a JSON list; the others are read when opened"`
-	Widget  string `opt:"" desc:"Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card"`
+	Project string             `type:"project" opt:"" desc:"Project name; deck's own screens without one"`
+	Screen  string             `desc:"Screen name"`
+	Record  int64              `opt:"" desc:"Record id of a record page"`
+	Topic   string             `opt:"" desc:"Event topics that changed, separated by spaces: only the blocks they change are read"`
+	Changed string             `opt:"" desc:"Project the topics changed in; blocks that read no part of it are left out"`
+	Params  string             `type:"json" opt:"" desc:"Parameters of the screen from its address, as a JSON object of names to text: param.<name> in the screen, typed as it declares them"`
+	Lang    string             `opt:"" desc:"Language of the texts of the screen, such as ru; as written without one"`
+	State   protocol.ReadState `type:"json" opt:"" desc:"What the owner has opened: the filters picked, the pages shown, the collapsed blocks opened, the dialog open and the tabs shown; the blocks of the rest are read when they open"`
+	Block   string             `opt:"" desc:"Id of a block: only the data of it and of the blocks inside it"`
+	Widget  string             `opt:"" desc:"Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card"`
+}
+
+// stateInput is the input of screen_get with state of the protocol's readState, in place of the JSON text Def makes.
+func stateInput(in json.RawMessage) json.RawMessage {
+	var cat struct {
+		Defs map[string]map[string]any `json:"$defs"`
+	}
+	var s map[string]any
+	if json.Unmarshal(schemas.Catalog, &cat) != nil || cat.Defs["readState"] == nil || json.Unmarshal(in, &s) != nil {
+		panic("screens: the readState of the catalog")
+	}
+	props := s["properties"].(map[string]any)
+	state := cat.Defs["readState"]
+	state["description"] = props["state"].(map[string]any)["description"]
+	props["state"] = state
+	out, _ := json.Marshal(s)
+	return out
 }
 
 // screenGet resolves a screen of a project, or of deck without one, into the messages of deck's protocol.
 func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGetIn) (any, error) {
-	req := screen.Request{Deck: s.Deck, Record: in.Record, Topics: strings.Fields(in.Topic), Changed: in.Changed, Brief: act.Kind != registry.Owner && !act.Looks && in.Block == "", Dialog: in.Dialog, Tab: in.Tab, Sub: in.Sub, Block: in.Block}
-	if strings.TrimSpace(in.Pages) != "" {
-		if err := json.Unmarshal([]byte(in.Pages), &req.Pages); err != nil {
-			return nil, registry.Invalid("pages: a JSON object of block id to a number: %v", err)
+	st, text := in.State, func(p *string) string {
+		if p == nil {
+			return ""
 		}
+		return *p
 	}
-	if strings.TrimSpace(in.Open) != "" {
-		var ids []string
-		if err := json.Unmarshal([]byte(in.Open), &ids); err != nil {
-			return nil, registry.Invalid("open: a JSON list of block ids: %v", err)
-		}
+	req := screen.Request{Deck: s.Deck, Record: in.Record, Topics: strings.Fields(in.Topic), Changed: in.Changed, Brief: act.Kind != registry.Owner && !act.Looks && in.Block == "",
+		Dialog: text(st.Dialog), Tab: text(st.Tab), Sub: text(st.Sub), Block: in.Block, Filter: st.Filters, Pages: st.Pages}
+	if st.Open != nil {
 		req.Open = map[string]bool{}
-		for _, id := range ids {
+		for _, id := range st.Open {
 			req.Open[id] = true
-		}
-	}
-	if strings.TrimSpace(in.Filter) != "" {
-		if err := json.Unmarshal([]byte(in.Filter), &req.Filter); err != nil {
-			return nil, registry.Invalid("filter: a JSON object of block id to field to value: %v", err)
 		}
 	}
 	if strings.TrimSpace(in.Params) != "" {
@@ -226,10 +233,9 @@ func (s screenSources) Read(ctx context.Context, command string, input map[strin
 }
 
 func (s *Service) screenCommands() []*registry.Command {
-	return []*registry.Command{
-		registry.Def("screen_get", "Screen",
-			"A stored screen with its data in deck's protocol: a whole read is one screen message of nodes and data; with topic, a JSON Patch of each block it changes, with block of that block and those inside it; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
-			registry.OwnerSide, s.screenGet).Brings(registry.FromData).Stays().
-			Page(),
-	}
+	get := registry.Def("screen_get", "Screen",
+		"A stored screen with its data in deck's protocol: a whole read is one screen message of nodes and data; with topic, a JSON Patch of each block it changes, with block of that block and those inside it; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
+		registry.OwnerSide, s.screenGet).Brings(registry.FromData).Stays().Page().Foreign()
+	get.Input = stateInput(get.Input)
+	return []*registry.Command{get}
 }

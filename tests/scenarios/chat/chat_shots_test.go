@@ -228,8 +228,8 @@ func TestTheMasterSeesTheTopicItAnswers(t *testing.T) {
 		read("own", "chat_get", map[string]any{"topic": own})
 		read("foreign", "chat_get", map[string]any{"topic": foreign})
 		read("all", "chat_get", map[string]any{})
-		read("screen", "screen_get", map[string]any{"screen": "chat", "filter": `{"b0": {"topic": "` + own + `"}}`})
-		read("foreign screen", "screen_get", map[string]any{"screen": "chat", "filter": `{"b0": {"topic": "` + foreign + `"}}`})
+		read("screen", "screen_get", map[string]any{"screen": "chat", "state": map[string]any{"filters": map[string]any{"b0": map[string]any{"topic": own}}}})
+		read("foreign screen", "screen_get", map[string]any{"screen": "chat", "state": map[string]any{"filters": map[string]any{"b0": map[string]any{"topic": foreign}}}})
 		seen <- got
 		return provider.Result{Text: "I see it."}
 	}))

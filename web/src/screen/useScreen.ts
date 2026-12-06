@@ -6,8 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { notifyError } from '../lib/notify';
 import catalogSchema from '../lib/catalogSchema';
 import type { Action } from '../lib/catalog.gen';
-import { pickParams, placeKey, serverParams, wholeKey, type Route } from '../app/router';
-import type { Message, Screen } from '../lib/protocol.gen';
+import type { Route } from '../app/router';
+import { pickParams, placeKey, serverParams, wholeKey } from './place';
+import type { Message, ReadState, Screen } from '../lib/protocol.gen';
 import { Store, VERSION } from '../protocol/store';
 import { remember, remembered } from './cache';
 import type { Read, ScreenHost } from './port';
@@ -58,19 +59,24 @@ export function useScreen(route: Route, shownNow = true) {
     const pages: Record<string, number> = {};
     const opened = folds.current.get(key) ?? new Set<string>();
     folds.current.set(key, opened);
-    const input = (extra: Record<string, unknown> = {}) => {
+    // input is a read of the screen with what the owner has opened as its state; more is the state of a block read.
+    const input = (extra: Record<string, unknown> = {}, more: ReadState = {}) => {
       const r = routeRef.current;
       const params = serverParams(r);
-      return {
-        project: route.project, screen: route.screen, record: route.record,
-        ...(params ? { params: JSON.stringify(params) } : {}),
+      const state: ReadState = {
         ...(r.params?.dialog ? { dialog: r.params.dialog } : {}),
         ...(r.params?.tab ? { tab: r.params.tab } : {}),
         ...(r.params?.sub ? { sub: r.params.sub } : {}),
+        ...(Object.keys(picked).length ? { filters: picked } : {}),
+        ...(Object.keys(pages).length ? { pages } : {}),
+        ...(opened.size ? { open: [...opened] } : {}),
+        ...more,
+      };
+      return {
+        project: route.project, screen: route.screen, record: route.record,
+        ...(params ? { params: JSON.stringify(params) } : {}),
         ...(r.params?.widget ? { widget: r.params.widget } : {}),
-        ...(Object.keys(picked).length ? { filter: JSON.stringify(picked) } : {}),
-        ...(Object.keys(pages).length ? { pages: JSON.stringify(pages) } : {}),
-        ...(opened.size ? { open: JSON.stringify([...opened]) } : {}),
+        ...(Object.keys(state).length ? { state } : {}),
         ...extra,
       };
     };
@@ -104,7 +110,7 @@ export function useScreen(route: Route, shownNow = true) {
           // A tab shown with what the last wide read gave it is not read again.
           const ids = (c.children as string[] | undefined) ?? [];
           if (wide > 0 && ids.length > 0 && ids.every((id) => store.since(id) >= wide)) return;
-          return void readBlock(block, { [String(c.param)]: String(c.key ?? '') });
+          return void readBlock(block, { [String(c.param) as 'tab' | 'sub']: String(c.key ?? '') });
         }
       }
     };
@@ -166,11 +172,11 @@ export function useScreen(route: Route, shownNow = true) {
       }
     };
     // readBlock reads the data of one block and those inside it; a read of a block with a when draws the screen whole.
-    const readBlock = async (block: string, extra: Record<string, unknown> = {}) => {
+    const readBlock = async (block: string, more: ReadState = {}) => {
       const mine = generation;
       const ticket = store.ticket();
       try {
-        const msgs = await call<Message[]>('deck.screen_get', input({ block, ...extra }));
+        const msgs = await call<Message[]>('deck.screen_get', input({ block }, more));
         if (gone || mine !== generation) return;
         apply(msgs, ticket);
       } catch (e) {

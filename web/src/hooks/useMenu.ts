@@ -1,56 +1,17 @@
-import type { Action } from '../lib/catalog.gen';
+import type { MenuGet } from '../lib/frame.gen';
 import { createContext, useContext } from 'react';
 import i18n from '../lib/i18n';
 import { useLiveRead } from './useLiveRead';
 
-export type ScreenLink = { name: string; title: string; icon?: string };
-
-export interface MenuEntry {
-  project?: string;
-  title: string;
-  icon?: string;
-  screens: ScreenLink[];
-  // open is the one screen of a project that has one.
-  open?: ScreenLink;
-  extra?: ScreenLink[];
-  running?: number;
-  asks?: number;
-  errors?: number;
-  // cover is where the light copy of the picture of the project's card in the light scheme is read, cover_dark in
-  // the dark one; their colors are shown while they load.
-  cover?: string;
-  cover_dark?: string;
-  cover_color?: string;
-  cover_dark_color?: string;
-  // doing is the title of the command the project runs now, next the next run of its schedule.
-  // widgets are the least sizes of the views of the card of the module, such as 2x1.
-  widgets?: string[];
-  doing?: string;
-  next?: { title: string; at: string };
-  // draft says the project waits to be enabled.
-  draft?: boolean;
-  // waits is the node, off now, that alone has what the module needs.
-  waits?: string;
-  // draw is the button that asks Deki for a view of the card for a size.
-  draw?: Action;
-}
-
-// Pulse is what waits for the owner, runs and fails in the workspace, which of them Today says first, and the first
-// line of Today deck writes with the mark beside it.
-export interface Pulse {
-  asks: number; running: number; errors: number; failed?: number; notes?: number; state: 'asks' | 'errors' | 'talking' | 'running' | 'calm';
-  line?: string; mark?: string;
-  // opens says how many runs hold the network and a login now, hosts which.
-  opens?: string; hosts?: string;
-}
-
-// MenuGroup is a group at the foot of the menu, its links each of a project or of deck.
-export interface MenuGroup { key: string; title?: string; links: (ScreenLink & { project?: string })[] }
-
 // Menu is what deck.menu_get gives: the pulse, deck's screens, the projects of the side, the master and the foot.
-export interface Menu { pulse: Pulse; deck: MenuEntry; projects: MenuEntry[]; master?: MenuEntry; system: MenuGroup[]; language?: string }
+export type Menu = MenuGet;
+export type MenuEntry = Menu['deck'];
+// Pulse is what waits for the owner, runs and fails in the workspace, and the first line of Today.
+export type Pulse = Menu['pulse'];
+export type MenuGroup = Menu['system'][number];
+export type ScreenLink = MenuEntry['screens'][number];
 
-const EMPTY: Menu = { pulse: { asks: 0, running: 0, errors: 0, state: 'calm' }, deck: { title: 'deck', screens: [] }, projects: [], system: [] };
+const EMPTY: Menu = { pulse: { asks: 0, running: 0, errors: 0, failed: 0, notes: 0, state: 'calm', line: '', mark: '' }, deck: { title: 'deck', screens: [] }, projects: [], system: [], language: '' };
 
 // entryOf is the entry of a project in the menu, deck's own without one.
 export const entryOf = (m: Menu, project?: string) =>

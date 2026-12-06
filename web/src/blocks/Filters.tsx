@@ -3,7 +3,8 @@ import { Group, Select, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { keepParam, setParam, useRoute } from '../app/router';
+import { setParam, useRoute } from '../app/router';
+import { keepParam } from '../screen/place';
 import type { Data } from '../lib/catalog.gen';
 import type { BlockPort } from '../screen/port';
 

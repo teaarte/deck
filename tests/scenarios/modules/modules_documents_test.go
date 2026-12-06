@@ -457,7 +457,7 @@ func TestAScreenReadByAnotherShowsWhatItMayAndSaysWhatIsTheOwners(t *testing.T) 
 			t.Fatalf("a screen the master reads has no failed blocks: %s %v %v", in, out, err)
 		}
 	}
-	out, _ := e.App.Gateway.Call(context.Background(), gateway.Call{Who: master, Command: "deck.screen_get", Input: []byte(`{"screen": "files", "tab": "Snapshots"}`)})
+	out, _ := e.App.Gateway.Call(context.Background(), gateway.Call{Who: master, Command: "deck.screen_get", Input: []byte(`{"screen": "files", "state": {"tab": "Snapshots"}}`)})
 	if !strings.Contains(fmt.Sprint(out), "only the owner sees this") {
 		t.Fatalf("the snapshots of the owner say whose they are: %v", out)
 	}

@@ -37,8 +37,8 @@ const host: ScreenHost = {
   },
   read: (block, kind, c = {}) => {
     hear({ read: kind, block, ...c });
-    if (kind === 'dialog') void read({ block, dialog: c.dialog });
-    if (kind === 'tab') void read({ block, [String(c.param)]: c.key });
+    if (kind === 'dialog') void read({ block, state: { dialog: String(c.dialog ?? '') } });
+    if (kind === 'tab') void read({ block, state: { [String(c.param)]: String(c.key ?? '') } });
   },
 };
 await read();

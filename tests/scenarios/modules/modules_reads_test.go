@@ -368,3 +368,64 @@ func TestAWhereKeepsTheSameRecordsOnAScreenAndInAList(t *testing.T) {
 	}
 	e.Refused("deck.records_list", map[string]any{"project": "ideas", "collection": "ideas", "where": "topic"}, 422, "not true or false")
 }
+
+// stateNotes is webNotes with a screen of what the owner may open: a filtered table two rows a page, a folded list
+// and two tabs, the second with a list of its own.
+var stateNotes = strings.Replace(harness.WebNotes, `"screens": [`, `"screens": [
+    {"name": "state", "title": "State", "blocks": [
+      {"type": "table", "title": "Picked", "source": {"collection": "notes", "sort": "title", "limit": 2}, "filter": ["source"],
+        "columns": [{"label": "Title", "bind": "title"}]},
+      {"type": "list", "title": "Folded", "collapsed": true, "source": {"collection": "notes"}, "item": {"title": "title"}},
+      {"type": "tabs", "tabs": [{"title": "One", "blocks": [{"type": "list", "title": "First", "source": {"collection": "notes"}, "item": {"title": "title"}}]},
+        {"title": "Two", "blocks": [{"type": "list", "title": "Second", "source": {"collection": "notes"}, "item": {"title": "title"}}]}]}]},`, 1)
+
+// TestAScreenReadTakesOneState: what the owner opened goes to deck.screen_get as one typed state, a filter, a page,
+// an opened fold and a tab each reading the blocks it touches; the old JSON text fields are unknown.
+func TestAScreenReadTakesOneState(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("web", stateNotes)
+	var recs []map[string]any
+	for i, src := range []string{"web", "web", "web", "mail", "mail"} {
+		recs = append(recs, map[string]any{"title": string(rune('a' + i)), "source": src})
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(recs...)}, nil)
+	read := func(state map[string]any) *harness.View {
+		t.Helper()
+		in := map[string]any{"project": "web", "screen": "state"}
+		if state != nil {
+			in["state"] = state
+		}
+		_, raw := e.Call("deck.screen_get", in)
+		return e.ViewOf(raw)
+	}
+	id := func(v *harness.View, title string) string {
+		t.Helper()
+		b := v.Block(title)
+		if b == nil {
+			t.Fatalf("no block %q on the screen", title)
+		}
+		return b.ID
+	}
+	bare := read(nil)
+	table, folded, second := id(bare, "Picked"), id(bare, "Folded"), id(bare, "Second")
+	rows := func(v *harness.View) []harness.ScreenRow {
+		return harness.BlockData[[]harness.ScreenRow](t, v.Data[table]["rows"])
+	}
+	if n := len(rows(bare)); n != 2 || bare.Data[folded] != nil || bare.Data[second] != nil {
+		t.Fatalf("without a state: a page of the table, no data of the fold or the tab not shown: %d rows, %v", n, bare.Paths())
+	}
+	if got := rows(read(map[string]any{"filters": map[string]any{table: map[string]any{"source": "mail"}}})); len(got) != 2 || got[0].Cells[0] != "d" {
+		t.Fatalf("a filter in the state narrows its table to the mail notes: %+v", got)
+	}
+	if got := rows(read(map[string]any{"pages": map[string]any{table: 2}})); len(got) != 4 {
+		t.Fatalf("a page in the state shows two pages of the table: %d rows", len(got))
+	}
+	if v := read(map[string]any{"open": []string{folded}}); v.Data[folded] == nil {
+		t.Fatalf("an opened fold in the state reads its block: %v", v.Paths())
+	}
+	if v := read(map[string]any{"tab": "Two"}); v.Data[second] == nil {
+		t.Fatalf("a tab in the state reads the blocks of that tab: %v", v.Paths())
+	}
+	e.Refused("deck.screen_get", map[string]any{"project": "web", "screen": "state", "filter": `{"` + table + `": {"source": "mail"}}`}, 422, "additional properties 'filter' not allowed")
+}

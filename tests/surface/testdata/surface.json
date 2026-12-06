@@ -363,6 +363,11 @@
               "type": "string"
             }
           },
+          "required": [
+            "paste",
+            "provider",
+            "url"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -614,6 +619,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "type": "array"
@@ -772,6 +778,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "type": "array"
@@ -789,6 +796,11 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "actions",
+                  "id",
+                  "title"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -828,6 +840,21 @@
               "type": "string"
             }
           },
+          "required": [
+            "actions",
+            "created_at",
+            "expired",
+            "expires_at",
+            "id",
+            "kind",
+            "link",
+            "payload",
+            "project",
+            "text",
+            "what",
+            "where",
+            "who"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -1073,6 +1100,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "project": {
@@ -1089,6 +1117,12 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "count",
+                "line",
+                "project",
+                "state"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -1111,6 +1145,16 @@
             "type": "integer"
           }
         },
+        "required": [
+          "asks",
+          "chat",
+          "count",
+          "done",
+          "errors",
+          "items",
+          "state",
+          "working"
+        ],
         "type": "object"
       },
       "topics": [
@@ -1477,6 +1521,10 @@
                 "type": "string"
               }
             },
+            "required": [
+              "right",
+              "subject"
+            ],
             "type": "object"
           },
           "row": {
@@ -1503,6 +1551,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "text": {
@@ -1515,6 +1564,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "does",
+          "facts",
+          "row",
+          "text"
+        ],
         "type": "object"
       },
       "topics": [
@@ -1612,6 +1667,20 @@
               "type": "string"
             }
           },
+          "required": [
+            "actor",
+            "count",
+            "created_at",
+            "error",
+            "external_id",
+            "id",
+            "need",
+            "outcome",
+            "params",
+            "process",
+            "project",
+            "tool"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -1798,6 +1867,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "choose": {
@@ -1902,6 +1972,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "delete": {
@@ -2006,6 +2077,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "messages": {
@@ -2022,6 +2094,9 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "at"
+                      ],
                       "type": "object"
                     },
                     "data": {
@@ -2037,6 +2112,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "data",
+                    "type"
+                  ],
                   "type": "object"
                 },
                 "created_at": {
@@ -2144,6 +2223,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "files": {
@@ -2177,6 +2257,13 @@
                         "type": "integer"
                       }
                     },
+                    "required": [
+                      "id",
+                      "name",
+                      "size",
+                      "type",
+                      "url"
+                    ],
                     "type": "object"
                   },
                   "type": "array"
@@ -2199,6 +2286,11 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "message",
+                    "role",
+                    "text"
+                  ],
                   "type": "object"
                 },
                 "reply": {
@@ -2317,6 +2409,7 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           },
                           "type": "array"
@@ -2435,17 +2528,28 @@
                                     "type": "string"
                                   }
                                 },
+                                "required": [],
                                 "type": "object"
                               },
                               "text": {
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "action",
+                              "text"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "did",
+                        "retry",
+                        "steps",
+                        "undo"
+                      ],
                       "type": "object"
                     },
                     "error": {
@@ -2553,6 +2657,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "process": {
@@ -2574,6 +2679,13 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "open",
+                    "process",
+                    "provider",
+                    "state",
+                    "word"
+                  ],
                   "type": "object"
                 },
                 "role": {
@@ -2693,6 +2805,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "id": {
@@ -2803,12 +2916,17 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           },
                           "text": {
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "action",
+                          "text"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -2915,6 +3033,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "project": {
@@ -2936,6 +3055,14 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "command",
+                    "id",
+                    "open",
+                    "project",
+                    "state",
+                    "word"
+                  ],
                   "type": "object"
                 },
                 "work": {
@@ -3060,6 +3187,7 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           },
                           "project": {
@@ -3078,6 +3206,14 @@
                             "type": "string"
                           }
                         },
+                        "required": [
+                          "command",
+                          "id",
+                          "open",
+                          "project",
+                          "state",
+                          "word"
+                        ],
                         "type": "object"
                       },
                       "type": "array"
@@ -3095,9 +3231,21 @@
                       "type": "number"
                     }
                   },
+                  "required": [
+                    "processes",
+                    "provider",
+                    "seconds",
+                    "steps"
+                  ],
                   "type": "object"
                 }
               },
+              "required": [
+                "created_at",
+                "id",
+                "role",
+                "text"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -3204,6 +3352,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "suggest": {
@@ -3216,6 +3365,10 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "icon",
+                "text"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -3252,6 +3405,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "project": {
@@ -3379,6 +3533,7 @@
                               "type": "string"
                             }
                           },
+                          "required": [],
                           "type": "object"
                         },
                         "type": "array"
@@ -3497,17 +3652,28 @@
                                   "type": "string"
                                 }
                               },
+                              "required": [],
                               "type": "object"
                             },
                             "text": {
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "action",
+                            "text"
+                          ],
                           "type": "object"
                         },
                         "type": "array"
                       }
                     },
+                    "required": [
+                      "did",
+                      "retry",
+                      "steps",
+                      "undo"
+                    ],
                     "type": "object"
                   },
                   "error": {
@@ -3615,6 +3781,7 @@
                         "type": "string"
                       }
                     },
+                    "required": [],
                     "type": "object"
                   },
                   "process": {
@@ -3636,6 +3803,13 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "open",
+                  "process",
+                  "provider",
+                  "state",
+                  "word"
+                ],
                 "type": "object"
               },
               "since": {
@@ -3654,6 +3828,13 @@
                 "type": "boolean"
               }
             },
+            "required": [
+              "archived",
+              "id",
+              "title",
+              "tokens",
+              "updated_at"
+            ],
             "type": "object"
           },
           "transcribe": {
@@ -3758,9 +3939,16 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           }
         },
+        "required": [
+          "messages",
+          "send",
+          "suggest",
+          "transcribe"
+        ],
         "type": "object"
       },
       "topics": [
@@ -4077,6 +4265,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "project": {
@@ -4204,6 +4393,7 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           },
                           "type": "array"
@@ -4322,17 +4512,28 @@
                                     "type": "string"
                                   }
                                 },
+                                "required": [],
                                 "type": "object"
                               },
                               "text": {
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "action",
+                              "text"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "did",
+                        "retry",
+                        "steps",
+                        "undo"
+                      ],
                       "type": "object"
                     },
                     "error": {
@@ -4440,6 +4641,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "process": {
@@ -4461,6 +4663,13 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "open",
+                    "process",
+                    "provider",
+                    "state",
+                    "word"
+                  ],
                   "type": "object"
                 },
                 "since": {
@@ -4479,6 +4688,13 @@
                   "type": "boolean"
                 }
               },
+              "required": [
+                "archived",
+                "id",
+                "title",
+                "tokens",
+                "updated_at"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -4537,6 +4753,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "project": {
@@ -4664,6 +4881,7 @@
                                 "type": "string"
                               }
                             },
+                            "required": [],
                             "type": "object"
                           },
                           "type": "array"
@@ -4782,17 +5000,28 @@
                                     "type": "string"
                                   }
                                 },
+                                "required": [],
                                 "type": "object"
                               },
                               "text": {
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "action",
+                              "text"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "did",
+                        "retry",
+                        "steps",
+                        "undo"
+                      ],
                       "type": "object"
                     },
                     "error": {
@@ -4900,6 +5129,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "process": {
@@ -4921,6 +5151,13 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "open",
+                    "process",
+                    "provider",
+                    "state",
+                    "word"
+                  ],
                   "type": "object"
                 },
                 "since": {
@@ -4939,11 +5176,27 @@
                   "type": "boolean"
                 }
               },
+              "required": [
+                "archived",
+                "id",
+                "title",
+                "tokens",
+                "updated_at"
+              ],
               "type": "object"
             },
             "type": "array"
           }
         },
+        "required": [
+          "archived",
+          "groups",
+          "logos",
+          "models",
+          "notes",
+          "paid",
+          "topics"
+        ],
         "type": "object"
       },
       "topics": [
@@ -5106,6 +5359,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "ask": {
@@ -5121,6 +5375,12 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "answer",
+                "ask",
+                "questions",
+                "text"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -5245,6 +5505,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "project": {
@@ -5266,6 +5527,15 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "command",
+                "id",
+                "open",
+                "project",
+                "started_at",
+                "state",
+                "word"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -5390,6 +5660,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "project": {
@@ -5411,6 +5682,15 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "command",
+                "id",
+                "open",
+                "project",
+                "started_at",
+                "state",
+                "word"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -5528,6 +5808,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "process": {
@@ -5644,6 +5925,7 @@
                           "type": "string"
                         }
                       },
+                      "required": [],
                       "type": "object"
                     },
                     "project": {
@@ -5662,6 +5944,14 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "command",
+                    "id",
+                    "open",
+                    "project",
+                    "state",
+                    "word"
+                  ],
                   "type": "object"
                 },
                 "type": "array"
@@ -5777,6 +6067,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "tone": {
@@ -5789,9 +6080,25 @@
                 "type": "string"
               }
             },
+            "required": [
+              "lines",
+              "open",
+              "process",
+              "processes",
+              "provider",
+              "state",
+              "stop",
+              "word"
+            ],
             "type": "object"
           }
         },
+        "required": [
+          "asks",
+          "questions",
+          "recent",
+          "running"
+        ],
         "type": "object"
       },
       "topics": [
@@ -5970,6 +6277,14 @@
             "type": "string"
           }
         },
+        "required": [
+          "callers",
+          "description",
+          "input",
+          "name",
+          "needs_right",
+          "title"
+        ],
         "type": "object"
       },
       "topics": [
@@ -6174,6 +6489,14 @@
               "type": "string"
             }
           },
+          "required": [
+            "executor",
+            "files",
+            "name",
+            "project",
+            "title",
+            "tool"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -6349,6 +6672,11 @@
                   "type": "integer"
                 }
               },
+              "required": [
+                "dir",
+                "name",
+                "path"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -6368,6 +6696,10 @@
                 "type": "integer"
               }
             },
+            "required": [
+              "type",
+              "url"
+            ],
             "type": "object"
           },
           "path": {
@@ -6380,6 +6712,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "entries",
+          "path"
+        ],
         "type": "object"
       },
       "topics": [
@@ -6602,6 +6938,7 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             },
             "revoked": {
@@ -6712,12 +7049,23 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             },
             "this": {
               "type": "boolean"
             }
           },
+          "required": [
+            "created_at",
+            "id",
+            "kind",
+            "name",
+            "passkey",
+            "push",
+            "revoked",
+            "this"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -6879,6 +7227,13 @@
                   "type": "integer"
                 }
               },
+              "required": [
+                "author",
+                "created_at",
+                "current",
+                "reason",
+                "revision"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -6890,6 +7245,16 @@
             "type": "string"
           }
         },
+        "required": [
+          "deleted",
+          "editable",
+          "id",
+          "kind",
+          "name",
+          "owner_id",
+          "owner_kind",
+          "revision"
+        ],
         "type": "object"
       },
       "topics": [
@@ -7234,6 +7599,13 @@
                     "type": "integer"
                   }
                 },
+                "required": [
+                  "author",
+                  "created_at",
+                  "current",
+                  "reason",
+                  "revision"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -7245,6 +7617,16 @@
               "type": "string"
             }
           },
+          "required": [
+            "deleted",
+            "editable",
+            "id",
+            "kind",
+            "name",
+            "owner_id",
+            "owner_kind",
+            "revision"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -7323,6 +7705,12 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "at",
+                "kind",
+                "process",
+                "project"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -7343,6 +7731,12 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "at",
+                "text",
+                "topic",
+                "topic_title"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -7396,6 +7790,15 @@
                   "type": "integer"
                 }
               },
+              "required": [
+                "command",
+                "duration_ms",
+                "finished_at",
+                "id",
+                "project",
+                "started_at",
+                "state"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -7416,11 +7819,23 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "at",
+                "summary",
+                "topic",
+                "topic_title"
+              ],
               "type": "object"
             },
             "type": "array"
           }
         },
+        "required": [
+          "incidents",
+          "messages",
+          "processes",
+          "summaries"
+        ],
         "type": "object"
       },
       "topics": [
@@ -7600,6 +8015,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "type": "array"
@@ -7754,6 +8170,7 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             },
             "model": {
@@ -7864,6 +8281,7 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             },
             "parts": {
@@ -7879,6 +8297,11 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "author",
+                  "project",
+                  "text"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -7929,6 +8352,23 @@
               "type": "boolean"
             }
           },
+          "required": [
+            "author",
+            "buttons",
+            "can_read",
+            "can_undo",
+            "created_at",
+            "deck_screen",
+            "id",
+            "kind",
+            "project",
+            "read",
+            "record",
+            "repeats",
+            "screen",
+            "text",
+            "undone"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -8133,6 +8573,13 @@
             "type": "string"
           }
         },
+        "required": [
+          "blob",
+          "name",
+          "size",
+          "type",
+          "uri"
+        ],
         "type": "object"
       },
       "topics": [
@@ -8322,6 +8769,16 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "deleted",
+                "dir",
+                "doc_kind",
+                "kind",
+                "name",
+                "owner_kind",
+                "path",
+                "project"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -8330,6 +8787,10 @@
             "type": "object"
           }
         },
+        "required": [
+          "entries",
+          "names"
+        ],
         "type": "object"
       },
       "topics": [
@@ -8431,6 +8892,16 @@
               "type": "integer"
             }
           },
+          "required": [
+            "created_at",
+            "id",
+            "name",
+            "owner_id",
+            "owner_kind",
+            "project",
+            "size",
+            "type"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -8574,6 +9045,12 @@
               "type": "boolean"
             }
           },
+          "required": [
+            "name",
+            "node",
+            "path",
+            "repo"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -8786,6 +9263,16 @@
               "type": "string"
             }
           },
+          "required": [
+            "error",
+            "kind",
+            "seen",
+            "self_check",
+            "status",
+            "subject",
+            "updated_at",
+            "version"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -8893,6 +9380,13 @@
                   "type": "integer"
                 }
               },
+              "required": [
+                "h",
+                "id",
+                "w",
+                "x",
+                "y"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -9005,9 +9499,16 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           }
         },
+        "required": [
+          "cards",
+          "columns",
+          "own",
+          "save"
+        ],
         "type": "object"
       },
       "topics": [
@@ -9104,6 +9605,13 @@
               "type": "string"
             }
           },
+          "required": [
+            "author",
+            "link",
+            "name",
+            "sha256",
+            "version"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -9214,6 +9722,15 @@
             "type": "array"
           }
         },
+        "required": [
+          "ok",
+          "refused",
+          "screens",
+          "ungranted",
+          "untranslated",
+          "unused_i18n",
+          "warnings"
+        ],
         "type": "object"
       },
       "topics": [
@@ -9315,6 +9832,12 @@
             "type": "array"
           }
         },
+        "required": [
+          "document",
+          "manifest",
+          "project",
+          "revision"
+        ],
         "type": "object"
       },
       "topics": [
@@ -9453,6 +9976,17 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "changed",
+                "confirmed",
+                "counts",
+                "description",
+                "document",
+                "name",
+                "project",
+                "reads",
+                "source"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -9503,6 +10037,14 @@
                   "type": "integer"
                 }
               },
+              "required": [
+                "feeds",
+                "icon",
+                "id",
+                "open",
+                "text",
+                "title"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -9538,6 +10080,16 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "facts",
+                "index",
+                "index_limit",
+                "index_lines",
+                "lessons",
+                "lines",
+                "project",
+                "summary"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -9564,11 +10116,25 @@
                   "type": "integer"
                 }
               },
+              "required": [
+                "command",
+                "error_type",
+                "failures",
+                "last",
+                "project",
+                "repeats"
+              ],
               "type": "object"
             },
             "type": "array"
           }
         },
+        "required": [
+          "lessons",
+          "nodes",
+          "projects",
+          "repeats"
+        ],
         "type": "object"
       },
       "topics": [
@@ -9668,6 +10234,12 @@
               "type": "string"
             }
           },
+          "required": [
+            "kind",
+            "name",
+            "rank",
+            "snippet"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -9839,6 +10411,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "errors": {
@@ -9857,6 +10430,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "name",
+                    "title"
+                  ],
                   "type": "object"
                 },
                 "type": "array"
@@ -9873,6 +10450,10 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "at",
+                  "title"
+                ],
                 "type": "object"
               },
               "open": {
@@ -9887,6 +10468,10 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "name",
+                  "title"
+                ],
                 "type": "object"
               },
               "project": {
@@ -9908,6 +10493,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "name",
+                    "title"
+                  ],
                   "type": "object"
                 },
                 "type": "array"
@@ -9925,6 +10514,10 @@
                 "type": "array"
               }
             },
+            "required": [
+              "screens",
+              "title"
+            ],
             "type": "object"
           },
           "language": {
@@ -10055,6 +10648,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "errors": {
@@ -10073,6 +10667,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "name",
+                    "title"
+                  ],
                   "type": "object"
                 },
                 "type": "array"
@@ -10089,6 +10687,10 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "at",
+                  "title"
+                ],
                 "type": "object"
               },
               "open": {
@@ -10103,6 +10705,10 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "name",
+                  "title"
+                ],
                 "type": "object"
               },
               "project": {
@@ -10124,6 +10730,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "name",
+                    "title"
+                  ],
                   "type": "object"
                 },
                 "type": "array"
@@ -10141,6 +10751,10 @@
                 "type": "array"
               }
             },
+            "required": [
+              "screens",
+              "title"
+            ],
             "type": "object"
           },
           "projects": {
@@ -10269,6 +10883,7 @@
                       "type": "string"
                     }
                   },
+                  "required": [],
                   "type": "object"
                 },
                 "errors": {
@@ -10287,6 +10902,10 @@
                         "type": "string"
                       }
                     },
+                    "required": [
+                      "name",
+                      "title"
+                    ],
                     "type": "object"
                   },
                   "type": "array"
@@ -10303,6 +10922,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "at",
+                    "title"
+                  ],
                   "type": "object"
                 },
                 "open": {
@@ -10317,6 +10940,10 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "name",
+                    "title"
+                  ],
                   "type": "object"
                 },
                 "project": {
@@ -10338,6 +10965,10 @@
                         "type": "string"
                       }
                     },
+                    "required": [
+                      "name",
+                      "title"
+                    ],
                     "type": "object"
                   },
                   "type": "array"
@@ -10355,6 +10986,10 @@
                   "type": "array"
                 }
               },
+              "required": [
+                "screens",
+                "title"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -10392,6 +11027,16 @@
                 "type": "string"
               }
             },
+            "required": [
+              "asks",
+              "errors",
+              "failed",
+              "line",
+              "mark",
+              "notes",
+              "running",
+              "state"
+            ],
             "type": "object"
           },
           "system": {
@@ -10416,6 +11061,10 @@
                         "type": "string"
                       }
                     },
+                    "required": [
+                      "name",
+                      "title"
+                    ],
                     "type": "object"
                   },
                   "type": "array"
@@ -10424,11 +11073,22 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "key",
+                "links"
+              ],
               "type": "object"
             },
             "type": "array"
           }
         },
+        "required": [
+          "deck",
+          "language",
+          "projects",
+          "pulse",
+          "system"
+        ],
         "type": "object"
       },
       "topics": [
@@ -10589,6 +11249,9 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "name"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -10606,11 +11269,20 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "connection",
+                "kind",
+                "title"
+              ],
               "type": "object"
             },
             "type": "array"
           }
         },
+        "required": [
+          "agents",
+          "kinds"
+        ],
         "type": "object"
       },
       "topics": [
@@ -10897,6 +11569,14 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "builtin",
+                "error",
+                "name",
+                "own",
+                "status",
+                "version"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -10937,6 +11617,10 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "models",
+                "role"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -10971,6 +11655,11 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "groups",
+                "models",
+                "role"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -11020,6 +11709,16 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "api",
+                "key",
+                "local",
+                "models",
+                "name",
+                "online",
+                "url",
+                "where"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -11087,6 +11786,11 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "minute",
+                    "quota",
+                    "text"
+                  ],
                   "type": "object"
                 },
                 "login": {
@@ -11185,6 +11889,12 @@
                       "type": "integer"
                     }
                   },
+                  "required": [
+                    "calls",
+                    "spend_usd",
+                    "text",
+                    "tokens"
+                  ],
                   "type": "object"
                 },
                 "used": {
@@ -11200,6 +11910,22 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "builtin",
+                "connection",
+                "free",
+                "kind",
+                "logo",
+                "model",
+                "name",
+                "price",
+                "projects",
+                "provider",
+                "roles",
+                "subscription",
+                "unit",
+                "used"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -11270,6 +11996,9 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "project"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -11330,6 +12059,16 @@
                       "type": "string"
                     }
                   },
+                  "required": [
+                    "api",
+                    "key",
+                    "local",
+                    "models",
+                    "name",
+                    "online",
+                    "url",
+                    "where"
+                  ],
                   "type": "object"
                 },
                 "groups": {
@@ -11395,6 +12134,12 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "icon",
+                "kind",
+                "title",
+                "tone"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -11485,11 +12230,27 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "kind",
+                "own",
+                "project",
+                "title"
+              ],
               "type": "object"
             },
             "type": "array"
           }
         },
+        "required": [
+          "agents",
+          "assignments",
+          "choices",
+          "connections",
+          "models",
+          "uses",
+          "waits",
+          "work"
+        ],
         "type": "object"
       },
       "topics": [
@@ -11643,6 +12404,11 @@
             "type": "string"
           }
         },
+        "required": [
+          "code",
+          "links",
+          "until"
+        ],
         "type": "object"
       },
       "traits": [
@@ -11758,6 +12524,14 @@
               "type": "string"
             }
           },
+          "required": [
+            "created_at",
+            "devices",
+            "id",
+            "name",
+            "revoked",
+            "site"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -11811,6 +12585,10 @@
               "type": "string"
             }
           },
+          "required": [
+            "id",
+            "name"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -12001,12 +12779,16 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "since": {
             "type": "string"
           }
         },
+        "required": [
+          "lines"
+        ],
         "type": "object"
       },
       "topics": [
@@ -12179,6 +12961,11 @@
                   "type": "boolean"
                 }
               },
+              "required": [
+                "id",
+                "kind",
+                "text"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -12205,6 +12992,9 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "text"
+              ],
               "type": "object"
             },
             "type": "array"
@@ -12236,6 +13026,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "parent": {
@@ -12357,6 +13148,9 @@
                 "type": "string"
               }
             },
+            "required": [
+              "reason"
+            ],
             "type": "object"
           },
           "waits": {
@@ -12439,9 +13233,23 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           }
         },
+        "required": [
+          "command",
+          "depth",
+          "id",
+          "kind",
+          "marked",
+          "not_by_schema",
+          "project",
+          "silent",
+          "started_at",
+          "state",
+          "word"
+        ],
         "type": "object"
       },
       "topics": [
@@ -12505,6 +13313,11 @@
               "type": "boolean"
             }
           },
+          "required": [
+            "id",
+            "kind",
+            "text"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -12601,6 +13414,11 @@
               "type": "string"
             }
           },
+          "required": [
+            "at",
+            "kind",
+            "n"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -12988,6 +13806,11 @@
                     "type": "boolean"
                   }
                 },
+                "required": [
+                  "id",
+                  "kind",
+                  "text"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -13014,6 +13837,9 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "text"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -13045,6 +13871,7 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             },
             "parent": {
@@ -13166,6 +13993,9 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "reason"
+              ],
               "type": "object"
             },
             "waits": {
@@ -13248,9 +14078,23 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             }
           },
+          "required": [
+            "command",
+            "depth",
+            "id",
+            "kind",
+            "marked",
+            "not_by_schema",
+            "project",
+            "silent",
+            "started_at",
+            "state",
+            "word"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -13408,6 +14252,14 @@
               "type": "string"
             }
           },
+          "required": [
+            "file",
+            "project",
+            "scheme",
+            "shown",
+            "theme",
+            "title"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -13574,6 +14426,15 @@
               "type": "string"
             }
           },
+          "required": [
+            "description",
+            "draft",
+            "id",
+            "name",
+            "revision",
+            "secrets",
+            "title"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -13800,6 +14661,12 @@
               "type": "string"
             }
           },
+          "required": [
+            "detail",
+            "done",
+            "kind",
+            "what"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -13895,6 +14762,14 @@
               "type": "number"
             }
           },
+          "required": [
+            "count",
+            "counted",
+            "group",
+            "right",
+            "says",
+            "subject"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -14066,6 +14941,9 @@
                   "type": "string"
                 }
               },
+              "required": [
+                "theme"
+              ],
               "type": "object"
             },
             "description": {
@@ -14081,6 +14959,10 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "name",
+                  "path"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -14137,6 +15019,10 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "name",
+                  "title"
+                ],
                 "type": "object"
               },
               "type": "array"
@@ -14164,6 +15050,26 @@
               "type": "string"
             }
           },
+          "required": [
+            "asks",
+            "builtin",
+            "description",
+            "folders",
+            "id",
+            "manifest_error",
+            "meta",
+            "missing",
+            "models",
+            "name",
+            "paused",
+            "revision",
+            "rights",
+            "screens",
+            "secrets",
+            "status",
+            "title",
+            "untrusted"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -14273,6 +15179,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "key"
+        ],
         "type": "object"
       },
       "topics": [
@@ -14457,6 +15366,13 @@
             "type": "string"
           }
         },
+        "required": [
+          "collection",
+          "data",
+          "id",
+          "key",
+          "updated_at"
+        ],
         "type": "object"
       },
       "topics": [
@@ -14514,6 +15430,10 @@
               "type": "string"
             }
           },
+          "required": [
+            "kind",
+            "name"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -14732,6 +15652,13 @@
               "type": "string"
             }
           },
+          "required": [
+            "collection",
+            "data",
+            "id",
+            "key",
+            "updated_at"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -14995,6 +15922,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "type": "array"
@@ -15077,6 +16005,22 @@
               "type": "string"
             }
           },
+          "required": [
+            "answer",
+            "declared",
+            "exit",
+            "icon",
+            "key",
+            "module",
+            "project",
+            "right",
+            "says",
+            "state",
+            "subject",
+            "title",
+            "unused_days",
+            "why"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -15159,30 +16103,16 @@
       "input": {
         "additionalProperties": false,
         "properties": {
-          "project": {
-            "description": "Project name; deck's own screens without one",
-            "format": "project",
-            "type": "string"
-          },
-          "screen": {
-            "description": "Screen name",
-            "type": "string"
-          },
-          "record": {
-            "description": "Record id of a record page",
-            "type": "integer"
-          },
-          "topic": {
-            "description": "Event topics that changed, separated by spaces: only the blocks they change are read",
+          "block": {
+            "description": "Id of a block: only the data of it and of the blocks inside it",
             "type": "string"
           },
           "changed": {
             "description": "Project the topics changed in; blocks that read no part of it are left out",
             "type": "string"
           },
-          "filter": {
-            "description": "Values the owner picked in block filters, as JSON: block id to field to value",
-            "format": "json",
+          "lang": {
+            "description": "Language of the texts of the screen, such as ru; as written without one",
             "type": "string"
           },
           "params": {
@@ -15190,34 +16120,62 @@
             "format": "json",
             "type": "string"
           },
-          "lang": {
-            "description": "Language of the texts of the screen, such as ru; as written without one",
+          "project": {
+            "description": "Project name; deck's own screens without one",
+            "format": "project",
             "type": "string"
           },
-          "dialog": {
-            "description": "Name of the dialog open on the screen; the blocks of the others are read when they open",
+          "record": {
+            "description": "Record id of a record page",
+            "type": "integer"
+          },
+          "screen": {
+            "description": "Screen name",
             "type": "string"
           },
-          "tab": {
-            "description": "Key of the tab shown, its title as written; the first without one; other tabs' blocks are read when shown, by block",
-            "type": "string"
+          "state": {
+            "additionalProperties": false,
+            "description": "What the owner has opened: the filters picked, the pages shown, the collapsed blocks opened, the dialog open and the tabs shown; the blocks of the rest are read when they open",
+            "properties": {
+              "dialog": {
+                "type": "string"
+              },
+              "filters": {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "description": "Block id to field to the value picked.",
+                "type": "object"
+              },
+              "open": {
+                "description": "The ids of the collapsed blocks opened.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "pages": {
+                "additionalProperties": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "description": "Block id to how many pages of its limit it shows.",
+                "type": "object"
+              },
+              "sub": {
+                "type": "string"
+              },
+              "tab": {
+                "type": "string"
+              }
+            },
+            "type": "object"
           },
-          "sub": {
-            "description": "Key of the tab shown inside a tab; the first without one",
-            "type": "string"
-          },
-          "block": {
-            "description": "Id of a block: only the data of it and of the blocks inside it",
-            "type": "string"
-          },
-          "pages": {
-            "description": "How many pages of its limit a block shows, as JSON: block id to a number",
-            "format": "json",
-            "type": "string"
-          },
-          "open": {
-            "description": "Ids of the collapsed blocks the owner opened, as a JSON list; the others are read when opened",
-            "format": "json",
+          "topic": {
+            "description": "Event topics that changed, separated by spaces: only the blocks they change are read",
             "type": "string"
           },
           "widget": {
@@ -15231,7 +16189,8 @@
         "type": "object"
       },
       "traits": [
-        "fields:block,changed,dialog,filter,lang,open,pages,params,project,record,screen,sub,tab,topic,widget",
+        "fields:block,changed,lang,params,project,record,screen,state,topic,widget",
+        "foreign",
         "page",
         "stays"
       ],
@@ -15358,6 +16317,12 @@
               "type": "boolean"
             }
           },
+          "required": [
+            "name",
+            "named",
+            "project",
+            "set"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -15403,6 +16368,7 @@
             "type": "string"
           }
         },
+        "required": [],
         "type": "object"
       },
       "topics": [
@@ -15502,6 +16468,12 @@
             },
             "value": {}
           },
+          "required": [
+            "default",
+            "name",
+            "title",
+            "value"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -15575,6 +16547,12 @@
               "type": "string"
             }
           },
+          "required": [
+            "name",
+            "path",
+            "size",
+            "taken_at"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -15690,6 +16668,19 @@
               "type": "integer"
             }
           },
+          "required": [
+            "age",
+            "calls",
+            "cost_usd",
+            "input_tokens",
+            "output_tokens",
+            "runs",
+            "scheduled",
+            "share",
+            "subscription",
+            "subscription_usd",
+            "tokens"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -15794,6 +16785,21 @@
               "type": "integer"
             }
           },
+          "required": [
+            "cache_read_tokens",
+            "calls",
+            "command",
+            "cost_usd",
+            "input_tokens",
+            "last_at",
+            "model",
+            "output_tokens",
+            "project",
+            "provider",
+            "subscription",
+            "subscription_usd",
+            "unpriced"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -15859,6 +16865,14 @@
               "type": "string"
             }
           },
+          "required": [
+            "description",
+            "icon",
+            "name",
+            "revision",
+            "status",
+            "title"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -16031,6 +17045,7 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           },
           "images": {
@@ -16168,9 +17183,24 @@
                 "type": "string"
               }
             },
+            "required": [],
             "type": "object"
           }
         },
+        "required": [
+          "css",
+          "current",
+          "density",
+          "font",
+          "images",
+          "mood",
+          "name",
+          "radius",
+          "schemes",
+          "text",
+          "title",
+          "tokens"
+        ],
         "type": "object"
       },
       "topics": [
@@ -16478,9 +17508,20 @@
                   "type": "string"
                 }
               },
+              "required": [],
               "type": "object"
             }
           },
+          "required": [
+            "builtin",
+            "current",
+            "mood",
+            "name",
+            "own",
+            "schemes",
+            "title",
+            "use"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -16631,6 +17672,7 @@
                     "type": "string"
                   }
                 },
+                "required": [],
                 "type": "object"
               },
               "type": "array"
@@ -16670,6 +17712,12 @@
               "type": "string"
             }
           },
+          "required": [
+            "icon",
+            "id",
+            "kind",
+            "title"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -16897,6 +17945,16 @@
               "type": "boolean"
             }
           },
+          "required": [
+            "commands",
+            "created_at",
+            "data",
+            "id",
+            "modules",
+            "name",
+            "revoked",
+            "trusted"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -17157,6 +18215,27 @@
               "type": "string"
             }
           },
+          "required": [
+            "command",
+            "draft",
+            "id",
+            "kind",
+            "last_process",
+            "last_state",
+            "next_at",
+            "order",
+            "own_paused",
+            "params",
+            "paused",
+            "project",
+            "project_paused",
+            "project_title",
+            "skip_missed",
+            "spec",
+            "step",
+            "title",
+            "word"
+          ],
           "type": "object"
         },
         "type": "array"
@@ -17264,6 +18343,11 @@
             "type": "string"
           }
         },
+        "required": [
+          "newer",
+          "variant",
+          "version"
+        ],
         "type": "object"
       },
       "topics": [

@@ -1,10 +1,9 @@
-import type { Action } from '../lib/catalog.gen';
+import type { LayoutGet } from '../lib/frame.gen';
 // Cell is where a card stands on the tiles, in cells: Today or a module by its name.
 export type Cell = { i: string; x: number; y: number; w: number; h: number };
 
-// Saved is the layout deck gives a device: of its columns, or 0 when it gives the order alone.
-// save is the button that keeps the cards the device placed.
-export type Saved = { columns: number; own: boolean; cards: { id: string; x: number; y: number; w: number; h: number; in?: string }[]; save?: Action };
+// Saved is the layout deck.layout_get gives a device, of its columns or 0 for the order alone; no save before the read.
+export type Saved = Omit<LayoutGet, 'save'> & Partial<Pick<LayoutGet, 'save'>>;
 
 // FOLDER starts the id of a card that is a folder of modules, folder:<name>.
 export const FOLDER = 'folder:';

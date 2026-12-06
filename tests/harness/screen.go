@@ -140,10 +140,11 @@ func (e *Env) screenMessages(project, screen string, extra map[string]any) []map
 	for k, v := range extra {
 		in[k] = v
 	}
+	state := e.stateOf(in)
 	var msgs []map[string]json.RawMessage
 	e.Must("deck.screen_get", in, &msgs)
 	// The collapsed blocks are read as the owner opens them, unless the read says which are open.
-	if in["open"] != nil || in["block"] != nil {
+	if state["open"] != nil || in["block"] != nil {
 		return msgs
 	}
 	var folded []string
@@ -158,11 +159,43 @@ func (e *Env) screenMessages(project, screen string, extra map[string]any) []map
 	if len(folded) == 0 {
 		return msgs
 	}
-	ids, _ := json.Marshal(folded)
-	in["open"] = string(ids)
+	state["open"] = folded
+	in["state"] = state
 	msgs = nil
 	e.Must("deck.screen_get", in, &msgs)
 	return msgs
+}
+
+// stateKeys are the keys of a read's extra that deck.screen_get takes in its state.
+var stateKeys = map[string]string{"filter": "filters", "pages": "pages", "open": "open", "dialog": "dialog", "tab": "tab", "sub": "sub"}
+
+// stateOf moves the keys of the read state out of in into its state, a JSON text of filter, pages or open read as its
+// value, and gives the state.
+func (e *Env) stateOf(in map[string]any) map[string]any {
+	e.T.Helper()
+	state, _ := in["state"].(map[string]any)
+	if state == nil {
+		state = map[string]any{}
+	}
+	for k, to := range stateKeys {
+		v, ok := in[k]
+		if !ok {
+			continue
+		}
+		delete(in, k)
+		if text, isText := v.(string); isText && k != "dialog" && k != "tab" && k != "sub" {
+			var parsed any
+			if err := json.Unmarshal([]byte(text), &parsed); err != nil {
+				e.T.Fatalf("%s of a read: %v", k, err)
+			}
+			v = parsed
+		}
+		state[to] = v
+	}
+	if len(state) > 0 {
+		in["state"] = state
+	}
+	return state
 }
 
 // Screen is the data of a resolved screen by the path of each block, its tabs read as View reads them.

@@ -141,17 +141,20 @@ func (f *finds) pages(ctx context.Context, page func(skip, lim int64) ([]db.Sear
 
 // mayFind is a hit the actor reads: a process of a project it is within, a document as document_get gives it.
 func (s *Service) mayFind(ctx context.Context, act registry.Actor, r db.SearchMemoryRow) bool {
-	if r.ProjectID == 0 || access.Whole(act, r.ProjectID) {
+	if r.ProjectID == 0 {
 		return true
 	}
-	if r.Kind == "process" && act.Kind != registry.Master {
+	p, err := s.St.Q.GetProject(ctx, r.ProjectID)
+	if err != nil {
 		return false
 	}
-	p, err := s.St.Q.GetProject(ctx, r.ProjectID)
-	if err == nil && r.Kind == "process" {
-		return access.ReadRuns(ctx, s.St.Q, act, p) == nil
+	if access.Own(act, p) {
+		return true
 	}
-	return err == nil && access.MayRead(ctx, s.St.Q, act, p, "", r.Name) == nil
+	if r.Kind == "process" {
+		return act.Kind == registry.Master && access.ReadRuns(ctx, s.St.Q, act, p) == nil
+	}
+	return access.MayRead(ctx, s.St.Q, act, p, "", r.Name) == nil
 }
 
 func hitOf(r db.SearchMemoryRow, project string) memoryHit {

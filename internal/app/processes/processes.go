@@ -380,7 +380,7 @@ func (s *Service) listed(ctx context.Context, act registry.Actor, name string) (
 		return pid, false, err
 	}
 	p, err := access.ByName(ctx, s.St.Q, act, name)
-	if err != nil || access.Whole(act, p.ID) {
+	if err != nil || access.Own(act, p) {
 		return p.ID, false, err
 	}
 	// The master reads the runs its grant gives whole, a module in brief.

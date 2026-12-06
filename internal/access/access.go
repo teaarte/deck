@@ -101,21 +101,13 @@ func DocScope(ctx context.Context, q *db.Queries, act registry.Actor, project st
 // those of its built-in manifest. spec: GATE-002, DGATE-002
 func granted(act registry.Actor) bool { return act.Confined() || act.Kind == registry.Master }
 
-// own says p is the actor's own project, which it reads whole: the master's is the built-in project.
-func own(act registry.Actor, p db.Project) bool {
+// Own says p is the actor's own project, which it reads whole with no right of its module: the owner any, the
+// master the built-in project and its process's, a confined actor what Within gives.
+func Own(act registry.Actor, p db.Project) bool {
 	if act.Kind == registry.Master {
 		return p.Builtin == 1 || p.ID != 0 && p.ID == act.ProjectID
 	}
 	return act.Within(p.ID)
-}
-
-// Whole says the actor reads project id with no right of its module: the owner any, the master its own project, a
-// confined actor what Within gives; a row of another project goes through MayRead or Reads.
-func Whole(act registry.Actor, projectID int64) bool {
-	if act.Kind == registry.Master {
-		return projectID != 0 && projectID == act.ProjectID
-	}
-	return act.Within(projectID)
 }
 
 // ReadProject resolves a project whose data a call reads: a confined actor or the master reads another project as
@@ -172,7 +164,7 @@ func mayRead(act registry.Actor, p db.Project, collection, document string, load
 	case document != "":
 		return reads(act, p, p.Name+"/"+document, load)
 	}
-	if own(act, p) || !granted(act) {
+	if Own(act, p) || !granted(act) {
 		return nil
 	}
 	m, g, err := load()
@@ -190,7 +182,7 @@ func mayRead(act registry.Actor, p db.Project, collection, document string, load
 
 // reads is Reads by the rights of the actor's module.
 func reads(act registry.Actor, p db.Project, subject string, load rights) error {
-	if own(act, p) || !granted(act) {
+	if Own(act, p) || !granted(act) {
 		return nil
 	}
 	if act.Kind == registry.Token {
@@ -236,7 +228,7 @@ func HoldsModules(ctx context.Context, q *db.Queries, act registry.Actor, p db.P
 
 // writes is MayChange by the rights of the master's module; other actors are left to Within.
 func writes(act registry.Actor, p db.Project, n registry.Need, load rights) error {
-	if act.Kind != registry.Master || own(act, p) {
+	if act.Kind != registry.Master || Own(act, p) {
 		return nil
 	}
 	m, g, err := load()

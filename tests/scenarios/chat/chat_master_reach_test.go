@@ -3,11 +3,14 @@ package chat
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
 
+	"deck2/internal/gateway"
 	"deck2/internal/provider"
+	"deck2/internal/registry"
 	"deck2/tests/harness"
 )
 
@@ -197,6 +200,15 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 	}
 	if got["own memory"].Bad || !strings.Contains(got["own memory"].Out, "LIKEWORD") {
 		t.Fatalf("the master reads its own memory: %s", got["own memory"].Out)
+	}
+	// The master outside a process of it reads the built-in project's documents as its own too.
+	var likes struct{ ID int64 }
+	e.Must("deck.document_get", map[string]any{"project": "master", "name": "memory/likes.md"}, &likes)
+	for command, in := range map[string]string{"deck.document_get": fmt.Sprintf(`{"document": %d}`, likes.ID), "deck.memory_search": `{"query": "LIKEWORD"}`} {
+		r, err := e.App.Gateway.Call(context.Background(), gateway.Call{Who: registry.MasterIn(1), Command: command, Input: []byte(in)})
+		if out, _ := json.Marshal(r.Data); err != nil || !strings.Contains(string(out), "likes") {
+			t.Fatalf("the master outside a process reads its own memory by %s: %v %s", command, err, out)
+		}
 	}
 	for _, tool := range []string{"document_propose", "process_get", "process_stop", "spend_list", "spend_days_list", "manifest_save",
 		"document_revert", "document_delete", "trigger_pause", "project_pause"} {

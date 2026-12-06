@@ -44,6 +44,11 @@ UPDATE ask SET text = sqlc.arg(text), payload = json_set(payload, '$.questions[0
 WHERE id = sqlc.arg(id) AND state = 'open';
 
 
+-- name: SetAskCard :execrows
+-- The words and the frozen call of a request drawn again while it is open, as the owner reads it now.
+UPDATE ask SET text = sqlc.arg(text), payload = sqlc.arg(payload) WHERE id = sqlc.arg(id) AND state = 'open';
+
+
 -- name: AnswerAsk :execrows
 UPDATE ask SET answer = sqlc.arg(answer), state = 'answered', answered_at = CAST(sqlc.arg(now) AS TEXT)
 WHERE id = sqlc.arg(id) AND state = 'open';

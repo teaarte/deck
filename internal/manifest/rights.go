@@ -26,13 +26,14 @@ const (
 )
 
 // Grant is an answer of the owner to a right of a module on one subject: the print of the subject it was given to,
-// empty for a subject that has none.
+// empty for a subject that has none; Local marks a network name deck found led into the local network.
 type Grant struct {
 	Right   string
 	Who     string
 	Subject string
 	Answer  string
 	Print   string
+	Local   bool
 }
 
 // Grants are the answers of the owner to the rights of one module.
@@ -116,9 +117,16 @@ func (m *Manifest) Held(g Grants, right, who string) []string {
 	return out
 }
 
-// Policy is where the network the owner granted lets the programs or agents of who go: the policy egress takes.
+// Policy is where the network the owner granted lets the programs or agents of who go: the policy egress takes, a
+// name granted as of the local network marked Local.
 func (m *Manifest) Policy(g Grants, who string) egress.Policy {
-	return egress.Hosts(m.Held(g, Network, who)...)
+	p := egress.Hosts(m.Held(g, Network, who)...)
+	for i, place := range p.Granted {
+		p.Granted[i].Local = slices.ContainsFunc(g, func(x Grant) bool {
+			return x.Local && x.gives(registry.Need{Right: Network, Who: who, Subject: place.Host}, place.Host)
+		})
+	}
+	return p
 }
 
 // Covers says a declared subject of a right covers what a call acts on: itself; * of a network any name, a domain its

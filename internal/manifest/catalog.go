@@ -104,8 +104,9 @@ func whom(right, who string) string {
 	return who
 }
 
-// Says is what a right lets a module do on its subjects, in deck's words of the catalog translated by tr.
-func Says(tr func(string) string, right, who string, subjects []string) string {
+// Says is what a right lets a module do on its subjects, in deck's words of the catalog translated by tr; local are
+// the subjects deck found lead into the local network, beside its addresses and networks.
+func Says(tr func(string) string, right, who string, subjects []string, local ...string) string {
 	r, ok := RightOf(right)
 	text := r.Says
 	switch {
@@ -113,7 +114,7 @@ func Says(tr func(string) string, right, who string, subjects []string) string {
 		text = agentSays
 	case !ok:
 		return right + ": " + strings.Join(subjects, ", ")
-	case right == Network && len(subjects) > 0 && !slices.ContainsFunc(subjects, func(s string) bool { return !egress.Local(s) }):
+	case right == Network && len(subjects) > 0 && !slices.ContainsFunc(subjects, func(s string) bool { return !egress.Local(s) && !slices.Contains(local, s) }):
 		text = localSays
 	}
 	return fmt.Sprintf(tr(text), strings.Join(subjects, ", "))

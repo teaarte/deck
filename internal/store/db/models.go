@@ -460,6 +460,7 @@ type RightGrant struct {
 	Print     string
 	DeviceID  sql.NullInt64
 	CreatedAt string
+	Local     int64
 }
 
 type Session struct {

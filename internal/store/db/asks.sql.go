@@ -1048,6 +1048,25 @@ func (q *Queries) ReturnRemark(ctx context.Context, id int64) error {
 	return err
 }
 
+const setAskCard = `-- name: SetAskCard :execrows
+UPDATE ask SET text = ?1, payload = ?2 WHERE id = ?3 AND state = 'open'
+`
+
+type SetAskCardParams struct {
+	Text    string
+	Payload string
+	ID      int64
+}
+
+// The words and the frozen call of a request drawn again while it is open, as the owner reads it now.
+func (q *Queries) SetAskCard(ctx context.Context, arg SetAskCardParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setAskCard, arg.Text, arg.Payload, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const setQuestionText = `-- name: SetQuestionText :exec
 UPDATE ask SET text = ?1, payload = json_set(payload, '$.questions[0].question', ?1)
 WHERE id = ?2 AND state = 'open'

@@ -213,3 +213,35 @@ func Test_destination(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalOf(t *testing.T) {
+	aps := func(ss ...string) []netip.AddrPort {
+		out := make([]netip.AddrPort, 0, len(ss))
+		for _, s := range ss {
+			out = append(out, netip.MustParseAddrPort(s))
+		}
+		return out
+	}
+	pub, pub2, lan, tail := "93.184.215.14:443", "[2606:4700:4700::1111]:443", "192.168.1.20:8080", "100.64.0.7:8080"
+	for _, row := range []struct {
+		what       string
+		shown, now []netip.AddrPort
+		local      bool
+		refused    bool
+	}{
+		{"public at the card and at the press", aps(pub), aps(pub2), false, false},
+		{"local at both", aps(lan), aps(lan, tail), true, false},
+		{"a local address of NAT64 at both", aps("[64:ff9b::a00:5]:8080"), aps("10.0.0.5:8080"), true, false},
+		{"public at the card, local at the press", aps(pub), aps(lan), false, true},
+		{"local at the card, public at the press", aps(lan), aps(pub), false, true},
+		{"a mix at the card", aps(pub, lan), aps(lan), false, true},
+		{"a mix at the press", aps(pub), aps(pub, lan), false, true},
+		{"no address at the card", nil, aps(lan), false, true},
+		{"no address at the press", aps(pub), nil, false, true},
+	} {
+		local, err := LocalOf(row.shown, row.now)
+		if local != row.local || (err != nil) != row.refused || err != nil && !errors.Is(err, ErrMoved) {
+			t.Errorf("%s: local %v, err %v", row.what, local, err)
+		}
+	}
+}

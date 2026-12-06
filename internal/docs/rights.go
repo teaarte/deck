@@ -46,6 +46,8 @@ type RightRow struct {
 	Hosts []string `json:"hosts,omitempty"`
 	// UnusedDays are the whole days since the row was last used, or answered when it was not; 0 for neither.
 	UnusedDays int `json:"unused_days"`
+	// local marks an answer of always to a name deck found led into the local network.
+	local bool
 }
 
 // RightRows are the rights m declares, a row a subject, with the owner's answers rows gives; then the answers to rights no
@@ -75,7 +77,10 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 			v := RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, d.Right), Right: d.Right, Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
 				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n)}
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
-				v.Answer, v.At = g.Answer, g.CreatedAt
+				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Local != 0 && g.Answer == manifest.Always
+			}
+			if v.local {
+				v.Says = manifest.Says(tr, d.Right, d.Who, []string{subject}, subject)
 			}
 			v.Used = usedAt(p.ID, d.Right, subject)
 			out = append(out, v)
@@ -126,13 +131,13 @@ func (v *RightRow) state(p db.Project, tr func(string) string) {
 // first of them: its hosts in Hosts, the whys apart, the last answer and use. spec: GATE-019
 func FoldHosts(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
 	out := make([]RightRow, 0, len(rows))
-	at := map[[5]string]int{}
+	at := map[[6]string]int{}
 	for _, r := range rows {
 		if r.Right != manifest.Network {
 			out = append(out, r)
 			continue
 		}
-		key := [5]string{r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit)}
+		key := [6]string{r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local)}
 		i, ok := at[key]
 		if !ok {
 			r.Hosts = []string{r.Subject}
@@ -146,7 +151,11 @@ func FoldHosts(p db.Project, rows []RightRow, tr func(string) string) []RightRow
 			f.Why = strings.TrimPrefix(f.Why+"; "+r.Why, "; ")
 		}
 		f.At, f.Used = max(f.At, r.At), max(f.Used, r.Used)
-		f.Says = manifest.Says(tr, manifest.Network, f.Who, f.Hosts)
+		var local []string
+		if f.local {
+			local = f.Hosts
+		}
+		f.Says = manifest.Says(tr, manifest.Network, f.Who, f.Hosts, local...)
 		f.state(p, tr)
 	}
 	return out

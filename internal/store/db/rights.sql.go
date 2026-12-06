@@ -51,7 +51,7 @@ func (q *Queries) DeleteLoginGrants(ctx context.Context, arg DeleteLoginGrantsPa
 }
 
 const listGrants = `-- name: ListGrants :many
-SELECT project_id, name, who, subject, answer, print, device_id, created_at FROM right_grant WHERE project_id = ? ORDER BY name, who, subject
+SELECT project_id, name, who, subject, answer, print, device_id, created_at, local FROM right_grant WHERE project_id = ? ORDER BY name, who, subject
 `
 
 func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant, error) {
@@ -72,6 +72,7 @@ func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant
 			&i.Print,
 			&i.DeviceID,
 			&i.CreatedAt,
+			&i.Local,
 		); err != nil {
 			return nil, err
 		}
@@ -87,7 +88,7 @@ func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant
 }
 
 const listWorkspaceGrants = `-- name: ListWorkspaceGrants :many
-SELECT g.project_id, g.name, g.who, g.subject, g.answer, g.print, g.device_id, g.created_at FROM right_grant g JOIN project p ON p.id = g.project_id WHERE p.workspace_id = ? ORDER BY g.project_id, g.name, g.who, g.subject
+SELECT g.project_id, g.name, g.who, g.subject, g.answer, g.print, g.device_id, g.created_at, g.local FROM right_grant g JOIN project p ON p.id = g.project_id WHERE p.workspace_id = ? ORDER BY g.project_id, g.name, g.who, g.subject
 `
 
 func (q *Queries) ListWorkspaceGrants(ctx context.Context, workspaceID int64) ([]RightGrant, error) {
@@ -108,6 +109,7 @@ func (q *Queries) ListWorkspaceGrants(ctx context.Context, workspaceID int64) ([
 			&i.Print,
 			&i.DeviceID,
 			&i.CreatedAt,
+			&i.Local,
 		); err != nil {
 			return nil, err
 		}
@@ -123,10 +125,10 @@ func (q *Queries) ListWorkspaceGrants(ctx context.Context, workspaceID int64) ([
 }
 
 const setGrant = `-- name: SetGrant :exec
-INSERT INTO right_grant (project_id, name, who, subject, answer, print, device_id, created_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+INSERT INTO right_grant (project_id, name, who, subject, answer, print, device_id, created_at, local)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
 ON CONFLICT (project_id, name, who, subject) DO UPDATE SET answer = excluded.answer, print = excluded.print,
-    device_id = excluded.device_id, created_at = excluded.created_at
+    device_id = excluded.device_id, created_at = excluded.created_at, local = excluded.local
 `
 
 type SetGrantParams struct {
@@ -138,6 +140,7 @@ type SetGrantParams struct {
 	Print     string
 	DeviceID  sql.NullInt64
 	CreatedAt string
+	Local     int64
 }
 
 func (q *Queries) SetGrant(ctx context.Context, arg SetGrantParams) error {
@@ -150,6 +153,7 @@ func (q *Queries) SetGrant(ctx context.Context, arg SetGrantParams) error {
 		arg.Print,
 		arg.DeviceID,
 		arg.CreatedAt,
+		arg.Local,
 	)
 	return err
 }

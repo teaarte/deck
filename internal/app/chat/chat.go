@@ -458,7 +458,7 @@ func (s *Service) brief(ctx context.Context, t db.ChatTopic, id int64, lang stri
 		}
 	}
 	if f, err := ask.Decode[gateway.Frozen](a.Payload); err == nil {
-		if says := gateway.NeedsSay(f.Needs()); len(says) > 0 {
+		if says := gateway.NeedsSay(f.Needs(), f.Shown); len(says) > 0 {
 			lines = append(lines, "The rights a yes touches: "+untrusted.Line(strings.Join(says, "; "), 500))
 		}
 	}

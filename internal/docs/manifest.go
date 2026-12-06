@@ -89,7 +89,7 @@ func Grants(ctx context.Context, q *db.Queries, projectID int64) (manifest.Grant
 	}
 	out := make(manifest.Grants, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, manifest.Grant{Right: r.Name, Who: r.Who, Subject: r.Subject, Answer: r.Answer, Print: r.Print})
+		out = append(out, manifest.Grant{Right: r.Name, Who: r.Who, Subject: r.Subject, Answer: r.Answer, Print: r.Print, Local: r.Local != 0})
 	}
 	return out, nil
 }
@@ -108,10 +108,11 @@ func Rights(ctx context.Context, q *db.Queries, projectID int64) (*manifest.Mani
 	return m, g, err
 }
 
-// Grant keeps the owner's answer to a right of a project on one subject, from the device of act.
-func Grant(ctx context.Context, q *db.Queries, act registry.Actor, projectID int64, n registry.Need, answer string, now time.Time) error {
+// Grant keeps the owner's answer to a right of a project on one subject, from the device of act; local marks a
+// network name deck found led into the local network when the owner answered.
+func Grant(ctx context.Context, q *db.Queries, act registry.Actor, projectID int64, n registry.Need, answer string, local bool, now time.Time) error {
 	return q.SetGrant(ctx, db.SetGrantParams{ProjectID: projectID, Name: n.Right, Who: manifest.WhomOf(n.Right, n.Who), Subject: n.Subject,
-		Answer: answer, Print: n.Print, DeviceID: store.ID(act.Device), CreatedAt: store.Time(now)})
+		Answer: answer, Print: n.Print, DeviceID: store.ID(act.Device), CreatedAt: store.Time(now), Local: store.Bool(local)})
 }
 
 // All are the current manifests of projects by project id, and the error of each that does not load.

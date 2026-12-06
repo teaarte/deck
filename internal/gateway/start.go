@@ -3,12 +3,14 @@ package gateway
 import (
 	"context"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
 
 	"deck2/internal/ask"
 	"deck2/internal/docs"
+	"deck2/internal/egress"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -117,17 +119,114 @@ func startOf(a db.Ask, n registry.Need) bool {
 	})
 }
 
-// NeedsSay is what rights let a module do, a line for the rights of one kind and whom.
-func NeedsSay(needs []registry.Need) []string {
+// NeedsSay is what rights let a module do, a line for the rights of one kind and whom, and of a network for the
+// names that lead into the local network apart; a name shows the addresses shown gives it.
+func NeedsSay(needs []registry.Need, shown map[string][]string) []string {
 	var lines []string
 	for i := 0; i < len(needs); {
-		n, subjects := needs[i], []string{}
-		for ; i < len(needs) && needs[i].Right == n.Right && manifest.WhomOf(needs[i].Right, needs[i].Who) == manifest.WhomOf(n.Right, n.Who); i++ {
-			subjects = append(subjects, needs[i].Subject)
+		n, subjects, local := needs[i], []string{}, []string{}
+		inside := localShown(n, shown)
+		for ; i < len(needs) && needs[i].Right == n.Right && manifest.WhomOf(needs[i].Right, needs[i].Who) == manifest.WhomOf(n.Right, n.Who) &&
+			localShown(needs[i], shown) == inside; i++ {
+			s := needs[i].Subject
+			if a := addrPorts(shown[s]); len(a) > 0 {
+				ips := make([]string, len(a))
+				for j, ap := range a {
+					ips[j] = ap.Addr().String()
+				}
+				s += " (" + strings.Join(ips, ", ") + ")"
+			}
+			if subjects = append(subjects, s); inside {
+				local = append(local, s)
+			}
 		}
-		lines = append(lines, manifest.Says(func(t string) string { return t }, n.Right, n.Who, subjects))
+		lines = append(lines, manifest.Says(func(t string) string { return t }, n.Right, n.Who, subjects, local...))
 	}
 	return lines
+}
+
+// localShown says the addresses a request showed of a network name all lead into the local network.
+func localShown(n registry.Need, shown map[string][]string) bool {
+	a := addrPorts(shown[n.Subject])
+	local, err := egress.LocalOf(a, a)
+	return n.Right == manifest.Network && err == nil && local
+}
+
+// shownOf are the addresses each network name of needs resolves to now, as host:port; none of a name that does not
+// resolve. It resolves, so it runs outside any Tx.
+func shownOf(ctx context.Context, needs []registry.Need) map[string][]string {
+	var out map[string][]string
+	for _, n := range needs {
+		if n.Right != manifest.Network {
+			continue
+		}
+		for _, ap := range egress.Resolve(ctx, n.Subject) {
+			if out == nil {
+				out = map[string][]string{}
+			}
+			out[n.Subject] = append(out[n.Subject], ap.String())
+		}
+	}
+	return out
+}
+
+// addrPorts are the addresses of a request's shown, those that read as host:port.
+func addrPorts(ss []string) []netip.AddrPort {
+	var out []netip.AddrPort
+	for _, s := range ss {
+		if ap, err := netip.ParseAddrPort(s); err == nil {
+			out = append(out, ap)
+		}
+	}
+	return out
+}
+
+// startText is the text of the request of a run's start for needs, a line for the rights of one kind.
+func startText(command string, needs []registry.Need, shown map[string][]string) string {
+	var lines []string
+	for _, l := range NeedsSay(needs, shown) {
+		lines = append(lines, fmt.Sprintf("%s wants to start: %s", command, l))
+	}
+	return strings.Join(lines, "\n")
+}
+
+// sides are the network names an always to a request takes as of the local network, by the addresses the owner saw
+// and those they resolve to now; a name whose side changed draws the request again and refuses the answer.
+func (g *Gateway) sides(ctx context.Context, a db.Ask, f Frozen, answer string) (map[string]bool, error) {
+	if answer != AllowAlways || len(f.Shown) == 0 {
+		return nil, nil
+	}
+	local := map[string]bool{}
+	var moved []string
+	for _, n := range f.Needs() {
+		shown, ok := f.Shown[n.Subject]
+		if n.Right != manifest.Network || !ok {
+			continue
+		}
+		l, err := egress.LocalOf(addrPorts(shown), egress.Resolve(ctx, n.Subject))
+		if err != nil {
+			moved = append(moved, fmt.Sprintf("%s: %v", n.Subject, err))
+			continue
+		}
+		local[n.Subject] = l
+	}
+	if len(moved) == 0 {
+		return local, nil
+	}
+	f.Shown = shownOf(ctx, f.Needs())
+	text := a.Text
+	if f.As == AsStart {
+		text = startText(f.Call.Command, f.Needs(), f.Shown)
+	}
+	err := g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		_, err := q.SetAskCard(ctx, db.SetAskCardParams{Text: text, Payload: f.String(), ID: a.ID})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return nil, registry.Refuse("where a name leads changed since the request was drawn (%s), so deck kept no answer: it drew request %d again with where the name leads now, answer it again",
+		strings.Join(moved, "; "), a.ID)
 }
 
 // needRequest is the open request for need of the process of act, else a new one: the owner's answer for its work
@@ -151,6 +250,7 @@ type unasked func(ctx context.Context, q *db.Queries, needs []registry.Need) ([]
 // startRequest asks the owner in one request for the rights a run of the process of act needs before it starts.
 // unasked, when given, keeps in the same Tx the needs still to ask, or names the open request that asks them.
 func (g *Gateway) startRequest(ctx context.Context, act registry.Actor, command string, needs []registry.Need, unasked ...unasked) (int64, error) {
+	shown := shownOf(ctx, needs)
 	var expires time.Time
 	if ttl := g.confirmTTL(ctx, act.Workspace); ttl > 0 {
 		expires = g.st.Now().Add(ttl)
@@ -174,11 +274,15 @@ func (g *Gateway) startRequest(ctx context.Context, act registry.Actor, command 
 			return db.Ask{}, err
 		}
 		f.Reason = act.Why
-		var lines []string
-		for _, l := range NeedsSay(needs) {
-			lines = append(lines, fmt.Sprintf("%s wants to start: %s", command, l))
+		for _, n := range needs {
+			if a, ok := shown[n.Subject]; ok && n.Right == manifest.Network {
+				if f.Shown == nil {
+					f.Shown = map[string][]string{}
+				}
+				f.Shown[n.Subject] = a
+			}
 		}
-		return Hold(ctx, q, act, act.ProjectID, act.ProcessID, ask.KindCall, n.Right, strings.Join(lines, "\n"), f, expires, g.st.Now())
+		return Hold(ctx, q, act, act.ProjectID, act.ProcessID, ask.KindCall, n.Right, startText(command, needs, f.Shown), f, expires, g.st.Now())
 	})
 	return a.ID, err
 }

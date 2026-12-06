@@ -16,7 +16,7 @@ var Tabled = map[string][]string{
 	"internal/access":          {"Within", "mayRead"},
 	"internal/api":             {"way"},
 	"internal/boxes":           {"For"},
-	"internal/egress":          {"Public", "listed", "destination"},
+	"internal/egress":          {"Public", "listed", "destination", "LocalOf"},
 	"internal/fault":           {"Status"},
 	"internal/gateway":         {"decide"},
 	"internal/home":            {"Within", "Resolve", "ReadIn", "Unpack", "RemoveIn", "Fresh"},

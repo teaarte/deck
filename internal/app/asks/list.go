@@ -302,7 +302,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		r.Folded = r.Diff != "" && (f.Need == nil || f.Need.Right != manifest.Send && f.Need.Right != manifest.Money)
 		var lines []string
 		if n := f.Need; n != nil && q.Kind == ask.KindCall && !(registry.IsBuiltin(f.Call.Command) && n.Subject == f.Call.Command) {
-			lines = append(lines, gateway.NeedsSay(f.Needs())...)
+			lines = append(lines, gateway.NeedsSay(f.Needs(), f.Shown)...)
 		}
 		c, err := s.Registry.Lookup(ctx, q.WorkspaceID, f.Call.Command)
 		r.Turn = f.As == gateway.AsTurn
@@ -337,7 +337,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 			r.Work = "For this work"
 		}
 		if slices.Contains(f.Offers, manifest.Always) && f.Need != nil && r.Project != "" {
-			says := gateway.NeedsSay(f.Needs())
+			says := gateway.NeedsSay(f.Needs(), f.Shown)
 			for i, l := range says {
 				says[i] = fmt.Sprintf("Always let %s: %s", r.Project, l)
 			}

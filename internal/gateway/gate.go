@@ -133,6 +133,8 @@ type Frozen struct {
 	From *untrusted.From `json:"from,omitempty"`
 	// Cut marks changes cut short, so the owner's yes did not see the whole change.
 	Cut bool `json:"cut,omitempty"`
+	// Shown are the addresses, host:port, each network name of its rights resolved to when deck drew the request.
+	Shown map[string][]string `json:"shown,omitempty"`
 }
 
 // UnmarshalJSON reads a frozen call; one asked before v0.3.2 names its caller by "caller", read until v0.3.3.
@@ -267,8 +269,12 @@ func (g *Gateway) Decide(ctx context.Context, owner registry.Actor, a db.Ask, an
 	if err := offered(fresh, answer); err != nil {
 		return registry.Result{}, err
 	}
+	local, err := g.sides(ctx, a, f, answer)
+	if err != nil {
+		return registry.Result{}, err
+	}
 	if f.As == AsTurn || f.As == AsStart {
-		return registry.Result{}, g.answerKept(ctx, owner, a, f, answer)
+		return registry.Result{}, g.answerKept(ctx, owner, a, f, answer, local)
 	}
 	if f.Tool != g.print(ctx, f.Who.Workspace, f.Who.Project, f.Call.Command, f.Call.Input) {
 		return registry.Result{}, ErrChanged
@@ -291,7 +297,7 @@ func (g *Gateway) Decide(ctx context.Context, owner registry.Actor, a db.Ask, an
 			return errors.Join(q.UndoDecision(ctx, sql.NullInt64{Int64: a.ID, Valid: true}), q.ReopenDecision(ctx, a.ID))
 		})
 	}
-	if err := g.keep(ctx, owner, a, f, answer); err != nil {
+	if err := g.keep(ctx, owner, a, f, answer, local); err != nil {
 		reopen()
 		return registry.Result{}, err
 	}

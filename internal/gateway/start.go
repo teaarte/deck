@@ -15,9 +15,9 @@ import (
 	"deck2/internal/store/db"
 )
 
-// Start asks before a run starts for its CLI's login, then the network of who (agents or programs) in one request, or
-// gives the rights the owner gave this work beside the module's; a login the owner did not give refuses the run.
-func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string, m *manifest.Manifest, granted manifest.Grants, login, who string) (int64, manifest.Grants, error) {
+// Start asks before a run starts for its CLI's login, then the network of who in one request, or gives the rights of
+// this work; a login not given refuses the run; the runs of a trigger, shared, wait on one request of their module.
+func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string, m *manifest.Manifest, granted manifest.Grants, login, who string, shared bool) (int64, manifest.Grants, error) {
 	var needs []registry.Need
 	if login != "" {
 		needs = append(needs, registry.Need{Right: manifest.Login, Subject: login})
@@ -34,6 +34,9 @@ func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string,
 		return 0, nil, err
 	}
 	open, err := g.st.Q.ListAsksOfProcess(ctx, store.ID(act.ProcessID))
+	if shared {
+		open, err = g.st.Q.ListOpenProjectAsks(ctx, store.ID(act.ProjectID))
+	}
 	if err != nil {
 		return 0, nil, err
 	}
@@ -72,38 +75,21 @@ func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string,
 		if missing[0].Right == manifest.Login {
 			missing = missing[:1]
 		}
+		if shared {
+			return g.moduleRequest(ctx, act, command, missing)
+		}
 		a, err := g.startRequest(ctx, act, command, missing)
 		return a, nil, err
 	}
 	return 0, work, nil
 }
 
-// Later is the network of programs a run that does not wait for the owner goes without: declared, not answered,
-// asked in one open request of its module that later runs share.
-func (g *Gateway) Later(ctx context.Context, act registry.Actor, command string, m *manifest.Manifest, granted manifest.Grants) ([]string, error) {
-	if act.Trial {
-		return nil, nil
-	}
-	var missing []registry.Need
-	var hosts []string
-	for _, d := range m.Rights {
-		if d.Right != manifest.Network || d.Whom() != manifest.Programs {
-			continue
-		}
-		for _, s := range d.What {
-			n := registry.Need{Right: manifest.Network, Who: manifest.Programs, Subject: s}
-			if m.Holds(granted, n) || granted.Denies(n) {
-				continue
-			}
-			missing, hosts = append(missing, n), append(hosts, s)
-		}
-	}
-	if len(missing) == 0 {
-		return nil, nil
-	}
+// moduleRequest is the one open request of the module of act for needs that the runs of its triggers wait on: the
+// one asked already, else a new one; no request when the owner answered each since.
+func (g *Gateway) moduleRequest(ctx context.Context, act registry.Actor, command string, needs []registry.Need) (int64, manifest.Grants, error) {
 	module := act
 	module.ProcessID = 0
-	_, err := g.startRequest(ctx, module, command, missing, func(ctx context.Context, q *db.Queries, needs []registry.Need) ([]registry.Need, db.Ask, error) {
+	a, err := g.startRequest(ctx, module, command, needs, func(ctx context.Context, q *db.Queries, needs []registry.Need) ([]registry.Need, db.Ask, error) {
 		open, err := q.ListOpenProjectAsks(ctx, store.ID(act.ProjectID))
 		if err != nil {
 			return nil, db.Ask{}, err
@@ -112,11 +98,15 @@ func (g *Gateway) Later(ctx context.Context, act registry.Actor, command string,
 		if err != nil {
 			return nil, db.Ask{}, err
 		}
-		return slices.DeleteFunc(needs, func(n registry.Need) bool {
-			return m.Holds(now, n) || now.Denies(n) || slices.ContainsFunc(open, func(a db.Ask) bool { return a.State == ask.StateOpen && startOf(a, n) })
-		}), db.Ask{}, nil
+		needs = slices.DeleteFunc(needs, func(n registry.Need) bool { return m.Holds(now, n) || now.Denies(n) })
+		for _, n := range needs {
+			if i := slices.IndexFunc(open, func(a db.Ask) bool { return startOf(a, n) }); i >= 0 {
+				return nil, open[i], nil
+			}
+		}
+		return needs, db.Ask{}, nil
 	})
-	return hosts, err
+	return a, nil, err
 }
 
 // startOf says a request is the one of a run's start for need.

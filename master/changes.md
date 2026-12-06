@@ -1033,3 +1033,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the module (its collection or document), and `deck.manifest_save` and a manifest's `deck.document_revert` the right
   modules on it. Its built-in manifest grants both on `*`, so nothing it does now is refused.
   Modules: nothing.
+- 2026-12-06: a run of a trigger whose script needs hosts of its module the owner has not answered waits for the
+  owner, as an agent's turn does: every such run waits on one open request of the module, always starts them with the
+  hosts, a no starts them without. The log line `deck: not granted yet: …` is gone.
+  Modules: a script a trigger runs no longer reads `deck: not granted yet`; a run that needs a new host waits for the
+  owner's answer instead of going without it.

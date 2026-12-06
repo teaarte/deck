@@ -161,6 +161,8 @@ func (s *Service) decide(ctx context.Context, act registry.Actor, q db.Ask, answ
 // master.
 func (s *Service) LateAnswer(ctx context.Context, q db.Ask) {
 	if !q.ProcessID.Valid {
+		// The runs of triggers that wait on a request of their module go on by their own wake.
+		s.Runner.Wake(ctx)
 		return
 	}
 	if err := s.Runner.Deliver(ctx, q.ProcessID.Int64); err != nil {

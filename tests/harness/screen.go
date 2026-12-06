@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"deck2/internal/registry"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -335,14 +336,30 @@ func (e *Env) Button(project, screen string, extra map[string]any, command strin
 	return a
 }
 
-// Press calls the command of a button with its params, as the client does.
+// Press calls the command of a button with its params, as the client does; a custom block's drawn button goes as its
+// frame relays it, with from_frame the block deck drew it for.
 func (e *Env) Press(a map[string]any) (int, []byte) {
 	e.T.Helper()
 	params, _ := a["params"].(map[string]any)
 	if params == nil {
 		params = map[string]any{}
 	}
+	if drawn, ok := params[registry.DrawnKey].(string); ok {
+		params = maps.Clone(params)
+		params[registry.FrameKey] = drawnBlock(e.T, drawn)
+	}
 	return e.Call(a["command"].(string), params)
+}
+
+// drawnBlock is the block a drawn button was drawn for, read from the clear part of its signed field.
+func drawnBlock(t *testing.T, drawn string) string {
+	t.Helper()
+	var d registry.Drawn
+	parts := strings.SplitN(drawn, ".", 3)
+	if len(parts) != 3 || json.Unmarshal([]byte(parts[2]), &d) != nil || d.Block == "" {
+		t.Fatalf("a drawn button names its block: %q", drawn)
+	}
+	return d.Block
 }
 
 // catalogCheck validates the messages of a read against schemas/catalog.json: each message, each block's props and

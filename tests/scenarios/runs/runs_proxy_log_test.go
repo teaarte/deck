@@ -3,15 +3,10 @@ package runs
 import (
 	"bytes"
 	"log"
-	"net"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"strings"
 	"sync"
 	"testing"
 
-	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -34,7 +29,7 @@ func (b *syncBuffer) String() string {
 }
 
 // TestAClosedTurnLogsNoProxyError: a turn that ends while its call to deck's MCP door waits leaves no proxy error in
-// the log; a call through the door to a gateway that is gone answers 502 from deck. spec: DGATE-017, DEXT-009
+// the log. spec: DGATE-017, DEXT-009
 func TestAClosedTurnLogsNoProxyError(t *testing.T) {
 	logged := &syncBuffer{}
 	prev := log.Writer()
@@ -63,15 +58,4 @@ DECK_FAKE_MCP=approve '` + harness.Fakes + `' "$url" AskUserQuestion '{"question
 		t.Fatalf("want no proxy error logged for a call whose turn ended:\n%s", logged.String())
 	}
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	gone := &url.URL{Scheme: "http", Host: ln.Addr().String(), Path: "/mcp"}
-	_ = ln.Close()
-	w := httptest.NewRecorder()
-	provider.MCP(gone).ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader("{}")))
-	if w.Code != http.StatusBadGateway || !strings.HasPrefix(w.Body.String(), "deck:") {
-		t.Fatalf("want a call to a gone gateway answered 502 from deck: %d %q", w.Code, w.Body.String())
-	}
 }

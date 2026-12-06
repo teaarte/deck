@@ -1130,3 +1130,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   (its tokens a minute, quota unknown, the pause of a limit with its reset); Settings → Models shows them on each
   model and its use opens the model's runs.
   Modules: nothing.
+- 2026-12-06: `screen_get` answers in deck's own protocol (`deck/1`, the `$defs` of `schemas/catalog.json`), not
+  A2UI: a whole read is one message `{version, root, nodes, data}` whose nodes are deck's kinds (a block's type,
+  `columns`, `tabs` with a node a tab, `dialog`) with `title`, `description`, `children` and `props`, and the data of
+  each block read by its id; a read with `topic` or `block` is a JSON Patch `{version, block, ops}` of each block it
+  reads.
+  Modules: a script or prompt that reads `screen_get` reads `nodes` and `data`, not `updateComponents` or
+  `updateDataModel`.

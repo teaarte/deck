@@ -148,15 +148,13 @@ func (e *Env) screenMessages(project, screen string, extra map[string]any) []map
 	}
 	var folded []string
 	for _, m := range msgs {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) == nil {
-			for _, c := range uc.Components {
-				if c["collapsed"] == true {
-					folded = append(folded, c["id"].(string))
-				}
+		for id, n := range nodesOf(m) {
+			if n.Props["collapsed"] == true {
+				folded = append(folded, id)
 			}
 		}
 	}
+	slices.Sort(folded)
 	if len(folded) == 0 {
 		return msgs
 	}
@@ -177,23 +175,56 @@ func (e *Env) Screen(project, screen string, extra map[string]any) map[string]ma
 	return out
 }
 
-// dataOf merges the data messages of a screen, one per block path, by block id.
+// screenNode is a node of a screen message of deck's protocol.
+type screenNode struct {
+	ID          string         `json:"id"`
+	Kind        string         `json:"kind"`
+	Title       string         `json:"title"`
+	Description string         `json:"description"`
+	Children    []string       `json:"children"`
+	Props       map[string]any `json:"props"`
+}
+
+// nodesOf are the nodes of a screen message by id, none for a patch.
+func nodesOf(m map[string]json.RawMessage) map[string]screenNode {
+	var nodes map[string]screenNode
+	_ = json.Unmarshal(m["nodes"], &nodes)
+	return nodes
+}
+
+// dataOf merges the data of the messages of a read, a screen's or a patch's, by block id.
 func dataOf(t testing.TB, msgs []map[string]json.RawMessage) map[string]map[string]json.RawMessage {
 	t.Helper()
 	out := map[string]map[string]json.RawMessage{}
 	for _, m := range msgs {
-		raw, ok := m["updateDataModel"]
-		if !ok {
+		if raw, ok := m["data"]; ok {
+			var data map[string]map[string]json.RawMessage
+			if err := json.Unmarshal(raw, &data); err != nil {
+				t.Fatalf("the data of a screen: %v", err)
+			}
+			maps.Copy(out, data)
 			continue
 		}
-		var dm struct {
-			Path  string                     `json:"path"`
-			Value map[string]json.RawMessage `json:"value"`
+		var p struct {
+			Block string
+			Ops   []struct {
+				Op, Path string
+				Value    json.RawMessage
+			}
 		}
-		if err := json.Unmarshal(raw, &dm); err != nil {
-			t.Fatalf("the data of a screen: %v", err)
+		if err := json.Unmarshal(m["ops"], &p.Ops); err != nil || json.Unmarshal(m["block"], &p.Block) != nil {
+			t.Fatalf("a message of a screen is neither a screen nor a patch: %v", m)
 		}
-		out[strings.TrimPrefix(dm.Path, "/")] = dm.Value
+		for _, op := range p.Ops {
+			if op.Op != "add" || op.Path != "" {
+				t.Fatalf("a patch of block %s the harness does not apply: %s %s", p.Block, op.Op, op.Path)
+			}
+			var d map[string]json.RawMessage
+			if err := json.Unmarshal(op.Value, &d); err != nil {
+				t.Fatalf("the data of block %s: %v", p.Block, err)
+			}
+			out[p.Block] = d
+		}
 	}
 	return out
 }
@@ -281,13 +312,15 @@ func (e *Env) Press(a map[string]any) (int, []byte) {
 	return e.Call(a["command"].(string), params)
 }
 
-// catalogCheck validates resolved components and block data against schemas/catalog.json.
+// catalogCheck validates the messages of a read against schemas/catalog.json: each message, each block's props and
+// each value by its block's kind.
 type catalogCheck struct {
-	c     *jsonschema.Compiler
-	data  *jsonschema.Schema
+	c             *jsonschema.Compiler
+	message, data *jsonschema.Schema
+	// Comps are the kinds of the blocks seen, by the id of their data.
 	Comps map[string]string
-	// basic are the standard components of A2UI the catalog draws with; the stock renderer checks their props.
-	basic []string
+	// parts are the props of each kind whose value is data of its own, beside the block's, at <id>-<prop>.
+	parts map[string][]string
 }
 
 func NewCatalogCheck(t *testing.T) *catalogCheck {
@@ -306,13 +339,37 @@ func NewCatalogCheck(t *testing.T) *catalogCheck {
 	if err := c.AddResource("https://deck2.test/common_types.json", common); err != nil {
 		t.Fatal(err)
 	}
+	message, err := c.Compile("https://deck2.test/catalog.json#/$defs/message")
+	if err != nil {
+		t.Fatal(err)
+	}
 	data, err := c.Compile("https://deck2.test/catalog.json#/$defs/data")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var cat struct{ Basic struct{ Components []string } }
+	return &catalogCheck{c: c, message: message, data: data, Comps: map[string]string{}, parts: dataParts()}
+}
+
+// dataParts are the props of each kind of the catalog that hold data of their own, beside the block's data.
+func dataParts() map[string][]string {
+	raw, _ := os.ReadFile(filepath.Join(Root, "schemas/catalog.json"))
+	var cat struct {
+		Components map[string]struct {
+			Properties map[string]struct {
+				Ref string `json:"$ref"`
+			}
+		}
+	}
 	_ = json.Unmarshal(raw, &cat)
-	return &catalogCheck{c: c, data: data, Comps: map[string]string{}, basic: cat.Basic.Components}
+	out := map[string][]string{}
+	for kind, comp := range cat.Components {
+		for name, p := range comp.Properties {
+			if name != "data" && strings.HasSuffix(p.Ref, "#/$defs/DynamicValue") {
+				out[kind] = append(out[kind], name)
+			}
+		}
+	}
+	return out
 }
 
 type ListItem struct {
@@ -367,64 +424,56 @@ func (k *catalogCheck) View(t *testing.T, v *View) {
 	}
 }
 
-// messages checks the components and data of one answer against the catalog.
+// messages checks each message of one answer, the props of its blocks and the value of each block's data.
 func (k *catalogCheck) messages(t *testing.T, msgs []map[string]json.RawMessage) {
 	t.Helper()
 	for _, m := range msgs {
-		if string(m["version"]) != `"v0.9"` {
-			t.Fatalf("every message carries protocol v0.9: %s", m["version"])
+		if string(m["version"]) != `"deck/1"` {
+			t.Fatalf("every message carries deck's protocol deck/1: %s", m["version"])
 		}
-		if raw, ok := m["updateComponents"]; ok {
-			var uc struct{ Components []map[string]any }
-			_ = json.Unmarshal(raw, &uc)
-			for _, comp := range uc.Components {
-				name := comp["component"].(string)
-				k.Comps[comp["id"].(string)] = name
-				if slices.Contains(k.basic, name) {
-					continue
-				}
-				s, err := k.c.Compile("https://deck2.test/catalog.json#/components/" + name)
-				if err != nil {
-					t.Fatalf("component %s is not in the catalog: %v", name, err)
-				}
-				props := map[string]any{}
-				for key, v := range comp {
-					if key != "id" && key != "component" {
-						props[key] = v
-					}
-					// A block that reads data at other paths too, as a chat its parts, has its value at each.
-					if m, ok := v.(map[string]any); ok && key != "data" && m["path"] != nil {
-						at, _ := m["path"].(string)
-						k.Comps[strings.TrimPrefix(at, "/")] = name
-					}
-				}
-				if err := s.Validate(roundTrip(props)); err != nil {
-					t.Fatalf("component %s does not match the catalog: %v", comp["id"], err)
-				}
+		whole, _ := json.Marshal(m)
+		if err := k.message.Validate(roundTrip(json.RawMessage(whole))); err != nil {
+			t.Fatalf("a message does not match the catalog: %v", err)
+		}
+		for id, n := range nodesOf(m) {
+			s, err := k.c.Compile("https://deck2.test/catalog.json#/components/" + n.Kind)
+			if n.Kind == "screen" || err != nil {
+				continue
+			}
+			k.Comps[id] = n.Kind
+			props := maps.Clone(n.Props)
+			if props == nil {
+				props = map[string]any{}
+			}
+			props["data"] = nil
+			for _, part := range k.parts[n.Kind] {
+				props[part] = nil
+				k.Comps[id+"-"+part] = n.Kind
+			}
+			if n.Title != "" {
+				props["title"] = n.Title
+			}
+			if n.Description != "" {
+				props["description"] = n.Description
+			}
+			if err := s.Validate(roundTrip(props)); err != nil {
+				t.Fatalf("block %s does not match the catalog: %v", id, err)
 			}
 		}
-		if raw, ok := m["updateDataModel"]; ok {
-			var dm struct {
-				Path  string
-				Value any
+		for id, d := range dataOf(t, []map[string]json.RawMessage{m}) {
+			if err := k.data.Validate(roundTrip(d)); err != nil {
+				t.Fatalf("data of %s does not match the catalog: %v", id, err)
 			}
-			_ = json.Unmarshal(raw, &dm)
-			values := map[string]any{dm.Path: dm.Value}
-			for id, v := range values {
-				if err := k.data.Validate(v); err != nil {
-					t.Fatalf("data of %s does not match the catalog: %v", id, err)
-				}
-				value, ok := v.(map[string]any)["value"]
-				if !ok {
-					continue
-				}
-				s, err := k.c.Compile("https://deck2.test/catalog.json#/$defs/values/" + k.Comps[strings.TrimPrefix(id, "/")])
-				if err != nil {
-					t.Fatalf("the catalog has no value of block %s (%s): %v", id, k.Comps[strings.TrimPrefix(id, "/")], err)
-				}
-				if err := s.Validate(value); err != nil {
-					t.Fatalf("value of %s does not match the catalog: %v", id, err)
-				}
+			raw, ok := d["value"]
+			if !ok {
+				continue
+			}
+			s, err := k.c.Compile("https://deck2.test/catalog.json#/$defs/values/" + k.Comps[id])
+			if err != nil {
+				t.Fatalf("the catalog has no value of block %s (%s): %v", id, k.Comps[id], err)
+			}
+			if err := s.Validate(roundTrip(raw)); err != nil {
+				t.Fatalf("value of %s does not match the catalog: %v", id, err)
 			}
 		}
 	}
@@ -533,37 +582,33 @@ func (e *Env) ViewOf(raw []byte) *View {
 func (e *Env) view(msgs []map[string]json.RawMessage) *View {
 	e.T.Helper()
 	v := &View{Data: map[string]Data{}, t: e.T, reads: [][]map[string]json.RawMessage{msgs}}
-	comps := map[string]map[string]any{}
+	nodes := map[string]screenNode{}
+	root := ""
 	for _, m := range msgs {
-		if m["createSurface"] != nil {
+		if raw, ok := m["root"]; ok {
 			v.Whole = true
+			_ = json.Unmarshal(raw, &root)
 		}
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) == nil {
-			for _, c := range uc.Components {
-				id, _ := c["id"].(string)
-				comps[id] = c
-			}
-		}
+		maps.Copy(nodes, nodesOf(m))
 	}
 	for path, data := range dataOf(e.T, msgs) {
 		v.Data[path] = data
 	}
-	root := comps["root"]
-	if root == nil {
+	r, ok := nodes[root]
+	if !ok {
 		return v
 	}
-	v.Title, _ = root["title"].(string)
-	v.Icon, _ = root["icon"].(string)
-	v.Empty, _ = root["empty"].(bool)
-	for _, t := range asList(root["topics"]) {
+	v.Title = r.Title
+	v.Icon, _ = r.Props["icon"].(string)
+	v.Empty, _ = r.Props["empty"].(bool)
+	for _, t := range asList(r.Props["topics"]) {
 		v.Topics = append(v.Topics, fmt.Sprint(t))
 	}
-	d := decoder{comps: comps, view: v}
-	v.Blocks = d.panel(root, map[string]any{}, 0)
-	v.Side = d.blocks(asList(root["side"]), map[string]any{}, 0)
+	d := decoder{nodes: nodes, view: v, parts: dataParts()}
+	v.Blocks = d.panel(r, map[string]any{}, 0)
+	v.Side = d.blocks(asList(r.Props["side"]), map[string]any{}, 0)
 	// The span of a block in the screen's grid is said by the screen, the block's own field in the view.
-	spans, _ := root["spans"].(map[string]any)
+	spans, _ := r.Props["spans"].(map[string]any)
 	for _, b := range v.All() {
 		if span, ok := spans[b.ID]; ok {
 			b.Fields["span"] = span
@@ -574,13 +619,18 @@ func (e *Env) view(msgs []map[string]json.RawMessage) *View {
 }
 
 type decoder struct {
-	comps map[string]map[string]any
+	nodes map[string]screenNode
 	view  *View
+	parts map[string][]string
 }
 
 // panel are the blocks of a screen, a tab or the window of a dialog, its dialogs after them.
-func (d decoder) panel(c map[string]any, in map[string]any, depth int) []*Block {
-	return d.blocks(append(asList(c["children"]), asList(c["dialogs"])...), in, depth)
+func (d decoder) panel(n screenNode, in map[string]any, depth int) []*Block {
+	ids := []any{}
+	for _, id := range n.Children {
+		ids = append(ids, id)
+	}
+	return d.blocks(append(ids, asList(n.Props["dialogs"])...), in, depth)
 }
 
 func (d decoder) blocks(ids []any, in map[string]any, depth int) []*Block {
@@ -593,91 +643,42 @@ func (d decoder) blocks(ids []any, in map[string]any, depth int) []*Block {
 	return out
 }
 
-func (d decoder) text(id string) string {
-	s, _ := d.comps[id]["text"].(string)
-	return s
-}
-
-// block is the block of a component; depth counts the tabs it is inside.
+// block is the block of a node; depth counts the tabs it is inside.
 func (d decoder) block(id string, in map[string]any, depth int) *Block {
-	c := d.comps[id]
-	if c == nil {
+	n, ok := d.nodes[id]
+	if !ok {
 		return nil
 	}
-	b := &Block{ID: id, Fields: map[string]any{}, In: maps.Clone(in), parts: map[string]string{}, view: d.view}
-	kids := asList(c["children"])
-	// A container with a title or description is a Column of Texts over the container at id-in.
-	if inner := d.comps[id+"-in"]; c["component"] == "Column" && inner != nil && len(kids) > 0 && kids[len(kids)-1] == id+"-in" {
-		got := d.block(id+"-in", in, depth)
-		got.ID, got.Title = id, d.text(id+"-title")
-		if s := d.text(id + "-description"); s != "" {
-			got.Fields["description"] = s
-		}
-		if w, ok := c["weight"]; ok {
-			got.Fields["weight"] = w
-		}
-		return got
+	b := &Block{ID: id, Kind: n.Kind, Title: n.Title, Fields: map[string]any{}, In: maps.Clone(in), parts: map[string]string{}, view: d.view}
+	if n.Description != "" {
+		b.Fields["description"] = n.Description
 	}
-	switch c["component"] {
-	case "Modal":
-		button := d.comps[fmt.Sprint(c["trigger"])]
-		window := d.comps[fmt.Sprint(c["content"])]
-		name, _ := window["name"].(string)
-		b.Kind, b.Title = "dialog", d.text(fmt.Sprint(button["child"]))
-		b.Fields["name"] = name
-		if icon, ok := window["icon"]; ok {
-			b.Fields["icon"] = icon
+	for k, x := range n.Props {
+		if k != "dialogs" && k != "spans" {
+			b.Fields[k] = x
 		}
-		if button["variant"] == "primary" {
-			b.Fields["primary"] = true
-		}
-		b.In["dialog"] = name
-		b.Blocks = d.panel(window, b.In, depth)
-		return b
-	case "Row", "Column":
-		b.Kind = "columns"
-		b.Blocks = d.blocks(kids, in, depth)
-		for k, x := range c {
-			if k != "id" && k != "component" && k != "children" {
-				b.Fields[k] = x
-			}
-		}
-		return b
-	case "Tabs":
-		b.Kind = "tabs"
-		for k, x := range c {
-			if k != "id" && k != "component" && k != "tabs" {
-				b.Fields[k] = x
-			}
-		}
-		for _, x := range asList(c["tabs"]) {
-			entry, _ := x.(map[string]any)
-			panel := d.comps[fmt.Sprint(entry["child"])]
-			t := &Tab{ID: fmt.Sprint(entry["child"]), In: maps.Clone(in)}
-			t.Title, _ = entry["title"].(string)
-			t.Key, _ = panel["key"].(string)
-			t.Icon, _ = panel["icon"].(string)
-			t.Count, _ = panel["count"].(string)
+	}
+	switch n.Kind {
+	case "dialog":
+		b.In["dialog"] = n.Props["name"]
+		b.Blocks = d.panel(n, b.In, depth)
+	case "columns":
+		b.Blocks = d.blocks(asList(roundTrip(n.Children)), in, depth)
+	case "tabs":
+		for _, tid := range n.Children {
+			panel := d.nodes[tid]
+			t := &Tab{ID: tid, Title: panel.Title, In: maps.Clone(in)}
+			t.Key, _ = panel.Props["key"].(string)
+			t.Icon, _ = panel.Props["icon"].(string)
+			t.Count, _ = panel.Props["count"].(string)
 			t.In[[]string{"tab", "sub"}[min(depth, 1)]] = t.Key
 			t.Blocks = d.panel(panel, t.In, depth+1)
 			b.Tabs = append(b.Tabs, t)
 		}
-		return b
-	}
-	b.Kind, _ = c["component"].(string)
-	b.Title, _ = c["title"].(string)
-	b.path = id
-	for k, x := range c {
-		m, _ := x.(map[string]any)
-		at, bound := m["path"].(string)
-		switch {
-		case k == "id" || k == "component" || k == "title":
-		case k == "data" && bound:
-			b.path = strings.TrimPrefix(at, "/")
-		case bound:
-			b.parts[k] = strings.TrimPrefix(at, "/")
-		default:
-			b.Fields[k] = x
+	default:
+		b.path = id
+		for _, part := range d.parts[n.Kind] {
+			b.parts[part] = id + "-" + part
 		}
 	}
 	return b

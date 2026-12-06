@@ -34,7 +34,7 @@ type screenGetIn struct {
 	Widget  string `opt:"" desc:"Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card"`
 }
 
-// screenGet resolves a screen of a project, or of deck without one, into A2UI messages.
+// screenGet resolves a screen of a project, or of deck without one, into the messages of deck's protocol.
 func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGetIn) (any, error) {
 	req := screen.Request{Deck: s.Deck, Record: in.Record, Topics: strings.Fields(in.Topic), Changed: in.Changed, Brief: act.Kind != registry.Owner && !act.Looks && in.Block == "", Dialog: in.Dialog, Tab: in.Tab, Sub: in.Sub, Block: in.Block}
 	if strings.TrimSpace(in.Pages) != "" {
@@ -106,18 +106,18 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 	req.Lang = registry.Lang(ctx)
 	req.Words = wordsOf(req.Lang, req.Manifest)
 	drawn, err := screen.Render(ctx, s.sources(act), req)
-	out, errs := drawn.Messages, drawn.Errors
 	if err != nil {
 		return nil, registry.NotFound("%v", err)
 	}
+	out, err := drawn.Messages()
+	if err != nil {
+		return nil, err
+	}
 	// A block that fails is told by a whole read or a read of a block; a read of every block, or one that drew the
 	// block health names, says the screen drew.
-	whole := len(out) > 0 && out[0]["createSurface"] != nil
-	switch own := req.Manifest != nil && req.Manifest.Screen(in.Screen) != nil && (whole || in.Block != ""); {
-	case own && len(errs) > 0:
-		s.ScreenFailed(ctx, req.Project, req.Manifest.Revision, in.Screen, errs)
-	case own && drawn.Every:
-		s.ScreenDrawn(ctx, req.Project, in.Screen, nil)
+	switch own := req.Manifest != nil && req.Manifest.Screen(in.Screen) != nil && (drawn.Whole || in.Block != ""); {
+	case own && len(drawn.Errors) > 0:
+		s.ScreenFailed(ctx, req.Project, req.Manifest.Revision, in.Screen, drawn.Errors)
 	case own:
 		s.ScreenDrawn(ctx, req.Project, in.Screen, drawn.Good)
 	}
@@ -228,7 +228,7 @@ func (s screenSources) Read(ctx context.Context, command string, input map[strin
 func (s *Service) screenCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("screen_get", "Screen",
-			"A stored screen with its data as A2UI messages; with topic only the data of the blocks it changes, with block only that block's; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
+			"A stored screen with its data in deck's protocol: a whole read is one screen message of nodes and data; with topic, a JSON Patch of each block it changes, with block of that block and those inside it; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
 			registry.OwnerSide, s.screenGet).Brings(registry.FromData).Stays().
 			Page(),
 	}

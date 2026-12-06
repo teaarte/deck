@@ -3,6 +3,7 @@ package screen
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"deck2/internal/manifest"
 	"deck2/schemas"
@@ -43,14 +44,14 @@ var components = func() map[string]component {
 }()
 
 // static are the properties of a block its component takes as the manifest writes them, but its data, its
-// children and its span.
+// children, its span and the title and description its node holds.
 func static(b manifest.Block) map[string]any {
 	raw, _ := json.Marshal(b)
 	var m map[string]any
 	_ = json.Unmarshal(raw, &m)
 	out := map[string]any{}
 	for k, v := range m {
-		if components[b.Type].props[k] && k != "data" && k != "children" && k != "span" {
+		if components[b.Type].props[k] && !slices.Contains([]string{"data", "children", "span", "title", "description"}, k) {
 			out[k] = v
 		}
 	}

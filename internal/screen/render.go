@@ -11,13 +11,9 @@ import (
 
 	"deck2/internal/events"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/store/db"
 	"deck2/schemas"
-)
-
-const (
-	Version   = "v0.9"
-	CatalogID = "https://deck2.local/catalog/v1"
 )
 
 // OwnerOnly is the error of a read only the owner may make, read by another; its block says so and is no failure.
@@ -94,17 +90,41 @@ var Topics = func() []string {
 	return c.Topics
 }()
 
-// Drawn is a resolved screen: its A2UI messages, the blocks that failed, those that drew, and whether every block
-// was read.
+// Drawn is a resolved screen: its nodes, the data of the blocks read by block id, whether the read drew the screen
+// whole, the blocks that failed, and those that drew, nil when the read drew every block.
 type Drawn struct {
-	Messages []map[string]any
-	Errors   []string
-	Good     []string
-	Every    bool
+	Screen protocol.Screen
+	Data   map[string]map[string]any
+	Whole  bool
+	Errors []string
+	Good   []string
 }
 
-// Render resolves a stored screen into A2UI messages (createSurface, updateComponents, updateDataModel); clients only
-// draw components and send actions back.
+// Messages are the read in deck's protocol: a whole read is one screen, any other a patch of each block it read.
+func (d Drawn) Messages() ([]json.RawMessage, error) {
+	if d.Whole {
+		sc := d.Screen
+		sc.Data = make(protocol.ScreenData, len(d.Data))
+		for id, v := range d.Data {
+			sc.Data[id] = v
+		}
+		b, err := protocol.Encode(sc)
+		return []json.RawMessage{b}, err
+	}
+	out := []json.RawMessage{}
+	for _, id := range slices.Sorted(maps.Keys(d.Data)) {
+		// A block's data is never nil, so the value of the op, which the encoder drops when nil, is always sent.
+		b, err := protocol.Encode(protocol.Patch{Block: id, Ops: protocol.JsonPatch{{Op: protocol.PatchOpOpAdd, Path: "", Value: protocol.Data(d.Data[id])}}})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, nil
+}
+
+// Render resolves a stored screen into its nodes and the data of the blocks the request reads; clients only draw
+// them and send actions back.
 func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	// A topic deck does not know, or one that changes which blocks the screen shows, reads it whole.
 	if slices.ContainsFunc(req.Topics, func(t string) bool {
@@ -117,7 +137,7 @@ func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	if req.Size[1] > 0 {
 		req.Topics, req.Block = nil, ""
 	}
-	// The window of a dialog is read as its dialog.
+	// A read of the window of a dialog, its id with -in, is a read of the dialog.
 	req.Block = strings.TrimSuffix(req.Block, "-in")
 	if req.Block != "" && (whenUnder(req.Screen.Blocks, "b", req.Block) || whenUnder(req.Screen.Side, "s", req.Block)) {
 		req.Block = ""
@@ -126,30 +146,30 @@ func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	if err != nil {
 		return Drawn{}, err
 	}
-	root := r.comps[0]
+	root := r.nodes[rootID]
 	if r.recordTitle != "" {
-		root["title"] = r.tr(req.Screen.Title) + ": " + r.recordTitle
+		title := r.tr(req.Screen.Title) + ": " + r.recordTitle
+		root.Title = &title
 	}
 	// A widget with nothing in any of its blocks is of no use: its card shows the cover of its module instead.
-	if req.Size[1] > 0 && len(r.data) > 0 && !slices.ContainsFunc(slices.Collect(maps.Values(r.data)), func(d any) bool {
-		m, _ := d.(map[string]any)
-		return m == nil || m["state"] != "empty"
+	if req.Size[1] > 0 && len(r.data) > 0 && !slices.ContainsFunc(slices.Collect(maps.Values(r.data)), func(d map[string]any) bool {
+		return d == nil || d["state"] != "empty"
 	}) {
-		root["empty"] = true
+		root.Props["empty"] = true
 	}
-	surface := r.surface()
-	out := []map[string]any{}
-	if len(req.Topics) == 0 && req.Block == "" {
-		out = append(out,
-			map[string]any{"version": Version, "createSurface": map[string]any{"surfaceId": surface, "catalogId": CatalogID}},
-			map[string]any{"version": Version, "updateComponents": map[string]any{"surfaceId": surface, "components": r.comps}})
+	d := Drawn{Data: r.data, Whole: len(req.Topics) == 0 && req.Block == "", Errors: r.errs, Good: r.good}
+	if d.Whole {
+		d.Screen = protocol.Screen{Root: rootID, Nodes: make(protocol.ScreenNodes, len(r.nodes))}
+		for id, n := range r.nodes {
+			d.Screen.Nodes[id] = *n
+		}
 	}
-	// Data goes only by the path of its block.
-	for _, id := range slices.Sorted(maps.Keys(r.data)) {
-		out = append(out, map[string]any{"version": Version,
-			"updateDataModel": map[string]any{"surfaceId": surface, "path": "/" + id, "value": r.data[id]}})
+	if d.Whole && !r.skipped {
+		d.Good = nil
+	} else if d.Good == nil {
+		d.Good = []string{}
 	}
-	return Drawn{Messages: out, Errors: r.errs, Good: r.good, Every: len(req.Topics) == 0 && req.Block == "" && !r.skipped}, nil
+	return d, nil
 }
 
 // Check resolves a screen on the data there is now and names each block that failed.
@@ -164,7 +184,7 @@ func Check(ctx context.Context, src Sources, req Request) ([]string, error) {
 
 // newRenderer is the one renderer of a request, of a screen or of an inline block.
 func newRenderer(ctx context.Context, src Sources, req Request, every bool) *renderer {
-	r := &renderer{ctx: ctx, src: src, req: req, data: map[string]any{}, read: map[string]readOf{}, fetched: map[string]fetchOf{}, spans: map[string]any{}}
+	r := &renderer{ctx: ctx, src: src, req: req, data: map[string]map[string]any{}, nodes: map[string]*protocol.Node{}, read: map[string]readOf{}, fetched: map[string]fetchOf{}, spans: map[string]any{}}
 	r.every = every
 	if h := req.Size[1]; h > 0 {
 		r.fitting, r.left = true, Thirds(h)
@@ -191,28 +211,28 @@ func resolve(ctx context.Context, src Sources, req Request, every bool) (*render
 			return nil, err
 		}
 	}
-	root := map[string]any{"id": "root", "component": "screen", "title": r.tr(req.Screen.Title),
-		"topics": screenTopics(req.Deck, req.Screen.All(), req.Screen.Record, r.deck())}
+	root := r.node(rootID, "screen", r.tr(req.Screen.Title), "")
+	root.Props["topics"] = screenTopics(req.Deck, req.Screen.All(), req.Screen.Record, r.deck())
 	if req.Screen.Icon != "" {
-		root["icon"] = req.Screen.Icon
+		root.Props["icon"] = req.Screen.Icon
 	}
-	r.comps = []map[string]any{root}
 	r.grid(root, r.blocks("b", req.Screen.Blocks))
 	if len(req.Screen.Side) > 0 {
-		root["side"] = r.blocks("s", req.Screen.Side)
+		root.Props["side"] = r.blocks("s", req.Screen.Side)
 	}
 	return r, nil
 }
 
 type renderer struct {
 	// names are the labels of the steps of folders the reads of a file manager named.
-	names       map[string]string
-	ctx         context.Context
-	src         Sources
-	req         Request
-	scope       Scope
-	comps       []map[string]any
-	data        map[string]any
+	names map[string]string
+	ctx   context.Context
+	src   Sources
+	req   Request
+	scope Scope
+	// nodes are the screen's nodes by id; data the data of each block read, by its id or its id and a part.
+	nodes       map[string]*protocol.Node
+	data        map[string]map[string]any
 	record      map[string]any
 	recordTitle string
 	// types are the input types of the commands buttons call, read once per screen.
@@ -246,11 +266,20 @@ type renderer struct {
 	errs []string
 }
 
-func (r *renderer) surface() string {
-	if r.req.Project.ID == 0 {
-		return "deck-" + r.req.Screen.Name
+// rootID is the id of the node of the screen itself.
+const rootID = "root"
+
+// node adds a node of kind under id, with its title and description when it has them.
+func (r *renderer) node(id, kind, title, description string) *protocol.Node {
+	n := &protocol.Node{ID: id, Kind: kind, Props: protocol.NodeProps{}}
+	if title != "" {
+		n.Title = &title
 	}
-	return fmt.Sprintf("p%d-%s", r.req.Project.ID, r.req.Screen.Name)
+	if description != "" {
+		n.Description = &description
+	}
+	r.nodes[id] = n
+	return n
 }
 
 func (r *renderer) deck() bool { return r.req.Project.ID == 0 }

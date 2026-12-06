@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 )
 
 func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
@@ -28,7 +29,7 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 		// A block with nothing in it that is not the first of its place stands out of sight: an empty one is of no
 		// use but to say why a screen is empty.
 		if b.Type != "dialog" {
-			if d, ok := r.data[id].(map[string]any); ok && before && !r.fitting && d["state"] == "empty" && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
+			if d, ok := r.data[id]; ok && before && !r.fitting && d["state"] == "empty" && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
 				d["quiet"] = true
 			}
 			before = true
@@ -129,48 +130,42 @@ func (r *renderer) block(id string, b manifest.Block) {
 	b = r.translated(b)
 	switch b.Type {
 	case "columns":
-		// Columns inside columns are one column of blocks.
-		name := "Row"
-		if r.inRow > 0 {
-			name = "Column"
-		}
+		n := r.node(id, "columns", b.Title, b.Description)
 		r.inRow++
-		children := r.blocks(id+"-", b.Blocks)
+		n.Children = r.blocks(id+"-", b.Blocks)
 		r.inRow--
-		r.standard(id, b, map[string]any{"component": name, "children": children})
+		r.spanned(id, b, n)
 		return
 	case "dialog":
-		label := map[string]any{"id": id + "-label", "component": "Text", "text": b.Title}
-		button := map[string]any{"id": id + "-open", "component": "Button", "child": id + "-label"}
+		n := r.node(id, "dialog", b.Title, "")
+		n.Props["name"] = b.Name
 		if b.Primary {
-			button["variant"] = "primary"
+			n.Props["primary"] = true
 		}
-		panel := map[string]any{"id": id + "-in", "component": "screen", "name": b.Name}
 		if b.Icon != "" {
-			panel["icon"] = b.Icon
+			n.Props["icon"] = b.Icon
 		}
-		r.comps = append(r.comps, map[string]any{"id": id, "component": "Modal", "trigger": id + "-open", "content": id + "-in"}, button, label, panel)
 		row := r.inRow
 		r.dialogs, r.inRow = append(r.dialogs, b.Name), 0
-		r.grid(panel, r.blocks(id+"-", b.Blocks))
+		r.grid(n, r.blocks(id+"-", b.Blocks))
 		r.dialogs, r.inRow = r.dialogs[:len(r.dialogs)-1], row
 		return
 	case "tabs":
-		tabs := []map[string]any{}
+		n := r.node(id, "tabs", b.Title, b.Description)
 		shown := max(0, slices.Index(keys, []string{r.req.Tab, r.req.Sub}[min(r.tabs, 1)]))
 		r.tabs++
 		defer func() { r.tabs-- }()
 		for j, t := range b.Tabs {
 			tid := fmt.Sprintf("%s-%d", id, j)
-			tabs = append(tabs, map[string]any{"title": t.Title, "child": tid})
-			panel := map[string]any{"id": tid, "component": "screen", "key": keys[j]}
+			n.Children = append(n.Children, tid)
+			panel := r.node(tid, "screen", t.Title, "")
+			panel.Props["key"] = keys[j]
 			if t.Icon != "" {
-				panel["icon"] = t.Icon
+				panel.Props["icon"] = t.Icon
 			}
 			if t.Count != "" {
-				panel["count"] = t.Count
+				panel.Props["count"] = t.Count
 			}
-			r.comps = append(r.comps, panel)
 			row, hidden := r.inRow, r.hidden
 			r.inRow = 0
 			if j != shown {
@@ -179,21 +174,15 @@ func (r *renderer) block(id string, b manifest.Block) {
 			r.grid(panel, r.blocks(tid+"-", t.Blocks))
 			r.inRow, r.hidden = row, hidden
 		}
-		r.standard(id, b, map[string]any{"component": "Tabs", "tabs": tabs})
+		r.spanned(id, b, n)
 		return
 	}
-	comp := static(b)
-	comp["id"], comp["component"], comp["span"] = id, b.Type, span(b)
-	r.comps = append(r.comps, comp)
+	n := r.node(id, b.Type, b.Title, b.Description)
+	maps.Copy(n.Props, static(b))
+	n.Props["span"] = span(b)
 	k := kindOf(b.Type)
 	if k.props != nil {
-		k.props(b, comp)
-	}
-	comp["data"] = map[string]any{"path": "/" + id}
-	if k.parted {
-		for part := range manifest.ChatParts {
-			comp[part] = map[string]any{"path": "/" + id + "-" + part}
-		}
+		k.props(b, n.Props)
 	}
 	if len(r.req.Topics) > 0 && (!slices.ContainsFunc(r.req.Topics, func(t string) bool { return follows(r.req.Deck, b, r.deck(), t) }) || !r.reads(b, r.req.Changed)) ||
 		!r.wanted(id) || r.folded(id, b) {
@@ -218,36 +207,21 @@ func (r *renderer) block(id string, b manifest.Block) {
 	r.data[id] = value
 }
 
-// standard adds the standard component of a container block under id; standard containers have no title or
-// description, so a block with them is a Column of Texts over it, and its span is the screen's to say.
-func (r *renderer) standard(id string, b manifest.Block, comp map[string]any) {
-	// Inside columns the span is the standard weight of the child, on a screen the screen's.
-	outer := comp
-	if b.Span.N > 0 && r.inRow == 0 {
+// spanned gives a container its span: inside columns its weight there, on a screen the screen's to say.
+func (r *renderer) spanned(id string, b manifest.Block, n *protocol.Node) {
+	switch {
+	case b.Span.N > 0 && r.inRow > 0:
+		n.Props["weight"] = b.Span.N
+	case b.Span.N > 0:
 		r.spans[id] = b.Span.N
 	}
-	if b.Title != "" || b.Description != "" {
-		children := []string{}
-		for _, t := range []struct{ k, v, variant string }{{"title", b.Title, "h3"}, {"description", b.Description, "caption"}} {
-			if t.v != "" {
-				r.comps = append(r.comps, map[string]any{"id": id + "-" + t.k, "component": "Text", "text": t.v, "variant": t.variant})
-				children = append(children, id+"-"+t.k)
-			}
-		}
-		outer = map[string]any{"id": id, "component": "Column", "children": append(children, id+"-in")}
-		r.comps = append(r.comps, outer)
-		id += "-in"
-	}
-	if b.Span.N > 0 && r.inRow > 0 {
-		outer["weight"] = b.Span.N
-	}
-	comp["id"] = id
-	r.comps = append(r.comps, comp)
 }
 
 // grid gives a screen, a tab or the window of a dialog its blocks, its dialogs and the spans of its standard blocks.
-func (r *renderer) grid(comp map[string]any, ids []string) {
-	comp["children"], comp["dialogs"] = r.split(ids)
+func (r *renderer) grid(n *protocol.Node, ids []string) {
+	var dialogs []string
+	n.Children, dialogs = r.split(ids)
+	n.Props["dialogs"] = dialogs
 	spans := map[string]any{}
 	for _, id := range ids {
 		if sp, ok := r.spans[id]; ok {
@@ -255,19 +229,15 @@ func (r *renderer) grid(comp map[string]any, ids []string) {
 		}
 	}
 	if len(spans) > 0 {
-		comp["spans"] = spans
+		n.Props["spans"] = spans
 	}
 }
 
 // split puts the dialogs and menus of a screen apart from its blocks: their buttons stand beside its title.
 func (r *renderer) split(ids []string) (blocks, dialogs []string) {
-	head := map[string]bool{}
-	for _, c := range r.comps {
-		head[fmt.Sprint(c["id"])] = c["component"] == "Modal"
-	}
 	blocks, dialogs = []string{}, []string{}
 	for _, id := range ids {
-		if head[id] {
+		if n := r.nodes[id]; n != nil && n.Kind == "dialog" {
 			dialogs = append(dialogs, id)
 		} else {
 			blocks = append(blocks, id)

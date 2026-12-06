@@ -15144,8 +15144,8 @@
     {
       "name": "deck.screen_get",
       "title": "Screen",
-      "description": "A stored screen with its data as A2UI messages; with topic only the data of the blocks it changes, with block only that block's; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
-      "tool": "A stored screen with its data as A2UI messages; with topic only the data of the blocks it changes, with block only that block's; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
+      "description": "A stored screen with its data in deck's protocol: a whole read is one screen message of nodes and data; with topic, a JSON Patch of each block it changes, with block of that block and those inside it; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
+      "tool": "A stored screen with its data in deck's protocol: a whole read is one screen message of nodes and data; with topic, a JSON Patch of each block it changes, with block of that block and those inside it; a dialog's blocks get data only while open. Anyone but the owner gets a document's text and a custom block's HTML as a size, whole by a read of that block.",
       "callers": [
         "owner",
         "master"

@@ -494,6 +494,7 @@
           "retry": {"type": "array", "items": {"$ref": "#/$defs/action"}, "description": "a button per provider it can go again on"}}}}},
     "data": {
       "type": "object",
+      "goJSONSchema": {"type": "map[string]any"},
       "required": ["state"],
       "properties": {
         "state": {"enum": ["ready", "empty", "error"]},

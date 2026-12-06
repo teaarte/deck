@@ -40,14 +40,9 @@ func (in Inline) Render(ctx context.Context) (props, data map[string]any) {
 		b.Source = &manifest.Source{From: inlineRows}
 	}
 	r.block("b0", b)
-	props = map[string]any{}
-	for k, v := range r.comps[len(r.comps)-1] {
-		if !slices.Contains([]string{"id", "component", "span", "data", "title", "description"}, k) {
-			props[k] = v
-		}
-	}
-	data, _ = r.data["b0"].(map[string]any)
-	return props, data
+	props = maps.Clone(map[string]any(r.nodes["b0"].Props))
+	delete(props, "span")
+	return props, r.data["b0"]
 }
 
 // literal are the sources of an inline block: its rows and the command of its form, nothing else.

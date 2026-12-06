@@ -154,19 +154,13 @@ func TestRulesOfTestsCatchViolations(t *testing.T) {
 		"tests/scenarios/runs/runs_bad_test.go:9: SQL in a test needs a comment above it",
 		"tests/scenarios/runs/runs_bad_test.go:1: TestRealBrowserHere drives the real browser",
 		"tests/scenarios/runs/runs_bad_test.go:13: SQL in a test needs a comment above it",
-		"tests/scenarios/owner/owner_protocol_test.go:4: a word of the screen's protocol",
-		"tests/scenarios/owner/owner_protocol_test.go:5: a word of the screen's protocol",
-		"tests/scenarios/owner/owner_protocol_test.go:6: a word of the screen's protocol",
-		"tests/scenarios/owner/owner_protocol_test.go:7: a word of the screen's protocol",
-		"tests/scenarios/owner/owner_protocol_test.go:8: a word of the screen's protocol",
-		"tests/scenarios/owner/owner_protocol_test.go:9: a word of the screen's protocol",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("missing violation %q in:\n%s", want, all)
 		}
 	}
-	if len(vs) != 15 {
-		t.Errorf("want exactly 15 violations, got %d:\n%s", len(vs), all)
+	if len(vs) != 9 {
+		t.Errorf("want exactly 9 violations, got %d:\n%s", len(vs), all)
 	}
 }
 

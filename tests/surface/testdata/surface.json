@@ -1279,12 +1279,315 @@
       "result": {
         "properties": {
           "archive": {
+            "properties": {
+              "chat": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              },
+              "from_block": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from_items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "groups": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hold": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "logos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "options": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "params": {
+                "type": "object"
+              },
+              "parts": {
+                "type": "string"
+              },
+              "pick": {
+                "type": "string"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              },
+              "record": {
+                "type": "integer"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "stays": {
+                "type": "boolean"
+              },
+              "undo": {
+                "type": "object"
+              },
+              "until": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "choose": {
+            "properties": {
+              "chat": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              },
+              "from_block": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from_items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "groups": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hold": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "logos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "options": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "params": {
+                "type": "object"
+              },
+              "parts": {
+                "type": "string"
+              },
+              "pick": {
+                "type": "string"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              },
+              "record": {
+                "type": "integer"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "stays": {
+                "type": "boolean"
+              },
+              "undo": {
+                "type": "object"
+              },
+              "until": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "delete": {
+            "properties": {
+              "chat": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              },
+              "from_block": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from_items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "groups": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hold": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "logos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "options": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "params": {
+                "type": "object"
+              },
+              "parts": {
+                "type": "string"
+              },
+              "pick": {
+                "type": "string"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              },
+              "record": {
+                "type": "integer"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "stays": {
+                "type": "boolean"
+              },
+              "undo": {
+                "type": "object"
+              },
+              "until": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "messages": {
@@ -1322,6 +1625,107 @@
                   "type": "string"
                 },
                 "delete": {
+                  "properties": {
+                    "chat": {
+                      "type": "boolean"
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "confirm": {
+                      "type": "boolean"
+                    },
+                    "download": {
+                      "type": "boolean"
+                    },
+                    "from_block": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "from_items": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "hold": {
+                      "type": "boolean"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "logos": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "params": {
+                      "type": "object"
+                    },
+                    "parts": {
+                      "type": "string"
+                    },
+                    "pick": {
+                      "type": "string"
+                    },
+                    "primary": {
+                      "type": "boolean"
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "integer"
+                    },
+                    "screen": {
+                      "type": "string"
+                    },
+                    "stays": {
+                      "type": "boolean"
+                    },
+                    "undo": {
+                      "type": "object"
+                    },
+                    "until": {
+                      "type": "string"
+                    },
+                    "verb": {
+                      "type": "string"
+                    }
+                  },
                   "type": "object"
                 },
                 "files": {
@@ -1394,6 +1798,107 @@
                         },
                         "retry": {
                           "items": {
+                            "properties": {
+                              "chat": {
+                                "type": "boolean"
+                              },
+                              "command": {
+                                "type": "string"
+                              },
+                              "confirm": {
+                                "type": "boolean"
+                              },
+                              "download": {
+                                "type": "boolean"
+                              },
+                              "from_block": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "from_items": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "hold": {
+                                "type": "boolean"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "input": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labels": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "logos": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "notes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "options": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "params": {
+                                "type": "object"
+                              },
+                              "parts": {
+                                "type": "string"
+                              },
+                              "pick": {
+                                "type": "string"
+                              },
+                              "primary": {
+                                "type": "boolean"
+                              },
+                              "project": {
+                                "type": "string"
+                              },
+                              "record": {
+                                "type": "integer"
+                              },
+                              "screen": {
+                                "type": "string"
+                              },
+                              "stays": {
+                                "type": "boolean"
+                              },
+                              "undo": {
+                                "type": "object"
+                              },
+                              "until": {
+                                "type": "string"
+                              },
+                              "verb": {
+                                "type": "string"
+                              }
+                            },
                             "type": "object"
                           },
                           "type": "array"
@@ -1411,6 +1916,107 @@
                           "items": {
                             "properties": {
                               "action": {
+                                "properties": {
+                                  "chat": {
+                                    "type": "boolean"
+                                  },
+                                  "command": {
+                                    "type": "string"
+                                  },
+                                  "confirm": {
+                                    "type": "boolean"
+                                  },
+                                  "download": {
+                                    "type": "boolean"
+                                  },
+                                  "from_block": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "from_items": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "groups": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "hold": {
+                                    "type": "boolean"
+                                  },
+                                  "icon": {
+                                    "type": "string"
+                                  },
+                                  "input": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "labels": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "logos": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "options": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "params": {
+                                    "type": "object"
+                                  },
+                                  "parts": {
+                                    "type": "string"
+                                  },
+                                  "pick": {
+                                    "type": "string"
+                                  },
+                                  "primary": {
+                                    "type": "boolean"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "record": {
+                                    "type": "integer"
+                                  },
+                                  "screen": {
+                                    "type": "string"
+                                  },
+                                  "stays": {
+                                    "type": "boolean"
+                                  },
+                                  "undo": {
+                                    "type": "object"
+                                  },
+                                  "until": {
+                                    "type": "string"
+                                  },
+                                  "verb": {
+                                    "type": "string"
+                                  }
+                                },
                                 "type": "object"
                               },
                               "text": {
@@ -1428,6 +2034,107 @@
                       "type": "string"
                     },
                     "open": {
+                      "properties": {
+                        "chat": {
+                          "type": "boolean"
+                        },
+                        "command": {
+                          "type": "string"
+                        },
+                        "confirm": {
+                          "type": "boolean"
+                        },
+                        "download": {
+                          "type": "boolean"
+                        },
+                        "from_block": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_items": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "groups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hold": {
+                          "type": "boolean"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "labels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logos": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "params": {
+                          "type": "object"
+                        },
+                        "parts": {
+                          "type": "string"
+                        },
+                        "pick": {
+                          "type": "string"
+                        },
+                        "primary": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "record": {
+                          "type": "integer"
+                        },
+                        "screen": {
+                          "type": "string"
+                        },
+                        "stays": {
+                          "type": "boolean"
+                        },
+                        "undo": {
+                          "type": "object"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "verb": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     },
                     "process": {
@@ -1467,6 +2174,107 @@
                       "type": "string"
                     },
                     "go": {
+                      "properties": {
+                        "chat": {
+                          "type": "boolean"
+                        },
+                        "command": {
+                          "type": "string"
+                        },
+                        "confirm": {
+                          "type": "boolean"
+                        },
+                        "download": {
+                          "type": "boolean"
+                        },
+                        "from_block": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_items": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "groups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hold": {
+                          "type": "boolean"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "labels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logos": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "params": {
+                          "type": "object"
+                        },
+                        "parts": {
+                          "type": "string"
+                        },
+                        "pick": {
+                          "type": "string"
+                        },
+                        "primary": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "record": {
+                          "type": "integer"
+                        },
+                        "screen": {
+                          "type": "string"
+                        },
+                        "stays": {
+                          "type": "boolean"
+                        },
+                        "undo": {
+                          "type": "object"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "verb": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     },
                     "id": {
@@ -1476,6 +2284,107 @@
                       "items": {
                         "properties": {
                           "action": {
+                            "properties": {
+                              "chat": {
+                                "type": "boolean"
+                              },
+                              "command": {
+                                "type": "string"
+                              },
+                              "confirm": {
+                                "type": "boolean"
+                              },
+                              "download": {
+                                "type": "boolean"
+                              },
+                              "from_block": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "from_items": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "hold": {
+                                "type": "boolean"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "input": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labels": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "logos": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "notes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "options": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "params": {
+                                "type": "object"
+                              },
+                              "parts": {
+                                "type": "string"
+                              },
+                              "pick": {
+                                "type": "string"
+                              },
+                              "primary": {
+                                "type": "boolean"
+                              },
+                              "project": {
+                                "type": "string"
+                              },
+                              "record": {
+                                "type": "integer"
+                              },
+                              "screen": {
+                                "type": "string"
+                              },
+                              "stays": {
+                                "type": "boolean"
+                              },
+                              "undo": {
+                                "type": "object"
+                              },
+                              "until": {
+                                "type": "string"
+                              },
+                              "verb": {
+                                "type": "string"
+                              }
+                            },
                             "type": "object"
                           },
                           "text": {
@@ -1487,6 +2396,107 @@
                       "type": "array"
                     },
                     "open": {
+                      "properties": {
+                        "chat": {
+                          "type": "boolean"
+                        },
+                        "command": {
+                          "type": "string"
+                        },
+                        "confirm": {
+                          "type": "boolean"
+                        },
+                        "download": {
+                          "type": "boolean"
+                        },
+                        "from_block": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_items": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "groups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hold": {
+                          "type": "boolean"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "labels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logos": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "params": {
+                          "type": "object"
+                        },
+                        "parts": {
+                          "type": "string"
+                        },
+                        "pick": {
+                          "type": "string"
+                        },
+                        "primary": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "record": {
+                          "type": "integer"
+                        },
+                        "screen": {
+                          "type": "string"
+                        },
+                        "stays": {
+                          "type": "boolean"
+                        },
+                        "undo": {
+                          "type": "object"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "verb": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     },
                     "project": {
@@ -1531,6 +2541,107 @@
                             "type": "integer"
                           },
                           "open": {
+                            "properties": {
+                              "chat": {
+                                "type": "boolean"
+                              },
+                              "command": {
+                                "type": "string"
+                              },
+                              "confirm": {
+                                "type": "boolean"
+                              },
+                              "download": {
+                                "type": "boolean"
+                              },
+                              "from_block": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "from_items": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "hold": {
+                                "type": "boolean"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "input": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labels": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "logos": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "notes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "options": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "params": {
+                                "type": "object"
+                              },
+                              "parts": {
+                                "type": "string"
+                              },
+                              "pick": {
+                                "type": "string"
+                              },
+                              "primary": {
+                                "type": "boolean"
+                              },
+                              "project": {
+                                "type": "string"
+                              },
+                              "record": {
+                                "type": "integer"
+                              },
+                              "screen": {
+                                "type": "string"
+                              },
+                              "stays": {
+                                "type": "boolean"
+                              },
+                              "undo": {
+                                "type": "object"
+                              },
+                              "until": {
+                                "type": "string"
+                              },
+                              "verb": {
+                                "type": "string"
+                              }
+                            },
                             "type": "object"
                           },
                           "project": {
@@ -1574,6 +2685,107 @@
             "type": "array"
           },
           "send": {
+            "properties": {
+              "chat": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              },
+              "from_block": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from_items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "groups": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hold": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "logos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "options": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "params": {
+                "type": "object"
+              },
+              "parts": {
+                "type": "string"
+              },
+              "pick": {
+                "type": "string"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              },
+              "record": {
+                "type": "integer"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "stays": {
+                "type": "boolean"
+              },
+              "undo": {
+                "type": "object"
+              },
+              "until": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              }
+            },
             "type": "object"
           },
           "suggest": {
@@ -1648,6 +2860,107 @@
                       },
                       "retry": {
                         "items": {
+                          "properties": {
+                            "chat": {
+                              "type": "boolean"
+                            },
+                            "command": {
+                              "type": "string"
+                            },
+                            "confirm": {
+                              "type": "boolean"
+                            },
+                            "download": {
+                              "type": "boolean"
+                            },
+                            "from_block": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "from_items": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "groups": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "hold": {
+                              "type": "boolean"
+                            },
+                            "icon": {
+                              "type": "string"
+                            },
+                            "input": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "labels": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "logos": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "notes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "options": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "params": {
+                              "type": "object"
+                            },
+                            "parts": {
+                              "type": "string"
+                            },
+                            "pick": {
+                              "type": "string"
+                            },
+                            "primary": {
+                              "type": "boolean"
+                            },
+                            "project": {
+                              "type": "string"
+                            },
+                            "record": {
+                              "type": "integer"
+                            },
+                            "screen": {
+                              "type": "string"
+                            },
+                            "stays": {
+                              "type": "boolean"
+                            },
+                            "undo": {
+                              "type": "object"
+                            },
+                            "until": {
+                              "type": "string"
+                            },
+                            "verb": {
+                              "type": "string"
+                            }
+                          },
                           "type": "object"
                         },
                         "type": "array"
@@ -1665,6 +2978,107 @@
                         "items": {
                           "properties": {
                             "action": {
+                              "properties": {
+                                "chat": {
+                                  "type": "boolean"
+                                },
+                                "command": {
+                                  "type": "string"
+                                },
+                                "confirm": {
+                                  "type": "boolean"
+                                },
+                                "download": {
+                                  "type": "boolean"
+                                },
+                                "from_block": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "from_items": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "groups": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "hold": {
+                                  "type": "boolean"
+                                },
+                                "icon": {
+                                  "type": "string"
+                                },
+                                "input": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "labels": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "logos": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "notes": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "options": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "params": {
+                                  "type": "object"
+                                },
+                                "parts": {
+                                  "type": "string"
+                                },
+                                "pick": {
+                                  "type": "string"
+                                },
+                                "primary": {
+                                  "type": "boolean"
+                                },
+                                "project": {
+                                  "type": "string"
+                                },
+                                "record": {
+                                  "type": "integer"
+                                },
+                                "screen": {
+                                  "type": "string"
+                                },
+                                "stays": {
+                                  "type": "boolean"
+                                },
+                                "undo": {
+                                  "type": "object"
+                                },
+                                "until": {
+                                  "type": "string"
+                                },
+                                "verb": {
+                                  "type": "string"
+                                }
+                              },
                               "type": "object"
                             },
                             "text": {
@@ -1682,6 +3096,107 @@
                     "type": "string"
                   },
                   "open": {
+                    "properties": {
+                      "chat": {
+                        "type": "boolean"
+                      },
+                      "command": {
+                        "type": "string"
+                      },
+                      "confirm": {
+                        "type": "boolean"
+                      },
+                      "download": {
+                        "type": "boolean"
+                      },
+                      "from_block": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "from_items": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "groups": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "hold": {
+                        "type": "boolean"
+                      },
+                      "icon": {
+                        "type": "string"
+                      },
+                      "input": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "labels": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "logos": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "notes": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "options": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "params": {
+                        "type": "object"
+                      },
+                      "parts": {
+                        "type": "string"
+                      },
+                      "pick": {
+                        "type": "string"
+                      },
+                      "primary": {
+                        "type": "boolean"
+                      },
+                      "project": {
+                        "type": "string"
+                      },
+                      "record": {
+                        "type": "integer"
+                      },
+                      "screen": {
+                        "type": "string"
+                      },
+                      "stays": {
+                        "type": "boolean"
+                      },
+                      "undo": {
+                        "type": "object"
+                      },
+                      "until": {
+                        "type": "string"
+                      },
+                      "verb": {
+                        "type": "string"
+                      }
+                    },
                     "type": "object"
                   },
                   "process": {
@@ -1724,6 +3239,107 @@
             "type": "object"
           },
           "transcribe": {
+            "properties": {
+              "chat": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              },
+              "from_block": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from_items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "groups": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hold": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "logos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "options": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "params": {
+                "type": "object"
+              },
+              "parts": {
+                "type": "string"
+              },
+              "pick": {
+                "type": "string"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              },
+              "record": {
+                "type": "integer"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "stays": {
+                "type": "boolean"
+              },
+              "undo": {
+                "type": "object"
+              },
+              "until": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              }
+            },
             "type": "object"
           }
         },
@@ -2069,6 +3685,107 @@
                         },
                         "retry": {
                           "items": {
+                            "properties": {
+                              "chat": {
+                                "type": "boolean"
+                              },
+                              "command": {
+                                "type": "string"
+                              },
+                              "confirm": {
+                                "type": "boolean"
+                              },
+                              "download": {
+                                "type": "boolean"
+                              },
+                              "from_block": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "from_items": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "hold": {
+                                "type": "boolean"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "input": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labels": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "logos": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "notes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "options": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "params": {
+                                "type": "object"
+                              },
+                              "parts": {
+                                "type": "string"
+                              },
+                              "pick": {
+                                "type": "string"
+                              },
+                              "primary": {
+                                "type": "boolean"
+                              },
+                              "project": {
+                                "type": "string"
+                              },
+                              "record": {
+                                "type": "integer"
+                              },
+                              "screen": {
+                                "type": "string"
+                              },
+                              "stays": {
+                                "type": "boolean"
+                              },
+                              "undo": {
+                                "type": "object"
+                              },
+                              "until": {
+                                "type": "string"
+                              },
+                              "verb": {
+                                "type": "string"
+                              }
+                            },
                             "type": "object"
                           },
                           "type": "array"
@@ -2086,6 +3803,107 @@
                           "items": {
                             "properties": {
                               "action": {
+                                "properties": {
+                                  "chat": {
+                                    "type": "boolean"
+                                  },
+                                  "command": {
+                                    "type": "string"
+                                  },
+                                  "confirm": {
+                                    "type": "boolean"
+                                  },
+                                  "download": {
+                                    "type": "boolean"
+                                  },
+                                  "from_block": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "from_items": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "groups": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "hold": {
+                                    "type": "boolean"
+                                  },
+                                  "icon": {
+                                    "type": "string"
+                                  },
+                                  "input": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "labels": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "logos": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "options": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "params": {
+                                    "type": "object"
+                                  },
+                                  "parts": {
+                                    "type": "string"
+                                  },
+                                  "pick": {
+                                    "type": "string"
+                                  },
+                                  "primary": {
+                                    "type": "boolean"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "record": {
+                                    "type": "integer"
+                                  },
+                                  "screen": {
+                                    "type": "string"
+                                  },
+                                  "stays": {
+                                    "type": "boolean"
+                                  },
+                                  "undo": {
+                                    "type": "object"
+                                  },
+                                  "until": {
+                                    "type": "string"
+                                  },
+                                  "verb": {
+                                    "type": "string"
+                                  }
+                                },
                                 "type": "object"
                               },
                               "text": {
@@ -2103,6 +3921,107 @@
                       "type": "string"
                     },
                     "open": {
+                      "properties": {
+                        "chat": {
+                          "type": "boolean"
+                        },
+                        "command": {
+                          "type": "string"
+                        },
+                        "confirm": {
+                          "type": "boolean"
+                        },
+                        "download": {
+                          "type": "boolean"
+                        },
+                        "from_block": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_items": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "groups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hold": {
+                          "type": "boolean"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "labels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logos": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "params": {
+                          "type": "object"
+                        },
+                        "parts": {
+                          "type": "string"
+                        },
+                        "pick": {
+                          "type": "string"
+                        },
+                        "primary": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "record": {
+                          "type": "integer"
+                        },
+                        "screen": {
+                          "type": "string"
+                        },
+                        "stays": {
+                          "type": "boolean"
+                        },
+                        "undo": {
+                          "type": "object"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "verb": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     },
                     "process": {
@@ -2226,6 +4145,107 @@
                         },
                         "retry": {
                           "items": {
+                            "properties": {
+                              "chat": {
+                                "type": "boolean"
+                              },
+                              "command": {
+                                "type": "string"
+                              },
+                              "confirm": {
+                                "type": "boolean"
+                              },
+                              "download": {
+                                "type": "boolean"
+                              },
+                              "from_block": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "from_items": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "groups": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "hold": {
+                                "type": "boolean"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "input": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labels": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "logos": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "notes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "options": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "params": {
+                                "type": "object"
+                              },
+                              "parts": {
+                                "type": "string"
+                              },
+                              "pick": {
+                                "type": "string"
+                              },
+                              "primary": {
+                                "type": "boolean"
+                              },
+                              "project": {
+                                "type": "string"
+                              },
+                              "record": {
+                                "type": "integer"
+                              },
+                              "screen": {
+                                "type": "string"
+                              },
+                              "stays": {
+                                "type": "boolean"
+                              },
+                              "undo": {
+                                "type": "object"
+                              },
+                              "until": {
+                                "type": "string"
+                              },
+                              "verb": {
+                                "type": "string"
+                              }
+                            },
                             "type": "object"
                           },
                           "type": "array"
@@ -2243,6 +4263,107 @@
                           "items": {
                             "properties": {
                               "action": {
+                                "properties": {
+                                  "chat": {
+                                    "type": "boolean"
+                                  },
+                                  "command": {
+                                    "type": "string"
+                                  },
+                                  "confirm": {
+                                    "type": "boolean"
+                                  },
+                                  "download": {
+                                    "type": "boolean"
+                                  },
+                                  "from_block": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "from_items": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "groups": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "hold": {
+                                    "type": "boolean"
+                                  },
+                                  "icon": {
+                                    "type": "string"
+                                  },
+                                  "input": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "labels": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "logos": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "notes": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "options": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "params": {
+                                    "type": "object"
+                                  },
+                                  "parts": {
+                                    "type": "string"
+                                  },
+                                  "pick": {
+                                    "type": "string"
+                                  },
+                                  "primary": {
+                                    "type": "boolean"
+                                  },
+                                  "project": {
+                                    "type": "string"
+                                  },
+                                  "record": {
+                                    "type": "integer"
+                                  },
+                                  "screen": {
+                                    "type": "string"
+                                  },
+                                  "stays": {
+                                    "type": "boolean"
+                                  },
+                                  "undo": {
+                                    "type": "object"
+                                  },
+                                  "until": {
+                                    "type": "string"
+                                  },
+                                  "verb": {
+                                    "type": "string"
+                                  }
+                                },
                                 "type": "object"
                               },
                               "text": {
@@ -2260,6 +4381,107 @@
                       "type": "string"
                     },
                     "open": {
+                      "properties": {
+                        "chat": {
+                          "type": "boolean"
+                        },
+                        "command": {
+                          "type": "string"
+                        },
+                        "confirm": {
+                          "type": "boolean"
+                        },
+                        "download": {
+                          "type": "boolean"
+                        },
+                        "from_block": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_items": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "groups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hold": {
+                          "type": "boolean"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "labels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logos": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "params": {
+                          "type": "object"
+                        },
+                        "parts": {
+                          "type": "string"
+                        },
+                        "pick": {
+                          "type": "string"
+                        },
+                        "primary": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "record": {
+                          "type": "integer"
+                        },
+                        "screen": {
+                          "type": "string"
+                        },
+                        "stays": {
+                          "type": "boolean"
+                        },
+                        "undo": {
+                          "type": "object"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "verb": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     },
                     "process": {
@@ -2365,6 +4587,107 @@
             "items": {
               "properties": {
                 "answer": {
+                  "properties": {
+                    "chat": {
+                      "type": "boolean"
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "confirm": {
+                      "type": "boolean"
+                    },
+                    "download": {
+                      "type": "boolean"
+                    },
+                    "from_block": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "from_items": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "hold": {
+                      "type": "boolean"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "logos": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "params": {
+                      "type": "object"
+                    },
+                    "parts": {
+                      "type": "string"
+                    },
+                    "pick": {
+                      "type": "string"
+                    },
+                    "primary": {
+                      "type": "boolean"
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "integer"
+                    },
+                    "screen": {
+                      "type": "string"
+                    },
+                    "stays": {
+                      "type": "boolean"
+                    },
+                    "undo": {
+                      "type": "object"
+                    },
+                    "until": {
+                      "type": "string"
+                    },
+                    "verb": {
+                      "type": "string"
+                    }
+                  },
                   "type": "object"
                 },
                 "ask": {
@@ -2403,6 +4726,107 @@
                   "type": "string"
                 },
                 "open": {
+                  "properties": {
+                    "chat": {
+                      "type": "boolean"
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "confirm": {
+                      "type": "boolean"
+                    },
+                    "download": {
+                      "type": "boolean"
+                    },
+                    "from_block": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "from_items": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "hold": {
+                      "type": "boolean"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "logos": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "params": {
+                      "type": "object"
+                    },
+                    "parts": {
+                      "type": "string"
+                    },
+                    "pick": {
+                      "type": "string"
+                    },
+                    "primary": {
+                      "type": "boolean"
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "integer"
+                    },
+                    "screen": {
+                      "type": "string"
+                    },
+                    "stays": {
+                      "type": "boolean"
+                    },
+                    "undo": {
+                      "type": "object"
+                    },
+                    "until": {
+                      "type": "string"
+                    },
+                    "verb": {
+                      "type": "string"
+                    }
+                  },
                   "type": "object"
                 },
                 "project": {
@@ -2447,6 +4871,107 @@
                   "type": "string"
                 },
                 "open": {
+                  "properties": {
+                    "chat": {
+                      "type": "boolean"
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "confirm": {
+                      "type": "boolean"
+                    },
+                    "download": {
+                      "type": "boolean"
+                    },
+                    "from_block": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "from_items": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "hold": {
+                      "type": "boolean"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "logos": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "params": {
+                      "type": "object"
+                    },
+                    "parts": {
+                      "type": "string"
+                    },
+                    "pick": {
+                      "type": "string"
+                    },
+                    "primary": {
+                      "type": "boolean"
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "integer"
+                    },
+                    "screen": {
+                      "type": "string"
+                    },
+                    "stays": {
+                      "type": "boolean"
+                    },
+                    "undo": {
+                      "type": "object"
+                    },
+                    "until": {
+                      "type": "string"
+                    },
+                    "verb": {
+                      "type": "string"
+                    }
+                  },
                   "type": "object"
                 },
                 "project": {
@@ -2484,6 +5009,107 @@
                 "type": "string"
               },
               "open": {
+                "properties": {
+                  "chat": {
+                    "type": "boolean"
+                  },
+                  "command": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "download": {
+                    "type": "boolean"
+                  },
+                  "from_block": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "from_items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "groups": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "hold": {
+                    "type": "boolean"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "labels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "logos": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "notes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "options": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "parts": {
+                    "type": "string"
+                  },
+                  "pick": {
+                    "type": "string"
+                  },
+                  "primary": {
+                    "type": "boolean"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "integer"
+                  },
+                  "screen": {
+                    "type": "string"
+                  },
+                  "stays": {
+                    "type": "boolean"
+                  },
+                  "undo": {
+                    "type": "object"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "verb": {
+                    "type": "string"
+                  }
+                },
                 "type": "object"
               },
               "process": {
@@ -2499,6 +5125,107 @@
                       "type": "integer"
                     },
                     "open": {
+                      "properties": {
+                        "chat": {
+                          "type": "boolean"
+                        },
+                        "command": {
+                          "type": "string"
+                        },
+                        "confirm": {
+                          "type": "boolean"
+                        },
+                        "download": {
+                          "type": "boolean"
+                        },
+                        "from_block": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_items": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "groups": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "hold": {
+                          "type": "boolean"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "input": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "labels": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logos": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "notes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "options": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "params": {
+                          "type": "object"
+                        },
+                        "parts": {
+                          "type": "string"
+                        },
+                        "pick": {
+                          "type": "string"
+                        },
+                        "primary": {
+                          "type": "boolean"
+                        },
+                        "project": {
+                          "type": "string"
+                        },
+                        "record": {
+                          "type": "integer"
+                        },
+                        "screen": {
+                          "type": "string"
+                        },
+                        "stays": {
+                          "type": "boolean"
+                        },
+                        "undo": {
+                          "type": "object"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "verb": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     },
                     "project": {
@@ -2531,6 +5258,107 @@
                 "type": "string"
               },
               "stop": {
+                "properties": {
+                  "chat": {
+                    "type": "boolean"
+                  },
+                  "command": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "download": {
+                    "type": "boolean"
+                  },
+                  "from_block": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "from_items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "groups": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "hold": {
+                    "type": "boolean"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "labels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "logos": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "notes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "options": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "parts": {
+                    "type": "string"
+                  },
+                  "pick": {
+                    "type": "string"
+                  },
+                  "primary": {
+                    "type": "boolean"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "integer"
+                  },
+                  "screen": {
+                    "type": "string"
+                  },
+                  "stays": {
+                    "type": "boolean"
+                  },
+                  "undo": {
+                    "type": "object"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "verb": {
+                    "type": "string"
+                  }
+                },
                 "type": "object"
               },
               "tone": {
@@ -4052,10 +6880,37 @@
             "buttons": {
               "items": {
                 "properties": {
+                  "chat": {
+                    "type": "boolean"
+                  },
                   "command": {
                     "type": "string"
                   },
                   "confirm": {
+                    "type": "boolean"
+                  },
+                  "download": {
+                    "type": "boolean"
+                  },
+                  "from_block": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "from_items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "groups": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "hold": {
                     "type": "boolean"
                   },
                   "icon": {
@@ -4067,8 +6922,62 @@
                   "label": {
                     "type": "string"
                   },
+                  "labels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "logos": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "notes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "options": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "params": {
                     "type": "object"
+                  },
+                  "parts": {
+                    "type": "string"
+                  },
+                  "pick": {
+                    "type": "string"
+                  },
+                  "primary": {
+                    "type": "boolean"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "integer"
+                  },
+                  "screen": {
+                    "type": "string"
+                  },
+                  "stays": {
+                    "type": "boolean"
+                  },
+                  "undo": {
+                    "type": "object"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "verb": {
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -4124,12 +7033,214 @@
               "type": "string"
             },
             "mark_read": {
+              "properties": {
+                "chat": {
+                  "type": "boolean"
+                },
+                "command": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "boolean"
+                },
+                "download": {
+                  "type": "boolean"
+                },
+                "from_block": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "from_items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "groups": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "hold": {
+                  "type": "boolean"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "input": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "logos": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "notes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "options": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "params": {
+                  "type": "object"
+                },
+                "parts": {
+                  "type": "string"
+                },
+                "pick": {
+                  "type": "string"
+                },
+                "primary": {
+                  "type": "boolean"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "record": {
+                  "type": "integer"
+                },
+                "screen": {
+                  "type": "string"
+                },
+                "stays": {
+                  "type": "boolean"
+                },
+                "undo": {
+                  "type": "object"
+                },
+                "until": {
+                  "type": "string"
+                },
+                "verb": {
+                  "type": "string"
+                }
+              },
               "type": "object"
             },
             "model": {
               "type": "string"
             },
             "open": {
+              "properties": {
+                "chat": {
+                  "type": "boolean"
+                },
+                "command": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "boolean"
+                },
+                "download": {
+                  "type": "boolean"
+                },
+                "from_block": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "from_items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "groups": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "hold": {
+                  "type": "boolean"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "input": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "logos": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "notes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "options": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "params": {
+                  "type": "object"
+                },
+                "parts": {
+                  "type": "string"
+                },
+                "pick": {
+                  "type": "string"
+                },
+                "primary": {
+                  "type": "boolean"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "record": {
+                  "type": "integer"
+                },
+                "screen": {
+                  "type": "string"
+                },
+                "stays": {
+                  "type": "boolean"
+                },
+                "undo": {
+                  "type": "object"
+                },
+                "until": {
+                  "type": "string"
+                },
+                "verb": {
+                  "type": "string"
+                }
+              },
               "type": "object"
             },
             "parts": {

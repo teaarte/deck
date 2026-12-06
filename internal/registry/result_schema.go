@@ -17,13 +17,16 @@ func Answers[Out any](c *Command) *Command {
 // Enumer is a string type of a result field whose values a list kept in Go names, where a tag cannot.
 type Enumer interface{ Enum() []string }
 
-func resultSchema(t reflect.Type) map[string]any {
+func resultSchema(t reflect.Type) map[string]any { return schemaOf(t, map[reflect.Type]bool{}) }
+
+// schemaOf is the schema of t; a struct inside itself, as an undo of a button, is an object.
+func schemaOf(t reflect.Type, in map[reflect.Type]bool) map[string]any {
 	if t == rawType {
 		return map[string]any{}
 	}
 	switch t.Kind() {
 	case reflect.Pointer:
-		return resultSchema(t.Elem())
+		return schemaOf(t.Elem(), in)
 	case reflect.String:
 		return map[string]any{"type": "string"}
 	case reflect.Bool:
@@ -33,22 +36,27 @@ func resultSchema(t reflect.Type) map[string]any {
 	case reflect.Float64:
 		return map[string]any{"type": "number"}
 	case reflect.Slice:
-		return map[string]any{"type": "array", "items": resultSchema(t.Elem())}
+		return map[string]any{"type": "array", "items": schemaOf(t.Elem(), in)}
 	case reflect.Map:
 		return map[string]any{"type": "object"}
 	case reflect.Struct:
+		if in[t] {
+			return map[string]any{"type": "object"}
+		}
+		in[t] = true
+		defer delete(in, t)
 		props := map[string]any{}
-		resultFields(t, props)
+		resultFields(t, props, in)
 		return map[string]any{"type": "object", "properties": props}
 	}
 	return map[string]any{}
 }
 
-func resultFields(t reflect.Type, props map[string]any) {
+func resultFields(t reflect.Type, props map[string]any, in map[reflect.Type]bool) {
 	for i := range t.NumField() {
 		f := t.Field(i)
 		if f.Anonymous && f.Type.Kind() == reflect.Struct {
-			resultFields(f.Type, props)
+			resultFields(f.Type, props, in)
 			continue
 		}
 		name, ok := fieldName(f)
@@ -58,7 +66,7 @@ func resultFields(t reflect.Type, props map[string]any) {
 		if n, _, _ := strings.Cut(f.Tag.Get("json"), ","); n == "" {
 			panic("registry: field " + f.Name + " of a result has no json name")
 		}
-		props[name] = resultSchema(f.Type)
+		props[name] = schemaOf(f.Type, in)
 		if e := f.Tag.Get("enum"); e != "" && f.Type.Kind() == reflect.String {
 			props[name] = map[string]any{"type": "string", "enum": strings.Split(e, "|")}
 		}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"deck2/internal/manifest"
@@ -14,15 +15,15 @@ import (
 
 // rowActions are the buttons of a block that hold for a row; one whose expression fails on the data of the row,
 // such as a field the row lacks, is not on that row.
-func (r *renderer) rowActions(b manifest.Block, it map[string]any) []map[string]any {
+func (r *renderer) rowActions(b manifest.Block, it map[string]any) []*manifest.Press {
 	id, _ := it["_id"].(int64)
-	out := make([]map[string]any, 0, len(b.Actions))
+	out := make([]*manifest.Press, 0, len(b.Actions))
 	env := r.withParam(it)
 	for _, a := range b.Actions {
 		if act, err := r.action(a, id, env); err == nil && act != nil {
 			for _, c := range b.Columns {
-				if c.Pick != "" && (c.Pick == a.Verb || c.Pick == a.Label) && act["input"] != nil && act["options"] != nil {
-					act["pick"] = c.Pick
+				if c.Pick != "" && (c.Pick == a.Verb || c.Pick == a.Label) && act.Input != "" && act.Options != nil {
+					act.Pick = c.Pick
 					labeled(act, func(o string) string { return fmt.Sprint(r.word(r.worded(b.Source, c.Bind, b.Filter), o)) })
 				}
 			}
@@ -34,8 +35,8 @@ func (r *renderer) rowActions(b manifest.Block, it map[string]any) []map[string]
 
 // actions are the buttons that hold for an item, with what they take from it; an expression of a button that
 // fails is an error of its block.
-func (r *renderer) actions(as []manifest.Action, id int64, env map[string]any) ([]map[string]any, error) {
-	out := make([]map[string]any, 0, len(as))
+func (r *renderer) actions(as []manifest.Action, id int64, env map[string]any) ([]*manifest.Press, error) {
+	out := make([]*manifest.Press, 0, len(as))
 	env = r.withParam(env)
 	for _, a := range as {
 		act, err := r.action(a, id, env)
@@ -50,7 +51,7 @@ func (r *renderer) actions(as []manifest.Action, id int64, env map[string]any) (
 }
 
 // action is one button for an item, nil when its when does not hold.
-func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[string]any, error) {
+func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*manifest.Press, error) {
 	if a.When != "" {
 		ok, err := manifest.Where(a.When, env)
 		if err == nil && !ok {
@@ -83,42 +84,23 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[
 		return out
 	}
 	// address are the params of a move to a screen, as the text of its address.
-	address := func() map[string]string {
-		ps := map[string]string{}
+	address := func() map[string]any {
+		ps := map[string]any{}
 		for k, v := range params(nil, nil) {
 			ps[k] = fmt.Sprint(v)
 		}
 		return ps
 	}
-	act := map[string]any{}
-	for k, v := range map[string]string{"label": a.Label, "verb": a.Verb, "icon": a.Icon, "input": a.Input} {
-		if v != "" {
-			act[k] = v
-		}
-	}
+	act := &manifest.Press{Label: a.Label, Verb: a.Verb, Icon: a.Icon, Input: a.Input, Primary: a.Primary, Confirm: a.Confirm,
+		Hold: a.Hold, Chat: a.Chat, Download: a.Download}
 	// A label of an expression says what the button does for this item, such as what it allows from now on.
 	if strings.HasPrefix(a.Label, "=") {
 		if l, err := manifest.Resolve(a.Label, "", env); err == nil && l != nil {
-			act["label"] = fmt.Sprint(l)
+			act.Label = fmt.Sprint(l)
 		}
 	}
-	if a.Primary {
-		act["primary"] = true
-	}
-	if a.Confirm {
-		act["confirm"] = true
-	}
-	if a.Hold {
-		act["hold"] = true
-	}
-	if a.Chat {
-		act["chat"] = true
-	}
-	if a.Download {
-		act["download"] = true
-	}
 	if v := value(a.Options); v != nil {
-		act["options"] = v
+		act.Options = values(v)
 		if a.Command != "" && a.Input != "" {
 			name := a.Command
 			if !r.deck() && !registry.IsBuiltin(name) {
@@ -127,42 +109,39 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[
 			values := r.inputEnum(name, a.Input)
 			labeled(act, func(o string) string { return fmt.Sprint(r.word(among(values), o)) })
 		}
-		for key, e := range map[string]string{"groups": a.Groups, "notes": a.Notes, "logos": a.Logos} {
-			if g, ok := value(e).([]any); ok && len(g) == len(values(act["options"])) {
-				each := make([]string, len(g))
+		for j, each := range []*[]string{&act.Groups, &act.Notes, &act.Logos} {
+			if g, ok := value([]string{a.Groups, a.Notes, a.Logos}[j]).([]any); ok && len(g) == len(act.Options) {
+				*each = make([]string, len(g))
 				for i, x := range g {
-					each[i] = fmt.Sprint(x)
+					(*each)[i] = fmt.Sprint(x)
 				}
-				act[key] = each
 			}
 		}
 	}
-	if v := value(a.Until); v != nil && v != "" {
-		act["until"] = v
-	}
+	act.Until = text(value(a.Until))
 	switch {
 	case a.Command == "" && a.Chat:
 	case strings.HasPrefix(a.Screen, "deck/") && !r.deck():
-		act["screen"] = strings.TrimPrefix(a.Screen, "deck/")
+		act.Screen = strings.TrimPrefix(a.Screen, "deck/")
 		if len(a.Params) > 0 {
-			act["params"] = address()
+			act.Params = address()
 		}
 	case a.Screen != "":
-		act["screen"] = value(a.Screen)
+		act.Screen = text(value(a.Screen))
 		if p := value(a.Project); p != nil {
-			act["project"] = p
+			act.Project = text(p)
 		} else if !r.deck() {
-			act["project"] = r.req.Project.Name
+			act.Project = r.req.Project.Name
 		}
 		if v := value(a.Record); v != nil {
-			act["record"] = v
+			act.Record, _ = strconv.ParseInt(text(v), 10, 64)
 		} else if !r.deck() {
 			if t := r.req.Manifest.Screen(a.Screen); t != nil && t.Record != "" {
-				act["record"] = id
+				act.Record = id
 			}
 		}
 		if len(a.Params) > 0 {
-			act["params"] = address()
+			act.Params = address()
 		}
 	default:
 		name := a.Command
@@ -176,7 +155,7 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[
 			ps["project"] = r.req.Project.Name
 		}
 		if name == manifest.RecordDelete {
-			ps["record"], act["confirm"], act["parts"] = id, true, manifest.RecordParts
+			ps["record"], act.Confirm, act.Parts = id, true, manifest.RecordParts
 		}
 		delete(ps, registry.AllowsKey)
 		calls := ""
@@ -199,20 +178,15 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[
 			// The owner's press of a button deck drew starts a work with the yes to its module; a frame's does not.
 			ps[registry.AllowsKey] = r.src.Sign(name, registry.NoCalls)
 		}
-		act["command"], act["params"] = name, ps
-		fromBlock := slices.DeleteFunc(slices.Clone(a.FromBlock), registry.Reserved)
-		if len(fromBlock) > 0 {
-			act["from_block"] = fromBlock
+		act.Command, act.Params = name, ps
+		if fromBlock := slices.DeleteFunc(slices.Clone(a.FromBlock), registry.Reserved); len(fromBlock) > 0 {
+			act.FromBlock = fromBlock
 			// A screen of deck has no manifest of its own, so no record of a module to name.
 			if c := r.moduleCommand(a.Command); c != nil {
-				var recs []string
 				for _, f := range manifest.FieldsOf(c.InputSchema(), "record") {
 					if slices.Contains(fromBlock, f) {
-						recs = append(recs, f)
+						act.FromItems = append(act.FromItems, f)
 					}
-				}
-				if len(recs) > 0 {
-					act["from_items"] = recs
 				}
 			}
 		}
@@ -223,7 +197,7 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (map[
 			if err != nil {
 				return nil, fmt.Errorf("undo: %w", err)
 			}
-			act["undo"] = undo
+			act.Undo = undo
 		}
 	}
 	return act, failed
@@ -254,23 +228,15 @@ func (r *renderer) allows(as []manifest.Allowed, env map[string]any, failed *err
 
 // inputTypes are the JSON types of the input fields of a command a button calls.
 // labeled gives the options of a button the labels the owner reads, when one differs from its value.
-func labeled(act map[string]any, label func(string) string) {
-	var opts []string
-	switch v := act["options"].(type) {
-	case []string:
-		opts = v
-	case []any:
-		for _, x := range v {
-			opts = append(opts, fmt.Sprint(x))
-		}
-	}
+func labeled(act *manifest.Press, label func(string) string) {
+	opts := act.Options
 	labels, named := make([]string, len(opts)), false
 	for i, o := range opts {
 		labels[i] = label(o)
 		named = named || labels[i] != o
 	}
 	if named {
-		act["labels"] = labels
+		act.Labels = labels
 	}
 }
 

@@ -125,7 +125,7 @@ func (r *renderer) crumbs(b manifest.Block) []map[string]any {
 				return nil
 			}
 			for _, a := range acts {
-				if a["primary"] == true {
+				if a.Primary {
 					c["action"] = a
 					break
 				}

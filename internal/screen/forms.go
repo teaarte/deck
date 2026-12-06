@@ -296,10 +296,9 @@ func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
 		return nil, err
 	}
 	for _, act := range acts {
-		name, _ := act["command"].(string)
-		if local := strings.TrimPrefix(name, r.req.Project.Name+"."); !r.deck() && r.req.Manifest.Command(local) != nil {
+		if local := strings.TrimPrefix(act.Command, r.req.Project.Name+"."); !r.deck() && r.req.Manifest.Command(local) != nil {
 			if _, ok := r.req.Manifest.CommandNeed(local); !ok {
-				act["stays"] = true
+				act.Stays = true
 			}
 		}
 	}
@@ -322,7 +321,7 @@ func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
 		}
 		v["items"] = out
 	}
-	var head []map[string]any
+	var head []*manifest.Press
 	if len(b.Head) > 0 {
 		rows, _ := v["items"].([]map[string]any)
 		if head, err = r.actions(b.Head, 0, map[string]any{"rows": rows}); err != nil {

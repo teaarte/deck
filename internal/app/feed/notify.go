@@ -21,20 +21,9 @@ import (
 // DeckPrefix starts the screen of a note which opens a screen of deck rather than of its project.
 const DeckPrefix = "deck/"
 
-// Button is a button a notification carries: a command of its project with params.
-type Button struct {
-	Label   string         `json:"label"`
-	Command string         `json:"command"`
-	Params  map[string]any `json:"params,omitempty"`
-	// Icon, Confirm and Input are as for a button of a screen: a Tabler icon, a yes first, a param the owner types.
-	Icon    string `json:"icon,omitempty"`
-	Confirm bool   `json:"confirm,omitempty"`
-	Input   string `json:"input,omitempty"`
-}
-
 // outward is a button not the owner wrote whose command needs a right: under the title of its command, its press is
 // the call of its writer, which the gateway decides as any other, and not the owner's yes.
-func outward(b Button, m *manifest.Manifest, lang string, entry int64, i int) Button {
+func outward(b manifest.Press, m *manifest.Manifest, lang string, entry int64, i int) manifest.Press {
 	var c *manifest.Command
 	if m != nil {
 		c = m.Command(b.Command)
@@ -48,7 +37,7 @@ func outward(b Button, m *manifest.Manifest, lang string, entry int64, i int) Bu
 	if c != nil {
 		label = cmp.Or(m.I18n[lang][c.Title], c.Title, c.Name)
 	}
-	return Button{Label: label, Command: registry.Deck("feed_press"), Params: map[string]any{"entry": entry, "button": i}, Icon: b.Icon}
+	return manifest.Press{Label: label, Command: registry.Deck("feed_press"), Params: map[string]any{"entry": entry, "button": i}, Icon: b.Icon}
 }
 
 type ownerNotifyIn struct {
@@ -95,13 +84,16 @@ func (s *Service) notify(ctx context.Context, act registry.Actor, in ownerNotify
 			}
 		}
 	}
-	var buttons []Button
+	var buttons []manifest.Press
 	if strings.TrimSpace(in.Actions) != "" {
 		if err := json.Unmarshal([]byte(in.Actions), &buttons); err != nil {
 			return nil, registry.Invalid("actions: a JSON array of {label, command, params}: %v", err)
 		}
 	}
-	for _, b := range buttons {
+	for i, b := range buttons {
+		// A note keeps only the fields its input names: a module's button moves nowhere and takes nothing back.
+		b = manifest.Press{Label: b.Label, Command: b.Command, Params: b.Params, Icon: b.Icon, Confirm: b.Confirm, Input: b.Input}
+		buttons[i] = b
 		keys := map[string]string{}
 		for k := range b.Params {
 			keys[k] = ""
@@ -151,7 +143,7 @@ func (s *Service) feedPress(ctx context.Context, act registry.Actor, in feedPres
 	if err != nil || f.WorkspaceID != act.Workspace || f.Author == registry.Owner || f.Author == "deck" {
 		return nil, registry.NotFound("no note %d with a button of a module", in.Entry)
 	}
-	var buttons []Button
+	var buttons []manifest.Press
 	_ = json.Unmarshal([]byte(f.Actions), &buttons)
 	if in.Button < 0 || int(in.Button) >= len(buttons) {
 		return nil, registry.NotFound("note %d has no button %d", in.Entry, in.Button)

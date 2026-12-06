@@ -107,10 +107,10 @@ type feedView struct {
 	Screen  string `json:"screen"`
 	Record  int64  `json:"record"`
 	// DeckScreen is a Screen of deck rather than of the project.
-	DeckScreen bool     `json:"deck_screen"`
-	Buttons    []Button `json:"buttons"`
-	CanUndo    bool     `json:"can_undo"`
-	Undone     bool     `json:"undone"`
+	DeckScreen bool             `json:"deck_screen"`
+	Buttons    []manifest.Press `json:"buttons"`
+	CanUndo    bool             `json:"can_undo"`
+	Undone     bool             `json:"undone"`
 	// Read is a note the owner marked read; CanRead one they still may.
 	Read      bool   `json:"read"`
 	CanRead   bool   `json:"can_read"`
@@ -123,8 +123,8 @@ type feedView struct {
 	Parts    []notePart `json:"parts,omitempty"`
 	Projects []string   `json:"projects,omitempty"`
 	// Open is the button that opens the screen of a note, MarkRead the one that marks it read.
-	Open     map[string]any `json:"open,omitempty"`
-	MarkRead map[string]any `json:"mark_read,omitempty"`
+	Open     *manifest.Press `json:"open,omitempty"`
+	MarkRead *manifest.Press `json:"mark_read,omitempty"`
 	// A failure is no entry of the feed, its id below zero: a failed run with its Process, Error and whether the
 	// owner may Retry it, or a failing Check, its id by its project and subject.
 	Process   int64  `json:"process,omitempty"`
@@ -219,7 +219,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 			langs[f.ProcessID.Int64] = ws
 		}
 		r := feedView{ID: f.ID, Kind: f.Kind, Project: names[f.ProjectID], Author: f.Author, Text: deckText(ws, f.Kind, f.Author, f.Text), Screen: f.Screen,
-			Record: f.RecordID.Int64, Buttons: []Button{}, CanUndo: f.Command != "" && !f.UndoneAt.Valid, Undone: f.UndoneAt.Valid,
+			Record: f.RecordID.Int64, Buttons: []manifest.Press{}, CanUndo: f.Command != "" && !f.UndoneAt.Valid, Undone: f.UndoneAt.Valid,
 			Read: f.ReadAt.Valid, CanRead: f.Kind == store.FeedNote && !f.ReadAt.Valid, CreatedAt: f.CreatedAt, Repeats: f.Repeats}
 		if f.Cause != "" {
 			r.Cause = f.Cause
@@ -237,16 +237,13 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 		}
 		r.Screen, r.DeckScreen = strings.CutPrefix(r.Screen, DeckPrefix)
 		if r.Screen != "" {
-			r.Open = map[string]any{"verb": "open", "screen": r.Screen}
+			r.Open = manifest.Open(r.Screen, r.Record)
 			if !r.DeckScreen {
-				r.Open["project"] = r.Project
-			}
-			if r.Record != 0 {
-				r.Open["record"] = r.Record
+				r.Open.Project = r.Project
 			}
 		}
 		if r.CanRead {
-			r.MarkRead = map[string]any{"verb": "mark_read", "command": registry.Deck("feed_mark_read"), "params": map[string]any{"entry": r.ID}}
+			r.MarkRead = manifest.Call("mark_read", registry.Deck("feed_mark_read"), map[string]any{"entry": r.ID})
 		}
 		_ = json.Unmarshal([]byte(f.Actions), &r.Buttons)
 		for i, b := range r.Buttons {
@@ -309,9 +306,9 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		if p.RecordTitle != "" {
 			text += " · " + p.RecordTitle
 		}
-		v := feedView{ID: -p.ID, Kind: FeedFailure, Project: p.Project, Author: "deck", Text: text, Buttons: []Button{},
+		v := feedView{ID: -p.ID, Kind: FeedFailure, Project: p.Project, Author: "deck", Text: text, Buttons: []manifest.Press{},
 			CreatedAt: p.FinishedAt, Process: p.ID, Error: p.Error, ErrorType: p.ErrorType, Retry: p.Retry, Repeats: p.Repeats,
-			Open: map[string]any{"verb": "open", "screen": "process", "record": p.ID}, Hint: failedRunHint(p.ErrorType)}
+			Open: manifest.Open("process", p.ID), Hint: failedRunHint(p.ErrorType)}
 		if row, err := s.St.Q.GetProcess(ctx, p.ID); err == nil {
 			v.Running = slices.ContainsFunc(open, func(o db.Process) bool {
 				return o.ProjectID == row.ProjectID && o.Command == row.Command && sameWork(o.Input, row.Input)
@@ -331,10 +328,10 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		h := fnv.New32a()
 		h.Write([]byte(c.Project + "\x00" + c.Subject))
 		out = append(out, feedView{ID: -(int64(1)<<40 + int64(h.Sum32())), Kind: FeedFailure, Project: c.Project, Author: "deck",
-			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject)), Buttons: []Button{}, CreatedAt: c.UpdatedAt,
+			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject)), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
 			Error: c.Error, Check: c.Subject, DeckScreen: true, SelfCheck: c.SelfCheck, Role: c.Role, Command: c.Command,
 			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, Trigger: c.Trigger,
-			Open:    map[string]any{"verb": "open", "screen": "settings", "params": map[string]any{"tab": "Health"}},
+			Open:    manifest.Open("settings", 0).With(map[string]any{"tab": "Health"}),
 			Hint:    manifest.TrText(ws, checkHint(c.Kind)),
 			Running: c.Trigger != 0 && slices.ContainsFunc(open, func(o db.Process) bool { return o.TriggerID.Int64 == c.Trigger })})
 	}

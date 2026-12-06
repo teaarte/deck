@@ -7,6 +7,7 @@ import (
 
 	"deck2/internal/docs"
 	"deck2/internal/fault"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 )
 
@@ -43,8 +44,8 @@ func (r *renderer) document(record, id int64, name string) (map[string]any, erro
 		if m, ok := rv.(map[string]any); ok {
 			rev := map[string]any{"revision": m["revision"], "author": m["author"], "reason": m["reason"], "created_at": m["created_at"]}
 			if editable && fmt.Sprint(m["revision"]) != fmt.Sprint(d["revision"]) {
-				rev["revert"] = map[string]any{"verb": "revert", "command": registry.Deck("document_revert"),
-					"params": map[string]any{"document": d["id"], "revision": m["revision"], "if_revision": d["revision"]}}
+				rev["revert"] = manifest.Call("revert", registry.Deck("document_revert"),
+					map[string]any{"document": d["id"], "revision": m["revision"], "if_revision": d["revision"]})
 			}
 			revs = append(revs, rev)
 		}
@@ -82,6 +83,6 @@ func withSave(v map[string]any) map[string]any {
 	if rec, ok := v["record"]; ok {
 		params["record"] = rec
 	}
-	v["save"] = map[string]any{"verb": "save", "command": registry.Deck("document_save"), "params": params}
+	v["save"] = manifest.Call("save", registry.Deck("document_save"), params)
 	return v
 }

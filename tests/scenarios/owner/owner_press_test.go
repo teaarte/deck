@@ -1,12 +1,17 @@
 package owner
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"deck2/internal/manifest"
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -259,5 +264,110 @@ func TestAPressSentAgainActsOnce(t *testing.T) {
 	e.Must("deck.tokens_list", nil, &tokens)
 	if len(tokens) != 1 {
 		t.Fatalf("the press sent again made no second token: %d", len(tokens))
+	}
+}
+
+// buttonKeys are the keys under which deck's reads give a button or a list of buttons.
+var buttonKeys = []string{"buttons", "open", "mark_read", "send", "archive", "delete", "choose", "transcribe", "save", "revert",
+	"stop", "retry", "go", "action"}
+
+// presses decodes every button of a read as one manifest.Press, a key it does not know refused.
+func presses(t *testing.T, raw json.RawMessage) []manifest.Press {
+	t.Helper()
+	var out []manifest.Press
+	one := func(b json.RawMessage) {
+		d := json.NewDecoder(bytes.NewReader(b))
+		d.DisallowUnknownFields()
+		var p manifest.Press
+		if err := d.Decode(&p); err != nil {
+			t.Fatalf("a button deck drew is no Press: %v: %s", err, b)
+		}
+		out = append(out, p)
+	}
+	var walk func(json.RawMessage)
+	walk = func(v json.RawMessage) {
+		var obj map[string]json.RawMessage
+		var list []json.RawMessage
+		switch {
+		case json.Unmarshal(v, &obj) == nil:
+			for k, x := range obj {
+				if !slices.Contains(buttonKeys, k) {
+					walk(x)
+					continue
+				}
+				var each []json.RawMessage
+				if json.Unmarshal(x, &each) == nil {
+					for _, b := range each {
+						one(b)
+					}
+				} else if bytes.HasPrefix(bytes.TrimSpace(x), []byte("{")) {
+					one(x)
+				}
+			}
+		case json.Unmarshal(v, &list) == nil:
+			for _, x := range list {
+				walk(x)
+			}
+		}
+	}
+	walk(raw)
+	return out
+}
+
+// TestEveryButtonDeckDrawsIsOnePress: the buttons of a note a module wrote, of a form the master showed in a chat
+// and of a document page are each one Press, with no key beside its fields.
+func TestEveryButtonDeckDrawsIsOnePress(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if strings.Contains(c.Req.Prompt, "an offer") {
+			if text, bad := c.Tool(ctx, "chat_block_show", map[string]any{"block": `{"type": "form", "title": "Offer", "submit": "Send",
+				"input": {"type": "object", "properties": {"price": {"type": "integer", "title": "Price"}}}}`}); bad {
+				return provider.Result{Text: "refused: " + text}
+			}
+			return provider.Result{Text: "Fill in the offer."}
+		}
+		if text, bad := c.Tool(ctx, "owner_notify", map[string]any{"text": "Done", "screen": "deck/schedule",
+			"actions": `[{"label": "Again", "command": "work", "confirm": true, "icon": "refresh"}]`}); bad {
+			return provider.Result{Text: "refused: " + text}
+		}
+		return provider.Result{Structured: json.RawMessage(`{"ok": true}`)}
+	}))
+	p := e.Project("plain", harness.PlainManifest)
+	e.WaitState(e.Run(p, "work"), "done")
+	var feed json.RawMessage
+	e.Must("deck.feed_list", map[string]any{"kind": "note"}, &feed)
+	got := presses(t, feed)
+	if !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Command == "plain.work" && b.Label == "Again" && b.Confirm }) ||
+		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "open" && b.Screen == "schedule" }) ||
+		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "mark_read" && b.Command == "deck.feed_mark_read" }) {
+		t.Fatalf("a note gives its button, its open and its mark read: %+v", got)
+	}
+
+	topic := e.Say(0, "make an offer")
+	var chat map[string]json.RawMessage
+	e.Until("the form the master showed", func() bool {
+		e.ChatRead(map[string]any{"topic": strconv.FormatInt(topic, 10)}, &chat)
+		return bytes.Contains(chat["messages"], []byte(`"Offer"`))
+	})
+	raw, _ := json.Marshal(chat)
+	got = presses(t, raw)
+	if !slices.ContainsFunc(got, func(b manifest.Press) bool {
+		return b.Command == "deck.ask_answer" && b.Input == "answer" && b.Label == "Send"
+	}) ||
+		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "send" && b.Command == "deck.chat_send" }) ||
+		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Command == "deck.recording_transcribe" && b.Input == "file" }) {
+		t.Fatalf("a chat gives the send of its form, its own send and its voice: %+v", got)
+	}
+
+	e.Project("web", harness.DocsManifest)
+	var d struct{ ID int64 }
+	for _, text := range []string{"first", "second"} {
+		e.Must("deck.document_save", map[string]any{"project": "web", "name": "notes/a.md", "kind": "doc", "text": text}, &d)
+	}
+	page, _ := json.Marshal(e.View("web", "document", map[string]any{"record": d.ID}).Data)
+	got = presses(t, page)
+	if !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "save" && b.Command == "deck.document_save" }) ||
+		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "revert" && b.Params["revision"] == float64(1) }) {
+		t.Fatalf("a document page gives its save and the revert of its older revision: %+v", got)
 	}
 }

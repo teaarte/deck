@@ -26,17 +26,6 @@ import (
 // chatLines is how many lines of the log of a running reply the chat shows.
 const chatLines = 30
 
-// action is a button of the chat: a verb and the command it calls, or a screen it opens.
-type action map[string]any
-
-func chatAction(verb, command string, params map[string]any) action {
-	return action{"verb": verb, "command": command, "params": params}
-}
-
-func openProcess(id int64) action {
-	return action{"verb": "open", "screen": "process", "record": id}
-}
-
 // topicView is a topic: its last message cut short, the module it is about and the reply still going.
 type topicView struct {
 	ID        int64      `json:"id"`
@@ -65,11 +54,11 @@ type topicView struct {
 
 // replyView is the process that answers a message, with its state and a button that opens it.
 type replyView struct {
-	Process  int64  `json:"process"`
-	State    string `json:"state"`
-	Provider string `json:"provider"`
-	Error    string `json:"error,omitempty"`
-	Open     action `json:"open"`
+	Process  int64           `json:"process"`
+	State    string          `json:"state"`
+	Provider string          `json:"provider"`
+	Error    string          `json:"error,omitempty"`
+	Open     *manifest.Press `json:"open"`
 	process.Shown
 	// Cut is what a reply that broke off left, with its undo and the providers it can go again on.
 	Cut *cutView `json:"cut,omitempty"`
@@ -91,7 +80,7 @@ type messageView struct {
 	Told      *toldView `json:"told,omitempty"`
 	CreatedAt string    `json:"created_at"`
 	// Delete takes back a message of the owner no reply took yet.
-	Delete action `json:"delete,omitempty"`
+	Delete *manifest.Press `json:"delete,omitempty"`
 	// Block is the one block of the catalog a message of the master shows.
 	Block *blockView `json:"block,omitempty"`
 }
@@ -124,7 +113,7 @@ type questionView struct {
 	Ask       int64            `json:"ask"`
 	Text      string           `json:"text"`
 	Questions []map[string]any `json:"questions"`
-	Answer    action           `json:"answer"`
+	Answer    *manifest.Press  `json:"answer"`
 }
 
 type turnView struct {
@@ -136,22 +125,22 @@ type turnView struct {
 	StartedAt string           `json:"started_at,omitempty"`
 	Lines     []map[string]any `json:"lines"`
 	Processes []procView       `json:"processes"`
-	Stop      action           `json:"stop"`
-	Open      action           `json:"open"`
+	Stop      *manifest.Press  `json:"stop"`
+	Open      *manifest.Press  `json:"open"`
 	process.Shown
 }
 
 // chatView is the topic picked of a chat block with its messages and buttons; a topic without messages suggests
 // what to ask.
 type chatView struct {
-	Topic    *topicView    `json:"topic,omitempty"`
-	Messages []messageView `json:"messages"`
-	Send     action        `json:"send"`
-	Archive  action        `json:"archive,omitempty"`
-	Delete   action        `json:"delete,omitempty"`
-	Choose   action        `json:"choose,omitempty"`
+	Topic    *topicView      `json:"topic,omitempty"`
+	Messages []messageView   `json:"messages"`
+	Send     *manifest.Press `json:"send"`
+	Archive  *manifest.Press `json:"archive,omitempty"`
+	Delete   *manifest.Press `json:"delete,omitempty"`
+	Choose   *manifest.Press `json:"choose,omitempty"`
 	// Transcribe is the button that turns a recording of the owner, given as file, into text.
-	Transcribe action `json:"transcribe"`
+	Transcribe *manifest.Press `json:"transcribe"`
 	// Suggest are what a new topic may ask of the module of the owner's screen.
 	Suggest []suggestView `json:"suggest"`
 }
@@ -189,14 +178,14 @@ type suggestView struct {
 }
 
 func viewReply(p db.Process, tr func(string) string) *replyView {
-	return &replyView{Process: p.ID, State: p.State, Provider: p.Provider, Error: untrusted.Cut(p.Error, 500), Open: openProcess(p.ID),
+	return &replyView{Process: p.ID, State: p.State, Provider: p.Provider, Error: untrusted.Cut(p.Error, 500), Open: manifest.Open("process", p.ID),
 		Shown: process.Show(p, "", false, tr)}
 }
 
 func viewMessage(m db.ChatMessage, asked func(int64) bool) messageView {
 	v := messageView{ID: m.ID, Role: m.Role, Text: m.Text, Process: m.ProcessID, CreatedAt: m.CreatedAt}
 	if m.Role == roleOwner && m.ProcessID == 0 {
-		v.Delete = chatAction("delete", registry.Deck("chat_message_delete"), map[string]any{"message": m.ID})
+		v.Delete = manifest.Call("delete", registry.Deck("chat_message_delete"), map[string]any{"message": m.ID})
 	}
 	if m.Context != "" && m.Role != roleDeck {
 		v.Screen = json.RawMessage(m.Context)
@@ -315,8 +304,8 @@ func (s *Service) picked(ctx context.Context, workspace int64, topic string, tr 
 
 // chat is the topic picked with its messages as a chat block shows it.
 func (s *Service) chat(ctx context.Context, act registry.Actor, in chatGetIn) (chatView, error) {
-	v := chatView{Messages: []messageView{}, Suggest: []suggestView{}, Send: chatAction("send", registry.Deck("chat_send"), map[string]any{}),
-		Transcribe: action{"label": "Speak", "command": registry.Deck("recording_transcribe"), "input": "file"}}
+	v := chatView{Messages: []messageView{}, Suggest: []suggestView{}, Send: manifest.Call("send", registry.Deck("chat_send"), map[string]any{}),
+		Transcribe: &manifest.Press{Label: "Speak", Command: registry.Deck("recording_transcribe"), Input: "file"}}
 	var err error
 	if in.Topic, err = s.readable(ctx, act, in.Topic); err != nil {
 		return v, err
@@ -328,15 +317,14 @@ func (s *Service) chat(ctx context.Context, act registry.Actor, in chatGetIn) (c
 	}
 	if t != nil {
 		v.Topic = t
-		v.Send = chatAction("send", registry.Deck("chat_send"), map[string]any{"topic": t.ID})
-		v.Archive = chatAction("archive", registry.Deck("chat_topic_archive"), map[string]any{"topic": t.ID, "archived": !t.Archived})
+		v.Send = manifest.Call("send", registry.Deck("chat_send"), map[string]any{"topic": t.ID})
+		v.Archive = manifest.Call("archive", registry.Deck("chat_topic_archive"), map[string]any{"topic": t.ID, "archived": !t.Archived})
 		if t.Archived {
-			v.Archive["verb"] = "unarchive"
+			v.Archive.Verb = "unarchive"
 		}
-		v.Choose = chatAction("model", registry.Deck("chat_topic_model_set"), map[string]any{"topic": t.ID})
-		v.Choose["input"] = "model"
-		v.Delete = chatAction("delete", registry.Deck("chat_topic_delete"), map[string]any{"topic": t.ID})
-		v.Delete["confirm"] = true
+		v.Choose = manifest.Answer("model", registry.Deck("chat_topic_model_set"), "model", map[string]any{"topic": t.ID})
+		v.Delete = manifest.Call("delete", registry.Deck("chat_topic_delete"), map[string]any{"topic": t.ID})
+		v.Delete.Confirm = true
 		rows, err := s.St.Q.LastMessages(ctx, db.LastMessagesParams{TopicID: t.ID, Before: 1 << 62, Lim: 100})
 		if err != nil {
 			return v, err
@@ -422,8 +410,8 @@ func (s *Service) chatTurn(ctx context.Context, act registry.Actor, in chatGetIn
 	open := t.Reply
 	v.Turn = &turnView{Process: open.Process, State: open.State, Provider: open.Provider, Logo: s.logo(ctx, act.Workspace, open.Provider),
 		Processes: s.children(ctx, open.Process, false, tr),
-		Lines:     s.turnLines(ctx, act.Workspace, open.Process, tr), Stop: chatAction("stop", registry.Deck("process_stop"), map[string]any{"process": open.Process}),
-		Open: openProcess(open.Process), Shown: open.Shown}
+		Lines:     s.turnLines(ctx, act.Workspace, open.Process, tr), Stop: manifest.Call("stop", registry.Deck("process_stop"), map[string]any{"process": open.Process}),
+		Open: manifest.Open("process", open.Process), Shown: open.Shown}
 	if p, err := s.St.Q.GetProcess(ctx, open.Process); err == nil {
 		v.Turn.StartedAt = cmp.Or(p.ReopenedAt.String, p.StartedAt)
 	}
@@ -450,8 +438,7 @@ func (s *Service) chatTurn(ctx context.Context, act registry.Actor, in chatGetIn
 				questions = append(questions, one)
 			}
 		}
-		answer := chatAction("answer", registry.Deck("ask_answer"), map[string]any{"ask": q.ID})
-		answer["input"] = "answer"
+		answer := manifest.Answer("answer", registry.Deck("ask_answer"), "answer", map[string]any{"ask": q.ID})
 		v.Questions = append(v.Questions, questionView{Ask: q.ID, Text: q.Text, Questions: questions, Answer: answer})
 	}
 	if len(v.Questions) > 0 {

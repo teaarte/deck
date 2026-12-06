@@ -421,12 +421,13 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out map[string
 		out["board"] = map[string]any{"field": b.Board, "lanes": lanes}
 	}
 	for _, it := range items {
-		acts := r.rowActions(b, it)
+		acts := []any{}
 		// The button that moves a card picks its lane among those of the board.
-		for _, a := range acts {
-			if b.Board != "" && a["input"] == b.Board && a["options"] == nil {
-				a["options"], a["labels"] = values, labels
+		for _, a := range r.rowActions(b, it) {
+			if b.Board != "" && a.Input == b.Board && a.Options == nil {
+				a.Options, a.Labels = values, labels
 			}
+			acts = append(acts, a)
 		}
 		if b.Item.Actions != "" && r.deck() {
 			if v, err := r.eval(b.Item.Actions, it); err == nil {
@@ -502,9 +503,9 @@ func (r *renderer) markWords(key, expr string, v any) any {
 }
 
 // given are the buttons a read of deck wrote for an item, as they go to the client.
-func given(v any) []map[string]any {
+func given(v any) []any {
 	list, _ := v.([]any)
-	out := make([]map[string]any, 0, len(list))
+	out := make([]any, 0, len(list))
 	for _, x := range list {
 		if a, ok := x.(map[string]any); ok && (a["command"] != nil || a["screen"] != nil) {
 			out = append(out, a)

@@ -365,9 +365,10 @@ func openAsk(ctx context.Context, q *db.Queries, act registry.Actor, id int64) e
 }
 
 // explainButton opens a topic of the master holding the request. spec: GATE-039
-func explainButton(id int64, tr func(string) string) map[string]any {
-	return map[string]any{"label": tr("Explain"), "icon": "message-question", "command": registry.Deck("chat_send"), "chat": true,
-		"params": map[string]any{"text": tr(explainText), "screen": fmt.Sprintf(`{"ask": %d}`, id)}}
+func explainButton(id int64, tr func(string) string) *manifest.Press {
+	p := manifest.Call("", registry.Deck("chat_send"), map[string]any{"text": tr(explainText), "screen": fmt.Sprintf(`{"ask": %d}`, id)})
+	p.Label, p.Icon, p.Chat = tr("Explain"), "message-question", true
+	return p
 }
 
 // explained are the requests the owner pressed Explain on in a topic.

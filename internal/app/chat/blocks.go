@@ -527,8 +527,8 @@ func viewBlock(m db.ChatMessage, asked func(int64) bool) *blockView {
 		v.Answered = &answeredView{At: m.AnsweredAt.String}
 		v.Answered.Choice, _ = answer["choice"].(string)
 	}
-	answering := func(answer string) action {
-		return action{"command": registry.Deck("ask_answer"), "params": map[string]any{"ask": b.Ask, "answer": answer}}
+	answering := func(answer string) *manifest.Press {
+		return manifest.Call("", registry.Deck("ask_answer"), map[string]any{"ask": b.Ask, "answer": answer})
 	}
 	// A choice or a form answers while its question waits: not one shown before blocks were questions, nor one the
 	// owner wrote past in words.
@@ -543,7 +543,7 @@ func viewBlock(m db.ChatMessage, asked func(int64) bool) *blockView {
 			}
 			if open {
 				act := answering(o.Label)
-				act["label"] = o.Label
+				act.Label = o.Label
 				one["action"] = act
 			}
 			opts = append(opts, one)
@@ -552,13 +552,11 @@ func viewBlock(m db.ChatMessage, asked func(int64) bool) *blockView {
 	case "form":
 		form := formOf(b, answer)
 		if open {
-			send := answering("")
-			delete(send["params"].(map[string]any), "answer")
-			send["input"] = "answer"
+			send := manifest.Answer("", registry.Deck("ask_answer"), "answer", map[string]any{"ask": b.Ask})
 			if b.Submit != "" {
-				send["label"] = b.Submit
+				send.Label = b.Submit
 			} else {
-				send["verb"] = "answer"
+				send.Verb = "answer"
 			}
 			form["send"] = send
 		}

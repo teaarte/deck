@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"deck2/internal/access"
+	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -31,11 +32,11 @@ type workView struct {
 
 // procView is a process a reply started, with the button that opens its log.
 type procView struct {
-	ID      int64  `json:"id"`
-	Project string `json:"project"`
-	Command string `json:"command"`
-	State   string `json:"state"`
-	Open    action `json:"open"`
+	ID      int64           `json:"id"`
+	Project string          `json:"project"`
+	Command string          `json:"command"`
+	State   string          `json:"state"`
+	Open    *manifest.Press `json:"open"`
 	process.Shown
 }
 
@@ -64,7 +65,7 @@ func (s *Service) running(ctx context.Context, workspace, topic int64, tr func(s
 	}
 	facts := s.Facts(ctx, workspace, registry.Lang(ctx))
 	view := func(p db.Process, project string) runningView {
-		v := runningView{procView: procView{ID: p.ID, Project: project, Command: p.Command, State: p.State, Open: openProcess(p.ID),
+		v := runningView{procView: procView{ID: p.ID, Project: project, Command: p.Command, State: p.State, Open: manifest.Open("process", p.ID),
 			Shown: process.Show(p, "", false, tr)}, Model: p.Provider, StartedAt: cmp.Or(p.ReopenedAt.String, p.StartedAt), FinishedAt: p.FinishedAt.String}
 		if p.Provider != "" {
 			_, v.Logo, _, _ = facts(p.Provider)
@@ -126,7 +127,7 @@ func (s *Service) children(ctx context.Context, processID int64, owed bool, tr f
 			continue
 		}
 		out = append(out, procView{ID: r.Process.ID, Project: r.Project, Command: r.Process.Command, State: r.Process.State,
-			Open: openProcess(r.Process.ID), Shown: process.Show(r.Process, "", false, tr)})
+			Open: manifest.Open("process", r.Process.ID), Shown: process.Show(r.Process, "", false, tr)})
 	}
 	return out
 }

@@ -168,8 +168,8 @@ type toldView struct {
 	Reason string `json:"reason,omitempty"`
 	Error  string `json:"error,omitempty"`
 	// Left is what a work that failed last left, with its undo; Go sends it on in its session.
-	Left []undoView `json:"left,omitempty"`
-	Go   action     `json:"go,omitempty"`
+	Left []undoView      `json:"left,omitempty"`
+	Go   *manifest.Press `json:"go,omitempty"`
 }
 
 // told is the view of a message of deck: the state it was written at, the work it tells of and why that failed.
@@ -188,7 +188,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 			// The end is told only with its text, by the hook of the end.
 			at.State, at.FinishedAt = process.StateRunning, sql.NullString{}
 		}
-		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: openProcess(p.ID),
+		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: manifest.Open("process", p.ID),
 			Shown: process.Show(at, "", false, tr)}}
 	}
 	run := toldRun(m, it)
@@ -208,7 +208,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 	} else {
 		at.FinishedAt = sql.NullString{String: cmp.Or(p.FinishedAt.String, m.CreatedAt), Valid: true}
 	}
-	v := &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: openProcess(p.ID),
+	v := &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: manifest.Open("process", p.ID),
 		Shown: process.Show(at, question, false, tr)}}
 	if at.State == process.StateError || at.State == process.StateInterrupted {
 		why := it.ErrorType
@@ -227,7 +227,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 		if run == runOf(p) && p.FinishedAt.Valid && p.State == at.State && len(fs) == 0 {
 			v.Left = s.undos(ctx, p.ID)
 			if p.Kind == process.KindAgent && p.SessionID != "" {
-				v.Go = chatAction("continue", registry.Deck("process_rework"), map[string]any{"process": p.ID,
+				v.Go = manifest.Call("continue", registry.Deck("process_rework"), map[string]any{"process": p.ID,
 					registry.AllowsKey: s.Sign(registry.Deck("process_rework"), registry.NoCalls)})
 			}
 		}

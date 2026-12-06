@@ -22,19 +22,19 @@ import (
 // cutView is what a broken or stopped reply left: why, its steps and last words, its calls, what of them the owner can
 // undo, and the providers it can go again on for this reply only; a stopped one goes on on its own.
 type cutView struct {
-	Stopped bool       `json:"stopped,omitempty"`
-	Reason  string     `json:"reason,omitempty"`
-	Steps   int        `json:"steps"`
-	Said    string     `json:"said,omitempty"`
-	Did     []string   `json:"did"`
-	Undo    []undoView `json:"undo"`
-	Retry   []action   `json:"retry"`
+	Stopped bool              `json:"stopped,omitempty"`
+	Reason  string            `json:"reason,omitempty"`
+	Steps   int               `json:"steps"`
+	Said    string            `json:"said,omitempty"`
+	Did     []string          `json:"did"`
+	Undo    []undoView        `json:"undo"`
+	Retry   []*manifest.Press `json:"retry"`
 }
 
 // undoView is a change a broken reply left, with the button that takes it back.
 type undoView struct {
-	Text   string `json:"text"`
-	Action action `json:"action"`
+	Text   string          `json:"text"`
+	Action *manifest.Press `json:"action"`
 }
 
 // broke reports whether a reply ended without its answer: an error or an interruption, not a stop of the owner.
@@ -54,7 +54,7 @@ func (s *Service) cut(ctx context.Context, p db.Process, message int64, tr func(
 	}
 	tools, _ := s.Runner.Tail(p.ID, workLines, "tool")
 	v := &cutView{Stopped: stopped(p), Steps: len(tools), Said: s.Runner.Said(p.ID), Did: process.Did(ctx, s.St.Q, p.ID),
-		Retry: []action{}}
+		Retry: []*manifest.Press{}}
 	why := p.ErrorType
 	if p.State == process.StateInterrupted {
 		why = cmp.Or(why, fault.DeckRestart)
@@ -64,12 +64,12 @@ func (s *Service) cut(ctx context.Context, p db.Process, message int64, tr func(
 	}
 	v.Undo = s.undos(ctx, p.ID)
 	if v.Stopped {
-		v.Retry = append(v.Retry, chatAction("continue", registry.Deck("chat_retry"), map[string]any{"message": message, "provider": p.Provider}))
+		v.Retry = append(v.Retry, manifest.Call("continue", registry.Deck("chat_retry"), map[string]any{"message": message, "provider": p.Provider}))
 		return v
 	}
 	for _, name := range s.others(ctx, p) {
-		a := chatAction("retry", registry.Deck("chat_retry"), map[string]any{"message": message, "provider": name})
-		a["label"] = name
+		a := manifest.Call("retry", registry.Deck("chat_retry"), map[string]any{"message": message, "provider": name})
+		a.Label = name
 		v.Retry = append(v.Retry, a)
 	}
 	return v
@@ -83,16 +83,16 @@ func (s *Service) undos(ctx context.Context, processID int64) []undoView {
 		slog.Error("what a process left", "process", processID, "err", err)
 	}
 	for _, l := range left {
-		var a action
+		var a *manifest.Press
 		switch {
 		case l.Kind == process.LeftChange && l.Undo:
-			a = chatAction("undo", registry.Deck("feed_undo"), map[string]any{"entry": l.ID})
+			a = manifest.Call("undo", registry.Deck("feed_undo"), map[string]any{"entry": l.ID})
 		case l.Kind == process.LeftRecord:
-			a = chatAction("delete", registry.Deck("record_delete"), map[string]any{"record": l.ID})
-			a["confirm"], a["parts"] = true, manifest.RecordParts
+			a = manifest.Call("delete", registry.Deck("record_delete"), map[string]any{"record": l.ID})
+			a.Confirm, a.Parts = true, manifest.RecordParts
 		case l.Kind == process.LeftFile:
-			a = chatAction("delete", registry.Deck("file_delete"), map[string]any{"file": l.ID})
-			a["confirm"] = true
+			a = manifest.Call("delete", registry.Deck("file_delete"), map[string]any{"file": l.ID})
+			a.Confirm = true
 		default:
 			continue
 		}

@@ -258,7 +258,7 @@ func New(t *testing.T, opts ...Option) *Env {
 	}
 	a.Asks.Poll = 20 * time.Millisecond
 	srv := api.New(a, web.FS(), s.proxies)
-	// A call still waiting when deck stops ends at the stop, as a crash would end it.
+	// A tool call still waiting when deck stops ends at the stop, as a crash would end it.
 	calls, endCalls := context.WithCancel(context.Background())
 	for _, h := range []*httptest.Server{ts, side} {
 		h.Config.BaseContext = func(net.Listener) context.Context { return gateway.Serving(calls) }

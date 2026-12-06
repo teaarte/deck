@@ -218,7 +218,7 @@ func run() (*release.Restart, error) {
 	}), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	side := &http.Server{Handler: server.Sandbox(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
 		WriteTimeout: time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
-	// A call still waiting when deck stops ends at the stop.
+	// A tool call still waiting when deck stops ends at the stop.
 	calls, endCalls := context.WithCancel(context.Background())
 	defer endCalls()
 	for _, hs := range []*http.Server{srv, side} {

@@ -314,8 +314,11 @@ var gone = &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextCo
 
 type servingKey struct{}
 
-// Serving is the base context of a server of deck: a tool call through it ends when ctx ends.
-func Serving(ctx context.Context) context.Context { return context.WithValue(ctx, servingKey{}, ctx) }
+// Serving is the base context of a server of deck: a tool call through it ends when stop ends, while other
+// requests run on until they finish.
+func Serving(stop context.Context) context.Context {
+	return context.WithValue(context.Background(), servingKey{}, stop)
+}
 
 func (g *Gateway) newServer(ctx context.Context, tok string, s *Session) (*mcp.Server, []string, []string, error) {
 	srv := mcp.NewServer(&mcp.Implementation{Name: ServerName, Version: "0"}, nil)
@@ -327,7 +330,7 @@ func (g *Gateway) newServer(ctx context.Context, tok string, s *Session) (*mcp.S
 			if method == "tools/call" && s.Heard != nil {
 				s.Heard()
 			}
-			// The SDK hands a call a context that never ends; it ends with the server's base.
+			// The SDK hands a call a context that never ends; it ends at deck's stop.
 			if base, ok := ctx.Value(servingKey{}).(context.Context); ok {
 				var cancel context.CancelFunc
 				ctx, cancel = context.WithCancel(ctx)

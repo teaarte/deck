@@ -388,8 +388,8 @@ func TestTheMemoryMapReadsTheMastersManifest(t *testing.T) {
 		return out
 	}
 	ns := nodes()
-	for name, on := range map[string]string{"sleep": "at 30 3 * * *", "review": "at 30 10 * * *", "on_error": "on failure",
-		"on_incident": "on incident"} {
+	for name, on := range map[string]string{"sleep": "at 30 3 * * *", "review": "at 30 10 * * *", "on_error": "on a failure",
+		"on_incident": "on an incident"} {
 		if n := ns[name]; n.Command != "master."+name || !strings.Contains(n.Meta, on) {
 			t.Fatalf("%s is listed with its trigger %q: %+v", name, on, n)
 		}

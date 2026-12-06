@@ -1,10 +1,9 @@
 package server
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
-	"strings"
+	"slices"
 	"testing"
 
 	"deck2/internal/health"
@@ -35,7 +34,11 @@ func TestAReadCheckIsOfItsProject(t *testing.T) {
 	if seen, failing := e.HealthSeen("stock", "secret:stock.pexels"); seen || !failing {
 		t.Fatal("the same check of another project stays unread")
 	}
-	if drawn, _ := json.Marshal(e.ScreenMessages("", "settings", map[string]any{"tab": "Health"})); !strings.Contains(string(drawn), `"dialog":"secret","name":"pexels","tab":"Access"`) {
+	sets := slices.ContainsFunc(e.Read("", "settings", map[string]any{"tab": "Health"}).Block("Broken now").Actions(), func(a map[string]any) bool {
+		p, _ := a["params"].(map[string]any)
+		return p["dialog"] == "secret" && p["name"] == "pexels" && p["tab"] == "Access"
+	})
+	if !sets {
 		t.Fatal("the row of an unset secret opens the form that sets it")
 	}
 }

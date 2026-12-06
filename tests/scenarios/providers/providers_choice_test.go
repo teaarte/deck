@@ -181,9 +181,17 @@ func TestTheModelColumnFollowsAssignmentSet(t *testing.T) {
 	phone := e.Events(ctx)
 	e.UseModels("plain.work", "api")
 	harness.WaitEvent(t, phone, events.Event{Topic: "assignments"})
-	drawn, _ := json.Marshal(e.ScreenMessages("plain", "settings", map[string]any{"topic": "assignments", "changed": "plain"}))
-	if !strings.Contains(string(drawn), `"meta":"chosen here","text":"api · unknown","title":"Work"`) {
-		t.Fatalf("the commands of the project are read again with the provider picked: %s", drawn)
+	read := e.Read("plain", "settings", map[string]any{"topic": "assignments", "changed": "plain"})
+	picked := false
+	for _, b := range read.All() {
+		if b.Data["items"] != nil {
+			picked = picked || slices.ContainsFunc(b.Items(), func(it harness.ListItem) bool {
+				return it.Title == "Work" && it.Text == "api · unknown" && it.Meta == "chosen here"
+			})
+		}
+	}
+	if !picked {
+		t.Fatalf("the commands of the project are read again with the provider picked: %v", read.Paths())
 	}
 }
 

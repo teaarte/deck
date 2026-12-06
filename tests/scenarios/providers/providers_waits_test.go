@@ -93,17 +93,17 @@ func TestTheModelsTabSaysFirstWhatWaitsForTheOwner(t *testing.T) {
 		}
 	}
 
-	tab := harness.DataOf(t, e.ScreenMessages("", "settings", map[string]any{"tab": "Models", "block": "b0", "open": "[]"}))
+	tab := e.Read("", "settings", map[string]any{"tab": "Models", "block": "b0", "open": "[]"}).Data
 	for _, title := range []string{"Models", "Agents", "Connections"} {
 		id, _ := e.FindBlock("", "settings", title)
 		if tab[id] != nil || tab["b0-0-5"] == nil {
 			t.Fatalf("a tab shown reads its blocks but %s, collapsed: %v", title, id)
 		}
-		folded := harness.DataOf(t, e.ScreenMessages("", "settings", map[string]any{"tab": "Models", "open": "[]"}))[id]
+		folded := e.Read("", "settings", map[string]any{"tab": "Models", "open": "[]"}).Data[id]
 		if folded != nil {
 			t.Fatalf("%s stands collapsed, its data read once it is opened: %s", title, folded)
 		}
-		if opened := harness.DataOf(t, e.ScreenMessages("", "settings", map[string]any{"tab": "Models", "open": `["` + id + `"]`}))[id]; opened == nil {
+		if opened := e.Read("", "settings", map[string]any{"tab": "Models", "open": `["` + id + `"]`}).Data[id]; opened == nil {
 			t.Fatalf("%s opened is read: %v", title, id)
 		}
 	}

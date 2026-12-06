@@ -49,15 +49,7 @@ func TestAChangeOfAnotherProjectDoesNotRereadAScreen(t *testing.T) {
 		`{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "table", "title": "Of a", "source": {"from": "deck.records_list", "input": {"project": "a", "collection": "notes"}}, "columns": [{"label": "Title", "bind": "data.title"}]},`, 1))
 	data := func(project, changed string) string {
-		var out []string
-		for _, m := range e.ScreenMessages(project, "main", map[string]any{"topic": "collection", "changed": changed}) {
-			if m["updateDataModel"] != nil {
-				var dm struct{ Path string }
-				_ = json.Unmarshal(m["updateDataModel"], &dm)
-				out = append(out, dm.Path)
-			}
-		}
-		return strings.Join(out, ",")
+		return strings.Join(e.Read(project, "main", map[string]any{"topic": "collection", "changed": changed}).Paths(), ",")
 	}
 	if got := data("b", "a"); got != "" {
 		t.Fatalf("a change in a reads nothing of b: %s", got)
@@ -65,7 +57,7 @@ func TestAChangeOfAnotherProjectDoesNotRereadAScreen(t *testing.T) {
 	if got := data("b", "b"); got == "" {
 		t.Fatal("a change in b reads the blocks of b")
 	}
-	if got := data("c", "a"); got != "/b0" {
+	if got := data("c", "a"); got != "b0" {
 		t.Fatalf("a change in a reads the block of c that reads a: %s", got)
 	}
 }
@@ -79,12 +71,10 @@ func TestABlockThatReadsEveryProjectFollowsThemAll(t *testing.T) {
 	e.Project("b", strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "list", "title": "All files", "source": {"from": "deck.files_list", "input": {"project": ""}}, "item": {"title": "name"}},
       {"type": "stat", "title": "Some", "when": "len(rows) > 0", "source": {"collection": "notes"}},`, 1))
-	msgs := e.ScreenMessages("b", "main", map[string]any{"topic": "files", "changed": "a"})
-	drawn, _ := json.Marshal(msgs)
-	if !strings.Contains(string(drawn), `"path":"/b0"`) {
-		t.Fatalf("the files of every project are read again for a change in a: %s", drawn)
+	if read := e.Read("b", "main", map[string]any{"topic": "files", "changed": "a"}); !slices.Contains(read.Paths(), "b0") {
+		t.Fatalf("the files of every project are read again for a change in a: %v", read.Paths())
 	}
-	if msgs := e.ScreenMessages("b", "main", map[string]any{"topic": "collection", "changed": "a"}); len(msgs) > 0 && msgs[0]["createSurface"] != nil {
+	if e.Read("b", "main", map[string]any{"topic": "collection", "changed": "a"}).Whole {
 		t.Fatal("a when over b's notes does not draw b whole for a change in a")
 	}
 }
@@ -108,14 +98,8 @@ func TestADeckReadWithoutAProjectFollowsEveryProject(t *testing.T) {
 	e.Project("a", harness.WebNotes)
 	e.Project("c", strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "table", "title": "Runs", "source": {"from": "deck.spend_days_list"}, "columns": [{"label": "Day", "bind": "day"}]},`, 1))
-	var paths []string
-	for _, m := range e.ScreenMessages("c", "main", map[string]any{"topic": "processes", "changed": "a"}) {
-		var dm struct{ Path string }
-		if m["updateDataModel"] != nil && json.Unmarshal(m["updateDataModel"], &dm) == nil {
-			paths = append(paths, dm.Path)
-		}
-	}
-	if !slices.Contains(paths, "/b0") {
+	paths := e.Read("c", "main", map[string]any{"topic": "processes", "changed": "a"}).Paths()
+	if !slices.Contains(paths, "b0") {
 		t.Fatalf("a run in a reads the runs of every project again: %v", paths)
 	}
 }
@@ -163,9 +147,8 @@ func TestTheSettingsOfAModuleFollowItsFolders(t *testing.T) {
 	e.Project("web", harness.WebNotes)
 	dir := t.TempDir()
 	e.Must("deck.folder_add", map[string]any{"project": "web", "path": dir}, nil)
-	drawn, _ := json.Marshal(e.ScreenMessages("web", "settings", map[string]any{"topic": "folders", "changed": "web"}))
-	if !strings.Contains(string(drawn), filepath.Base(dir)) {
-		t.Fatalf("the settings of the module are read again with the new folder: %s", drawn)
+	if read := e.Read("web", "settings", map[string]any{"topic": "folders", "changed": "web"}); !read.Shows(filepath.Base(dir)) {
+		t.Fatalf("the settings of the module are read again with the new folder: %v", read.Paths())
 	}
 }
 

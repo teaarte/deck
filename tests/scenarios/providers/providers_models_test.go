@@ -428,8 +428,8 @@ func TestAModuleCallsOnlyTheModelsOfDecksSettings(t *testing.T) {
 			t.Fatalf("the project says what it may call: %+v", p)
 		}
 	}
-	if drawn, _ := json.Marshal(e.ScreenMessages("plain", "settings", nil)); strings.Contains(string(drawn), `"Model calls"`) {
-		t.Fatalf("only the module's own calls, none of another: %s", drawn)
+	if calls := e.Read("plain", "settings", nil).Find("Model calls"); calls != nil {
+		t.Fatalf("only the module's own calls, none of another: %v", calls.Rows())
 	}
 }
 

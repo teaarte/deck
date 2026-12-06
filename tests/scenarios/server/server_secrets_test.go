@@ -229,15 +229,9 @@ func TestASecretSetBeforeItsManifestNamesItIsSeen(t *testing.T) {
 // secretRows are the rows of the Secrets table on the Access tab of a module's settings.
 func secretRows(e *harness.Env, project string) []harness.ScreenRow {
 	e.T.Helper()
-	in := map[string]any{"tab": "Access"}
-	data := e.Screen(project, "settings", in)
-	for _, m := range e.ScreenMessages(project, "settings", in) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if id, _ := c["id"].(string); c["component"] == "table" && c["title"] == "Secrets" && data[id] != nil {
-				return harness.BlockData[[]harness.ScreenRow](e.T, data[id]["rows"])
-			}
+	for _, b := range e.View(project, "settings", map[string]any{"tab": "Access"}).Kind("table") {
+		if b.Title == "Secrets" && b.Data != nil {
+			return b.Rows()
 		}
 	}
 	e.T.Fatal("the Access tab has a Secrets table")

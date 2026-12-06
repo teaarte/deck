@@ -87,6 +87,9 @@ func wordsOf(lang string, m *manifest.Manifest) map[string]string {
 // Load reads deck's screens and checks them against the reads they make, which are known by now.
 func Load() { shipped() }
 
+// Shipped are the names of deck's screens in the menu and the screens deck adds to every project.
+func Shipped() (menu []string, project []manifest.Screen) { return shipped().Menu, shipped().Project }
+
 // projectScreen is a screen deck adds to every project whose manifest has none of that name.
 func projectScreen(name string) *manifest.Screen {
 	for i := range shipped().Project {

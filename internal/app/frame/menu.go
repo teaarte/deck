@@ -1,4 +1,4 @@
-package screens
+package frame
 
 import (
 	"context"
@@ -86,8 +86,9 @@ type menuGetIn struct {
 func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (menuOut, error) {
 	out := menuOut{Deck: menuEntry{Title: "deck"}, Projects: []menuEntry{}, System: []menuGroup{},
 		Language: settings.Language(ctx, s.St.Q, act.Workspace)}
-	deckWords := wordsOf(registry.Lang(ctx), nil)
-	for _, name := range shipped().Menu {
+	deckWords := words.In(registry.Lang(ctx))
+	menu, extra := s.Shipped()
+	for _, name := range menu {
 		sc := manifest.DeckScreen(name)
 		out.Deck.Screens = append(out.Deck.Screens, manifest.ScreenLink{Name: name, Title: manifest.Tr(deckWords, sc.Title), Icon: sc.Icon})
 	}
@@ -121,7 +122,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		if m == nil {
 			continue
 		}
-		ws := wordsOf(registry.Lang(ctx), m)
+		ws := manifest.Words(words.In(registry.Lang(ctx)), m, registry.Lang(ctx))
 		e := menuEntry{Project: p.Name, Running: running[p.Name], Asks: asks[p.Name], Errors: failing[p.Name], Draft: p.Status == "draft",
 			Draw: &manifest.Press{Label: manifest.Tr(deckWords, "Deki prepares a view for this size"), Icon: "sparkles",
 				Command: registry.Deck("chat_send"), Params: draw(p.ID), Chat: true}}
@@ -133,7 +134,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			e.Widgets = append(e.Widgets, w.Min)
 		}
 		e.Title, e.Icon, e.Screens = manifest.Nav(p.Name, m, ws)
-		for _, sc := range shipped().Project {
+		for _, sc := range extra {
 			if sc.Record == "" && m.Screen(sc.Name) == nil {
 				e.Extra = append(e.Extra, manifest.ScreenLink{Name: sc.Name, Title: manifest.Tr(ws, sc.Title), Icon: sc.Icon})
 			}

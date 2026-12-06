@@ -59,7 +59,8 @@ hold; look inside a package for the rest.
   connections and models are set in `app/providers`); `app/web` — `web_search`, `web_fetch`;
   `app/project` — a project, its manifest and save checks, its import as a draft and its readiness; `app/rights` — the
   rights of modules, the owner's answers and their report; `app/modules` — a module as a folder, a .zip, a starter, its
-  data.
+  data; `app/frame` — the reads of the frame: the menu with its pulse, Today, the layout of the tiles,
+  `commands_list` and `command_describe`; `app/screens` — `screen_get`, the check of screens, forms, the shipped screens.
 - `internal/words` — `ru.json`, the one dictionary of deck's words — of screens, of commands, of the client and of the
   sentences deck writes, phrases with verbs too (`manifest.TrText`); `words.In(lang)`. One phrase a meaning (`lint.Words`).
 - `internal/registry` — every input (API, MCP, triggers) calls commands through it; input schemas are limited to

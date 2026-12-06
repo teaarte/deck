@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -69,4 +70,45 @@ func (s screenSources) Command(ctx context.Context, workspace int64, name string
 		out["result"] = c.Result
 	}
 	return out, nil
+}
+
+// Lookup is a command with the command of the manifest behind it, nil for deck's own.
+func (s *Service) Lookup(ctx context.Context, workspace int64, name string) (*registry.Command, *manifest.Command, error) {
+	c, err := s.lookup(ctx, workspace, name)
+	return c.Command, c.of, err
+}
+
+// FormOf is the address of the first form off a record page that calls a command, with the parameters that fill it:
+// in the screens of its project, then deck's, Settings first, then those of every project; empty when none has one.
+func FormOf(command, project string, m *manifest.Manifest) (string, []string) {
+	type screen struct {
+		at, command string
+		s           *manifest.Screen
+	}
+	var all []screen
+	if m != nil {
+		for i := range m.Screens {
+			all = append(all, screen{"#/p/" + project + "/", strings.TrimPrefix(command, project+"."), &m.Screens[i]})
+		}
+	}
+	deck := shipped().Screens
+	for i := range deck {
+		if deck[i].Name == "settings" {
+			all = append(all, screen{"#/deck/", command, &deck[i]})
+		}
+	}
+	for i := range deck {
+		if deck[i].Name != "settings" {
+			all = append(all, screen{"#/deck/", command, &deck[i]})
+		}
+	}
+	for i := range shipped().Project {
+		all = append(all, screen{"#/p/" + cmp.Or(project, "<project>") + "/", command, &shipped().Project[i]})
+	}
+	for _, s := range all {
+		if at, params, ok := manifest.FormAddress(s.at, s.s, s.command); ok {
+			return at, params
+		}
+	}
+	return "", nil
 }

@@ -16,6 +16,7 @@ import (
 	"deck2/internal/app/feed"
 	appfiles "deck2/internal/app/files"
 	"deck2/internal/app/folders"
+	"deck2/internal/app/frame"
 	apphealth "deck2/internal/app/health"
 	"deck2/internal/app/journal"
 	appmodels "deck2/internal/app/models"
@@ -97,6 +98,7 @@ type App struct {
 	Health    apphealth.Service
 	Processes processes.Service
 	Screens   screens.Service
+	Frame     frame.Service
 	Scripts   *script.Exec
 	Tools     *tools.HTTP
 	MCP       *tools.MCP
@@ -254,10 +256,11 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Works: a.Models.Works, Sign: a.Registry.SignAllows}
 	a.Health = apphealth.Service{St: st, Image: cfg.Image != "", Providers: a.Providers.All, Secret: a.Secrets.Has, Unassigned: a.Models.Unassigned, NoSearch: a.Models.NoSearch, Missing: a.Models.Missing,
 		Works: a.Models.Works, Places: a.Models.Places, Go: a.bg.Go}
-	a.Screens = screens.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Open: a.Processes.Open,
+	a.Screens = screens.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call,
+		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File}
+	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Open: a.Processes.Open,
 		Failing: a.Health.Failing, Failed: a.Processes.Failed, Unread: a.Feed.Unread, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
-		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File,
-		Theme: a.Themes.Current, Need: a.Projects.Need}
+		Theme: a.Themes.Current, Need: a.Projects.Need, Shipped: screens.Shipped, FormOf: screens.FormOf, Lookup: a.Screens.Lookup}
 	a.Records = records.Service{St: st, Stop: a.Runner.Cancel}
 	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st})
 	a.Owners = owners.Service{St: st, MCPBase: cfg.MCPBase, Auth: a.Auth,

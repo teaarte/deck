@@ -1,9 +1,9 @@
-package screens
+package frame
 
 import (
-	"cmp"
 	"context"
 	"deck2/internal/events"
+	"deck2/internal/words"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -65,16 +65,16 @@ type commandSpecView struct {
 
 // commandDescribe tells what a command takes whoever may call it, so the master can say what to fill in.
 func (s *Service) commandDescribe(ctx context.Context, act registry.Actor, in commandDescribeIn) (commandSpecView, error) {
-	c, err := s.lookup(ctx, act.Workspace, in.Command)
+	c, of, err := s.Lookup(ctx, act.Workspace, in.Command)
 	if err != nil {
 		return commandSpecView{}, err
 	}
 	out := commandSpecView{Name: c.Name, Title: c.Title, Description: c.Description, NeedsRight: c.Gated(), Callers: c.Callers,
 		Input: c.Input, Result: c.Result, Brings: string(c.Gate.Brings)}
-	if c.of != nil {
-		out.Executor = c.of.Executor.Type
+	if of != nil {
+		out.Executor = of.Executor.Type
 		if out.Executor == "agent" || out.Executor == "model" {
-			out.Work = s.Works(ctx, act.Workspace, "")(c.ProjectID, c.short)
+			out.Work = s.Works(ctx, act.Workspace, "")(c.ProjectID, of.Name)
 		}
 	}
 	return out, nil
@@ -148,7 +148,7 @@ func (s *Service) commandsList(ctx context.Context, act registry.Actor, in comma
 			}
 		}
 		if registry.Lang(ctx) != "" {
-			ws := wordsOf(registry.Lang(ctx), m)
+			ws := manifest.Words(words.In(registry.Lang(ctx)), m, registry.Lang(ctx))
 			r.Title = manifest.Tr(ws, r.Title)
 			if r.Description != "" {
 				r.Description = manifest.Tr(ws, r.Description)
@@ -156,7 +156,7 @@ func (s *Service) commandsList(ctx context.Context, act registry.Actor, in comma
 		}
 		if ownerOnly[c.Name] {
 			r.OwnerOnly = true
-			r.Form, r.FormParams = formOf(c.Name, r.Project, m)
+			r.Form, r.FormParams = s.FormOf(c.Name, r.Project, m)
 		}
 		if c.ProjectID != 0 {
 			short := strings.TrimPrefix(c.Name, r.Project+".")
@@ -189,41 +189,6 @@ func (s *Service) commandsList(ctx context.Context, act registry.Actor, in comma
 		out = append(out, r)
 	}
 	return out, nil
-}
-
-// formOf is the address of the first form off a record page that calls a command, with the parameters that fill it:
-// in the screens of its project, then deck's, Settings first, then those of every project; empty when none has one.
-func formOf(command, project string, m *manifest.Manifest) (string, []string) {
-	type screen struct {
-		at, command string
-		s           *manifest.Screen
-	}
-	var all []screen
-	if m != nil {
-		for i := range m.Screens {
-			all = append(all, screen{"#/p/" + project + "/", strings.TrimPrefix(command, project+"."), &m.Screens[i]})
-		}
-	}
-	deck := shipped().Screens
-	for i := range deck {
-		if deck[i].Name == "settings" {
-			all = append(all, screen{"#/deck/", command, &deck[i]})
-		}
-	}
-	for i := range deck {
-		if deck[i].Name != "settings" {
-			all = append(all, screen{"#/deck/", command, &deck[i]})
-		}
-	}
-	for i := range shipped().Project {
-		all = append(all, screen{"#/p/" + cmp.Or(project, "<project>") + "/", command, &shipped().Project[i]})
-	}
-	for _, s := range all {
-		if at, params, ok := manifest.FormAddress(s.at, s.s, s.command); ok {
-			return at, params
-		}
-	}
-	return "", nil
 }
 
 func (s *Service) commandsListCommands() []*registry.Command {

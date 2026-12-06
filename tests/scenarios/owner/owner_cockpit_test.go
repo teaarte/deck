@@ -741,14 +741,14 @@ func TestANoteOpensItsScreenOfTheProjectOrOfDeck(t *testing.T) {
 	if len(feed) != 2 || feed[1].Screen != "schedule" || !feed[1].DeckScreen || feed[0].Screen != "main" || feed[0].DeckScreen {
 		t.Fatalf("a note says whether its screen is of deck: %+v", feed)
 	}
-	if fmt.Sprint(feed[1].Open) != "map[icon:arrow-up-right label:Open screen:schedule verb:open]" ||
-		fmt.Sprint(feed[0].Open) != "map[icon:arrow-up-right label:Open project:web screen:main verb:open]" ||
+	if fmt.Sprint(feed[1].Open) != "map[icon:arrow-up-right label:Open role:opens screen:schedule verb:open]" ||
+		fmt.Sprint(feed[0].Open) != "map[icon:arrow-up-right label:Open project:web role:opens screen:main verb:open]" ||
 		feed[0].MarkRead["command"] != "deck.feed_mark_read" {
 		t.Fatalf("a note gives the buttons the bell draws, opening its screen and marking it read: %+v", feed)
 	}
 	data, _ := json.Marshal(e.Screen("", "cockpit", nil))
-	for _, want := range []string{`{"verb":"open","screen":"schedule","label":"Open","icon":"arrow-up-right"}`,
-		`{"verb":"open","project":"web","screen":"main","label":"Open","icon":"arrow-up-right"}`} {
+	for _, want := range []string{`{"verb":"open","screen":"schedule","role":"opens","label":"Open","icon":"arrow-up-right"}`,
+		`{"verb":"open","project":"web","screen":"main","role":"opens","label":"Open","icon":"arrow-up-right"}`} {
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("the cockpit opens the screen of a note %s: %s", want, data)
 		}

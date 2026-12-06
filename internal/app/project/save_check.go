@@ -61,7 +61,7 @@ func (s *Service) check(ctx context.Context, act registry.Actor, in manifestChec
 	} else if strings.TrimSpace(in.Manifest) == "" {
 		return out, registry.Invalid("give the manifest JSON, or a project and old and new parts of its manifest")
 	}
-	pm, err := parseManifest([]byte(in.Manifest), p.Builtin == 1)
+	pm, err := s.parseManifest([]byte(in.Manifest), p.Builtin == 1)
 	if err != nil {
 		out.Refused = refusals(err)
 		return out, nil

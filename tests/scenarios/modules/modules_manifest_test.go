@@ -10,8 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"deck2/internal/app"
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
+	"deck2/internal/registry"
 	"deck2/tests/harness"
 )
 
@@ -626,5 +628,34 @@ func TestTheFormatSaysHowAPythonScriptRuns(t *testing.T) {
 	}
 	if strings.Contains(runtime, "#!/usr/bin/env -S uv run") {
 		t.Fatalf("a python script no longer runs by exec with uv in its shebang: %q", runtime)
+	}
+}
+
+// TestTwoDecksDoNotShareTheirCatalog: a read one deck declares is no read of another deck in the same program, so a
+// manifest that reads it checks clean on the first and is refused with a warning on the second.
+func TestTwoDecksDoNotShareTheirCatalog(t *testing.T) {
+	t.Parallel()
+	solo := func(c *app.Config) {
+		c.Commands = append(c.Commands, registry.Read("solo_list", "Solo", "Gives one row.", registry.OwnerSide,
+			func(context.Context, registry.Actor, struct{}) ([]harness.ProbeRow, error) {
+				return []harness.ProbeRow{{ID: 1, Name: "a"}}, nil
+			}).On(registry.Static))
+	}
+	first, second := harness.New(t, harness.WithConfig(solo)), harness.New(t)
+	m := harness.Manifest(`{"screens": [{"name": "solo", "title": "Solo", "blocks": [{"type": "table", "source": {"from": "deck.solo_list"},
+    "columns": [{"label": "Name", "bind": "name"}]}]}]}`)
+	var c struct {
+		Ok      bool
+		Refused []string
+	}
+	first.Must("deck.manifest_check", map[string]any{"manifest": m}, &c)
+	if !c.Ok || len(c.Refused) > 0 {
+		t.Fatalf("the deck that declares the read checks the manifest clean: %+v", c)
+	}
+	second.Must("deck.manifest_check", map[string]any{"manifest": m}, &c)
+	if c.Ok || !slices.ContainsFunc(c.Refused, func(r string) bool {
+		return strings.Contains(r, "deck.solo_list is not a deck command that only reads")
+	}) {
+		t.Fatalf("a deck that does not declare the read warns of it: %+v", c)
 	}
 }

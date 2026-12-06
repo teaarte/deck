@@ -10,18 +10,18 @@ import (
 )
 
 // follows reports whether the block is read again after an event of the topic.
-func follows(b manifest.Block, deck bool, topic string) bool {
-	return slices.Contains(topicsOf(b, deck), topic)
+func follows(d *manifest.Deck, b manifest.Block, deck bool, topic string) bool {
+	return slices.Contains(topicsOf(d, b, deck), topic)
 }
 
 // reads says whether a block of the screen reads a part of a project.
 func (r *renderer) reads(b manifest.Block, project string) bool {
-	return readsProject(b, r.deck(), r.req.Project.Name, project)
+	return readsProject(r.req.Deck, b, r.deck(), r.req.Project.Name, project)
 }
 
 // readsProject says whether a block of a screen of project own reads project: a deck screen reads every one, a
 // command the project its input names, every one for an empty or computed name or when it takes no project.
-func readsProject(b manifest.Block, deck bool, own, project string) bool {
+func readsProject(d *manifest.Deck, b manifest.Block, deck bool, own, project string) bool {
 	switch {
 	case project == "" || deck:
 		return true
@@ -32,26 +32,26 @@ func readsProject(b manifest.Block, deck bool, own, project string) bool {
 		s, _ := v.(string)
 		return s == "" || strings.HasPrefix(s, "=") || s == project
 	}
-	if c, ok := manifest.Reads(b.Source.From); ok && manifest.ObjectOf(c.Input).Types()["project"] == "" {
+	if c, ok := d.Read(b.Source.From); ok && manifest.ObjectOf(c.Input).Types()["project"] == "" {
 		return true
 	}
 	return project == own
 }
 
 // topicsOf are the event topics after which the block is read again: those of the reads it makes.
-func topicsOf(b manifest.Block, deck bool) []string {
+func topicsOf(d *manifest.Deck, b manifest.Block, deck bool) []string {
 	if k := kindOf(b.Type); k.topics != nil {
-		return k.topics(b, deck)
+		return k.topics(d, b, deck)
 	}
-	return pageOrSource(b, deck)
+	return pageOrSource(d, b, deck)
 }
 
 // sourceTopics are the topics of the read of a source; a collection is read by records_list.
-func sourceTopics(src manifest.Source) []string {
+func sourceTopics(d *manifest.Deck, src manifest.Source) []string {
 	if src.From == "" || src.From == "collection" {
-		return readTopics(recordsRead)
+		return readTopics(d, recordsRead)
 	}
-	return readTopics(src.From)
+	return readTopics(d, src.From)
 }
 
 // The reads of a screen deck makes itself: the record of a page, a document and the records of a collection.
@@ -73,8 +73,8 @@ func pageRead(deck bool, record string) string {
 	return recordRead
 }
 
-func readTopics(command string) []string {
-	rc, _ := manifest.Reads(command)
+func readTopics(d *manifest.Deck, command string) []string {
+	rc, _ := d.Read(command)
 	return rc.Topics
 }
 
@@ -90,17 +90,17 @@ func union(a, b []string) []string {
 
 // changesWhen reports whether an event of the topic in project changed may put a block of the screen of project
 // own on it or take it off: its when reads its source or the record of the page. The screen is then resolved whole.
-func changesWhen(bs []manifest.Block, record string, deck bool, own, changed, topic string) bool {
-	page := readTopics(pageRead(deck, record))
+func changesWhen(d *manifest.Deck, bs []manifest.Block, record string, deck bool, own, changed, topic string) bool {
+	page := readTopics(d, pageRead(deck, record))
 	for _, b := range bs {
 		switch {
 		case b.When != "" && record != "" && slices.Contains(page, topic) && (changed == "" || deck || changed == own),
-			b.When != "" && b.Source != nil && slices.Contains(topicsOf(b, deck), topic) && readsProject(b, deck, own, changed),
-			changesWhen(b.Blocks, record, deck, own, changed, topic):
+			b.When != "" && b.Source != nil && slices.Contains(topicsOf(d, b, deck), topic) && readsProject(d, b, deck, own, changed),
+			changesWhen(d, b.Blocks, record, deck, own, changed, topic):
 			return true
 		}
 		for _, t := range b.Tabs {
-			if changesWhen(t.Blocks, record, deck, own, changed, topic) {
+			if changesWhen(d, t.Blocks, record, deck, own, changed, topic) {
 				return true
 			}
 		}
@@ -110,7 +110,7 @@ func changesWhen(bs []manifest.Block, record string, deck bool, own, changed, to
 
 // screenTopics are the topics after which a client reads a screen again: those its blocks follow, the topic of the
 // record of its page, and for a project screen projects, which draws it whole.
-func screenTopics(bs []manifest.Block, record string, deck bool) []string {
+func screenTopics(d *manifest.Deck, bs []manifest.Block, record string, deck bool) []string {
 	out := []string{}
 	add := func(ts ...string) {
 		for _, t := range ts {
@@ -122,7 +122,7 @@ func screenTopics(bs []manifest.Block, record string, deck bool) []string {
 	var walk func([]manifest.Block)
 	walk = func(bs []manifest.Block) {
 		for _, b := range bs {
-			add(topicsOf(b, deck)...)
+			add(topicsOf(d, b, deck)...)
 			walk(b.Blocks)
 			for _, t := range b.Tabs {
 				walk(t.Blocks)
@@ -131,7 +131,7 @@ func screenTopics(bs []manifest.Block, record string, deck bool) []string {
 	}
 	walk(bs)
 	if record != "" {
-		add(readTopics(pageRead(deck, record))...)
+		add(readTopics(d, pageRead(deck, record))...)
 	}
 	if !deck {
 		add(events.Projects)

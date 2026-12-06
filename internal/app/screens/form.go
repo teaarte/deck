@@ -80,7 +80,7 @@ func (s *Service) Lookup(ctx context.Context, workspace int64, name string) (*re
 
 // FormOf is the address of the first form off a record page that calls a command, with the parameters that fill it:
 // in the screens of its project, then deck's, Settings first, then those of every project; empty when none has one.
-func FormOf(command, project string, m *manifest.Manifest) (string, []string) {
+func (s *Service) FormOf(command, project string, m *manifest.Manifest) (string, []string) {
 	type screen struct {
 		at, command string
 		s           *manifest.Screen
@@ -91,7 +91,7 @@ func FormOf(command, project string, m *manifest.Manifest) (string, []string) {
 			all = append(all, screen{"#/p/" + project + "/", strings.TrimPrefix(command, project+"."), &m.Screens[i]})
 		}
 	}
-	deck := shipped().Screens
+	deck := s.Deck.Screens
 	for i := range deck {
 		if deck[i].Name == "settings" {
 			all = append(all, screen{"#/deck/", command, &deck[i]})
@@ -102,11 +102,11 @@ func FormOf(command, project string, m *manifest.Manifest) (string, []string) {
 			all = append(all, screen{"#/deck/", command, &deck[i]})
 		}
 	}
-	for i := range shipped().Project {
-		all = append(all, screen{"#/p/" + cmp.Or(project, "<project>") + "/", command, &shipped().Project[i]})
+	for i := range s.Deck.Project {
+		all = append(all, screen{"#/p/" + cmp.Or(project, "<project>") + "/", command, &s.Deck.Project[i]})
 	}
-	for _, s := range all {
-		if at, params, ok := manifest.FormAddress(s.at, s.s, s.command); ok {
+	for _, f := range all {
+		if at, params, ok := manifest.FormAddress(f.at, f.s, f.command); ok {
 			return at, params
 		}
 	}

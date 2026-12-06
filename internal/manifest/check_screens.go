@@ -33,8 +33,8 @@ const (
 	DocumentRecord = "document"
 )
 
-func (m *Manifest) checkScreens(fail func(string, ...any)) {
-	m.checkScreenList(false, fail)
+func (m *Manifest) checkScreens(d *Deck, fail func(string, ...any)) {
+	m.checkScreenList(d, false, fail)
 	m.checkWidgets(fail)
 	for _, name := range m.Menu {
 		switch s := m.Screen(name); {
@@ -47,8 +47,10 @@ func (m *Manifest) checkScreens(fail func(string, ...any)) {
 }
 
 type screenCheck struct {
-	m       *Manifest
-	deck    bool
+	m    *Manifest
+	deck bool
+	// catalog is what deck declares that the screen is checked against; nil leaves its reads and screens to a save.
+	catalog *Deck
 	screen  *Screen
 	fail    func(string, ...any)
 	warn    func(string, ...any)
@@ -56,7 +58,7 @@ type screenCheck struct {
 	tabs    map[string]bool
 }
 
-func (m *Manifest) checkScreenList(deck bool, fail func(string, ...any)) {
+func (m *Manifest) checkScreenList(d *Deck, deck bool, fail func(string, ...any)) {
 	seen := map[string]bool{}
 	for i := range m.Screens {
 		s := &m.Screens[i]
@@ -71,7 +73,7 @@ func (m *Manifest) checkScreenList(deck bool, fail func(string, ...any)) {
 		case !deck && m.collections[s.Record] == nil:
 			fail("screen %q record: unknown collection %q", s.Name, s.Record)
 		}
-		c := &screenCheck{m: m, deck: deck, screen: s, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
+		c := &screenCheck{m: m, deck: deck, catalog: d, screen: s, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
 		c.warn = func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
 		c.params()
 		for j, b := range s.Blocks {

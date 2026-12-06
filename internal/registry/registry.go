@@ -10,13 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"maps"
 	"net/http"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -307,7 +307,9 @@ type Modules func(ctx context.Context, workspace int64, project string) ([]*Comm
 
 type Registry struct {
 	builtins map[string]*Command
-	modules  Modules
+	// reads are deck's builtin reads by name, with the topics of the reads they follow.
+	reads   map[string]*Command
+	modules Modules
 	// key signs the calls a button deck drew allows; it is kept in deck's folder, so a restart keeps it.
 	key []byte
 	now func() time.Time
@@ -315,7 +317,7 @@ type Registry struct {
 
 // New is a registry of the modules' commands beside deck's own; key signs the calls of buttons, now is deck's clock.
 func New(modules Modules, key []byte, now func() time.Time) *Registry {
-	return &Registry{builtins: map[string]*Command{}, modules: modules, key: key, now: now}
+	return &Registry{builtins: map[string]*Command{}, reads: map[string]*Command{}, modules: modules, key: key, now: now}
 }
 
 // Add registers a builtin command; it panics on a malformed description.
@@ -326,19 +328,15 @@ func (r *Registry) Add(c *Command) {
 	if err := Prepare(c); err != nil {
 		panic(err)
 	}
-	if c.Readable && ReadOf(c.Name) == nil {
+	if c.Readable && r.reads[c.Name] == nil {
 		panic("registry: read " + c.Name + " is not declared")
 	}
 	r.builtins[c.Name] = c
 }
 
-// reads are the builtin reads of deck by name: the same commands in each registry, so screens check against them
-// without one.
-var reads sync.Map
-
-// Declare makes the reads among deck's commands known before any registry is built; a read that follows a topic deck
-// does not publish panics.
-func Declare(given []*Command, topics []string) {
+// Declare makes the reads among deck's commands known before they are added; a read that follows a topic deck does
+// not publish panics.
+func (r *Registry) Declare(given []*Command, topics []string) {
 	// The reads are kept as copies, so the topics they follow join theirs and not those of the commands given.
 	cs := make([]*Command, len(given))
 	for i, c := range given {
@@ -374,17 +372,15 @@ func Declare(given []*Command, topics []string) {
 				panic("registry: read " + c.Name + " follows " + t + ", which deck does not publish")
 			}
 		}
-		reads.Store(c.Name, c)
+		r.reads[c.Name] = c
 	}
 }
 
-// ReadOf is the builtin read command name; nil when there is none.
-func ReadOf(name string) *Command {
-	if c, ok := reads.Load(name); ok {
-		return c.(*Command)
-	}
-	return nil
-}
+// Declared is the builtin read command name; nil when there is none.
+func (r *Registry) Declared(name string) *Command { return r.reads[name] }
+
+// Reads are deck's builtin reads, by name.
+func (r *Registry) Reads() iter.Seq2[string, *Command] { return maps.All(r.reads) }
 
 // Prepare checks a command description and compiles its input schema.
 func Prepare(c *Command) error {

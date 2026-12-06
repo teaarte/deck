@@ -10,7 +10,7 @@ import (
 	"deck2/schemas"
 )
 
-func (m *Manifest) compile() error {
+func (m *Manifest) compile(d *Deck) error {
 	var errs []error
 	fail := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
 
@@ -26,7 +26,7 @@ func (m *Manifest) compile() error {
 	m.compileCommands(fail)
 	m.checkTools(fail)
 	m.checkTriggers(fail)
-	m.checkScreens(fail)
+	m.checkScreens(d, fail)
 	m.checkRights()
 	return errors.Join(errs...)
 }

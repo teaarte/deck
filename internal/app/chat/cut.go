@@ -53,7 +53,7 @@ func (s *Service) cut(ctx context.Context, p db.Process, message int64, tr func(
 		return nil
 	}
 	tools, _ := s.Runner.Tail(p.ID, workLines, "tool")
-	v := &cutView{Stopped: stopped(p), Steps: len(tools), Said: s.Runner.Said(p.ID), Did: process.Did(ctx, s.St.Q, p.ID),
+	v := &cutView{Stopped: stopped(p), Steps: len(tools), Said: s.Runner.Said(p.ID), Did: s.Runner.Did(ctx, p.ID),
 		Retry: []*manifest.Press{}}
 	why := p.ErrorType
 	if p.State == process.StateInterrupted {

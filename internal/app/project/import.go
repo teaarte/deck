@@ -164,7 +164,7 @@ func (s *Service) importFiles(ctx context.Context, act registry.Actor, name, fro
 		return nil, registry.Invalid("%s has no %s", from, docs.ManifestName)
 	}
 	raw = upgrade.Manifest(raw)
-	pm, err := parseManifest([]byte(raw), false)
+	pm, err := s.parseManifest([]byte(raw), false)
 	if err != nil {
 		return nil, err
 	}
@@ -261,7 +261,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 	if next[docs.ManifestName] == "" {
 		return updateView{}, registry.Invalid("%s has no %s", p.Link, docs.ManifestName)
 	}
-	nm, err := parseManifest([]byte(upgrade.Manifest(next[docs.ManifestName])), false)
+	nm, err := s.parseManifest([]byte(upgrade.Manifest(next[docs.ManifestName])), false)
 	if err != nil {
 		return updateView{}, err
 	}
@@ -330,7 +330,7 @@ func (s *Service) update(ctx context.Context, act registry.Actor, in projectUpda
 	if len(out.Conflicts) > 0 {
 		return out, nil
 	}
-	pm, err := parseManifest([]byte(merged), false)
+	pm, err := s.parseManifest([]byte(merged), false)
 	if err != nil {
 		return out, err
 	}

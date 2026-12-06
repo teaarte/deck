@@ -38,8 +38,9 @@ func (c *screenCheck) source(where, typ string, src Source) ([]string, bool) {
 		c.fail("%s source: the log is read on a page of a process", where)
 		return nil, false
 	case from == LogSource:
+	case c.catalog == nil:
 	default:
-		rc, ok := Reads(from)
+		rc, ok := c.catalog.Read(from)
 		if !ok {
 			// A saved module keeps loading when deck drops a read: the block is an error, a save is refused.
 			report := c.warn

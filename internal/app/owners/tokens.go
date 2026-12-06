@@ -106,7 +106,7 @@ func rightsOf(raw string) []manifest.Declared {
 // reads and acts in; a module whole gives both, one of its commands that command alone, * every module but the master.
 func reach(rights []manifest.Declared, ps []db.Project, deck []string) ([]string, registry.Scope) {
 	calls := slices.Clone(deck)
-	var reads, acts []int64
+	var acts, reads []int64
 	every := false
 	for _, r := range rights {
 		for _, subject := range r.What {

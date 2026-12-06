@@ -175,7 +175,7 @@ func (s *Server) invoke(w http.ResponseWriter, r *http.Request) {
 	// What the call did: done, started a process, waits for the owner, changed nothing.
 	w.Header().Set("Deck-Effect", string(out.Effect))
 	// A read says the topics after which the client reads it again.
-	if c := registry.ReadOf(r.PathValue("name")); c != nil {
+	if c := s.app.Registry.Declared(r.PathValue("name")); c != nil {
 		w.Header().Set("Deck-Topics", strings.Join(c.Topics, ","))
 	}
 	// Buttons are labeled in the language of the call, as the command reads it: its lang, else the client's.

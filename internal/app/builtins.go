@@ -10,14 +10,18 @@ import (
 	"deck2/internal/registry"
 )
 
-// addBuiltins builds deck's commands once, declares their reads, which screens check against, and registers them.
+// addBuiltins builds deck's commands once, declares their reads, registers them and fills a.Deck: the reads and the
+// screens deck ships, checked against them.
 func (a *App) addBuiltins() {
 	cs := a.builtins()
-	registry.Declare(cs, events.Topics)
+	a.Registry.Declare(cs, events.Topics)
 	for _, c := range cs {
 		a.Registry.Add(c)
 	}
-	screens.Load()
+	*a.Deck = manifest.DeckOf(a.Registry.Reads())
+	if err := screens.Ship(a.Deck); err != nil {
+		panic(err)
+	}
 }
 
 // builtins are deck's own commands.

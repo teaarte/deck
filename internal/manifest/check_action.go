@@ -117,7 +117,7 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 		return errors.New("a move to a screen of the project takes no project or record; a record page gets the record of the row")
 	}
 	if name, ok := strings.CutPrefix(a.Screen, "deck/"); ok {
-		return deckScreen(name, a)
+		return c.deckScreen(name, a)
 	}
 	target := c.m.Screen(a.Screen)
 	if target == nil {
@@ -190,8 +190,11 @@ func (c *screenCheck) fromItems(b Block, a Action) error {
 
 // deckScreen checks a button of a module that opens a screen of deck: one deck has, with only its params, a tab or a
 // dialog; it opens it filled, and the owner does the rest.
-func deckScreen(name string, a Action) error {
-	target := DeckScreen(name)
+func (c *screenCheck) deckScreen(name string, a Action) error {
+	if c.catalog == nil {
+		return nil
+	}
+	target := c.catalog.Screen(name)
 	if target == nil {
 		return fmt.Errorf("unknown screen of deck %q", name)
 	}

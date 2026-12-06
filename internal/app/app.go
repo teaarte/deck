@@ -66,6 +66,7 @@ type App struct {
 	Bus       *events.Bus
 	Asks      *ask.Broker
 	Registry  *registry.Registry
+	Deck      *manifest.Deck
 	Gateway   *gateway.Gateway
 	Runner    *process.Runner
 	Scheduler *trigger.Scheduler
@@ -169,7 +170,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.Registry = registry.New(a.mods.commands, key, st.Now)
+	a.Registry, a.Deck = registry.New(a.mods.commands, key, st.Now), &manifest.Deck{}
 	a.Gateway = gateway.New(gateway.Config{QuestionWait: cfg.QuestionWait, ConfirmWait: cfg.ConfirmWait, ConfirmTTL: cfg.ConfirmTTL, Token: owners.TokenOf,
 		Models: func(act registry.Actor) http.Handler { return a.Models.Proxy(act, a.Gateway.Permit) }, Progress: cfg.Progress, Go: a.bg.Go},
 		gateway.Deps{Store: st, Asks: a.Asks, Bus: a.Bus, Registry: a.Registry})
@@ -185,7 +186,8 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		process.Config{Home: h, MCPBase: cfg.MCPBase, Hold: a.Files.Hold},
 		process.Deps{Store: st, Gateway: a.Gateway, Bus: a.Bus, Scripts: a.Scripts, Asks: a.Asks,
 			Hooks:  []process.Hook{a.Chats.Hook(), a.Processes.Hook(), a.Triggers.Hook(), a.Answers.Hook()},
-			Router: router{&a.Models, &a.Providers}, Brief: brief{&a.Documents, &a.Chats}, Places: places{&a.Folders, &a.Signins, &a.Documents}})
+			Router: router{&a.Models, &a.Providers}, Brief: brief{&a.Documents, &a.Chats}, Places: places{&a.Folders, &a.Signins, &a.Documents},
+			Deck: a.Deck})
 	a.Scheduler = trigger.New(st, a.Triggers.Fire)
 
 	a.Secrets = secrets.Service{St: st, Emit: a.Bus.Emit, Home: h, Sealer: cfg.SecretsKey}
@@ -249,18 +251,18 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Decisions: func(ctx context.Context, act registry.Actor, ps []int64, lang string) (any, error) {
 			return a.Answers.Of(ctx, act, ps, lang)
 		}, ConfirmTTL: cfg.ConfirmTTL}
-	a.Feed = feed.Service{St: st,
+	a.Feed = feed.Service{St: st, Deck: a.Deck,
 		Home: h, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Langs: &a.Chats, Origins: cfg.Origins.List,
 		FailedRuns: a.Processes.FailedRuns, FailingChecks: a.Health.FailingChecks}
 	a.Processes = processes.Service{St: st, Home: h, Runner: a.Runner, Named: a.Providers.Named, Gateway: a.Gateway, Lookup: a.Registry.Lookup, Await: a.Bus.Await,
 		Works: a.Models.Works, Sign: a.Registry.SignAllows}
 	a.Health = apphealth.Service{St: st, Image: cfg.Image != "", Providers: a.Providers.All, Secret: a.Secrets.Has, Unassigned: a.Models.Unassigned, NoSearch: a.Models.NoSearch, Missing: a.Models.Missing,
 		Works: a.Models.Works, Places: a.Models.Places, Go: a.bg.Go}
-	a.Screens = screens.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call,
+	a.Screens = screens.Service{St: st, Registry: a.Registry, Deck: a.Deck, Call: a.Gateway.Call,
 		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File}
 	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Open: a.Processes.Open,
 		Failing: a.Health.Failing, Failed: a.Processes.Failed, Unread: a.Feed.Unread, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
-		Theme: a.Themes.Current, Need: a.Projects.Need, Shipped: screens.Shipped, FormOf: screens.FormOf, Lookup: a.Screens.Lookup}
+		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup}
 	a.Records = records.Service{St: st, Stop: a.Runner.Cancel}
 	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st})
 	a.Owners = owners.Service{St: st, MCPBase: cfg.MCPBase, Auth: a.Auth,
@@ -270,7 +272,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Updates = updates.Service{St: st, Source: cfg.Releases, Version: cfg.Version, Commit: cfg.Commit, Variant: cfg.Variant, Image: cfg.Image,
 		Exe: cfg.Exe, Restart: cfg.Restart, Pending: h.Update(), Go: a.bg.Go,
 		Snapshot: func(ctx context.Context) error { _, err := a.Snapshots.Snapshot(ctx); return err }}
-	a.Projects = project.Service{St: st, Emit: a.Bus.Emit, Home: h, Registry: a.Registry,
+	a.Projects = project.Service{St: st, Emit: a.Bus.Emit, Home: h, Registry: a.Registry, Deck: a.Deck,
 		Gateway: a.Gateway, Scheduler: a.Scheduler, Scripts: a.Scripts, Runner: a.Runner, StopServer: a.Host.Stop, Snapshot: a.Snapshots.BeforeDelete,
 		PrepareLater: a.Documents.PrepareLater, Noted: a.Feed.Noted, CheckScreens: a.Screens.CheckScreens,
 		Unassigned: a.Models.Unassigned, Missing: a.missingPrograms, Secrets: &a.Secrets,

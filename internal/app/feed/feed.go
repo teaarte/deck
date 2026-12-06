@@ -38,6 +38,8 @@ import (
 type Service struct {
 	St   *store.Store
 	Home home.Layout
+	// Deck holds the screens of deck a note may open.
+	Deck *manifest.Deck
 	// Call makes a call through the gateway: the undo of a change, a button of a note as the caller that wrote it.
 	Call func(ctx context.Context, call gateway.Call) (registry.Result, error)
 	// FailedRuns are the open failed runs of a project, of every one for ""; FailingChecks its failing checks of

@@ -151,7 +151,7 @@ func byWork(rows []askView, ws map[string]string) []askView {
 		g.What = fmt.Sprintf(tr("This work asks for %d things"), len(r.Parts))
 		g.Change, g.Where, g.Allow, g.Always, g.Kept, g.Waits, g.Why, g.Payload = "", "", "", "", false, "", "", json.RawMessage("null")
 		g.Headline, g.Module, g.Diff, g.Read, g.Folded = "", "", "", "", false
-		var reads []string
+		reads := []string{}
 		for _, p := range rows {
 			if p.Process != r.Process || !slices.ContainsFunc(r.Parts, func(x askPart) bool { return x.ID == p.ID }) {
 				continue

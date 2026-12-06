@@ -23,7 +23,7 @@ func (s *Service) SeedMaster(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	m, err := manifest.Parse(raw)
+	m, err := manifest.Parse(raw, nil)
 	if err != nil {
 		return err
 	}

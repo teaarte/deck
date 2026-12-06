@@ -63,7 +63,7 @@ func (s *Service) notify(ctx context.Context, act registry.Actor, in ownerNotify
 		return nil, err
 	}
 	if name, ok := strings.CutPrefix(in.Screen, DeckPrefix); ok {
-		sc := manifest.DeckScreen(name)
+		sc := s.Deck.Screen(name)
 		switch {
 		case sc == nil:
 			return nil, registry.Invalid("deck has no screen %q", name)

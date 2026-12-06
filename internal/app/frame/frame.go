@@ -34,11 +34,11 @@ type Service struct {
 	Theme func(ctx context.Context, workspace int64) string
 	// Need is what a module needs of the machines: what no machine has, and the node off that alone has the rest.
 	Need func(ctx context.Context, p db.Project, m *manifest.Manifest) (missing []string, waitsFor string)
-	// Shipped are deck's screens of the menu and those it adds to every project; FormOf the address of a command's
+	// Deck holds deck's screens of the menu and those it adds to every project; FormOf is the address of a command's
 	// form; Lookup a command with the command of the manifest behind it.
-	Shipped func() (menu []string, project []manifest.Screen)
-	FormOf  func(command, project string, m *manifest.Manifest) (string, []string)
-	Lookup  func(ctx context.Context, workspace int64, name string) (*registry.Command, *manifest.Command, error)
+	Deck   *manifest.Deck
+	FormOf func(command, project string, m *manifest.Manifest) (string, []string)
+	Lookup func(ctx context.Context, workspace int64, name string) (*registry.Command, *manifest.Command, error)
 }
 
 // Commands are the commands of the frame.

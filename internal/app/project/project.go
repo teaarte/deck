@@ -27,6 +27,7 @@ type Service struct {
 	Emit      func(events.Event)
 	Home      home.Layout
 	Registry  *registry.Registry
+	Deck      *manifest.Deck
 	Gateway   *gateway.Gateway
 	Scheduler *trigger.Scheduler
 	Scripts   *script.Exec

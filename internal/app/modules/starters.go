@@ -91,7 +91,7 @@ func (s *Service) startersList(ctx context.Context, act registry.Actor, in start
 			case docs.PromptName:
 				row.Description = docs.Description(f.Text)
 			case docs.ManifestName:
-				if m, err := manifest.Parse([]byte(f.Text)); err == nil {
+				if m, err := manifest.Parse([]byte(f.Text), nil); err == nil {
 					ws = m.I18n[registry.Lang(ctx)]
 					row.Title, row.Icon = cmp.Or(manifest.Tr(ws, m.Title), name), m.Icon
 					judged = m

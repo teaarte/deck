@@ -639,7 +639,7 @@ func OnLogin(m string) string { return Declare(m, Login) }
 // Declared is manifest m that declares what its HTTP tools, model commands and folders need, as deck reads them: a test
 // whose subject is not the rights of a module writes it so.
 func Declared(m string) string {
-	parsed, err := manifest.Parse([]byte(m))
+	parsed, err := manifest.Parse([]byte(m), nil)
 	if err != nil {
 		panic(err)
 	}

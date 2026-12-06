@@ -186,7 +186,7 @@ func orNone(v []byte) string {
 // CheckText is why a text cannot be a document of its kind; a manifest has to read.
 func CheckText(kind, name, text string) error {
 	if kind == KindManifest {
-		_, err := manifest.Parse([]byte(text))
+		_, err := manifest.Parse([]byte(text), nil)
 		return err
 	}
 	return checkSkillText(kind, name, text)

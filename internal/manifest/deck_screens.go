@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"iter"
 	"maps"
 	"net/url"
 	"slices"
 	"strings"
-	"sync/atomic"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
@@ -34,13 +34,31 @@ var (
 // topics and the turn going on, each read again by its own topics.
 var ChatParts = map[string]string{"topics": registry.Deck("chat_topics_list"), "turn": registry.Deck("chat_turn_get")}
 
-// Reads is a command a screen block may read: a builtin read of deck.
-func Reads(command string) (ReadCommand, bool) {
-	c := registry.ReadOf(command)
-	if c == nil {
+// Deck is what deck declares that manifests and screens are checked against: its builtin reads and the screens it
+// ships, built once with its commands.
+type Deck struct {
+	Reads map[string]ReadCommand
+	// Screens are deck's own, Menu the names of those in its menu, Project those it adds to every project.
+	Screens, Project []Screen
+	Menu             []string
+}
+
+// DeckOf is the deck of the reads given, before its screens are loaded.
+func DeckOf(reads iter.Seq2[string, *registry.Command]) Deck {
+	d := Deck{Reads: map[string]ReadCommand{}}
+	for name, c := range reads {
+		d.Reads[name] = ReadCommand{Input: c.Input, Result: c.Result, Topics: c.Topics}
+	}
+	return d
+}
+
+// Read is a command a screen block may read: a builtin read of deck.
+func (d *Deck) Read(command string) (ReadCommand, bool) {
+	if d == nil {
 		return ReadCommand{}, false
 	}
-	return ReadCommand{Input: c.Input, Result: c.Result, Topics: c.Topics}, true
+	rc, ok := d.Reads[command]
+	return rc, ok
 }
 
 // Fields are the fields of the items a read gives: those of its list, or of the list rows names in its object.
@@ -62,16 +80,16 @@ func (r ReadCommand) Fields(rows string) ([]string, bool) {
 	return slices.Sorted(maps.Keys(s.Items.Properties)), true
 }
 
-// DeckScreens parses the screens deck ships, its own and those of every project, and checks them like a
-// manifest's: they read deck-wide sources and their buttons come from them.
-func DeckScreens(raw []byte) (menu []string, screens, project []Screen, err error) {
-	var d struct {
+// LoadScreens parses the screens deck ships, its own and those of every project, and checks them like a
+// manifest's against d's reads: they read deck-wide sources and their buttons come from them.
+func (d *Deck) LoadScreens(raw []byte) error {
+	var all struct {
 		Menu    []string          `json:"menu"`
 		Screens []json.RawMessage `json:"screens"`
 		Project []json.RawMessage `json:"project"`
 	}
-	if err := json.Unmarshal(raw, &d); err != nil {
-		return nil, nil, nil, err
+	if err := json.Unmarshal(raw, &all); err != nil {
+		return err
 	}
 	var errs []error
 	parse := func(list []json.RawMessage) []Screen {
@@ -93,30 +111,26 @@ func DeckScreens(raw []byte) (menu []string, screens, project []Screen, err erro
 		}
 		return out
 	}
-	screens, project = parse(d.Screens), parse(d.Project)
+	screens, project := parse(all.Screens), parse(all.Project)
 	fail := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
-	(&Manifest{Screens: screens, Menu: d.Menu, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkScreenList(true, fail)
-	(&Manifest{Screens: project, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkScreenList(true, fail)
-	for _, name := range d.Menu {
+	(&Manifest{Screens: screens, Menu: all.Menu, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkScreenList(d, true, fail)
+	(&Manifest{Screens: project, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkScreenList(d, true, fail)
+	for _, name := range all.Menu {
 		if !slices.ContainsFunc(screens, func(s Screen) bool { return s.Name == name }) {
 			errs = append(errs, fmt.Errorf("menu: unknown screen %q", name))
 		}
 	}
-	deckScreens.Store(&screens)
-	return d.Menu, screens, project, errors.Join(errs...)
+	d.Menu, d.Screens, d.Project = all.Menu, screens, project
+	return errors.Join(errs...)
 }
 
-// deckScreens are the screens of deck its last DeckScreens parsed, which a button of a module may open.
-var deckScreens atomic.Pointer[[]Screen]
-
-// DeckScreen is the screen of deck by its name, nil when deck has none.
-func DeckScreen(name string) *Screen {
-	all := deckScreens.Load()
-	if all == nil {
+// Screen is the screen of deck by its name, nil when deck has none.
+func (d *Deck) Screen(name string) *Screen {
+	if d == nil {
 		return nil
 	}
-	if i := slices.IndexFunc(*all, func(s Screen) bool { return s.Name == name }); i >= 0 {
-		return &(*all)[i]
+	if i := slices.IndexFunc(d.Screens, func(s Screen) bool { return s.Name == name }); i >= 0 {
+		return &d.Screens[i]
 	}
 	return nil
 }
@@ -142,14 +156,10 @@ func FormAddress(at string, s *Screen, command string) (string, []string, bool) 
 	return at, f.Params, true
 }
 
-// DeckForm is the address of the form of a command of deck on its screens, settings first, filled with values; ""
-// when no screen of deck has it.
-func DeckForm(command string, values map[string]string) string {
-	all := deckScreens.Load()
-	if all == nil {
-		return ""
-	}
-	order := slices.Clone(*all)
+// Form is the address of the form of a command of deck on its screens, settings first, filled with values; "" when
+// no screen of deck has it.
+func (d *Deck) Form(command string, values map[string]string) string {
+	order := slices.Clone(d.Screens)
 	slices.SortStableFunc(order, func(a, b Screen) int { return btoi(b.Name == "settings") - btoi(a.Name == "settings") })
 	for i := range order {
 		at, _, ok := FormAddress("#/deck/", &order[i], command)

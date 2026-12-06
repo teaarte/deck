@@ -26,7 +26,7 @@ type kind struct {
 	// an item; parted reads the parts of a chat each by its topics; inside holds its title in what it takes.
 	paged, counts, lined, parted, inside bool
 	// topics are those of the reads it makes, nil for those of its source or of the record of the page.
-	topics func(b manifest.Block, deck bool) []string
+	topics func(d *manifest.Deck, b manifest.Block, deck bool) []string
 	// least is what it takes of a widget at the fewest under its title; props adds what its component says.
 	least int
 	props func(b manifest.Block, comp map[string]any)
@@ -37,16 +37,16 @@ func kindOf(t string) kind {
 	switch t {
 	case "form":
 		return kind{own: ownOf((*renderer).form), least: widget.Line,
-			topics: func(b manifest.Block, _ bool) []string { return pageOrSource(b, false) }}
+			topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string { return pageOrSource(d, b, false) }}
 	case "custom":
 		return kind{own: func(r *renderer, id string, b manifest.Block) (map[string]any, bool, error) {
 			out, err := r.briefed(id, "html")(r.custom(b))
 			return out, true, err
-		}, least: widget.Line, topics: func(b manifest.Block, _ bool) []string {
+		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string {
 			if b.Source != nil {
-				return union(readTopics(documentRead), sourceTopics(*b.Source))
+				return union(readTopics(d, documentRead), sourceTopics(d, *b.Source))
 			}
-			return readTopics(documentRead)
+			return readTopics(d, documentRead)
 		}}
 	case "actions":
 		return kind{own: func(r *renderer, _ string, b manifest.Block) (map[string]any, bool, error) {
@@ -55,11 +55,11 @@ func kindOf(t string) kind {
 				return nil, true, err
 			}
 			return map[string]any{"state": "ready", "value": acts}, true, nil
-		}, least: widget.Line, topics: func(b manifest.Block, deck bool) []string {
+		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
 			if deck {
 				return nil
 			}
-			return pageOrSource(b, deck)
+			return pageOrSource(d, b, deck)
 		}}
 	case "appearance":
 		return kind{own: func(r *renderer, _ string, b manifest.Block) (map[string]any, bool, error) {
@@ -68,14 +68,14 @@ func kindOf(t string) kind {
 				return nil, true, err
 			}
 			return map[string]any{"state": "ready", "actions": acts}, true, nil
-		}, least: widget.Line, topics: func(manifest.Block, bool) []string { return nil }}
+		}, least: widget.Line, topics: func(*manifest.Deck, manifest.Block, bool) []string { return nil }}
 	case "filter":
 		return kind{own: ownOf((*renderer).filter), least: widget.Line}
 	case "log":
 		return kind{own: (*renderer).log, items: "lines", least: widget.Line}
 	case "document":
 		return kind{own: (*renderer).documentData, least: widget.Line,
-			topics: func(manifest.Block, bool) []string { return readTopics(documentRead) }}
+			topics: func(d *manifest.Deck, _ manifest.Block, _ bool) []string { return readTopics(d, documentRead) }}
 	case "card":
 		return kind{own: (*renderer).card, least: widget.Line}
 	case "media":
@@ -115,13 +115,13 @@ func kindOf(t string) kind {
 	case "list":
 		return kind{shape: (*renderer).list, items: "items", paged: true, lined: true, least: widget.Line}
 	case "chat":
-		return kind{parted: true, least: widget.Line, topics: func(b manifest.Block, deck bool) []string {
+		return kind{parted: true, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
 			if b.Source == nil {
-				return pageOrSource(b, deck)
+				return pageOrSource(d, b, deck)
 			}
-			out := sourceTopics(*b.Source)
+			out := sourceTopics(d, *b.Source)
 			for _, part := range slices.Sorted(maps.Values(manifest.ChatParts)) {
-				out = union(out, readTopics(part))
+				out = union(out, readTopics(d, part))
 			}
 			return out
 		}}
@@ -138,11 +138,11 @@ func ownOf(f func(*renderer, manifest.Block) (map[string]any, error)) func(*rend
 }
 
 // pageOrSource are the topics of the record of the page of a block without a source, else of its source.
-func pageOrSource(b manifest.Block, deck bool) []string {
+func pageOrSource(d *manifest.Deck, b manifest.Block, deck bool) []string {
 	if b.Source == nil {
-		return readTopics(pageRead(deck, ""))
+		return readTopics(d, pageRead(deck, ""))
 	}
-	return sourceTopics(*b.Source)
+	return sourceTopics(d, *b.Source)
 }
 
 // empty is the data of a block without items, with the text it shows then.
@@ -677,7 +677,7 @@ func (r *renderer) chat(id string, b manifest.Block) {
 	for _, part := range slices.Sorted(maps.Keys(parts)) {
 		from := parts[part]
 		if len(r.req.Topics) > 0 && !slices.ContainsFunc(r.req.Topics, func(t string) bool {
-			return slices.Contains(readTopics(from), t) && (t != events.Log || r.req.Changed == "" || r.req.Changed == master.Name)
+			return slices.Contains(readTopics(r.req.Deck, from), t) && (t != events.Log || r.req.Changed == "" || r.req.Changed == master.Name)
 		}) {
 			continue
 		}

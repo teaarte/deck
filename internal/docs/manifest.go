@@ -19,7 +19,7 @@ func Manifest(ctx context.Context, q *db.Queries, p db.Project) (*manifest.Manif
 	s := ProjectScope(p)
 	row, err := q.CurrentText(ctx, db.CurrentTextParams{WorkspaceID: s.Workspace, ProjectID: store.ID(s.Project), Name: ManifestName, Kind: KindManifest})
 	if errors.Is(err, sql.ErrNoRows) {
-		return manifest.Parse(nil)
+		return manifest.Parse(nil, nil)
 	}
 	if err != nil {
 		return nil, err
@@ -67,7 +67,7 @@ func parse(doc, revision int64, text string) (*manifest.Manifest, error) {
 	if m != nil {
 		return m, nil
 	}
-	m, err := manifest.Parse([]byte(text))
+	m, err := manifest.Parse([]byte(text), nil)
 	if err != nil {
 		return nil, err
 	}

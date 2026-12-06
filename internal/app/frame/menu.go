@@ -87,9 +87,8 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	out := menuOut{Deck: menuEntry{Title: "deck"}, Projects: []menuEntry{}, System: []menuGroup{},
 		Language: settings.Language(ctx, s.St.Q, act.Workspace)}
 	deckWords := words.In(registry.Lang(ctx))
-	menu, extra := s.Shipped()
-	for _, name := range menu {
-		sc := manifest.DeckScreen(name)
+	for _, name := range s.Deck.Menu {
+		sc := s.Deck.Screen(name)
 		out.Deck.Screens = append(out.Deck.Screens, manifest.ScreenLink{Name: name, Title: manifest.Tr(deckWords, sc.Title), Icon: sc.Icon})
 	}
 	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
@@ -134,7 +133,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			e.Widgets = append(e.Widgets, w.Min)
 		}
 		e.Title, e.Icon, e.Screens = manifest.Nav(p.Name, m, ws)
-		for _, sc := range extra {
+		for _, sc := range s.Deck.Project {
 			if sc.Record == "" && m.Screen(sc.Name) == nil {
 				e.Extra = append(e.Extra, manifest.ScreenLink{Name: sc.Name, Title: manifest.Tr(ws, sc.Title), Icon: sc.Icon})
 			}

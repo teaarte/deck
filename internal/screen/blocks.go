@@ -195,7 +195,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 			comp[part] = map[string]any{"path": "/" + id + "-" + part}
 		}
 	}
-	if len(r.req.Topics) > 0 && (!slices.ContainsFunc(r.req.Topics, func(t string) bool { return follows(b, r.deck(), t) }) || !r.reads(b, r.req.Changed)) ||
+	if len(r.req.Topics) > 0 && (!slices.ContainsFunc(r.req.Topics, func(t string) bool { return follows(r.req.Deck, b, r.deck(), t) }) || !r.reads(b, r.req.Changed)) ||
 		!r.wanted(id) || r.folded(id, b) {
 		return
 	}

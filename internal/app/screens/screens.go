@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"deck2/internal/gateway"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -13,6 +14,8 @@ import (
 type Service struct {
 	St       *store.Store
 	Registry *registry.Registry
+	// Deck is what deck declares: the reads its blocks make and the screens it ships.
+	Deck *manifest.Deck
 	// Call makes a call through the gateway, as a block reads its source.
 	Call func(ctx context.Context, call gateway.Call) (registry.Result, error)
 	// ScreenFailed and ScreenDrawn tell how a screen of a project drew, ScreenDrawn with the blocks that drew when it

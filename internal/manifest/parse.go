@@ -37,8 +37,9 @@ func compile(format []byte) (*jsonschema.Schema, *jsonschema.Schema) {
 	return whole, screen
 }
 
-// Parse checks the format, the manifest schema, then references, expressions and schemas.
-func Parse(raw []byte) (*Manifest, error) {
+// Parse checks the format, the manifest schema, then references, expressions and schemas; d is what deck declares
+// that sources and buttons are checked against, and nil leaves those to a save.
+func Parse(raw []byte, d *Deck) (*Manifest, error) {
 	if err := checkVersion(raw); err != nil {
 		return nil, err
 	}
@@ -56,7 +57,7 @@ func Parse(raw []byte) (*Manifest, error) {
 		return nil, fmt.Errorf("manifest: %w", err)
 	}
 	m.defaults()
-	if err := m.compile(); err != nil {
+	if err := m.compile(d); err != nil {
 		return nil, err
 	}
 	if err := moduleSchema.Validate(doc); err != nil {

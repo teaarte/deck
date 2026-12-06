@@ -213,7 +213,7 @@ func (s *Service) createProject(ctx context.Context, act registry.Actor, name st
 	if !schemas.ProjectName.MatchString(name) || name == registry.Builtin {
 		return db.Project{}, registry.Invalid("project name %q must be lowercase letters, digits and '-', start with a letter, and not be %q", name, registry.Builtin)
 	}
-	pm, err := parseManifest(raw, false)
+	pm, err := s.parseManifest(raw, false)
 	if err != nil {
 		return db.Project{}, err
 	}

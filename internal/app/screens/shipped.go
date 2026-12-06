@@ -8,7 +8,6 @@ import (
 	"maps"
 	"path"
 	"strings"
-	"sync"
 
 	"deck2/internal/manifest"
 	"deck2/internal/words"
@@ -19,16 +18,9 @@ import (
 //go:embed shipped/*.json
 var shippedFiles embed.FS
 
-type shippedScreens struct {
-	Menu    []string
-	Screens []manifest.Screen
-	// Project are the screens deck adds to every project, after the project's own.
-	Project []manifest.Screen
-}
-
-// shipped are the screens deck ships: the cockpit, the schedule, settings and the page of a process; they are
-// checked once the commands they read are known.
-var shipped = sync.OnceValue(func() (d shippedScreens) {
+// Ship loads into d the screens deck ships: the cockpit, the schedule, settings and the page of a process, checked
+// against the reads of d.
+func Ship(d *manifest.Deck) error {
 	var all struct {
 		Menu    json.RawMessage   `json:"menu"`
 		Screens []json.RawMessage `json:"screens"`
@@ -36,12 +28,12 @@ var shipped = sync.OnceValue(func() (d shippedScreens) {
 	}
 	files, err := fs.Glob(shippedFiles, "shipped/*.json")
 	if err != nil {
-		panic(err)
+		return err
 	}
 	for _, f := range files {
 		raw, err := shippedFiles.ReadFile(f)
 		if err != nil {
-			panic(err)
+			return err
 		}
 		name := strings.TrimSuffix(path.Base(f), ".json")
 		switch {
@@ -50,7 +42,7 @@ var shipped = sync.OnceValue(func() (d shippedScreens) {
 		default:
 			var sc struct{ Name string }
 			if json.Unmarshal(raw, &sc) != nil || sc.Name != strings.TrimPrefix(name, "project-") {
-				panic(fmt.Sprintf("%s: a screen file is named by its screen, not %q", f, sc.Name))
+				return fmt.Errorf("%s: a screen file is named by its screen, not %q", f, sc.Name)
 			}
 			if strings.HasPrefix(name, "project-") {
 				all.Project = append(all.Project, raw)
@@ -61,13 +53,10 @@ var shipped = sync.OnceValue(func() (d shippedScreens) {
 	}
 	joined, err := json.Marshal(all)
 	if err != nil {
-		panic(err)
+		return err
 	}
-	if d.Menu, d.Screens, d.Project, err = manifest.DeckScreens(joined); err != nil {
-		panic(err)
-	}
-	return d
-})
+	return d.LoadScreens(joined)
+}
 
 // wordsOf are the translations into a language of deck's screens and then of the manifest, which wins.
 func wordsOf(lang string, m *manifest.Manifest) map[string]string {
@@ -84,17 +73,11 @@ func wordsOf(lang string, m *manifest.Manifest) map[string]string {
 	return out
 }
 
-// Load reads deck's screens and checks them against the reads they make, which are known by now.
-func Load() { shipped() }
-
-// Shipped are the names of deck's screens in the menu and the screens deck adds to every project.
-func Shipped() (menu []string, project []manifest.Screen) { return shipped().Menu, shipped().Project }
-
 // projectScreen is a screen deck adds to every project whose manifest has none of that name.
-func projectScreen(name string) *manifest.Screen {
-	for i := range shipped().Project {
-		if shipped().Project[i].Name == name {
-			return &shipped().Project[i]
+func (s *Service) projectScreen(name string) *manifest.Screen {
+	for i := range s.Deck.Project {
+		if s.Deck.Project[i].Name == name {
+			return &s.Deck.Project[i]
 		}
 	}
 	return nil

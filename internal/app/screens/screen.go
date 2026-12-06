@@ -36,7 +36,7 @@ type screenGetIn struct {
 
 // screenGet resolves a screen of a project, or of deck without one, into A2UI messages.
 func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGetIn) (any, error) {
-	req := screen.Request{Record: in.Record, Topics: strings.Fields(in.Topic), Changed: in.Changed, Brief: act.Kind != registry.Owner && !act.Looks && in.Block == "", Dialog: in.Dialog, Tab: in.Tab, Sub: in.Sub, Block: in.Block}
+	req := screen.Request{Deck: s.Deck, Record: in.Record, Topics: strings.Fields(in.Topic), Changed: in.Changed, Brief: act.Kind != registry.Owner && !act.Looks && in.Block == "", Dialog: in.Dialog, Tab: in.Tab, Sub: in.Sub, Block: in.Block}
 	if strings.TrimSpace(in.Pages) != "" {
 		if err := json.Unmarshal([]byte(in.Pages), &req.Pages); err != nil {
 			return nil, registry.Invalid("pages: a JSON object of block id to a number: %v", err)
@@ -75,7 +75,7 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 		req.Size = [2]int{w, h}
 	}
 	if in.Project == "" {
-		req.Screen = manifest.DeckScreen(in.Screen)
+		req.Screen = s.Deck.Screen(in.Screen)
 		req.Project.WorkspaceID = act.Workspace
 		// A screen of deck in a card says no title: the card says it.
 		if sized && req.Screen != nil {
@@ -97,7 +97,7 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 			req.Screen = m.WidgetFor(w, h)
 		}
 		if req.Screen == nil && !sized {
-			req.Screen = projectScreen(in.Screen)
+			req.Screen = s.projectScreen(in.Screen)
 		}
 	}
 	if req.Screen == nil {
@@ -130,7 +130,7 @@ func (s *Service) CheckScreens(ctx context.Context, act registry.Actor, p db.Pro
 	var out []string
 	for i := range m.Screens {
 		sc := &m.Screens[i]
-		req := screen.Request{Project: p, Manifest: m, Screen: sc}
+		req := screen.Request{Deck: s.Deck, Project: p, Manifest: m, Screen: sc}
 		switch sc.Record {
 		case "":
 		case manifest.DocumentRecord:

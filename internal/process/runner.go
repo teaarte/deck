@@ -17,6 +17,7 @@ import (
 	"deck2/internal/fault"
 	"deck2/internal/gateway"
 	"deck2/internal/home"
+	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/script"
 	"deck2/internal/store"
@@ -213,6 +214,8 @@ type Deps struct {
 	// Brief is what deck gives a turn, Places where the work of a project runs.
 	Brief  Brief
 	Places Places
+	// Deck is what deck declares: its reads, which a thread leaves out of what a process did, and its screens.
+	Deck *manifest.Deck
 }
 
 func New(cfg Config, deps Deps) *Runner {

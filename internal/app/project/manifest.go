@@ -163,8 +163,8 @@ type parsed struct {
 
 // parseManifest validates a manifest and returns the text to store, upgraded to the current format in the one stored
 // form (manifest.Canonical); only the built-in project answers events of deck other than an ask.
-func parseManifest(raw []byte, builtin bool) (parsed, error) {
-	m, err := manifest.Parse(raw)
+func (s *Service) parseManifest(raw []byte, builtin bool) (parsed, error) {
+	m, err := manifest.Parse(raw, s.Deck)
 	if err != nil {
 		return parsed{}, registry.Invalid("%v", err)
 	}
@@ -208,7 +208,7 @@ func (s *Service) saveManifest(ctx context.Context, act registry.Actor, p db.Pro
 	if err := access.MayChange(ctx, s.St.Q, act, p); err != nil {
 		return Saved{}, err
 	}
-	pm, err := parseManifest(raw, p.Builtin == 1)
+	pm, err := s.parseManifest(raw, p.Builtin == 1)
 	if err != nil {
 		return Saved{}, err
 	}

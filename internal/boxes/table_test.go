@@ -11,7 +11,7 @@ import (
 
 func TestFor(t *testing.T) {
 	declare := func(rights string) *manifest.Manifest {
-		m, err := manifest.Parse([]byte(fmt.Sprintf(`{"version": %d, "rights": [%s]}`, manifest.FormatVersion, rights)))
+		m, err := manifest.Parse([]byte(fmt.Sprintf(`{"version": %d, "rights": [%s]}`, manifest.FormatVersion, rights)), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -72,7 +72,7 @@ func TestFor(t *testing.T) {
 func declareTool(t *testing.T) *manifest.Manifest {
 	m, err := manifest.Parse([]byte(fmt.Sprintf(`{"version": %d,
   "tools": {"http": [{"name": "lookup", "description": "d", "method": "GET", "url": "https://api.example/x", "headers": {"K": "$secret.k"}}]},
-  "rights": [{"right": "network", "who": "agent", "what": ["c.example"], "why": "w"}, {"right": "data", "what": ["lookup"], "why": "w"}]}`, manifest.FormatVersion)))
+  "rights": [{"right": "network", "who": "agent", "what": ["c.example"], "why": "w"}, {"right": "data", "what": ["lookup"], "why": "w"}]}`, manifest.FormatVersion)), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

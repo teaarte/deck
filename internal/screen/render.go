@@ -50,6 +50,8 @@ type Scope struct {
 
 // Request is a screen to resolve. Project is zero for a screen deck ships.
 type Request struct {
+	// Deck is what deck declares: the reads blocks make and the topics they follow.
+	Deck     *manifest.Deck
 	Project  db.Project
 	Manifest *manifest.Manifest
 	Screen   *manifest.Screen
@@ -106,7 +108,7 @@ type Drawn struct {
 func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	// A topic deck does not know, or one that changes which blocks the screen shows, reads it whole.
 	if slices.ContainsFunc(req.Topics, func(t string) bool {
-		return !slices.Contains(Topics, t) || changesWhen(req.Screen.All(), req.Screen.Record, req.Project.ID == 0, req.Project.Name, req.Changed, t) ||
+		return !slices.Contains(Topics, t) || changesWhen(req.Deck, req.Screen.All(), req.Screen.Record, req.Project.ID == 0, req.Project.Name, req.Changed, t) ||
 			t == events.Projects && req.Project.ID != 0 && (req.Changed == "" || req.Changed == req.Project.Name)
 	}) {
 		req.Topics = nil
@@ -190,7 +192,7 @@ func resolve(ctx context.Context, src Sources, req Request, every bool) (*render
 		}
 	}
 	root := map[string]any{"id": "root", "component": "screen", "title": r.tr(req.Screen.Title),
-		"topics": screenTopics(req.Screen.All(), req.Screen.Record, r.deck())}
+		"topics": screenTopics(req.Deck, req.Screen.All(), req.Screen.Record, r.deck())}
 	if req.Screen.Icon != "" {
 		root["icon"] = req.Screen.Icon
 	}

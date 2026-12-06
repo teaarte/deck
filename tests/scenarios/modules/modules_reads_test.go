@@ -193,7 +193,7 @@ func TestListsOfRecordsAndProcessesNarrowToWhatTheCallerAsks(t *testing.T) {
 		Command string
 		Result  json.RawMessage
 	}
-	e.Must("deck.processes_list", map[string]any{"project": "web", "command": "tell", "brief": true}, &ps)
+	e.Must("deck.processes_list", map[string]any{"project": "web", "command": "tell", "fields": []string{"command"}}, &ps)
 	if len(ps) != 1 || ps[0].Command != "tell" || ps[0].Result != nil {
 		t.Fatalf("the processes of one command, without results: %+v", ps)
 	}

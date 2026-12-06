@@ -333,7 +333,7 @@ func (s *Service) cockpitCommands() []*registry.Command {
 // FailedRuns are the open failures of a project, of every project the actor sees for "", as processes_list with
 // failed lists them.
 func (s *Service) FailedRuns(ctx context.Context, act registry.Actor, project string) ([]process.FailedRun, error) {
-	vs, err := s.processesList(ctx, act, processesListIn{Project: project, Failed: true, Brief: true})
+	vs, err := s.processesList(ctx, act, processesListIn{Project: project, Failed: true})
 	out := make([]process.FailedRun, 0, len(vs))
 	for _, v := range vs {
 		out = append(out, process.FailedRun{ID: v.ID, Project: v.Project, Command: v.Command, Title: v.Title, RecordTitle: v.RecordTitle,

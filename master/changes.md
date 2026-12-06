@@ -1194,3 +1194,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `Deck-Left-Out`. With `fields` a list gives those fields, as before; the owner's screens and calls get rows whole.
   Modules: a script or a prompt that reads a field of a row a list does not give in brief (`data`, `command`,
   `error`, …) names it in `fields`, such as `"fields": ["id", "key", "data"]` for `records_list`.
+- 2026-12-06: `deck.processes_list` has no input `brief` any more ("leave results out"): a call that names it is
+  refused as an unknown field. Its rows to an agent or a script are brief by default; ask `fields` for what you read.
+  Modules: a call of `deck.processes_list` with `brief` drops it and names in `fields` the fields it reads.

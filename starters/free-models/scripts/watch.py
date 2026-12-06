@@ -59,7 +59,7 @@ def unhealthy(m):
 def runs_of(project, command):
     """The runs of a command of another project, or None when deck does not let this module read them."""
     try:
-        rows = call("deck.processes_list", {"project": project, "command": command, "brief": True, "limit": 100,
+        rows = call("deck.processes_list", {"project": project, "command": command, "limit": 100,
                                             "fields": ["state", "error", "error_type", "provider", "started_at", "trial", "not_by_schema"]})
     except Failure as e:
         return None, str(e.details or e.error)[:200]

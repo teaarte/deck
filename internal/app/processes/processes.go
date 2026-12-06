@@ -206,7 +206,6 @@ type processesListIn struct {
 	Command string  `opt:"" desc:"Only this command, by its name in the manifest"`
 	Open    bool    `opt:"" desc:"Only unfinished ones, oldest first"`
 	Limit   int64   `opt:"" desc:"At most this many"`
-	Brief   bool    `opt:"" desc:"Leave results out"`
 	Record  int64   `type:"record" opt:"" desc:"Only those whose input record is this one"`
 	Topic   int64   `opt:"" desc:"Only the master's replies in this chat topic and their processes"`
 	Lang    string  `opt:"" desc:"Language of the state words, such as ru; English by default"`
@@ -292,9 +291,6 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 		if runs {
 			out = append(out, s.runOf(ctx, p, v, registry.Lang(ctx)))
 			continue
-		}
-		if in.Brief {
-			v.Result = nil
 		}
 		s.ofRecord(ctx, p, &v)
 		c, err := s.Lookup(ctx, act.Workspace, v.Project+"."+p.Command)

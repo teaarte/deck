@@ -64,7 +64,7 @@ func TestTheMasterNamesAModelForAWork(t *testing.T) {
 
 	works := func() []int64 {
 		var list []struct{ ID int64 }
-		e.Must("deck.processes_list", map[string]any{"project": "master", "command": "work", "brief": true}, &list)
+		e.Must("deck.processes_list", map[string]any{"project": "master", "command": "work"}, &list)
 		var ids []int64
 		for _, p := range list {
 			ids = append([]int64{p.ID}, ids...)

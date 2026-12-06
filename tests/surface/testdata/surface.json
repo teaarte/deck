@@ -13912,10 +13912,6 @@
             "description": "At most this many",
             "type": "integer"
           },
-          "brief": {
-            "description": "Leave results out",
-            "type": "boolean"
-          },
           "record": {
             "description": "Only those whose input record is this one",
             "format": "record",
@@ -14368,7 +14364,7 @@
       ],
       "traits": [
         "brief:id,title,state",
-        "fields:brief,command,cost,failed,fields,lang,limit,model,open,project,record,since,sort,state,topic,until",
+        "fields:command,cost,failed,fields,lang,limit,model,open,project,record,since,sort,state,topic,until",
         "read",
         "stays"
       ],

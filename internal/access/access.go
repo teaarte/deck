@@ -234,6 +234,19 @@ func MayChange(ctx context.Context, q *db.Queries, act registry.Actor, p db.Proj
 	return writes(act, p, registry.Need{Right: manifest.Modules, Subject: p.Name}, rightsOf(ctx, q, act))
 }
 
+// HoldsModules says the caller's module, the master's built-in one too, holds the right modules on p, its own project
+// as well; the owner and a token hold it by no module. spec: GATE-002, DGATE-002
+func HoldsModules(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project) (bool, error) {
+	if act.Kind != registry.Master && act.Kind != registry.Agent {
+		return false, nil
+	}
+	m, g, err := rightsOf(ctx, q, act)()
+	if err != nil {
+		return false, err
+	}
+	return m.Holds(g, registry.Need{Right: manifest.Modules, Subject: p.Name}), nil
+}
+
 // writes is MayWrite and MayChange by the rights of the master's module; other actors are left to Within.
 func writes(act registry.Actor, p db.Project, n registry.Need, load rights) error {
 	if act.Kind != registry.Master || own(act, p) {

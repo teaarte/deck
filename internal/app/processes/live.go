@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"deck2/internal/access"
 	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
@@ -146,7 +147,7 @@ func toldResult(act registry.Actor, p db.Process, text, delivered string) any {
 }
 
 // toldProcess is the process a call of process_tell may reach: any of the owner's, of an agent one its process started,
-// of the master one any process of its project started.
+// or one an earlier process of its project started when it holds the right modules on that one's module.
 func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in processTellIn) (db.Process, error) {
 	if act.Kind == registry.Owner {
 		return s.ownProcess(ctx, act, in.Process)
@@ -157,13 +158,12 @@ func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in proces
 	if len(in.Files) > 0 {
 		return db.Process{}, registry.Invalid("only the owner attaches files to a message")
 	}
-	var n int64
-	var err error
-	if act.Kind == registry.Master {
-		// The master's replies are a process a message: a later one reaches the works an earlier one started.
-		n, err = s.St.Q.DescendsFromProject(ctx, db.DescendsFromProjectParams{ID: in.Process, ProjectID: act.ProjectID})
-	} else {
-		n, err = s.St.Q.DescendsFrom(ctx, db.DescendsFromParams{ID: in.Process, Ancestor: act.ProcessID})
+	n, err := s.St.Q.DescendsFrom(ctx, db.DescendsFromParams{ID: in.Process, Ancestor: act.ProcessID})
+	if err == nil && n == 0 {
+		// A later turn of a project reaches the works an earlier one started: the master's replies are a process a message.
+		if n, err = s.St.Q.DescendsFromProject(ctx, db.DescendsFromProjectParams{ID: in.Process, ProjectID: act.ProjectID}); err == nil && n > 0 {
+			return s.toldAcross(ctx, act, in.Process)
+		}
 	}
 	if err != nil {
 		return db.Process{}, err
@@ -174,10 +174,27 @@ func (s *Service) toldProcess(ctx context.Context, act registry.Actor, in proces
 	return s.St.Q.GetProcess(ctx, in.Process)
 }
 
+// toldAcross is a process an earlier process of the caller's project started, which the caller tells by its right
+// modules on that process's module. spec: GATE-002, PROC-030
+func (s *Service) toldAcross(ctx context.Context, act registry.Actor, id int64) (db.Process, error) {
+	p, err := s.St.Q.GetProcess(ctx, id)
+	if err != nil {
+		return p, err
+	}
+	proj, err := s.St.Q.GetProject(ctx, p.ProjectID)
+	if err != nil {
+		return p, err
+	}
+	if held, err := access.HoldsModules(ctx, s.St.Q, act, proj); err != nil || held {
+		return p, err
+	}
+	return p, registry.Refuse("process %d was not started by your process or one it started but by another of your module; you tell it only by the right modules on %s, which your module does not hold", id, proj.Name)
+}
+
 func (s *Service) liveCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("process_tell", "Tell a process",
-			"Gives a message to a running agent process: into its turn, else right after it. An agent tells only those its own process started; the master, those any of its replies started.",
+			"Gives a message to a running agent process: into its turn, else right after it. An agent tells those its own process started, and those an earlier process of its module started where it holds the right modules on theirs.",
 			registry.Everyone, s.processTell).Brings(registry.FromDeck).Stays(),
 	}
 }

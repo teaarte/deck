@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 
+	"deck2/internal/docs"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
@@ -40,37 +41,44 @@ func (a Allow) builds(module int64) bool {
 }
 
 // Started is the yes to change what project (a work of the master: the module named by its input) runs, given by the
-// owner's own start: a press of a button deck drew or the master's clean turn of their word; own says the start is one.
+// owner's own start: a press of a button deck drew, or a clean turn of their word whose module holds modules on it.
 func (g *Gateway) Started(ctx context.Context, act registry.Actor, project int64, names string) (yes []Allow, own bool, err error) {
-	if own, err = g.ownStart(ctx, act); !own || err != nil {
-		return nil, false, err
-	}
 	p, err := g.st.Q.GetProject(ctx, project)
 	if err == nil && p.Builtin == 1 && names != "" {
 		p, err = g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: p.WorkspaceID, Name: names})
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, true, nil
+			p, err = g.st.Q.GetProject(ctx, project)
 		}
 	}
-	if err != nil || p.Builtin == 1 {
-		return nil, err == nil, err
+	if err != nil {
+		return nil, false, err
+	}
+	if own, err = g.ownStart(ctx, act, p); !own || err != nil || p.Builtin == 1 {
+		return nil, own, err
 	}
 	return []Allow{{Right: Instructs, Subject: strconv.FormatInt(p.ID, 10)}}, true, nil
 }
 
-// ownStart says act is the owner's own start: their press of a button deck drew, or the master's turn of their word that
-// read nothing from outside.
-func (g *Gateway) ownStart(ctx context.Context, act registry.Actor) (bool, error) {
+// ownStart says act is the owner's own start for module p: their press of a button deck drew, or a turn of their word
+// (depth 0) that read nothing from outside, whose module holds the right modules on p. spec: GATE-002, MST-029
+func (g *Gateway) ownStart(ctx context.Context, act registry.Actor, p db.Project) (bool, error) {
 	switch {
 	case act.Trial:
 		return false, nil
 	case act.Kind == registry.Owner:
 		return act.Allows != "", nil
-	case act.Kind != registry.Master || act.ProcessID == 0:
+	case act.ProcessID == 0:
 		return false, nil
 	}
 	turn, err := g.st.Q.GetProcess(ctx, act.ProcessID)
-	return err == nil && turn.Depth == 0 && turn.ReadUntrusted == "", err
+	if err != nil || turn.Depth != 0 || turn.ReadUntrusted != "" {
+		return false, err
+	}
+	m, granted, err := docs.Rights(ctx, g.st.Q, turn.ProjectID)
+	if err != nil {
+		return false, err
+	}
+	return m.Holds(granted, registry.Need{Right: manifest.Modules, Subject: p.Name}), nil
 }
 
 // Owned says allows hold the yes of the owner's start, which no other caller's join took.

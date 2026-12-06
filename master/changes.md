@@ -1043,3 +1043,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   trigger and `deck.project_pause` of it; its right data no longer lets it delete or revert, and neither needs it. Its
   built-in manifest grants modules on `*`, so nothing it does now is refused.
   Modules: nothing.
+- 2026-12-06: three rules that went by the master's kind now go by its right modules on the module acted on:
+  deleting a draft it wrote (`deck.project_delete`), telling with `deck.process_tell` a process an earlier process of
+  its project started (an agent may too, by the right modules on that process's module), and the owner's word in chat
+  as the yes to the changes of the module `master.work` names. Its built-in manifest grants modules on `*`, so nothing
+  it does now is refused.
+  Modules: nothing.

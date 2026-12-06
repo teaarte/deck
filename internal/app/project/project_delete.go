@@ -165,23 +165,25 @@ func (s *Service) projectDeleteCommands() []*registry.Command {
 	return []*registry.Command{del}
 }
 
-// draftOfMaster lets the master delete a draft, which stays in deck, and refuses it any other project.
+// draftOfMaster lets a caller delete a draft, which stays in deck, of a module it holds the right modules on (deletable
+// keeps it to its own drafts), and refuses it any other project. spec: GATE-002, DGATE-002
 func (s *Service) draftOfMaster(ctx context.Context, act registry.Actor, _ registry.Subject, input json.RawMessage) ([]registry.Need, error) {
-	if act.Kind != registry.Master {
-		return nil, registry.Refuse("only the owner and the master delete a project")
-	}
 	var in projectDeleteIn
 	if err := json.Unmarshal(input, &in); err != nil {
 		return nil, err
 	}
-	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	p, err := access.ByName(ctx, s.St.Q, act, in.Project)
 	if err != nil {
 		return nil, err
 	}
 	if p.Status != store.ProjectDraft {
 		return nil, registry.Refuse("%s is not a draft; only the owner deletes an enabled project", p.Name)
 	}
-	return nil, nil
+	held, err := access.HoldsModules(ctx, s.St.Q, act, p)
+	if err != nil || held {
+		return nil, err
+	}
+	return nil, registry.Refuse("your module holds no right modules on %s; a draft is deleted by the owner, or by its author that holds the right modules on it", p.Name)
 }
 
 // reads says a subject of the right data names project, its data, models or runs.

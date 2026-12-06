@@ -1102,6 +1102,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: `deck.attention_get` gives what needs the owner as one read: what waits, fails, ends and runs, by
   project, with one state of six (`ask`, `error`, `chat`, `done`, `working`, `idle`, chosen in that order), its first
   line, count and the button that opens it; the menu's pulse and Today are built from it.
+  Modules: nothing.
 - 2026-12-06: `deck.models_list` gives each agent `own`: an ACP agent the owner added, which Settings removes by
   `deck.agent_delete`; Settings adds one by `deck.agent_set`.
   Modules: nothing.

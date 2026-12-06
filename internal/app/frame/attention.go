@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"deck2/internal/events"
+	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/master"
@@ -81,19 +82,26 @@ type unreadNote struct {
 	Open          *manifest.Press
 }
 
-// attention reads what waits, fails, ends and runs through deck's reads as the caller, and orders it.
+// attention reads what waits, fails, ends and runs through deck's reads as the caller, and orders it; a read the
+// caller is refused, as a token that lists only the menu, counts as none.
 func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention, error) {
 	a := &attention{}
-	if err := s.read(ctx, act, "asks_list", map[string]any{}, &a.asks); err != nil {
+	read := func(name string, in map[string]any, out any) error {
+		if err := s.read(ctx, act, name, in, out); fault.Refusal(err) == nil {
+			return err
+		}
+		return nil
+	}
+	if err := read("asks_list", map[string]any{}, &a.asks); err != nil {
 		return nil, err
 	}
-	if err := s.read(ctx, act, "feed_list", map[string]any{"kind": "failure"}, &a.fails); err != nil {
+	if err := read("feed_list", map[string]any{"kind": "failure"}, &a.fails); err != nil {
 		return nil, err
 	}
-	if err := s.read(ctx, act, "feed_list", map[string]any{"kind": "note", "unread": true, "limit": 500}, &a.notes); err != nil {
+	if err := read("feed_list", map[string]any{"kind": "note", "unread": true, "limit": 500}, &a.notes); err != nil {
 		return nil, err
 	}
-	if err := s.read(ctx, act, "processes_list", map[string]any{"open": true, "limit": 500}, &a.runs); err != nil {
+	if err := read("processes_list", map[string]any{"open": true, "limit": 500}, &a.runs); err != nil {
 		return nil, err
 	}
 	by := map[string]map[string]*attentionItem{}

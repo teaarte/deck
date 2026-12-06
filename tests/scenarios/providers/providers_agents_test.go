@@ -220,3 +220,51 @@ func TestAModelOfAnAgentNotInstalledSaysSo(t *testing.T) {
 		}
 	}
 }
+
+// TestTheOwnerAddsAnAgentInTheSettings: the form of Settings adds the owner's ACP agent by its command and the template
+// of its environment, models_list offers it, its remove button deletes it; a shipped agent has no remove button.
+func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	form := harness.BlockData[harness.FormV](t, e.ScreenForm("", "settings", "deck.agent_set")["value"])
+	send := func(env ...string) map[string]any {
+		return harness.Merge(form.Values, map[string]any{"name": "my-agent", "command": []string{"my-agent", "acp"}, "env": env})
+	}
+	e.Refused(form.Commands[0].Name, send("HOME=/tmp/x"), 422, "HOME is set by deck")
+	e.Must(form.Commands[0].Name, send("MY_URL={model_url}", "MY_KEY={key}"), nil)
+
+	offered := func() bool {
+		var m harness.ModelsOut
+		e.Must("deck.models_list", nil, &m)
+		for _, a := range m.Agents {
+			if a.Name == "my-agent" {
+				return true
+			}
+		}
+		return false
+	}
+	if !offered() {
+		t.Fatal("models_list offers the agent the form added")
+	}
+	rows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Agents", nil)["rows"])
+	var remove map[string]any
+	for _, r := range rows {
+		switch fmt.Sprint(r.Cells[0]) {
+		case "goose":
+			if harness.HasVerb(r.Actions, "remove") {
+				t.Fatalf("a shipped agent has no remove button: %+v", r.Actions)
+			}
+		case "my-agent":
+			remove = harness.Verb(t, r.Actions, "remove")
+		}
+	}
+	if remove == nil || remove["command"] != "deck.agent_delete" {
+		t.Fatalf("the owner's agent has a remove button of agent_delete: %+v", rows)
+	}
+	if code, out := e.Press(remove); code != 200 {
+		t.Fatalf("the remove press deletes the agent: %d %s", code, out)
+	}
+	if offered() {
+		t.Fatal("a removed agent is offered no more")
+	}
+}

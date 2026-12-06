@@ -27,6 +27,9 @@
           {"type": "form", "command": "deck.connection_set", "description": "Another subscription of Claude Code or Codex, a login of its own: put it after the first in the fallbacks of the work, and the work goes to it once the first one's quota is spent. Sign in to it on its card; a module runs on it once it declares login on its name.",
             "values": {"name": "=param.name", "agent": "=param.agent", "api": "cli", "url": "=''", "key": "=''", "local": "false", "node": "=''"},
             "fixed": ["api", "url", "key", "local", "node"]}]},
+        {"type": "dialog", "name": "agent", "title": "Add an agent", "icon": "robot", "blocks": [
+          {"type": "form", "command": "deck.agent_set", "description": "An ACP agent of your own: the command that starts it and its environment. It runs in deck's box on a model through deck's proxy; then add a model that runs in it.",
+            "values": {"name": "=param.name"}}]},
         {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "blocks": [
           {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
             "values": {"role": "=param.role", "project": "=param.project", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
@@ -97,7 +100,8 @@
           ],
           "actions": [
             {"verb": "turn_off", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "true"}, "when": "builtin && status != 'missing' && status != 'off'"},
-            {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"}
+            {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"},
+            {"verb": "remove", "confirm": true, "command": "deck.agent_delete", "params": {"name": "=name"}, "when": "own"}
           ]},
         {"type": "list", "title": "Connections", "icon": "plug", "collapsed": true, "source": {"from": "deck.models_list", "rows": "connections"},
           "description": "An API on the web, a server of deck's machine, or one of a Mac through its node (deck pair --node). claude-code@Mac is Claude Code on that Mac, by its sign-in. Another subscription of a CLI is a login of its own: Add a login on its card.",

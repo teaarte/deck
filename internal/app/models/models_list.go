@@ -14,6 +14,7 @@ import (
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
+	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -532,6 +533,8 @@ type agentView struct {
 	Error   string `json:"error"`
 	// Builtin is a provider deck was started with, which the owner may turn off.
 	Builtin bool `json:"builtin"`
+	// Own is an ACP agent the owner added, which the owner may remove.
+	Own bool `json:"own"`
 }
 
 // agents are the built-in providers with a self-check and the ACP agents deck knows; a built-in one that is not
@@ -563,7 +566,8 @@ func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) s
 		if s.builtin(name) != nil {
 			continue
 		}
-		v := agentView{Name: name, Status: health.Missing}
+		_, shipped := acp.Shipped[name]
+		v := agentView{Name: name, Status: health.Missing, Own: !shipped}
 		if installed[name] {
 			v.Status = "checking"
 		}

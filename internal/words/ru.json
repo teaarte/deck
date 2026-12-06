@@ -1454,5 +1454,12 @@
   "up to date": "последняя",
   "check failed": "проверка не удалась",
   "needs a look": "нужно взглянуть",
-  "Drop the quote": "Убрать цитату"
+  "Drop the quote": "Убрать цитату",
+  "Add an agent": "Добавить агента",
+  "An ACP agent of your own: the command that starts it and its environment. It runs in deck's box on a model through deck's proxy; then add a model that runs in it.": "Свой агент — команда, которая его запускает, и его окружение. Он работает в песочнице deck на модели через прокси deck; затем добавь модель, которая в нём работает.",
+  "Adds or changes an ACP agent by its command and environment; it runs in deck's box on a model through deck's proxy. model_set runs a model in it.": "Добавляет или меняет агента ACP по его команде и окружению; он работает в песочнице deck на модели через прокси deck. model_set запускает в нём модель.",
+  "KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy with the turn's token in its path, the model and a stand-in key the proxy ignores, never a connection's key": "Строки окружения KEY=value; {model_url}, {model} и {key} получают прокси deck с токеном хода в пути, модель и ключ-заглушку, который прокси не читает, — никогда не ключ подключения",
+  "The agent's name, lowercase letters, digits and '-'": "Имя агента: строчные латинские буквы, цифры и «-»",
+  "The command that starts it as an ACP agent, its program first, such as [\"my-agent\", \"acp\"]": "Команда, которая запускает его как агента ACP, первой — программа, например [\"my-agent\", \"acp\"]",
+  "The folder in its home where it reads skills; .agents/skills when left out": "Папка в его домашней папке, где он читает навыки; по умолчанию .agents/skills"
 }

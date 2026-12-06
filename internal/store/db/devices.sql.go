@@ -185,35 +185,6 @@ func (q *Queries) DeviceByMark(ctx context.Context, mark sql.NullString) (Device
 	return i, err
 }
 
-const getDevice = `-- name: GetDevice :one
-SELECT id, workspace_id, kind, name, passkey_id, mark, push_endpoint, push_p256dh, push_auth, created_at, seen_at, revoked_at FROM device WHERE id = ? AND workspace_id = ?
-`
-
-type GetDeviceParams struct {
-	ID          int64
-	WorkspaceID int64
-}
-
-func (q *Queries) GetDevice(ctx context.Context, arg GetDeviceParams) (Device, error) {
-	row := q.db.QueryRowContext(ctx, getDevice, arg.ID, arg.WorkspaceID)
-	var i Device
-	err := row.Scan(
-		&i.ID,
-		&i.WorkspaceID,
-		&i.Kind,
-		&i.Name,
-		&i.PasskeyID,
-		&i.Mark,
-		&i.PushEndpoint,
-		&i.PushP256dh,
-		&i.PushAuth,
-		&i.CreatedAt,
-		&i.SeenAt,
-		&i.RevokedAt,
-	)
-	return i, err
-}
-
 const listDevices = `-- name: ListDevices :many
 SELECT d.id, d.workspace_id, d.kind, d.name, d.passkey_id, d.mark, d.push_endpoint, d.push_p256dh, d.push_auth, d.created_at, d.seen_at, d.revoked_at, COALESCE(p.name, '') AS passkey_name FROM device d LEFT JOIN passkey p ON p.id = d.passkey_id
 WHERE d.workspace_id = ? ORDER BY d.id

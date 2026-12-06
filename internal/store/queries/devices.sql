@@ -3,10 +3,6 @@ INSERT INTO device (workspace_id, kind, name, passkey_id, mark, seen_at) VALUES 
 RETURNING *;
 
 
--- name: GetDevice :one
-SELECT * FROM device WHERE id = ? AND workspace_id = ?;
-
-
 -- name: DeviceByMark :one
 -- The browser's own device, while it may still sign in.
 SELECT * FROM device WHERE mark = ? AND kind = 'browser' AND revoked_at IS NULL;

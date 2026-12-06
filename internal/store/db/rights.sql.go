@@ -88,44 +88,6 @@ func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant
 	return items, nil
 }
 
-const listWorkspaceGrants = `-- name: ListWorkspaceGrants :many
-SELECT g.project_id, g.name, g.who, g.subject, g.answer, g.print, g.device_id, g.created_at, g.local, g.marked FROM right_grant g JOIN project p ON p.id = g.project_id WHERE p.workspace_id = ? ORDER BY g.project_id, g.name, g.who, g.subject
-`
-
-func (q *Queries) ListWorkspaceGrants(ctx context.Context, workspaceID int64) ([]RightGrant, error) {
-	rows, err := q.db.QueryContext(ctx, listWorkspaceGrants, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []RightGrant
-	for rows.Next() {
-		var i RightGrant
-		if err := rows.Scan(
-			&i.ProjectID,
-			&i.Name,
-			&i.Who,
-			&i.Subject,
-			&i.Answer,
-			&i.Print,
-			&i.DeviceID,
-			&i.CreatedAt,
-			&i.Local,
-			&i.Marked,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const setGrant = `-- name: SetGrant :exec
 INSERT INTO right_grant (project_id, name, who, subject, answer, print, device_id, created_at, local)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)

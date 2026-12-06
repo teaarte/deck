@@ -160,7 +160,8 @@ func Check(ctx context.Context, src Sources, req Request) ([]string, error) {
 	return r.errs, nil
 }
 
-func resolve(ctx context.Context, src Sources, req Request, every bool) (*renderer, error) {
+// newRenderer is the one renderer of a request, of a screen or of an inline block.
+func newRenderer(ctx context.Context, src Sources, req Request, every bool) *renderer {
 	r := &renderer{ctx: ctx, src: src, req: req, data: map[string]any{}, read: map[string]readOf{}, fetched: map[string]fetchOf{}, spans: map[string]any{}}
 	r.every = every
 	if h := req.Size[1]; h > 0 {
@@ -168,6 +169,11 @@ func resolve(ctx context.Context, src Sources, req Request, every bool) (*render
 	}
 	r.scope = Scope{Workspace: req.Project.WorkspaceID, Project: req.Project.Name}
 	r.params = map[string]any{}
+	return r
+}
+
+func resolve(ctx context.Context, src Sources, req Request, every bool) (*renderer, error) {
+	r := newRenderer(ctx, src, req, every)
 	// A param the address names empty is the owner's pick of all, not its default.
 	for name, p := range req.Screen.Params {
 		v, named := req.Params[name]

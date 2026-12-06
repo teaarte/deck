@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -143,13 +144,12 @@ func TestTheMasterShowsABlockAndTheOwnerAnswersIt(t *testing.T) {
 	ms := shownIn(e, topic)
 	var done struct {
 		Value struct {
-			Values   map[string]any `json:"values"`
-			Send     map[string]any `json:"send"`
-			Readonly []string       `json:"readonly"`
+			Values map[string]any `json:"values"`
+			Send   map[string]any `json:"send"`
 		} `json:"value"`
 	}
 	_ = json.Unmarshal(ms[1].Block.Data, &done)
-	if ms[1].Block.Answered == nil || done.Value.Send != nil || done.Value.Values["price"] != float64(120) || len(done.Value.Readonly) != 2 {
+	if ms[1].Block.Answered == nil || done.Value.Send != nil || done.Value.Values["price"] != float64(120) {
 		t.Fatalf("the block in the chat keeps the answer and takes no other: %s", ms[1].Block.Data)
 	}
 	if left := waiting(e); len(left) != 0 {
@@ -248,4 +248,115 @@ func waiting(e *harness.Env) []waitingAsk {
 	var out []waitingAsk
 	e.Must("deck.asks_list", map[string]any{}, &out)
 	return out
+}
+
+// shownTwins are blocks the master shows, each with the block of a module's screen that shows the same rows.
+var shownTwins = map[string]string{
+	"T":     `{"type": "table", "title": "T", "columns": [{"label": "Name"}, {"label": "Price", "format": "number"}], "rows": [["a", 1], ["b", 2.5], ["c", 3]]}`,
+	"C":     `{"type": "chart", "title": "C", "kind": "bar", "x": ["a", "b", "c"], "series": [{"label": "Price", "values": [1, 2.5, 3]}]}`,
+	"K":     `{"type": "card", "title": "K", "fields": [{"label": "Name", "value": "a"}, {"label": "Price", "value": 1, "format": "number"}]}`,
+	"Offer": `{"type": "form", "title": "Offer", "submit": "Send", "values": {"price": 100}, "input": {"type": "object", "required": ["price"], "properties": {"price": {"type": "integer", "title": "Price", "minimum": 0, "maximum": 1000}, "rush": {"type": "boolean", "title": "Rush", "default": false}}}}`,
+}
+
+// TestAShownBlockIsTheBlockOfAScreen: a table, a chart, a card and a form the master shows carry the data the same
+// block of a module's screen carries over the same rows; only the chat's buttons that answer it are its own.
+func TestAShownBlockIsTheBlockOfAScreen(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		for title, block := range shownTwins {
+			if strings.Contains(c.Req.Prompt, "show "+title+".") {
+				if text, bad := c.Tool(ctx, "chat_block_show", map[string]any{"block": block}); bad {
+					return provider.Result{Text: "refused: " + text}
+				}
+				return provider.Result{Text: "Shown."}
+			}
+		}
+		return provider.Result{Text: "ok"}
+	}))
+	e.Project("rows", harness.Manifest(`{"collections": [{"name": "items", "description": "Items", "key": "name", "display": "name",
+    "schema": {"type": "object", "properties": {"name": {"type": "string"}, "price": {"type": "number"}}, "required": ["name"]}}],
+  "commands": [{"name": "offer", "title": "Offer", "description": "Offers a price.", "result": {"type": "object"},
+    "input": {"type": "object", "required": ["price"], "properties": {"price": {"type": "integer", "title": "Price", "minimum": 0, "maximum": 1000}, "rush": {"type": "boolean", "title": "Rush", "default": false}}},
+    "executor": {"type": "agent", "prompt": "Offer."}}],
+  "screens": [{"name": "main", "title": "Rows", "blocks": [
+    {"type": "table", "title": "T", "source": {"collection": "items", "sort": "name"}, "columns": [{"label": "Name", "bind": "name"}, {"label": "Price", "bind": "price", "format": "number"}]},
+    {"type": "chart", "title": "C", "kind": "bar", "source": {"collection": "items", "sort": "name"}, "x": "name", "series": [{"label": "Price", "y": "price"}]},
+    {"type": "form", "title": "Offer", "command": "offer", "values": {"price": "100", "rush": "false"}}]},
+    {"name": "item", "title": "Item", "record": "items", "blocks": [
+      {"type": "card", "title": "K", "fields": [{"label": "Name", "bind": "name"}, {"label": "Price", "bind": "price", "format": "number"}]}]}]}`))
+	e.Must("deck.record_upsert", map[string]any{"project": "rows", "collection": "items",
+		"records": harness.Jsonl(map[string]any{"name": "a", "price": 1}, map[string]any{"name": "b", "price": 2.5}, map[string]any{"name": "c", "price": 3})}, nil)
+	main := e.Screen("rows", "main", nil)
+	first := harness.BlockData[[]harness.ScreenRow](t, main["b0"]["rows"])[0]
+	screen := map[string]map[string]json.RawMessage{"T": main["b0"], "C": main["b1"], "Offer": main["b2"],
+		"K": e.Screen("rows", "item", map[string]any{"record": first.ID})["b0"]}
+
+	topic := int64(0)
+	for i, title := range []string{"T", "C", "K", "Offer"} {
+		topic = e.Say(topic, "show "+title+".")
+		e.Until("the reply that shows "+title, func() bool {
+			n := 0
+			for _, m := range shownIn(e, topic) {
+				if m.Block != nil {
+					n++
+				}
+			}
+			return n == i+1
+		})
+	}
+	shown := map[string]shownMessage{}
+	for _, m := range shownIn(e, topic) {
+		if m.Block != nil {
+			shown[m.Block.Title] = m
+		}
+	}
+	for _, title := range []string{"T", "C", "K", "Offer"} {
+		chat, mod := plainData(t, shown[title].Block.Data), plainData(t, mustRaw(t, screen[title]))
+		if title == "Offer" {
+			value, _ := chat["value"].(map[string]any)
+			send, _ := value["send"].(map[string]any)
+			if send["command"] != "deck.ask_answer" || send["label"] != "Send" {
+				t.Fatalf("the form in the chat answers its question: %v", value)
+			}
+			delete(value, "send")
+		}
+		if !reflect.DeepEqual(chat, mod) {
+			a, _ := json.Marshal(chat)
+			b, _ := json.Marshal(mod)
+			t.Fatalf("%s in the chat is the block of a screen over the same rows:\n chat   %s\n screen %s", title, a, b)
+		}
+	}
+}
+
+// plainData is the data of a block but what tells its source: the id of a row, and of a form the project and the
+// command it calls.
+func plainData(t *testing.T, raw json.RawMessage) map[string]any {
+	t.Helper()
+	var d map[string]any
+	if err := json.Unmarshal(raw, &d); err != nil {
+		t.Fatalf("the data of a block: %v", err)
+	}
+	rows, _ := d["rows"].([]any)
+	for _, r := range rows {
+		delete(r.(map[string]any), "id")
+	}
+	if value, ok := d["value"].(map[string]any); ok {
+		delete(value, "project")
+		cmds, _ := value["commands"].([]any)
+		for _, c := range cmds {
+			for _, k := range []string{"name", "project", "description", "result"} {
+				delete(c.(map[string]any), k)
+			}
+		}
+	}
+	return d
+}
+
+func mustRaw(t *testing.T, d map[string]json.RawMessage) json.RawMessage {
+	t.Helper()
+	raw, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }

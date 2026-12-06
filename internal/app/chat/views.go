@@ -182,7 +182,7 @@ func viewReply(p db.Process, tr func(string) string) *replyView {
 		Shown: process.Show(p, "", false, tr)}
 }
 
-func viewMessage(m db.ChatMessage, asked func(int64) bool) messageView {
+func viewMessage(ctx context.Context, m db.ChatMessage, asked func(int64) bool) messageView {
 	v := messageView{ID: m.ID, Role: m.Role, Text: m.Text, Process: m.ProcessID, CreatedAt: m.CreatedAt}
 	if m.Role == roleOwner && m.ProcessID == 0 {
 		v.Delete = manifest.Call("delete", registry.Deck("chat_message_delete"), map[string]any{"message": m.ID})
@@ -191,7 +191,7 @@ func viewMessage(m db.ChatMessage, asked func(int64) bool) messageView {
 		v.Screen = json.RawMessage(m.Context)
 	}
 	if m.Block != "" {
-		v.Block = viewBlock(m, asked)
+		v.Block = shownView(ctx, m, asked)
 	}
 	return v
 }
@@ -237,7 +237,7 @@ func (s *Service) messages(ctx context.Context, workspace, topic int64, rows []d
 		return err == nil && a.State == ask.StateOpen
 	}
 	for _, r := range rows {
-		m := viewMessage(r, asked)
+		m := viewMessage(ctx, r, asked)
 		if last[r.ProcessID] == r.ID && r.Role == roleMaster {
 			if p, err := s.St.Q.GetProcess(ctx, r.ProcessID); err == nil {
 				m.Work = s.work(ctx, workspace, p, tr)

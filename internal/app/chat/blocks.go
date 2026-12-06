@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +18,7 @@ import (
 	"deck2/internal/ask"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/screen"
 	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -223,7 +223,7 @@ func (s *Service) chatBlockShow(ctx context.Context, act registry.Actor, in chat
 					term = s.St.Now().Add(ttl)
 				}
 			}
-			a, err := ask.ForProject(ctx, q, t.WorkspaceID, p.ProjectID, of, ask.KindQuestion, cmp.Or(b.Title, t.Title), questionOf(b, cmp.Or(b.Title, t.Title), id), term)
+			a, err := ask.ForProject(ctx, q, t.WorkspaceID, p.ProjectID, of, ask.KindQuestion, cmp.Or(b.Title, t.Title), questionOf(ctx, b, cmp.Or(b.Title, t.Title), id), term)
 			if err != nil {
 				return err
 			}
@@ -276,7 +276,7 @@ func (s *Service) dismissShown(ctx context.Context, q *db.Queries, process, mess
 
 // questionOf is the payload of the question a choice or a form is: its first question in the shape every question
 // of an agent has, the form in the shape the form block draws, and the message it answers.
-func questionOf(b shown, text string, message int64) string {
+func questionOf(ctx context.Context, b shown, text string, message int64) string {
 	one := map[string]any{"question": text}
 	if b.Title != "" {
 		one["header"] = b.Title
@@ -285,34 +285,68 @@ func questionOf(b shown, text string, message int64) string {
 	case "choice":
 		one["options"] = b.Options
 	case "form":
-		one["form"] = formOf(b, nil)
+		_, data := b.inline(nil).Render(ctx)
+		one["form"] = data["value"]
 	}
 	raw, _ := json.Marshal(map[string]any{"questions": []any{one}, "message": message})
 	return string(raw)
 }
 
-// formOf is a form as the form block draws it: its fields as the input of deck.ask_answer, filled by the master's
-// values or their defaults, or by the answer once given.
-func formOf(b shown, answer map[string]any) map[string]any {
-	in, _ := json.Marshal(b.Input)
-	form := map[string]any{"project": master.Name, "commands": []map[string]any{{
-		"name": registry.Deck("ask_answer"), "title": b.Title, "input": b.Input, "order": manifest.PropertyOrder(in)}}}
-	values := map[string]any{}
-	props, _ := b.Input["properties"].(map[string]any)
-	for k, p := range props {
-		if d, ok := p.(map[string]any)["default"]; ok {
-			values[k] = d
+// inline is a block the master shows as the block of a screen with its data in place: the cells, points and fields
+// it gives stand for the rows of a source, and a form asks by deck.ask_answer, filled by the answer once given.
+func (b shown) inline(answer map[string]any) screen.Inline {
+	in := screen.Inline{Project: master.Name, Block: manifest.Block{Type: b.Type}}
+	switch b.Type {
+	case "table":
+		for j, c := range b.Columns {
+			in.Block.Columns = append(in.Block.Columns, manifest.Column{Label: c.Label, Bind: fmt.Sprintf("c%d", j), Format: c.Format, Currency: c.Currency})
 		}
+		for _, r := range b.Rows {
+			row := map[string]any{}
+			for j, v := range r {
+				row[fmt.Sprintf("c%d", j)] = v
+			}
+			in.Rows = append(in.Rows, row)
+		}
+	case "chart":
+		in.Block.Kind, in.Block.Format, in.Block.Currency, in.Block.X = b.Kind, b.Format, b.Currency, "x"
+		for j, sr := range b.Series {
+			in.Block.Series = append(in.Block.Series, manifest.Series{Label: sr.Label, Y: fmt.Sprintf("s%d", j)})
+		}
+		for i, x := range b.X {
+			row := map[string]any{"x": x}
+			for j, sr := range b.Series {
+				if v := sr.Values[i]; v != nil {
+					row[fmt.Sprintf("s%d", j)] = *v
+				}
+			}
+			in.Rows = append(in.Rows, row)
+		}
+	case "card":
+		row := map[string]any{}
+		for j, f := range b.Fields {
+			bind := fmt.Sprintf("f%d", j)
+			in.Block.Fields = append(in.Block.Fields, manifest.Column{Label: f.Label, Bind: bind, Markdown: f.Markdown, Format: f.Format, Currency: f.Currency})
+			row[bind] = f.Value
+		}
+		in.Rows = []map[string]any{row}
+	case "form":
+		schema, _ := json.Marshal(b.Input)
+		in.Command = map[string]any{"name": registry.Deck("ask_answer"), "title": b.Title, "input": b.Input, "order": manifest.PropertyOrder(schema)}
+		values := map[string]any{}
+		props, _ := b.Input["properties"].(map[string]any)
+		for k, p := range props {
+			if d, ok := p.(map[string]any)["default"]; ok {
+				values[k] = d
+			}
+		}
+		maps.Copy(values, b.Values)
+		if answer != nil {
+			values = answer
+		}
+		in.Rows = []map[string]any{values}
 	}
-	maps.Copy(values, b.Values)
-	if answer != nil {
-		values = answer
-		form["readonly"] = slices.Collect(maps.Keys(manifest.ObjectOf(in).Types()))
-	}
-	if len(values) > 0 {
-		form["values"] = values
-	}
-	return form
+	return in
 }
 
 // AnswerShown answers the question of a block of the chat wherever the owner answered it: the block keeps the answer,
@@ -513,68 +547,59 @@ type answeredView struct {
 	Choice string `json:"choice,omitempty"`
 }
 
-// viewBlock is the block of a message in the shapes of the blocks of the catalog; its buttons answer it until the
-// owner did, and then it shows the answer.
-func viewBlock(m db.ChatMessage, asked func(int64) bool) *blockView {
+// shownView is the block of a message as the chat draws it: a block of a screen with its data in place, its buttons
+// answering it until the owner did, and then the answer.
+func shownView(ctx context.Context, m db.ChatMessage, asked func(int64) bool) *blockView {
 	var b shown
 	if err := json.Unmarshal([]byte(m.Block), &b); err != nil {
 		return &blockView{Type: "card", Data: map[string]any{"state": "error", "error": err.Error()}}
 	}
-	v := &blockView{Type: b.Type, Title: b.Title, Data: map[string]any{"state": "ready"}}
+	v := &blockView{Type: b.Type, Title: b.Title}
 	var answer map[string]any
 	if m.AnsweredAt.Valid {
 		_ = json.Unmarshal([]byte(m.Answer), &answer)
 		v.Answered = &answeredView{At: m.AnsweredAt.String}
 		v.Answered.Choice, _ = answer["choice"].(string)
 	}
-	answering := func(answer string) *manifest.Press {
-		return manifest.Call("", registry.Deck("ask_answer"), map[string]any{"ask": b.Ask, "answer": answer})
-	}
 	// A choice or a form answers while its question waits: not one shown before blocks were questions, nor one the
 	// owner wrote past in words.
 	open := v.Answered == nil && b.Ask != 0 && asked(b.Ask)
-	switch b.Type {
-	case "choice":
-		opts := make([]map[string]any, 0, len(b.Options))
-		for _, o := range b.Options {
-			one := map[string]any{"label": o.Label}
-			if o.Description != "" {
-				one["description"] = o.Description
-			}
-			if open {
-				act := answering(o.Label)
-				act.Label = o.Label
-				one["action"] = act
-			}
-			opts = append(opts, one)
+	if b.Type == "choice" {
+		v.Data = map[string]any{"state": "ready", "value": map[string]any{"options": b.answering(open)}}
+		return v
+	}
+	v.Props, v.Data = b.inline(answer).Render(ctx)
+	if len(v.Props) == 0 {
+		v.Props = nil
+	}
+	if form, _ := v.Data["value"].(map[string]any); b.Type == "form" && open && form != nil {
+		send := manifest.Answer("", registry.Deck("ask_answer"), "answer", map[string]any{"ask": b.Ask})
+		if b.Submit != "" {
+			send.Label = b.Submit
+		} else {
+			send.Verb = "answer"
 		}
-		v.Data["value"] = map[string]any{"options": opts}
-	case "form":
-		form := formOf(b, answer)
-		if open {
-			send := manifest.Answer("", registry.Deck("ask_answer"), "answer", map[string]any{"ask": b.Ask})
-			if b.Submit != "" {
-				send.Label = b.Submit
-			} else {
-				send.Verb = "answer"
-			}
-			form["send"] = send
-		}
-		v.Data["value"] = form
-	case "table":
-		v.Props = map[string]any{"columns": b.Columns}
-		rows := make([]map[string]any, 0, len(b.Rows))
-		for i, r := range b.Rows {
-			rows = append(rows, map[string]any{"id": i + 1, "cells": r})
-		}
-		v.Data["rows"] = rows
-	case "chart":
-		v.Props = map[string]any{"kind": cmp.Or(b.Kind, "line"), "format": b.Format, "currency": b.Currency}
-		v.Data["value"] = map[string]any{"x": b.X, "series": b.Series}
-	case "card":
-		v.Data["value"] = map[string]any{"fields": b.Fields}
+		form["send"] = send
 	}
 	return v
+}
+
+// answering are the options of a choice, each a button that answers it while it is open.
+func (b shown) answering(open bool) []map[string]any {
+	opts := make([]map[string]any, 0, len(b.Options))
+	for _, o := range b.Options {
+		one := map[string]any{"label": o.Label}
+		if o.Description != "" {
+			one["description"] = o.Description
+		}
+		if open {
+			act := manifest.Call("", registry.Deck("ask_answer"), map[string]any{"ask": b.Ask, "answer": o.Label})
+			act.Label = o.Label
+			one["action"] = act
+		}
+		opts = append(opts, one)
+	}
+	return opts
 }
 
 // shownLine tells a retelling of the topic what block a message showed and whether the owner answered it.

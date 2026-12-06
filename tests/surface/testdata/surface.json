@@ -12854,14 +12854,18 @@
             "type": "number"
           },
           "sort": {
-            "description": "A leading - descends; unknown cost last",
+            "description": "A leading - descends; unknown cost last; newest first without one",
             "enum": [
               "started",
               "-started",
               "cost",
               "-cost",
               "model",
-              "-model"
+              "-model",
+              "project",
+              "-project",
+              "command",
+              "-command"
             ],
             "type": "string"
           },
@@ -17020,6 +17024,9 @@
               "type": "array"
             },
             "command": {
+              "type": "string"
+            },
+            "description": {
               "type": "string"
             },
             "draft": {

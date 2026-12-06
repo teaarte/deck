@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 
+	"deck2/internal/fault"
 	"deck2/internal/provider"
 	"deck2/master"
 	"deck2/tests/harness"
@@ -177,4 +179,115 @@ func TestScheduleIsATimeline(t *testing.T) {
 	press(button("deck.project_pause", "false"), map[string]any{"project": "alpha"})
 	press(button("deck.trigger_run", ""), trigger)
 	e.Until("the run the owner pressed", func() bool { return e.CountOf("job") == 1 })
+}
+
+// TestTheScheduleSaysWhatATriggerDoes: a trigger's row gives what its command does and its module; the command's name
+// shows only under details. spec: SCR-024, SCR-034
+func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Fail(fault.TaskFailed, "the feed is down")
+	}))
+	e.Project("reader", harness.Manifest(`{"title": "Morning reader", "commands": [{"name": "gather_feeds", "title": "Gather the news",
+    "description": "Reads the feeds and keeps what is new.", "input": {"type": "object", "properties": {}},
+    "executor": {"type": "agent", "prompt": "Gather."}, "result": {"type": "object", "properties": {}}}],
+  "triggers": [{"command": "gather_feeds", "cron": "0 9 * * *"}]}`))
+	timeline := func() map[string]any {
+		items := harness.BlockData[struct {
+			Items []map[string]any `json:"items"`
+		}](t, e.ScreenBlock("", "schedule", "What runs by itself", nil)["value"]).Items
+		i := slices.IndexFunc(items, func(it map[string]any) bool { return it["project"] == "reader" })
+		if i < 0 {
+			t.Fatalf("the timeline has the trigger: %+v", items)
+		}
+		return items[i]
+	}
+	it := timeline()
+	if it["title"] != "Gather the news" || it["project_title"] != "Morning reader" || it["description"] != "Reads the feeds and keeps what is new." {
+		t.Fatalf("the timeline says what the trigger does and its module: %+v", it)
+	}
+	shipped, err := fs.ReadFile(master.FS, "custom/schedule.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(shipped)
+	if strings.Count(html, "t.command") != 2 || !strings.Contains(html, `<details class="more"><summary>⋯</summary><code>${esc(t.command)}</code></details>`) {
+		t.Fatal("the timeline draws the command's name only under details; it passes it to a button else")
+	}
+
+	e.Must("deck.trigger_run", map[string]any{"trigger": it["id"]}, nil)
+	var top []harness.ListItem
+	e.Until("the run that did not pass on top", func() bool {
+		top = harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "schedule", "Did not pass", nil)["items"])
+		return len(top) == 1
+	})
+	if top[0].Title != "Gather the news · Morning reader" || top[0].Details != "gather_feeds" || strings.Contains(top[0].Title+top[0].Text, "gather_feeds") {
+		t.Fatalf("the row on top says what did not pass and its module, the command's name only under details: %+v", top[0])
+	}
+}
+
+// TestRunsSortByWhatTheOwnerPicks: the History sorts by the model, the module, what ran, when and what it paid, as the
+// owner picks on the side; the newest first by default. spec: SCR-024, DSCR-020
+func TestRunsSortByWhatTheOwnerPicks(t *testing.T) {
+	t.Parallel()
+	one, half, tenth := 1.0, 0.5, 0.1
+	turns := []struct {
+		model string
+		cost  *float64
+	}{{"big", &half}, {"small", &tenth}, {"small", nil}, {"big", &one}}
+	var n atomic.Int64
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		u := turns[(n.Add(1)-1)%int64(len(turns))]
+		c.Req.OnUsage(provider.Usage{RequestModel: u.model, Model: u.model, Input: 100, Output: 10, CostUSD: u.cost})
+		return provider.Result{Structured: json.RawMessage(`{}`)}
+	}))
+	m := harness.TestManifest([]string{harness.AgentCommand("one", ""), harness.AgentCommand("two", "")}, nil)
+	alpha, beta := e.Project("alpha", m), e.Project("beta", m)
+	for _, r := range []struct {
+		p       int64
+		command string
+	}{{alpha, "one"}, {beta, "two"}, {alpha, "two"}, {beta, "one"}} {
+		e.WaitState(e.Run(r.p, r.command), "done")
+	}
+
+	var labels []string
+	cols, _ := e.Read("", "schedule", map[string]any{"tab": "Runs"}).Block("History").Fields["columns"].([]any)
+	for _, col := range cols {
+		labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
+	}
+	what, module := slices.Index(labels, "What"), slices.Index(labels, "Module")
+	if what < 0 || module < 0 {
+		t.Fatalf("the History has a What and a Module column: %v", labels)
+	}
+	sorted := func(params string) []string {
+		d := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": params})
+		var got []string
+		for _, r := range harness.BlockData[[]harness.ScreenRow](t, d["rows"]) {
+			got = append(got, fmt.Sprint(r.Cells[module], ".", r.Cells[what]))
+		}
+		return got
+	}
+	for _, c := range []struct {
+		sort string
+		want []string
+	}{
+		{"", []string{"beta.one", "alpha.two", "beta.two", "alpha.one"}},
+		{"Newest", []string{"beta.one", "alpha.two", "beta.two", "alpha.one"}},
+		{"Oldest", []string{"alpha.one", "beta.two", "alpha.two", "beta.one"}},
+		{"Model", []string{"beta.one", "alpha.one", "alpha.two", "beta.two"}},
+		{"Module", []string{"alpha.two", "alpha.one", "beta.one", "beta.two"}},
+		{"What", []string{"beta.one", "alpha.one", "alpha.two", "beta.two"}},
+		{"Most paid", []string{"beta.one", "alpha.one", "beta.two", "alpha.two"}},
+	} {
+		if got := sorted(fmt.Sprintf(`{"sort": %q}`, c.sort)); !slices.Equal(got, c.want) {
+			t.Errorf("sorted by %q the runs come %v, not %v", c.sort, got, c.want)
+		}
+	}
+	var side []string
+	for _, b := range e.Read("", "schedule", map[string]any{"tab": "Runs"}).Side {
+		side = append(side, b.Title)
+	}
+	if !slices.Contains(side, "Sort") {
+		t.Fatalf("the owner picks the sort on the side: %v", side)
+	}
 }

@@ -2,16 +2,17 @@
   "name": "schedule",
   "icon": "calendar-time",
   "title": "Schedule",
-  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "period": "string", "paid": "string"},
+  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "period": "string", "paid": "string", "sort": "string"},
   "side": [
     {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
-    {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]}
+    {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
+    {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]}
   ],
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
         {"type": "list", "title": "Did not pass", "icon": "clock-x", "span": "full", "when": "len(rows) > 0", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "-last_at"},
-          "item": {"title": "title + ' · ' + project_title", "text": "failure", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
+          "item": {"title": "title + ' · ' + project_title", "text": "failure", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
           "actions": [
             {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
             {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
@@ -19,7 +20,7 @@
           ]},
         {"type": "custom", "title": "What runs by itself", "icon": "repeat", "span": "full", "document": "custom/schedule.html",
           "description": "By day and time of the next run, each command with those that run after it; what is paused or a draft at the end.",
-          "source": {"from": "deck.triggers_list", "sort": "order", "fields": ["id", "project", "project_title", "command", "title", "kind", "every", "next_at", "at", "step",
+          "source": {"from": "deck.triggers_list", "sort": "order", "fields": ["id", "project", "project_title", "command", "title", "description", "kind", "every", "next_at", "at", "step",
             "paused", "project_paused", "own_paused", "draft", "held", "word", "last_word", "last_tone", "last_process", "failure", "role", "model", "choices"]},
           "actions": [
             {"verb": "run_now", "command": "deck.trigger_run", "from_block": ["trigger"]},
@@ -32,9 +33,10 @@
       ]},
       {"title": "Runs", "icon": "list", "blocks": [
         {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask Deki in the chat",
-          "source": {"from": "deck.processes_list", "sort": "-id", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
+          "source": {"from": "deck.processes_list", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
             "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",
-            "cost": "={'from $0.01': 0.01, 'from $0.10': 0.1, 'from $1': 1}[param.paid ?? ''] ?? 0"}}, "filter": ["model", "project", "state"],
+            "cost": "={'from $0.01': 0.01, 'from $0.10': 0.1, 'from $1': 1}[param.paid ?? ''] ?? 0",
+            "sort": "={'Oldest': 'started', 'Model': 'model', 'Module': 'project', 'What': 'command', 'Most paid': '-cost'}[param.sort ?? ''] ?? '-started'"}}, "filter": ["model", "project", "state"],
           "description": "Every run, by schedule, by a button or by Deki; a run shows its log and the calls it made.",
           "columns": [
             {"label": "What", "bind": "(title ?? '') != '' ? title : project"},

@@ -212,7 +212,7 @@ type processesListIn struct {
 	Since   string  `type:"datetime" opt:"" desc:"Started from"`
 	Until   string  `type:"datetime" opt:"" desc:"Started before"`
 	Cost    float64 `opt:"" desc:"Least paid cost_usd"`
-	Sort    string  `opt:"" enum:"started|-started|cost|-cost|model|-model" desc:"A leading - descends; unknown cost last"`
+	Sort    string  `opt:"" enum:"started|-started|cost|-cost|model|-model|project|-project|command|-command" desc:"A leading - descends; unknown cost last; newest first without one"`
 	Failed  bool    `opt:"" desc:"Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a same failure with repeats, newest first, retry if the owner may rerun"`
 }
 
@@ -233,8 +233,8 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 	}
 	limit := registry.Limit(in.Limit, 50, 500)
 	lim := limit
-	// A sort or a least cost reads a wider window of the newest, then cuts it to the limit.
-	if in.Sort != "" || in.Cost > 0 {
+	// A sort or a least cost reads a wider window of the newest, then cuts it to the limit; -started is the read's order.
+	if in.Sort != "" && in.Sort != "-started" || in.Cost > 0 {
 		lim = 2000
 	}
 	var ps []db.Process
@@ -352,6 +352,10 @@ func byRun(a, b processView, by string) int {
 		c = cmp.Compare(*a.CostUSD, *b.CostUSD)
 	case "model":
 		c = cmp.Compare(a.Model, b.Model)
+	case "project":
+		c = cmp.Compare(a.Project, b.Project)
+	case "command":
+		c = cmp.Compare(a.Command, b.Command)
 	case "started":
 		c = cmp.Compare(a.ID, b.ID)
 	}

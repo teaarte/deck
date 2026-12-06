@@ -59,8 +59,9 @@ type triggerView struct {
 	ID      int64  `json:"id"`
 	Project string `json:"project"`
 	Command string `json:"command"`
-	// Title is the command in the owner's words, ProjectTitle its module.
+	// Title is what the command does in the owner's words, its title or else its description; ProjectTitle its module.
 	Title        string `json:"title"`
+	Description  string `json:"description,omitempty"`
 	ProjectTitle string `json:"project_title"`
 	Kind         string `json:"kind"`
 	Spec         string `json:"spec"`
@@ -133,8 +134,9 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 		if m != nil {
 			mws := manifest.Words(ws, m, registry.Lang(ctx))
 			v.ProjectTitle, _, _ = manifest.Nav(p.Name, m, mws)
-			if c := m.Command(t.Command); c != nil && c.Title != "" {
-				v.Title = manifest.Tr(mws, c.Title)
+			if c := m.Command(t.Command); c != nil {
+				v.Description = manifest.Tr(mws, c.Description)
+				v.Title = cmp.Or(manifest.Tr(mws, c.Title), v.Description, t.Command)
 			}
 		}
 		if t.Kind == trigger.KindAfter {

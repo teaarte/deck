@@ -1112,3 +1112,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   follows that link. While the index does not read, `deck.project_import` by a link still makes a draft not from the
   library, the reason in `warnings`, and `deck.project_update` fails with it.
   Modules: a library's entries give `name`; skills/module-builder/SKILL.md, "Publish a module in a library".
+- 2026-12-06: `triggers_list` gives `description`, the command's description in the owner's words, and its `title` is
+  the command's title, else that description; `processes_list`'s `sort` also takes `project` and `command` (a leading
+  `-` descends).
+  Modules: a screen that shows a trigger shows `title`, the command's name only under `details`.

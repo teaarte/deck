@@ -371,8 +371,9 @@ END`)
 	e = e.Restart()
 	var triggers int
 	// The triggers of a base are nowhere in deck.
-	if err := e.SQLRow(`SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'feed'`).Scan(&triggers); err != nil || triggers != 0 {
-		t.Fatalf("the triggers of the feed are gone: %d %v", triggers, err)
+	e.SQLRow(`SELECT count(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'feed'`).Scan(&triggers)
+	if triggers != 0 {
+		t.Fatalf("the triggers of the feed are gone: %d", triggers)
 	}
 	var joined struct{ Notification int64 }
 	e.Must("deck.owner_notify", map[string]any{"project": "coin", "text": "Groq refuses with 413; move coin to local-qwen", "cause": "provider:groq"}, &joined)

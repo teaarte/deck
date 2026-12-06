@@ -73,7 +73,7 @@ func TestAVideoModelMakesAClipOfTheJobItStarted(t *testing.T) {
 	id := e.Start("films", "clip", map[string]any{"scene": "a knight meets a snail", "first_frame": first, "last_frame": last})
 	var ceiling int64
 	// The ceiling of a process, which deck shows nowhere.
-	_ = e.SQLRow(`SELECT ceiling_ms FROM process WHERE id = ?`, id).Scan(&ceiling)
+	e.SQLRow(`SELECT ceiling_ms FROM process WHERE id = ?`, id).Scan(&ceiling)
 	if ceiling != time.Hour.Milliseconds() {
 		t.Fatalf("a video command waits for its clip as long as an agent may work, not as a script: %d ms", ceiling)
 	}

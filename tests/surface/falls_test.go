@@ -70,12 +70,8 @@ func TestFall01AfterTheCommitOfACallBeforeItsMark(t *testing.T) {
 	e = e.Restart(harness.WithProvider(&harness.Fake{}))
 	var read string
 	var lines int
-	if err := e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read); err != nil {
-		t.Fatal(err)
-	}
-	if err := e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'pages.fetch' AND process_id = ? AND outcome = 'unknown'`, id).Scan(&lines); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read)
+	e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'pages.fetch' AND process_id = ? AND outcome = 'unknown'`, id).Scan(&lines)
 	if !strings.Contains(read, "pages.fetch") || lines != 1 {
 		t.Fatalf("the turn is marked by the call that reached outside (%q) and the call is in the journal, unknown: %d lines", read, lines)
 	}
@@ -106,9 +102,7 @@ func TestFall02AnOutsideServerFailsWithForeignText(t *testing.T) {
 		t.Fatalf("the server's error with its words reaches the turn: %v %s", failed, got)
 	}
 	var read string
-	if err := e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read)
 	if !strings.Contains(read, "srv.fake.refuse") {
 		t.Fatalf("the turn is marked by the server's answer, an error too: %q", read)
 	}
@@ -159,12 +153,8 @@ func TestFall04AMarkedTurnLeavesFilesInTheDataFolder(t *testing.T) {
 	id := e.WaitState(e.Start("notes", "work", nil), "done").ID
 	var files int
 	var mark string
-	if err := e.SQLRow(`SELECT count(*) FROM file WHERE process_id = ?`, id).Scan(&files); err != nil {
-		t.Fatal(err)
-	}
-	if err := e.SQLRow(`SELECT untrusted FROM project WHERE name = 'notes'`).Scan(&mark); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT count(*) FROM file WHERE process_id = ?`, id).Scan(&files)
+	e.SQLRow(`SELECT untrusted FROM project WHERE name = 'notes'`).Scan(&mark)
 	if files != 1 || !strings.Contains(mark, "a page") {
 		t.Fatalf("the file the marked turn kept (%d) marks its module: %q", files, mark)
 	}
@@ -296,8 +286,9 @@ func TestFall07ARetryOfAChatAcrossARestart(t *testing.T) {
 		t.Fatalf("the other provider is told what the broken reply did: %s", told)
 	}
 	var follows int64
-	if err := e.SQLRow(`SELECT follows_id FROM process WHERE provider = 'other'`).Scan(&follows); err != nil || follows != broken {
-		t.Fatalf("the reply follows the broken one: %d %v, want %d", follows, err, broken)
+	e.SQLRow(`SELECT follows_id FROM process WHERE provider = 'other'`).Scan(&follows)
+	if follows != broken {
+		t.Fatalf("the reply follows the broken one: %d, want %d", follows, broken)
 	}
 }
 
@@ -337,9 +328,7 @@ func TestFall09ANewVersionFallsAfterItsMigration(t *testing.T) {
 	h := deckhome.Layout(e.Home)
 	e.Project("kept", harness.PlainManifest)
 	var before int64
-	if err := e.SQLRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&before); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&before)
 	e.Stop()
 
 	// The next deck: one migration that runs, one that fails after it.

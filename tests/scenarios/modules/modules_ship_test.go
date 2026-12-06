@@ -42,9 +42,7 @@ func TestADocumentOfTheMasterAnAgentEditedTakesWhatDeckShipsNext(t *testing.T) {
 	}
 	var note string
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%' || ? || '%' ORDER BY id DESC LIMIT 1`, name).Scan(&note); err != nil {
-		t.Fatalf("the master is told of the conflict: %v", err)
-	}
+	e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%' || ? || '%' ORDER BY id DESC LIMIT 1`, name).Scan(&note)
 	for _, want := range []string{"- # An older title", "+ # The master's title", "  " + first} {
 		if !strings.Contains(note, want) {
 			t.Fatalf("the note to the master holds the diff, %q missing: %s", want, note)
@@ -57,8 +55,9 @@ func TestADocumentOfTheMasterAnAgentEditedTakesWhatDeckShipsNext(t *testing.T) {
 	e.Must("deck.document_get", map[string]any{"project": "master", "name": name}, &again)
 	var notes int
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%' || ? || '%'`, name).Scan(&notes); err != nil || notes != 1 || again.Text != d.Text {
-		t.Fatalf("a second start with the same deck changes nothing and tells nothing again: %d notes, %v", notes, err)
+	e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%' || ? || '%'`, name).Scan(&notes)
+	if notes != 1 || again.Text != d.Text {
+		t.Fatalf("a second start with the same deck changes nothing and tells nothing again: %d notes", notes)
 	}
 }
 
@@ -96,9 +95,9 @@ func TestTheOwnersEditOfTheMastersManifestMergesWithWhatDeckShips(t *testing.T) 
 	}
 	var note string
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%manifest.json%' ORDER BY id DESC LIMIT 1`).Scan(&note); err != nil ||
-		!strings.Contains(note, "icon") || !strings.Contains(note, `"sparkles"`) {
-		t.Fatalf("the master hears deck's icon did not take: %q %v", note, err)
+	e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%manifest.json%' ORDER BY id DESC LIMIT 1`).Scan(&note)
+	if !strings.Contains(note, "icon") || !strings.Contains(note, `"sparkles"`) {
+		t.Fatalf("the master hears deck's icon did not take: %q", note)
 	}
 }
 
@@ -141,14 +140,15 @@ func TestTheOwnersEditThatDoesNotMergeWithWhatDeckShipsStays(t *testing.T) {
 	}
 	var note string
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%manifest.json%' ORDER BY id DESC LIMIT 1`).Scan(&note); err != nil ||
-		!strings.Contains(note, "their text stands") || !strings.Contains(note, "does not hold") || !strings.Contains(note, `"review"`) {
-		t.Fatalf("the master hears deck's manifest did not take, with its text: %q %v", note, err)
+	e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%manifest.json%' ORDER BY id DESC LIMIT 1`).Scan(&note)
+	if !strings.Contains(note, "their text stands") || !strings.Contains(note, "does not hold") || !strings.Contains(note, `"review"`) {
+		t.Fatalf("the master hears deck's manifest did not take, with its text: %q", note)
 	}
 	e = e.Restart()
 	var notes int
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%manifest.json%'`).Scan(&notes); err != nil || notes != 1 {
-		t.Fatalf("a second start tells nothing again: %d %v", notes, err)
+	e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%manifest.json%'`).Scan(&notes)
+	if notes != 1 {
+		t.Fatalf("a second start tells nothing again: %d", notes)
 	}
 }

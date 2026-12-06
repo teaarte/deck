@@ -755,9 +755,7 @@ func TestASlotOfATriggerStartsOnce(t *testing.T) {
 	e.Clock.Add(25 * time.Hour)
 	var slot string
 	// The slot the trigger runs now, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT next_run_at FROM "trigger" WHERE command = 'job'`).Scan(&slot); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT next_run_at FROM "trigger" WHERE command = 'job'`).Scan(&slot)
 	e.Schedule()
 	e.Until("the run of the slot", func() bool { return e.CountOf("job") == 1 })
 	e.Settle()
@@ -784,9 +782,7 @@ func TestTheOwnersZoneSetsTheClockOfSchedules(t *testing.T) {
 	zone, _ := time.LoadLocation("Pacific/Kiritimati")
 	var next string
 	// The next slot of the schedule, which the schedule screen shows by the time of day alone.
-	if err := e.SQLRow(`SELECT next_run_at FROM "trigger" WHERE command = 'job'`).Scan(&next); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT next_run_at FROM "trigger" WHERE command = 'job'`).Scan(&next)
 	at, err := time.Parse(time.RFC3339Nano, next)
 	if err != nil || at.In(zone).Hour() != 9 || at.In(zone).Minute() != 0 || !at.After(e.Clock.Now()) {
 		t.Fatalf("the schedule runs at 9:00 in the owner's zone: %s %v", next, err)

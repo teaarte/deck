@@ -74,8 +74,9 @@ func TestAnAnswerHeardTwiceReachesTheMasterOnce(t *testing.T) {
 	}
 	var master int
 	// The notes of the master are rows of the feed for it, which no read of the owner lists.
-	if err := e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%the calm one%'`).Scan(&master); err != nil || master != 1 {
-		t.Fatalf("an answer heard twice is one note of the master: %d %v", master, err)
+	e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%the calm one%'`).Scan(&master)
+	if master != 1 {
+		t.Fatalf("an answer heard twice is one note of the master: %d", master)
 	}
 }
 
@@ -111,8 +112,9 @@ func TestAHookThatFailedIsHeardAgainWithoutRepeatingTheOthers(t *testing.T) {
 	}
 	var notes, repeats int
 	// The note of a step after that did not start, with how many times deck wrote it.
-	if err := e.SQLRow(`SELECT count(*), coalesce(max(repeats), 0) FROM feed WHERE text LIKE 'deck did not start refused%'`).Scan(&notes, &repeats); err != nil || notes != 1 || repeats != 1 {
-		t.Fatalf("the refused step is one note written once: %d notes, %d repeats, %v", notes, repeats, err)
+	e.SQLRow(`SELECT count(*), coalesce(max(repeats), 0) FROM feed WHERE text LIKE 'deck did not start refused%'`).Scan(&notes, &repeats)
+	if notes != 1 || repeats != 1 {
+		t.Fatalf("the refused step is one note written once: %d notes, %d repeats", notes, repeats)
 	}
 	for _, h := range e.Health() {
 		if h.Subject == "outbox" {

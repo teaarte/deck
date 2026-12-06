@@ -192,9 +192,9 @@ func TestBuiltInSkillsReachEveryWorkspace(t *testing.T) {
 	e := harness.New(t, harness.WithHome(home), harness.WithProvider(&harness.Fake{Script: harness.Ok}))
 	var n int
 	// The documents of another workspace, which the owner of this one reads nowhere.
-	err := e.SQLRow(`SELECT COUNT(*) FROM document WHERE workspace_id = 2 AND name = 'skills/module-builder/SKILL.md'`).Scan(&n)
-	if err != nil || n != 1 {
-		t.Fatalf("the built-in skill is stored for every workspace: %d %v", n, err)
+	e.SQLRow(`SELECT COUNT(*) FROM document WHERE workspace_id = 2 AND name = 'skills/module-builder/SKILL.md'`).Scan(&n)
+	if n != 1 {
+		t.Fatalf("the built-in skill is stored for every workspace: %d", n)
 	}
 }
 

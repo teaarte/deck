@@ -92,11 +92,8 @@ func TestEpisodesListWhatHappenedInAPeriod(t *testing.T) {
 	old := store.Time(time.Now().Add(-48 * time.Hour))
 	var oldID int64
 	// A failure and its incident of two days ago.
-	err := e.SQLRow(`INSERT INTO process (project_id, command, kind, state, error, error_type, started_at, finished_at)
+	e.SQLRow(`INSERT INTO process (project_id, command, kind, state, error, error_type, started_at, finished_at)
 		VALUES (?, 'work', 'agent', 'error', 'an old failure', 'task.failed', ?, ?) RETURNING id`, plain, old, old).Scan(&oldID)
-	if err != nil {
-		t.Fatal(err)
-	}
 	// The mark deck leaves when it hands an incident to the master.
 	e.SQL(`INSERT INTO mark (workspace_id, project_id, name, value) VALUES (1, ?, ?, ?)`, plain, fmt.Sprintf("processes:incident:%d.running", oldID), old)
 

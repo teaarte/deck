@@ -384,10 +384,8 @@ func TestLeftoverCLIGroupIsKilledBeforeResume(t *testing.T) {
 	t.Cleanup(func() { _ = syscall.Kill(-orphan.Process.Pid, syscall.SIGKILL) })
 	var id int64
 	// The process a crashed deck left running in a CLI group, which deck makes only beside a live CLI.
-	if err := e1.SQLRow(`INSERT INTO process (project_id, command, state, provider, session_id, ceiling_ms, pgid)
-		VALUES (?, 'work', 'running', 'claude-code', '11111111-1111-1111-1111-111111111111', ?, ?) RETURNING id`, p, time.Hour.Milliseconds(), pgids[0]).Scan(&id); err != nil {
-		t.Fatal(err)
-	}
+	e1.SQLRow(`INSERT INTO process (project_id, command, state, provider, session_id, ceiling_ms, pgid)
+		VALUES (?, 'work', 'running', 'claude-code', '11111111-1111-1111-1111-111111111111', ?, ?) RETURNING id`, p, time.Hour.Milliseconds(), pgids[0]).Scan(&id)
 	// Finished processes whose groups the crashed deck left behind, one of a provider the owner removed since.
 	e1.SQL(`INSERT INTO process (project_id, command, state, provider, session_id, pgid) VALUES
 		(?, 'work', 'done', '', '22222222-2222-2222-2222-222222222222', ?),

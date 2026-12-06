@@ -100,8 +100,9 @@ func TestAScriptOfNumbersBringsNoMark(t *testing.T) {
 	}
 	var marked int
 	// The mark of a revision, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT count(*) FROM document_revision r JOIN document d ON d.id = r.document_id
-		WHERE d.name = 'report.md' AND r.untrusted != ''`).Scan(&marked); err != nil || marked != 1 {
-		t.Fatalf("the report it saved carries its mark: %d %v", marked, err)
+	e.SQLRow(`SELECT count(*) FROM document_revision r JOIN document d ON d.id = r.document_id
+		WHERE d.name = 'report.md' AND r.untrusted != ''`).Scan(&marked)
+	if marked != 1 {
+		t.Fatalf("the report it saved carries its mark: %d", marked)
 	}
 }

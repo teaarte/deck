@@ -92,7 +92,8 @@ func TestAHandOnIsOneTransaction(t *testing.T) {
 	e.Settle()
 	var n int
 	// Every process, a continuation stopped at once too, which the API lists by state only.
-	if err := e.SQLRow(`SELECT count(*) FROM process`).Scan(&n); err != nil || n != 1 || len(backup.Calls()) != 0 {
+	e.SQLRow(`SELECT count(*) FROM process`).Scan(&n)
+	if n != 1 || len(backup.Calls()) != 0 {
 		t.Fatalf("a hand-on that could not close its process started nothing: %d processes, %d turns of backup", n, len(backup.Calls()))
 	}
 }

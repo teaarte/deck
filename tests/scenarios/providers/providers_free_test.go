@@ -36,10 +36,10 @@ func TestFreeModelsFirstAreAChainAsAnAssignment(t *testing.T) {
 	var r struct{ Process int64 }
 	e.Must("master.sleep", map[string]any{}, &r)
 	e.Until("the sleep goes on on the next model", func() bool {
-		// The process a hand-on started, by the one it follows.
-		next := e.SQLRow(`SELECT count(*) FROM process WHERE follows_id = ? AND state = 'done' AND provider = 'fake'`, r.Process)
 		var n int
-		return next.Scan(&n) == nil && n == 1
+		// The process a hand-on started, by the one it follows.
+		e.SQLRow(`SELECT count(*) FROM process WHERE follows_id = ? AND state = 'done' AND provider = 'fake'`, r.Process).Scan(&n)
+		return n == 1
 	})
 	if p := provOf(r.Process); p.Provider != "acp" || p.State != "error" || p.ErrorType != "model.limit" {
 		t.Fatalf("sleep started on the free model, which refused at its limit: %+v", p)

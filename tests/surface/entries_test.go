@@ -138,9 +138,7 @@ func TestWhatEachEntryWrites(t *testing.T) {
 
 func count(e *harness.Env, table string) int64 {
 	var n int64
-	if err := e.SQLRow(`SELECT coalesce(max(id), 0) FROM ` + table).Scan(&n); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT coalesce(max(id), 0) FROM ` + table).Scan(&n)
 	return n
 }
 
@@ -167,15 +165,11 @@ func writtenSince(e *harness.Env, process, journal, feed int64) written {
 	_ = rows.Close()
 	if process != 0 {
 		var read string
-		if err := e.SQLRow(`SELECT wrote, read_untrusted FROM process WHERE id = ?`, process).Scan(&w.Wrote, &read); err != nil {
-			e.T.Fatal(err)
-		}
+		e.SQLRow(`SELECT wrote, read_untrusted FROM process WHERE id = ?`, process).Scan(&w.Wrote, &read)
 		w.Read = read != ""
 	}
 	var taint string
-	if err := e.SQLRow(`SELECT untrusted FROM project WHERE name = 'items'`).Scan(&taint); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT untrusted FROM project WHERE name = 'items'`).Scan(&taint)
 	w.Taint = taint != ""
 	return w
 }

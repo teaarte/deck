@@ -186,9 +186,7 @@ func TestAChangeOfAnotherWorkspaceStaysThere(t *testing.T) {
 		INSERT INTO health (workspace_id, project_id, subject, status) VALUES (2, (SELECT id FROM project WHERE name = 'theirs'), 'tool:theirs.get', 'error')`)
 	var theirs int64
 	// The project of another workspace, which no reader of this one lists.
-	if err := e.SQLRow(`SELECT id FROM project WHERE workspace_id = 2 AND name = 'theirs'`).Scan(&theirs); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT id FROM project WHERE workspace_id = 2 AND name = 'theirs'`).Scan(&theirs)
 	live := e.Events(ctx)
 	// Health and a project of workspace 2, which no command of this owner reaches.
 	err := e.App.Store.Tx(ctx, func(ctx context.Context, q *db.Queries) error {

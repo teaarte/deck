@@ -129,9 +129,10 @@ func TestADeletedTopicIsGoneAfterAMonth(t *testing.T) {
 	e.Tick()
 	var n int
 	// The rows of a deleted topic, which no read shows.
-	if err := e.SQLRow(`SELECT (SELECT COUNT(*) FROM chat_message WHERE topic_id = ?) + (SELECT COUNT(*) FROM chat_topic WHERE id = ?)
-		+ (SELECT COUNT(*) FROM document WHERE name = ?)`, gone, gone, fmt.Sprintf("topics/%d/summary.md", gone)).Scan(&n); err != nil || n != 0 {
-		t.Fatalf("the deleted topic, its messages and summary are gone: %d %v", n, err)
+	e.SQLRow(`SELECT (SELECT COUNT(*) FROM chat_message WHERE topic_id = ?) + (SELECT COUNT(*) FROM chat_topic WHERE id = ?)
+		+ (SELECT COUNT(*) FROM document WHERE name = ?)`, gone, gone, fmt.Sprintf("topics/%d/summary.md", gone)).Scan(&n)
+	if n != 0 {
+		t.Fatalf("the deleted topic, its messages and summary are gone: %d", n)
 	}
 	var ts []struct{ ID int64 }
 	e.ChatTopics(true, &ts)

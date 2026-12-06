@@ -757,7 +757,7 @@ func TestABigOptionOfAModelIsAFileOfIt(t *testing.T) {
 	e.Must("deck.model_set", set, nil)
 	var files int
 	// The files of the options of a model, which files_list leaves out.
-	_ = e.SQLRow(`SELECT count(*) FROM file WHERE owner_kind = 'model'`).Scan(&files)
+	e.SQLRow(`SELECT count(*) FROM file WHERE owner_kind = 'model'`).Scan(&files)
 	if files != 0 {
 		t.Fatalf("a file the options no longer name goes: %d", files)
 	}

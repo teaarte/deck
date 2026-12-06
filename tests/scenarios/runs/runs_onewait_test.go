@@ -63,7 +63,7 @@ func TestAQuestionLeftPastItsTermGoesOnWithoutTheAnswerAndFreesTheFolder(t *test
 	a := e.WaitAsk()
 	var expires string
 	// The term of the ask, which deck shows only in its own words.
-	_ = e.SQLRow(`SELECT expires_at FROM ask WHERE id = ?`, a.ID).Scan(&expires)
+	e.SQLRow(`SELECT expires_at FROM ask WHERE id = ?`, a.ID).Scan(&expires)
 	if w := waitOf(e, first); w.Reason != "answer" || w.On != fmt.Sprint(a.ID) || w.Silence != "go_on" || w.Until != expires ||
 		expires < e.Clock.Now().Add(23*time.Hour).UTC().Format("2006-01-02T15:04:05.000Z") {
 		t.Fatalf("a question waits a day, and its silence lets the agent go on: %+v, ask expires %q", w, expires)
@@ -292,7 +292,7 @@ func TestAProcessWaitingForAFolderSaysWhoHoldsItAndLeadsToTheQuestion(t *testing
 	e.Must("deck.process_get", map[string]any{"process": second}, &v)
 	var expires string
 	// The term of the ask, which deck shows only in its own words.
-	_ = e.SQLRow(`SELECT expires_at FROM ask WHERE id = ?`, a.ID).Scan(&expires)
+	e.SQLRow(`SELECT expires_at FROM ask WHERE id = ?`, a.ID).Scan(&expires)
 	if v.HeldBy != first || v.HeldAsk != a.ID || v.HeldUntil != expires {
 		t.Fatalf("process_get names the holder, its ask and the term of its wait: %+v, ask expires %q", v, expires)
 	}

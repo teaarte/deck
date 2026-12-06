@@ -55,9 +55,7 @@ func TestABadAnswerOfAModelHandsTheCallToTheNext(t *testing.T) {
 	p := e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": "x"}), "done", "error")
 	var typ string
 	// The type of the failure the process keeps; deck shows it only as words.
-	if err := e.SQLRow(`SELECT error_type FROM process WHERE id = ?`, p.ID).Scan(&typ); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT error_type FROM process WHERE id = ?`, p.ID).Scan(&typ)
 	if p.State != "error" || typ != "model.unavailable" {
 		t.Fatalf("a command of type model on a bad answer fails as the model's: %s %s %q", p.State, typ, p.Error)
 	}

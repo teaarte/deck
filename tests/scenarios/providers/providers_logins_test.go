@@ -224,8 +224,9 @@ func TestTheOwnersLoginRunsAsBeforeAfterTheMigrationOfLogins(t *testing.T) {
 	e = e.Restart()
 	var agent string
 	// The CLI of a connection, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT agent FROM connection WHERE workspace_id = 1 AND name = 'claude-code'`).Scan(&agent); err != nil || agent != "claude-code" {
-		t.Fatalf("the built-in CLI is a login of its own name: %q %v", agent, err)
+	e.SQLRow(`SELECT agent FROM connection WHERE workspace_id = 1 AND name = 'claude-code'`).Scan(&agent)
+	if agent != "claude-code" {
+		t.Fatalf("the built-in CLI is a login of its own name: %q", agent)
 	}
 	e.Project("plain", harness.OnLogin(harness.PlainManifest))
 	for _, model := range []string{"claude-code", "opus"} {

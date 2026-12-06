@@ -33,9 +33,7 @@ func TestAnUpdateKeepsTheBaseItMigrates(t *testing.T) {
 	olderBase(e)
 	var older int64
 	// The migration of the base, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&older); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&older)
 	e = e.Restart()
 	var list []struct{ Name, Path string }
 	e.Must("deck.snapshots_list", nil, &list)

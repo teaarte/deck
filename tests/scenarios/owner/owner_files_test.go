@@ -138,10 +138,8 @@ print(json.dumps({"files": [{"path": "a.txt"}]}))
 	}
 	var left int64
 	// A file a crash left mid-move into a process.
-	if err := e.SQLRow(`INSERT INTO file (project_id, owner_kind, owner_id, name, created_at)
-		SELECT project_id, 'keeping', id, 'b.txt', ? FROM process WHERE id = ? RETURNING id`, e.Clock.Now().UTC().Format(time.RFC3339Nano), id).Scan(&left); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`INSERT INTO file (project_id, owner_kind, owner_id, name, created_at)
+		SELECT project_id, 'keeping', id, 'b.txt', ? FROM process WHERE id = ? RETURNING id`, e.Clock.Now().UTC().Format(time.RFC3339Nano), id).Scan(&left)
 	path := filepath.Join(deckhome.Layout(e.App.Cfg.Home).State(), "files", fmt.Sprint(left))
 	_ = os.WriteFile(path, []byte("b"), 0o600)
 	var shown []struct{ ID int64 }

@@ -146,7 +146,7 @@ func TestAMarkedTurnThatJoinsTheMastersWorkTakesItsYes(t *testing.T) {
 	e.MasterSaid(id, 1)
 	var allows string
 	// The yes a work holds, which deck shows nowhere.
-	_ = e.SQLRow(`SELECT allows FROM process WHERE command = 'work'`).Scan(&allows)
+	e.SQLRow(`SELECT allows FROM process WHERE command = 'work'`).Scan(&allows)
 	if !strings.Contains(allows, "instructs") {
 		t.Fatalf("the work the owner's word started has the yes to site: %s", allows)
 	}
@@ -154,7 +154,7 @@ func TestAMarkedTurnThatJoinsTheMastersWorkTakesItsYes(t *testing.T) {
 	e.MasterSaid(id, 2)
 	var works int
 	// The works of the master, whose ids the test does not hold.
-	_ = e.SQLRow(`SELECT count(*) FROM process WHERE command = 'work'`).Scan(&works)
+	e.SQLRow(`SELECT count(*) FROM process WHERE command = 'work'`).Scan(&works)
 	if works != 1 {
 		t.Fatalf("the marked turn joins the work going: %d works", works)
 	}
@@ -231,7 +231,7 @@ func TestTheRunAgainOfAPressedWorkKeepsItsYes(t *testing.T) {
 	}
 	var allows string
 	// The yes a work holds, which deck shows nowhere.
-	_ = e.SQLRow(`SELECT allows FROM process WHERE id = ?`, next).Scan(&allows)
+	e.SQLRow(`SELECT allows FROM process WHERE id = ?`, next).Scan(&allows)
 	if !strings.Contains(allows, "instructs") {
 		t.Fatalf("the run again keeps the yes of the owner's start: %s", allows)
 	}
@@ -261,7 +261,7 @@ func TestATokenThatJoinsAPressedScriptLeavesItsRunAgainNothing(t *testing.T) {
 	}
 	var allows string
 	// The yes a work holds, which deck shows nowhere.
-	_ = e.SQLRow(`SELECT allows FROM process WHERE id = ?`, run.Process).Scan(&allows)
+	e.SQLRow(`SELECT allows FROM process WHERE id = ?`, run.Process).Scan(&allows)
 	if strings.Contains(allows, "instructs") {
 		t.Fatalf("the token's join takes the yes of the run going: %s", allows)
 	}
@@ -325,7 +325,7 @@ func TestAButtonOfNoCallsPressesPastItsWeekOnlyByDecksSignature(t *testing.T) {
 		e.WaitState(run.Process, "done")
 		var allows string
 		// The yes a work holds, which deck shows nowhere.
-		_ = e.SQLRow(`SELECT allows FROM process WHERE id = ?`, run.Process).Scan(&allows)
+		e.SQLRow(`SELECT allows FROM process WHERE id = ?`, run.Process).Scan(&allows)
 		return strings.Contains(allows, "instructs")
 	}
 	e.Clock.Add(7 * 24 * time.Hour)
@@ -471,7 +471,7 @@ func TestATokenThatContinuesAFailedWorkIsNotTheOwner(t *testing.T) {
 	e.WaitState(run.Process, "done")
 	var allows string
 	// The yes a work holds, which deck shows nowhere.
-	_ = e.SQLRow(`SELECT allows FROM process WHERE id = ?`, run.Process).Scan(&allows)
+	e.SQLRow(`SELECT allows FROM process WHERE id = ?`, run.Process).Scan(&allows)
 	if strings.Contains(allows, "instructs") {
 		t.Fatalf("a token's continue takes the yes: %s", allows)
 	}

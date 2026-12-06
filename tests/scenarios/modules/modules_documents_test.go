@@ -276,8 +276,9 @@ func TestAShippedSkillEditedByTheMasterTakesTheNextVersionOfDeck(t *testing.T) {
 	}
 	var notes int
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1`).Scan(&notes); err != nil || notes != 0 {
-		t.Fatalf("an edit carried over is no note to the master: %d %v", notes, err)
+	e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1`).Scan(&notes)
+	if notes != 0 {
+		t.Fatalf("an edit carried over is no note to the master: %d", notes)
 	}
 	// A history in which an older deck shipped another skill altogether.
 	e.SQL(`UPDATE document_revision SET text = 'an older skill' WHERE document_id = ? AND author = 'deck'`, d.ID)
@@ -289,8 +290,9 @@ func TestAShippedSkillEditedByTheMasterTakesTheNextVersionOfDeck(t *testing.T) {
 	}
 	var note string
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 ORDER BY id DESC LIMIT 1`).Scan(&note); err != nil || !strings.Contains(note, name) {
-		t.Fatalf("the master is told its edit was replaced: %q %v", note, err)
+	e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 ORDER BY id DESC LIMIT 1`).Scan(&note)
+	if !strings.Contains(note, name) {
+		t.Fatalf("the master is told its edit was replaced: %q", note)
 	}
 	e.Must("deck.document_save", map[string]any{"name": name, "kind": "skill", "text": shipped + "\nThe owner's own line.\n"}, nil)
 	// A history in which an older deck shipped another skill altogether.
@@ -330,9 +332,7 @@ func TestAConflictOfAShippedSkillKeepsTheRestOfTheEditAndSendsTheDiff(t *testing
 	}
 	var note string
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 ORDER BY id DESC LIMIT 1`).Scan(&note); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 ORDER BY id DESC LIMIT 1`).Scan(&note)
 	for _, want := range []string{name, "- # An older title", "+ # The master's title", "  " + first} {
 		if !strings.Contains(note, want) {
 			t.Fatalf("the note to the master holds the diff, %q missing: %s", want, note)
@@ -525,9 +525,7 @@ func TestAShippedPromptKeepsTheLineTheMasterAddedBesideALineDeckChanged(t *testi
 			e.Must("deck.document_get", at, &d)
 			var notes int
 			// Notes to the master wait for its next turn; no read lists them.
-			if err := e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1`).Scan(&notes); err != nil {
-				t.Fatal(err)
-			}
+			e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1`).Scan(&notes)
 			if c.conflict {
 				if d.Text != strings.Join(shipped, "\n") || notes != 1 {
 					t.Fatalf("deck's text stands where both changed the same line, with a note: %d notes, %.200q", notes, d.Text)

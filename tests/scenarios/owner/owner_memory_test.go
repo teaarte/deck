@@ -213,7 +213,7 @@ func TestMemoryMapIsALiveCustomBlock(t *testing.T) {
 	mark := func() string {
 		var m string
 		// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
-		e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+		e.SQLRow(`SELECT coalesce(max(r.untrusted), '') FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 			JOIN project p ON p.id = d.project_id WHERE p.name = 'master' AND d.name = 'custom/memory-map.html'`).Scan(&m)
 		return m
 	}

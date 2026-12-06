@@ -16,11 +16,8 @@ func revisionMark(e *harness.Env, project, name string) string {
 	e.T.Helper()
 	var mark string
 	// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
-	err := e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+	e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 		LEFT JOIN project p ON p.id = d.project_id WHERE coalesce(p.name, '') = ? AND d.name = ?`, project, name).Scan(&mark)
-	if err != nil {
-		e.T.Fatal(err)
-	}
 	return mark
 }
 
@@ -29,9 +26,7 @@ func lastOf(e *harness.Env, command string) string {
 	e.T.Helper()
 	var read string
 	// deck shows the mark of a process only in the owner's words, so the test reads the phrase it keeps.
-	if err := e.SQLRow(`SELECT read_untrusted FROM process WHERE command = ? ORDER BY id DESC LIMIT 1`, command).Scan(&read); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = ? ORDER BY id DESC LIMIT 1`, command).Scan(&read)
 	return read
 }
 
@@ -87,7 +82,7 @@ func TestAModuleAgentsSearchIsMarkedByAMarkedWorkspaceSkill(t *testing.T) {
 		}
 		var n int
 		// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
-		_ = e.SQLRow(`SELECT count(*) FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+		e.SQLRow(`SELECT count(*) FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
 			WHERE d.project_id IS NULL AND d.name = ? AND r.untrusted != ''`, marked).Scan(&n)
 		return n == 1
 	})
@@ -121,9 +116,7 @@ func TestARevertKeepsTheMarkOfAModuleMarkedBeforeRevisionsWere(t *testing.T) {
 
 	var doc int64
 	// The id of the document, which the owner's screen holds.
-	if err := e.SQLRow(`SELECT d.id FROM document d JOIN project p ON p.id = d.project_id WHERE p.name = 'pages' AND d.name = ?`, name).Scan(&doc); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT d.id FROM document d JOIN project p ON p.id = d.project_id WHERE p.name = 'pages' AND d.name = ?`, name).Scan(&doc)
 	e.Must("deck.document_revert", map[string]any{"document": doc, "revision": 1}, nil)
 	if got := revisionMark(e, "pages", name); !strings.Contains(got, "deck.record_upsert") {
 		t.Fatalf("a revert to a revision of a module marked before the migration keeps the module's mark: %q", got)

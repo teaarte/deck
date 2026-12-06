@@ -348,7 +348,7 @@ func TestACallWaitingForTheOwnerWaitsAcrossARestart(t *testing.T) {
 	e.Answer(held.Waiting, "allow")
 	var waited int
 	// The ask of a call in the journal, which calls_list does not show.
-	_ = e.SQLRow(`SELECT count(*) FROM tool_call WHERE ask_id = ? AND outcome = 'waiting'`, held.Waiting).Scan(&waited)
+	e.SQLRow(`SELECT count(*) FROM tool_call WHERE ask_id = ? AND outcome = 'waiting'`, held.Waiting).Scan(&waited)
 	if len(svc.Requests()) != 1 || waited != 1 {
 		t.Fatalf("the owner's yes makes the call and the journal keeps its ask: %d requests, %d waiting rows", len(svc.Requests()), waited)
 	}

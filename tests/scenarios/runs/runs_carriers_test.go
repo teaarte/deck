@@ -74,9 +74,7 @@ func markOf(e *harness.Env, id int64) string {
 	e.T.Helper()
 	var read string
 	// deck shows the mark of a process only in the owner's words, so the test reads the phrase it keeps.
-	if err := e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read)
 	return read
 }
 
@@ -118,18 +116,14 @@ func TestATopicThatHoldsTheWordsOfAMarkedProcessMarksItsNextReply(t *testing.T) 
 	e.App.Runner.Wait()
 	var first int64
 	// The process whose words the topic's message holds, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT process_id FROM chat_message WHERE topic_id = ? AND process_id != 0 ORDER BY id LIMIT 1`, topic).Scan(&first); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT process_id FROM chat_message WHERE topic_id = ? AND process_id != 0 ORDER BY id LIMIT 1`, topic).Scan(&first)
 	// Text from outside that process read, seeded.
 	e.SQL(`UPDATE process SET read_untrusted = 'a page' WHERE id = ?`, first)
 	e.Say(topic, "and now?")
 	e.MasterSaid(topic, 2)
 	var second int64
 	// The second reply, whose id the test does not hold.
-	if err := e.SQLRow(`SELECT MAX(id) FROM process WHERE command = 'reply'`).Scan(&second); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT MAX(id) FROM process WHERE command = 'reply'`).Scan(&second)
 	if got, want := markOf(e, second), fmt.Sprintf("topic %d: process %d, which read a page", topic, first); second == first || got != want {
 		t.Fatalf("the next reply of the topic is marked by its words: %d %q, want %q", second, got, want)
 	}
@@ -137,9 +131,7 @@ func TestATopicThatHoldsTheWordsOfAMarkedProcessMarksItsNextReply(t *testing.T) 
 	e.MasterSaid(other, 1)
 	var third int64
 	// The reply of the new topic, whose id the test does not hold.
-	if err := e.SQLRow(`SELECT MAX(id) FROM process WHERE command = 'reply'`).Scan(&third); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT MAX(id) FROM process WHERE command = 'reply'`).Scan(&third)
 	if got := markOf(e, third); third == second || got != "" {
 		t.Fatalf("a reply in a new topic is clean: %d %q", third, got)
 	}
@@ -202,7 +194,7 @@ func TestTheWordsOfATopicComeFirstInTheMarkOfItsRunningReply(t *testing.T) {
 	var reply int64
 	e.Until("the reply to run", func() bool {
 		// The reply, whose id the test does not hold.
-		_ = e.SQLRow(`SELECT id FROM process WHERE command = 'reply' AND state = 'running'`).Scan(&reply)
+		e.SQLRow(`SELECT coalesce(max(id), 0) FROM process WHERE command = 'reply' AND state = 'running'`).Scan(&reply)
 		return reply != 0
 	})
 	// Text from outside the work read, seeded.

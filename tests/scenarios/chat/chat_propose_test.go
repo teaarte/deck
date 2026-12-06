@@ -313,8 +313,9 @@ func TestAFactOfTheOwnerChangesOnlyByTheirYes(t *testing.T) {
 	e.Until("the proposal of a deletion done already closed", func() bool { return len(e.Asks()) == 0 })
 	var answered string
 	// How the ask closed, done or out of date, deck shows nowhere.
-	if err := e.SQLRow(`SELECT answer FROM ask WHERE id = ?`, id).Scan(&answered); err != nil || answered != "allow" {
-		t.Fatalf("a deletion done already closes as in force, not out of date: %q %v", answered, err)
+	e.SQLRow(`SELECT answer FROM ask WHERE id = ?`, id).Scan(&answered)
+	if answered != "allow" {
+		t.Fatalf("a deletion done already closes as in force, not out of date: %q", answered)
 	}
 }
 
@@ -361,8 +362,8 @@ func TestAnEditTheOwnerSaidYesToStandsOverWhatDeckShipsNext(t *testing.T) {
 	}
 	var note string
 	// Notes to the master wait for its next turn; no read lists them.
-	if err := e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%' || ? || '%' ORDER BY id DESC LIMIT 1`, name).Scan(&note); err != nil ||
-		!strings.Contains(note, "their text stands") || !strings.Contains(note, first) {
-		t.Fatalf("the master hears what of deck's new text the owner's edit lacks: %q %v", note, err)
+	e.SQLRow(`SELECT text FROM feed WHERE for_master = 1 AND text LIKE '%' || ? || '%' ORDER BY id DESC LIMIT 1`, name).Scan(&note)
+	if !strings.Contains(note, "their text stands") || !strings.Contains(note, first) {
+		t.Fatalf("the master hears what of deck's new text the owner's edit lacks: %q", note)
 	}
 }

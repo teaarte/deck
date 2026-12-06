@@ -11,17 +11,11 @@ import (
 func searchSetUp(e *harness.Env) (connections, models int, url, assigned string) {
 	e.T.Helper()
 	// How many rows of one name, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT count(*), COALESCE(max(url), '') FROM connection WHERE workspace_id = 1 AND name = 'searxng'`).Scan(&connections, &url); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT count(*), COALESCE(max(url), '') FROM connection WHERE workspace_id = 1 AND name = 'searxng'`).Scan(&connections, &url)
 	// How many models of one name, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT count(*) FROM model WHERE workspace_id = 1 AND name = 'searxng' AND kind = 'search'`).Scan(&models); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT count(*) FROM model WHERE workspace_id = 1 AND name = 'searxng' AND kind = 'search'`).Scan(&models)
 	// The search assignment of the workspace as stored, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT COALESCE(max(models), '') FROM assignment WHERE workspace_id = 1 AND project_id IS NULL AND command = '' AND role = 'search'`).Scan(&assigned); err != nil {
-		e.T.Fatal(err)
-	}
+	e.SQLRow(`SELECT COALESCE(max(models), '') FROM assignment WHERE workspace_id = 1 AND project_id IS NULL AND command = '' AND role = 'search'`).Scan(&assigned)
 	return
 }
 

@@ -84,9 +84,7 @@ func TestProjectDeleteTakesASnapshotAndLeavesNothingOfTheProject(t *testing.T) {
 	count := func(table string) int {
 		var n int
 		// The rows of every table of the project, deleted or not, which no read gives once it is gone.
-		if err := e.SQLRow(`SELECT count(*) FROM `+table+` WHERE `+tables[table], id).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
+		e.SQLRow(`SELECT count(*) FROM `+table+` WHERE `+tables[table], id).Scan(&n)
 		return n
 	}
 	for table := range tables {

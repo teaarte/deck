@@ -29,7 +29,7 @@ func OpenBase(t *testing.T, path string) *sql.DB {
 	return b
 }
 
-// SQLRow reads one row of what deck shows nowhere; its Scan fails the test on an error but sql.ErrNoRows.
+// SQLRow reads one row of what deck shows nowhere; its Scan fails the test on any error, no row too.
 func (e *Env) SQLRow(query string, args ...any) *Row {
 	return &Row{t: e.T, row: e.App.Store.DB.QueryRow(query, args...), query: query}
 }
@@ -52,14 +52,12 @@ type Row struct {
 	query string
 }
 
-// Scan copies the row into dest and fails the test on an error but sql.ErrNoRows, which it returns.
-func (r *Row) Scan(dest ...any) error {
+// Scan copies the row into dest and fails the test on any error; e.NoRow asks for a missing row.
+func (r *Row) Scan(dest ...any) {
 	r.t.Helper()
-	err := r.row.Scan(dest...)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err := r.row.Scan(dest...); err != nil {
 		r.t.Fatalf("sql: %v\n%s", err, r.query)
 	}
-	return err
 }
 
 // SQLRows reads rows of what deck shows nowhere; the caller closes them.

@@ -57,8 +57,9 @@ func TestARetryOnAProviderSinceGoneGoesOnTheTopicsOwn(t *testing.T) {
 	})
 	var follows int64
 	// The process a reply follows, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT COALESCE(MAX(follows_id), 0) FROM process WHERE provider = 'fake' AND state = 'done'`).Scan(&follows); err != nil || follows != 0 {
-		t.Fatalf("the reply on the topic's own follows nothing: %d %v", follows, err)
+	e.SQLRow(`SELECT COALESCE(MAX(follows_id), 0) FROM process WHERE provider = 'fake' AND state = 'done'`).Scan(&follows)
+	if follows != 0 {
+		t.Fatalf("the reply on the topic's own follows nothing: %d", follows)
 	}
 }
 
@@ -75,7 +76,8 @@ func TestADeletedMessageTakesTheChoiceOfItsRetryAlong(t *testing.T) {
 	}
 	var follows int64
 	// The process a reply follows, which deck shows nowhere.
-	if err := e.SQLRow(`SELECT COALESCE(MAX(follows_id), 0) FROM process WHERE provider = 'fake' AND state = 'done'`).Scan(&follows); err != nil || follows != 0 {
-		t.Fatalf("the next reply follows nothing: %d %v", follows, err)
+	e.SQLRow(`SELECT COALESCE(MAX(follows_id), 0) FROM process WHERE provider = 'fake' AND state = 'done'`).Scan(&follows)
+	if follows != 0 {
+		t.Fatalf("the next reply follows nothing: %d", follows)
 	}
 }

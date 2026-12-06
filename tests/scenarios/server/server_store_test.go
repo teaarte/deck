@@ -212,9 +212,7 @@ func TestTheTimesDeckWritesAreOfItsClock(t *testing.T) {
 		SELECT workspace_id, id, 'note', 'deck', 'by the clock', ? FROM project WHERE builtin = 1`, at)
 	var note int64
 	// The note just written.
-	if err := e.SQLRow(`SELECT id FROM feed WHERE text = 'by the clock'`).Scan(&note); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT id FROM feed WHERE text = 'by the clock'`).Scan(&note)
 	e.Must("deck.feed_mark_read", map[string]any{"entry": note}, nil)
 	if err := health.Write(t.Context(), e.App.Store, health.Of{}, "tool:web.fetch", health.Error, "the server exited: 1"); err != nil {
 		t.Fatal(err)
@@ -224,12 +222,9 @@ func TestTheTimesDeckWritesAreOfItsClock(t *testing.T) {
 	e.Must("deck.token_revoke", map[string]any{"token": token}, nil)
 	var read, updated, seen, revoked string
 	// The times deck wrote.
-	err := e.SQLRow(`SELECT (SELECT read_at FROM feed WHERE id = ?), (SELECT updated_at FROM health WHERE subject = 'tool:web.fetch'),
+	e.SQLRow(`SELECT (SELECT read_at FROM feed WHERE id = ?), (SELECT updated_at FROM health WHERE subject = 'tool:web.fetch'),
 		(SELECT seen_at FROM health WHERE subject = 'tool:web.fetch'), (SELECT revoked_at FROM automation_token WHERE id = ?)`, note, token).
 		Scan(&read, &updated, &seen, &revoked)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if read != at || updated != at || seen != at || revoked != at {
 		t.Fatalf("the times are of deck's clock %s: read %s, updated %s, seen %s, revoked %s", at, read, updated, seen, revoked)
 	}
@@ -294,9 +289,7 @@ func TestDecksBaseSyncsEveryCommit(t *testing.T) {
 	sync := func(e *harness.Env) int {
 		var n int
 		// How the base commits, which deck shows nowhere.
-		if err := e.SQLRow(`PRAGMA synchronous`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
+		e.SQLRow(`PRAGMA synchronous`).Scan(&n)
 		return n
 	}
 	// The store as cmd/deck configures it, which never sets Sync.

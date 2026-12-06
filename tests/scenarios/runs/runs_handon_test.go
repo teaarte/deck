@@ -440,7 +440,7 @@ func TestAHandedOnChildKeepsTheMarkOfTheInputOfItsParent(t *testing.T) {
 	var work int64
 	e.Until("the child to start", func() bool {
 		// The child, whose id the test does not hold.
-		_ = e.SQLRow(`SELECT id FROM process WHERE command = 'work' ORDER BY id LIMIT 1`).Scan(&work)
+		e.SQLRow(`SELECT coalesce(min(id), 0) FROM process WHERE command = 'work'`).Scan(&work)
 		return work != 0
 	})
 	next := e.Following(work)

@@ -80,9 +80,7 @@ func TestAnExpiredSaveBecomesAProposal(t *testing.T) {
 	state := func(id int64) string {
 		var s string
 		// The state of the caller's ask, which asks_list shows only while it is open or expired.
-		if err := e.SQLRow(`SELECT state FROM ask WHERE id = ?`, id).Scan(&s); err != nil {
-			t.Fatal(err)
-		}
+		e.SQLRow(`SELECT state FROM ask WHERE id = ?`, id).Scan(&s)
 		return s
 	}
 	type proposal struct {
@@ -135,10 +133,8 @@ func TestAnExpiredSaveBecomesAProposal(t *testing.T) {
 	}
 	var mark string
 	// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
-	if err := e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
-		JOIN project p ON p.id = d.project_id WHERE p.name = 'site' AND d.name = 'prompt.md'`).Scan(&mark); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+		JOIN project p ON p.id = d.project_id WHERE p.name = 'site' AND d.name = 'prompt.md'`).Scan(&mark)
 	if !strings.Contains(mark, "deck.document_save") || !strings.Contains(mark, "deck.web_fetch") {
 		t.Fatalf("the revision of the proposal carries its writer's mark: %q", mark)
 	}
@@ -166,10 +162,8 @@ func TestAnExpiredSaveBecomesAProposal(t *testing.T) {
 	curMark := func() string {
 		var m string
 		// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
-		if err := e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
-			JOIN project p ON p.id = d.project_id WHERE p.name = 'site' AND d.name = 'prompt.md'`).Scan(&m); err != nil {
-			t.Fatal(err)
-		}
+		e.SQLRow(`SELECT r.untrusted FROM document d JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+			JOIN project p ON p.id = d.project_id WHERE p.name = 'site' AND d.name = 'prompt.md'`).Scan(&m)
 		return m
 	}
 

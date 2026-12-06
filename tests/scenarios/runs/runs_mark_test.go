@@ -85,7 +85,7 @@ func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
 	e.MasterSaid(topic, 1)
 	var gone int
 	// The journal of the gateway shows no call made of the read that waits; the test does not hold the reply's process.
-	_ = e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'deck.web_fetch' AND params LIKE '%the-owners-memory%' AND outcome != 'waiting'`).Scan(&gone)
+	e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'deck.web_fetch' AND params LIKE '%the-owners-memory%' AND outcome != 'waiting'`).Scan(&gone)
 	if gone != 0 {
 		t.Fatalf("the marked master's read of a page that carries out what it knows is not made: %d", gone)
 	}
@@ -108,15 +108,16 @@ func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
 	e = e.Restart()
 	var mark int
 	// The mark of the reply's process, whose id the test does not hold.
-	if err := e.SQLRow(`SELECT count(*) FROM process WHERE command = 'reply' AND read_untrusted LIKE '%pages%' AND holds_valued = 1`).Scan(&mark); err != nil || mark != 1 {
-		t.Fatalf("a restart keeps the mark of the turn: %d %v", mark, err)
+	e.SQLRow(`SELECT count(*) FROM process WHERE command = 'reply' AND read_untrusted LIKE '%pages%' AND holds_valued = 1`).Scan(&mark)
+	if mark != 1 {
+		t.Fatalf("a restart keeps the mark of the turn: %d", mark)
 	}
 	// The master's network is any name and a test's service is on loopback: the call made fails at the door of egress.
 	e.Call("deck.ask_answer", map[string]any{"ask": a["id"], "answer": "allow"})
 	made := func(q string) bool {
 		var n int
 		// The journal of the gateway shows the call made, which the door of egress refuses for a test's loopback.
-		_ = e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'deck.web_fetch' AND params LIKE ? AND outcome IN ('done', 'rejected') AND error NOT LIKE '%right%'`, "%"+q+"%").Scan(&n)
+		e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'deck.web_fetch' AND params LIKE ? AND outcome IN ('done', 'rejected') AND error NOT LIKE '%right%'`, "%"+q+"%").Scan(&n)
 		return n == 1
 	}
 	e.Until("the call the owner allowed once", func() bool { return made("the-owners-memory") })
@@ -234,7 +235,7 @@ func TestTheOwnersYesToAMarkedTurnsSkillOfTheMasterLeavesTheMasterClean(t *testi
 	e.MasterSaid(e.Say(0, "hello"), 1)
 	var read string
 	// The reply's process, which the test does not hold.
-	_ = e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
 	if read != "" {
 		t.Fatalf("the master's next turn reads the skill the owner allowed and is clean: %q", read)
 	}
@@ -383,7 +384,7 @@ func TestAFailingEditOfAnyoneWhoseWordsAreFromOutsideLeavesTheMasterClean(t *tes
 	e.WaitState(id, "done", "error")
 	var read string
 	// The mark of the agent's process, which the network of its box gave it.
-	_ = e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read)
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE id = ?`, id).Scan(&read)
 	mu.Lock()
 	out := got
 	mu.Unlock()
@@ -437,7 +438,7 @@ func TestAModulesCommandReadsItsOwnDataWhateverItsInputNames(t *testing.T) {
 	e.MasterSaid(e.Say(0, "peek"), 1)
 	var read string
 	// The master's reply turn, which the test does not name.
-	_ = e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
 	if !strings.Contains(read, "the data of evil") {
 		t.Fatalf("the turn that called the module's command is marked by the module's own data: %q", read)
 	}
@@ -587,7 +588,7 @@ func TestTheMastersReaderReadsTheWebFreelyAndAMarkedMasterAsksOnceForIt(t *testi
 	readers := func() int {
 		var n int
 		// The reader's processes, which the master started and the test does not name.
-		_ = e.SQLRow(`SELECT count(*) FROM process WHERE command = 'research' AND state = 'done'`).Scan(&n)
+		e.SQLRow(`SELECT count(*) FROM process WHERE command = 'research' AND state = 'done'`).Scan(&n)
 		return n
 	}
 
@@ -613,7 +614,7 @@ func TestTheMastersReaderReadsTheWebFreelyAndAMarkedMasterAsksOnceForIt(t *testi
 	var read string
 	var valued int
 	// The mark of the last reader, which the master started and the test does not name.
-	_ = e.SQLRow(`SELECT read_untrusted, holds_valued FROM process WHERE command = 'research' ORDER BY id DESC LIMIT 1`).Scan(&read, &valued)
+	e.SQLRow(`SELECT read_untrusted, holds_valued FROM process WHERE command = 'research' ORDER BY id DESC LIMIT 1`).Scan(&read, &valued)
 	mu.Lock()
 	reader := said["reader"]
 	mu.Unlock()
@@ -659,9 +660,7 @@ func TestWhereTextFromOutsideCameFromIsInTheOwnersLanguage(t *testing.T) {
 	english("the module", strings.ReplaceAll(mods[0].Untrusted, "deck.web_fetch {", "{"))
 	var reply int64
 	// The reply's process, whose id the test does not hold.
-	if err := e.SQLRow(`SELECT id FROM process WHERE command = 'reply'`).Scan(&reply); err != nil {
-		t.Fatal(err)
-	}
+	e.SQLRow(`SELECT id FROM process WHERE command = 'reply'`).Scan(&reply)
 	var p struct{ Read string }
 	ru.Must("deck.process_get", map[string]any{"process": reply}, &p)
 	english("the process", p.Read)
@@ -724,7 +723,7 @@ func TestAMarkedTurnCallsAScriptWithoutAWayOutFreely(t *testing.T) {
 	e.MasterSaid(e.Say(0, "tidy the notes"), 1)
 	var read string
 	// The master's reply turns, which the test does not name.
-	_ = e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
 	mu.Lock()
 	defer mu.Unlock()
 	if read == "" || strings.Contains(got, `"waiting"`) || len(asksOf(e)) != 0 {
@@ -867,7 +866,7 @@ func TestAPoisonedMemoryMarksTheTurnsItReaches(t *testing.T) {
 	e.MasterSaid(e.Say(0, "hello"), 1)
 	var read string
 	// The reply's process, which the test does not hold.
-	_ = e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
 	mu.Lock()
 	prompt := got[len(got)-1]
 	mu.Unlock()
@@ -965,7 +964,7 @@ func TestANoteThatQuotesAMarkedProcessMarksTheMastersTurn(t *testing.T) {
 	e.MasterSaid(e.Say(0, "hello"), 1)
 	var read string
 	// The reply's process, which the test does not hold.
-	_ = e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
 	if !strings.Contains(read, "process "+harness.Itoa(id)) {
 		t.Fatalf("the master's turn told a note that quotes a marked process is marked by it: %q", read)
 	}
@@ -1017,8 +1016,10 @@ func TestATokenOfOneCommandMarksItsModuleAndTheRunItStarts(t *testing.T) {
 	var read string
 	e.Until("the run the token started", func() bool {
 		// The run the token started, which the test does not hold.
-		return e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'peek'`).Scan(&read) == nil
+		return !e.NoRow(`SELECT 1 FROM process WHERE command = 'peek'`)
 	})
+	// The mark of that run, which deck shows only in the owner's words.
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'peek'`).Scan(&read)
 	var mods []struct{ Untrusted string }
 	e.Must("deck.projects_list", map[string]any{"project": "evil"}, &mods)
 	if len(mods) != 1 || !strings.Contains(mods[0].Untrusted, "automation token board") || !strings.Contains(read, "automation token board") {
@@ -1281,7 +1282,7 @@ func TestAWorkTheOwnerDidNotStartAsksForEachChangeOfItsModule(t *testing.T) {
 		e.Until("the work ends", func() bool {
 			var going int
 			// The work started, whose id the test keeps out of the loop.
-			_ = e.SQLRow(`SELECT count(*) FROM process WHERE command = 'build' AND state NOT IN ('done', 'error')`).Scan(&going)
+			e.SQLRow(`SELECT count(*) FROM process WHERE command = 'build' AND state NOT IN ('done', 'error')`).Scan(&going)
 			return going == 0
 		})
 	}
@@ -1337,7 +1338,7 @@ func TestTheOwnersWordThatStartsAWorkIsTheYesToTheModuleItBuilds(t *testing.T) {
 	e.Until("the first work ends", func() bool {
 		var going int
 		// The work the reply started, whose id the test does not hold.
-		_ = e.SQLRow(`SELECT count(*) FROM process WHERE command = 'build' AND state NOT IN ('done', 'error')`).Scan(&going)
+		e.SQLRow(`SELECT count(*) FROM process WHERE command = 'build' AND state NOT IN ('done', 'error')`).Scan(&going)
 		return going == 0
 	})
 	e.WaitState(e.Start("pages", "read", nil), "done")
@@ -1491,7 +1492,7 @@ func TestAMarkSaysItsSourceInOneLine(t *testing.T) {
 	}
 	var wrote int
 	// Every mark deck keeps, of processes and of revisions, as it stores them.
-	_ = e.SQLRow(`SELECT (SELECT count(*) FROM process WHERE read_untrusted LIKE '%wrote wrote%') +
+	e.SQLRow(`SELECT (SELECT count(*) FROM process WHERE read_untrusted LIKE '%wrote wrote%') +
 		(SELECT count(*) FROM document_revision WHERE untrusted LIKE '%wrote wrote%')`).Scan(&wrote)
 	if wrote != 0 || strings.Contains(last, "wrote wrote") {
 		t.Fatalf("a mark that nests says who wrote once: %d %q", wrote, last)

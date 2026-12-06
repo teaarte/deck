@@ -109,6 +109,8 @@ const (
 	Proposals = "proposals"
 	// BuiltinTailscale is the row that says the tailnet inside deck is gone; Tailscale the row of its node before.
 	BuiltinTailscale = "tailscale:builtin"
+	// SecretsBefore is the row that names the secrets/<ws>/~before folders a v0.2.0 deck left, for the owner to remove.
+	SecretsBefore = "secrets:before"
 )
 
 // The kinds of subjects of many rows, each the start of its subjects before a colon.

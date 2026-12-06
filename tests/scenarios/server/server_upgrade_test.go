@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -168,5 +169,42 @@ func TestAnAskFrozenByAnOlderDeckStillAnswers(t *testing.T) {
 	code, body = e.Pressing("older").Call("deck.send_out", map[string]any{})
 	if code != 200 || !strings.Contains(string(body), `"sent":true`) || sent.Load() != 2 {
 		t.Fatalf("the key answers with what its call gave, not made again: %d %s, %d calls", code, body, sent.Load())
+	}
+}
+
+// TestSecretsSetAsideByV02StayAndAreNamed: a secrets/<ws>/~before folder a v0.2.0 deck left is neither moved nor
+// removed; one health row names it with how the owner removes it, and goes once it is gone. spec: OPS-014, DOPS-013
+func TestSecretsSetAsideByV02StayAndAreNamed(t *testing.T) {
+	home := t.TempDir()
+	e := harness.New(t, harness.WithHome(home))
+	before := filepath.Join(deckhome.Layout(home).Secrets(1), "~before")
+	left := filepath.Join(before, "films", "svc")
+	if err := os.MkdirAll(filepath.Dir(left), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(left, []byte("value-set-aside\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e = e.Restart()
+
+	row := e.HealthRowOf("secrets:before")
+	text := fmt.Sprint(row["error"], row["text"])
+	if row == nil || row["status"] != "warning" || !strings.Contains(text, "rm -r "+before) {
+		t.Fatalf("a health row names the ~before folder and how the owner removes it: %v", row)
+	}
+	e = e.Restart()
+	if b, err := os.ReadFile(left); err != nil || string(b) != "value-set-aside\n" {
+		t.Fatalf("the ~before folder stays as it was: %v %q", err, b)
+	}
+	if e.HealthRowOf("secrets:before") == nil {
+		t.Fatal("the row stays while the folder does")
+	}
+
+	if err := os.RemoveAll(before); err != nil {
+		t.Fatal(err)
+	}
+	e = e.Restart()
+	if row := e.HealthRowOf("secrets:before"); row != nil {
+		t.Fatalf("the row goes with the folder: %v", row)
 	}
 }

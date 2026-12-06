@@ -247,8 +247,12 @@ func (s *Service) keepPlain(ctx context.Context) (string, error) {
 	return path, nil
 }
 
-// Plain says in its health row which snapshots hold plain secrets, for the owner to delete; none clears it.
+// Plain says in its health rows which snapshots hold plain secrets and which ~before folders of secrets an older
+// deck left, for the owner to delete; none clears a row.
 func (s *Service) Plain(ctx context.Context) error {
+	if err := s.before(ctx); err != nil {
+		return err
+	}
 	paths, _ := filepath.Glob(filepath.Join(s.Home.Backups(), Plain+"-*.tar.gz"))
 	names := make([]string, 0, len(paths))
 	for _, p := range paths {
@@ -271,6 +275,36 @@ func (s *Service) Plain(ctx context.Context) error {
 	}
 	if err == nil {
 		s.plainSaid = &text
+	}
+	return err
+}
+
+// beforeDir is the folder of a workspace's secrets a v0.2.0 deck moved aside when a manifest did not read.
+const beforeDir = "~before"
+
+// before names in its health row the secrets/<ws>/~before folders a v0.2.0 deck left; deck neither moves nor
+// removes them. spec: OPS-014, DOPS-013
+func (s *Service) before(ctx context.Context) error {
+	paths, _ := filepath.Glob(filepath.Join(filepath.Dir(s.Home.Secrets(0)), "*", beforeDir))
+	slices.Sort(paths)
+	text := strings.Join(paths, " ")
+	s.plainMu.Lock()
+	defer s.plainMu.Unlock()
+	if s.beforeSaid != nil && *s.beforeSaid == text {
+		return nil
+	}
+	var err error
+	if text == "" {
+		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+			return health.Clear(ctx, q, health.Of{}, health.SecretsBefore)
+		})
+	} else {
+		err = health.Write(ctx, s.St, health.Of{}, health.SecretsBefore, health.Warning, fmt.Sprintf(
+			"%s hold secrets a deck of v0.2.0 set aside when a manifest did not read; deck does not read them: give again the secrets a module asks for, then remove the folders by hand: rm -r %s (with Docker: docker compose exec deck rm -r and the same paths)",
+			text, text))
+	}
+	if err == nil {
+		s.beforeSaid = &text
 	}
 	return err
 }

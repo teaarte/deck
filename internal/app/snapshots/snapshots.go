@@ -40,6 +40,8 @@ type Service struct {
 	// plainSaid is what the health row of the snapshots of plain secrets last said; nil before the first look.
 	plainMu   sync.Mutex
 	plainSaid *string
+	// beforeSaid is what the health row of the ~before folders of secrets last said; nil before the first look.
+	beforeSaid *string
 }
 
 // Commands are the commands of snapshots.

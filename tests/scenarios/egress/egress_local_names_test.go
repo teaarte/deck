@@ -119,8 +119,8 @@ func TestAGrantedLocalNameReachesItsService(t *testing.T) {
 	e := harness.New(t)
 	lan := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { _, _ = w.Write([]byte("nas ok")) }, harness.Private())
 	_, port, _ := net.SplitHostPort(lan.Listener.Addr().String())
-	egress.AsLocal(t, "nas.test", lan.Listener.Addr().String())
-	egress.AsLocal(t, "sub.nas.test", lan.Listener.Addr().String())
+	egress.AsLocal(t, "nas.reach.test", lan.Listener.Addr().String())
+	egress.AsLocal(t, "sub.nas.reach.test", lan.Listener.Addr().String())
 	data, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -132,10 +132,10 @@ func TestAGrantedLocalNameReachesItsService(t *testing.T) {
 	e.Until("the node to connect", func() bool { return e.App.Nodes.State(n.Joined.Device).Online })
 
 	manifest := harness.ScriptManifest("collect", "", fmt.Sprintf(`, "tools": {"http": [{"name": "page", "description": "Reads the NAS.",
-  "method": "GET", "url": "http://nas.test:%s/page", "input": {"type": "object", "properties": {}}}]},
-  "rights": [{"right": "network", "what": ["nas.test"], "why": "reads it"}]`, port))
+  "method": "GET", "url": "http://nas.reach.test:%s/page", "input": {"type": "object", "properties": {}}}]},
+  "rights": [{"right": "network", "what": ["nas.reach.test"], "why": "reads it"}]`, port))
 	script := harness.PythonLib + fmt.Sprintf(`
-print(json.dumps({"name": fetch("http://nas.test:%[1]s/"), "sub": fetch("http://sub.nas.test:%[1]s/")}))
+print(json.dumps({"name": fetch("http://nas.reach.test:%[1]s/"), "sub": fetch("http://sub.nas.reach.test:%[1]s/")}))
 `, port)
 	type reached struct{ Name, Sub any }
 	// module is a module of the manifest; local grants its network by the owner's always to the start request.
@@ -147,7 +147,7 @@ print(json.dumps({"name": fetch("http://nas.test:%[1]s/"), "sub": fetch("http://
 		if local {
 			answer = "revoke"
 		}
-		e.Must("deck.right_set", map[string]any{"project": project, "right": "network", "subject": "nas.test", "answer": answer}, nil)
+		e.Must("deck.right_set", map[string]any{"project": project, "right": "network", "subject": "nas.reach.test", "answer": answer}, nil)
 		if before != nil {
 			before()
 		}

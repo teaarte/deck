@@ -172,7 +172,7 @@ func (s *Server) reached(r *http.Request, name string) {
 	if la, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok {
 		port = la.Port
 	}
-	s.app.Plain(name, port)
+	s.app.Health.Plain(name, port)
 }
 
 func hostPort(host string) (string, int) {

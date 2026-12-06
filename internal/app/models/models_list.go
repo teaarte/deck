@@ -77,13 +77,6 @@ type modelView struct {
 	Limit *freeLimit `json:"limit,omitempty"`
 }
 
-// Spent is what the calls of a model spent over a period: Unpriced are those deck knows no cost of.
-type Spent struct {
-	Model                   string
-	Calls, Unpriced, Tokens int64
-	CostUSD                 float64
-}
-
 // useOf is a model's calls of a period from the journal of calls; SpendUSD is null when some had no known price.
 type useOf struct {
 	Calls    int64    `json:"calls"`

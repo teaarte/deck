@@ -121,7 +121,7 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 	}
 	hops := make([]modelproxy.Hop, 0, len(picks))
 	for i, p := range picks {
-		h, err := s.hop(act.Workspace, p.m, p.c)
+		h, err := s.hop(ctx, act.Workspace, p.m, p.c)
 		if err != nil {
 			return nil, err
 		}
@@ -176,17 +176,17 @@ var queuedKinds = []string{RoleImage, RoleMusic, RoleTTS, RoleSTT}
 
 // target is the API of connection c with key; every connection, a local service's too, goes through one transport,
 // that of a connection a node serves over the connection of the node.
-func (s *Service) target(c db.Connection, key string) modelproxy.Target {
+func (s *Service) target(ctx context.Context, c db.Connection, key string) modelproxy.Target {
 	t := modelproxy.Target{URL: c.Url, API: c.Api, Key: key, Transport: egress.Direct}
 	if c.NodeID.Valid {
-		t.Transport = s.Node(c.NodeID.Int64)
+		t.Transport = s.Node(ctx, c.NodeID.Int64)
 	}
 	return t
 }
 
 // hop is where a call of model m goes, with deck's key.
-func (s *Service) hop(workspace int64, m db.Model, c db.Connection) (modelproxy.Hop, error) {
-	h := modelproxy.Hop{Target: s.target(c, s.Key(workspace, c.Name)), Connection: c.Name, Name: m.Name, Model: m.Model,
+func (s *Service) hop(ctx context.Context, workspace int64, m db.Model, c db.Connection) (modelproxy.Hop, error) {
+	h := modelproxy.Hop{Target: s.target(ctx, c, s.Key(workspace, c.Name)), Connection: c.Name, Name: m.Name, Model: m.Model,
 		Local: c.Local != 0, Free: m.Free != 0, Queue: c.Local != 0 && slices.Contains(queuedKinds, m.Kind)}
 	if m.Kind == RoleText {
 		h.TPM, h.Context, h.Tools = m.Tpm, m.Context, m.Tools
@@ -316,7 +316,7 @@ func (s *Service) TurnModel(workspace int64, m db.Model, c db.Connection) func(p
 				if !modelproxy.IsCall(ask.Method, ask.Path) {
 					return nil, fault.New(fault.RightsDenied, "deck: "+ask.Method+" /"+ask.Path+" is not a call of a model; an agent calls only its model through deck")
 				}
-				h, err := s.hop(workspace, m, c)
+				h, err := s.hop(ctx, workspace, m, c)
 				if err != nil {
 					return nil, fault.New(fault.ModelUnavailable, err.Error())
 				}

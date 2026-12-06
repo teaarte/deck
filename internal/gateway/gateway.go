@@ -387,6 +387,16 @@ func (g *Gateway) Count(ctx context.Context, s *Session) int {
 	return n
 }
 
+// CountOf is how many of deck's commands a turn of agent command cmd of project p has as tools, with the approval.
+func (g *Gateway) CountOf(ctx context.Context, p db.Project, cmd *manifest.Command) int {
+	who := registry.ModuleOf(p.WorkspaceID, p.ID)
+	who.Commands = cmd.Executor.Calls
+	if p.Builtin == 1 {
+		who.Kind = registry.Master
+	}
+	return g.Count(ctx, &Session{Who: who})
+}
+
 // addCommands exposes the registry commands the session may call as tools of srv.
 func (g *Gateway) addCommands(ctx context.Context, srv *mcp.Server, s *Session) (allowed, tools []string, err error) {
 	cmds, err := g.reg.List(ctx, s.caller())

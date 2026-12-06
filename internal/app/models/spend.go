@@ -17,6 +17,14 @@ import (
 	"deck2/internal/store/db"
 )
 
+// Spent is what the calls of a model spent over a period: Unpriced are those deck knows no cost of. An alias of an
+// unnamed struct, so the journal gives it without importing models.
+type Spent = struct {
+	Model                   string
+	Calls, Unpriced, Tokens int64
+	CostUSD                 float64
+}
+
 // price is what a call cost by the price of its model per million of its unit when the API did not say; nil when the
 // model has no price.
 func price(m db.Model, u provider.Usage) *float64 {

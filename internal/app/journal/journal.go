@@ -117,9 +117,21 @@ func since(now time.Time, period string) string {
 	return store.Time(now.AddDate(0, 0, -days))
 }
 
-// Spend is spend_list by model over a period: day, week or month.
-func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) ([]SpendView, error) {
-	return s.spendList(ctx, act, spendListIn{Period: period, By: "model"})
+// modelSpent is a model's calls of a period in the shape app/models declares as Spent; Unpriced have no known cost.
+type modelSpent = struct {
+	Model                   string
+	Calls, Unpriced, Tokens int64
+	CostUSD                 float64
+}
+
+// Spend is spend_list by model over a period (day, week or month), in the shape app/models reads.
+func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) ([]modelSpent, error) {
+	rows, err := s.spendList(ctx, act, spendListIn{Period: period, By: "model"})
+	out := make([]modelSpent, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, modelSpent{Model: r.Provider, Calls: r.Calls, Unpriced: r.Unpriced, Tokens: r.InputTokens + r.OutputTokens, CostUSD: r.CostUSD})
+	}
+	return out, err
 }
 
 // spendList is the tokens and cost of model calls by project, command, provider and model, the largest first.

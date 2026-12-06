@@ -221,23 +221,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Models = appmodels.Service{St: st, Home: h, Hold: a.Files.Hold, VideoPoll: cfg.VideoPoll, VideoCeiling: cfg.VideoCeiling,
 		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Providers: &a.Providers, Node: a.nodeTransport,
 		Online: func(device int64) bool { return a.Nodes.State(device).Online }, FolderNodes: a.Folders.Nodes, Go: a.bg.Go,
-		Spend: func(ctx context.Context, act registry.Actor, period string) ([]appmodels.Spent, error) {
-			rows, err := a.Journal.Spend(ctx, act, period)
-			out := make([]appmodels.Spent, 0, len(rows))
-			for _, r := range rows {
-				out = append(out, appmodels.Spent{Model: r.Provider, Calls: r.Calls, Unpriced: r.Unpriced,
-					Tokens: r.InputTokens + r.OutputTokens, CostUSD: r.CostUSD})
-			}
-			return out, err
-		},
-		Tools: func(ctx context.Context, p db.Project, cmd *manifest.Command) int {
-			who := registry.ModuleOf(p.WorkspaceID, p.ID)
-			who.Commands = cmd.Executor.Calls
-			if p.Builtin == 1 {
-				who.Kind = registry.Master
-			}
-			return a.Gateway.Count(ctx, &gateway.Session{Who: who})
-		}}
+		Spend: a.Journal.Spend, Tools: a.Gateway.CountOf}
 	a.Web = web.Service{St: st, Route: a.Models.Route}
 	a.Answers = asks.Service{St: st, Broker: a.Asks, Registry: a.Registry, Gateway: a.Gateway, Runner: a.Runner, Await: a.Bus.Await,
 		Go: a.bg.Go, Lang: a.Chats.LangOf,
@@ -257,7 +241,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Processes = processes.Service{St: st, Home: h, Runner: a.Runner, Named: a.Providers.Named, Gateway: a.Gateway, Lookup: a.Registry.Lookup, Await: a.Bus.Await,
 		Works: a.Models.Works, Sign: a.Registry.SignAllows}
 	a.Health = apphealth.Service{St: st, Image: cfg.Image != "", Providers: a.Providers.All, Secret: a.Secrets.Has, Unassigned: a.Models.Unassigned, NoSearch: a.Models.NoSearch, Missing: a.Models.Missing,
-		Works: a.Models.Works, Places: a.Models.Places, Go: a.bg.Go}
+		Works: a.Models.Works, Places: a.Models.Places, Box: a.Documents.Box, Go: a.bg.Go}
 	a.Screens = screens.Service{St: st, Registry: a.Registry, Deck: a.Deck, Call: a.Gateway.Call,
 		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File}
 	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
@@ -301,18 +285,7 @@ func (a *App) settle(ctx context.Context) error {
 	if err := a.Updates.Mark(ctx); err != nil {
 		return err
 	}
-	if err := a.Store.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, health.Of{}, health.HTTPS) }); err != nil {
-		return err
-	}
-	box, boxText := a.Documents.Box()
-	status, text := script.Health()
-	if box == health.Error {
-		status, text = health.Error, fmt.Sprintf("%s No script runs while deck cannot build the box of foreign programs: see the row sandbox.", text)
-	}
-	if err := health.Write(ctx, a.Store, health.Of{}, health.Scripts, status, text); err != nil {
-		return err
-	}
-	return health.Write(ctx, a.Store, health.Of{}, health.Sandbox, box, boxText)
+	return a.Health.Settle(ctx)
 }
 
 // Close interrupts running providers; their processes stay running and resume on the next start.
@@ -418,9 +391,9 @@ func (a *App) missingPrograms(ctx context.Context, projectID int64, m *manifest.
 }
 
 // nodeTransport carries the calls of a connection over the connection of its node, named in a failure by its name.
-func (a *App) nodeTransport(device int64) http.RoundTripper {
+func (a *App) nodeTransport(ctx context.Context, device int64) http.RoundTripper {
 	name := fmt.Sprint(device)
-	if d, err := a.Store.Q.NodeByID(context.Background(), device); err == nil {
+	if d, err := a.Store.Q.NodeByID(ctx, device); err == nil {
 		name = d.Name
 	}
 	return a.Nodes.Transport(device, name)
@@ -509,30 +482,6 @@ func (a *App) aside(ctx context.Context, running *atomic.Bool, now time.Time, wo
 		work(ctx, now)
 	}) {
 		running.Store(false)
-	}
-}
-
-// Plain records that the owner reached deck at an address it does not sign in at, such as plain http from another
-// machine: a passkey needs https, so the health row says how to put https in front of deck.
-func (a *App) Plain(address string, port int) {
-	text := fmt.Sprintf("deck is opened at %s, an address it does not sign the owner in at: a passkey needs https; on this machine run tailscale serve --bg %d and tailscale serve --bg --https=8443 %d, or put deck behind a domain with Caddy, then start deck with -public and that https address", address, port, port+1)
-	if err := health.Write(context.Background(), a.Store, health.Of{}, health.HTTPS, health.Warning, text); err != nil {
-		slog.Error("write health", "err", err)
-	}
-}
-
-// Proxied says in health whether -proxy names the gateway of deck's network, as the compose of before did: deck takes
-// no X-Forwarded-For from it.
-func (a *App) Proxied(gateway bool) {
-	err := a.Store.Tx(context.Background(), func(ctx context.Context, q *db.Queries) error {
-		if !gateway {
-			return health.Clear(ctx, q, health.Of{}, health.Proxy)
-		}
-		_, err := health.Set(ctx, q, a.Store.Now(), health.Of{}, health.Proxy, health.Warning, "DECK_PROXY names gateway, and deck takes X-Forwarded-For from it no more: any container of the host comes from it; drop gateway from DECK_PROXY in .env or take compose.yaml of this release, and the clients of the host's tailscale serve count as one address")
-		return err
-	})
-	if err != nil {
-		slog.Error("write health", "err", err)
 	}
 }
 

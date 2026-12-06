@@ -184,6 +184,8 @@ type Service struct {
 	Places func(ctx context.Context, workspace int64) map[string]provider.Placed
 	// Go runs work beside the calls unless deck stops.
 	Go func(func(context.Context)) bool
+	// Box is the status and text of the box of foreign programs: what to fix when deck cannot build one.
+	Box func() (status, text string)
 	// Image says deck runs from its container image, where 127.0.0.1 is the container itself.
 	Image bool
 

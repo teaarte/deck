@@ -53,7 +53,7 @@ type Service struct {
 	Providers Providers
 	// Node carries the calls of a connection over the connection of the node that serves it; Online says the node
 	// is connected.
-	Node   func(device int64) http.RoundTripper
+	Node   func(ctx context.Context, device int64) http.RoundTripper
 	Online func(device int64) bool
 	// FolderNodes are the nodes that hold the folder of a project an agent command works in, and whether deck's
 	// machine holds it too.

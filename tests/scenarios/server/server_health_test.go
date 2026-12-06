@@ -2,8 +2,10 @@ package server
 
 import (
 	"fmt"
+	"net"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"deck2/internal/health"
@@ -141,5 +143,41 @@ func TestDeletingAProjectKeepsTheHealthOfItsNamesakeElsewhere(t *testing.T) {
 	e.SQLRow(`SELECT count(*) FROM health WHERE subject = 'tool:x.get' AND workspace_id = 2`).Scan(&n)
 	if n != 1 {
 		t.Fatalf("the namesake in the other workspace keeps its health: %d", n)
+	}
+}
+
+// TestTheRowsOfTheMachineAtTheStart: deck says at its start what scripts and the box run on, warns of a proxy named
+// gateway, tells how to put https before an address it does not sign in at, and a start without them clears both.
+func TestTheRowsOfTheMachineAtTheStart(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	e := harness.New(t, harness.WithHome(home), harness.WithProxies("gateway"))
+	for _, subject := range []string{health.Scripts, health.Sandbox} {
+		if h := e.HealthRowOf(subject); h == nil {
+			t.Fatalf("the row %s is written at the start", subject)
+		}
+	}
+	if h := e.HealthRowOf(health.Proxy); h == nil || h["status"] != health.Warning {
+		t.Fatalf("a proxy named gateway is a warning: %v", h)
+	}
+	if h := e.HealthRowOf(health.HTTPS); h != nil {
+		t.Fatalf("no https row before the owner comes by plain http: %v", h)
+	}
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(e.URL, "http://"))
+	req, _ := http.NewRequest(http.MethodGet, e.URL+"/", nil)
+	// An address of another machine, as the owner's browser on the network names deck.
+	req.Host = "192.0.2.7:" + port
+	r, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	if h := e.HealthRowOf(health.HTTPS); h == nil || h["status"] != health.Warning || !strings.Contains(fmt.Sprint(h["text"], h["error"]), "192.0.2.7") {
+		t.Fatalf("plain http at another address says how to put https before deck: %v", h)
+	}
+	_ = e.App.Close()
+	e = harness.New(t, harness.WithHome(home))
+	if h, p := e.HealthRowOf(health.HTTPS), e.HealthRowOf(health.Proxy); h != nil || p != nil {
+		t.Fatalf("a start without them clears the rows of https and the proxy: %v %v", h, p)
 	}
 }

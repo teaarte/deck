@@ -368,13 +368,13 @@ func TestABlockThatFailsOnAScreenReachesTheMaster(t *testing.T) {
 		e.Must("deck.document_save", map[string]any{"project": name, "name": "custom/chart.html", "kind": "custom", "text": "<p>x</p>"}, nil)
 		e.Must("deck.record_upsert", map[string]any{"project": name, "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "b"})}, nil)
 	}
-	e.ScreenMessages("web", "main", nil)
+	e.Read("web", "main", nil)
 	e.Until("on_error", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
 	got, _ := e.App.Store.Q.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID)
 	if !strings.Contains(got.Input, `"screen":"main"`) || !strings.Contains(got.Input, `"project":"web"`) || !strings.Contains(got.Input, "Score") {
 		t.Fatalf("the master gets the screen, the block and the error: %s", got.Input)
 	}
-	e.ScreenMessages("web2", "main", nil)
+	e.Read("web2", "main", nil)
 	e.WaitHealth("screen:web2.main", "error")
 	hs := e.Health("web")
 	found := false
@@ -384,7 +384,7 @@ func TestABlockThatFailsOnAScreenReachesTheMaster(t *testing.T) {
 	if !found {
 		t.Fatalf("the health of the module names the screen: %+v", hs)
 	}
-	e.ScreenMessages("web", "main", nil)
+	e.Read("web", "main", nil)
 	if n := len(e.RunsOf("master", "on_error")); n != 2 {
 		t.Fatalf("once per block and revision of each module: %d", n)
 	}
@@ -407,8 +407,8 @@ func TestABlockThatFailsIsInTheHealthOfItsModule(t *testing.T) {
 	e.Project("web", harness.Declared(broken))
 	e.Must("deck.document_save", map[string]any{"project": "web", "name": "custom/chart.html", "kind": "custom", "text": "<p>x</p>"}, nil)
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "b"})}, nil)
-	e.ScreenMessages("web", "main", nil)
-	e.ScreenMessages("web", "main", map[string]any{"topic": "asks"})
+	e.Read("web", "main", nil)
+	e.Read("web", "main", map[string]any{"topic": "asks"})
 	hs := e.Health("web")
 	if !slices.ContainsFunc(hs, func(h harness.HealthRow) bool {
 		return h.Subject == "screen:web.main" && h.Status == "error"

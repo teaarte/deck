@@ -547,6 +547,16 @@ type ScreenTable struct {
 	Rows []ScreenRow `json:"rows"`
 }
 
+// ViewOf is the view of an answer of deck.screen_get as JSON, as one read by another actor than the owner gives it.
+func (e *Env) ViewOf(raw []byte) *View {
+	e.T.Helper()
+	var msgs []map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &msgs); err != nil {
+		e.T.Fatalf("an answer of deck.screen_get: %v %s", err, raw)
+	}
+	return e.view(msgs)
+}
+
 // view reads the protocol's answer of one deck.screen_get into a View; this is the one place that knows the
 // protocol's messages, so a new protocol rewrites only it.
 func (e *Env) view(msgs []map[string]json.RawMessage) *View {

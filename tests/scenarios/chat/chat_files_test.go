@@ -278,9 +278,12 @@ func TestAFileOfAResultIsNamedByTheIdMediaTakes(t *testing.T) {
 	e.Must("deck.record_upsert", map[string]any{"project": "art", "collection": "pics", "records": harness.Jsonl(
 		map[string]any{"title": "a number", "file": id}, map[string]any{"title": "b digits", "file": fmt.Sprint(id)},
 		map[string]any{"title": "c name", "file": name})}, nil)
-	raw, _ := json.Marshal(e.ScreenMessages("art", "main", nil))
-	if s := string(raw); strings.Count(s, fmt.Sprintf(`"url":"/api/files/%d"`, id)) != 2 || !strings.Contains(s, "a stored file is named by its id") {
-		t.Fatalf("media shows the file by its id and its digits, not by its name: %s", s)
+	var lines []struct{ Title, URL, Error string }
+	pics := e.Read("art", "main", nil).Block("Pictures")
+	_ = json.Unmarshal(pics.Data["files"], &lines)
+	at := fmt.Sprintf("/api/files/%d", id)
+	if len(lines) != 3 || lines[0].URL != at || lines[1].URL != at || lines[2].URL != "" || !strings.Contains(lines[2].Error, "a stored file is named by its id") {
+		t.Fatalf("media shows the file by its id and its digits, not by its name: %s", pics.Data["files"])
 	}
 }
 

@@ -424,7 +424,7 @@ func TestTheChatBlockShowsTheTopicItsQuestionsAndTheTurn(t *testing.T) {
 	}
 	chat := func(v string) ChatV {
 		t.Helper()
-		check.Messages(t, e.ScreenMessages("", "chat", pick(v)))
+		check.View(t, e.Read("", "chat", pick(v)))
 		return harness.BlockData[ChatV](t, harness.ChatData(t, e.Screen("", "chat", pick(v))))
 	}
 	if c := chat(""); c.Topic == nil || c.Topic.ID != topic || len(c.Messages) != 2 || c.Messages[1].Text != "Hello **there**" ||

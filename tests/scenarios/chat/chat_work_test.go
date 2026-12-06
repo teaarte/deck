@@ -121,13 +121,8 @@ func TestTheChatShowsTheWorkOfATopicAndWhichTopicsWork(t *testing.T) {
 	}
 
 	for _, topic := range []string{"processes", "asks"} {
-		var paths []string
-		for _, m := range e.ScreenMessages("", "chat", map[string]any{"topic": topic}) {
-			var dm struct{ Path string }
-			_ = json.Unmarshal(m["updateDataModel"], &dm)
-			paths = append(paths, dm.Path)
-		}
-		if !slices.Contains(paths, "/b0-topics") || !slices.Contains(paths, "/b0-turn") {
+		paths := e.Read("", "chat", map[string]any{"topic": topic}).Paths()
+		if !slices.Contains(paths, "b0-topics") || !slices.Contains(paths, "b0-turn") {
 			t.Fatalf("%s reads the topics and the work again: %v", topic, paths)
 		}
 	}

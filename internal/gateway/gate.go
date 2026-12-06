@@ -137,23 +137,6 @@ type Frozen struct {
 	Shown map[string][]string `json:"shown,omitempty"`
 }
 
-// UnmarshalJSON reads a frozen call; one asked before v0.3.2 names its caller by "caller", read until v0.3.3.
-func (f *Frozen) UnmarshalJSON(b []byte) error {
-	type plain Frozen
-	var v struct {
-		plain
-		Old *Ref `json:"caller"`
-	}
-	if err := json.Unmarshal(b, &v); err != nil {
-		return err
-	}
-	*f = Frozen(v.plain)
-	if f.Who.Kind == "" && v.Old != nil {
-		f.Who = *v.Old
-	}
-	return nil
-}
-
 // What a frozen call is made as.
 const (
 	// AsOwner makes a frozen call as the owner who allows it.

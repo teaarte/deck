@@ -2,15 +2,18 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"deck2/internal/app"
 	deckhome "deck2/internal/home"
+	"deck2/internal/registry"
 	"deck2/tests/harness"
 )
 
@@ -126,5 +129,46 @@ func TestABaseOfADeckBeforeV02DoesNotStart(t *testing.T) {
 	}
 	if snaps, _ := filepath.Glob(filepath.Join(deckhome.Layout(home).State(), "backups", "update-*")); len(snaps) != 0 {
 		t.Fatalf("a refused base keeps no snapshot: %v", snaps)
+	}
+}
+
+// TestAnAskFrozenByAnOlderDeckStillAnswers: an ask frozen with "caller" and a key kept with its data alone are raised
+// by the start: the owner's yes makes the call once, the key answers as done.
+func TestAnAskFrozenByAnOlderDeckStillAnswers(t *testing.T) {
+	t.Parallel()
+	var sent atomic.Int64
+	out := harness.Sends(registry.Def("send_out", "Send out", "Sends something outside deck.", registry.OwnerSide,
+		func(context.Context, registry.Actor, struct{}) (any, error) {
+			sent.Add(1)
+			return map[string]any{"sent": true}, nil
+		}))
+	e := harness.New(t, harness.WithConfig(func(c *app.Config) { c.Commands = append(c.Commands, out) }))
+	_, tok := e.Token("terminal", "deck.*")
+	code, body := e.As(tok).Call("deck.send_out", map[string]any{})
+	var held struct{ Waiting int64 }
+	if code != 200 || json.Unmarshal(body, &held) != nil || held.Waiting == 0 {
+		t.Fatalf("the call waits for the owner: %d %s", code, body)
+	}
+	e.Pressing("older").Must("deck.send_out", map[string]any{}, nil)
+	// The ask as a deck before v0.3.2 wrote it.
+	e.SQL(`UPDATE ask SET payload = json_remove(json_set(payload, '$.caller', json(json_extract(payload, '$.who'))), '$.who') WHERE id = ?`, held.Waiting)
+	// The key as a deck before v0.3.2 kept it.
+	e.SQL(`UPDATE call_key SET result = json_extract(result, '$.data') WHERE key = 'older'`)
+	// The base before the migration that raises them, which deck shows nowhere.
+	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 98`)
+	e = e.Restart()
+	var effect string
+	// The key as the start left it, which deck shows nowhere.
+	e.SQLRow(`SELECT json_extract(result, '$.effect') FROM call_key WHERE key = 'older'`).Scan(&effect)
+	if effect != "done" {
+		t.Fatalf("the start gives the key the effect done: %q", effect)
+	}
+	e.Answer(held.Waiting, "allow")
+	if n := sent.Load(); n != 2 {
+		t.Fatalf("the owner's yes makes the call once, beside the owner's own call: %d", n)
+	}
+	code, body = e.Pressing("older").Call("deck.send_out", map[string]any{})
+	if code != 200 || !strings.Contains(string(body), `"sent":true`) || sent.Load() != 2 {
+		t.Fatalf("the key answers with what its call gave, not made again: %d %s, %d calls", code, body, sent.Load())
 	}
 }

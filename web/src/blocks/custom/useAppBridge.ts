@@ -11,16 +11,16 @@ import { hostContext } from './hostContext';
 type CustomButton = NonNullable<CustomValue['actions']>[number];
 export type Ask = { act: CustomButton; input: Record<string, unknown> };
 
-// reserved are deck's own fields of a press, which a frame never gives.
+// reserved are deck's own fields of a press, which the relay sets and a frame never gives.
 const reserved = ['allows', 'retry_key', 'drawn', 'from_frame'];
+const own = (args: Record<string, unknown>) => Object.fromEntries(Object.entries(args).filter(([k]) => !reserved.includes(k)));
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-// button is the one of the block's buttons a call means, by its command, fixed params the call does not contradict and
-// the fields the block fills; deck checks the call against the button it drew, which the relay carries.
+// button is the one of the block's buttons a call means: by its command, and of two with one command, by the fixed params
+// the call names. deck checks the call against the button it drew, which the relay carries.
 function button(value: CustomValue, name: string, args: Record<string, unknown>): CustomButton | undefined {
-  if (Object.keys(args).some((k) => reserved.includes(k))) return undefined;
-  return (value.actions ?? []).find((a) => a.command === name && a.params !== undefined && Object.hasOwn(a.params, 'drawn') &&
-    Object.entries(a.params).every(([k, v]) => args[k] === undefined || String(args[k]) === String(v)) &&
-    Object.keys(args).every((k) => Object.hasOwn(a.params ?? {}, k) || (a.from_block ?? []).includes(k)));
+  const of = (value.actions ?? []).filter((a) => a.command === name);
+  return of.find((a) => Object.entries(a.params ?? {}).every(([k, v]) => k === 'drawn' || args[k] === undefined || same(args[k], v))) ?? of[0];
 }
 
 const PROXY_READY = 'ui/notifications/sandbox-proxy-ready';
@@ -85,11 +85,10 @@ export function useAppBridge(value: CustomValue, id: string, ask: (q: Ask) => Pr
       const args = (p.arguments ?? {}) as Record<string, unknown>;
       const act = button(latest.current, p.name, args);
       if (!act?.command) {
-        const allowed = (latest.current.actions ?? []).filter((a) => a.command)
-          .map((a) => `${a.command}(${[...Object.keys(a.params ?? {}), ...(a.from_block ?? [])].join(', ')})`).join(', ') || 'none';
-        return { isError: true, content: text(`deck: this block may call only its buttons' commands with their fields: ${allowed}`) };
+        const allowed = (latest.current.actions ?? []).flatMap((a) => (a.command ? [a.command] : [])).join(', ') || 'none';
+        return { isError: true, content: text(`deck: this block may call only its buttons' commands: ${allowed}`) };
       }
-      const input = { ...args, ...(act.params ?? {}) };
+      const input = { ...(act.params ?? {}), ...own(args) };
       if (act.stays !== true) {
         if (asking.current) return { isError: true, content: text('deck: another call of this block waits for the owner') };
         asking.current = true;

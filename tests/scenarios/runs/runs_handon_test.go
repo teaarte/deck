@@ -453,3 +453,111 @@ func TestAHandedOnChildKeepsTheMarkOfTheInputOfItsParent(t *testing.T) {
 		t.Fatalf("the child and the one that continues it say they came from the input of the marked turn: %q %q, want %q", child.Read, p.Read, want)
 	}
 }
+
+// pastMinute413 and pastMinute429 are groq's answers to a request past the 8000 tokens a minute of its model.
+const (
+	pastMinute413 = `{"error": {"message": "Request too large for model openai/gpt-oss-120b in organization org_1 service tier on_demand on tokens per minute (TPM): Limit 8000, Requested 8224, please reduce your message size and try again.", "type": "tokens", "code": "rate_limit_exceeded"}}`
+	pastMinute429 = `{"error": {"message": "Rate limit reached for model openai/gpt-oss-120b in organization org_1 service tier on_demand on tokens per minute (TPM): Limit 8000, Used 0, Requested 8224. Please try again in 1.68s.", "type": "tokens", "code": "rate_limit_exceeded"}}`
+)
+
+// pastScript posts a call of @text through deck's proxy, as a module's script calls a model, and prints the answer.
+const pastScript = `import json, os, sys, urllib.request, urllib.error
+req = urllib.request.Request(os.environ["DECK_MODELS"] + "/@/chat/completions", data=json.dumps({"model": "@text", "messages": [{"role": "user", "content": "hi"}]}).encode(),
+    method="POST", headers={"Authorization": "Bearer " + os.environ["DECK_TOKEN"], "Content-Type": "application/json"})
+try:
+    with urllib.request.urlopen(req, timeout=60) as r:
+        status, text = r.status, r.read().decode()
+except urllib.error.HTTPError as e:
+    status, text = e.code, e.read().decode()
+print(json.dumps({"status": status, "answer": text[:4000]}))
+`
+
+// TestARequestPastAModelsMinuteGoesToTheNextModel: a turn and a script's call past the tokens a minute of the first
+// model go on on the second, which does not pause the first; with no second model the turn fails as its limit.
+func TestARequestPastAModelsMinuteGoesToTheNextModel(t *testing.T) {
+	t.Parallel()
+	turn := func(t *testing.T, answer harness.ChatReply, tpm int64, models ...string) (*harness.Env, int64) {
+		var past atomic.Bool
+		llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply {
+			if past.Load() {
+				return answer
+			}
+			return harness.TextReply("ok")
+		})
+		f := harness.NewACP(t)
+		backup := &harness.Fake{ProviderName: "backup", Script: func(context.Context, *harness.Call) provider.Result {
+			return provider.Result{Structured: json.RawMessage(`{"color": "green"}`)}
+		}}
+		e := harness.New(t, harness.WithACP(f, llm), harness.WithProvider(backup))
+		if tpm > 0 {
+			e.Must("deck.model_set", map[string]any{"connection": "acp", "name": "acp", "model": "m", "tpm": tpm}, nil)
+		}
+		e.Project("paint", harness.ColorManifest)
+		e.UseModels("paint.work", models...)
+		f.StreamText(4, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`,
+			harness.AcpModel, `{"end": "end_turn"}`))
+		past.Store(true)
+		return e, e.Start("paint", "work", map[string]any{})
+	}
+	for name, c := range map[string]struct {
+		answer harness.ChatReply
+		tpm    int64
+	}{
+		"deck's own": {harness.TextReply("ok"), 10},
+		"413":        {harness.ChatReply{Status: http.StatusRequestEntityTooLarge, Body: pastMinute413}, 0},
+		"429":        {harness.ChatReply{Status: http.StatusTooManyRequests, Body: pastMinute429}, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e, id := turn(t, c.answer, c.tpm, "acp", "backup")
+			if got := e.WaitState(id, "done", "error", "waiting:limit"); got.State != "error" {
+				t.Fatalf("the turn past the minute of its model hands on: %+v %+v", got, e.Fault(id))
+			}
+			if got := e.WaitState(e.Following(id), "done", "error"); got.State != "done" {
+				t.Fatalf("the second model does the work: %+v", got)
+			}
+			if h := e.HealthRowOf("provider:acp"); h == nil || h["status"] == "paused" {
+				t.Fatalf("the first model does not pause on a request past its minute: %v", h)
+			}
+		})
+	}
+	t.Run("alone", func(t *testing.T) {
+		t.Parallel()
+		e, id := turn(t, harness.ChatReply{Status: http.StatusRequestEntityTooLarge, Body: pastMinute413}, 0, "acp")
+		got := e.WaitState(id, "done", "error", "waiting:limit")
+		if fl := e.Fault(id); got.State != "error" || fl.ErrorType != "model.limit" || !strings.Contains(fl.Error, "tokens per minute (TPM): Limit 8000") {
+			t.Fatalf("with no second model the turn fails as the model's limit with its words: %+v %+v", got, fl)
+		}
+	})
+	t.Run("script", func(t *testing.T) {
+		t.Parallel()
+		for _, answer := range []harness.ChatReply{{Status: http.StatusRequestEntityTooLarge, Body: pastMinute413}, {Status: http.StatusTooManyRequests, Body: pastMinute429}} {
+			api := harness.NewModels(t, nil).Chat(func(_ int, req harness.ChatRequest) harness.ChatReply {
+				if req.Model == "first" {
+					return answer
+				}
+				return harness.TextReply("from the second")
+			})
+			e := harness.New(t)
+			e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": api.URL + "/v1", "key": "gsk-1"}, nil)
+			for _, m := range []string{"first", "second"} {
+				e.Must("deck.model_set", map[string]any{"connection": "groq", "model": m, "kind": "text"}, nil)
+			}
+			e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"groq/first", "groq/second"}}, nil)
+			e.Project("calls", harness.ScriptManifest("ask", "", `, "rights": [{"right": "money", "what": ["@text"], "why": "calls models"}]`))
+			e.Grant("calls", "money", "@text")
+			e.SaveScript("calls", "scripts/main.py", pastScript)
+			got := e.WaitState(e.Start("calls", "ask", map[string]any{}), "done", "error")
+			var out struct {
+				Status int
+				Answer string
+			}
+			if json.Unmarshal(got.Result, &out) != nil || got.State != "done" || out.Status != 200 || !strings.Contains(out.Answer, "from the second") {
+				t.Fatalf("the script's call past the minute of the first model goes on on the second (%d): %+v", answer.Status, got)
+			}
+			if h := e.HealthRowOf("model:groq/first"); h != nil && h["status"] == "paused" {
+				t.Fatalf("the first model does not pause on a request past its minute (%d): %v", answer.Status, h)
+			}
+		}
+	})
+}

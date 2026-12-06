@@ -63,7 +63,7 @@ var exceptions = map[string][]string{
 		"internal/egress/node.go:91", "internal/egress/node.go:94", "internal/files/files.go:105",
 		"internal/files/files.go:109", "internal/files/files.go:115", "internal/files/files.go:126",
 		"internal/files/light.go:43", "internal/files/light.go:57", "internal/home/home.go:138",
-		"internal/modelproxy/hops.go:405", "internal/node/hub.go:262", "internal/tools/body.go:99",
+		"internal/modelproxy/hops.go:414", "internal/node/hub.go:262", "internal/tools/body.go:99",
 		"internal/tools/browser.go:289", "internal/tools/content.go:21", "internal/tools/content.go:64",
 		"internal/tools/http.go:92", "internal/tools/http.go:172", "internal/tools/http.go:177",
 		"internal/tools/http.go:180", "internal/tools/http.go:187", "internal/tools/http.go:195",

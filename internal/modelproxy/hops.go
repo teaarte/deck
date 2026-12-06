@@ -358,15 +358,24 @@ func toolsPast(resp *http.Response, body []byte) int64 {
 	return 0
 }
 
-// pastMinute is the words of a 413 of a model API past its limit per minute, which it closes; any other answer it
-// leaves whole, a 413 past another rate as a 429.
+// tokensAMinute are the words of a 429 past the tokens a minute of a model, as groq's "tokens per minute (TPM)".
+var tokensAMinute = regexp.MustCompile(`(?i)\btpm\b|tokens per minute`)
+
+// pastMinute is the words of a 413 of a model API past its limit per minute, or of a 429 past its tokens a minute,
+// which it closes; any other answer it leaves whole, a 413 past another rate as a 429.
 func pastMinute(resp *http.Response) string {
-	if resp.StatusCode != http.StatusRequestEntityTooLarge {
+	if resp.StatusCode != http.StatusRequestEntityTooLarge && resp.StatusCode != http.StatusTooManyRequests {
 		return ""
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
-	if st := fault.ModelAnswer(resp.StatusCode, raw); st != fault.PastMinute {
-		resp.StatusCode = st
+	past := tokensAMinute.Match(raw)
+	if resp.StatusCode == http.StatusRequestEntityTooLarge {
+		st := fault.ModelAnswer(resp.StatusCode, raw)
+		if past = st == fault.PastMinute; !past {
+			resp.StatusCode = st
+		}
+	}
+	if !past {
 		resp.Body = struct {
 			io.Reader
 			io.Closer

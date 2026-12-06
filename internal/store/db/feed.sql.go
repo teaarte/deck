@@ -148,17 +148,6 @@ func (q *Queries) ChangeLine(ctx context.Context, arg ChangeLineParams) (int64, 
 	return id, err
 }
 
-const countUnreadNotes = `-- name: CountUnreadNotes :one
-SELECT CAST(count(*) AS INTEGER) FROM feed WHERE workspace_id = ?1 AND kind = 'note' AND for_master = 0 AND read_at IS NULL
-`
-
-func (q *Queries) CountUnreadNotes(ctx context.Context, workspaceID int64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countUnreadNotes, workspaceID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const deleteFeed = `-- name: DeleteFeed :exec
 DELETE FROM feed WHERE id = ?
 `

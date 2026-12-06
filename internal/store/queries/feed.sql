@@ -89,6 +89,3 @@ WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND kind = 'no
 -- name: MarkAllFeedRead :execrows
 UPDATE feed SET read_at = CAST(sqlc.arg(now) AS TEXT)
 WHERE workspace_id = sqlc.arg(workspace_id) AND kind = 'note' AND for_master = 0 AND read_at IS NULL;
-
--- name: CountUnreadNotes :one
-SELECT CAST(count(*) AS INTEGER) FROM feed WHERE workspace_id = sqlc.arg(workspace_id) AND kind = 'note' AND for_master = 0 AND read_at IS NULL;

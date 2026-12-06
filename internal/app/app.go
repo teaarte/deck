@@ -260,8 +260,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Works: a.Models.Works, Places: a.Models.Places, Go: a.bg.Go}
 	a.Screens = screens.Service{St: st, Registry: a.Registry, Deck: a.Deck, Call: a.Gateway.Call,
 		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File}
-	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Open: a.Processes.Open,
-		Failing: a.Health.Failing, Failed: a.Processes.Failed, Unread: a.Feed.Unread, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
+	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
 		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup}
 	a.Records = records.Service{St: st, Stop: a.Runner.Cancel}
 	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st})

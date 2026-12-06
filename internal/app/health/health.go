@@ -166,21 +166,6 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in healthListIn)
 	return out, nil
 }
 
-// Failing are the failing checks of a workspace the owner has not read, by project, the machine's under "".
-func (s *Service) Failing(ctx context.Context, act registry.Actor) (map[string]int64, error) {
-	rows, err := s.list(ctx, act, healthListIn{})
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]int64{}
-	for _, r := range rows {
-		if r.Status == health.Error && !r.Seen {
-			out[r.Project]++
-		}
-	}
-	return out, nil
-}
-
 // Service lists health rows.
 type Service struct {
 	St *store.Store

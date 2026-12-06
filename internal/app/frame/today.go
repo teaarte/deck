@@ -59,43 +59,32 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 			Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
 				Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}})
 	}
-	var asks []struct{ What, Allow string }
-	if err := s.read(ctx, act, "asks_list", map[string]any{}, &asks); err != nil {
+	a, err := s.attention(ctx, act)
+	if err != nil {
 		return nil, err
 	}
-	if n := len(asks); n > 0 {
+	if n := len(a.asks); n > 0 {
 		title := tr("One decision waits")
 		if n > 1 {
 			title = tr("Decisions wait: %d", n)
 		}
-		out = append(out, todayLineView{ID: "asks", Kind: "asks", Title: title, Text: cmp.Or(asks[0].Allow, asks[0].What), Icon: "hand-finger", Tone: "warn"})
+		out = append(out, todayLineView{ID: "asks", Kind: "asks", Title: title, Text: cmp.Or(a.asks[0].Allow, a.asks[0].What), Icon: "hand-finger", Tone: "warn"})
 	}
-	var fails []struct {
-		Text      string
-		CreatedAt string `json:"created_at"`
-	}
-	if err := s.read(ctx, act, "feed_list", map[string]any{"kind": "failure"}, &fails); err != nil {
-		return nil, err
-	}
-	if n := len(fails); n > 0 {
+	if n := len(a.fails); n > 0 {
 		title := tr("One failure")
 		if n > 1 {
 			title = tr("Failures: %d", n)
 		}
-		out = append(out, todayLineView{ID: "failures", Kind: "failures", Title: title, Text: fails[0].Text, Icon: "alert-circle", Tone: "error", Since: fails[0].CreatedAt})
+		out = append(out, todayLineView{ID: "failures", Kind: "failures", Title: title, Text: a.fails[0].Text, Icon: "alert-circle", Tone: "error", Since: a.fails[0].CreatedAt})
 	}
-	var running []openRun
-	if err := s.read(ctx, act, "processes_list", map[string]any{"open": true}, &running); err != nil {
-		return nil, err
-	}
-	for i, p := range running {
+	for i, p := range a.runs {
 		if i == 2 {
 			break
 		}
 		out = append(out, todayLineView{ID: fmt.Sprint("running-", p.ID), Kind: "running", Title: cmp.Or(p.Topic, p.Title, p.Command), Text: p.Word,
 			Icon: "activity", Since: p.Since})
 	}
-	if title, text := holding(running, tr); title != "" {
+	if title, text := holding(a.runs, tr); title != "" {
 		out = append(out, todayLineView{ID: "opens", Kind: "opens", Title: title, Text: text, Icon: "world"})
 	}
 	if len(out) == 0 {
@@ -215,13 +204,14 @@ func opensOf(l todayLineView) []*manifest.Press {
 
 // openRun is an open process as Today reads it: its name and what its box holds open.
 type openRun struct {
-	ID                 int64
-	Title, Command     string
-	Topic, Since, Word string
-	Opens              *struct {
+	ID                      int64
+	Project, Title, Command string
+	Topic, Since, Word      string
+	Opens                   *struct {
 		Hosts []string
 		Login string
 	}
+	Input json.RawMessage
 }
 
 // holding says how many open runs hold the network and how many a login, and which, a line each; nothing when none.

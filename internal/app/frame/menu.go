@@ -95,8 +95,15 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	if err != nil {
 		return out, err
 	}
-	var asks, running, failing map[string]int64
-	out.Pulse, asks, running, failing = s.pulse(ctx, act, registry.Lang(ctx))
+	att, err := s.attention(ctx, act)
+	if err != nil {
+		return out, err
+	}
+	out.Pulse = s.pulse(att, registry.Lang(ctx))
+	asks, running, failing := att.of(stateAsk), att.running(), map[string]int64{}
+	for _, f := range att.failing(true) {
+		failing[f.Project]++
+	}
 	if out.Pulse.State == "calm" && !slices.ContainsFunc(ps, func(p db.Project) bool { return p.Builtin == 0 }) {
 		out.Pulse.Line = manifest.Tr(deckWords, "Tell Deki what to do: say a task in the chat and Deki builds a module for it, or start with a module below.")
 	}

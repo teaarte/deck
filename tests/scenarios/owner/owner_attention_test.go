@@ -1,0 +1,138 @@
+package owner
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"deck2/internal/events"
+	"deck2/internal/fault"
+	"deck2/internal/provider"
+	"deck2/tests/harness"
+)
+
+// TestAttentionIsOneRead: what waits, fails and runs is one read; the menu's pulse and Today's first line say the same
+// state and counts, each changes once as a thing is cleared, and the read names the topics that change it.
+func TestAttentionIsOneRead(t *testing.T) {
+	t.Parallel()
+	release := make(chan struct{})
+	defer close(release)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		var in struct{ Clip string }
+		if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
+			_ = json.Unmarshal([]byte(m[1]), &in)
+		}
+		switch in.Clip {
+		case "slow":
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+		case "broken":
+			return provider.Fail(fault.TaskFailed, "the cutter is down")
+		case "which":
+			c.Approve(ctx, "AskUserQuestion", map[string]any{"questions": []map[string]any{
+				{"question": "Which one?", "header": "One", "options": []map[string]any{{"label": "a"}, {"label": "b"}}}}})
+		}
+		return provider.Result{Text: "cut"}
+	}))
+
+	e.Project("clips", harness.Declared(strings.Replace(strings.Replace(cutModule, harness.Manifest(`{`), harness.Manifest(`{"tools": {"http": [
+    {"name": "photos", "description": "d", "method": "GET", "url": "https://example.com/p", "headers": {"X-Key": "$secret.pexels"}}]},`), 1),
+		`"commands": [`, `"commands": [{"name": "pick", "title": "Pick", "description": "Picks a clip.",
+      "input": {"type": "object", "properties": {"clip": {"type": "string"}}},
+      "executor": {"type": "agent", "prompt": "Pick the clip."}},`, 1)))
+	broken := e.Start("clips", "cut", map[string]any{"clip": "broken"})
+	e.WaitState(broken, "error")
+	slow := e.Start("clips", "cut", map[string]any{"clip": "slow"})
+	e.WaitState(slow, "running")
+	e.Start("clips", "pick", map[string]any{"clip": "which"})
+	asked := e.WaitAsk()
+
+	type item struct {
+		Project, State, Line string
+		Count                int64
+		Open                 *struct{ Verb, Screen string }
+	}
+	type attention struct {
+		State                              string
+		Count, Asks, Errors, Chat, Working int64
+		Items                              []item
+	}
+	type pulse struct {
+		Asks, Running, Errors, Failed int64
+		State, Line, Mark             string
+	}
+	words := map[string]string{"asks": "ask", "errors": "error", "talking": "chat", "running": "working", "calm": "idle"}
+	marks := map[string]string{"ask": "hand-finger", "error": "alert-circle", "working": "check", "idle": "check"}
+	read := func() attention {
+		var a attention
+		e.Must("deck.attention_get", nil, &a)
+		var m struct{ Pulse pulse }
+		e.Must("deck.menu_get", nil, &m)
+		var lines []struct{ Kind, Title string }
+		e.Must("deck.today_get", nil, &lines)
+		p := m.Pulse
+		if words[p.State] != a.State || p.Asks != a.Asks || p.Errors+p.Failed != a.Errors || p.Running != a.Chat+a.Working || p.Mark != marks[a.State] {
+			t.Fatalf("the pulse and the first line of Today say the attention: %+v; %+v", a, p)
+		}
+		asks := slices.IndexFunc(lines, func(l struct{ Kind, Title string }) bool { return l.Kind == "asks" })
+		fails := slices.IndexFunc(lines, func(l struct{ Kind, Title string }) bool { return l.Kind == "failures" })
+		if (asks >= 0) != (a.Asks > 0) || (fails >= 0) != (a.Errors > 0) {
+			t.Fatalf("the lines of Today come from the attention: %+v; %+v", lines, a)
+		}
+		return a
+	}
+	type counts struct{ asks, errors, working int64 }
+	want := func(what string, state string, c counts) attention {
+		t.Helper()
+		var a attention
+		e.Until(what, func() bool {
+			a = read()
+			return a.State == state && a.Asks == c.asks && a.Errors == c.errors && a.Working == c.working
+		})
+		return a
+	}
+
+	a := want("an ask, a failed run, a failing check and two runs", "ask", counts{1, 2, 2})
+	if a.Count != 1 || len(a.Items) == 0 || a.Items[0].Project != "clips" || a.Items[0].Open == nil || a.Items[0].Open.Screen != "cockpit" {
+		t.Fatalf("the ask comes first, with its project and the press that opens it: %+v", a)
+	}
+	if i := slices.IndexFunc(a.Items, func(x item) bool { return x.State == "error" }); i < 0 || a.Items[i].Count != 2 || a.Items[i].Open == nil {
+		t.Fatalf("the failed run and the failing check are one item of the project: %+v", a.Items)
+	}
+
+	e.Answer(asked.ID, "a")
+	want("the ask answered, its run ended", "error", counts{0, 2, 1})
+	e.Must("deck.process_dismiss", map[string]any{"process": broken}, nil)
+	a = want("the failed run dismissed", "error", counts{0, 1, 1})
+	var fails []struct{ Project, Check string }
+	e.Must("deck.feed_list", map[string]any{"kind": "failure"}, &fails)
+	if len(fails) != 1 || fails[0].Check == "" {
+		t.Fatalf("the failing check is left: %+v", fails)
+	}
+	e.Must("deck.health_mark_seen", map[string]any{"subject": fails[0].Check, "project": fails[0].Project}, nil)
+	want("the failing check read", "working", counts{0, 0, 1})
+	release <- struct{}{}
+	e.WaitState(slow, "done")
+	want("nothing left", "idle", counts{0, 0, 0})
+
+	req, _ := http.NewRequest("POST", e.URL+"/api/commands/deck.attention_get", strings.NewReader("{}"))
+	e.Sign(req)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var body json.RawMessage
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	topics := strings.Split(resp.Header.Get("Deck-Topics"), ",")
+	for _, topic := range []string{events.Asks, events.Feed, events.Processes, events.Health} {
+		if !slices.Contains(topics, topic) {
+			t.Fatalf("the read names the topics that change it: %v", topics)
+		}
+	}
+}

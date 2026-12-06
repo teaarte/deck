@@ -1,0 +1,206 @@
+package frame
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"slices"
+
+	"deck2/internal/events"
+	"deck2/internal/manifest"
+	"deck2/internal/registry"
+	"deck2/master"
+)
+
+// The states of attention, in the order one is chosen: what waits for the owner, a failure not read, a turn of the
+// master's chat, a work ended and not read, a work that runs, nothing. spec: SCR-036, SCR-037
+const (
+	stateAsk     = "ask"
+	stateError   = "error"
+	stateChat    = "chat"
+	stateDone    = "done"
+	stateWorking = "working"
+	stateIdle    = "idle"
+)
+
+// states are the states of attention but idle, in the order one is chosen.
+var states = []string{stateAsk, stateError, stateChat, stateDone, stateWorking}
+
+// attentionItem is what one project has of one state: how many, the first one's line and the press that opens it.
+type attentionItem struct {
+	Project string          `json:"project"`
+	State   string          `json:"state" enum:"ask|error|chat|done|working"`
+	Line    string          `json:"line"`
+	Count   int64           `json:"count"`
+	Open    *manifest.Press `json:"open,omitempty"`
+}
+
+// attentionView is the one attention of deck: its state, the line and count of that state, the count of each state
+// and its items by project, in the order of the states.
+type attentionView struct {
+	State   string          `json:"state" enum:"ask|error|chat|done|working|idle"`
+	Line    string          `json:"line,omitempty"`
+	Count   int64           `json:"count"`
+	Asks    int64           `json:"asks"`
+	Errors  int64           `json:"errors"`
+	Chat    int64           `json:"chat"`
+	Done    int64           `json:"done"`
+	Working int64           `json:"working"`
+	Items   []attentionItem `json:"items"`
+}
+
+// attention is the view with the rows it was built from, which the pulse and Today read.
+type attention struct {
+	view  attentionView
+	asks  []waitingAsk
+	fails []failure
+	runs  []openRun
+	notes []unreadNote
+}
+
+// waitingAsk is an ask as asks_list gives it.
+type waitingAsk struct {
+	ID                   int64
+	Project, What, Allow string
+}
+
+// failure is a failed run or a failing check as the feed lists the open failures.
+type failure struct {
+	Project, Text, Check string
+	Process              int64
+	CreatedAt            string `json:"created_at"`
+	Open                 *manifest.Press
+}
+
+// unreadNote is a note of the feed the owner has not read.
+type unreadNote struct {
+	Project, Text string
+	Open          *manifest.Press
+}
+
+// attention reads what waits, fails, ends and runs through deck's reads as the caller, and orders it.
+func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention, error) {
+	a := &attention{}
+	if err := s.read(ctx, act, "asks_list", map[string]any{}, &a.asks); err != nil {
+		return nil, err
+	}
+	if err := s.read(ctx, act, "feed_list", map[string]any{"kind": "failure"}, &a.fails); err != nil {
+		return nil, err
+	}
+	if err := s.read(ctx, act, "feed_list", map[string]any{"kind": "note", "unread": true, "limit": 500}, &a.notes); err != nil {
+		return nil, err
+	}
+	if err := s.read(ctx, act, "processes_list", map[string]any{"open": true, "limit": 500}, &a.runs); err != nil {
+		return nil, err
+	}
+	by := map[string]map[string]*attentionItem{}
+	var order []*attentionItem
+	add := func(state, project, line string, open *manifest.Press) {
+		if by[state] == nil {
+			by[state] = map[string]*attentionItem{}
+		}
+		it := by[state][project]
+		if it == nil {
+			it = &attentionItem{Project: project, State: state, Line: line, Open: open}
+			by[state][project] = it
+			order = append(order, it)
+		}
+		it.Count++
+	}
+	for _, q := range a.asks {
+		add(stateAsk, q.Project, cmp.Or(q.Allow, q.What), manifest.Open("cockpit", 0).With(map[string]any{"focus": q.ID}))
+	}
+	for _, f := range a.fails {
+		add(stateError, f.Project, f.Text, f.Open)
+	}
+	for _, n := range a.notes {
+		add(stateDone, n.Project, n.Text, cmp.Or(n.Open, manifest.Open("cockpit", 0)))
+	}
+	for _, r := range a.runs {
+		line := cmp.Or(r.Topic, r.Title, r.Command)
+		if r.chat() {
+			var in struct{ Topic int64 }
+			_ = json.Unmarshal(r.Input, &in)
+			add(stateChat, r.Project, line, manifest.Open("chat", 0).With(map[string]any{"topic": in.Topic}))
+			continue
+		}
+		add(stateWorking, r.Project, line, manifest.Open("process", r.ID))
+	}
+	v := &a.view
+	v.Items = []attentionItem{}
+	for _, st := range states {
+		for _, it := range order {
+			if it.State == st {
+				v.Items = append(v.Items, *it)
+			}
+		}
+	}
+	v.Asks, v.Errors, v.Chat, v.Done, v.Working = a.count(stateAsk), a.count(stateError), a.count(stateChat), a.count(stateDone),
+		a.count(stateWorking)
+	v.State = stateIdle
+	if len(v.Items) > 0 {
+		v.State, v.Line = v.Items[0].State, v.Items[0].Line
+		v.Count = a.count(v.State)
+	}
+	return a, nil
+}
+
+// count is how many of a state there are, in every project.
+func (a *attention) count(state string) int64 {
+	var n int64
+	for _, it := range a.view.Items {
+		if it.State == state {
+			n += it.Count
+		}
+	}
+	return n
+}
+
+// of counts a state by project.
+func (a *attention) of(state string) map[string]int64 {
+	out := map[string]int64{}
+	for _, it := range a.view.Items {
+		if it.State == state {
+			out[it.Project] += it.Count
+		}
+	}
+	return out
+}
+
+// chat says an open run is a reply of the master in a chat topic.
+func (r openRun) chat() bool { return r.Project == master.Name && r.Topic != "" }
+
+type attentionGetIn struct {
+	Lang string `opt:"" desc:"Language of the lines, such as ru; English without one"`
+}
+
+func (s *Service) attentionGet(ctx context.Context, act registry.Actor, _ attentionGetIn) (attentionView, error) {
+	a, err := s.attention(ctx, act)
+	if err != nil {
+		return attentionView{}, err
+	}
+	return a.view, nil
+}
+
+func (s *Service) attentionCommands() []*registry.Command {
+	return []*registry.Command{
+		registry.Read("attention_get", "What needs the owner",
+			"Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each.",
+			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health).
+			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
+	}
+}
+
+// running is every run that is open, the master's replies too, by project.
+func (a *attention) running() map[string]int64 {
+	out := a.of(stateWorking)
+	for p, n := range a.of(stateChat) {
+		out[p] += n
+	}
+	return out
+}
+
+// failing are the failures of one kind: failing checks or failed runs.
+func (a *attention) failing(checks bool) []failure {
+	return slices.DeleteFunc(slices.Clone(a.fails), func(f failure) bool { return (f.Check != "") != checks })
+}

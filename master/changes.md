@@ -1099,3 +1099,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   …), with the accent, the palette, the radii and deck's tokens resolved, a color as hex; `theme_format_get`'s
   `catalog.standard` maps them, and marks `parts` and `css` `web_only`, worn by the web client alone.
   Modules: a `custom` block or a skin that wants the theme's values reads `tokens` rather than parsing `css`.
+- 2026-12-06: `deck.attention_get` gives what needs the owner as one read: what waits, fails, ends and runs, by
+  project, with one state of six (`ask`, `error`, `chat`, `done`, `working`, `idle`, chosen in that order), its first
+  line, count and the button that opens it; the menu's pulse and Today are built from it.
+  Modules: nothing.

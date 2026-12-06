@@ -916,6 +916,216 @@
       }
     },
     {
+      "name": "deck.attention_get",
+      "title": "What needs the owner",
+      "description": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each.",
+      "tool": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language of the lines, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of the result or of each row; a.b is field b of a, also in a JSON text a holds; a.\u003cname\u003e of a list is its item of that name",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "asks": {
+            "type": "integer"
+          },
+          "chat": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "integer"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "open": {
+                  "properties": {
+                    "chat": {
+                      "type": "boolean"
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "confirm": {
+                      "type": "boolean"
+                    },
+                    "download": {
+                      "type": "boolean"
+                    },
+                    "from_block": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "from_items": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "groups": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "hold": {
+                      "type": "boolean"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labels": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "logos": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "notes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "params": {
+                      "type": "object"
+                    },
+                    "parts": {
+                      "type": "string"
+                    },
+                    "pick": {
+                      "type": "string"
+                    },
+                    "primary": {
+                      "type": "boolean"
+                    },
+                    "project": {
+                      "type": "string"
+                    },
+                    "record": {
+                      "type": "integer"
+                    },
+                    "screen": {
+                      "type": "string"
+                    },
+                    "stays": {
+                      "type": "boolean"
+                    },
+                    "undo": {
+                      "type": "object"
+                    },
+                    "until": {
+                      "type": "string"
+                    },
+                    "verb": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "ask",
+                    "error",
+                    "chat",
+                    "done",
+                    "working"
+                  ],
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "line": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ask",
+              "error",
+              "chat",
+              "done",
+              "working",
+              "idle"
+            ],
+            "type": "string"
+          },
+          "working": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "topics": [
+        "asks",
+        "feed",
+        "processes",
+        "health"
+      ],
+      "traits": [
+        "fields:fields,lang",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.browser_click",
       "title": "browser_click",
       "description": "Acts on the page.",
@@ -18516,6 +18726,7 @@
       "clips.touch",
       "deck.asks_list",
       "deck.assignment_set",
+      "deck.attention_get",
       "deck.call_explain",
       "deck.chat_block_show",
       "deck.chat_get",
@@ -18646,6 +18857,7 @@
       "deck.ask_answer",
       "deck.asks_list",
       "deck.assignment_set",
+      "deck.attention_get",
       "deck.browser_login",
       "deck.browser_login_finish",
       "deck.call_explain",
@@ -18834,6 +19046,7 @@
       "clips.touch",
       "deck.asks_list",
       "deck.assignment_set",
+      "deck.attention_get",
       "deck.call_explain",
       "deck.chat_block_show",
       "deck.chat_get",
@@ -18959,6 +19172,7 @@
     "allowed in a turn of master": [
       "mcp__deck__asks_list",
       "mcp__deck__assignment_set",
+      "mcp__deck__attention_get",
       "mcp__deck__call_explain",
       "mcp__deck__chat_block_show",
       "mcp__deck__chat_get",
@@ -19122,6 +19336,7 @@
       "approve",
       "asks_list",
       "assignment_set",
+      "attention_get",
       "call_explain",
       "chat_block_show",
       "chat_get",
@@ -19285,6 +19500,7 @@
     "listed to a token": [
       "asks_list",
       "assignment_set",
+      "attention_get",
       "call_explain",
       "chat_block_show",
       "chat_get",

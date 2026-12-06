@@ -1,14 +1,9 @@
 package frame
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
-	"log/slog"
 
 	"deck2/internal/manifest"
-	"deck2/internal/registry"
-	"deck2/internal/store/db"
 	"deck2/internal/words"
 	"deck2/master"
 )
@@ -30,62 +25,28 @@ type pulse struct {
 	Hosts string `json:"hosts,omitempty"`
 }
 
-// pulse counts what waits for the owner, runs and fails in the workspace, by project too, and writes the first line
-// of Today from it.
-func (s *Service) pulse(ctx context.Context, act registry.Actor, lang string) (p pulse, asks, running, failing map[string]int64) {
-	asks, running, failing = s.count(ctx, "asks", act, s.Waiting), s.count(ctx, "running", act, s.Open),
-		s.count(ctx, "failing", act, s.Failing)
-	p = pulse{Asks: total(asks), Running: total(running), Errors: total(failing),
-		Failed: s.number(ctx, "failed", act, s.Failed), Notes: s.number(ctx, "notes", act, s.Unread)}
+// pulse is the attention in the words the client reads until it reads attention_get, with the first line of Today
+// in the owner's language; a run that holds the network or a login is said beside it.
+func (s *Service) pulse(a *attention, lang string) pulse {
+	running := a.view.Chat + a.view.Working
+	p := pulse{Asks: a.view.Asks, Running: running, Errors: int64(len(a.failing(true))), Failed: int64(len(a.failing(false))),
+		Notes: a.view.Done}
 	switch {
 	case p.Asks > 0:
 		p.State = "asks"
 	case p.Errors > 0 || p.Failed > 0:
 		p.State = "errors"
-	case p.Running > 0 && running[master.Name] == p.Running:
+	case running > 0 && a.running()[master.Name] == running:
 		p.State = "talking"
-	case p.Running > 0:
+	case running > 0:
 		p.State = "running"
 	default:
 		p.State = "calm"
 	}
-	firstLine(&p, words.In(lang))
-	if p.Running > 0 {
-		ps, err := s.St.Q.ListOpenProcesses(ctx, db.ListOpenProcessesParams{WorkspaceID: act.Workspace})
-		if err != nil {
-			slog.Error("menu: count", "what", "opens", "err", err)
-		}
-		var runs []openRun
-		for _, x := range ps {
-			r := openRun{ID: x.ID, Command: x.Command}
-			if x.Opens != "" && json.Unmarshal([]byte(x.Opens), &r.Opens) != nil {
-				r.Opens = nil
-			}
-			runs = append(runs, r)
-		}
-		ws := words.In(lang)
-		p.Opens, p.Hosts = holding(runs, func(str string, a ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), a...) })
-	}
-	return p, asks, running, failing
-}
-
-// count is one count of the menu by project; one that fails is none, so the menu still shows the way.
-func (s *Service) count(ctx context.Context, what string, act registry.Actor, f func(context.Context, registry.Actor) (map[string]int64, error)) map[string]int64 {
-	by, err := f(ctx, act)
-	if err != nil {
-		slog.Error("menu: count", "what", what, "err", err)
-		return map[string]int64{}
-	}
-	return by
-}
-
-// number is a count of the workspace; nothing when it cannot be read, which the log keeps.
-func (s *Service) number(ctx context.Context, what string, act registry.Actor, f func(context.Context, registry.Actor) (int64, error)) int64 {
-	n, err := f(ctx, act)
-	if err != nil {
-		slog.Error("menu: count", "what", what, "err", err)
-	}
-	return n
+	ws := words.In(lang)
+	firstLine(&p, ws)
+	p.Opens, p.Hosts = holding(a.runs, func(str string, x ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), x...) })
+	return p
 }
 
 // firstLine says what Today does not show below it: the rest when decisions wait, the failures in the feed, or that
@@ -107,13 +68,4 @@ func firstLine(p *pulse, ws map[string]string) {
 	default:
 		p.Line, p.Mark = tr("All is well: nothing to decide, no failures."), "check"
 	}
-}
-
-// total is the sum of counts by project.
-func total(by map[string]int64) int64 {
-	var n int64
-	for _, v := range by {
-		n += v
-	}
-	return n
 }

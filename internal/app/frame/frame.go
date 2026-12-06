@@ -1,5 +1,5 @@
-// Package frame holds the reads of deck's frame: the menu with its pulse, Today, the layout of the tiles and the list
-// of commands.
+// Package frame holds the reads of deck's frame: the attention, the menu with its pulse, Today, the layout of the tiles
+// and the list of commands.
 package frame
 
 import (
@@ -20,13 +20,6 @@ type Service struct {
 	Registry *registry.Registry
 	// Call makes a call through the gateway, as Today reads deck's reads.
 	Call func(ctx context.Context, call gateway.Call) (registry.Result, error)
-	// Waiting, Open and Failing count by project what waits for the owner, runs and fails; Failed and Unread are the
-	// failed runs and the notes not read.
-	Waiting func(ctx context.Context, act registry.Actor) (map[string]int64, error)
-	Open    func(ctx context.Context, act registry.Actor) (map[string]int64, error)
-	Failing func(ctx context.Context, act registry.Actor) (map[string]int64, error)
-	Failed  func(ctx context.Context, act registry.Actor) (int64, error)
-	Unread  func(ctx context.Context, act registry.Actor) (int64, error)
 	// Works looks up the model that does the work of a command; AgentWorks says some model may take an agent turn.
 	Works      func(ctx context.Context, workspace int64, lang string) func(projectID int64, command string) provider.Work
 	AgentWorks func(ctx context.Context, act registry.Actor) (bool, error)
@@ -43,5 +36,5 @@ type Service struct {
 
 // Commands are the commands of the frame.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.menuCommands(), s.todayCommands(), s.layoutCommands(), s.commandsListCommands())
+	return slices.Concat(s.attentionCommands(), s.menuCommands(), s.todayCommands(), s.layoutCommands(), s.commandsListCommands())
 }

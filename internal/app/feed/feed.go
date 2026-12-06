@@ -593,11 +593,6 @@ func (s *Service) feedRead(ctx context.Context, act registry.Actor, in feedMarkR
 	return registry.Result{Data: out, Line: &registry.Line{Params: fmt.Sprintf(`{"all": true, "read": %d}`, n)}}, nil
 }
 
-// Unread is how many notes of the feed the owner has not read.
-func (s *Service) Unread(ctx context.Context, act registry.Actor) (int64, error) {
-	return s.St.Q.CountUnreadNotes(ctx, act.Workspace)
-}
-
 func (s *Service) feedCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("feed_list", "Feed",

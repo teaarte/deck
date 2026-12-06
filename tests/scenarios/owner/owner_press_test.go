@@ -269,7 +269,7 @@ func TestAPressSentAgainActsOnce(t *testing.T) {
 
 // buttonKeys are the keys under which deck's reads give a button or a list of buttons.
 var buttonKeys = []string{"buttons", "open", "mark_read", "send", "archive", "delete", "choose", "transcribe", "save", "revert",
-	"stop", "retry", "go", "action"}
+	"stop", "retry", "go", "action", "actions", "revoke", "stop_push", "use", "say", "draw", "allow", "deny"}
 
 // presses decodes every button of a read as one manifest.Press, a key it does not know refused.
 func presses(t *testing.T, raw json.RawMessage) []manifest.Press {
@@ -314,8 +314,8 @@ func presses(t *testing.T, raw json.RawMessage) []manifest.Press {
 	return out
 }
 
-// TestEveryButtonDeckDrawsIsOnePress: the buttons of a note a module wrote, of a form the master showed in a chat
-// and of a document page are each one Press, with no key beside its fields.
+// TestEveryButtonDeckDrawsIsOnePress: the buttons of a note, a chat's form, a document page, Today, the devices, the
+// themes, a sign-in ask and a process chat are each one Press, with no key beside its fields.
 func TestEveryButtonDeckDrawsIsOnePress(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -369,5 +369,37 @@ func TestEveryButtonDeckDrawsIsOnePress(t *testing.T) {
 	if !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "save" && b.Command == "deck.document_save" }) ||
 		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "revert" && b.Params["revision"] == float64(1) }) {
 		t.Fatalf("a document page gives its save and the revert of its older revision: %+v", got)
+	}
+
+	var today, devices, themes json.RawMessage
+	e.Must("deck.today_get", nil, &today)
+	if got = presses(t, today); !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "open" && b.Screen != "" }) {
+		t.Fatalf("a line of Today opens its page: %+v", got)
+	}
+	e.Must("deck.devices_list", nil, &devices)
+	if got = presses(t, devices); !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "revoke" && b.Command == "deck.device_revoke" }) {
+		t.Fatalf("a device gives its revoke: %+v", got)
+	}
+	e.Must("deck.themes_list", nil, &themes)
+	if got = presses(t, themes); !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "use" && b.Command == "deck.theme_use" }) {
+		t.Fatalf("a theme gives its use: %+v", got)
+	}
+
+	ag := &harness.SeqAgent{}
+	s := harness.New(t, harness.WithAgent(ag.Script))
+	s.Project("web", harness.BrowserManifest(`{"read": ["mail.example"]}`))
+	id := s.Start("web", "browse", harness.Steps(harness.Nav("https://mail.example/inbox"),
+		harness.Step{Tool: "browser_login_request", Args: map[string]any{"url": "https://mail.example/login", "why": "a sign-in form"}}))
+	s.WaitState(id, "waiting:answer")
+	s.WaitAsk()
+	var asks, said json.RawMessage
+	s.Must("deck.asks_list", nil, &asks)
+	if got = presses(t, asks); !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "sign_in" && b.Command == "deck.browser_login" }) ||
+		!slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "signed_in" && b.Command == "deck.browser_login_finish" }) {
+		t.Fatalf("a sign-in ask gives its sign in and its signed in: %+v", got)
+	}
+	s.Must("deck.process_chat_get", map[string]any{"process": id}, &said)
+	if got = presses(t, said); !slices.ContainsFunc(got, func(b manifest.Press) bool { return b.Verb == "send" && b.Input == "text" }) {
+		t.Fatalf("a running agent's chat gives its send: %+v", got)
 	}
 }

@@ -13,6 +13,7 @@ import (
 
 	"deck2/internal/auth"
 	"deck2/internal/events"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -34,8 +35,8 @@ type deviceView struct {
 	Push      bool   `json:"push"`
 	Revoked   bool   `json:"revoked"`
 	// Revoke is the button that signs the device out for good; StopPush the one that stops its pushes.
-	Revoke   map[string]any `json:"revoke,omitempty"`
-	StopPush map[string]any `json:"stop_push,omitempty"`
+	Revoke   *manifest.Press `json:"revoke,omitempty"`
+	StopPush *manifest.Press `json:"stop_push,omitempty"`
 }
 
 func (s *Service) devicesList(ctx context.Context, act registry.Actor, _ struct{}) ([]deviceView, error) {
@@ -49,10 +50,10 @@ func (s *Service) devicesList(ctx context.Context, act registry.Actor, _ struct{
 		v := deviceView{ID: d.ID, Name: d.Name, Kind: d.Kind, CreatedAt: d.CreatedAt, SeenAt: d.SeenAt.String, This: d.ID == act.Device,
 			Passkey: row.PasskeyName, PasskeyID: d.PasskeyID.Int64, Push: d.PushEndpoint.Valid, Revoked: d.RevokedAt.Valid}
 		if !v.Revoked {
-			v.Revoke = map[string]any{"verb": "revoke", "command": registry.Deck("device_revoke"), "params": map[string]any{"device": d.ID}}
+			v.Revoke = manifest.Call("revoke", registry.Deck("device_revoke"), map[string]any{"device": d.ID})
 		}
 		if v.Push {
-			v.StopPush = map[string]any{"verb": "remove", "command": registry.Deck("push_unsubscribe"), "params": map[string]any{"device": d.ID}}
+			v.StopPush = manifest.Call("remove", registry.Deck("push_unsubscribe"), map[string]any{"device": d.ID})
 		}
 		out = append(out, v)
 	}

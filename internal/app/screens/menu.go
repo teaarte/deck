@@ -43,7 +43,7 @@ type menuEntry struct {
 	Next  *nextRun `json:"next,omitempty"`
 	// Draw is the button that asks the master in the chat for a view of the card for a size, the size given in the
 	// screen of the message.
-	Draw map[string]any `json:"draw,omitempty"`
+	Draw *manifest.Press `json:"draw,omitempty"`
 	// Draft says the project waits to be enabled: its card opens the card of what enabling it means.
 	Draft bool `json:"draft,omitempty"`
 	// Waits is the node, off now, that alone has what the module needs: its card is dimmed as waiting for it.
@@ -123,8 +123,8 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		}
 		ws := wordsOf(registry.Lang(ctx), m)
 		e := menuEntry{Project: p.Name, Running: running[p.Name], Asks: asks[p.Name], Errors: failing[p.Name], Draft: p.Status == "draft",
-			Draw: map[string]any{"label": manifest.Tr(deckWords, "Deki prepares a view for this size"), "icon": "sparkles",
-				"command": registry.Deck("chat_send"), "params": draw(p.ID), "chat": true}}
+			Draw: &manifest.Press{Label: manifest.Tr(deckWords, "Deki prepares a view for this size"), Icon: "sparkles",
+				Command: registry.Deck("chat_send"), Params: draw(p.ID), Chat: true}}
 		if c := files.CoverOf(pics, p.ID, theme); c != nil {
 			e.Cover, e.CoverColor, e.CoverDark, e.CoverDarkColor = c.Light, c.Color, c.Dark, c.DarkColor
 		}

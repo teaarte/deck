@@ -82,7 +82,7 @@ type askView struct {
 	// Link is the address where the owner answers it: Today with it first.
 	Link string `json:"link"`
 	// Actions are the buttons that decide it, the same on Today and in the chat.
-	Actions []map[string]any `json:"actions"`
+	Actions []*manifest.Press `json:"actions"`
 }
 
 // asksList is what waits for the owner, oldest first: open asks and confirmations that expired.
@@ -100,10 +100,10 @@ func (s *Service) asksList(ctx context.Context, act registry.Actor, in asksListI
 
 // askPart is a request in an item of by_work: what it is, what a yes allows and why it waits, and its buttons.
 type askPart struct {
-	ID      int64            `json:"id"`
-	Title   string           `json:"title"`
-	Text    string           `json:"text,omitempty"`
-	Actions []map[string]any `json:"actions"`
+	ID      int64             `json:"id"`
+	Title   string            `json:"title"`
+	Text    string            `json:"text,omitempty"`
+	Actions []*manifest.Press `json:"actions"`
 }
 
 func partOf(r askView) askPart {
@@ -165,35 +165,29 @@ func byWork(rows []askView, ws map[string]string) []askView {
 			also = append(also, p.ID)
 		}
 		for _, p := range r.Parts {
-			work = work && slices.ContainsFunc(p.Actions, func(a map[string]any) bool { return a["verb"] == "allow_work" })
+			work = work && slices.ContainsFunc(p.Actions, func(a *manifest.Press) bool { return a.Verb == "allow_work" })
 		}
 		until := ""
 		for _, p := range r.Parts {
 			for _, a := range p.Actions {
-				if u, ok := a["until"].(string); ok && (until == "" || u < until) {
-					until = u
+				if a.Until != "" && (until == "" || a.Until < until) {
+					until = a.Until
 				}
 			}
 		}
-		all := func(verb, answer string, primary bool) map[string]any {
+		all := func(verb, answer string, primary bool) *manifest.Press {
 			a := button(r.ID, verb, answer)
-			a["params"].(map[string]any)["also"] = also
-			if until != "" {
-				a["until"] = until
-			}
-			a["hold"] = true
-			if primary {
-				a["primary"] = true
-			}
+			a.Params["also"] = also
+			a.Until, a.Hold, a.Primary = until, true, primary
 			if label, icon := manifest.Verb(ws, verb); label != "" {
-				a["label"], a["icon"] = label, icon
+				a.Label, a.Icon = label, icon
 			}
 			return a
 		}
 		no := all("deny_all", "deny", false)
 		// A no to all refuses these calls, and keeps no no to their rights.
-		no["params"].(map[string]any)["reason"] = tr("no to the requests of this work")
-		g.Actions = []map[string]any{all("allow_all", "allow", true), no}
+		no.Params["reason"] = tr("no to the requests of this work")
+		g.Actions = []*manifest.Press{all("allow_all", "allow", true), no}
 		if work {
 			g.Actions = append(g.Actions, all("allow_work_all", gateway.AllowWork, false))
 		}
@@ -532,10 +526,10 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	r.Actions = buttons(r)
 	for _, a := range r.Actions {
 		// The buttons of an ask speak its language, not the reader's.
-		if label, icon := manifest.Verb(ws, fmt.Sprint(a["verb"])); label != "" && a["label"] == nil {
-			a["label"] = label
-			if a["icon"] == nil {
-				a["icon"] = icon
+		if label, icon := manifest.Verb(ws, a.Verb); label != "" && a.Label == "" {
+			a.Label = label
+			if a.Icon == "" {
+				a.Icon = icon
 			}
 		}
 	}

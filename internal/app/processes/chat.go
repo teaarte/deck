@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
@@ -20,7 +21,7 @@ const chatLines = 300
 type processChatView struct {
 	Lines []map[string]any `json:"lines"`
 	Since string           `json:"since,omitempty"`
-	Say   map[string]any   `json:"say,omitempty"`
+	Say   *manifest.Press  `json:"say,omitempty"`
 	// Attach is the project whose uploads a message to the process may carry, as files of say.
 	Attach string `json:"attach,omitempty"`
 }
@@ -60,8 +61,7 @@ func (s *Service) processChat(ctx context.Context, act registry.Actor, in proces
 		l := map[string]any{"at": m.CreatedAt, "kind": kind, "text": untrusted.Cut(m.Text, process.MaxSaid), "status": "taken"}
 		if !m.DeliveredAt.Valid {
 			l["status"] = "waiting"
-			l["delete"] = map[string]any{"verb": "delete", "command": registry.Deck("process_message_delete"),
-				"params": map[string]any{"process": p.ID, "message": m.ID}}
+			l["delete"] = manifest.Call("delete", registry.Deck("process_message_delete"), map[string]any{"process": p.ID, "message": m.ID})
 		}
 		v.Lines = append(v.Lines, l)
 	}
@@ -83,12 +83,12 @@ func (s *Service) processChat(ctx context.Context, act registry.Actor, in proces
 	case !p.FinishedAt.Valid:
 		v.Since = p.StartedAt
 		if p.Kind == process.KindAgent {
-			v.Say = map[string]any{"verb": "send", "command": registry.Deck("process_tell"), "params": map[string]any{"process": p.ID}, "input": "text"}
+			v.Say = manifest.Answer("send", registry.Deck("process_tell"), "text", map[string]any{"process": p.ID})
 		}
 	// A finished agent with its session takes a message as a rework of it.
 	case p.Kind == process.KindAgent && p.SessionID != "":
-		v.Say = map[string]any{"verb": "rework", "command": registry.Deck("process_rework"), "input": "remark",
-			"params": map[string]any{"process": p.ID, registry.AllowsKey: s.Sign(registry.Deck("process_rework"), registry.NoCalls)}}
+		v.Say = manifest.Answer("rework", registry.Deck("process_rework"), "remark",
+			map[string]any{"process": p.ID, registry.AllowsKey: s.Sign(registry.Deck("process_rework"), registry.NoCalls)})
 	}
 	return v, nil
 }

@@ -67,6 +67,9 @@ var rules = []rule{
 	// spec: OPS-003, DOPS-003
 	{"goos", "the OS named outside its adapters (runtime.GOOS, an OS file suffix or build tag): ask a function of internal/sandbox",
 		[]string{"internal/", "cmd/"}, []string{"internal/sandbox/", "internal/node/", "cmd/deck/"}, osUse},
+	// spec: SCR-035, DSCR-004
+	{"press", "a button built as a map with the key \"verb\": build a manifest.Press", []string{"internal/", "cmd/"},
+		[]string{"internal/manifest/", "internal/lint/"}, verbMap},
 }
 
 // sqlRules are the conventions of the SQL of the store, by line.
@@ -306,6 +309,29 @@ func deckName(f *ast.File, fset *token.FileSet) []int {
 		if l, ok := n.(*ast.BasicLit); ok && l.Kind == token.STRING {
 			if v, err := strconv.Unquote(l.Value); err == nil && strings.HasPrefix(v, "deck.") && v != "deck.localhost" {
 				out = append(out, fset.Position(l.Pos()).Line)
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// verbMap are the lines of map literals with the key "verb", a button built beside manifest.Press.
+func verbMap(f *ast.File, fset *token.FileSet) []int {
+	var out []int
+	ast.Inspect(f, func(n ast.Node) bool {
+		c, ok := n.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		if _, isMap := c.Type.(*ast.MapType); !isMap && c.Type != nil {
+			return true
+		}
+		for _, e := range c.Elts {
+			if kv, ok := e.(*ast.KeyValueExpr); ok {
+				if l, lit := kv.Key.(*ast.BasicLit); lit && l.Kind == token.STRING && l.Value == `"verb"` {
+					out = append(out, fset.Position(kv.Pos()).Line)
+				}
 			}
 		}
 		return true

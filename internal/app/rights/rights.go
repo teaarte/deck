@@ -94,7 +94,7 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 			return nil, err
 		}
 		rows := docs.RightRows(p, m, gs, tr, usedAt)
-		var report []map[string]any
+		var report []*manifest.Press
 		if len(rows) > 0 {
 			report = rows[0].Actions
 		}

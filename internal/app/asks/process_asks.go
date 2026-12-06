@@ -103,11 +103,11 @@ func (s *Service) pressAsks(ctx context.Context, act registry.Actor, in processA
 // pressAsk is a call a pressed button's run waits to make, with the buttons that allow and deny it.
 type pressAsk struct {
 	askView
-	Allow map[string]any `json:"allow"`
-	Deny  map[string]any `json:"deny"`
+	Allow *manifest.Press `json:"allow"`
+	Deny  *manifest.Press `json:"deny"`
 }
 
-func answer(id int64, verb string) map[string]any { return button(id, verb, verb) }
+func answer(id int64, verb string) *manifest.Press { return button(id, verb, verb) }
 
 // asksOf are the open calls of a process and of its result, and whether it ended.
 func (s *Service) asksOf(ctx context.Context, act registry.Actor, id, project int64, lang string) ([]pressAsk, bool, error) {

@@ -18,6 +18,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/files"
 	"deck2/internal/home"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -140,12 +141,12 @@ type lookView struct {
 	// Text is the JSON of the theme to start a change from.
 	Text string `json:"text"`
 	// Use is the button that puts it on the whole deck, on a theme not in use.
-	Use map[string]any `json:"use,omitempty"`
+	Use *manifest.Press `json:"use,omitempty"`
 }
 
 // useButton puts a theme on the whole deck.
-func useButton(name string) map[string]any {
-	return map[string]any{"verb": "use", "command": registry.Deck("theme_use"), "params": map[string]any{"name": name}}
+func useButton(name string) *manifest.Press {
+	return manifest.Call("use", registry.Deck("theme_use"), map[string]any{"name": name})
 }
 
 func (s *Service) theme(ctx context.Context, act registry.Actor, in themeGetIn) (lookView, error) {
@@ -178,7 +179,7 @@ type themeView struct {
 	Schemes  []string `json:"schemes"`
 	Problems []string `json:"problems,omitempty"`
 	// Use is the button that puts it on the whole deck.
-	Use map[string]any `json:"use"`
+	Use *manifest.Press `json:"use"`
 }
 
 type themesListIn struct {

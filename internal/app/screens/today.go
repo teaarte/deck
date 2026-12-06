@@ -35,7 +35,7 @@ type todayLineView struct {
 	Tone  string `json:"tone,omitempty"`
 	Since string `json:"since,omitempty"`
 	// Actions open the page of the line: a press on the line presses its open.
-	Actions []map[string]any `json:"actions,omitempty"`
+	Actions []*manifest.Press `json:"actions,omitempty"`
 }
 
 // today are the lines of the card of Today, read by the reads of deck as the caller.
@@ -56,8 +56,8 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 		// spec: MST-032
 		out = append(out, todayLineView{ID: "setup", Kind: "setup", Title: tr("Set deck up with Deki"),
 			Text: tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you"), Icon: "sparkles",
-			Actions: []map[string]any{{"label": tr("Start the setup"), "icon": "sparkles", "command": registry.Deck("chat_send"), "chat": true,
-				"params": map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}})
+			Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
+				Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}})
 	}
 	var asks []struct{ What, Allow string }
 	if err := s.read(ctx, act, "asks_list", map[string]any{}, &asks); err != nil {
@@ -186,36 +186,29 @@ func (s *Service) todayCommands() []*registry.Command {
 
 // opensOf is the open of a line of Today: what waits on Today, a failure in Health, a run on its page, the day in
 // the schedule, the spend in Spend.
-func opensOf(l todayLineView) []map[string]any {
-	open := func(screen string, params map[string]any, record any) []map[string]any {
-		a := map[string]any{"verb": "open", "screen": screen}
-		if params != nil {
-			a["params"] = params
-		}
-		if record != nil {
-			a["record"] = record
-		}
-		return []map[string]any{a}
+func opensOf(l todayLineView) []*manifest.Press {
+	open := func(screen string, params map[string]any, record int64) []*manifest.Press {
+		return []*manifest.Press{manifest.Open(screen, record).With(params)}
 	}
 	switch l.Kind {
 	case "asks":
-		return open("cockpit", nil, nil)
+		return open("cockpit", nil, 0)
 	case "access":
-		return open("settings", map[string]any{"tab": "Models"}, nil)
+		return open("settings", map[string]any{"tab": "Models"}, 0)
 	case "failures":
-		return open("settings", map[string]any{"tab": "Health"}, nil)
+		return open("settings", map[string]any{"tab": "Health"}, 0)
 	case "running":
 		if id, err := strconv.ParseInt(strings.TrimPrefix(l.ID, "running-"), 10, 64); err == nil {
 			return open("process", nil, id)
 		}
 	case "day", "next":
-		return open("schedule", nil, nil)
+		return open("schedule", nil, 0)
 	case "spent":
-		return open("spend", nil, nil)
+		return open("spend", nil, 0)
 	case "opens":
-		return open("cockpit", nil, nil)
+		return open("cockpit", nil, 0)
 	case "asked":
-		return open("settings", map[string]any{"tab": "Rights"}, nil)
+		return open("settings", map[string]any{"tab": "Rights"}, 0)
 	}
 	return nil
 }

@@ -75,7 +75,8 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 	}
 	all := strings.Join(got, "\n")
 	for _, not := range []string{"internal/app/z/z.go:10:", "internal/app/z/z.go:11:", "internal/app/z/z.go:14:", "internal/tools/t.go:18:", "internal/app/y/y.go:10:", "internal/app/y/y.go:11:", "q.sql:6:", "00099_x.sql:3:",
-		"internal/app/w/w.go:7:", "internal/app/w/w.go:8:", "internal/sandbox/s_linux.go", "internal/app/v/v_darwin_test.go", "internal/app/v/tail.go", "internal/egress/look.go"} {
+		"internal/app/w/w.go:7:", "internal/app/w/w.go:8:", "internal/sandbox/s_linux.go", "internal/app/v/v_darwin_test.go", "internal/app/v/tail.go", "internal/egress/look.go",
+		"internal/app/u/u.go:4:", "internal/app/u/u.go:6:", "internal/app/u/u.go:7:", "internal/app/u/u.go:8:", "internal/manifest/m.go"} {
 		if strings.Contains(all, not) {
 			t.Errorf("a line that breaks no rule is taken for a violation: %s in:\n%s", not, all)
 		}
@@ -112,6 +113,8 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 		"internal/app/v/v_linux.go:1: the OS named outside its adapters",
 		"internal/app/v/v_linux.go:5: the OS named outside its adapters",
 		"internal/app/v/tag.go:1: the OS named outside its adapters",
+		"internal/app/u/u.go:3: a button built as a map with the key \"verb\"",
+		"internal/app/u/u.go:5: a button built as a map with the key \"verb\"",
 		"internal/store/queries/q.sql:2: 'now' outside the DEFAULT of a column",
 		"internal/store/migrations/00099_x.sql:5: 'now' outside the DEFAULT of a column",
 	} {

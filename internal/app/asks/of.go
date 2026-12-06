@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"deck2/internal/ask"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 )
@@ -22,77 +23,72 @@ func (s *Service) Of(ctx context.Context, act registry.Actor, processes []int64,
 
 // buttons are those of a decision by its kind, the one place they are said for Today and the chat; every answer
 // holds, so its decision steps aside from the press.
-func buttons(r askView) []map[string]any {
-	held := func(verb, answer string) map[string]any {
+func buttons(r askView) []*manifest.Press {
+	held := func(verb, answer string) *manifest.Press {
 		a := button(r.ID, verb, answer)
-		a["hold"] = true
+		a.Hold = true
 		return a
 	}
-	primary := func(a map[string]any) map[string]any {
-		a["primary"] = true
+	primary := func(a *manifest.Press) *manifest.Press {
+		a.Primary = true
 		return a
 	}
 	switch {
 	case r.Expired:
-		return []map[string]any{primary(held("deny", "deny"))}
+		return []*manifest.Press{primary(held("deny", "deny"))}
 	case r.Kind == ask.KindQuestion:
 		a := primary(held("answer", ""))
-		delete(a["params"].(map[string]any), "answer")
-		a["input"] = "answer"
-		return []map[string]any{a}
+		delete(a.Params, "answer")
+		a.Input = "answer"
+		return []*manifest.Press{a}
 	case r.Kind == ask.KindCall:
 		yes := primary(held("allow", "allow"))
-		yes["icon"] = "check"
-		if r.Allow != "" {
-			yes["label"] = r.Allow
-		}
+		yes.Icon = "check"
+		yes.Label = r.Allow
 		no := held("deny", "deny")
 		if r.Kept {
-			no["verb"] = "deny_kept"
+			no.Verb = "deny_kept"
 		}
-		out := []map[string]any{yes, no}
+		out := []*manifest.Press{yes, no}
 		if r.Work != "" {
 			work := held("allow_work", "allow_work")
-			work["label"] = r.Work
+			work.Label = r.Work
 			out = append(out, work)
 		}
 		if r.Always != "" {
 			always := held("allow_always", "allow_always")
-			always["label"] = r.Always
+			always.Label = r.Always
 			out = append(out, always)
 		}
 		because := held("deny_because", "deny")
-		because["input"] = "reason"
+		because.Input = "reason"
 		out = append(out, because)
 		for _, a := range out {
-			if r.ExpiresAt != "" {
-				a["until"] = r.ExpiresAt
-			}
+			a.Until = r.ExpiresAt
 		}
 		if r.Waits != "" && r.Project != "" {
-			out = append(out, map[string]any{"verb": "rights", "screen": "settings", "params": map[string]any{"tab": "Rights", "project": r.Project}})
+			out = append(out, &manifest.Press{Verb: "rights", Screen: "settings", Params: map[string]any{"tab": "Rights", "project": r.Project}})
 		}
 		return out
 	case r.Kind == ask.KindSignIn && ask.Provider(db.Ask{Kind: r.Kind, Payload: string(r.Payload)}):
-		return []map[string]any{primary(held("retry", "retry")), held("new_session", "new_session")}
+		return []*manifest.Press{primary(held("retry", "retry")), held("new_session", "new_session")}
 	case r.Kind == ask.KindUnknown:
-		return []map[string]any{primary(held("retry", "retry")), held("mark_done", "done")}
+		return []*manifest.Press{primary(held("retry", "retry")), held("mark_done", "done")}
 	case r.Kind == ask.KindSignIn:
 		pl, _ := ask.Decode[ask.SignIn](r.Payload)
 		if pl.Site != "" {
 			url := map[string]any{"url": "https://" + pl.Site}
-			return []map[string]any{
-				primary(map[string]any{"verb": "sign_in", "command": registry.Deck("browser_login"), "params": url}),
-				{"verb": "signed_in", "command": registry.Deck("browser_login_finish"), "params": url},
+			return []*manifest.Press{
+				primary(manifest.Call("sign_in", registry.Deck("browser_login"), url)),
+				manifest.Call("signed_in", registry.Deck("browser_login_finish"), url),
 			}
 		}
-		return []map[string]any{primary(map[string]any{"verb": "sign_in", "command": registry.Deck("oauth_start"),
-			"params": map[string]any{"tool": pl.Tool}})}
+		return []*manifest.Press{primary(manifest.Call("sign_in", registry.Deck("oauth_start"), map[string]any{"tool": pl.Tool}))}
 	}
-	return []map[string]any{{"verb": "open", "screen": "cockpit"}}
+	return []*manifest.Press{manifest.Open("cockpit", 0)}
 }
 
 // button calls ask_answer with an answer under a verb.
-func button(id int64, verb, answer string) map[string]any {
-	return map[string]any{"verb": verb, "command": registry.Deck("ask_answer"), "params": map[string]any{"ask": id, "answer": answer}}
+func button(id int64, verb, answer string) *manifest.Press {
+	return manifest.Call(verb, registry.Deck("ask_answer"), map[string]any{"ask": id, "answer": answer})
 }

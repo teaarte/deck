@@ -41,7 +41,7 @@ type RightRow struct {
 	// Builtin marks a right of deck's own master, which deck grants and the owner does not answer.
 	Builtin bool `json:"builtin,omitempty"`
 	// Actions are the buttons a read gives a row: the first row of a module opens its report.
-	Actions []map[string]any `json:"actions,omitempty"`
+	Actions []*manifest.Press `json:"actions,omitempty"`
 	// Hosts are the hosts of a network row, which a read of rights folds into one row. spec: GATE-019
 	Hosts []string `json:"hosts,omitempty"`
 	// UnusedDays are the whole days since the row was last used, or answered when it was not; 0 for neither.
@@ -103,7 +103,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 		out[i].Icon = map[string]string{manifest.Network: "world", manifest.Login: "key", manifest.Data: "database", manifest.Files: "folder",
 			manifest.Money: "coin", manifest.Send: "send", manifest.Modules: "apps"}[out[i].Right]
 		if i == 0 {
-			out[i].Actions = []map[string]any{{"verb": "report", "screen": "rights-report", "params": map[string]any{"project": p.Name}}}
+			out[i].Actions = []*manifest.Press{manifest.Open("rights-report", 0).With(map[string]any{"project": p.Name})}
 		}
 	}
 	return out

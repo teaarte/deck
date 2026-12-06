@@ -776,6 +776,9 @@
                     },
                     "type": "array"
                   },
+                  "diff": {
+                    "type": "string"
+                  },
                   "id": {
                     "type": "integer"
                   },

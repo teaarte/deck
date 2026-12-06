@@ -1086,3 +1086,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   an MCP tool's error; the status and the service's answer are in the process's `error_details`. The master is told
   of such a failed process with its type, as of any module's.
   Modules: read `error_type` and `error_details` of a failed tool process rather than its error text.
+- 2026-12-06: a part of an item of `asks_list` with `by_work` gives the diff of the document its yes saves in a field of
+  its own, `diff`, and no longer in its `text`; Today shows each part's diff under the item's details.
+  Modules: read a part's `diff` for what a save changes, not its `text`.

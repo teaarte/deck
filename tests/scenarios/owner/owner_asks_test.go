@@ -1,13 +1,16 @@
 package owner
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -166,5 +169,67 @@ func TestAYesToTheCallOfATokenRevokedMeanwhileMakesNothing(t *testing.T) {
 	}
 	if !refused {
 		t.Fatalf("the journal says the call was refused: %+v", e.Journal())
+	}
+}
+
+// TestAByWorkPartKeepsItsDiffApart: the requests of one work to save two documents are two parts whose text holds no
+// diff and whose diff is a field of its own, which Today shows under the details. spec: SCR-023
+func TestAByWorkPartKeepsItsDiffApart(t *testing.T) {
+	t.Parallel()
+	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<html><body><p>Work on the new list.</p></body></html>`)
+	})
+	saved := make(chan []string, 1)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Tool(ctx, "web_fetch", map[string]any{"url": page.URL + "/a"})
+		first, _ := c.Tool(ctx, "document_save", map[string]any{"name": "prompt.md", "text": "Work on the new list."})
+		second, _ := c.Tool(ctx, "document_save", map[string]any{"name": "brief.md", "text": "Keep the list short."})
+		saved <- []string{first, second}
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	e.Project("jobs", harness.Manifest(`{"writes": ["prompt.md", "brief.md"],
+  "rights": [{"right": "network", "what": ["127.0.0.1"], "why": "reads the pages it works from"}],
+  "commands": [`+harness.AgentCommand("save", "")+`]}`))
+	for name, text := range map[string]string{"prompt.md": "Work.", "brief.md": "Be brief."} {
+		e.Must("deck.document_save", map[string]any{"project": "jobs", "name": name, "kind": "prompt", "text": text}, nil)
+	}
+	e.Start("jobs", "save", nil)
+	select {
+	case out := <-saved:
+		if !strings.Contains(out[0], `"waiting"`) || !strings.Contains(out[1], `"waiting"`) {
+			t.Fatalf("a marked turn's saves of its prompts wait for the owner: %v", out)
+		}
+	case <-time.After(harness.Within(time.Minute)):
+		t.Fatal("the agent saves")
+	}
+	diffs := []string{"+ Work on the new list.", "+ Keep the list short."}
+	var rows []struct {
+		Parts []struct {
+			ID                int64
+			Title, Text, Diff string
+		}
+	}
+	e.Must("deck.asks_list", map[string]any{"by_work": true}, &rows)
+	if len(rows) != 1 || len(rows[0].Parts) != 2 {
+		t.Fatalf("the two saves of one work are one item of two parts: %+v", rows)
+	}
+	for i, p := range rows[0].Parts {
+		if strings.Contains(p.Text, diffs[0]) || strings.Contains(p.Text, diffs[1]) || !strings.Contains(p.Diff, diffs[i]) {
+			t.Fatalf("a part's text holds no diff, its diff field holds its save's: %+v", p)
+		}
+	}
+	decisions := harness.BlockData[[]struct {
+		harness.ListItem
+		Parts []struct{ Title, Text string }
+	}](t, e.ScreenBlock("", "cockpit", "Decisions", nil)["items"])
+	if len(decisions) != 1 || len(decisions[0].Parts) != 2 {
+		t.Fatalf("Today draws the request of one work with its two parts: %+v", decisions)
+	}
+	d := decisions[0]
+	for i, p := range d.Parts {
+		if strings.Contains(d.Text+p.Text, diffs[i]) || !strings.Contains(d.Details, diffs[i]) || !strings.Contains(d.Details, p.Title) {
+			t.Fatalf("each part's diff is under the details, named by its part, never in a text: %+v", d)
+		}
 	}
 }

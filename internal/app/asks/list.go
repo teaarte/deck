@@ -98,25 +98,27 @@ func (s *Service) asksList(ctx context.Context, act registry.Actor, in asksListI
 	return byWork(rows, words.In(registry.Lang(ctx))), nil
 }
 
-// askPart is a request in an item of by_work: what it is, what a yes allows and why it waits, and its buttons.
+// askPart is a request in an item of by_work: what it is, what a yes allows and why it waits, and its buttons;
+// Diff is the change of a document a yes makes, apart from the text, for the details.
 type askPart struct {
 	ID      int64             `json:"id"`
 	Title   string            `json:"title"`
 	Text    string            `json:"text,omitempty"`
+	Diff    string            `json:"diff,omitempty"`
 	Actions []*manifest.Press `json:"actions"`
 }
 
 func partOf(r askView) askPart {
-	return askPart{ID: r.ID, Title: cmp.Or(r.Headline, r.What), Text: r.lines(), Actions: r.Actions}
+	return askPart{ID: r.ID, Title: cmp.Or(r.Headline, r.What), Text: r.lines(), Diff: r.Diff, Actions: r.Actions}
 }
 
-// lines are what a request says under its headline: why the caller asks, why it waits, what a yes allows and the diff.
+// lines are what a request says under its headline: why the caller asks, why it waits and what a yes allows.
 func (r askView) lines() string {
 	what := r.Change
 	if what == "" && r.Diff == "" {
 		what = r.Where
 	}
-	return strings.Join(slices.DeleteFunc([]string{r.Why, r.Waits, what, r.Diff}, func(s string) bool { return s == "" }), "\n")
+	return strings.Join(slices.DeleteFunc([]string{r.Why, r.Waits, what}, func(s string) bool { return s == "" }), "\n")
 }
 
 // byWork puts the open requests of one process in one item, in its first one's place: each a part with its own

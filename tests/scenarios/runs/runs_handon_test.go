@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -137,7 +138,17 @@ func silent(ctx context.Context, c *harness.Call) provider.Result {
 func TestAModelThatGivesNoSignHandsTheTurnOnLongBeforeTheCeiling(t *testing.T) {
 	t.Parallel()
 	clock := &harness.Clock{At: harness.T0}
+	var mu sync.Mutex
+	var turns []context.Context
+	turn := func(i int) context.Context {
+		mu.Lock()
+		defer mu.Unlock()
+		return turns[i]
+	}
 	e, backup, _ := harness.TwoModels(t, func(ctx context.Context, c *harness.Call) provider.Result {
+		mu.Lock()
+		turns = append(turns, ctx)
+		mu.Unlock()
 		if strings.Contains(c.Req.Prompt, `"n": 2`) || strings.Contains(c.Req.Prompt, `"n":2`) {
 			c.Req.Emit(provider.Event{Kind: provider.EventThought, Text: "reading the task"})
 		}
@@ -148,8 +159,8 @@ func TestAModelThatGivesNoSignHandsTheTurnOnLongBeforeTheCeiling(t *testing.T) {
 	e.Until("the model takes the call", func() bool { return len(e.Fake.Calls()) == 1 })
 	clock.Add(4 * time.Minute)
 	e.Tick()
-	if got := e.WaitState(id, "running"); got.State != "running" {
-		t.Fatalf("a model is given its time: %+v", got)
+	if err := turn(0).Err(); err != nil {
+		t.Fatalf("a model is given its time: %v", err)
 	}
 	clock.Add(2 * time.Minute)
 	e.Tick()
@@ -165,8 +176,8 @@ func TestAModelThatGivesNoSignHandsTheTurnOnLongBeforeTheCeiling(t *testing.T) {
 	e.Until("the model speaks", func() bool { return len(e.Fake.Calls()) == 2 && len(e.Log(spoke)) == 1 })
 	clock.Add(time.Hour - time.Minute)
 	e.Tick()
-	if got := e.WaitState(spoke, "running"); got.State != "running" {
-		t.Fatalf("a model that gave a sign keeps its turn: %+v", got)
+	if err := turn(1).Err(); err != nil {
+		t.Fatalf("a model that gave a sign keeps its turn: %v", err)
 	}
 	_ = e.App.Runner.Stop(context.Background(), spoke, "test", true)
 }

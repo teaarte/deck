@@ -10,14 +10,13 @@ import (
 	"deck2/internal/store/db"
 )
 
-// Up reports whether a new start may pick a provider: not in a self-check, a limit, a lost login or an error.
-func (s *Service) Up(ctx context.Context, workspace int64, name string) bool {
-	if s.away(ctx, workspace, name) {
-		return false
-	}
-	h, err := s.Health(ctx, workspace, name)
-	return err != nil || h.Status != health.Checking && h.Status != health.Paused && h.Status != health.Error &&
-		h.Status != health.NeedsLogin
+// Status is why a provider takes no work, as Off; up, that a new start may pick it: not away, in a self-check, a
+// limit, a lost login or an error; and its health row (models.Providers).
+func (s *Service) Status(ctx context.Context, workspace int64, name string) (off string, up bool, h db.Health, err error) {
+	h, err = s.Health(ctx, workspace, name)
+	up = !s.away(ctx, workspace, name) && (err != nil || h.Status != health.Checking && h.Status != health.Paused &&
+		h.Status != health.Error && h.Status != health.NeedsLogin)
+	return s.Off(ctx, workspace, name), up, h, err
 }
 
 // State is what the health of a provider says for the turns of a workspace (process.Router): whether a turn already

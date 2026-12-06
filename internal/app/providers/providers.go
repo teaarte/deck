@@ -23,6 +23,16 @@ import (
 	"deck2/internal/store/db"
 )
 
+// Models is what providers needs of the model table (models.Service).
+type Models interface {
+	// TurnModel is deck's proxy of a model of an agent turn.
+	TurnModel(workspace int64, m db.Model, c db.Connection) func(provider.ModelHooks) http.Handler
+	// Unassign takes a model out of every assignment of a workspace, in the transaction of its removal.
+	Unassign(ctx context.Context, q *db.Queries, workspace int64, name string) error
+	// Used says an assignment of a workspace names a model, on a node too.
+	Used(ctx context.Context, q *db.Queries, workspace int64, name string) (bool, error)
+}
+
 // Service keeps the providers. Wake lets turns that wait for a provider go on once it is ready; Ctx and Go are
 // the life of deck, for the self-checks it runs in the background.
 type Service struct {
@@ -42,17 +52,8 @@ type Service struct {
 	Go func(func(context.Context)) bool
 	// Reach connects to deck's MCP server as an agent turn does; a self-check fails when it does not answer.
 	Reach func(ctx context.Context) error
-	// TurnModel is deck's proxy of a model of an agent turn.
-	TurnModel func(workspace int64, m db.Model, c db.Connection) func(provider.ModelHooks) http.Handler
-	// Catalog reads the price and kind of a model from the list of its connection.
-	Catalog func(ctx context.Context, workspace int64, c db.Connection, model string) (db.AddModelParams, bool)
-	// CheckFiles refuses options that name a file which is no file of the model; KeepBig keeps their long values
-	// as files of the model; View is a model as its form shows it.
-	CheckFiles func(ctx context.Context, workspace int64, model string, o map[string]any) error
-	KeepBig    func(ctx context.Context, workspace int64, m db.Model) (string, error)
-	View       func(ctx context.Context, m db.Model, connection string) any
-	// Unassign takes a model out of every assignment of a workspace, in the transaction of its removal.
-	Unassign func(ctx context.Context, q *db.Queries, workspace int64, name string) error
+	// Models is the model table and its assignments.
+	Models Models
 	// Nodes are the connections of the nodes, whose agents run turns there; NodeWait is how long a turn whose node
 	// went away waits for it, Low hears that files a turn brought back from a node fill deck's disk.
 	Nodes    remote.Hub
@@ -106,7 +107,7 @@ func (s *Service) Provider(ctx context.Context, workspace int64, name string) (p
 		if !ok || m.Agent != c.Agent {
 			return nil, registry.Invalid("model %q runs in %s, which this deck does not run", name, m.Agent)
 		}
-		effort, err := cliEffort(m.Options)
+		effort, err := modelproxy.CLIEffort(m.Options)
 		if err != nil {
 			return nil, err
 		}
@@ -114,7 +115,7 @@ func (s *Service) Provider(ctx context.Context, workspace int64, name string) (p
 	}
 	a, err := s.agent(ctx, acp.Config{Name: name, Agent: m.Agent, Model: m.Model,
 		NoCloud: c.Local != 0, CallLimit: s.ACPCallLimit, Now: s.St.Now,
-		CheckCeiling: time.Duration(m.CheckMinutes) * time.Minute, API: s.TurnModel(workspace, m, c)})
+		CheckCeiling: time.Duration(m.CheckMinutes) * time.Minute, API: s.Models.TurnModel(workspace, m, c)})
 	if err != nil {
 		return nil, registry.Invalid("%v", err)
 	}
@@ -228,7 +229,27 @@ func (s *Service) builtinNamed(name string) provider.Provider {
 	return nil
 }
 
-// Commands are the commands of providers: their self-checks, switches, connections and models.
+// agentNames are the agents a model runs in: the built-in CLIs that run other models, then the ACP agents.
+func (s *Service) agentNames(ctx context.Context) []string {
+	var out []string
+	for _, pv := range s.Builtin {
+		if _, ok := pv.(provider.Modeled); ok {
+			out = append(out, pv.Name())
+		}
+	}
+	return append(out, s.ACPAgents(ctx)...)
+}
+
+// Agents are the agents a model runs in and those deck finds installed (models.Providers).
+func (s *Service) Agents(ctx context.Context) (names []string, installed map[string]bool) {
+	names, installed = s.agentNames(ctx), map[string]bool{}
+	for _, a := range names {
+		installed[a] = s.Installed(a)
+	}
+	return names, installed
+}
+
+// Commands are the commands of providers: their self-checks, switches, connections and logins.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.checkCommands(), s.offCommands(), s.connectionCommands(), s.modelCommands(), s.agentCommands())
+	return slices.Concat(s.checkCommands(), s.offCommands(), s.connectionCommands(), s.agentCommands())
 }

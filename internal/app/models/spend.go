@@ -48,7 +48,7 @@ func price(m db.Model, u provider.Usage) *float64 {
 // that takes its work, its first or next good answer green; a model in an agent has the health of its self-check.
 func (s *Service) answered(ctx context.Context, m db.Model, next string, status int, onNode bool) {
 	if m.ID != 0 && status >= 200 && status < 400 {
-		s.Answered(ctx, m.WorkspaceID, m.Name, true, nil)
+		s.Providers.Called(ctx, m.WorkspaceID, m.Name, false, 0, "")
 	}
 	failed := status <= 0 || modelproxy.Fallible(status)
 	if m.ID == 0 || m.Agent != "" || !failed && status >= 400 || fault.OfStatus(fault.ModelStatus(status), true) == fault.ModelLimit {

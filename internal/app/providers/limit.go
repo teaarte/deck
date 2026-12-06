@@ -375,3 +375,13 @@ func (s *Service) dueAtStart(ctx context.Context, name string) bool {
 	}
 	return err == nil && (h.Status == health.Error || h.Status == health.Checking)
 }
+
+// Called hears a call of a model (models.Providers): an answer ends the streak of its limits as Answered; a limit
+// pauses it as Limited.
+func (s *Service) Called(ctx context.Context, workspace int64, name string, limited bool, ends int64, words string) (until time.Time, retry bool) {
+	if !limited {
+		s.Answered(ctx, workspace, name, true, nil)
+		return time.Time{}, false
+	}
+	return s.Limited(ctx, workspace, name, ends, words)
+}

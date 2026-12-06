@@ -64,13 +64,13 @@ func (s *Service) onNode(ctx context.Context, workspace int64, base, name string
 			return nil, registry.Invalid("no provider %q: login %s of %s is deck's own; a node runs the CLI on its own sign-in", base+"@"+name, c.Name, c.Agent)
 		}
 		if c.Api == modelproxy.APICLI {
-			if cfg.Spec.Effort, err = cliEffort(m.Options); err != nil {
+			if cfg.Spec.Effort, err = modelproxy.CLIEffort(m.Options); err != nil {
 				return nil, err
 			}
 		} else {
 			cfg.Spec.ACP, cfg.Spec.NoCloud, cfg.Spec.CallLimit = true, c.Local != 0, s.ACPCallLimit
 			cfg.Spec.CheckCeiling = time.Duration(m.CheckMinutes) * time.Minute
-			cfg.Model = s.TurnModel(workspace, m, c)
+			cfg.Model = s.Models.TurnModel(workspace, m, c)
 		}
 	}
 	return remote.New(cfg), nil

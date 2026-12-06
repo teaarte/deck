@@ -1,4 +1,4 @@
-package providers
+package models
 
 import (
 	"cmp"
@@ -102,18 +102,12 @@ func (s *Service) spare(ctx context.Context, q *db.Queries, a registry.Actor, m 
 	if !a.Confined() || a.ProjectID == 0 || m.ProjectID.Int64 != a.ProjectID || !free || strings.Contains(m.Options, `"$file"`) {
 		return false, nil
 	}
-	used, err := assigned(ctx, q, m.WorkspaceID, m.Name)
+	used, err := s.Used(ctx, q, m.WorkspaceID, m.Name)
 	return !used, err
 }
 
-// Spare says a module may remove a model without the owner, as deck.models_list shows it.
-func (s *Service) Spare(ctx context.Context, a registry.Actor, m db.Model) bool {
-	ok, err := s.spare(ctx, s.St.Q, a, m)
-	return err == nil && ok
-}
-
-// assigned says an assignment of a workspace names a model, on a node too.
-func assigned(ctx context.Context, q *db.Queries, workspace int64, name string) (bool, error) {
+// Used says an assignment of a workspace names a model, on a node too.
+func (s *Service) Used(ctx context.Context, q *db.Queries, workspace int64, name string) (bool, error) {
 	rows, err := q.ListAssignments(ctx, workspace)
 	if err != nil {
 		return false, err
@@ -163,7 +157,7 @@ func (s *Service) modelSet(ctx context.Context, act registry.Actor, in modelSetI
 	if strings.ContainsAny(in.Name, " @") {
 		return nil, registry.Invalid("a model name has no spaces or @, got %q", in.Name)
 	}
-	if old, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: act.Workspace, Name: in.Name}); err == nil && added(old.Connection) &&
+	if old, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: act.Workspace, Name: in.Name}); err == nil && login(old.Connection) &&
 		old.Connection.Name == in.Name && old.Connection.ID != c.ID {
 		return nil, registry.Invalid("%s is a login of %s and stays on its own connection", in.Name, old.Connection.Agent)
 	}
@@ -278,30 +272,21 @@ func (s *Service) modelSet(ctx context.Context, act registry.Actor, in modelSetI
 		return nil, err
 	}
 	if in.Agent != "" && c.Api != modelproxy.APICLI {
-		s.startCheck(in.Name, true)
+		s.Providers.Check(in.Name)
 	}
-	return s.View(ctx, out, c.Name), nil
+	return s.ModelView(ctx, out, c.Name), nil
 }
 
-// checkAgent refuses a model in an agent deck cannot run: an agent it does not know or that is not installed, a
-// name that is not one of a provider, an API that is not OpenAI-compatible, a model or effort its CLI does not list.
+// checkAgent refuses a model in an agent deck cannot run: an agent runs refuses, a name that is not one of a
+// provider, a model or effort its CLI does not list.
 func (s *Service) checkAgent(ctx context.Context, workspace int64, c db.Connection, in modelSetIn) error {
-	cli, _ := s.builtinNamed(in.Agent).(provider.Modeled)
-	if c.Api == modelproxy.APICLI {
-		// A model of a login is checked against the list of the CLI on that login.
-		cli, _ = s.login(c).(provider.Modeled)
-	}
+	names, installed := s.Providers.Agents(ctx)
+	cli, err := s.runs(ctx, workspace, c, in.Agent, names, installed)
 	switch {
-	case c.Api == modelproxy.APICLI && in.Agent != c.Agent:
-		return registry.Invalid("the models of connection %s run in %s, not %s", c.Name, c.Agent, in.Agent)
-	case cli != nil && c.Api != modelproxy.APICLI:
-		return registry.Invalid("a model of %s is on its own connection %s, not %s", in.Agent, in.Agent, c.Name)
-	case cli == nil && !s.isACP(ctx, in.Agent):
-		return registry.Invalid("no agent %q; deck knows %s", in.Agent, strings.Join(s.agentNames(ctx), ", "))
-	case !schemas.ProjectName.MatchString(in.Name) || s.builtinNamed(in.Name) != nil:
+	case err != nil:
+		return err
+	case !schemas.ProjectName.MatchString(in.Name) || s.builtin(in.Name) != nil:
 		return registry.Invalid("a model in an agent is a provider; name it with lowercase letters, digits and '-', not %q or a built-in provider", in.Name)
-	case cli == nil && c.Api != "openai":
-		return registry.Invalid("an agent runs a model of an OpenAI-compatible connection, not %s", c.Api)
 	case in.CheckMinutes < 0 || in.CheckMinutes > 60:
 		return registry.Invalid("check_minutes is 1 to 60, or 0 for deck's own ceiling")
 	}
@@ -313,10 +298,32 @@ func (s *Service) checkAgent(ctx context.Context, workspace int64, c db.Connecti
 		return registry.Invalid("another workspace has a provider %q; its health and self-check go by name, so pick another", in.Name)
 	case cli != nil:
 		return s.checkCLI(ctx, workspace, cli, in)
-	case !s.Installed(in.Agent):
-		return registry.Invalid("%s is not installed on this machine", in.Agent)
 	}
 	return nil
+}
+
+// runs is the one rule of which agent a model of a connection may run in: a login of a CLI in its own CLI alone, an
+// installed ACP agent a model of an OpenAI-compatible connection; the CLI when the agent is one. spec: MDL-045, DMDL-029
+func (s *Service) runs(ctx context.Context, workspace int64, c db.Connection, agent string, names []string, installed map[string]bool) (provider.Modeled, error) {
+	cli, _ := s.builtin(agent).(provider.Modeled)
+	if c.Api == modelproxy.APICLI {
+		// A model of a login is checked against the list of the CLI on that login.
+		pv, _ := s.Providers.Provider(ctx, workspace, c.Name)
+		cli, _ = pv.(provider.Modeled)
+	}
+	switch {
+	case c.Api == modelproxy.APICLI && agent != c.Agent:
+		return nil, registry.Invalid("the models of connection %s run in %s, not %s", c.Name, c.Agent, agent)
+	case cli != nil && c.Api != modelproxy.APICLI:
+		return nil, registry.Invalid("a model of %s is on its own connection %s, not %s", agent, agent, c.Name)
+	case cli == nil && (!slices.Contains(names, agent) || s.builtin(agent) != nil):
+		return nil, registry.Invalid("no agent %q; deck knows %s", agent, strings.Join(names, ", "))
+	case cli == nil && c.Api != "openai":
+		return nil, registry.Invalid("an agent runs a model of an OpenAI-compatible connection, not %s", c.Api)
+	case cli == nil && !installed[agent]:
+		return nil, registry.Invalid("%s is not installed on this machine", agent)
+	}
+	return cli, nil
 }
 
 // checkCLI refuses a model its CLI does not list or cannot run deck's turns on, and an effort the model does not take;
@@ -326,7 +333,7 @@ func (s *Service) checkCLI(ctx context.Context, workspace int64, cli provider.Mo
 	if old, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: workspace, Name: in.Name}); err == nil && options == "" {
 		options = old.Model.Options
 	}
-	effort, err := cliEffort(cmp.Or(options, "{}"))
+	effort, err := modelproxy.CLIEffort(cmp.Or(options, "{}"))
 	if err != nil {
 		return err
 	}
@@ -353,36 +360,6 @@ func (s *Service) checkCLI(ctx context.Context, workspace int64, cli provider.Mo
 	return registry.Invalid("%s lists no model %q; it lists %s", in.Agent, in.Model, strings.Join(names, ", "))
 }
 
-// cliEffort is the effort of the options of a model of a CLI, the one field they take.
-func cliEffort(options string) (string, error) {
-	var o map[string]any
-	if err := json.Unmarshal([]byte(options), &o); err != nil {
-		return "", registry.Invalid("options are a JSON object: %v", err)
-	}
-	effort, ok := o["effort"].(string)
-	if len(o) > 1 || len(o) == 1 && !ok {
-		return "", registry.Invalid(`the options of a model of a CLI are its effort alone, such as {"effort": "low"}`)
-	}
-	return effort, nil
-}
-
-// agentNames are the agents a model runs in: the built-in CLIs that run other models, then the ACP agents.
-func (s *Service) agentNames(ctx context.Context) []string {
-	var out []string
-	for _, pv := range s.Builtin {
-		if _, ok := pv.(provider.Modeled); ok {
-			out = append(out, pv.Name())
-		}
-	}
-	return append(out, s.ACPAgents(ctx)...)
-}
-
-// isACP says name is an ACP agent deck ships or the owner added.
-func (s *Service) isACP(ctx context.Context, name string) bool {
-	_, ok := s.profile(ctx, name)
-	return ok
-}
-
 func positive(f float64) sql.NullFloat64 { return sql.NullFloat64{Float64: f, Valid: f > 0} }
 
 type modelDeleteIn struct {
@@ -402,7 +379,7 @@ func (s *Service) modelDelete(ctx context.Context, act registry.Actor, in modelD
 			return registry.Invalid("%d processes still run on %s; stop them or let them finish first", active, in.Name)
 		}
 		old, err := q.GetModel(ctx, db.GetModelParams{WorkspaceID: act.Workspace, Name: in.Name})
-		if err == nil && added(old.Connection) && old.Connection.Name == in.Name {
+		if err == nil && login(old.Connection) && old.Connection.Name == in.Name {
 			return registry.Invalid("%s is a login of %s; remove it with connection_delete", in.Name, old.Connection.Agent)
 		}
 		var unasked bool
@@ -439,7 +416,6 @@ func (s *Service) modelDelete(ctx context.Context, act registry.Actor, in modelD
 	return map[string]any{"removed": in.Name}, nil
 }
 
-// Exists reports whether a name is a built-in provider or a model of the workspace, on a node of it too.
 // Free says a model of the workspace is marked free, on a node too; deck's own agents are not.
 func (s *Service) Free(ctx context.Context, workspace int64, name string) bool {
 	if base, _, ok := provider.AtNode(name); ok {
@@ -449,17 +425,32 @@ func (s *Service) Free(ctx context.Context, workspace int64, name string) bool {
 	return err == nil && m.Model.Free == 1
 }
 
+// Exists reports whether a name is a built-in provider or a model of the workspace, on a node of it too.
 func (s *Service) Exists(ctx context.Context, workspace int64, name string) bool {
-	if s.builtinNamed(name) != nil {
+	if s.builtin(name) != nil {
 		return true
 	}
 	if _, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: workspace, Name: name}); err == nil {
 		return true
 	}
-	base, node, ok := provider.AtNode(name)
-	if !ok {
+	if _, _, ok := provider.AtNode(name); !ok {
 		return false
 	}
-	_, err := s.onNode(ctx, workspace, base, node)
+	_, err := s.Providers.Provider(ctx, workspace, name)
 	return err == nil
+}
+
+// builtin is a built-in provider by name; nil when there is none.
+func (s *Service) builtin(name string) provider.Provider {
+	for _, pv := range s.Builtin {
+		if pv.Name() == name {
+			return pv
+		}
+	}
+	return nil
+}
+
+// login says a connection is a login of a CLI the owner added, not the built-in one of its name.
+func login(c db.Connection) bool {
+	return c.Api == modelproxy.APICLI && c.Agent != "" && c.Name != c.Agent
 }

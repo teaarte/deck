@@ -35,8 +35,7 @@ type agentChoice struct {
 
 var kinds = []string{modelproxy.KindText, modelproxy.KindImage, modelproxy.KindTTS, modelproxy.KindSTT, modelproxy.KindMusic, modelproxy.KindVideo, modelproxy.KindSearch}
 
-// modelChoices follows model_set: a login of a CLI makes text in its own CLI alone, an ACP agent a text model of openai.
-// spec: MDL-045, DMDL-029
+// modelChoices offers the agents model_set takes: runs, the one rule of both. spec: MDL-045, DMDL-029
 func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in modelChoicesIn) (modelChoices, error) {
 	out := modelChoices{Kinds: []kindChoice{}, Agents: []agentChoice{}}
 	c, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Connection})
@@ -49,15 +48,13 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 			out.Kinds = append(out.Kinds, kindChoice{Connection: c.Name, Kind: k, Title: manifest.TrText(ws, k)})
 		}
 	}
-	switch {
-	case in.Kind != modelproxy.KindText:
-	case c.Api == modelproxy.APICLI:
-		out.Agents = append(out.Agents, agentChoice{Name: c.Agent})
-	case c.Api == "openai":
-		for _, a := range s.Agents(ctx) {
-			if s.Installed(a) {
-				out.Agents = append(out.Agents, agentChoice{Name: a})
-			}
+	if in.Kind != modelproxy.KindText {
+		return out, nil
+	}
+	names, installed := s.Providers.Agents(ctx)
+	for _, a := range names {
+		if _, err := s.runs(ctx, act.Workspace, c, a, names, installed); err == nil {
+			out.Agents = append(out.Agents, agentChoice{Name: a})
 		}
 	}
 	return out, nil

@@ -19,7 +19,22 @@ import (
 	"deck2/internal/store/db"
 )
 
-// Service keeps the work; the functions of providers say who exists and whether it is up.
+// Providers says who exists to do the work and whether it is up (providers.Service).
+type Providers interface {
+	// Provider is a provider of a workspace by name, on a node too; All every one that is on.
+	Provider(ctx context.Context, workspace int64, name string) (provider.Provider, error)
+	All(ctx context.Context, workspace int64) ([]provider.Provider, error)
+	// Status is why a provider takes no work ("" when on), whether a new start may pick it, and its health row.
+	Status(ctx context.Context, workspace int64, name string) (off string, up bool, h db.Health, err error)
+	// Called hears a call of a model: an answer ends the streak of its limits; a limit pauses it, retry once more.
+	Called(ctx context.Context, workspace int64, name string, limited bool, ends int64, words string) (until time.Time, retry bool)
+	// Agents are the agents a model runs in, the built-in CLIs then the ACP agents, and those deck finds installed.
+	Agents(ctx context.Context) (names []string, installed map[string]bool)
+	// Check runs the self-check of a provider again.
+	Check(name string)
+}
+
+// Service keeps the work; Providers says who exists and whether it is up.
 type Service struct {
 	St   *store.Store
 	Home home.Layout
@@ -33,25 +48,8 @@ type Service struct {
 	Resolve func(ctx context.Context, project, process int64, ref string) (files.Ref, error)
 	// Builtin are the providers deck was started with, the main one first.
 	Builtin []provider.Provider
-	// Provider is a provider of a workspace by name, All every one that is on, Off why one takes no work.
-	Provider func(ctx context.Context, workspace int64, name string) (provider.Provider, error)
-	All      func(ctx context.Context, workspace int64) ([]provider.Provider, error)
-	Off      func(ctx context.Context, workspace int64, name string) string
-	// Up says a new start may pick a provider, Health is its health row, Exists says deck has it.
-	Up     func(ctx context.Context, workspace int64, name string) bool
-	Health func(ctx context.Context, workspace int64, name string) (db.Health, error)
-	Exists func(ctx context.Context, workspace int64, name string) bool
-	// Limited pauses a model on a usage limit it answered, ends in unix seconds or zero; retry says call it once more.
-	Limited func(ctx context.Context, workspace int64, name string, ends int64, words string) (until time.Time, retry bool)
-	// Answered hears that a model answered a call, which ends the streak of its limits.
-	Answered func(ctx context.Context, workspace int64, name string, ok bool, ws []provider.Window)
-	// Free says a model of the workspace costs nothing.
-	Free func(ctx context.Context, workspace int64, name string) bool
-	// Spare says a module may remove a model without the owner.
-	Spare func(ctx context.Context, act registry.Actor, m db.Model) bool
-	// Installed says deck finds the program of an ACP agent; Agents are the ACP agents, shipped and the owner's.
-	Installed func(agent string) bool
-	Agents    func(ctx context.Context) []string
+	// Providers says who exists to do the work and whether it is up.
+	Providers Providers
 	// Node carries the calls of a connection over the connection of the node that serves it; Online says the node
 	// is connected.
 	Node   func(device int64) http.RoundTripper
@@ -73,7 +71,7 @@ type Service struct {
 
 // Commands are the commands of the work: assignments, calls of models and speech to text.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.listCommands(), s.choiceCommands(), s.assignmentCommands(), s.replaceCommands(), s.callCommands(), s.transcribeCommands())
+	return slices.Concat(s.listCommands(), s.modelCommands(), s.choiceCommands(), s.assignmentCommands(), s.replaceCommands(), s.callCommands(), s.transcribeCommands())
 }
 
 // plainOf is the flag of a model whose API takes no reasoning back, kept while deck runs.

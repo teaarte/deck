@@ -213,12 +213,9 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		},
 		ACPCallLimit: cfg.ACPCallLimit, SelfCheckCeiling: cfg.SelfCheckCeiling, WriteKey: a.Secrets.WriteKey, Wake: a.Runner.Wake,
 		Reach:   func(ctx context.Context) error { return a.Gateway.Reach(ctx, cfg.MCPBase) },
-		Builtin: builtin, Ctx: a.ctx, Go: a.bg.Go, TurnModel: a.Models.TurnModel, Catalog: a.Models.Catalog, CheckFiles: a.Models.CheckFiles,
-		KeepBig: a.Models.KeepBig, View: a.Models.ModelView, Unassign: a.Models.Unassign}
+		Builtin: builtin, Ctx: a.ctx, Go: a.bg.Go, Models: &a.Models}
 	a.Models = appmodels.Service{St: st, Home: h, Hold: a.Files.Hold, VideoPoll: cfg.VideoPoll, VideoCeiling: cfg.VideoCeiling,
-		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Provider: a.Providers.Provider,
-		All: a.Providers.All, Off: a.Providers.Off, Up: a.Providers.Up, Health: a.Providers.Health, Exists: a.Providers.Exists, Limited: a.Providers.Limited, Answered: a.Providers.Answered, Free: a.Providers.Free, Spare: a.Providers.Spare,
-		Installed: a.Providers.Installed, Agents: a.Providers.ACPAgents, Node: a.nodeTransport,
+		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Providers: &a.Providers, Node: a.nodeTransport,
 		Online: func(device int64) bool { return a.Nodes.State(device).Online }, FolderNodes: a.Folders.Nodes, Go: a.bg.Go,
 		Spend: func(ctx context.Context, act registry.Actor, period string) ([]appmodels.Spent, error) {
 			rows, err := a.Journal.Spend(ctx, act, period)

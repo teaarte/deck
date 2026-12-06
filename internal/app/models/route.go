@@ -137,12 +137,12 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 		}
 		if m.ID != 0 {
 			h.Limited = func(ctx context.Context, hdr http.Header, words string) bool {
-				_, retry := s.Limited(ctx, act.Workspace, m.Name, provider.LimitEnds(hdr, words, s.St.Now()), words)
+				_, retry := s.Providers.Called(ctx, act.Workspace, m.Name, true, provider.LimitEnds(hdr, words, s.St.Now()), words)
 				return retry
 			}
 		}
 		paused := func(ctx context.Context) bool {
-			hl, err := s.Health(ctx, act.Workspace, m.Name)
+			_, _, hl, err := s.Providers.Status(ctx, act.Workspace, m.Name)
 			return err == nil && hl.Status == health.Paused
 		}
 		if !paused(ctx) {
@@ -163,7 +163,7 @@ func (s *Service) byHealth(ctx context.Context, workspace int64, names []string)
 	now := s.St.Now()
 	for i, name := range names {
 		all = append(all, i)
-		h, err := s.Health(ctx, workspace, name)
+		_, _, h, err := s.Providers.Status(ctx, workspace, name)
 		switch {
 		case err != nil:
 			up = append(up, i)

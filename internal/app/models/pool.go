@@ -19,17 +19,18 @@ type pool struct {
 	all       []provider.Provider
 	allErr    error
 	allRead   bool
-	off       map[string]string
-	up        map[string]bool
+	status    map[string]statusOf
 	exists    map[string]bool
-	health    map[string]healthOf
 	assigned  map[assignedAt]assignedOf
 	rows      map[assignedAt]string
 	rowsErr   error
 	projects  map[int64]projectOf
 }
 
-type healthOf struct {
+// statusOf is what Providers.Status says of a provider.
+type statusOf struct {
+	off string
+	up  bool
 	h   db.Health
 	err error
 }
@@ -55,38 +56,34 @@ type projectOf struct {
 }
 
 func (s *Service) pool(workspace int64) *pool {
-	return &pool{s: s, workspace: workspace, off: map[string]string{}, up: map[string]bool{}, exists: map[string]bool{},
-		health: map[string]healthOf{}, assigned: map[assignedAt]assignedOf{}, projects: map[int64]projectOf{}}
+	return &pool{s: s, workspace: workspace, status: map[string]statusOf{}, exists: map[string]bool{},
+		assigned: map[assignedAt]assignedOf{}, projects: map[int64]projectOf{}}
 }
 
 // All are the providers of the workspace that are on, in the order of providers.All; a copy the caller may reorder.
 func (p *pool) All(ctx context.Context) ([]provider.Provider, error) {
 	if !p.allRead {
-		p.all, p.allErr = p.s.All(ctx, p.workspace)
+		p.all, p.allErr = p.s.Providers.All(ctx, p.workspace)
 		p.allRead = true
 	}
 	return slices.Clone(p.all), p.allErr
 }
 
-// Off is why a provider of the workspace takes no work, empty when it is on.
-func (p *pool) Off(ctx context.Context, name string) string {
-	if v, ok := p.off[name]; ok {
-		return v
+// standing is what Providers.Status says of a provider of the workspace, asked once.
+func (p *pool) standing(ctx context.Context, name string) statusOf {
+	v, ok := p.status[name]
+	if !ok {
+		v.off, v.up, v.h, v.err = p.s.Providers.Status(ctx, p.workspace, name)
+		p.status[name] = v
 	}
-	v := p.s.Off(ctx, p.workspace, name)
-	p.off[name] = v
 	return v
 }
 
+// Off is why a provider of the workspace takes no work, empty when it is on.
+func (p *pool) Off(ctx context.Context, name string) string { return p.standing(ctx, name).off }
+
 // Up says a new start may pick a provider of the workspace.
-func (p *pool) Up(ctx context.Context, name string) bool {
-	if v, ok := p.up[name]; ok {
-		return v
-	}
-	v := p.s.Up(ctx, p.workspace, name)
-	p.up[name] = v
-	return v
-}
+func (p *pool) Up(ctx context.Context, name string) bool { return p.standing(ctx, name).up }
 
 // Exists says the workspace has a provider of the name.
 func (p *pool) Exists(ctx context.Context, name string) bool {
@@ -100,11 +97,7 @@ func (p *pool) Exists(ctx context.Context, name string) bool {
 
 // Health is the health row of a provider of the workspace.
 func (p *pool) Health(ctx context.Context, name string) (db.Health, error) {
-	v, ok := p.health[name]
-	if !ok {
-		v.h, v.err = p.s.Health(ctx, p.workspace, name)
-		p.health[name] = v
-	}
+	v := p.standing(ctx, name)
 	return v.h, v.err
 }
 

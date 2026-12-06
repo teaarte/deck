@@ -220,7 +220,7 @@ func (s *Service) planned(ctx context.Context, workspace int64, in assignmentSet
 	}
 	for _, name := range in.Models {
 		if agentic(in.Role) {
-			pv, err := s.Provider(ctx, workspace, name)
+			pv, err := s.Providers.Provider(ctx, workspace, name)
 			if err != nil {
 				return 0, nil, err
 			}
@@ -455,7 +455,7 @@ func (s *Service) before(ctx context.Context, workspace, project int64, command,
 		}
 	}
 	return slices.DeleteFunc(names, func(name string) bool {
-		pv, err := s.Provider(ctx, workspace, name)
+		pv, err := s.Providers.Provider(ctx, workspace, name)
 		return err != nil || len(pv.Caps().Missing(cmd.Requires)) > 0
 	}), nil
 }

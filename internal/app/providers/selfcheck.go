@@ -325,7 +325,7 @@ func (s *Service) idle(ctx context.Context, name string) bool {
 	spaces, _ := s.St.Q.ListWorkspaces(ctx)
 	for _, ws := range spaces {
 		if _, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: ws, Name: name}); err == nil {
-			used, err := assigned(ctx, s.St.Q, ws, name)
+			used, err := s.Models.Used(ctx, s.St.Q, ws, name)
 			return err == nil && !used
 		}
 	}

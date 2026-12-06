@@ -62,9 +62,9 @@ func (s *Service) Chain(ctx context.Context, projectID int64, cmd *manifest.Comm
 	if err != nil || !assigned {
 		return nil
 	}
-	out := make([]process.Candidate, 0, len(fits))
+	out, pl := make([]process.Candidate, 0, len(fits)), s.pool(ws)
 	for _, pv := range fits {
-		out = append(out, process.Candidate{Name: pv.Name(), Up: s.Up(ctx, ws, pv.Name())})
+		out = append(out, process.Candidate{Name: pv.Name(), Up: pl.Up(ctx, pv.Name())})
 	}
 	return out
 }
@@ -135,8 +135,9 @@ func (s *Service) Fits(ctx context.Context, projectID int64, cmd *manifest.Comma
 		return nil
 	}
 	var out []string
+	pl := s.pool(ws)
 	for _, pv := range fits {
-		if s.Up(ctx, ws, pv.Name()) {
+		if pl.Up(ctx, pv.Name()) {
 			out = append(out, pv.Name())
 		}
 	}
@@ -230,7 +231,7 @@ func (s *Service) atFolder(ctx context.Context, p db.Project, cmd *manifest.Comm
 			add(pv)
 		}
 		for _, n := range nodes {
-			if on, err := s.Provider(ctx, p.WorkspaceID, remote.Name(pv.Name(), n)); err == nil && len(on.Caps().Missing(cmd.Requires)) == 0 {
+			if on, err := s.Providers.Provider(ctx, p.WorkspaceID, remote.Name(pv.Name(), n)); err == nil && len(on.Caps().Missing(cmd.Requires)) == 0 {
 				add(on)
 			}
 		}
@@ -258,7 +259,7 @@ func (s *Service) choices(ctx context.Context, pl *pool, p db.Project, cmd *mani
 				why = append(why, fmt.Sprintf("deck: %s is set to model %q, which is %s; %s", place, name, map[string]string{health.Missing: "not installed on this machine", health.Off: "turned off in Settings → Models"}[off], s.change(ctx, pl, requires)))
 				continue
 			}
-			pv, err := s.Provider(ctx, p.WorkspaceID, name)
+			pv, err := s.Providers.Provider(ctx, p.WorkspaceID, name)
 			if err != nil {
 				why = append(why, fmt.Sprintf("deck: %s is set to model %q, which does not run: %v; %s", place, name, err, s.change(ctx, pl, requires)))
 				continue

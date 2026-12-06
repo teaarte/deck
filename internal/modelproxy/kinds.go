@@ -1,5 +1,11 @@
 package modelproxy
 
+import (
+	"encoding/json"
+
+	"deck2/internal/registry"
+)
+
 // Kinds are what a model of deck's settings makes; search is a search service such as SearXNG.
 const (
 	KindText   = "text"
@@ -22,3 +28,16 @@ const (
 // APICLI is the API of a connection deck keeps itself for an agent CLI on the owner's subscription: no address, no
 // key, its models run agent turns in the CLI of its name.
 const APICLI = "cli"
+
+// CLIEffort is the effort of the options of a model of a CLI, the one field they take.
+func CLIEffort(options string) (string, error) {
+	var o map[string]any
+	if err := json.Unmarshal([]byte(options), &o); err != nil {
+		return "", registry.Invalid("options are a JSON object: %v", err)
+	}
+	effort, ok := o["effort"].(string)
+	if len(o) > 1 || len(o) == 1 && !ok {
+		return "", registry.Invalid(`the options of a model of a CLI are its effort alone, such as {"effort": "low"}`)
+	}
+	return effort, nil
+}

@@ -100,7 +100,7 @@ func (s *Service) loginDelete(ctx context.Context, act registry.Actor, c db.Conn
 		if _, err := q.DeleteModel(ctx, db.DeleteModelParams{WorkspaceID: act.Workspace, Name: c.Name}); err != nil {
 			return err
 		}
-		if err := s.Unassign(ctx, q, act.Workspace, c.Name); err != nil {
+		if err := s.Models.Unassign(ctx, q, act.Workspace, c.Name); err != nil {
 			return err
 		}
 		if err := q.DeleteModelHealth(ctx, db.DeleteModelHealthParams{WorkspaceID: store.ID(act.Workspace), Model: health.Model(c.Name), Provider: health.Provider(c.Name), Name: c.Name}); err != nil {

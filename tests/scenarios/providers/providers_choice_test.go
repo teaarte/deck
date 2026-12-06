@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -360,5 +361,48 @@ func TestAddAModelOffersOnlyValidChoices(t *testing.T) {
 	}
 	if form.Fixed["connection"] != "claude-code-2" || form.Fixed["kind"] != "text" || len(form.Choices["agent"]) != 1 || form.Choices["agent"][0]["value"] != "claude-code" {
 		t.Fatalf("the last step is the form of the picks, its agent only the login's CLI: %+v", form)
+	}
+}
+
+// TestChoicesOfferOnlyWhatModelSetTakes: every agent model_choices_list offers for an OpenAI-compatible connection,
+// the shipped ACP agent and the owner's one, and for a login of a CLI, model_set takes. spec: MDL-045, DMDL-029
+func TestChoicesOfferOnlyWhatModelSetTakes(t *testing.T) {
+	t.Parallel()
+	f := harness.NewACP(t)
+	goose, err := os.ReadFile(filepath.Join(f.Dir, "goose"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	program := filepath.Join(f.Dir, "helper-agent")
+	if err := harness.WriteProgram(program, goose); err != nil {
+		t.Fatal(err)
+	}
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	c.Models("models.jsonl")
+	e := harness.New(t, harness.WithCLI(c), harness.WithACP(f, nil))
+	e.Must("deck.agent_set", map[string]any{"name": "helper", "command": []string{program, "acp"}}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "http://127.0.0.1:1/v1"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "claude-code-2", "api": "cli", "agent": "claude-code"}, nil)
+	for connection, want := range map[string][]string{"openrouter": {"goose", "helper"}, "claude-code-2": {"claude-code"}} {
+		var got struct{ Agents []struct{ Name string } }
+		e.Must("deck.model_choices_list", map[string]any{"connection": connection, "kind": "text"}, &got)
+		var agents []string
+		for _, a := range got.Agents {
+			agents = append(agents, a.Name)
+		}
+		if !slices.Equal(agents, want) {
+			t.Fatalf("the agents of %s are those model_set takes: %v, want %v", connection, agents, want)
+		}
+		for _, a := range agents {
+			model := "m-" + a
+			if connection == "claude-code-2" {
+				model = "opus"
+			}
+			in := map[string]any{"connection": connection, "model": model, "name": connection + "-" + a, "agent": a}
+			if code, out := e.Call("deck.model_set", in); code != 200 {
+				t.Fatalf("model_set takes the choice %s of %s: %d %s", a, connection, code, out)
+			}
+		}
 	}
 }

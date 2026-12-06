@@ -329,7 +329,7 @@ func (s *Service) used(ctx context.Context, act registry.Actor, period string, m
 			continue
 		}
 		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown"}
-		if h, err := s.Health(ctx, act.Workspace, m.Name); err == nil && h.Status == health.Paused {
+		if _, _, h, err := s.Providers.Status(ctx, act.Workspace, m.Name); err == nil && h.Status == health.Paused {
 			m.Limit.RefusedAt = h.UpdatedAt
 			if end := health.Until(h); !end.IsZero() {
 				m.Limit.Reset = store.Time(end)
@@ -362,7 +362,8 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, models []db.Lis
 			v.Login = r.Connection.Name
 		}
 		if act.Confined() {
-			v.Spare = s.Spare(ctx, act, m)
+			spare, err := s.spare(ctx, s.St.Q, act, m)
+			v.Spare = err == nil && spare
 		}
 		s.lastCheck(ctx, pl, &v)
 		s.offStatus(ctx, pl, &v)
@@ -557,9 +558,13 @@ func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) s
 		}
 		out = append(out, v)
 	}
-	for _, name := range s.Agents(ctx) {
+	names, installed := s.Providers.Agents(ctx)
+	for _, name := range names {
+		if s.builtin(name) != nil {
+			continue
+		}
 		v := agentView{Name: name, Status: health.Missing}
-		if s.Installed(name) {
+		if installed[name] {
 			v.Status = "checking"
 		}
 		if h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Agent(name)); err == nil {

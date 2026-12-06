@@ -196,22 +196,15 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 		if strings.Contains(params, `"right"`) {
 			extra["dialog"] = "right"
 		}
-		msgs := e.ScreenMessages("", "settings", extra)
-		for _, m := range msgs {
-			var uc struct{ Components []map[string]any }
-			_ = json.Unmarshal(m["updateComponents"], &uc)
-			for _, c := range uc.Components {
-				if c["title"] == title {
-					var items []item
-					if err := json.Unmarshal(harness.DataOf(t, msgs)[c["id"].(string)]["items"], &items); err != nil {
-						t.Fatal(err)
-					}
-					return items
-				}
-			}
+		b := e.Read("", "settings", extra).Find(title)
+		if b == nil {
+			t.Fatalf("settings %s has no block %q", params, title)
 		}
-		t.Fatalf("settings %s has no block %q", params, title)
-		return nil
+		var items []item
+		if err := json.Unmarshal(b.Data["items"], &items); err != nil {
+			t.Fatal(err)
+		}
+		return items
 	}
 	groups := func(items []item) map[string][]string {
 		out := map[string][]string{}

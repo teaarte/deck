@@ -23,15 +23,7 @@ func TestButtonsOfARecordPageFollowTheRecordAfterAnEvent(t *testing.T) {
 			block = e.Screen("notes", "note", in)["b2"]
 		} else {
 			in["topic"] = topic
-			for _, m := range e.ScreenMessages("notes", "note", in) {
-				var dm struct {
-					Path  string
-					Value map[string]json.RawMessage
-				}
-				if json.Unmarshal(m["updateDataModel"], &dm) == nil && dm.Path == "/b2" {
-					block = dm.Value
-				}
-			}
+			block = e.Read("notes", "note", in).Data["b2"]
 		}
 		acts := harness.BlockData[[]map[string]any](t, block["value"])
 		return acts[0]["params"].(map[string]any)["score"]
@@ -128,7 +120,7 @@ func TestAFormKeepsItsFixedFieldsFromTheOwner(t *testing.T) {
 		"records": harness.Jsonl(map[string]any{"slug": "a-1", "title": "First"})}, nil)
 	var recs []struct{ ID int64 }
 	e.Must("deck.records_list", map[string]any{"project": "clips", "collection": "clips"}, &recs)
-	check.Messages(t, e.ScreenMessages("clips", "clip", map[string]any{"record": recs[0].ID}))
+	check.View(t, e.Read("clips", "clip", map[string]any{"record": recs[0].ID}))
 	form := harness.BlockData[struct {
 		Values, Fixed map[string]any
 		Commands      []struct {
@@ -265,9 +257,9 @@ func TestACellPicksTheInputOfAButtonOfItsRow(t *testing.T) {
 	}
 	e.Project("work", table)
 	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "a", "status": "todo"}`}, nil)
-	drawn, _ := json.Marshal(e.ScreenMessages("work", "board", nil))
-	if !strings.Contains(string(drawn), `{"label":"Status","pick":"Move"}`) {
-		t.Fatalf("the column says what it picks: %s", drawn)
+	columns := e.Read("work", "board", nil).Block("Tasks").Fields["columns"]
+	if !strings.Contains(fmt.Sprint(columns), "map[label:Status pick:Move]") {
+		t.Fatalf("the column says what it picks: %v", columns)
 	}
 	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("work", "board", "Tasks", nil)["rows"])
 	if len(rows) != 1 || len(rows[0].Actions) != 1 || rows[0].Actions[0]["pick"] != "Move" || fmt.Sprint(rows[0].Actions[0]["options"]) != "[todo doing done]" {

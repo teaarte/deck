@@ -2,6 +2,7 @@ package modules
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,16 +56,9 @@ func TestModuleSettingsStartWithItsRights(t *testing.T) {
 // firstBlock is the id of the first block the first tab of the settings of notes draws, dialogs left out.
 func firstBlock(e *harness.Env) string {
 	e.T.Helper()
-	for _, m := range e.ScreenMessages("notes", "settings", nil) {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) != nil {
-			continue
-		}
-		for _, c := range uc.Components {
-			if c["title"] != nil && c["component"] != "screen" && c["name"] == nil {
-				id, _ := c["id"].(string)
-				return id
-			}
+	for _, b := range e.Read("notes", "settings", nil).All() {
+		if b.Title != "" && b.In["dialog"] == nil && !slices.Contains([]string{"columns", "tabs", "dialog"}, b.Kind) {
+			return b.ID
 		}
 	}
 	return ""

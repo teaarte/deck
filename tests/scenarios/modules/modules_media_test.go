@@ -38,7 +38,7 @@ func TestAManifestRefusesWhatNoModuleUsed(t *testing.T) {
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "films", "collection": "videos", "records": harness.Jsonl(
 		map[string]any{"slug": "eu-solar", "file": "eu-solar.webm", "length": 75})}, nil)
-	check.Messages(t, e.ScreenMessages("films", "watch", nil))
+	check.View(t, e.Read("films", "watch", nil))
 	var files []map[string]any
 	_ = json.Unmarshal(e.Screen("films", "watch", nil)["b0"]["files"], &files)
 	if len(files) != 1 || files[0]["type"] != "video/webm" || files[0]["url"] == "" || files[0]["marks"] != nil || files[0]["mark"] != nil {
@@ -82,8 +82,8 @@ func TestALineOfMediaSaysWhyItHasNoFileInWords(t *testing.T) {
 	e.Project("coin", strings.Replace(harness.EstimateManifest, `"item": {"file": "file", "title": "title"}`, `"item": {"file": "int(file)", "title": "title"}`, 1))
 	e.Must("deck.record_upsert", map[string]any{"project": "coin", "collection": "attachments",
 		"records": harness.Jsonl(map[string]any{"title": "a", "file": "image-1b946491.png"})}, nil)
-	raw, _ := json.Marshal(e.ScreenMessages("coin", "files", nil))
-	if s := string(raw); !strings.Contains(s, `the file of this line: int(file): `) || strings.Contains(s, `| ^`) || strings.Contains(s, `(1:1)`) {
-		t.Fatalf("the line says in words why it has no file: %s", s)
+	files := e.Read("coin", "files", nil)
+	if !files.Shows(`the file of this line: int(file): `) || files.Shows(`| ^`) || files.Shows(`(1:1)`) {
+		t.Fatalf("the line says in words why it has no file: %v", files.Data)
 	}
 }

@@ -281,9 +281,8 @@ func TestAModuleExportedToAZipImportsAsADraftWithWhatItMayDo(t *testing.T) {
 	if !strings.Contains(string(b), "see them in Rights") || !strings.Contains(string(b), `"tab":"Rights"`) {
 		t.Fatalf("the page of a draft says how many rights it asks for and opens them in Rights: %s", b)
 	}
-	msgs, _ := json.Marshal(e.ScreenMessages("", "draft", nil))
-	if !strings.Contains(string(msgs), "Install modules only from authors you know") {
-		t.Fatalf("under the warning not to install modules of unknown authors: %s", msgs)
+	if draft := e.Read("", "draft", nil); !draft.Shows("Install modules only from authors you know") {
+		t.Fatalf("under the warning not to install modules of unknown authors: %v", draft.Data)
 	}
 	enable := fmt.Sprintf(`{"command":"deck.project_enable","params":{"project":"links-shared","revision":%d},"primary":true,"verb":"enable","label":"Enable project","icon":"player-play"}`, rev)
 	if !strings.Contains(string(b), enable) {

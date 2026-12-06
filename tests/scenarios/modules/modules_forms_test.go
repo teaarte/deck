@@ -39,7 +39,7 @@ func TestFormFieldsOfferValuesFromASourceAndProjectFieldsTheProjects(t *testing.
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes",
 		"records": harness.Jsonl(map[string]any{"title": "beta"}, map[string]any{"title": "alpha"})}, &recs)
 
-	check.Messages(t, e.ScreenMessages("web", "main", nil))
+	check.View(t, e.Read("web", "main", nil))
 	main := e.Screen("web", "main", nil)
 	touch := harness.BlockData[struct{ Choices map[string][]choiceV }](t, main["b2"]["value"])
 	notes := touch.Choices["note"]
@@ -104,7 +104,7 @@ func TestFormAsksForTheInputAndShowsTheResultBySchema(t *testing.T) {
 	check := harness.NewCatalogCheck(t)
 	e.Project("web", harness.WebNotes)
 	e.Must("deck.document_save", map[string]any{"project": "web", "name": "custom/chart.html", "kind": "custom", "text": "<p>chart</p>"}, nil)
-	check.Messages(t, e.ScreenMessages("web", "main", nil))
+	check.View(t, e.Read("web", "main", nil))
 
 	f := harness.BlockData[harness.FormV](t, e.Screen("web", "main", nil)["b1"]["value"])
 	if len(f.Commands) != 1 || f.Commands[0].Name != "web.score" || f.Project != "web" {

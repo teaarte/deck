@@ -187,7 +187,7 @@ func TestAStarterReadsInBothLanguages(t *testing.T) {
 			for k, v := range s.in {
 				in[k] = v
 			}
-			raw, _ := json.Marshal(e.ScreenMessages("free-models", s.name, in))
+			raw, _ := json.Marshal(e.Read("free-models", s.name, in))
 			all = append(all, raw...)
 			if s.name != "models" {
 				own = append(own, raw...)

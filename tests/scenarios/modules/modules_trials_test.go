@@ -43,19 +43,11 @@ type leftRow struct {
 // leaves it out.
 func leftBlock(e *harness.Env, id int64) (harness.ScreenTable, bool) {
 	e.T.Helper()
-	in := map[string]any{"record": id}
-	for _, m := range e.ScreenMessages("", "process", in) {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) != nil {
-			continue
-		}
-		for _, c := range uc.Components {
-			if c["title"] == "What it left" {
-				return harness.BlockData[harness.ScreenTable](e.T, harness.MustJSON(e.Screen("", "process", in)[c["id"].(string)])), true
-			}
-		}
+	b := e.View("", "process", map[string]any{"record": id}).Find("What it left")
+	if b == nil {
+		return harness.ScreenTable{}, false
 	}
-	return harness.ScreenTable{}, false
+	return harness.ScreenTable{Rows: b.Rows()}, true
 }
 
 // TestATrialListsWhatItLeftWithItsUndo: a trial in an enabled project tells the master what it left — the record,

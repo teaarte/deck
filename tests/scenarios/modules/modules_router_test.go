@@ -31,15 +31,17 @@ func TestScreenParamsFillFormsAndTravelWithButtons(t *testing.T) {
 	if form.Value.Values["title"] != "alpha" || form.Value.Values["n"] != float64(3) {
 		t.Fatalf("a form takes its values from the address and the manifest, typed by its fields: %+v", form.Value.Values)
 	}
-	drawn, _ := json.Marshal(e.ScreenMessages("web", "main", nil))
-	if !strings.Contains(string(drawn), `"params":{"dialog":"rescore","title":"alpha"}`) {
-		t.Fatalf("a button to a screen carries the parameters of its row: %s", drawn)
+	drawn := e.Read("web", "main", nil)
+	if rows := drawn.Block("Again").Rows(); len(rows) != 1 || len(rows[0].Actions) != 1 ||
+		fmt.Sprint(rows[0].Actions[0]["params"]) != "map[dialog:rescore title:alpha]" {
+		t.Fatalf("a button to a screen carries the parameters of its row: %+v", rows)
 	}
-	if !strings.Contains(string(drawn), `"component":"Modal"`) || !strings.Contains(string(drawn), `"name":"rescore"`) {
-		t.Fatalf("a dialog is drawn with its name: %s", drawn)
+	dialogs := drawn.Dialogs()
+	if len(dialogs) != 1 || dialogs[0].Fields["name"] != "rescore" {
+		t.Fatalf("a dialog is drawn with its name: %+v", dialogs)
 	}
-	if !strings.Contains(string(drawn), `"dialogs":["b0"]`) {
-		t.Fatalf("a dialog stands beside the title of the screen: %s", drawn)
+	if !slices.ContainsFunc(drawn.Blocks, func(b *harness.Block) bool { return b.ID == dialogs[0].ID }) {
+		t.Fatalf("a dialog stands beside the title of the screen: %+v", drawn.Blocks)
 	}
 	if code, out := e.Call("deck.project_create", map[string]any{"name": "menus", "manifest": strings.Replace(harness.RoutedManifest, `"icon": "dots", "actions"`, `"icon": "dots", "menu": true, "actions"`, 1)}); code != 422 {
 		t.Fatalf("a group of buttons has no menu of its own: %d %s", code, out)
@@ -101,7 +103,7 @@ func TestAButtonGivesOnlyTheParamsOfItsScreen(t *testing.T) {
 	e.Project("web", harness.RoutedManifest)
 	// A manifest with the typo an older deck saved.
 	e.PlantRevision("web", "manifest.json", typo)
-	e.ScreenMessages("web", "main", nil)
+	e.Read("web", "main", nil)
 	var got struct{ Warnings []string }
 	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &got)
 	if len(got.Warnings) != 1 || !strings.Contains(got.Warnings[0], `param "titel"`) {

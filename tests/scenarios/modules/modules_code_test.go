@@ -156,13 +156,15 @@ func TestTheCodeExampleImportsWithItsTasksAndRunButton(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	check := harness.NewCatalogCheck(t)
 	p := e.ImportEnabled(harness.CodeModule(t, ""), "code")
-	msgs := e.ScreenMessages("code", "tasks", nil)
-	check.Messages(t, msgs)
-	raw, _ := json.Marshal(msgs)
-	for _, want := range []string{`"Run"`, `"Merge"`, `"Revert the merge"`, `"Show the diff"`, `"Push"`, `"component":"table"`} {
-		if !strings.Contains(string(raw), want) {
+	tasks := e.Read("code", "tasks", nil)
+	check.View(t, tasks)
+	for _, want := range []string{`"Run"`, `"Merge"`, `"Revert the merge"`, `"Show the diff"`, `"Push"`} {
+		if !tasks.Shows(want) {
 			t.Fatalf("the tasks screen has %s", want)
 		}
+	}
+	if len(tasks.Kind("table")) == 0 {
+		t.Fatal("the tasks screen has a table")
 	}
 	e.Refused("code.run", map[string]any{"do": "run"}, 422, "has no folder yet")
 	e.Must("deck.folder_add", map[string]any{"project": "code", "path": harness.RepoFolder(t)}, nil)

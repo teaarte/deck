@@ -101,8 +101,13 @@ func TestEveryCommandFitsAppIntents(t *testing.T) {
 			t.Errorf("%s: input must be an object schema: %s", c.Name, c.Input)
 			continue
 		}
+		// spec: DCMD-002; a foreign schema comes from elsewhere and is held to no App Intents type.
+		reg, err := e.App.Registry.Lookup(context.Background(), 1, c.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
 		for n, p := range in.Properties {
-			if !intentType(p, true) {
+			if !intentType(p, true) && !slices.Contains(reg.Traits(), "foreign") {
 				t.Errorf("%s.%s: type %q format %q is outside the App Intents subset", c.Name, n, p.Type, p.Format)
 			}
 		}

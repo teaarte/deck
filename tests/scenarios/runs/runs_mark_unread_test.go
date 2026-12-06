@@ -81,3 +81,51 @@ func TestAMarkThatCannotBeReadRefusesTheCall(t *testing.T) {
 		t.Fatalf("one question of once, which says why: %+v", as)
 	}
 }
+
+// TestAMarkThatCannotReadWhatACallNamesRefusesIt: a marked turn's write naming a process whose row deck cannot read
+// is refused, as the module it writes is unknown. spec: GATE-018, DGATE-011
+func TestAMarkThatCannotReadWhatACallNamesRefusesIt(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"ok": true}`) })
+	var mu sync.Mutex
+	var first int64
+	var out string
+	bad := false
+	done := make(chan struct{})
+	var e *harness.Env
+	e = harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		mu.Lock()
+		named := first
+		mu.Unlock()
+		if named == 0 {
+			return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+		}
+		c.Tool(ctx, "web_fetch", map[string]any{"url": svc.URL + "/page"})
+		// A row the reader cannot scan, a state deck reaches no other way.
+		e.SQL(`UPDATE process SET not_by_schema = 'unreadable' WHERE id = ?`, named)
+		told, failed := c.Tool(ctx, "process_tell", map[string]any{"process": named, "text": "unread"})
+		// The row as deck wrote it.
+		e.SQL(`UPDATE process SET not_by_schema = 0 WHERE id = ?`, named)
+		mu.Lock()
+		out, bad = told, failed
+		mu.Unlock()
+		close(done)
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	m := harness.Manifest(`{
+  "rights": [{"right": "network", "what": ["127.0.0.1"], "why": "reads its notes"}],
+  "commands": [` + harness.AgentCommand("work", "") + `]}`)
+	e.Project("notes", m)
+	id := e.Start("notes", "work", nil)
+	e.WaitState(id, "done")
+	mu.Lock()
+	first = id
+	mu.Unlock()
+	e.Start("notes", "work", nil)
+	<-done
+	mu.Lock()
+	defer mu.Unlock()
+	if !bad || !strings.Contains(out, "the mark of its writer could not be read") {
+		t.Fatalf("a marked call naming an unread process is refused before it runs: %s", out)
+	}
+}

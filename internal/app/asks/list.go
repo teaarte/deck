@@ -226,7 +226,11 @@ func (s *Service) rows(ctx context.Context, act registry.Actor, lang string, wai
 			in = s.langOf(ctx, act.Workspace, q.ProcessID.Int64, lang)
 			langs[q.ProcessID.Int64] = in
 		}
-		out = append(out, s.said(ctx, q, s.askRow(ctx, q, names, in), in, waits))
+		r, err := s.askRow(ctx, q, names, in)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s.said(ctx, q, r, in, waits))
 	}
 	if len(out) > 0 {
 		s.shown(ctx, act)
@@ -264,7 +268,7 @@ func (s *Service) Waiting(ctx context.Context, act registry.Actor) (map[string]i
 	return out, err
 }
 
-func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, lang string) askView {
+func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, lang string) (askView, error) {
 	r := askView{ID: q.ID, Kind: q.Kind, Project: names[q.ProjectID.Int64], Process: q.ProcessID.Int64, Text: q.Text, What: firstLine(q.Text),
 		Payload: json.RawMessage(cmp.Or(q.Payload, "null")), CreatedAt: q.CreatedAt, ExpiresAt: q.ExpiresAt.String, Expired: q.State == ask.StateExpired, Link: ask.Link(q.ID)}
 	if q.ProcessID.Valid {
@@ -291,7 +295,10 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		r.Why = cmp.Or(f.Reason, r.Why)
 		r.Read, r.from = f.Read, f.From
 		if s.Gateway != nil {
-			r.Module = s.Gateway.Target(ctx, q.WorkspaceID, f.Call.Command, f.Call.Input)
+			var err error
+			if r.Module, err = s.Gateway.Target(ctx, q.WorkspaceID, f.Call.Command, f.Call.Input); err != nil {
+				return r, err
+			}
 		}
 		r.Module = cmp.Or(r.Module, r.Project)
 		r.Diff = strings.Join(f.Diff, "\n")
@@ -344,7 +351,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		pl, _ := ask.Decode[ask.SignIn](q.Payload)
 		r.Where = cmp.Or(pl.Site, pl.Tool)
 	}
-	return r
+	return r, nil
 }
 
 // questionTitle heads a question the picker shows in full: the short headers of its questions, else "Question".

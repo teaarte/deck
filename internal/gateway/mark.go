@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"deck2/internal/docs"
+	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -176,7 +177,10 @@ func (g *Gateway) taint(ctx context.Context, act registry.Actor, c *registry.Com
 		// The revision it writes carries the mark, not its module (docs.Marking).
 		return text, data, nil, nil
 	}
-	targets, modules := g.written(ctx, act.Workspace, c, project, input)
+	targets, modules, err := g.written(ctx, act.Workspace, c, project, input)
+	if err != nil {
+		return "", data, nil, err
+	}
 	if modules && c.ProjectID == 0 && act.Confined() {
 		// A confined caller's call of deck's own command naming a module it is not within is refused by the command.
 		targets = slices.DeleteFunc(targets, func(id int64) bool { return !act.Within(id) })
@@ -206,24 +210,40 @@ func revision(c *registry.Command, input json.RawMessage, taint string, from unt
 
 // written are the modules whose data a call of c writes, and whether they are modules rather than the workspace: those
 // its input names or of the processes it names, else its module, else the workspace, whose mark project master holds.
-func (g *Gateway) written(ctx context.Context, workspace int64, c *registry.Command, project int64, input json.RawMessage) ([]int64, bool) {
-	n := g.named(ctx, workspace, c, input)
-	for _, id := range n.processes {
-		if p, err := g.st.Q.GetProcess(ctx, id); err == nil {
-			n.projects = append(n.projects, p.ProjectID)
-		}
+func (g *Gateway) written(ctx context.Context, workspace int64, c *registry.Command, project int64, input json.RawMessage) ([]int64, bool, error) {
+	n, err := g.named(ctx, workspace, c, input)
+	if err == nil {
+		err = g.ofProcesses(ctx, &n)
+	}
+	if err != nil {
+		return nil, false, err
 	}
 	if len(n.projects) > 0 {
-		return n.projects, true
+		return n.projects, true, nil
 	}
 	if project != 0 {
-		return []int64{project}, true
+		return []int64{project}, true, nil
 	}
 	m, err := g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: master.Name})
 	if err != nil || m.Builtin == 0 {
-		return nil, false
+		return nil, false, none(err)
 	}
-	return []int64{m.ID}, false
+	return []int64{m.ID}, false, nil
+}
+
+// ofProcesses adds the projects of the processes n names to its projects; a process not there adds none.
+func (g *Gateway) ofProcesses(ctx context.Context, n *names) error {
+	for _, id := range n.processes {
+		p, err := g.st.Q.GetProcess(ctx, id)
+		if err != nil {
+			if err = none(err); err != nil {
+				return err
+			}
+			continue
+		}
+		n.projects = append(n.projects, p.ProjectID)
+	}
+	return nil
 }
 
 // dataFrom is where the untrusted text of the data a call reads came from, in words and as data, empty for none: of
@@ -232,7 +252,10 @@ func (g *Gateway) dataFrom(ctx context.Context, act registry.Actor, c *registry.
 	if c.Name == registry.Deck("document_get") {
 		return g.documentFrom(ctx, act, input)
 	}
-	n := g.named(ctx, act.Workspace, c, input)
+	n, err := g.named(ctx, act.Workspace, c, input)
+	if err != nil {
+		return "", untrusted.From{}, err
+	}
 	if c.Name == registry.Deck("memory_search") && len(n.projects) == 0 && act.Kind == registry.Agent && project != 0 {
 		// An agent's search finds its module's documents, the workspace's and the skills of others. spec: GATE-018
 		d, err := g.st.Q.MarkedFindable(ctx, db.MarkedFindableParams{WorkspaceID: act.Workspace, Own: project})
@@ -382,10 +405,10 @@ type names struct {
 }
 
 // named are what the input of a call of c names: a project by name, a process, a record or a document by id, a topic;
-// a module's command names its module, as the module writes the schema of its input.
-func (g *Gateway) named(ctx context.Context, workspace int64, c *registry.Command, input json.RawMessage) names {
+// a module's command names its module, as the module writes the schema of its input; a row not there names none.
+func (g *Gateway) named(ctx context.Context, workspace int64, c *registry.Command, input json.RawMessage) (names, error) {
 	if c.ProjectID != 0 {
-		return names{projects: []int64{c.ProjectID}}
+		return names{projects: []int64{c.ProjectID}}, nil
 	}
 	var schema struct {
 		Properties map[string]struct {
@@ -395,7 +418,7 @@ func (g *Gateway) named(ctx context.Context, workspace int64, c *registry.Comman
 	var in map[string]json.RawMessage
 	var out names
 	if json.Unmarshal(c.Input, &schema) != nil || json.Unmarshal(input, &in) != nil {
-		return out
+		return out, nil
 	}
 	for _, field := range slices.Sorted(maps.Keys(in)) {
 		raw := in[field]
@@ -409,9 +432,11 @@ func (g *Gateway) named(ctx context.Context, workspace int64, c *registry.Comman
 		if id == 0 {
 			_ = json.Unmarshal(raw, &id)
 		}
+		var err error
 		switch format {
 		case "project":
-			if p, err := g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
+			var p db.Project
+			if p, err = g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
 				out.projects = append(out.projects, p.ID)
 			}
 		case "process":
@@ -419,39 +444,52 @@ func (g *Gateway) named(ctx context.Context, workspace int64, c *registry.Comman
 				out.processes = append(out.processes, id)
 			}
 		case "record":
-			if r, err := g.st.Q.GetRecord(ctx, id); err == nil {
+			var r db.Record
+			if r, err = g.st.Q.GetRecord(ctx, id); err == nil {
 				out.projects = append(out.projects, r.ProjectID)
 			}
 		case "document":
-			if d, err := g.st.Q.GetDocument(ctx, id); err == nil && d.ProjectID.Valid {
+			var d db.Document
+			if d, err = g.st.Q.GetDocument(ctx, id); err == nil && d.ProjectID.Valid {
 				out.projects = append(out.projects, d.ProjectID.Int64)
 			}
 		case "topic":
 			out.topic = id
 		}
+		if err = none(err); err != nil {
+			return out, err
+		}
 	}
-	return out
+	return out, nil
 }
 
 // Target is the module a call of command with input changes: that of a module's command, else the first project
 // deck's command names in its input by field; empty for none, as a tool of the agent's provider.
-func (g *Gateway) Target(ctx context.Context, workspace int64, command string, input json.RawMessage) string {
+func (g *Gateway) Target(ctx context.Context, workspace int64, command string, input json.RawMessage) (string, error) {
 	c, err := g.reg.Lookup(ctx, workspace, command)
-	if err != nil {
-		return ""
+	if fault.Refusal(err) != nil {
+		return "", nil
 	}
-	n := g.named(ctx, workspace, c, input)
-	for _, id := range n.processes {
-		if p, err := g.st.Q.GetProcess(ctx, id); err == nil {
-			n.projects = append(n.projects, p.ProjectID)
-		}
+	if err != nil {
+		return "", err
+	}
+	n, err := g.named(ctx, workspace, c, input)
+	if err == nil {
+		err = g.ofProcesses(ctx, &n)
+	}
+	if err != nil {
+		return "", err
 	}
 	for _, id := range n.projects {
-		if p, err := g.st.Q.GetProject(ctx, id); err == nil {
-			return p.Name
+		p, err := g.st.Q.GetProject(ctx, id)
+		if err == nil {
+			return p.Name, nil
+		}
+		if err = none(err); err != nil {
+			return "", err
 		}
 	}
-	return ""
+	return "", nil
 }
 
 // numbers says a call of c gives nothing beyond numbers, booleans and enumerations: a read of deck's, or a write of

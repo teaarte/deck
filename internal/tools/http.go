@@ -195,7 +195,8 @@ func (h *HTTP) response(act registry.Actor, t manifest.HTTPTool, resp *http.Resp
 			return nil, "", fault.New(fault.Network, fmt.Sprintf("deck: %s: reading the answer: %v", t.Name, err))
 		}
 		big := len(b) > maxJSON
-		b = scrubAll(b[:min(len(b), maxJSON)], forms)
+		b = scrubAll(b, forms)
+		b = b[:min(len(b), maxJSON)]
 		if resp.StatusCode >= 400 {
 			return nil, "", fault.With(statusType(resp.StatusCode), fmt.Sprintf("deck: %s answered HTTP %d", t.Name, resp.StatusCode),
 				fmt.Sprintf("status %d; answer: %s", resp.StatusCode, untrusted.Cut(string(b), 2000)))

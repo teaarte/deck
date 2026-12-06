@@ -86,7 +86,8 @@ to pick and how they fit.
   with `oauth_start`). A string value of a JSON `body` may name a secret too, and `$secret.<name>.<field>` names a
   field of a secret the owner stores as a JSON object, such as `{"login": "…", "password": "…"}` for a service
   that signs in by a POST of its credentials; a secret of the whole name `<name>.<field>`, when set, wins. deck cuts
-  every secret of a call out of its answer, also escaped or in base64; a binary answer holding one is refused. deck reads the right a tool needs (section 10): GET or HEAD without a key is `network` on its
+  every secret of a call out of its answer, also escaped or in base64; a binary answer holding one is refused. A
+  secret or field shorter than 4 bytes, such as a PIN, is not cut out: a tool must not echo it. deck reads the right a tool needs (section 10): GET or HEAD without a key is `network` on its
   host, with a key `data` on the tool, any other method `send` on the tool; `"right"` names another (`data` for a
   POST that only searches). A private link whose token is the URL (a published calendar, a webhook) is a tool with
   `"url": "$secret.<name>"` and `"hosts"`, the hosts it may point to. A binary answer becomes a file in the caller's
@@ -249,7 +250,9 @@ box of its own that sees and reaches what the rights of the module list:
   owner's network may be named by its name (`nas.lan` or `nas.lan:8080`, not a subdomain): the owner's always to
   the start request that says the name leads into the local network grants it so, and then scripts, MCP servers
   and HTTP tools reach it, never a script on a node; no name reaches deck's own machine, its gateway, link-local
-  addresses or a cloud's metadata. The
+  addresses or a cloud's metadata. A granted name that resolves to any address of deck's machine, on any port, or
+  to the gateway of a default route (on a bare host, often the owner's router) is refused; name such a service by
+  its IP or IP:port instead. The
   shell of an agent reaches its provider and deck, and the hosts of `network` with `"who": "agent"` — not on a
   subscription login (Claude Code, Codex) nor in a module that reads the data of others: there it installs and
   clones nothing itself, a script of the module does. An agent searches with deck's `web_search` and reads pages

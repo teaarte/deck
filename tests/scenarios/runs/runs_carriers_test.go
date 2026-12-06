@@ -23,7 +23,7 @@ var carrierScenarios = map[string][]string{
 	"the work it continues of process %d, which read %s":    {"TestAHandedOnProcessKeepsTheMarkOfTheOneItContinues", "TestARetryOfAMarkedProcessKeepsItsMark"},
 	"the result of process %d of its record, which read %s": {"TestTheThreadOfAMarkedRecordMarksTheNextTurnOfIt"},
 	"topic %d: process %d, which read %s":                   {"TestATopicThatHoldsTheWordsOfAMarkedProcessMarksItsNextReply"},
-	"a note of deck that quotes process %d, which read %s":  {"TestANoteThatQuotesAMarkedProcessMarksTheMastersTurn"},
+	"a note of deck that quotes process %d, which read %s":  {"TestAFailureOfAMarkedRunMarksItsHandler", "TestAnUnheardAnswerOfAMarkedRunMarksItsHandler"},
 	"a remark of process %d, which read %s":                 {"TestAMarkedTurnsRemarkMarksTheProcessItSendsBack"},
 	"a remark of automation token %s":                       {"TestAnUntrustedTokensRemarkMarksTheProcessItSendsBack"},
 	"the input of automation token %s":                      {"TestATokenOfOneCommandMarksItsModuleAndTheRunItStarts"},

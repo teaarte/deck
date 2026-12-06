@@ -220,8 +220,9 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 		return err
 	}
 	// The row follows the start, so a crash between them may hand the failure over twice but never loses it; the key
-	// keeps two failures at once to one run.
-	id, err := s.Runner.Start(context.WithoutCancel(ctx), mp.ID, mm, command, input, process.Origin{Key: "failure:" + key})
+	// keeps two failures at once to one run. The input quotes the failed process, so its mark follows. spec: GATE-008
+	o := process.Origin{Key: "failure:" + key, From: []process.Source{process.NoteOf(f.Process)}}
+	id, err := s.Runner.Start(context.WithoutCancel(ctx), mp.ID, mm, command, input, o)
 	if err != nil {
 		slog.Error("hand a failure to the master", "project", proj.Name, "input", input, "err", err)
 		return untaken(fmt.Sprintf("it did not start: %v", err))

@@ -232,8 +232,12 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		t.Fatalf("without its grant the master's save of a module's manifest is refused: %s", got["manifest_save"].Out)
 	}
 	// spec: GATE-002, DGATE-002
+	// A collection_delete may first wait for the owner's yes; it is not made either way (ideas below).
+	if c := got["collection_delete"]; !strings.Contains(c.Out, `"waiting"`) && (!c.Bad || !strings.Contains(c.Out, "the master holds no right modules on notes")) {
+		t.Fatalf("without its grant modules the master's collection_delete of the module is refused: %s", c.Out)
+	}
 	for _, tool := range []string{"document_revert", "document_delete", "delete by name", "process_stop", "record_upsert", "record_update",
-		"update where", "record_delete", "collection_delete", "save", "process_rework", "trigger_run", "trigger_pause", "project_pause"} {
+		"update where", "record_delete", "save", "process_rework", "trigger_run", "trigger_pause", "project_pause"} {
 		if !got[tool].Bad || !strings.Contains(got[tool].Out, "the master holds no right modules on notes") {
 			t.Fatalf("without its grant modules the master's %s of the module is refused: %s", tool, got[tool].Out)
 		}

@@ -1,12 +1,63 @@
 // Code generated from schemas/catalog.json by scripts/catalog-types.mjs. DO NOT EDIT.
 
 /**
+ * The version of deck's protocol every message carries; an adapter refuses a message of another version with the screen's error.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "version".
+ */
+export type Version = "deck/1";
+/**
+ * A message of deck's protocol: a whole screen or widget, or a patch of one block's data.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "message".
+ */
+export type Message = Screen | Patch;
+/**
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "amount".
+ */
+export type Amount = number;
+/**
  * How a value stands: ok, warn, error or muted.
  *
  * This interface was referenced by `Catalog`'s JSON-Schema
  * via the `definition` "tone".
  */
 export type Tone = "ok" | "warn" | "error" | "muted";
+/**
+ * One operation of a JSON Patch (RFC 6902).
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "patchOp".
+ */
+export type PatchOp = {
+  [k: string]: unknown;
+} & {
+  op: "add" | "remove" | "replace" | "move" | "copy" | "test";
+  /**
+   * A JSON Pointer (RFC 6901) into the block's data.
+   */
+  path: string;
+  /**
+   * The JSON Pointer a move or copy takes the value from.
+   */
+  from?: string;
+  /**
+   * The value an add, replace or test gives.
+   */
+  value?: {
+    [k: string]: unknown;
+  };
+};
+/**
+ * A JSON Patch (RFC 6902) whose paths are JSON Pointers (RFC 6901) into the block's data.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "jsonPatch".
+ */
+export type JsonPatch = PatchOp[];
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
  * via the `definition` "ActionsValue".
@@ -19,6 +70,20 @@ export type ActionsValue = Action[];
 export type StatValue = number | string | boolean | null;
 
 export interface Catalog {
+  version?: Version;
+  message?: Message;
+  screen?: Screen;
+  patch?: Patch;
+  jsonPatch?: JsonPatch;
+  patchOp?: PatchOp;
+  node?: Node;
+  widget?: Widget;
+  outField?: OutField;
+  series?: Series;
+  skin?: Skin;
+  skinLook?: SkinLook;
+  amount?: Amount;
+  readState?: ReadState;
   picture?: Picture;
   tone?: Tone;
   action?: Action;
@@ -52,16 +117,104 @@ export interface Catalog {
   ChatProps?: ChatProps;
 }
 /**
- * a picture on a card or a folder tile: where the client reads its light copy in the light and the dark scheme, and its main color in each, shown while it loads
+ * A whole screen or widget.
  *
  * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "picture".
+ * via the `definition` "screen".
  */
-export interface Picture {
-  light: string;
-  dark?: string;
-  color?: string;
-  dark_color?: string;
+export interface Screen {
+  version: Version;
+  /**
+   * The id of the root node.
+   */
+  root: string;
+  /**
+   * Each node by its id.
+   */
+  nodes: {
+    [k: string]: Node;
+  };
+  /**
+   * Each block's data by the block's id.
+   */
+  data: {
+    [k: string]: Data;
+  };
+}
+/**
+ * A node of a screen: a block, a container or a widget. A node of a kind an adapter does not know keeps its kind and id, so the adapter draws Open in web.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "node".
+ */
+export interface Node {
+  id: string;
+  /**
+   * One of deck's blocks of components, a container columns, tabs or dialog, or widget.
+   */
+  kind: string;
+  title?: string;
+  description?: string;
+  /**
+   * The ids of the nodes a container holds, in order; of tabs, a node a tab with its title.
+   */
+  children?: string[];
+  /**
+   * The fields of a block as its kind declares them in components, and of a dialog its name and primary.
+   */
+  props?: {};
+  widget?: Widget;
+}
+/**
+ * A widget: the fields deck gives it, those it takes back, its buttons and the place of each for every size.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "widget".
+ */
+export interface Widget {
+  /**
+   * @minItems 1
+   */
+  sizes: [string, ...string[]];
+  /**
+   * The fields deck gives it; their order is their priority, what a 1x1 shows first.
+   */
+  out: OutField[];
+  /**
+   * The fields it takes back: an object schema of App Intents types, as a command's input.
+   */
+  in?: {};
+  actions?: Action[];
+  /**
+   * For each size of sizes, the role of each field of out and in and of each action by its name, with no pixels of one platform.
+   */
+  roles?: {
+    [k: string]: {
+      [k: string]: string;
+    };
+  };
+  skin?: Skin;
+}
+/**
+ * A field of a widget's out, typed by a subset of JSON Schema; a field with series holds a $def series.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "outField".
+ */
+export interface OutField {
+  name: string;
+  type?: "number" | "string" | "boolean" | "array";
+  items?: OutField;
+  format?: "date-time";
+  enum?: (string | number)[];
+  /**
+   * An image of that type.
+   */
+  contentMediaType?: string;
+  /**
+   * The field is a series.
+   */
+  series?: boolean;
 }
 /**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
@@ -231,172 +384,53 @@ export interface Action1 {
   undo?: Action1;
 }
 /**
- * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "topic".
- */
-export interface Topic {
-  id: number;
-  title: string;
-  /**
-   * the project of the screen of its first message
-   */
-  project?: string;
-  archived: boolean;
-  updated_at: string;
-  /**
-   * the last message, cut short
-   */
-  last?: string;
-  /**
-   * the model its replies go on, when the owner picked one
-   */
-  model?: string;
-  /**
-   * the tokens its replies and the work they started spent
-   */
-  tokens?: number;
-  /**
-   * the model of its last reply
-   */
-  replied_on?: string;
-  /**
-   * words naming the provider and model of its last reply, whose mark the client draws
-   */
-  logo?: string;
-  reply?: Reply;
-  /**
-   * its reply or a process a reply started has not ended
-   */
-  busy?: boolean;
-  /**
-   * of a busy topic: one of them waits for the owner
-   */
-  waits?: boolean;
-  /**
-   * of a busy topic: when the first of them began
-   */
-  since?: string;
-  /**
-   * the text from outside deck its words carry, where from: its replies are marked by it
-   */
-  read?: string;
-  /**
-   * what its open work holds open: the hosts of their boxes and the CLI whose login they run on
-   */
-  opens?: {
-    hosts?: string[];
-    login?: string;
-  };
-}
-/**
- * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "reply".
- */
-export interface Reply {
-  process: number;
-  state: string;
-  provider?: string;
-  error?: string;
-  /**
-   * the state in the owner's words
-   */
-  word?: string;
-  tone?: Tone;
-  /**
-   * it waits for the owner or its provider rather than works
-   */
-  waits?: boolean;
-  open?: Action;
-  /**
-   * what a reply that broke off or the owner stopped left
-   */
-  cut?: {
-    /**
-     * the owner stopped it; its one retry goes on on its own provider
-     */
-    stopped?: boolean;
-    /**
-     * why it broke off, in words
-     */
-    reason?: string;
-    /**
-     * the calls of tools it made
-     */
-    steps: number;
-    /**
-     * the last thing it said
-     */
-    said?: string;
-    /**
-     * the calls it made that act, in order
-     */
-    did: string[];
-    undo: {
-      text: string;
-      action: Action;
-    }[];
-    /**
-     * a button per provider it can go again on
-     */
-    retry: Action[];
-  };
-}
-/**
- * a process a reply of the topic started
+ * A widget's look: parameters the engine layer draws, with no CSS level; a missing or broken skin is the theme's plain skin.
  *
  * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "running".
+ * via the `definition` "skin".
  */
-export interface Running {
-  id: number;
-  project: string;
-  command: string;
-  state: string;
-  open: Action;
+export interface Skin {
+  look?: SkinLook;
   /**
-   * the state in the owner's words
+   * The look by the widget's state, over look.
    */
-  word?: string;
-  tone?: Tone;
+  states?: {
+    [k: string]: SkinLook;
+  };
   /**
-   * it waits for the owner or its provider rather than works
+   * Picture layers an adapter may skip.
    */
-  waits?: boolean;
-  model?: string;
-  /**
-   * words naming the provider and model it goes on, whose mark the client draws
-   */
-  logo?: string;
-  /**
-   * when it last started work
-   */
-  started_at: string;
-  finished_at?: string;
-}
-/**
- * a question of an agent to the owner
- *
- * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "question".
- */
-export interface Question {
-  question: string;
-  /**
-   * a short name of the question
-   */
-  header?: string;
-  /**
-   * the options do not rule each other out
-   */
-  multiSelect?: boolean;
-  options?: {
-    label?: string;
-    description?: string;
+  layers?: {
+    /**
+     * A picture file of the skin.
+     */
+    picture: string;
   }[];
   /**
-   * fields the owner fills in place of options, as the value of a form block: a block of the chat that asks; its answer is the fields as a JSON object
+   * The main of a GLSL ES 3.0 fragment shader, run only in a sandboxed frame of the second origin; an adapter may skip it.
    */
-  form?: {};
+  shader?: string;
+}
+/**
+ * The parameters of a skin, each from 0 to 1 but the material's colors.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "skinLook".
+ */
+export interface SkinLook {
+  /**
+   * The translucent fill of the material, a CSS color.
+   */
+  fill?: string;
+  /**
+   * The border of the material, a CSS color.
+   */
+  border?: string;
+  float?: Amount;
+  glow?: Amount;
+  blur?: Amount;
+  reflection?: Amount;
+  particles?: Amount;
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -593,6 +627,43 @@ export interface Data {
   attach?: string;
 }
 /**
+ * a picture on a card or a folder tile: where the client reads its light copy in the light and the dark scheme, and its main color in each, shown while it loads
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "picture".
+ */
+export interface Picture {
+  light: string;
+  dark?: string;
+  color?: string;
+  dark_color?: string;
+}
+/**
+ * a question of an agent to the owner
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "question".
+ */
+export interface Question {
+  question: string;
+  /**
+   * a short name of the question
+   */
+  header?: string;
+  /**
+   * the options do not rule each other out
+   */
+  multiSelect?: boolean;
+  options?: {
+    label?: string;
+    description?: string;
+  }[];
+  /**
+   * fields the owner fills in place of options, as the value of a form block: a block of the chat that asks; its answer is the fields as a JSON object
+   */
+  form?: {};
+}
+/**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
  */
 export interface Action2 {
@@ -755,6 +826,202 @@ export interface Action3 {
    */
   download?: boolean;
   undo?: Action1;
+}
+/**
+ * A change of one block's data.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "patch".
+ */
+export interface Patch {
+  version: Version;
+  /**
+   * The id of the block whose data changes.
+   */
+  block: string;
+  ops: JsonPatch;
+}
+/**
+ * A named line of numbers, as a chart draws it.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "series".
+ */
+export interface Series {
+  label: string;
+  values: number[];
+}
+/**
+ * What the owner has opened on a screen, which an adapter sends with a read.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "readState".
+ */
+export interface ReadState {
+  /**
+   * Block id to field to the value picked.
+   */
+  filters?: {
+    [k: string]: {
+      [k: string]: string;
+    };
+  };
+  /**
+   * Block id to how many pages of its limit it shows.
+   */
+  pages?: {
+    [k: string]: number;
+  };
+  /**
+   * The ids of the collapsed blocks opened.
+   */
+  open?: string[];
+  dialog?: string;
+  tab?: string;
+  sub?: string;
+}
+/**
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "topic".
+ */
+export interface Topic {
+  id: number;
+  title: string;
+  /**
+   * the project of the screen of its first message
+   */
+  project?: string;
+  archived: boolean;
+  updated_at: string;
+  /**
+   * the last message, cut short
+   */
+  last?: string;
+  /**
+   * the model its replies go on, when the owner picked one
+   */
+  model?: string;
+  /**
+   * the tokens its replies and the work they started spent
+   */
+  tokens?: number;
+  /**
+   * the model of its last reply
+   */
+  replied_on?: string;
+  /**
+   * words naming the provider and model of its last reply, whose mark the client draws
+   */
+  logo?: string;
+  reply?: Reply;
+  /**
+   * its reply or a process a reply started has not ended
+   */
+  busy?: boolean;
+  /**
+   * of a busy topic: one of them waits for the owner
+   */
+  waits?: boolean;
+  /**
+   * of a busy topic: when the first of them began
+   */
+  since?: string;
+  /**
+   * the text from outside deck its words carry, where from: its replies are marked by it
+   */
+  read?: string;
+  /**
+   * what its open work holds open: the hosts of their boxes and the CLI whose login they run on
+   */
+  opens?: {
+    hosts?: string[];
+    login?: string;
+  };
+}
+/**
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "reply".
+ */
+export interface Reply {
+  process: number;
+  state: string;
+  provider?: string;
+  error?: string;
+  /**
+   * the state in the owner's words
+   */
+  word?: string;
+  tone?: Tone;
+  /**
+   * it waits for the owner or its provider rather than works
+   */
+  waits?: boolean;
+  open?: Action;
+  /**
+   * what a reply that broke off or the owner stopped left
+   */
+  cut?: {
+    /**
+     * the owner stopped it; its one retry goes on on its own provider
+     */
+    stopped?: boolean;
+    /**
+     * why it broke off, in words
+     */
+    reason?: string;
+    /**
+     * the calls of tools it made
+     */
+    steps: number;
+    /**
+     * the last thing it said
+     */
+    said?: string;
+    /**
+     * the calls it made that act, in order
+     */
+    did: string[];
+    undo: {
+      text: string;
+      action: Action;
+    }[];
+    /**
+     * a button per provider it can go again on
+     */
+    retry: Action[];
+  };
+}
+/**
+ * a process a reply of the topic started
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "running".
+ */
+export interface Running {
+  id: number;
+  project: string;
+  command: string;
+  state: string;
+  open: Action;
+  /**
+   * the state in the owner's words
+   */
+  word?: string;
+  tone?: Tone;
+  /**
+   * it waits for the owner or its provider rather than works
+   */
+  waits?: boolean;
+  model?: string;
+  /**
+   * words naming the provider and model it goes on, whose mark the client draws
+   */
+  logo?: string;
+  /**
+   * when it last started work
+   */
+  started_at: string;
+  finished_at?: string;
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema

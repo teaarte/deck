@@ -914,6 +914,7 @@
   "deck is slow to answer": "deck долго отвечает",
   "The screen is still loading; deck answers it when it can.": "Экран ещё загружается; deck ответит, как только сможет.",
   "This screen speaks A2UI {{got}}; this client speaks {{want}}. Reload the page.": "Этот экран говорит на A2UI {{got}}, а клиент — на {{want}}. Обновите страницу.",
+  "This screen speaks {{got}}; this client speaks {{want}}. Reload the page.": "Этот экран говорит на {{got}}, а клиент — на {{want}}. Обновите страницу.",
   "This client cannot show a {{type}} block.": "Этот клиент не умеет показывать блок {{type}}.",
   "Open in web": "Открыть в вебе",
   "Close": "Закрыть",

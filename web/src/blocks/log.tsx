@@ -11,6 +11,7 @@ import { usePress } from '../ui/actions/usePress';
 import { CopyText } from '../ui/CopyText';
 import { Markdown } from '../ui/Markdown';
 import { blockImpl } from './blockImpl';
+import { plain } from '../protocol/plain';
 import s from './log.module.css';
 import { locale } from '../lib/i18n';
 import { useAttachments } from '../chat/useAttachments';
@@ -262,4 +263,5 @@ function LogLines({ d }: { d: Data }) {
   );
 }
 
-export const log = blockImpl('log', (_, d) => <LogLines d={d} />);
+export const logPlain = plain('log', (_, d) => <LogLines d={d} />);
+export const log = blockImpl(logPlain);

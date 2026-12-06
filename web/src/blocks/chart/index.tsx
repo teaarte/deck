@@ -4,10 +4,12 @@ import { Fit } from '../around';
 import type { ChartValue } from '../../lib/catalog.gen';
 import type { Shown } from '../../lib/format';
 import { blockImpl } from '../blockImpl';
+import { plain } from '../../protocol/plain';
 
 const Chart = lazy(() => import('./Chart').then((m) => ({ default: m.Chart })));
 
-export const chart = blockImpl<Shown & { kind?: string }>('chart', (p, d) => <Charted p={p} value={d.value as ChartValue} />);
+export const chartPlain = plain<Shown & { kind?: string }>('chart', (p, d) => <Charted p={p} value={d.value as ChartValue} />);
+export const chart = blockImpl(chartPlain);
 
 // Charted is the chart of a block; in a widget it takes at least three thirds of a line and grows over the room left.
 function Charted({ p, value }: { p: Shown & { kind?: string }; value: ChartValue }) {

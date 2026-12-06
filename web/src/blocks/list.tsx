@@ -24,6 +24,7 @@ import type { Action, Data } from '../lib/catalog.gen';
 import { press, useBlockContext } from '../screen/press';
 import { Fit } from './around';
 import { blockImpl } from './blockImpl';
+import { plain } from '../protocol/plain';
 import { Virtual } from '../ui/Virtual';
 import { locale } from '../lib/i18n';
 import { useRoute } from '../app/router';
@@ -32,10 +33,11 @@ export type Item = NonNullable<Data['items']>[number];
 
 // list draws items: a title with its icon in the color of its tone, text, meta, time, details, questions and buttons;
 // as cards, a board, one at a time with focus, or chips when no item has words under its title and each one button.
-export const list = blockImpl<{ cards?: boolean; focus?: boolean }>('list', (p, d) => <Listed cards={p.cards} focus={p.focus} d={d} />, {
+export const listPlain = plain<{ cards?: boolean; focus?: boolean }>('list', (p, d) => <Listed cards={p.cards} focus={p.focus} d={d} />, {
   empty: (p, d) => (p.focus ? <Done text={d.empty} /> : undefined),
   bare: (p, d) => (p.focus ? 'plain' : !p.cards && !d?.board && !!d?.items?.length && d.items.every(chip) ? 'row' : undefined),
 });
+export const list = blockImpl(listPlain);
 
 function Listed({ cards, focus, d }: { cards?: boolean; focus?: boolean; d: Data }) {
   const fit = useContext(Fit);

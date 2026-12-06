@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Action, DocumentValue } from '../lib/catalog.gen';
 import { Markdown } from '../ui/Markdown';
 import { blockImpl } from './blockImpl';
+import { plain } from '../protocol/plain';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { locale } from '../lib/i18n';
@@ -109,4 +110,5 @@ function Document({ value }: { value: DocumentValue }) {
   );
 }
 
-export const documentBlock = blockImpl('document', (_, d) => <Document value={d.value as DocumentValue} />);
+export const documentPlain = plain('document', (_, d) => <Document value={d.value as DocumentValue} />);
+export const documentBlock = blockImpl(documentPlain);

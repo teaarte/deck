@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
 import { Catalog, type ComponentApi } from '@a2ui/web_core/v0_9';
 import { createComponentImplementation } from '@a2ui/react/v0_9';
 import catalogSchema from '../lib/catalogSchema';
-import type { Data } from '../lib/catalog.gen';
-import { Port, usePort, type BlockPort } from '../screen/port';
-import { Block, type Bare, type Span } from './Block';
+import { usePort } from '../screen/port';
+import { Framed, type BlockProps, type Plain } from '../protocol/plain';
 
 const loaded = Catalog.fromSchema(catalogSchema);
 
@@ -15,25 +13,14 @@ export const api = (name: string): ComponentApi => {
   return c;
 };
 
-export type BlockProps = { title?: string; icon?: string; span?: Span; description?: string; collapsed?: boolean; data?: Data };
+export type { BlockProps } from '../protocol/plain';
 
-// Look is how a block of the catalog stands apart from the frame: its own look of nothing, no frame at all, or a frame
-// of its own that draws the state of its data itself, before it comes too.
-type Look<P> = { empty?: (p: BlockProps & P, d: Data) => ReactNode; bare?: (p: BlockProps & P, d?: Data) => Bare; own?: boolean };
-
-// blockImpl draws a block of the catalog in its frame: title, icon, span, description, filters and state, in the look
-// it asks for; the buttons inside press through its port.
-export function blockImpl<P = object>(name: string, body: (p: BlockProps & P, d: Data, port: BlockPort | undefined) => ReactNode, look: Look<P> = {}) {
-  return createComponentImplementation(api(name), ({ props, context }) => {
+// blockImpl is the A2UI component of a plain block of the catalog, drawn in its frame with the port of its id.
+export function blockImpl<P = object>(of: Plain<P>) {
+  return createComponentImplementation(api(of.kind), ({ props, context }) => {
     const p = props as BlockProps & P;
     const port = usePort(context.componentModel.id);
-    if (look.own) return <Port.Provider value={port}>{body(p, p.data!, port)}</Port.Provider>;
-    return (
-      <Port.Provider value={port}>
-        <Block title={p.title} icon={p.icon} span={p.span} description={p.description} collapsed={p.collapsed} data={p.data} port={port}
-          empty={look.empty && ((d) => look.empty!(p, d))} bare={look.bare?.(p, p.data)}>{(d) => body(p, d, port)}</Block>
-      </Port.Provider>
-    );
+    return <Framed of={of} p={p} d={p.data} port={port} />;
   });
 }
 

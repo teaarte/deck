@@ -258,7 +258,7 @@ func New(t *testing.T, opts ...Option) *Env {
 	}
 	a.Asks.Poll = 20 * time.Millisecond
 	srv := api.New(a, web.FS(), s.proxies)
-	// A tool call still waiting when deck stops ends at the stop, as a crash would end it.
+	// A tool call still waiting when deck stops ends at the stop.
 	calls, endCalls := context.WithCancel(context.Background())
 	for _, h := range []*httptest.Server{ts, side} {
 		h.Config.BaseContext = func(net.Listener) context.Context { return gateway.Serving(calls) }
@@ -281,11 +281,7 @@ func New(t *testing.T, opts ...Option) *Env {
 					f.mu.Unlock()
 				}
 			}
-			a.Stop()
-			// A restart ends the calls once deck can no longer write, as a crash would.
-			if wait {
-				endCalls()
-			}
+			// The calls end once deck can no longer write, as after a crash.
 			_ = a.Close()
 			endCalls()
 			e.secure.close()

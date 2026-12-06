@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"deck2/internal/app"
+	deckhome "deck2/internal/home"
 	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
@@ -240,6 +241,37 @@ func TestTheCeilingWaitsWhileAnyCallOfTheTurnWaits(t *testing.T) {
 	e.SQLRow(`SELECT deadline_ms FROM process WHERE id = ?`, id).Scan(&deadline)
 	if deadline.Valid {
 		t.Fatalf("the ceiling runs again while ask %d still waits for the owner", e.Asks()[0].ID)
+	}
+}
+
+// TestAToolCallWaitingForTheOwnerEndsAtDecksStop: deck's stop ends an agent's call that waits for the owner rather
+// than waiting for its answer, and the cut call writes nothing: the ceiling stays paused, as after a crash.
+func TestAToolCallWaitingForTheOwnerEndsAtDecksStop(t *testing.T) {
+	t.Parallel()
+	live := harness.WithConfig(func(c *app.Config) { c.QuestionWait = 2 * time.Minute })
+	e := harness.New(t, live, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Approve(ctx, "AskUserQuestion", map[string]any{"questions": []map[string]any{{"question": "Ship it?"}}})
+		return provider.Result{Structured: json.RawMessage(`null`)}
+	}))
+	p := e.Project("ideas", harness.Nullable(harness.IdeasManifest))
+	id := e.Run(p, "collect")
+	e.Until("the question to wait with the ceiling paused", func() bool {
+		var deadline sql.NullInt64
+		// The ceiling of the process, which deck shows nowhere.
+		e.SQLRow(`SELECT deadline_ms FROM process WHERE id = ?`, id).Scan(&deadline)
+		return len(e.Asks()) == 1 && !deadline.Valid
+	})
+	start := time.Now()
+	e.Stop()
+	if took := time.Since(start); took > 20*time.Second {
+		t.Fatalf("deck's stop waited %s for a call that waits for the owner", took)
+	}
+	base := harness.OpenBase(t, deckhome.Layout(e.Home).DB())
+	defer base.Close()
+	var deadline sql.NullInt64
+	// The ceiling as the stopped deck left it in its base.
+	if err := base.QueryRow(`SELECT deadline_ms FROM process WHERE id = ?`, id).Scan(&deadline); err != nil || deadline.Valid {
+		t.Fatalf("a call cut by the stop writes nothing, so the ceiling stays paused: %v %v", deadline, err)
 	}
 }
 

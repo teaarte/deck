@@ -42,6 +42,8 @@ var rules = []rule{
 		[]string{"internal/sandbox/"}, execUse},
 	{"client", "an HTTP client or transport built outside internal/egress: take one of egress", []string{"internal/", "cmd/"},
 		[]string{"internal/egress/"}, clientLit},
+	{"lookup", "a name looked up outside internal/egress: take egress.Lookup, the one resolver of deck", []string{"internal/", "cmd/"},
+		[]string{"internal/egress/"}, lookupUse},
 	{"write", "a file written by hand: take home.WriteFile, home.Create or home.Fresh", []string{"internal/", "cmd/"},
 		[]string{"internal/home/"}, fileWrite},
 	{"read", "a file opened by its path outside home: a file of a folder a box writes is read by home.ReadIn or home.OpenRegular under a root",
@@ -373,6 +375,12 @@ func execUse(f *ast.File, fset *token.FileSet) []int {
 func clientLit(f *ast.File, fset *token.FileSet) []int {
 	return append(composite(f, fset, "net/http", "Client", "Transport"),
 		calls(f, fset, "net/http", "DefaultClient", "DefaultTransport", "Get", "Post", "Head", "PostForm")...)
+}
+
+// lookupUse are the lines that name the resolver of net or its lookups, or make a net.Resolver.
+func lookupUse(f *ast.File, fset *token.FileSet) []int {
+	return append(composite(f, fset, "net", "Resolver"), calls(f, fset, "net", "DefaultResolver", "LookupAddr", "LookupCNAME",
+		"LookupHost", "LookupIP", "LookupMX", "LookupNS", "LookupPort", "LookupSRV", "LookupTXT")...)
 }
 
 // actorLit are the lines that make a registry.Actor by a literal.

@@ -22,6 +22,7 @@ import (
 	"deck2/internal/api"
 	"deck2/internal/app"
 	"deck2/internal/auth"
+	"deck2/internal/egress"
 	"deck2/internal/gateway"
 	"deck2/internal/home"
 	deckhome "deck2/internal/home"
@@ -362,7 +363,7 @@ func proxied(ctx context.Context, list string, public bool) {
 		if n = strings.TrimSpace(n); n == "" || n == "gateway" || net.ParseIP(n) != nil || strings.Contains(n, "/") {
 			continue
 		}
-		if _, err := net.DefaultResolver.LookupHost(ctx, n); err == nil {
+		if _, err := egress.Lookup(ctx, n); err == nil {
 			return
 		}
 		names = append(names, n)

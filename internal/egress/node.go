@@ -82,7 +82,7 @@ func dialLoopback(ctx context.Context, network, addr string) (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	ips, err := resolve(ctx, host)
 	if err != nil {
 		return nil, err
 	}

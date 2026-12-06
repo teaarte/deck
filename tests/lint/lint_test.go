@@ -75,7 +75,7 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 	}
 	all := strings.Join(got, "\n")
 	for _, not := range []string{"internal/app/z/z.go:10:", "internal/app/z/z.go:11:", "internal/app/z/z.go:14:", "internal/tools/t.go:18:", "internal/app/y/y.go:10:", "internal/app/y/y.go:11:", "q.sql:6:", "00099_x.sql:3:",
-		"internal/app/w/w.go:7:", "internal/app/w/w.go:8:", "internal/sandbox/s_linux.go", "internal/app/v/v_darwin_test.go", "internal/app/v/tail.go"} {
+		"internal/app/w/w.go:7:", "internal/app/w/w.go:8:", "internal/sandbox/s_linux.go", "internal/app/v/v_darwin_test.go", "internal/app/v/tail.go", "internal/egress/look.go"} {
 		if strings.Contains(all, not) {
 			t.Errorf("a line that breaks no rule is taken for a violation: %s in:\n%s", not, all)
 		}
@@ -93,6 +93,9 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 		"internal/tools/t.go:16: a file opened by its path outside home",
 		"internal/tools/t.go:17: a file opened by its path outside home",
 		"internal/tools/t.go:13: an HTTP client or transport built outside internal/egress",
+		"cmd/deck/look.go:8: a name looked up outside internal/egress",
+		"cmd/deck/look.go:9: a name looked up outside internal/egress",
+		"cmd/deck/look.go:10: a name looked up outside internal/egress",
 		"internal/app/y/y.go:6: a topic of events written out",
 		"internal/app/y/y.go:7: a topic of events written out",
 		"internal/app/y/y.go:8: a topic of events written out",

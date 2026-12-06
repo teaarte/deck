@@ -2,12 +2,13 @@ package api
 
 import (
 	"context"
-	"net"
 	"net/netip"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"deck2/internal/egress"
 )
 
 // proxies are the proxies deck takes X-Forwarded-For from, by address, network or name, as Caddy of deck's compose;
@@ -73,7 +74,7 @@ func (p *proxies) look(ctx context.Context) []netip.Addr {
 	defer cancel()
 	now := map[string][]netip.Addr{}
 	for _, name := range p.names {
-		ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", name)
+		ips, err := egress.Lookup(ctx, name)
 		if err != nil {
 			continue
 		}

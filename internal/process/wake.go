@@ -56,11 +56,15 @@ func (r *Runner) holdIn(ctx context.Context, q *db.Queries, t turn, w wait) (boo
 // free already.
 func (r *Runner) hold(ctx context.Context, t turn, w wait) {
 	var held bool
-	_ = r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+	if err := r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		var err error
 		held, err = r.holdIn(ctx, q, t, w)
 		return err
-	})
+	}); err != nil {
+		slog.Error("hold a turn", "process", t.process, "err", err)
+		r.apply(ctx, t.process, Fail{F: fault.Of(err)})
+		return
+	}
 	if held {
 		r.Wake(ctx)
 	}

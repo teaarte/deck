@@ -98,11 +98,15 @@ func (r *Runner) questioned(ctx context.Context, processID int64) bool {
 // answers that arrived while it was running.
 func (r *Runner) park(ctx context.Context, processID int64) {
 	var parked bool
-	_ = r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+	if err := r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		var err error
 		parked, err = r.parkIn(ctx, q, processID)
 		return err
-	})
+	}); err != nil {
+		slog.Error("park a process", "process", processID, "err", err)
+		r.apply(ctx, processID, Fail{F: fault.Of(err)})
+		return
+	}
 	if !parked {
 		return
 	}

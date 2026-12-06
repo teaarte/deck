@@ -23,7 +23,7 @@ const (
 	scriptPath = node.AgentPath + "script"
 )
 
-// folderHeader marks a refusal of a node of a folder its owner did not allow.
+// folderHeader marks a refusal of a node of a folder or host its owner did not allow.
 const folderHeader = "Deck-Node-Folder"
 
 // Spec is the provider a node builds for a turn: an agent, the model of deck's settings it runs and its effort, and

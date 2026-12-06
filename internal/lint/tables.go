@@ -13,17 +13,18 @@ import (
 // Tabled are the functions on the trust boundary, pure or of a folder the test makes, that keep a table test beside
 // them, by package; a test outside tests/ is one of these and nothing else, and a function joins the list only here.
 var Tabled = map[string][]string{
-	"internal/access":   {"Within", "mayRead"},
-	"internal/api":      {"way"},
-	"internal/boxes":    {"For"},
-	"internal/egress":   {"Public", "listed", "destination"},
-	"internal/fault":    {"Status"},
-	"internal/gateway":  {"decide"},
-	"internal/home":     {"Within", "Resolve", "ReadIn", "Unpack", "RemoveIn", "Fresh"},
-	"internal/manifest": {"ToolRight", "Covers", "Keyed", "FreeText"},
-	"internal/registry": {"Permits", "Touched", "reachable"},
-	"internal/sandbox":  {"allowed", "parts", "rootLink"},
-	"internal/upgrade":  {"rights16"},
+	"internal/access":          {"Within", "mayRead"},
+	"internal/api":             {"way"},
+	"internal/boxes":           {"For"},
+	"internal/egress":          {"Public", "listed", "destination"},
+	"internal/fault":           {"Status"},
+	"internal/gateway":         {"decide"},
+	"internal/home":            {"Within", "Resolve", "ReadIn", "Unpack", "RemoveIn", "Fresh"},
+	"internal/manifest":        {"ToolRight", "Covers", "Keyed", "FreeText"},
+	"internal/provider/remote": {"allowedHosts"},
+	"internal/registry":        {"Permits", "Touched", "reachable"},
+	"internal/sandbox":         {"allowed", "parts", "rootLink"},
+	"internal/upgrade":         {"rights16"},
 }
 
 const tableFile = "table_test.go"

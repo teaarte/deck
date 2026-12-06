@@ -367,6 +367,9 @@ func (s *Server) turn(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "deck node: a turn works in a folder of deck's work or in one of this machine", http.StatusBadRequest)
 		return
 	}
+	if s.hostsRefused(w, q.Hosts) {
+		return
+	}
 	paths := q.Read
 	if q.Folder != "" {
 		paths = append([]string{q.Folder}, q.Read...)
@@ -503,6 +506,9 @@ func (s *Server) script(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := root(append([]string{in.Dir}, in.Read...)...); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if s.hostsRefused(w, in.Hosts) {
 		return
 	}
 	folders, ok := s.folders(w, in.Folders)

@@ -65,6 +65,7 @@ export interface AttentionGet {
   items: {
     count: number;
     line: string;
+    on_it?: number;
     open?: Action;
     project: string;
     state: "ask" | "error" | "chat" | "done" | "working";

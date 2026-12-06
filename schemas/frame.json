@@ -372,6 +372,9 @@
               "line": {
                 "type": "string"
               },
+              "on_it": {
+                "type": "integer"
+              },
               "open": {
                 "properties": {
                   "chat": {

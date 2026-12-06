@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"path"
 	"slices"
 	"strings"
@@ -52,6 +53,8 @@ type Look struct {
 	CSS     string   `json:"css"`
 	// Images are the pictures of the theme by slot, as covers are: the cockpit, the backdrop and the pattern.
 	Images map[string]any `json:"images"`
+	// Tokens are its design tokens by scheme, named by MCP Apps' style variables, each value resolved.
+	Tokens map[string]map[string]string `json:"tokens"`
 	// Problems are what a check of today refuses in it; the client gets the theme without those parts.
 	Problems []string `json:"problems,omitempty"`
 }
@@ -64,16 +67,19 @@ type tokenDef struct {
 }
 
 type partDef struct {
-	Selector string `json:"selector"`
-	Radius   string `json:"radius"`
+	Selector string            `json:"selector"`
+	Radius   string            `json:"radius"`
+	Default  map[string]string `json:"default"`
 }
 
-// Catalog is what a theme may name: tokens, variables, classes and parts.
+// Catalog is what a theme may name: tokens, variables, classes and parts; and the standard tokens it gives.
 var Catalog struct {
-	Tokens  map[string]tokenDef `json:"tokens"`
-	Vars    map[string]string   `json:"vars"`
-	Classes map[string]string   `json:"classes"`
-	Parts   map[string]partDef  `json:"parts"`
+	Standard map[string]tokenDef `json:"standard"`
+	Radii    map[string]string   `json:"radii"`
+	Tokens   map[string]tokenDef `json:"tokens"`
+	Vars     map[string]string   `json:"vars"`
+	Classes  map[string]string   `json:"classes"`
+	Parts    map[string]partDef  `json:"parts"`
 }
 
 // Palette is deck's colors and the accents a device picks from.
@@ -239,6 +245,7 @@ func (t *Theme) Wear(name, lang string) Look {
 		*f = v
 	}
 	var b strings.Builder
+	worn := map[string]map[string]string{}
 	for _, scheme := range t.Schemes {
 		toks := t.tokens(scheme)
 		b.WriteString(roots[scheme] + " {\n")
@@ -249,12 +256,15 @@ func (t *Theme) Wear(name, lang string) Look {
 			v, err := Value(toks[n])
 			if err != nil {
 				l.Problems = append(l.Problems, fmt.Sprintf("%s: %s: %v", scheme, n, err))
+				toks[n] = Catalog.Tokens[n].of(scheme)
 				continue
 			}
 			fmt.Fprintf(&b, "  %s: %s;\n", Catalog.Tokens[n].Var, v)
 		}
 		b.WriteString("}\n")
+		worn[scheme] = toks
 	}
+	own := map[string]string{"font-text": l.Font.Text}
 	for _, p := range slices.Sorted(maps.Keys(t.Parts)) {
 		def := Catalog.Parts[p]
 		var rules []string
@@ -266,6 +276,7 @@ func (t *Theme) Wear(name, lang string) Look {
 			}
 			switch {
 			case k == "radius" && def.Radius != "":
+				own[p+"-radius"] = v
 				fmt.Fprintf(&b, "%s { %s: %s; }\n", Root, def.Radius, radius(v))
 			case k == "radius":
 				rules = append(rules, "border-radius: "+radius(v))
@@ -277,12 +288,126 @@ func (t *Theme) Wear(name, lang string) Look {
 			fmt.Fprintf(&b, "%s %s { %s; }\n", Root, def.Selector, strings.Join(rules, "; "))
 		}
 	}
-	own, problems := Compile(t.CSS)
-	b.WriteString(own)
+	l.Tokens = l.resolve(worn, own)
+	rules, problems := Compile(t.CSS)
+	b.WriteString(rules)
 	l.CSS = b.String()
 	l.Problems = append(l.Problems, problems...)
 	l.Problems = append(l.Problems, t.Contrast()...)
 	return l
+}
+
+func (d tokenDef) of(scheme string) string {
+	if scheme == "dark" {
+		return d.Dark
+	}
+	return d.Light
+}
+
+// resolve gives the standard tokens of each scheme as values: deck's tokens, the accent, the palette and the radii in
+// them resolved, a color reduced to its hex. A scheme the theme lacks takes the other's.
+func (l *Look) resolve(worn map[string]map[string]string, own map[string]string) map[string]map[string]string {
+	scale := func(k string) string {
+		if l.Radius == "0" {
+			return Catalog.Radii["0"]
+		}
+		return Catalog.Radii[k]
+	}
+	vars := map[string]string{"radius": scale(l.Radius), "font-text": own["font-text"]}
+	for _, k := range []string{"xs", "sm", "md", "lg", "xl"} {
+		vars["radius-"+k] = scale(k)
+	}
+	for _, p := range []string{"card", "island"} {
+		v := Catalog.Parts[p].Default[l.Radius]
+		if r := own[p+"-radius"]; Catalog.Radii[r] != "" {
+			v = scale(r)
+		} else if r != "" {
+			v = r
+		}
+		vars[p+"-radius"] = v
+	}
+	accent := cmp.Or(l.Accent, Palette.Accents[0])
+	out := map[string]map[string]string{}
+	for _, scheme := range []string{"light", "dark"} {
+		toks := worn[scheme]
+		if toks == nil {
+			toks = worn[l.Schemes[0]]
+		}
+		r := &resolver{cs: colors{tokens: maps.Clone(toks), accent: accent}}
+		maps.Copy(r.cs.tokens, vars)
+		out[scheme] = map[string]string{}
+		for n, d := range Catalog.Standard {
+			out[scheme][n] = r.value(d.of(scheme), 0)
+		}
+	}
+	return out
+}
+
+// hex is the color as #rrggbb, or #rrggbbaa when it is not opaque.
+func (c rgba) hex() string {
+	b := func(v float64) int { return int(math.Round(min(max(v, 0), 1) * 255)) }
+	if b(c.a) == 255 {
+		return fmt.Sprintf("#%02x%02x%02x", b(c.r), b(c.g), b(c.b))
+	}
+	return fmt.Sprintf("#%02x%02x%02x%02x", b(c.r), b(c.g), b(c.b), b(c.a))
+}
+
+// resolver puts the values a var() names in a value of one scheme.
+type resolver struct{ cs colors }
+
+func (r *resolver) value(v string, depth int) string {
+	if c, err := r.cs.color(v); err == nil {
+		return c.hex()
+	}
+	if depth > 8 {
+		return v
+	}
+	var b strings.Builder
+	for {
+		i := strings.Index(v, "var(")
+		if i < 0 {
+			break
+		}
+		end, level := -1, 0
+		for j := i + 3; j < len(v) && end < 0; j++ {
+			switch v[j] {
+			case '(':
+				level++
+			case ')':
+				if level--; level == 0 {
+					end = j
+				}
+			}
+		}
+		if end < 0 {
+			break
+		}
+		name, fallback, _ := strings.Cut(v[i+4:end], ",")
+		got := r.named(strings.TrimSpace(name))
+		if got == "" {
+			got = strings.TrimSpace(fallback)
+		}
+		b.WriteString(v[:i])
+		if got == "" {
+			b.WriteString(v[i : end+1])
+		} else {
+			b.WriteString(r.value(got, depth+1))
+		}
+		v = v[end+1:]
+	}
+	b.WriteString(v)
+	return b.String()
+}
+
+// named is what a variable stands for in the scheme, empty for one deck does not know.
+func (r *resolver) named(name string) string {
+	if v, ok := r.cs.tokens[strings.TrimPrefix(name, "--")]; ok {
+		return v
+	}
+	if c, err := r.cs.variable(name); err == nil {
+		return c.hex()
+	}
+	return ""
 }
 
 // Least is the contrast text needs on its background.

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"deck2/schemas"
 	"deck2/tests/harness"
 )
 
@@ -100,6 +101,7 @@ type themeLook struct {
 	Problems                                        []string
 	Current                                         bool
 	Images                                          map[string]struct{ Light, Dark, Color string }
+	Tokens                                          map[string]map[string]string
 }
 
 func themes(e *harness.Env) map[string]harness.ThemeRow {
@@ -305,4 +307,77 @@ func TestJuceWearsTheCornersOfItsCardsAndIslands(t *testing.T) {
 			t.Fatalf("the CSS of juce has %q: %s", want, l.CSS)
 		}
 	}
+}
+
+// TestAThemeGivesItsTokensAsValues: theme_get gives a theme's tokens by scheme under MCP Apps' names, the accent, the
+// radii and the colors resolved to the values its CSS sets; a token the theme does not set has the catalog's default.
+func TestAThemeGivesItsTokensAsValues(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle))
+	var pal struct{ Colors map[string][]string }
+	if err := json.Unmarshal(schemas.Palette, &pal); err != nil {
+		t.Fatal(err)
+	}
+	type want struct{ scheme, token, value string }
+	check := func(l themeLook, wants []want) {
+		t.Helper()
+		if len(l.Tokens["light"]) < 70 || len(l.Tokens["dark"]) != len(l.Tokens["light"]) {
+			t.Fatalf("%s gives every standard token in both schemes: %v", l.Name, l.Tokens)
+		}
+		for _, w := range wants {
+			if got := l.Tokens[w.scheme][w.token]; got != w.value {
+				t.Errorf("%s: %s %s is %q, not %q", l.Name, w.scheme, w.token, got, w.value)
+			}
+		}
+	}
+
+	var juce themeLook
+	e.Must("deck.theme_get", map[string]any{"name": "juce"}, &juce)
+	for _, css := range []string{"--mantine-color-text: #0e1116;", "--mantine-color-dimmed: #5b6470;", "--deck-block-radius: 20px;",
+		"--deck-island-radius: 24px;", "--deck-shadow: 0 10px 40px -20px rgb(0 0 0 / 0.8);"} {
+		if !strings.Contains(juce.CSS, css) {
+			t.Fatalf("the CSS of juce sets %q: %s", css, juce.CSS)
+		}
+	}
+	check(juce, []want{
+		{"light", "--color-text-primary", "#0e1116"},
+		{"light", "--color-text-secondary", "#5b6470"},
+		{"light", "--color-border-primary", "#e7e9ee"},
+		{"dark", "--color-background-ghost", "#ffffff0f"},
+		{"dark", "--shadow-md", "0 10px 40px -20px rgb(0 0 0 / 0.8)"},
+		{"light", "--color-ring-primary", pal.Colors["coral"][6]},
+		{"dark", "--color-ring-primary", pal.Colors["coral"][6]},
+		{"light", "--border-radius-md", "8px"},
+		{"light", "--border-radius-lg", "20px"},
+		{"dark", "--border-radius-xl", "24px"},
+		{"light", "--font-sans", `"Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif`},
+		// juce sets no body: the catalog's default, light and dark.
+		{"light", "--color-background-primary", "#ffffff"},
+		{"dark", "--color-background-primary", pal.Colors["dark"][7]},
+	})
+
+	e.Must("deck.theme_save", map[string]any{"name": "slate", "text": `{"version": 1, "title": {"en": "Slate"}, "mood": "m",
+		"accent": "blue", "radius": "sm", "font": {"text": "Georgia, serif"}, "light": {"text": "#111111", "dimmed": "#555555", "body": "var(--color-gray-0)"}}`}, nil)
+	var slate themeLook
+	e.Must("deck.theme_get", map[string]any{"name": "slate"}, &slate)
+	if len(slate.Problems) > 0 || !strings.Contains(slate.CSS, "--mantine-color-body: var(--mantine-color-gray-0);") {
+		t.Fatalf("slate is worn whole: %+v", slate)
+	}
+	check(slate, []want{
+		{"light", "--color-text-primary", "#111111"},
+		{"light", "--color-text-secondary", "#555555"},
+		{"light", "--color-background-primary", pal.Colors["gray"][0]},
+		{"light", "--color-text-inverse", pal.Colors["gray"][0]},
+		{"light", "--color-ring-primary", pal.Colors["blue"][6]},
+		{"light", "--color-background-info", pal.Colors["blue"][6] + "1a"},
+		{"dark", "--color-text-info", pal.Colors["blue"][4]},
+		{"light", "--border-radius-xs", "2px"},
+		{"light", "--border-radius-md", "4px"},
+		{"light", "--border-radius-lg", "8px"},
+		{"dark", "--border-radius-xl", "12px"},
+		{"light", "--font-sans", "Georgia, serif"},
+		// slate sets no dark scheme of its own and no mono font: the catalog's defaults.
+		{"dark", "--color-text-primary", pal.Colors["dark"][0]},
+		{"dark", "--font-mono", `ui-monospace, "SF Mono", Menlo, Consolas, monospace`},
+	})
 }

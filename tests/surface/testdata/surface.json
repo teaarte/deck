@@ -15740,8 +15740,8 @@
     {
       "name": "deck.theme_get",
       "title": "Theme",
-      "description": "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures; the one in use without a name.",
-      "tool": "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures; the one in use without a name.",
+      "description": "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.",
+      "tool": "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.",
       "callers": [
         "owner",
         "master",
@@ -15823,6 +15823,9 @@
           },
           "title": {
             "type": "string"
+          },
+          "tokens": {
+            "type": "object"
           },
           "use": {
             "properties": {

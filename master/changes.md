@@ -1094,3 +1094,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   its right modules on that module, as its `deck.process_rework` and `deck.trigger_run` of another module now do. Its
   built-in manifest grants modules on `*`, so nothing it does now is refused.
   Modules: nothing.
+- 2026-12-06: `theme_get` gives `tokens`: `light` and `dark`, each the theme's design tokens as values, named by MCP
+  Apps' style variables (`--color-background-primary`, `--color-text-secondary`, `--border-radius-lg`, `--font-sans`,
+  …), with the accent, the palette, the radii and deck's tokens resolved, a color as hex; `theme_format_get`'s
+  `catalog.standard` maps them, and marks `parts` and `css` `web_only`, worn by the web client alone.
+  Modules: a `custom` block or a skin that wants the theme's values reads `tokens` rather than parsing `css`.

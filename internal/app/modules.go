@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 
 	"deck2/internal/docs"
@@ -83,10 +82,10 @@ func (s *modules) commands(ctx context.Context, workspace int64, name string) ([
 }
 
 // compiled are the commands and HTTP tools of a manifest as registry commands, compiled once per revision and the
-// network its programs hold, which its tools reach; a command that declares send needs that right.
+// network its programs hold, local names marked, which its tools reach; a command that declares send needs that right.
 func (s *modules) compiled(p db.Project, m *manifest.Manifest, granted manifest.Grants) []*registry.Command {
 	hosts, reach := m.Held(granted, manifest.Network, manifest.Programs), m.Policy(granted, manifest.Programs)
-	key := preparedKey{p.ID, m, strings.Join(hosts, " ")}
+	key := preparedKey{p.ID, m, fmt.Sprint(reach)}
 	s.mu.Lock()
 	cmds, ok := s.prepared[key]
 	s.mu.Unlock()

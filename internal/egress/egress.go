@@ -14,11 +14,13 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"deck2/internal/fault"
+	"deck2/internal/home"
 	"deck2/internal/txguard"
 )
 
@@ -72,8 +74,8 @@ func resolve(ctx context.Context, host string) ([]netip.Addr, error) {
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 }
 
-// destination resolves host:port once by lookup and gives the addresses to dial, when the policy lets it go there:
-// a name only to public addresses, or to those the policy names; an IP only when public, named or a test's stand-in.
+// destination resolves host:port once by lookup and gives the addresses to dial, when the policy lets it go there: a
+// name to public addresses, those the policy names, or local ones by a local grant; never to the addresses shut holds.
 func destination(ctx context.Context, p Policy, hostport string, lookup func(context.Context, string) ([]netip.Addr, error)) ([]string, error) {
 	host, port, err := net.SplitHostPort(hostport)
 	if err != nil {
@@ -95,12 +97,99 @@ func destination(ctx context.Context, p Policy, hostport string, lookup func(con
 	out := make([]string, 0, len(ips))
 	for _, ip := range ips {
 		addr := net.JoinHostPort(ip.Unmap().String(), port)
-		if c := classOf(ip, port); c != public && !listed(p, addr) {
-			return nil, fmt.Errorf("%s resolves to %s, not a public address but %s; local services are reached by naming their IP, network or IP:port", host, ip.Unmap(), c)
+		c := classOf(ip, port)
+		switch {
+		case c == public:
+		case !listed(p, addr) && !localName(p, hostport):
+			return nil, fmt.Errorf("%s resolves to %s, not a public address but %s; local services are reached by naming their IP, network or IP:port, or by a name the owner granted as one of the local network", host, ip.Unmap(), c)
+		case shut(ctx, ip, port, lookup):
+			return nil, fmt.Errorf("%s resolves to %s; no name reaches deck's own machine, the gateway of its host, link-local addresses or the metadata of a cloud", host, ip.Unmap())
 		}
 		out = append(out, addr)
 	}
 	return out, nil
+}
+
+// localName reports whether host:port is a name the policy grants as one of the local network: the very host or
+// host:port of a granted place marked Local, not its subdomain, "*" or a host a manifest names.
+func localName(p Policy, hostport string) bool {
+	host, port, err := net.SplitHostPort(hostport)
+	if err != nil {
+		return false
+	}
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	for _, g := range p.Granted {
+		d := strings.ToLower(strings.TrimSpace(g.Host))
+		if h, gp, err := net.SplitHostPort(d); err == nil {
+			if gp != port {
+				continue
+			}
+			d = h
+		}
+		if g.Local && strings.TrimSuffix(d, ".") == host {
+			return true
+		}
+	}
+	return false
+}
+
+// shut reports whether a name's address is one no grant opens: deck's own machine and its addresses, this network,
+// link-local, the metadata of a cloud, the gateway of deck's host; a test's AsLocal service is open.
+func shut(ctx context.Context, ip netip.Addr, port string, lookup func(context.Context, string) ([]netip.Addr, error)) bool {
+	ip = ip.Unmap()
+	if v4, ok := embedded(ip); ok {
+		ip = v4
+	}
+	if standsLocal(net.JoinHostPort(ip.String(), port)) {
+		return false
+	}
+	if ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
+		slices.ContainsFunc(closed, func(p netip.Prefix) bool { return p.Contains(ip) }) {
+		return true
+	}
+	near := slices.Concat(ownAddrs(), routes())
+	for _, name := range []string{"host.docker.internal", "gateway.docker.internal"} {
+		ips, _ := lookup(ctx, name)
+		near = append(near, ips...)
+	}
+	return slices.ContainsFunc(near, func(a netip.Addr) bool { return a.Unmap() == ip })
+}
+
+// closed are the ranges shut holds beyond loopback and link-local: this network and the metadata of clouds.
+var closed = prefixes("0.0.0.0/8", "fd00:ec2::254/128", "100.100.100.200/32")
+
+// ownAddrs are the addresses of the interfaces of deck's machine, where deck itself listens.
+var ownAddrs = func() []netip.Addr {
+	addrs, _ := net.InterfaceAddrs()
+	var out []netip.Addr
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok {
+			if ip, ok := netip.AddrFromSlice(n.IP); ok {
+				out = append(out, ip.Unmap())
+			}
+		}
+	}
+	return out
+}
+
+// routes are the gateways of the default IPv4 routes of deck's machine, the Docker bridge in a container; none
+// where the system keeps no /proc/net/route.
+var routes = func() []netip.Addr {
+	b, err := home.ReadIn("/proc/net", "route", 1<<20)
+	if err != nil {
+		return nil
+	}
+	var out []netip.Addr
+	for _, line := range strings.Split(string(b), "\n")[1:] {
+		f := strings.Fields(line)
+		if len(f) < 3 || f[1] != "00000000" {
+			continue
+		}
+		if g, err := strconv.ParseUint(f[2], 16, 32); err == nil && g != 0 {
+			out = append(out, netip.AddrFrom4([4]byte{byte(g), byte(g >> 8), byte(g >> 16), byte(g >> 24)}))
+		}
+	}
+	return out
 }
 
 // bare is host:port as a network right names it: the host alone on the ports of the web.

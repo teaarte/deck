@@ -242,7 +242,11 @@ box of its own that sees and reaches what the rights of the module list:
   A program names the path it was refused in its stderr;
 - network: through deck's door, to the hosts the module holds `network` on (section 10). The door sees the host,
   not the method: a program may send to such a host. A host is `example.com` (its subdomains too) or `host:port`;
-  a name reaches public addresses, so a service on the owner's machine or network is named by its IP:port. The
+  a name reaches public addresses, so a service on the owner's machine is named by its IP:port. A service on the
+  owner's network may be named by its name (`nas.lan` or `nas.lan:8080`, not a subdomain): the owner's always to
+  the start request that says the name leads into the local network grants it so, and then scripts, MCP servers
+  and HTTP tools reach it, never a script on a node; no name reaches deck's own machine, its gateway, link-local
+  addresses or a cloud's metadata. The
   shell of an agent reaches its provider and deck, and the hosts of `network` with `"who": "agent"` — not on a
   subscription login (Claude Code, Codex) nor in a module that reads the data of others: there it installs and
   clones nothing itself, a script of the module does. An agent searches with deck's `web_search` and reads pages

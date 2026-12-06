@@ -1,7 +1,11 @@
 package egress
 
 import (
+	"encoding/json"
+	"fmt"
+	"net"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -105,5 +109,85 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 	if !strings.Contains(says["nasreader"], "local network") || strings.Contains(says["webreader"], "local network") ||
 		strings.Contains(says["mover"], "local network") {
 		t.Fatalf("the Rights row says the local network only of the name granted local: %v", says)
+	}
+}
+
+// TestAGrantedLocalNameReachesItsService: a name granted as one of the local network reaches its LAN service from an
+// HTTP tool and a script's box; its subdomain, a module that holds it not local and a script on a node do not.
+func TestAGrantedLocalNameReachesItsService(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	lan := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { _, _ = w.Write([]byte("nas ok")) }, harness.Private())
+	_, port, _ := net.SplitHostPort(lan.Listener.Addr().String())
+	egress.AsLocal(t, "nas.test", lan.Listener.Addr().String())
+	egress.AsLocal(t, "sub.nas.test", lan.Listener.Addr().String())
+	data, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := e.PairNode("Mac")
+	n.RunScripts()
+	n.Allow(data)
+	n.Start()
+	e.Until("the node to connect", func() bool { return e.App.Nodes.State(n.Joined.Device).Online })
+
+	manifest := harness.ScriptManifest("collect", "", fmt.Sprintf(`, "tools": {"http": [{"name": "page", "description": "Reads the NAS.",
+  "method": "GET", "url": "http://nas.test:%s/page", "input": {"type": "object", "properties": {}}}]},
+  "rights": [{"right": "network", "what": ["nas.test"], "why": "reads it"}]`, port))
+	script := harness.PythonLib + fmt.Sprintf(`
+print(json.dumps({"name": fetch("http://nas.test:%[1]s/"), "sub": fetch("http://sub.nas.test:%[1]s/")}))
+`, port)
+	type reached struct{ Name, Sub any }
+	// module is a module of the manifest; local grants its network by the owner's always to the start request.
+	module := func(project string, local bool, before func()) reached {
+		t.Helper()
+		e.Project(project, manifest)
+		e.SaveScript(project, "scripts/main.py", script)
+		answer := "always"
+		if local {
+			answer = "revoke"
+		}
+		e.Must("deck.right_set", map[string]any{"project": project, "right": "network", "subject": "nas.test", "answer": answer}, nil)
+		if before != nil {
+			before()
+		}
+		id := e.Start(project, "collect", nil)
+		if local {
+			var ask harness.Ask
+			e.Until("the start request of "+project, func() bool {
+				for _, a := range e.Asks() {
+					if a.Process == id && strings.Contains(a.Text, "on your local network") {
+						ask = a
+						return true
+					}
+				}
+				return false
+			})
+			e.Answer(ask.ID, "allow_always")
+		}
+		p := e.WaitState(id, "done", "error")
+		var got reached
+		_ = json.Unmarshal(p.Result, &got)
+		return got
+	}
+
+	if got := module("nasreader", true, nil); got.Name != float64(200) || got.Sub != float64(403) {
+		t.Fatalf("a script reaches the granted local name and not its subdomain: %+v", got)
+	}
+	if code, out := e.Call("nasreader.page", map[string]any{}); code != 200 || !strings.Contains(string(out), "nas ok") {
+		t.Fatalf("an HTTP tool reaches the granted local name: %d %s", code, out)
+	}
+	seen := len(lan.Requests())
+	if got := module("plain", false, nil); got.Name != float64(403) {
+		t.Fatalf("a module that holds the name not local does not reach its LAN address: %+v", got)
+	}
+	if code, out := e.Call("plain.page", map[string]any{}); code == 200 || strings.Contains(string(out), "nas ok") {
+		t.Fatalf("an HTTP tool of a name held not local is refused: %d %s", code, out)
+	}
+	got := module("nodal", true, func() {
+		e.Must("deck.folder_add", map[string]any{"project": "nodal", "path": data, "name": "data", "node": "Mac"}, nil)
+	})
+	if got.Name != float64(403) || len(lan.Requests()) != seen {
+		t.Fatalf("a script on a node is never sent the local names, so its door refuses the name: %+v", got)
 	}
 }

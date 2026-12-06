@@ -32,9 +32,9 @@ type Door struct {
 // Reacher is deck's side of a door that is told each host a program of the box reached.
 type Reacher interface{ Reach(host string) }
 
-// open opens a door in the folder of doors: a request with the key goes through egress to domains, reach hearing its
-// host, none without domains; deck serves a path under the key; a request without the key gets 407.
-func (s *Sandbox) open(domains []string, deck http.Handler, reach func(host string)) (*Door, error) {
+// open opens a door in the folder of doors: a request with the key goes through egress to domains, the local names
+// among them marked, reach hearing its host; deck serves a path under the key; a request without the key gets 407.
+func (s *Sandbox) open(domains, local []string, deck http.Handler, reach func(host string)) (*Door, error) {
 	if err := os.MkdirAll(s.home.Doors(), 0o700); err != nil {
 		return nil, err
 	}
@@ -49,6 +49,9 @@ func (s *Sandbox) open(domains []string, deck http.Handler, reach func(host stri
 	}
 	life, cut := context.WithCancel(context.Background())
 	policy := egress.Hosts(domains...)
+	for i, g := range policy.Granted {
+		policy.Granted[i].Local = slices.Contains(local, g.Host)
+	}
 	d := &Door{ln: ln, dirs: []string{dir, short}, self: s.addr(ln), key: nonce.Hex(16), cut: cut, reach: reach}
 	d.srv = &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodConnect && (!r.URL.IsAbs() || r.URL.Host == d.self) {

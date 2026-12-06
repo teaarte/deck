@@ -24,6 +24,11 @@ func For(kind string, m *manifest.Manifest, g manifest.Grants, login bool, folde
 	switch kind {
 	case sandbox.KindScript, sandbox.KindMCP:
 		b.Hosts = m.Held(g, manifest.Network, manifest.Programs)
+		for _, p := range m.Policy(g, manifest.Programs).Granted {
+			if p.Local {
+				b.Local = append(b.Local, p.Host)
+			}
+		}
 	case sandbox.KindAgent:
 		if !login && len(m.Others()) == 0 {
 			b.Hosts = m.Held(g, manifest.Network, manifest.Agents)

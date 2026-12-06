@@ -1049,3 +1049,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   as the yes to the changes of the module `master.work` names. Its built-in manifest grants modules on `*`, so nothing
   it does now is refused.
   Modules: nothing.
+- 2026-12-06: a network name the owner granted as one of the local network reaches its private address: the start
+  request shows where a declared name (host or host:port) leads, and the owner's always to it marks the grant local;
+  then the module's scripts, MCP servers and HTTP tools reach that name, not its subdomains and not from a node. A
+  name granted public that later resolves to a private address stays refused, and no name reaches deck's own
+  machine, its gateway, link-local addresses or a cloud's metadata.
+  Modules: a module that names a docker container's or a LAN host's IP may declare its name instead.

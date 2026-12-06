@@ -49,6 +49,8 @@ type Box struct {
 	Shared map[string]string `json:"shared,omitempty"`
 	// Hosts are what the door lets the box reach; nil is no network, "*" the public internet.
 	Hosts []string `json:"hosts,omitempty"`
+	// Local are the hosts of Hosts the owner granted as names of the local network; a node is sent Hosts alone.
+	Local []string `json:"local,omitempty"`
 	// Deck is the token of deck's side of the door.
 	Deck string `json:"deck,omitempty"`
 	// GPU opens the graphics card: /dev/dri on Linux.
@@ -96,7 +98,7 @@ func (s *Sandbox) Run(ctx context.Context, b Box, o IO) (*Proc, error) {
 		if reach == nil {
 			reach = s.reacher(b.Deck)
 		}
-		if door, err = s.open(b.Hosts, s.side(b.Deck), reach); err != nil {
+		if door, err = s.open(b.Hosts, b.Local, s.side(b.Deck), reach); err != nil {
 			return nil, err
 		}
 	}

@@ -132,18 +132,37 @@ func Test_listed(t *testing.T) {
 
 func Test_destination(t *testing.T) {
 	names := map[string][]string{
-		"public.example":  {"93.184.215.14"},
-		"two.example":     {"93.184.215.14", "2606:2800:220:1::1"},
-		"inner.example":   {"10.0.0.5"},
-		"mixed.example":   {"93.184.215.14", "127.0.0.1"},
-		"rebind.example":  {"169.254.169.254"},
-		"mapped.example":  {"::ffff:10.0.0.5"},
-		"nat64.example":   {"64:ff9b::808:808"},
-		"docker.internal": {"0.250.250.254"},
-		"named.example":   {"10.0.0.1"},
-		"api.granted.ex":  {"10.0.0.1"},
-		"wild.example":    {"10.0.0.1"},
+		"public.example":       {"93.184.215.14"},
+		"two.example":          {"93.184.215.14", "2606:2800:220:1::1"},
+		"inner.example":        {"10.0.0.5"},
+		"mixed.example":        {"93.184.215.14", "127.0.0.1"},
+		"rebind.example":       {"169.254.169.254"},
+		"mapped.example":       {"::ffff:10.0.0.5"},
+		"nat64.example":        {"64:ff9b::808:808"},
+		"docker.internal":      {"0.250.250.254"},
+		"named.example":        {"10.0.0.1"},
+		"api.granted.ex":       {"10.0.0.1"},
+		"wild.example":         {"10.0.0.1"},
+		"nas.ex":               {"10.0.0.5"},
+		"sub.nas.ex":           {"10.0.0.5"},
+		"tail.ex":              {"100.64.0.7"},
+		"lo.ex":                {"127.0.0.1"},
+		"mlo.ex":               {"::ffff:127.0.0.1"},
+		"zero.ex":              {"0.0.0.0"},
+		"unspec.ex":            {"::"},
+		"meta.ex":              {"169.254.169.254"},
+		"ll.ex":                {"fe80::1"},
+		"ec2.ex":               {"fd00:ec2::254"},
+		"n64.ex":               {"64:ff9b::7f00:1"},
+		"bridge.ex":            {"172.17.0.1"},
+		"hdi.ex":               {"192.168.65.254"},
+		"self.ex":              {"10.0.0.9"},
+		"host.docker.internal": {"192.168.65.254"},
 	}
+	own, gw := ownAddrs, routes
+	ownAddrs = func() []netip.Addr { return []netip.Addr{netip.MustParseAddr("10.0.0.9")} }
+	routes = func() []netip.Addr { return []netip.Addr{netip.MustParseAddr("172.17.0.1")} }
+	t.Cleanup(func() { ownAddrs, routes = own, gw })
 	lookup := func(_ context.Context, host string) ([]netip.Addr, error) {
 		var out []netip.Addr
 		for _, a := range names[host] {
@@ -155,6 +174,7 @@ func Test_destination(t *testing.T) {
 		return out, nil
 	}
 	AsPublic(t, "127.0.0.1:65001")
+	local := func(host string) Policy { return Policy{Granted: []Place{{Host: host, Local: true}}} }
 	for _, row := range []struct {
 		domains  []string
 		hostport string
@@ -206,6 +226,27 @@ func Test_destination(t *testing.T) {
 		{Policy{Named: []string{"public.example"}}, "10.0.0.5:443", nil, "a private IP no manifest names"},
 		{With(Policy{}, "http://10.0.0.5/"), "10.0.0.5:80", nil, "a private IP of a URL a manifest names"},
 		{With(Policy{}, "http://127.0.0.1:65001/"), "127.0.0.1:65001", []string{"127.0.0.1:65001"}, "a stand-in's URL a manifest names"},
+		{local("nas.ex"), "nas.ex:8080", []string{"10.0.0.5:8080"}, "a name granted local to its LAN address"},
+		{local("nas.ex:8080"), "nas.ex:8080", []string{"10.0.0.5:8080"}, "a host:port granted local to its LAN address"},
+		{local("nas.ex:8080"), "nas.ex:9090", nil, "a host:port granted local on another port"},
+		{local("tail.ex"), "tail.ex:80", []string{"100.64.0.7:80"}, "a name granted local to the owner's tailnet"},
+		{local("NAS.ex"), "nas.ex:80", []string{"10.0.0.5:80"}, "a name granted local in capitals"},
+		{local("nas.ex"), "sub.nas.ex:80", nil, "a subdomain of a name granted local"},
+		{local("*"), "nas.ex:80", nil, "a granted * is no local name"},
+		{Policy{Named: []string{"nas.ex"}, Granted: []Place{{Host: "other.ex", Local: true}}}, "nas.ex:80", nil, "a host a manifest names is no local name"},
+		{Hosts("nas.ex"), "nas.ex:80", nil, "a name granted not local that resolves to a LAN address"},
+		{local("lo.ex"), "lo.ex:80", nil, "a name granted local to loopback"},
+		{local("mlo.ex"), "mlo.ex:80", nil, "a name granted local to mapped loopback"},
+		{local("zero.ex"), "zero.ex:80", nil, "a name granted local to this host"},
+		{local("unspec.ex"), "unspec.ex:80", nil, "a name granted local to the unspecified IPv6"},
+		{local("meta.ex"), "meta.ex:80", nil, "a name granted local to cloud metadata"},
+		{local("ll.ex"), "ll.ex:80", nil, "a name granted local to IPv6 link-local"},
+		{local("ec2.ex"), "ec2.ex:80", nil, "a name granted local to the IPv6 metadata of EC2"},
+		{local("n64.ex"), "n64.ex:80", nil, "a name granted local to NAT64 of loopback"},
+		{local("bridge.ex"), "bridge.ex:80", nil, "a name granted local to the gateway of deck's host, the Docker bridge"},
+		{local("hdi.ex"), "hdi.ex:80", nil, "a name granted local to host.docker.internal"},
+		{local("self.ex"), "self.ex:7700", nil, "a name granted local to deck's own listen address"},
+		{Policy{Granted: []Place{{Host: "lo.ex", Local: true}, {Host: "127.0.0.1"}}}, "lo.ex:80", nil, "loopback granted by IP beside a local name"},
 	} {
 		got, err := destination(context.Background(), row.policy, row.hostport, lookup)
 		if !slices.Equal(got, row.dial) || (row.dial == nil) != (err != nil) {

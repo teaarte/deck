@@ -392,6 +392,7 @@ var runHints = map[string]string{
 	fault.ProgramMissing:   "A program the work needs is missing: ask Deki to set it up",
 	fault.RightsDenied:     "A right was not given: give it in Rights, then run it again",
 	fault.Network:          "The internet did not answer: run it again later",
+	fault.ToolStatus:       "The service of a tool answered with an error: ask Deki to look",
 	fault.Killed:           "Something outside deck stopped the program: run it again",
 	fault.Stopped:          "You stopped it",
 }

@@ -18,6 +18,7 @@ import (
 	"deck2/internal/boxes"
 	"deck2/internal/docs"
 	"deck2/internal/egress"
+	"deck2/internal/fault"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
 	"deck2/internal/mcphost"
@@ -286,7 +287,7 @@ func (b *Browser) reader(tool string) registry.Handler {
 		defer b.mu.Unlock()
 		res, err := b.call(ctx, readsAnySite(sites), tool, raw)
 		if err != nil {
-			return nil, fmt.Errorf("deck: %s: %v", tool, err)
+			return nil, fault.New(fault.DeckTools, fmt.Sprintf("deck: %s: %v", tool, err))
 		}
 		if tool == "browser_tabs" && args.Action == "list" {
 			ownTabs(res, sites)

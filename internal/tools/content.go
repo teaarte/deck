@@ -1,10 +1,9 @@
 package tools
 
 import (
-	"errors"
-	"fmt"
 	"strings"
 
+	"deck2/internal/fault"
 	"deck2/internal/home"
 	"deck2/internal/untrusted"
 
@@ -15,10 +14,10 @@ import (
 
 // failed is the error of a call of tool that failed with msg, which names the tool once.
 func failed(tool, msg string) error {
-	if strings.HasPrefix(msg, "deck: ") {
-		return errors.New(msg)
+	if !strings.HasPrefix(msg, "deck: ") {
+		msg = "deck: " + tool + ": " + msg
 	}
-	return fmt.Errorf("deck: %s: %s", tool, msg)
+	return fault.New(fault.ToolStatus, msg)
 }
 
 // Content turns a tool result into what the caller gets: its structured content, or its text with binary
@@ -61,7 +60,7 @@ func Content(h home.Layout, process int64, tool string, res *mcp.CallToolResult)
 	}
 	joined := strings.Join(text, "\n")
 	if res.IsError {
-		return nil, fmt.Errorf("deck: %s: %s", tool, untrusted.Cut(joined, 4000))
+		return nil, fault.New(fault.ToolStatus, "deck: "+tool+": "+untrusted.Cut(joined, 4000))
 	}
 	if res.StructuredContent != nil {
 		if len(saved) == 0 {

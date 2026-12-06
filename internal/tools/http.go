@@ -87,9 +87,8 @@ func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, reach egress.Policy) r
 			if errors.As(err, &signIn) {
 				h.signIn(ctx, p, name, signIn.Why)
 			} else {
-				err = errors.New(untrusted.Redact(err.Error(), req.secrets))
+				err = unreached(name, err, req.secrets)
 				h.health(ctx, p, name, "error", err.Error())
-				err = fmt.Errorf("deck: %s: %v", name, err)
 			}
 			if reached {
 				out.Reached = registry.Lost
@@ -105,6 +104,30 @@ func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, reach egress.Policy) r
 		}
 		return v, registry.Sent{Reached: registry.Answered, At: ext}, err
 	}
+}
+
+// unreached is the failure of a call of tool that got no answer, without the call's secrets: of the type the error
+// carries, else the network's.
+func unreached(tool string, err error, secrets []string) error {
+	if fault.Refusal(err) != nil {
+		return err
+	}
+	t := fault.Network
+	if f := fault.Failure(err); f != nil {
+		t = f.Type
+	}
+	return fault.New(t, "deck: "+tool+": "+untrusted.Redact(err.Error(), secrets))
+}
+
+// statusType is the type of the failure of a tool whose service answered an HTTP status of 400 or more.
+func statusType(status int) string {
+	switch t := fault.OfStatus(status, false); {
+	case status >= 500:
+		return fault.Network
+	case t == fault.Network || t == fault.InputInvalid:
+		return t
+	}
+	return fault.ToolStatus
 }
 
 func (h *HTTP) health(ctx context.Context, p db.Project, tool, status, text string) {
@@ -169,22 +192,24 @@ func (h *HTTP) response(act registry.Actor, t manifest.HTTPTool, resp *http.Resp
 	if resp.StatusCode >= 400 || jsonish || strings.HasPrefix(ct, "text/") || resp.ContentLength == 0 {
 		b, err := io.ReadAll(io.LimitReader(resp.Body, maxJSON+1))
 		if err != nil {
-			return nil, "", fmt.Errorf("deck: %s: reading the answer: %v", t.Name, err)
+			return nil, "", fault.New(fault.Network, fmt.Sprintf("deck: %s: reading the answer: %v", t.Name, err))
 		}
 		big := len(b) > maxJSON
 		b = scrubAll(b[:min(len(b), maxJSON)], forms)
 		if resp.StatusCode >= 400 {
-			return nil, "", fmt.Errorf("deck: %s answered HTTP %d: %s", t.Name, resp.StatusCode, untrusted.Cut(string(b), 2000))
+			return nil, "", fault.With(statusType(resp.StatusCode), fmt.Sprintf("deck: %s answered HTTP %d", t.Name, resp.StatusCode),
+				fmt.Sprintf("status %d; answer: %s", resp.StatusCode, untrusted.Cut(string(b), 2000)))
 		}
 		if big {
-			return nil, "", fmt.Errorf("deck: %s answered more than %d MB of text; deck does not pass on a cut answer", t.Name, maxJSON>>20)
+			return nil, "", fault.New(fault.ResultInvalid, fmt.Sprintf("deck: %s answered more than %d MB of text; deck does not pass on a cut answer", t.Name, maxJSON>>20))
 		}
 		if !jsonish {
 			return map[string]any{"status": resp.StatusCode, "text": string(b)}, "", nil
 		}
 		v, err := manifest.DecodeValue(b)
 		if err != nil {
-			return nil, "", fmt.Errorf("deck: %s answered JSON that does not parse: %v", t.Name, err)
+			return nil, "", fault.With(fault.ResultInvalid, fmt.Sprintf("deck: %s answered JSON that does not parse", t.Name),
+				fmt.Sprintf("%v; answer: %s", err, untrusted.Cut(string(b), 1000)))
 		}
 		ext := ""
 		if o, ok := v.(map[string]any); ok && o["id"] != nil {
@@ -192,7 +217,8 @@ func (h *HTTP) response(act registry.Actor, t manifest.HTTPTool, resp *http.Resp
 		}
 		if len(t.Result) > 0 {
 			if err := manifest.CheckValue(t.Result, v); err != nil {
-				return v, ext, fmt.Errorf("deck: the answer of %s does not match its result schema: %v; answer: %s", t.Name, err, untrusted.Cut(string(b), 1000))
+				return v, ext, fault.With(fault.ResultInvalid, fmt.Sprintf("deck: the answer of %s does not match its result schema: %v", t.Name, err),
+					"answer: "+untrusted.Cut(string(b), 1000))
 			}
 		}
 		return v, ext, nil

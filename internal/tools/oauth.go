@@ -13,6 +13,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"deck2/internal/egress"
+	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/nonce"
 	"deck2/internal/registry"
@@ -95,7 +96,7 @@ func (o *OAuth) Access(ctx context.Context, p db.Project, reach egress.Policy, a
 		if errors.As(err, &re) && re.Response != nil && re.Response.StatusCode < 500 {
 			return "", &ErrSignIn{Why: re.Error()}
 		}
-		return "", fmt.Errorf("deck: refreshing the token: %v", err)
+		return "", fault.New(fault.Network, fmt.Sprintf("deck: refreshing the token: %v", err))
 	}
 	b, _ := json.Marshal(next)
 	ok, err := o.Swap(p.WorkspaceID, p.Name, a.Token, raw, string(b))
@@ -165,11 +166,11 @@ func (o *OAuth) Start(ctx context.Context, p db.Project, reach egress.Policy, a 
 
 func (o *OAuth) exchange(ctx context.Context, p db.Project, reach egress.Policy, a manifest.Auth, conf *oauth2.Config, code, refused, verifier string) error {
 	if refused != "" || code == "" {
-		return fmt.Errorf("deck: the service did not grant access: %s", refused)
+		return fault.New(fault.RightsDenied, "deck: the service did not grant access: "+refused)
 	}
 	tok, err := conf.Exchange(context.WithValue(ctx, oauth2.HTTPClient, tokenClient(conf, reach)), code, oauth2.VerifierOption(verifier))
 	if err != nil {
-		return fmt.Errorf("deck: getting the token: %v", err)
+		return fault.New(fault.Network, fmt.Sprintf("deck: getting the token: %v", err))
 	}
 	b, _ := json.Marshal(tok)
 	l := o.lock(p, a.Token)

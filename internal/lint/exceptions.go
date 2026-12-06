@@ -20,7 +20,7 @@ var exceptions = map[string][]string{
 		"internal/provider/codex/codex.go:199", "internal/provider/codex/codex.go:228",
 		"internal/provider/codex/gen/main.go:111", "internal/provider/program.go:157",
 		"internal/release/release.go:196", "internal/sandbox/bwrap_linux.go:66", "internal/sandbox/path.go:125",
-		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:119",
+		"internal/sandbox/path.go:152", "internal/sandbox/path.go:96", "internal/tools/browser.go:120",
 	},
 	"write": {
 		"cmd/deck/main.go:69", "cmd/deck/main.go:318",

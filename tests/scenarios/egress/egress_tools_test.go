@@ -253,6 +253,58 @@ func TestToolCommandMakesOneToolCall(t *testing.T) {
 	}
 }
 
+// TestAFailedToolSaysItsType: a tool whose service answers an error status, JSON that does not parse or drops the
+// connection fails its process with the type of that failure, the status in the details.
+func TestAFailedToolSaysItsType(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		switch n {
+		case 1:
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte("down for a while"))
+		case 2:
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"id": `))
+		case 3:
+			w.WriteHeader(http.StatusForbidden)
+		default:
+			conn, _, _ := w.(http.Hijacker).Hijack()
+			_ = conn.Close()
+		}
+	})
+	e := harness.New(t, harness.WithAgent(harness.MasterScript))
+	e.MasterAwake()
+	e.Project("pics", harness.Declared(harness.ToolManifest(svc.URL, "")))
+	for _, want := range []struct{ typ, whose, details string }{
+		{"network", "environment", "status 503; answer: down for a while"},
+		{"result.invalid", "module", `answer: {"id": `},
+		{"tool.status", "module", "status 403"},
+		{"network", "environment", ""},
+	} {
+		id := e.Start("pics", "fetch", map[string]any{"name": "a", "size": "b"})
+		e.WaitState(id, "error", "done")
+		var p struct {
+			State, Error string
+			Type         string `json:"error_type"`
+			Whose        string `json:"whose"`
+			Details      string `json:"error_details"`
+		}
+		e.Must("deck.process_get", map[string]any{"process": id}, &p)
+		if p.State != "error" || p.Type != want.typ || p.Whose != want.whose || !strings.Contains(p.Details, want.details) {
+			t.Fatalf("a failed tool fails its process with the type of its failure, %s: %+v", want.typ, p)
+		}
+	}
+	e.Until("the master told of each type", func() bool { return len(e.RunsOf("master", "on_error")) == 3 })
+	var told []string
+	for _, r := range e.RunsOf("master", "on_error") {
+		got, _ := e.App.Store.Q.GetProcess(context.Background(), r.ID)
+		told = append(told, got.Input)
+	}
+	if all := strings.Join(told, " "); !strings.Contains(all, `"type":"network"`) || !strings.Contains(all, `"type":"tool.status"`) {
+		t.Fatalf("a process an http tool failed hands the master its type: %s", all)
+	}
+}
+
 func TestAllowAlwaysIsTheOwnersAnswerToTheRightOfTheTool(t *testing.T) {
 	t.Parallel()
 	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {

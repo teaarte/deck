@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"deck2/internal/fault"
 	"deck2/internal/files"
 	"deck2/internal/manifest"
 	"deck2/internal/nonce"
@@ -96,7 +97,7 @@ func makeBody(t manifest.HTTPTool, in, values map[string]any, resolve func(strin
 func size(f *files.Ref) (int64, error) {
 	file, n, err := f.Open()
 	if err != nil {
-		return 0, fmt.Errorf("deck: %v", err)
+		return 0, fault.With(fault.InputInvalid, "deck: the file of the body does not open", err.Error())
 	}
 	file.Close()
 	return n, nil

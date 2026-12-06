@@ -1080,3 +1080,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   session, told to wait for them with `process_get` and its `wait`; it fails `agent.left` only when it ends so a
   second time. The master's `work` prompt says to wait for the researches it starts.
   Modules: an agent that starts processes waits for them with `process_get` before it ends its turn.
+- 2026-12-06: a failed call of a module's tool has its type: `network` when the service did not answer or answered a
+  status of 429 or 500 and above, `result.invalid` for an answer that does not parse, is cut or is off the result
+  schema, `input.invalid` for 400, 404, 413 and 422, and the new `tool.status` (the module's) for any other status or
+  an MCP tool's error; the status and the service's answer are in the process's `error_details`. The master is told
+  of such a failed process with its type, as of any module's.
+  Modules: read `error_type` and `error_details` of a failed tool process rather than its error text.

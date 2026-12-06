@@ -30,6 +30,8 @@ const (
 	ProgramMissing = "program.missing"
 	RightsDenied   = "rights.denied"
 	Network        = "network"
+	// ToolStatus is a tool's service that answered a failure no other type fits: an HTTP status or an MCP error.
+	ToolStatus = "tool.status"
 	// Killed is a program of a process a signal from outside deck ended.
 	Killed  = "killed"
 	Stopped = "stopped"
@@ -97,6 +99,7 @@ var whose = map[string]string{
 	ModelLimit: OfModel, ModelUnavailable: OfModel, ModelLogin: OfModel, AgentLoop: OfModel, AgentLeft: OfModel,
 	DeckTools: OfDeck, DeckRestart: OfDeck, DeckInternal: OfDeck, DeckStopped: OfDeck,
 	Timeout: OfModule, ScriptFailed: OfModule, ResultInvalid: OfModule, TaskFailed: OfModule, InputInvalid: OfModule,
+	ToolStatus:     OfModule,
 	ProgramMissing: OfEnvironment, Network: OfEnvironment, Killed: OfEnvironment,
 	RightsDenied: OfOwner, Stopped: OfOwner,
 }
@@ -139,10 +142,11 @@ func Of(err error) *F {
 	return &F{Type: DeckInternal, Text: err.Error()}
 }
 
-// OfCall is the failure of a call deck made: its own, a refusal's by its status, any other deck's own.
+// OfCall is the failure of a call deck made: its own with its details, a refusal's by its status, any other deck's
+// own.
 func OfCall(err error) *F {
 	if f := Failure(err); f != nil {
-		return &F{Type: f.Type, Text: err.Error()}
+		return &F{Type: f.Type, Text: err.Error(), Details: f.Details}
 	}
 	if r := Refusal(err); r != nil {
 		return &F{Type: OfStatus(refusals[r.Type], false), Text: err.Error()}
@@ -249,7 +253,7 @@ var said = map[string]string{
 	AgentLoop: "the agent went round in circles", AgentLeft: "the agent did not wait for the work it started", DeckTools: "deck's tools failed", DeckRestart: "deck restarted",
 	DeckInternal: "an error of deck", DeckStopped: "deck stopped it", Timeout: "it ran out of time", Network: "the network failed",
 	RightsDenied: "a right was refused", Stopped: "you stopped it", TaskFailed: "the agent reported an error",
-	Killed: "a signal from outside deck killed it",
+	Killed: "a signal from outside deck killed it", ToolStatus: "a tool answered with an error",
 }
 
 // Said is a failure of type t in words, a phrase of deck; empty for a type the text says better.

@@ -67,6 +67,12 @@ func profile(p Policy) string {
 	for _, w := range p.Write {
 		fmt.Fprintf(&b, "(allow file-read* file-write* (subpath %s))\n", quote(w))
 	}
+	// A later rule wins: a store inside a folder the box writes stays closed after the allows of Write.
+	for _, h := range p.Private {
+		if slices.ContainsFunc(p.Write, func(w string) bool { return home.Inside(w, real(h)) }) {
+			fmt.Fprintf(&b, "(deny file-read* file-write* (subpath %s))\n", quote(real(h)))
+		}
+	}
 	for _, w := range p.Write {
 		if fi, err := os.Lstat(w); err == nil && fi.IsDir() {
 			// The folder itself stays the one deck made: never removed, renamed or put back as a link.

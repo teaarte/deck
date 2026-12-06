@@ -14,7 +14,7 @@ func Test_allowed(t *testing.T) {
 	own := t.TempDir()
 	t.Setenv("HOME", own)
 	t.Setenv("DECK_T8_LEAK", "secret")
-	for _, d := range []string{".ssh", "code", "code/.ssh", "data", "work"} {
+	for _, d := range []string{".ssh", ".config/gh", ".config/gcloud", ".local/share/keyrings", "code", "code/.ssh", "data", "work"} {
 		if err := os.MkdirAll(filepath.Join(own, d), 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -63,6 +63,10 @@ func Test_allowed(t *testing.T) {
 			"a folder that is not there and a relative path are not in the box"},
 		{box(func(b *Box) { b.Read = []string{own} }), [][]string{{"--ro-bind-fd", "4", at(own)}, {"--tmpfs", at(filepath.Join(own, ".ssh"))}}, nil, false, false,
 			"a home it reads keeps its private folders empty"},
+		{box(func(b *Box) { b.Read = []string{own} }), [][]string{{"--tmpfs", at(filepath.Join(own, ".config/gh"))}, {"--tmpfs", at(filepath.Join(own, ".config/gcloud"))}, {"--tmpfs", at(filepath.Join(own, ".local/share/keyrings"))}}, nil, false, false,
+			"a home it reads keeps its credential stores empty"},
+		{box(func(b *Box) { b.Write = []string{own} }), [][]string{{"--bind-fd", "4", at(own)}, {"--tmpfs", at(filepath.Join(own, ".ssh"))}, {"--tmpfs", at(filepath.Join(own, ".config/gh"))}, {"--tmpfs", at(filepath.Join(own, ".config/gcloud"))}, {"--tmpfs", at(filepath.Join(own, ".local/share/keyrings"))}}, nil, false, false,
+			"a home it writes keeps its credential stores empty too"},
 		{box(func(b *Box) { b.Read = []string{filepath.Join(own, "code")} }), nil, [][]string{{"--tmpfs", at(filepath.Join(own, "code", ".ssh"))}}, false, false,
 			"a private name below the home is the box's own folder"},
 		{box(func(b *Box) { b.Read = []string{link} }), nil, nil, true, true,

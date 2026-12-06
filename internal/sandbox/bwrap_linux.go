@@ -247,7 +247,7 @@ func allowed(b Box, door *Door, env, hidden []string) (args, argv []string, pinn
 	}
 	var private []string
 	for _, p := range Private() {
-		if slices.ContainsFunc(b.Read, func(r string) bool { return home.Inside(real(r), real(p)) }) {
+		if slices.ContainsFunc(slices.Concat(b.Read, b.Write), func(r string) bool { return home.Inside(real(r), real(p)) }) {
 			private = append(private, p)
 		}
 	}

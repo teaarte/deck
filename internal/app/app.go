@@ -150,7 +150,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		builtin = providers.Build(cfg.Home, cfg.Sandbox)
 	}
 	cfg.Sandbox.Reap()
-	st, err := store.Open(h.DB(), cfg.Now, upgrade.Migrations, upgrade.Floored, snapshots.BeforeUpdate(h, cfg.Now))
+	st, err := store.Open(h.DB(), cfg.Now, upgrade.Migrations, cfg.Sync, upgrade.Floored, snapshots.BeforeUpdate(h, cfg.Now))
 	if err != nil {
 		return nil, err
 	}

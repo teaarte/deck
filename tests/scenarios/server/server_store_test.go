@@ -240,7 +240,7 @@ func TestTheTimesDeckWritesAreOfItsClock(t *testing.T) {
 func TestTheMarksOfAnOlderDeckBeginWithTheirDomain(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "deck.db")
-	st, err := store.Open(path, time.Now, upgrade.Migrations)
+	st, err := store.Open(path, time.Now, upgrade.Migrations, store.SyncOff)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func TestTheMarksOfAnOlderDeckBeginWithTheirDomain(t *testing.T) {
 		}
 	}
 	st.Close()
-	if st, err = store.Open(path, time.Now, upgrade.Migrations); err != nil {
+	if st, err = store.Open(path, time.Now, upgrade.Migrations, store.SyncOff); err != nil {
 		t.Fatal(err)
 	}
 	defer st.Close()
@@ -284,5 +284,27 @@ func TestTheMarksOfAnOlderDeckBeginWithTheirDomain(t *testing.T) {
 	}
 	if len(got) != len(old) {
 		t.Fatalf("every mark comes through: %v", got)
+	}
+}
+
+// TestDecksBaseSyncsEveryCommit: deck's own base waits for each commit to reach the disk; only a test's base, opened
+// with the harness's option, does not.
+func TestDecksBaseSyncsEveryCommit(t *testing.T) {
+	t.Parallel()
+	sync := func(e *harness.Env) int {
+		var n int
+		// How the base commits, which deck shows nowhere.
+		if err := e.SQLRow(`PRAGMA synchronous`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	// The store as cmd/deck configures it, which never sets Sync.
+	deck := harness.New(t, harness.WithConfig(func(c *app.Config) { c.Sync = app.Config{}.Sync }))
+	if n := sync(deck); n != 2 {
+		t.Fatalf("deck's own base commits with synchronous FULL (2), got %d", n)
+	}
+	if n := sync(harness.New(t)); n != 0 {
+		t.Fatalf("a test's base commits with synchronous OFF (0), got %d", n)
 	}
 }

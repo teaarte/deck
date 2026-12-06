@@ -23,6 +23,8 @@ type Config struct {
 	ConfirmTTL time.Duration
 	// Now is the clock the store of deck opens with, its one clock; the wall clock when nil.
 	Now func() time.Time
+	// Sync is how the store commits; deck's own base keeps SyncFull, only the harness sets SyncOff.
+	Sync store.Sync
 	// Sandbox runs every foreign program in its box; the one of this machine when nil.
 	Sandbox *sandbox.Sandbox
 	// ACPBinaries are the programs of ACP agents by agent name; an agent missing here is looked up in PATH.

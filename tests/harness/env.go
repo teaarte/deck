@@ -19,6 +19,7 @@ import (
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
+	"deck2/internal/store"
 	"deck2/web"
 )
 
@@ -194,7 +195,7 @@ func New(t *testing.T, opts ...Option) *Env {
 	here := "http://" + net.JoinHostPort(auth.HereName, port)
 	browser := t.TempDir()
 	self := Fakes
-	c := app.Config{Home: s.home, MCPBase: base, QuestionWait: 5 * time.Second, ConfirmWait: 5 * time.Second,
+	c := app.Config{Home: s.home, MCPBase: base, QuestionWait: 5 * time.Second, ConfirmWait: 5 * time.Second, Sync: store.SyncOff,
 		Browser: []string{"env", "DECK_FAKE_MCP=browser", "DECK_FAKE_DIR=" + browser, self}}
 	probes := &atomic.Int64{}
 	c.Commands = []*registry.Command{probe(probes)}

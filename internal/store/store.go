@@ -146,9 +146,18 @@ func (g guard) QueryRowContext(ctx context.Context, q string, a ...any) *sql.Row
 // the base by backup, which writes it whole to a path.
 type Before func(from, last int64, backup func(to string) error) error
 
+// Sync is how a commit reaches the disk: SyncFull, deck's own base, waits for it; SyncOff, a test's throwaway base,
+// does not, so a crash of the machine may lose its last commits.
+type Sync int
+
+const (
+	SyncFull Sync = iota
+	SyncOff
+)
+
 // Open opens the base at path and migrates it by its SQL migrations and the Go ones given, after before when there is
 // something to migrate in a base of an older deck; a base a newer deck migrated it refuses.
-func Open(path string, now func() time.Time, gos []*goose.Migration, before ...Before) (*Store, error) {
+func Open(path string, now func() time.Time, gos []*goose.Migration, sync Sync, before ...Before) (*Store, error) {
 	if now == nil {
 		now = Wall
 	}
@@ -157,7 +166,11 @@ func Open(path string, now func() time.Time, gos []*goose.Migration, before ...B
 	}
 	uri := "file:" + strings.NewReplacer("%", "%25", "?", "%3f", "#", "%23").Replace(path)
 	// A write takes the lock at BEGIN: a read before it in the same transaction cannot go stale and fail as busy.
-	base, err := sqlite.NewConnector(uri + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_txlock=immediate")
+	dsn := uri + "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_txlock=immediate"
+	if sync == SyncOff {
+		dsn += "&_pragma=synchronous(OFF)"
+	}
+	base, err := sqlite.NewConnector(dsn)
 	if err != nil {
 		return nil, err
 	}

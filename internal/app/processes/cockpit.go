@@ -210,7 +210,8 @@ func (s *Service) unknown(ctx context.Context, p db.Process) error {
 	return nil
 }
 
-// ofChain refuses a model that is not of the assignment of the agent command of a process. spec: GATE-008
+// ofChain refuses a model that is not of the assignment of the agent command of a process, or that a new start may
+// not take now. spec: GATE-008
 func (s *Service) ofChain(ctx context.Context, act registry.Actor, p db.Process, project, model string) error {
 	w := s.Works(ctx, act.Workspace, "")(p.ProjectID, p.Command)
 	if p.Kind != process.KindAgent || w.Role != "agent" {
@@ -218,6 +219,14 @@ func (s *Service) ofChain(ctx context.Context, act registry.Actor, p db.Process,
 	}
 	if !slices.Contains(w.Models, model) {
 		return registry.Invalid("model %q is not in the assignment of %s.%s; its models: %s", model, project, p.Command, strings.Join(w.Models, ", "))
+	}
+	switch r := s.Standing(ctx, act.Workspace, model); {
+	case r.Node != "":
+		return registry.Refuse("model %q cannot take the retry: its node %s is offline", model, r.Node)
+	case !r.Up && !r.Until.IsZero():
+		return registry.Refuse("model %q cannot take the retry until %s: %s", model, r.Until.Format(time.RFC3339), untrusted.Flat(r.Why, 200))
+	case !r.Up:
+		return registry.Refuse("model %q cannot take the retry: %s", model, untrusted.Flat(r.Why, 200))
 	}
 	return nil
 }

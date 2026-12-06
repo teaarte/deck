@@ -565,6 +565,47 @@ func TestTheMasterRetriesAFailedRunOnAnotherModel(t *testing.T) {
 	}
 }
 
+// TestTheMasterRetriesOnlyOnAModelThatCanTakeIt: a retry on a model of the chain paused by its limit is refused with
+// when it resets, and no run starts.
+func TestTheMasterRetriesOnlyOnAModelThatCanTakeIt(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	var out string
+	var bad bool
+	e, _, p := harness.TwoModels(t, func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "work":
+			return provider.Fail(fault.TaskFailed, "the site did not answer")
+		case "on_error":
+			o, b := c.Tool(ctx, "process_retry", map[string]any{"process": failureOf(c).Process, "model": "backup"})
+			mu.Lock()
+			out, bad = o, b
+			mu.Unlock()
+			return provider.Result{Text: "looked"}
+		}
+		return harness.MasterScript(ctx, c)
+	}, func(ctx context.Context, c *harness.Call) provider.Result {
+		return harness.Limited(harness.T0.Add(2 * time.Hour))
+	}, harness.WithClock())
+	side := e.Project("side", harness.TestManifest([]string{harness.AgentCommand("hold", "")}, nil))
+	e.UseModels("side.hold", "backup")
+	e.WaitState(e.Run(side, "hold"), "waiting:limit")
+	e.MasterAwake()
+	failed := e.WaitState(e.Run(p, "work"), "error")
+	e.UseModels("master.on_error", "fake")
+	r := e.Start("master", "on_error", map[string]any{"kind": "failed", "process": failed.ID, "project": "plain", "command": "work",
+		"type": fault.TaskFailed, "text": "the site did not answer"})
+	e.WaitState(r, "done")
+	mu.Lock()
+	defer mu.Unlock()
+	if !bad || !strings.Contains(out, "cannot take the retry until") {
+		t.Fatalf("a model paused by its limit is refused with its reset: %v %s", bad, out)
+	}
+	if runs := e.RunsOf("plain", "work"); len(runs) != 1 {
+		t.Fatalf("no run starts: %+v", runs)
+	}
+}
+
 // TestTheMasterNeverRetriesAnUnknownOutcome: a retry of a process with a call of unknown outcome is refused and the
 // owner's choice stays; without its right modules on the module the master's retry is refused.
 func TestTheMasterNeverRetriesAnUnknownOutcome(t *testing.T) {

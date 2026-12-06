@@ -1181,3 +1181,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   (`model.unavailable`) past the last model of its chain reaches `on_error` with that type, once an hour a project
   and command; a run handed on to the next model does not, nor a failure of deck's own.
   Modules: nothing.
+- 2026-12-06: `process_retry` with `model` refuses a model that is paused, down or on a node offline, saying why and
+  until when, as a new start would not take it.
+  Modules: nothing.

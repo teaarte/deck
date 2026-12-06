@@ -42,6 +42,8 @@ type Service struct {
 	Lookup func(ctx context.Context, workspace int64, name string) (*registry.Command, error)
 	// Works is the work of the commands of a workspace in a language: its model and the models that could take it.
 	Works func(ctx context.Context, workspace int64, lang string) func(projectID int64, command string) provider.Work
+	// Standing is whether a new start may take a provider (providers.Service.Standing).
+	Standing func(ctx context.Context, workspace int64, name string) process.Ready
 	// Sign is the field deck signs on a button of command it draws (registry.SignAllows).
 	Sign func(command, calls string) string
 	// Await waits for a change of topics in a workspace (events.Bus.Await).

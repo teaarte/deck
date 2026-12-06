@@ -96,7 +96,9 @@ func TestADeckWithModulesOffersNoStarter(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Project("notes", harness.PlainManifest)
-	if ss := e.Starters("ru"); len(ss) != 0 {
+	var ss []harness.StarterView
+	e.Must("deck.starters_list", map[string]any{"lang": "ru"}, &ss)
+	if len(ss) != 0 {
 		t.Fatalf("a deck with a module of the owner's offers no starter: %+v", ss)
 	}
 }

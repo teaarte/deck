@@ -62,12 +62,14 @@ export function Unknown({ kind }: { kind: string }) {
 // PLAIN are deck's blocks of the catalog, each drawn in its frame.
 const PLAIN: Plain<any>[] = [
   tablePlain, listPlain, cardPlain, statPlain, chartPlain, mediaPlain, actionsPlain, logPlain, formPlain, customPlain, documentPlain,
-  chatPlain, appearancePlain,
+  appearancePlain,
 ];
 
 // renderers are the one registry of the adapter: each kind of node, a block or a container, by its renderer.
 export const renderers: Record<string, Renderer> = {
   ...Object.fromEntries(PLAIN.map((b): [string, Renderer] => [b.kind, (p, d, port) => <Framed of={b} p={p} d={d} port={port} />])),
+  // The chat draws its messages' blocks by this registry, so its block is read only when drawn: the imports are a cycle.
+  chat: (p, d, port) => <Framed of={chatPlain} p={p} d={d} port={port} />,
   screen: (p, _, port) => <ScreenBody p={p as NodeProps & ScreenProps} port={port} />,
   columns: (p) => <Columns p={p} />,
   tabs: (p) => <TabsBody p={p} />,

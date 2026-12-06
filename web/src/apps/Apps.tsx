@@ -11,6 +11,7 @@ import { dropParam, href, useMoving, useRoute } from '../app/router';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
+import { nameHash } from '../lib/format';
 import { notifyError } from '../lib/notify';
 import { press } from '../screen/press';
 import { useWorn } from '../theme/worn';
@@ -21,11 +22,7 @@ import { derive, FOLDER, foldersOf, least, TODAY, type Cell, type Saved } from '
 import { Widget } from './Widget';
 
 // hue is a color of a tile without a picture, the same for a name on every device.
-function hue(name: string) {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
-}
+const hue = (name: string) => nameHash(name, 360);
 
 // Tile is one card of the tiles: a link over it all, its picture fading in over its main color, and its words.
 function Tile({ to, title, cover, color, seed, big, plain, art, extra, children, data }: {

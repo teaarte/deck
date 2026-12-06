@@ -3,7 +3,7 @@ import { ActionIcon, Badge, Group, Stack, Text, Tooltip, UnstyledButton } from '
 import { IconCornerUpLeft, IconPaperclip, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
-import { formatted, toneColor } from '../lib/format';
+import { formatted, sentAt, toneColor } from '../lib/format';
 import type { ChatData } from './chatData';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
@@ -16,7 +16,6 @@ import { ModelMark, Processes } from './Turn';
 import { Shown } from './Shown';
 
 import { Thumb } from '../blocks/media/Thumb';
-import { locale } from '../lib/i18n';
 
 const Media = lazy(() => import('../blocks/media/Media').then((m) => ({ default: m.Media })));
 const Lightbox = lazy(() => import('../blocks/media/Lightbox').then((m) => ({ default: m.Lightbox })));
@@ -24,23 +23,14 @@ const Lightbox = lazy(() => import('../blocks/media/Lightbox').then((m) => ({ de
 type ChatMessage = ChatData['messages'][number];
 type WorkValue = NonNullable<ChatMessage['work']>;
 
-// cost is a price in dollars, exact to its cents or, below a cent, to two digits.
-const cost = (usd: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD',
-  ...(usd > 0 && usd < 0.01 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 }) }).format(usd);
+// cost is a price in dollars.
+const cost = (usd: number) => formatted(usd, { format: 'money', currency: 'USD' });
 
 // Work is what of a reply needs the owner: the processes it started that failed or still wait, each with its log.
 function Work({ w }: { w: WorkValue }) {
   if (!w.processes.length) return null;
   return <div className={s.work} data-work><Processes list={w.processes} /></div>;
 }
-
-// sent is when a message was written, in the time zone and locale of the device: the time alone today.
-const sent = (at: string) => {
-  const d = new Date(at);
-  if (isNaN(d.getTime())) return '';
-  const today = d.toDateString() === new Date().toDateString();
-  return new Intl.DateTimeFormat(locale(), today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(d);
-};
 
 // Meta is how a reply went in one line, the mark of its model, cost, time and steps, and when it was written.
 function Meta({ w, at }: { w?: WorkValue; at: string }) {
@@ -52,7 +42,7 @@ function Meta({ w, at }: { w?: WorkValue; at: string }) {
   return (
     <Group gap={6} wrap="nowrap" miw={0} data-work-meta>
       {name && <ModelMark name={name} logo={w?.logo} size={12} />}
-      <Text size="xs" c="dimmed" truncate>{[...parts, sent(at)].filter(Boolean).join(' · ')}</Text>
+      <Text size="xs" c="dimmed" truncate>{[...parts, sentAt(at)].filter(Boolean).join(' · ')}</Text>
     </Group>
   );
 }

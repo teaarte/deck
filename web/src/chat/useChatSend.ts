@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { press, useBlockContext } from '../screen/press';
-import { newKey } from '../lib/api';
+import { Kept } from '../lib/api';
 import { notifyError } from '../lib/notify';
 import type { ChatData } from './chatData';
 import { chatScreen } from './chatStore';
@@ -15,22 +15,20 @@ export function useChatSend(value: ChatData, { before, files, model, quote, sent
   const { t } = useTranslation();
   const ctx = useBlockContext();
   const [busy, setBusy] = useState(false);
-  const key = useRef('');
+  const key = useRef(new Kept());
   const send = async (text: string, detached: boolean) => {
     const message = text.trim();
     if (!message || busy) return;
     setBusy(true);
     before();
-    key.current ||= newKey();
     try {
       const ids = await files();
       const q = quote();
-      const r = await press(ctx, value.send, {
-        text: message, ...(detached ? {} : { screen: chatScreen() }), ...(ids ? { files: ids } : {}), ...(model() ? { model: model() } : {}),
-        ...(q ? { quote: JSON.stringify(q) } : {}),
-      }, key.current);
+      // The draft is the call: the screen the owner is on when it goes again does not make it another.
+      const draft = { text: message, ...(ids ? { files: ids } : {}), ...(model() ? { model: model() } : {}), ...(q ? { quote: JSON.stringify(q) } : {}) };
+      const r = await press(ctx, value.send, { ...draft, ...(detached ? {} : { screen: chatScreen() }) }, key.current.for(draft));
+      key.current.answered(r.lost);
       if (r.error !== undefined) throw new Error(r.error);
-      key.current = '';
       sent((r.result as { topic: number }).topic);
     } catch (e) {
       notifyError(e, t('The message was not sent'));
@@ -38,5 +36,5 @@ export function useChatSend(value: ChatData, { before, files, model, quote, sent
       setBusy(false);
     }
   };
-  return { busy, send, forgetKey: () => { key.current = ''; } };
+  return { busy, send, forgetKey: () => key.current.forget() };
 }

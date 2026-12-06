@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { Alert, Button, Group, Loader, Select, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { DialogClose } from '../../screen/dialogContext';
@@ -23,10 +23,13 @@ export type FormValue = Omit<Generated, 'commands'> & { commands: FormCommand[] 
 // Outcome is where the run of the form stands.
 type Outcome = RunState & { process?: number };
 
-// Form asks for the input of a command by its schema, calls it and shows the result under the form; a still one shows
-// the values it was sent with and takes no other.
-export function Form({ value, still }: { value: FormValue; still?: boolean }) {
+// Still is set around a form answered already: it shows the values it was sent with and takes no other.
+export const Still = createContext(false);
+
+// Form asks for the input of a command by its schema, calls it and shows the result under the form.
+export function Form({ value }: { value: FormValue }) {
   const { t } = useTranslation();
+  const still = useContext(Still);
   const inDialog = useContext(DialogClose);
   const close = value.keep_open ? undefined : inDialog;
   const [picked, setPicked] = useState(value.commands.length === 1 ? value.commands[0].name : '');

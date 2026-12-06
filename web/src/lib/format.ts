@@ -74,7 +74,9 @@ export function formatted(v: unknown, s: Shown, now = Date.now()): string {
         if (n !== undefined) return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1 }).format(n);
         break;
       case 'money':
-        if (n !== undefined && s.currency) return new Intl.NumberFormat(locale(), { style: 'currency', currency: s.currency }).format(n);
+        // Below a cent a price shows two digits of its own, not a zero.
+        if (n !== undefined && s.currency) return new Intl.NumberFormat(locale(), { style: 'currency', currency: s.currency,
+          ...(n > 0 && n < 0.01 ? { maximumSignificantDigits: 2 } : {}) }).format(n);
         break;
       case 'duration':
         if (n !== undefined) return duration(n);
@@ -109,6 +111,14 @@ export function formatted(v: unknown, s: Shown, now = Date.now()): string {
   return show(v);
 }
 
+// sentAt is when something was written or answered, in the time zone and locale of the device: the time alone today.
+export function sentAt(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const today = d.toDateString() === new Date().toDateString();
+  return new Intl.DateTimeFormat(locale(), today ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+}
+
 // clock is seconds as m:ss, past an hour as h:mm:ss.
 export function clock(secs: number): string {
   const n = Math.max(0, Math.floor(secs));
@@ -123,9 +133,12 @@ export const toneColor = (tone?: string | null) => (tone ? TONES[tone] : undefin
 // HUES are the colors a tag without a tone takes, none of them a tone's.
 const HUES = ['blue', 'indigo', 'violet', 'grape', 'pink', 'lime', 'teal', 'cyan'];
 
-// tagColor is the color of a tag by its text, the same on every screen.
-export function tagColor(v: unknown): string {
+// nameHash is a number below n for a name, the same on every device.
+export function nameHash(name: string, n: number): number {
   let h = 0;
-  for (const c of show(v)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return HUES[h % HUES.length];
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % n;
+  return h;
 }
+
+// tagColor is the color of a tag by its text, the same on every screen.
+export const tagColor = (v: unknown): string => HUES[nameHash(show(v), HUES.length)];

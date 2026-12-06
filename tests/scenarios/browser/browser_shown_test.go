@@ -2,6 +2,7 @@ package browser
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -31,14 +32,50 @@ func shownMaster(ctx context.Context, c *harness.Call) provider.Result {
 	case strings.Contains(p, "compare"):
 		return show(`{"type": "table", "title": "Models", "columns": [{"label": "Model"}, {"label": "Fails"}, {"label": "Price", "format": "money", "currency": "USD"}],
   "rows": [["qwen3", 3, 0], ["laguna", 11, 0], ["gpt-oss", 0, 0.18]]}`, "Here is the week.")
+	case strings.Contains(p, "show twin "):
+		for title, block := range shownTwins {
+			if strings.Contains(p, "show twin "+title+".") {
+				return show(block, "Shown.")
+			}
+		}
 	case strings.Contains(p, "trend"):
 		return show(`{"type": "chart", "title": "Replies", "kind": "bar", "x": ["Mon", "Tue", "Wed"], "series": [{"label": "qwen3", "values": [4, 7, 5]}]}`, "Up midweek.")
 	}
 	return provider.Result{Text: "ok"}
 }
 
-// TestRealBrowserMasterShowsBlocks: a reply shows a block under its text: a sliding form, options (both waiting on
-// Today too, answered in either as the owner's message), a table and a chart, on a phone too.
+// shownTwins are blocks the master shows, each the twin of a block of the screens of shownRows over its rows.
+var shownTwins = map[string]string{
+	"T":     `{"type": "table", "title": "T", "columns": [{"label": "Name"}, {"label": "Price", "format": "number"}], "rows": [["a", 1], ["b", 2.5], ["c", 3]]}`,
+	"C":     `{"type": "chart", "title": "C", "kind": "bar", "x": ["a", "b", "c"], "series": [{"label": "Price", "values": [1, 2.5, 3]}]}`,
+	"K":     `{"type": "card", "title": "K", "fields": [{"label": "Name", "value": "a"}, {"label": "Price", "value": 1, "format": "number"}]}`,
+	"Offer": `{"type": "form", "title": "Offer", "submit": "Send", "values": {"price": 100}, "input": {"type": "object", "required": ["price"], "properties": {"price": {"type": "integer", "title": "Price", "minimum": 0, "maximum": 1000}, "rush": {"type": "boolean", "title": "Rush", "default": false}}}}`,
+}
+
+// shownRows is a module whose screens draw a table, a chart, a form and a card of a record.
+const shownRows = `{"collections": [{"name": "items", "description": "Items", "key": "name", "display": "name",
+    "schema": {"type": "object", "properties": {"name": {"type": "string"}, "price": {"type": "number"}}, "required": ["name"]}}],
+  "commands": [{"name": "offer", "title": "Offer", "description": "Offers a price.", "result": {"type": "object"},
+    "input": {"type": "object", "required": ["price"], "properties": {"price": {"type": "integer", "title": "Price", "minimum": 0, "maximum": 1000}, "rush": {"type": "boolean", "title": "Rush", "default": false}}},
+    "executor": {"type": "agent", "prompt": "Offer."}}],
+  "screens": [{"name": "main", "title": "Rows", "blocks": [
+    {"type": "table", "title": "T", "source": {"collection": "items", "sort": "name"}, "columns": [{"label": "Name", "bind": "name"}, {"label": "Price", "bind": "price", "format": "number"}]},
+    {"type": "chart", "title": "C", "kind": "bar", "source": {"collection": "items", "sort": "name"}, "x": "name", "series": [{"label": "Price", "y": "price"}]},
+    {"type": "form", "title": "Offer", "command": "offer", "values": {"price": "100", "rush": "false"}}]},
+    {"name": "item", "title": "Item", "record": "items", "blocks": [
+      {"type": "card", "title": "K", "fields": [{"label": "Name", "bind": "name"}, {"label": "Price", "bind": "price", "format": "number"}]}]}]}`
+
+// cells are what the owner reads of a block of a kind drawn in el: the cells of a table, the labels under a chart, the
+// fields of a form, the lines of a card but its title.
+func cells(el, kind string) string {
+	return `((el, kind) => !el ? null : kind === 'table' ? [...el.querySelectorAll('tbody td')].map((x) => x.innerText.trim())
+		: kind === 'chart' ? [...el.querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick-value')].map((x) => x.textContent.trim())
+		: kind === 'form' ? [...el.querySelectorAll('[data-field]')].map((x) => x.dataset.field + ': ' + x.innerText.trim())
+		: el.innerText.split('\n').map((l) => l.trim()).filter((l) => l && l !== 'K'))(` + el + `, '` + kind + `')`
+}
+
+// TestRealBrowserMasterShowsBlocks: a reply shows a sliding form, options (answered in the chat or on Today), a table
+// and a chart, on a phone too; a table, a chart, a card and a form it shows have the cells of the same screen block.
 func TestRealBrowserMasterShowsBlocks(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -111,4 +148,49 @@ func TestRealBrowserMasterShowsBlocks(t *testing.T) {
 		b.until(size.name+": nothing goes past the edge at the end", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("shown-table-chart-" + size.name)
 	}
+
+	twinsAreDrawnAsOnAScreen(t, e, b, say)
+}
+
+// twinsAreDrawnAsOnAScreen reads the cells of the blocks of shownRows on its screens, then has the master show their
+// twins in a new topic, and waits for each twin to be drawn with the same cells.
+func twinsAreDrawnAsOnAScreen(t *testing.T, e *harness.Env, b *playwright, say func(string)) {
+	t.Helper()
+	e.Project("rows", harness.Manifest(shownRows))
+	e.Must("deck.record_upsert", map[string]any{"project": "rows", "collection": "items",
+		"records": harness.Jsonl(map[string]any{"name": "a", "price": 1}, map[string]any{"name": "b", "price": 2.5}, map[string]any{"name": "c", "price": 3})}, nil)
+	var recs []harness.RecordRow
+	e.Must("deck.records_list", map[string]any{"project": "rows", "collection": "items"}, &recs)
+	first := int64(0)
+	for _, r := range recs {
+		if r.Data["name"] == "a" {
+			first = r.ID
+		}
+	}
+	view := `document.querySelector('[data-screen-view]:not([aria-busy])')`
+	screen := map[string]string{}
+	b.Open(e, "#/p/rows/main")
+	b.until("the module's table, chart and form", cells(view, "table")+`?.length >= 6 && `+cells(view, "chart")+`?.length === 3 && `+cells(view, "form")+`?.length === 2`)
+	for _, kind := range []string{"table", "chart", "form"} {
+		screen[kind] = b.eval(`JSON.stringify(` + cells(view, kind) + `)`)
+	}
+	b.Open(e, fmt.Sprintf("#/p/rows/item/%d", first))
+	card := `document.querySelector('[data-screen-view]:not([aria-busy]) [data-block]')`
+	b.until("the module's card of a", cells(card, "card")+`?.includes('Price')`)
+	screen["card"] = b.eval(`JSON.stringify(` + cells(card, "card") + `)`)
+
+	b.Open(e, "#/deck/cockpit")
+	if b.eval(`String(!document.querySelector('[data-chat-input]'))`) == "true" {
+		b.until("the chat toggle", `document.querySelector('[data-chat-toggle]')`)
+		b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
+	}
+	b.until("the chat", `document.querySelector('[data-chat-input]')`)
+	b.eval(`(document.querySelector('[data-new-topic]').click(), '')`)
+	b.until("a new topic for the twins", `!document.querySelector('[data-message]')`)
+	for _, twin := range []struct{ title, kind string }{{"T", "table"}, {"C", "chart"}, {"K", "card"}, {"Offer", "form"}} {
+		say("show twin " + twin.title + ".")
+		b.until("the "+twin.kind+" the master shows with the cells of the screen's "+screen[twin.kind],
+			`JSON.stringify(`+cells(`document.querySelector('[data-shown="`+twin.kind+`"]')`, twin.kind)+`) === `+fmt.Sprintf("%q", screen[twin.kind]))
+	}
+	b.shot("shown-twins")
 }

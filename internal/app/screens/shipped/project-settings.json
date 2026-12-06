@@ -9,6 +9,7 @@
           {"type": "list", "title": "Rights", "icon": "shield-check", "source": {"from": "deck.rights_list", "where": "!(builtin ?? false)"}, "empty": "It asks for no rights",
             "item": {"title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'"},
             "actions": [
+              {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=project"}, "when": "any(actions ?? [], .command == 'deck.project_trust')"},
               {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"}]},
           {"type": "list", "title": "Module", "icon": "box", "source": {"from": "deck.projects_list"},
             "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : description",
@@ -17,7 +18,6 @@
               "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
             "actions": [
               {"verb": "enable", "primary": true, "command": "deck.project_enable", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
-              {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=name"}, "when": "untrusted != ''"},
               {"label": "Rights", "icon": "shield-check", "screen": "deck/settings", "params": {"tab": "Rights", "project": "=name"}},
               {"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=name"}},
               {"verb": "pause", "command": "deck.project_pause", "params": {"project": "=name", "paused": "true"}, "when": "!paused"},

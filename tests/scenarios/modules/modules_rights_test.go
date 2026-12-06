@@ -3,6 +3,8 @@ package modules
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -229,5 +231,62 @@ func TestRightsListSpeaksTheOwnersWords(t *testing.T) {
 		if r.Right == "network" && (r.Answer != "always" || len(r.Hosts) != 3 || r.UnusedDays < 14) {
 			t.Fatalf("one press answers every host of the row, and a grant unused for 15 days counts them: %+v", r)
 		}
+	}
+}
+
+// TestTrustingDataIsARightsAct: a module whose data holds a fetched page has project_trust on the data row of its
+// rights in its settings and nowhere else on that screen; the press clears the mark; a clean module has no such row.
+func TestTrustingDataIsARightsAct(t *testing.T) {
+	t.Parallel()
+	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		fmt.Fprint(w, "<html><body><p>Words of a page</p></body></html>")
+	})
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		text, _ := c.Tool(ctx, "web_fetch", map[string]any{"url": page.URL + "/news"})
+		c.Tool(ctx, "record_upsert", map[string]any{"collection": "ideas", "records": harness.Jsonl(map[string]any{"title": text, "score": 1})})
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	e.Project("pages", harness.Manifest(`{
+  "rights": [{"right": "network", "what": ["127.0.0.1"], "why": "reads the pages it keeps"}],
+  "collections": [{"name": "ideas", "description": "Short ideas", "key": "title",
+    "schema": {"type": "object", "properties": {"title": {"type": "string"}, "score": {"type": "integer"}}, "required": ["title", "score"]}}],
+  "commands": [`+harness.AgentCommand("read", `{"type": "object", "properties": {"url": {"type": "string"}}}`)+`]}`))
+	e.Project("clips", harness.ClipsModule)
+	e.WaitState(e.Start("pages", "read", nil), "done")
+
+	trusts := func(project string) []harness.ListItem {
+		t.Helper()
+		var out []harness.ListItem
+		for _, it := range harness.BlockData[[]harness.ListItem](t, e.ScreenBlock(project, "settings", "Rights", nil)["items"]) {
+			for _, a := range it.Actions {
+				if a["command"] == "deck.project_trust" {
+					out = append(out, it)
+				}
+			}
+		}
+		return out
+	}
+	rows := trusts("pages")
+	if len(rows) != 1 || rows[0].Title != "its data holds text from outside" || len(rows[0].Actions) != 1 {
+		t.Fatalf("the data row of the module's rights carries its trust: %+v", rows)
+	}
+	raw, _ := json.Marshal(e.Screen("pages", "settings", nil))
+	if n := strings.Count(string(raw), `"deck.project_trust"`); n != 1 {
+		t.Fatalf("trust is a button only of the rights, %d on the screen: %s", n, raw)
+	}
+	if got := trusts("clips"); len(got) != 0 {
+		t.Fatalf("a module whose data holds no text from outside has no trust: %+v", got)
+	}
+
+	if code, out := e.Press(rows[0].Actions[0]); code != 200 {
+		t.Fatalf("the press trusts the data: %d %s", code, out)
+	}
+	var mods []struct{ Untrusted string }
+	e.Must("deck.projects_list", map[string]any{"project": "pages"}, &mods)
+	if len(mods) != 1 || mods[0].Untrusted != "" {
+		t.Fatalf("the press clears the mark: %+v", mods)
+	}
+	if got := trusts("pages"); len(got) != 0 {
+		t.Fatalf("a trusted module's rights have no trust: %+v", got)
 	}
 }

@@ -118,12 +118,22 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 				}
 			}
 		}
+		if p.Untrusted != "" {
+			rows = append(rows, trustRow(p, m, tr))
+		}
 		if len(rows) > 0 {
-			rows[0].Actions = report
+			rows[0].Actions = slices.Concat(report, rows[0].Actions)
 		}
 		out = append(out, rows...)
 	}
 	return out, nil
+}
+
+// trustRow is the data row of a module whose own data holds text from outside, which the owner trusts by its button.
+func trustRow(p db.Project, m *manifest.Manifest, tr func(string) string) docs.RightRow {
+	return docs.RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: docs.RightGroup(tr, manifest.Data), Right: manifest.Data,
+		Subject: p.Name, Says: tr("its data holds text from outside"), State: tr("from outside"), Icon: "database",
+		Actions: []*manifest.Press{{Verb: "trust", Confirm: true, Command: registry.Deck("project_trust"), Params: map[string]any{"project": p.Name}}}}
 }
 
 // paid says a subject of money may cost: free only for a local connection, or one whose models, or the model, are

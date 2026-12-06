@@ -83,6 +83,78 @@ func TestWorkWhoseNodeIsAwaySaysSo(t *testing.T) {
 	}
 }
 
+// TestATurnAndACallAgreeOnAModelThatIsDown: a model on a node away is passed over by an agent turn and by an @role
+// call alike, a model red for 11 minutes is up for both again, and the why of each names the node or the failure.
+func TestATurnAndACallAgreeOnAModelThatIsDown(t *testing.T) {
+	t.Parallel()
+	answer := func(int, map[string]any) (int, string, string) {
+		return 200, "application/json", harness.ChatText(`{"verdict": "true", "confidence": 0.9}`)
+	}
+	down := true
+	local := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){"/v1/chat/completions": answer})
+	cloud := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/v1/chat/completions": func(n int, body map[string]any) (int, string, string) {
+			if body["model"] == "first" && down {
+				return 503, "application/json", `{"error": {"message": "overloaded"}}`
+			}
+			return answer(n, body)
+		},
+	})
+	e := harness.New(t, harness.WithCodex(harness.NewCodex(t)), harness.WithClock())
+	n := codexNode(t, e, "codex", local.URL)
+	e.Until("codex@Mac among the agents", func() bool { return hasModel(e, "codex@Mac") })
+	e.Must("deck.connection_set", map[string]any{"name": "lan", "api": "openai", "url": local.URL + "/v1", "local": true, "node": "Mac"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": cloud.URL + "/v1", "key": "gsk-1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "lan", "model": "small", "name": "small", "kind": "text"}, nil)
+	for _, m := range []string{"first", "second"} {
+		e.Must("deck.model_set", map[string]any{"connection": "groq", "model": m, "name": m, "kind": "text"}, nil)
+	}
+	e.Project("paint", harness.OnLogin(harness.ColorManifest))
+	e.Project("films", harness.Declared(harness.ModelManifest))
+	e.UseModels("paint.work", "codex@Mac", "codex")
+	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"small", "second"}}, nil)
+	assigned := func(project, role string) harness.AssignmentOut {
+		var out harness.ModelsOut
+		e.Must("deck.models_list", nil, &out)
+		for _, a := range out.Assignments {
+			if a.Project == project && a.Role == role {
+				return a
+			}
+		}
+		return harness.AssignmentOut{}
+	}
+	call := func(claim string) {
+		t.Helper()
+		if got := e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": claim}), "done", "error"); got.State != "done" {
+			t.Fatalf("the call is done: %+v %+v", got, e.Fault(got.ID))
+		}
+	}
+	n.Stop()
+	e.WaitHealth("node:Mac", "warning")
+	id := e.Start("paint", "work", nil)
+	e.Until("the turn to pick its model", func() bool { return e.Proc(id).Provider != "" })
+	if got := e.Proc(id).Provider; got != "codex" {
+		t.Fatalf("a turn passes over the model of a node away: %q", got)
+	}
+	call("node away")
+	turn, text := assigned("paint", "agent"), assigned("", "text")
+	if turn.Why != "codex@Mac: its node Mac is offline" || text.Using != "second" || text.Why != "small: its node Mac is offline" {
+		t.Fatalf("a turn and a call say alike that a node is away: %+v %+v", turn, text)
+	}
+	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"first", "second"}}, nil)
+	call("first fails")
+	if text := assigned("", "text"); text.Using != "second" || text.Why != "first: answered HTTP 503; second takes its work" {
+		t.Fatalf("a red model is down for both, its why names its failure: %+v", text)
+	}
+	down = false
+	e.Clock.Add(11 * time.Minute)
+	before := callsOf(cloud, "first")
+	call("first again")
+	if text := assigned("", "text"); callsOf(cloud, "first") != before+1 || text.Using != "first" || text.Why != "" {
+		t.Fatalf("a model red for 11 minutes is up for a call and for the pick alike: %+v %+v", text, made(cloud))
+	}
+}
+
 // probing is whether the node reads what its owner allows to answer deck's probe.
 func probing() bool {
 	pcs := make([]uintptr, 32)

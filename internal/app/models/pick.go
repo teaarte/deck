@@ -1,7 +1,6 @@
 package models
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -323,24 +322,18 @@ func (s *Service) change(ctx context.Context, pl *pool, requires []string) strin
 
 const nodeAway = "its node %s is offline"
 
-// downs are the statuses of health a new start picks no provider in.
-var downs = []string{health.Checking, health.Paused, health.Error, health.NeedsLogin}
-
-// why is one line of why the work does not go to the first of models, in words tr gives: the health of the first one
-// down up to using; empty when the first does the work.
+// why is one line of why the work does not go to the first of models, in words tr gives: why the first one down up to
+// using is not up; empty when the first does the work.
 func (s *Service) why(ctx context.Context, pl *pool, models []string, using string, tr func(string) string) string {
 	for _, name := range models {
 		if !pl.Exists(ctx, name) {
 			return name + ": " + tr(noModel)
 		}
-		if !pl.Up(ctx, name) {
-			h, err := pl.Health(ctx, name)
-			if _, node, ok := provider.AtNode(name); ok && (err != nil || !slices.Contains(downs, h.Status)) {
-				return name + ": " + fmt.Sprintf(tr(nodeAway), node)
-			}
-			if err == nil {
-				return name + ": " + untrusted.Flat(tr(cmp.Or(h.Error, h.Status)), 200)
-			}
+		switch r := pl.Standing(ctx, name); {
+		case r.Node != "":
+			return name + ": " + fmt.Sprintf(tr(nodeAway), r.Node)
+		case !r.Up && r.Why != "":
+			return name + ": " + untrusted.Flat(tr(r.Why), 200)
 		}
 		if name == using {
 			return ""

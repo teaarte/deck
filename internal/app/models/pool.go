@@ -7,6 +7,7 @@ import (
 
 	"deck2/internal/docs"
 	"deck2/internal/manifest"
+	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/store/db"
 )
@@ -19,20 +20,12 @@ type pool struct {
 	all       []provider.Provider
 	allErr    error
 	allRead   bool
-	status    map[string]statusOf
+	status    map[string]process.Ready
 	exists    map[string]bool
 	assigned  map[assignedAt]assignedOf
 	rows      map[assignedAt]string
 	rowsErr   error
 	projects  map[int64]projectOf
-}
-
-// statusOf is what Providers.Status says of a provider.
-type statusOf struct {
-	off string
-	up  bool
-	h   db.Health
-	err error
 }
 
 type assignedAt struct {
@@ -56,7 +49,7 @@ type projectOf struct {
 }
 
 func (s *Service) pool(workspace int64) *pool {
-	return &pool{s: s, workspace: workspace, status: map[string]statusOf{}, exists: map[string]bool{},
+	return &pool{s: s, workspace: workspace, status: map[string]process.Ready{}, exists: map[string]bool{},
 		assigned: map[assignedAt]assignedOf{}, projects: map[int64]projectOf{}}
 }
 
@@ -69,21 +62,21 @@ func (p *pool) All(ctx context.Context) ([]provider.Provider, error) {
 	return slices.Clone(p.all), p.allErr
 }
 
-// standing is what Providers.Status says of a provider of the workspace, asked once.
-func (p *pool) standing(ctx context.Context, name string) statusOf {
+// Standing is what Providers.Standing says of a provider of the workspace, asked once.
+func (p *pool) Standing(ctx context.Context, name string) process.Ready {
 	v, ok := p.status[name]
 	if !ok {
-		v.off, v.up, v.h, v.err = p.s.Providers.Status(ctx, p.workspace, name)
+		v = p.s.Providers.Standing(ctx, p.workspace, name)
 		p.status[name] = v
 	}
 	return v
 }
 
 // Off is why a provider of the workspace takes no work, empty when it is on.
-func (p *pool) Off(ctx context.Context, name string) string { return p.standing(ctx, name).off }
+func (p *pool) Off(ctx context.Context, name string) string { return p.Standing(ctx, name).Off }
 
 // Up says a new start may pick a provider of the workspace.
-func (p *pool) Up(ctx context.Context, name string) bool { return p.standing(ctx, name).up }
+func (p *pool) Up(ctx context.Context, name string) bool { return p.Standing(ctx, name).Up }
 
 // Exists says the workspace has a provider of the name.
 func (p *pool) Exists(ctx context.Context, name string) bool {
@@ -97,8 +90,8 @@ func (p *pool) Exists(ctx context.Context, name string) bool {
 
 // Health is the health row of a provider of the workspace.
 func (p *pool) Health(ctx context.Context, name string) (db.Health, error) {
-	v := p.standing(ctx, name)
-	return v.h, v.err
+	v := p.Standing(ctx, name)
+	return v.Health, v.Err
 }
 
 // Assigned are the models of a role for a command of a project, as the package's Assigned reads them, from every

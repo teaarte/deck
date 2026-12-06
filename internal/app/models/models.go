@@ -13,6 +13,7 @@ import (
 	"deck2/internal/files"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
+	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -24,8 +25,8 @@ type Providers interface {
 	// Provider is a provider of a workspace by name, on a node too; All every one that is on.
 	Provider(ctx context.Context, workspace int64, name string) (provider.Provider, error)
 	All(ctx context.Context, workspace int64) ([]provider.Provider, error)
-	// Status is why a provider takes no work ("" when on), whether a new start may pick it, and its health row.
-	Status(ctx context.Context, workspace int64, name string) (off string, up bool, h db.Health, err error)
+	// Standing is the one rule of whether a new start or a call may take a provider: why not, until when.
+	Standing(ctx context.Context, workspace int64, name string) process.Ready
 	// Called hears a call of a model: an answer ends the streak of its limits; a limit pauses it, retry once more.
 	Called(ctx context.Context, workspace int64, name string, limited bool, ends int64, words string) (until time.Time, retry bool)
 	// Agents are the agents a model runs in, the built-in CLIs then the ACP agents, and those deck finds installed.

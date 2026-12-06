@@ -1,22 +1,62 @@
 package providers
 
 import (
+	"cmp"
 	"context"
 	"time"
 
 	"deck2/internal/health"
 	"deck2/internal/process"
+	"deck2/internal/provider"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
 
-// Status is why a provider takes no work, as Off; up, that a new start may pick it: not away, in a self-check, a
-// limit, a lost login or an error; and its health row (models.Providers).
-func (s *Service) Status(ctx context.Context, workspace int64, name string) (off string, up bool, h db.Health, err error) {
-	h, err = s.Health(ctx, workspace, name)
-	up = !s.away(ctx, workspace, name) && (err != nil || h.Status != health.Checking && h.Status != health.Paused &&
-		h.Status != health.Error && h.Status != health.NeedsLogin)
-	return s.Off(ctx, workspace, name), up, h, err
+// redFor is how long a model that failed a call stays down before it is tried again.
+const redFor = 10 * time.Minute
+
+// Standing is the one rule of whether a new start or a call may take a provider (models.Providers): its node away, a
+// self-check, a lost login, a pause until its end and a broken check hold it; a failed call holds it for redFor.
+func (s *Service) Standing(ctx context.Context, workspace int64, name string) process.Ready {
+	r := process.Ready{Off: s.Off(ctx, workspace, name)}
+	r.Health, r.Err = s.Health(ctx, workspace, name)
+	h := r.Health
+	switch r.Node = s.nodeAway(ctx, workspace, name); {
+	case r.Node != "":
+		return r
+	case r.Err != nil:
+		r.Up = true
+	case h.Status == health.Paused:
+		r.Until = health.Until(h)
+	case h.Status == health.Error && h.Verdict == "":
+		at, err := store.ParseTime(h.UpdatedAt)
+		r.Until = at.Add(redFor)
+		r.Up = err != nil || !s.St.Now().Before(r.Until)
+	case h.Status != health.Checking && h.Status != health.Error && h.Status != health.NeedsLogin:
+		r.Up = true
+	}
+	if !r.Up {
+		r.Why = cmp.Or(h.Error, h.Status)
+	}
+	return r
+}
+
+// nodeAway is the node a provider runs on, or the node of the connection of its model, when it is not connected now.
+func (s *Service) nodeAway(ctx context.Context, workspace int64, name string) string {
+	if _, node, ok := provider.AtNode(name); ok {
+		if s.away(ctx, workspace, name) {
+			return node
+		}
+		return ""
+	}
+	row, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: workspace, Name: name})
+	if err != nil || !row.Connection.NodeID.Valid {
+		return ""
+	}
+	if node, off, ok := s.NodeOf(ctx, row.Connection.NodeID.Int64); ok && off {
+		return node
+	}
+	return ""
 }
 
 // State is what the health of a provider says for the turns of a workspace (process.Router): whether a turn already

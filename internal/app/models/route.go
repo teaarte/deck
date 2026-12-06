@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"deck2/internal/docs"
 	"deck2/internal/egress"
@@ -20,7 +19,6 @@ import (
 	"deck2/internal/modelproxy"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
-	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
 
@@ -142,8 +140,8 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 			}
 		}
 		paused := func(ctx context.Context) bool {
-			_, _, hl, err := s.Providers.Status(ctx, act.Workspace, m.Name)
-			return err == nil && hl.Status == health.Paused
+			r := s.Providers.Standing(ctx, act.Workspace, m.Name)
+			return r.Err == nil && r.Health.Status == health.Paused
 		}
 		if !paused(ctx) {
 			h.Paused = paused
@@ -153,35 +151,23 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 	return hops, nil
 }
 
-// redFor is how long a model that did not answer a call stands last among the models of its role.
-const redFor = 10 * time.Minute
-
-// byHealth orders the models of a role for a call: those up in their order, then those red for less than redFor; a
-// paused one is left out until its end. With none up or red, every one goes in its order.
+// byHealth orders the models of a role for a call by Providers.Standing: those up in their order, then those down;
+// a paused one is left out until its end. With none up or down but paused, every one goes in its order.
 func (s *Service) byHealth(ctx context.Context, workspace int64, names []string) []int {
-	var up, red, all []int
-	now := s.St.Now()
+	var up, down, all []int
 	for i, name := range names {
 		all = append(all, i)
-		_, _, h, err := s.Providers.Status(ctx, workspace, name)
-		switch {
-		case err != nil:
+		switch r := s.Providers.Standing(ctx, workspace, name); {
+		case r.Up:
 			up = append(up, i)
-		case h.Status == health.Paused:
-		case h.Status == health.Error:
-			if at, err := store.ParseTime(h.UpdatedAt); err == nil && now.Sub(at) < redFor {
-				red = append(red, i)
-			} else {
-				up = append(up, i)
-			}
-		default:
-			up = append(up, i)
+		case r.Err != nil || r.Health.Status != health.Paused:
+			down = append(down, i)
 		}
 	}
-	if len(up)+len(red) == 0 {
+	if len(up)+len(down) == 0 {
 		return all
 	}
-	return append(up, red...)
+	return append(up, down...)
 }
 
 // queuedKinds are the kinds a local server computes one call at a time, so deck holds the rest in its queue; a

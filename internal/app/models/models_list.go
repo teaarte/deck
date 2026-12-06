@@ -329,10 +329,10 @@ func (s *Service) used(ctx context.Context, act registry.Actor, period string, m
 			continue
 		}
 		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown"}
-		if _, _, h, err := s.Providers.Status(ctx, act.Workspace, m.Name); err == nil && h.Status == health.Paused {
-			m.Limit.RefusedAt = h.UpdatedAt
-			if end := health.Until(h); !end.IsZero() {
-				m.Limit.Reset = store.Time(end)
+		if st := s.Providers.Standing(ctx, act.Workspace, m.Name); st.Err == nil && st.Health.Status == health.Paused {
+			m.Limit.RefusedAt = st.Health.UpdatedAt
+			if !st.Until.IsZero() {
+				m.Limit.Reset = store.Time(st.Until)
 			}
 		}
 	}

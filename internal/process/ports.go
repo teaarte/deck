@@ -42,6 +42,16 @@ type Standing struct {
 	Down, Why string
 }
 
+// Ready is whether a new start or a call may take a provider (providers.Standing): Off, why it takes no work; Node, its
+// node away; Why, the health that holds it, until Until when known; Health and Err, its health row.
+type Ready struct {
+	Up             bool
+	Off, Node, Why string
+	Until          time.Time
+	Health         db.Health
+	Err            error
+}
+
 // Heard is what a turn told of its provider: whether it answered and the windows of the subscription a turn of a CLI
 // told, or that it failed or lost its login, which is of the provider in every workspace.
 type Heard struct {

@@ -1,32 +1,16 @@
 import { useEffect } from 'react';
-import type { Action } from '../lib/catalog.gen';
+import type { Picture } from '../lib/catalog.gen';
+import type { ThemeGet } from '../lib/frame.gen';
 import { useTranslation } from 'react-i18next';
 import { liveRead } from '../lib/live';
 import { createStore, useStore } from '../lib/store';
 
-// Worn is the theme the whole deck wears, as deck.theme_get gives it: the CSS of its tokens, parts and rules is checked
-// and written by the server, the client only puts it on the page.
-export interface Worn {
-  name: string;
-  title: string;
-  mood: string;
-  schemes: ('light' | 'dark')[];
-  accent?: string;
-  font: { text?: string; headings?: string };
-  radius: '0' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  density: 'compact' | 'default' | 'comfortable';
-  css: string;
-  // images are the pictures of the theme as covers are: the scene of Today, the page behind, a tile repeated behind.
-  images?: Partial<Record<'cockpit' | 'backdrop' | 'pattern', Picture>>;
-  // use is the button that puts a theme not in use on the whole deck.
-  use?: Action;
-}
-
-// Picture is a picture of the theme by scheme: where it is read and its main color.
-export interface Picture { light?: string; dark?: string; color?: string; dark_color?: string }
+// Worn is the theme the whole deck wears, as deck.theme_get gives it: the server checks and writes its CSS, the client
+// only puts it on the page. Its images by slot are pictures as covers are; the read's schema says only an object.
+export type Worn = Omit<ThemeGet, 'images'> & { images: Partial<Record<'cockpit' | 'backdrop' | 'pattern', Picture>> };
 
 const KEY = 'deck-theme';
-const BARE: Worn = { name: '', title: '', mood: '', schemes: ['light', 'dark'], font: {}, radius: 'md', density: 'default', css: '' };
+const BARE: Worn = { name: '', title: '', text: '', mood: '', current: true, schemes: ['light', 'dark'], font: {}, radius: 'md', density: 'default', css: '', images: {}, tokens: {} };
 
 // Preview is a theme and scheme a link asks for, as deck.theme_check gives them: ?theme=<name>&scheme=dark. It lasts
 // while the screen of the link shows; a pick in Settings or the owner ends it.
@@ -92,5 +76,5 @@ export const useWorn = () => useStore(worn);
 // forced is the scheme the page must wear: the previewed one, or the only one of the theme.
 export function forced(w: Worn, p: Preview): 'light' | 'dark' | undefined {
   if (p.scheme) return p.scheme;
-  return w.schemes.length === 1 ? w.schemes[0] : undefined;
+  return w.schemes.length === 1 ? (w.schemes[0] as 'light' | 'dark') : undefined;
 }

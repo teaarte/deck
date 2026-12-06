@@ -3,6 +3,7 @@ import { call } from '../../lib/api';
 import catalogSchema from '../../lib/catalogSchema';
 import { liveRead } from '../../lib/live';
 import type { Action } from '../../lib/catalog.gen';
+import type { AsksList, ProcessGet } from '../../lib/frame.gen';
 import { createStore, useStore } from '../../lib/store';
 
 // PressAsk is a call a run started by a button waits to make, as deck.process_asks_list gives it.
@@ -18,7 +19,7 @@ const asks = createStore<PressAsk[]>([]);
 
 // RunEnd is what the run of a press came to, as deck.process_asks_list gives it: the calls it waits to make, where it stands
 // and why it failed.
-export interface RunEnd { asks: PressAsk[]; state: string; result?: unknown; error?: string }
+export type RunEnd = RunState & { asks: PressAsk[] };
 
 const runs = new Map<number, Promise<RunEnd | undefined>>();
 
@@ -38,7 +39,7 @@ export function watchRun(process: number): Promise<RunEnd | undefined> {
 }
 
 // keep leaves the cards of the asks still open, taking off those deck closed by itself: done already, or out of date.
-const keep = (open: { id: number }[] | null) => {
+const keep = (open: Open | null) => {
   const ids = new Set((open ?? []).map((a) => a.id));
   asks.set(asks.get().filter((a) => ids.has(a.id)));
 };
@@ -47,7 +48,9 @@ const keep = (open: { id: number }[] | null) => {
 export const FINAL: string[] = catalogSchema.final_states;
 
 // RunState is where a run stands, as deck.process_get gives it.
-export interface RunState { state: string; result?: unknown; error?: string }
+export type RunState = Pick<ProcessGet, 'state' | 'result' | 'error'>;
+// Open is what the window reads of the asks still open.
+type Open = Pick<AsksList[number], 'id'>[];
 
 // followRun follows a run its press left going until it ends, read live; it stops within 10 s once alive is not.
 export function followRun(process: number, onState: (p: RunState) => void, alive: RefObject<boolean>): Promise<void> {
@@ -72,11 +75,11 @@ export function followRun(process: number, onState: (p: RunState) => void, alive
 
 // settleAsks takes off the cards of asks deck closed by itself meanwhile.
 export function settleAsks() {
-  if (asks.get().length) call<{ id: number }[]>('deck.asks_list', { fields: ['id'] }).then(keep, () => undefined);
+  if (asks.get().length) call<Open>('deck.asks_list', { fields: ['id'] }).then(keep, () => undefined);
 }
 
 // followAsks keeps the cards to the asks still open while they are shown; it returns its stop.
-export const followAsks = () => liveRead<{ id: number }[]>('deck.asks_list', { fields: ['id'] }, keep);
+export const followAsks = () => liveRead<Open>('deck.asks_list', { fields: ['id'] }, keep);
 
 // dropAsk takes an ask off the window once answered or left for the cockpit.
 export const dropAsk = (id: number) => asks.set(asks.get().filter((a) => a.id !== id));

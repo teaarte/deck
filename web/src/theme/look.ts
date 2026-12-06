@@ -71,7 +71,7 @@ const SQUARE = {
 // theme is the Mantine theme of the worn theme and this device: the accent is the primary color, the density of the
 // device scales the theme's, font the text.
 export function theme(l: Look, w: Worn): MantineThemeOverride {
-  const space = SPACE[l.density] * SPACE[w.density];
+  const space = SPACE[l.density] * (SPACE[w.density as keyof typeof SPACE] ?? 1);
   const text = { small: 0.9, default: 1, large: 1.15 }[l.font];
   const headings = Object.fromEntries(Object.entries(DEFAULT_THEME.headings.sizes).map(([k, h]) =>
     [k, { ...h, fontSize: text === 1 ? h.fontSize : `calc(${h.fontSize} * ${text})` }]));

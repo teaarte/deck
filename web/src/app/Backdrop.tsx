@@ -1,6 +1,7 @@
 import { useComputedColorScheme } from '@mantine/core';
 import { useCover } from '../lib/covers';
-import { usePreview, useWorn, type Picture } from '../theme/worn';
+import type { Picture } from '../lib/catalog.gen';
+import { usePreview, useWorn } from '../theme/worn';
 import s from './Backdrop.module.css';
 
 // of is the address of a picture in a scheme: its own, else the other's.

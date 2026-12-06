@@ -1059,3 +1059,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   that grant also holds on such a turn; the setting `master_web` no longer decides it, and an update turned its
   `always` into that answer on the master's network grant. A module's grant without that answer still asks.
   Modules: nothing.
+- 2026-12-06: the setting `master_web` is gone from `settings_list` and `setting_set`. The owner answers whether the
+  master reads pages after a turn read text from outside on its network row of the Rights screen: `right_set` takes
+  `marked` (`yes`, `no`) with `answer: always` on the master's network alone, `yes` with a passkey touched within five
+  minutes; a row of `rights_list` says `marked` when its always holds on such a turn.
+  Modules: nothing.

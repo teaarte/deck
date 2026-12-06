@@ -63,7 +63,7 @@ func TestTheMasterReadsMarkedPagesByItsGrant(t *testing.T) {
 	if got := heard("first"); !strings.Contains(got, `"waiting"`) || len(e.Asks()) != 1 || made("first") {
 		t.Fatalf("a marked master asks for a page while its grant does not hold on a marked turn: %q %+v", got, e.Asks())
 	}
-	// The owner's answer, which only 2.15b's row of the Rights screen gives.
+	// The owner's answer, which the master's network row of the Rights screen gives.
 	e.SQL(`UPDATE right_grant SET marked = 1 WHERE name = 'network' AND project_id = (SELECT id FROM project WHERE name = 'master')`)
 	e.MasterSaid(e.Say(0, "second topic: what is in pages?"), 1)
 	e.Until("the marked master's read by its grant", func() bool { return made("second") })
@@ -84,15 +84,15 @@ func TestTheMasterReadsMarkedPagesByItsGrant(t *testing.T) {
 	// A base of an older deck, whose owner let the master read marked pages by the setting.
 	e.SQL(`ALTER TABLE right_grant DROP COLUMN marked`)
 	// Its setting, which the migration turns into the grant's answer.
-	e.SQL(`INSERT OR REPLACE INTO setting (workspace_id, key, value) VALUES (1, 'master_web', 'always')`)
+	e.SQL(`INSERT OR REPLACE INTO setting (workspace_id, key, value) VALUES (1, 'setting:master_web', 'always')`)
 	// The migration of the base, which deck shows nowhere.
 	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 97`)
 	e = e.Restart()
 	var marked, settings int
-	// The grant's answer and the setting it replaced, which the Rights screen does not show yet.
+	// The grant's answer and the setting it replaced.
 	e.SQLRow(`SELECT count(*) FROM right_grant WHERE name = 'network' AND marked = 1 AND project_id = (SELECT id FROM project WHERE name = 'master')`).Scan(&marked)
 	// The setting the migration took away.
-	e.SQLRow(`SELECT count(*) FROM setting WHERE key = 'master_web'`).Scan(&settings)
+	e.SQLRow(`SELECT count(*) FROM setting WHERE key = 'setting:master_web'`).Scan(&settings)
 	if marked == 0 || settings != 0 {
 		t.Fatalf("the old setting becomes the master's network grant that holds on a marked turn: %d %d", marked, settings)
 	}

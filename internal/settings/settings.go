@@ -44,8 +44,6 @@ var defs = []def{
 		of: func(time.Duration) any { return "auto" }},
 	{name: "push_text", title: "What a push shows on a locked screen", options: []string{"full", "hidden"},
 		of: func(time.Duration) any { return "full" }},
-	{name: "master_web", title: "Pages the master reads after it read text from outside: it asks you for each, or reads them by its right", options: []string{"ask", "always"},
-		of: func(time.Duration) any { return "ask" }},
 	{name: "time_zone", title: "Time zone of schedules and of the day, such as Europe/Oslo; deck's own when not set", zone: true,
 		steps: []string{"UTC", "Europe/London", "Europe/Berlin", "Europe/Oslo", "Europe/Kyiv", "Europe/Moscow", "Asia/Dubai", "Asia/Kolkata",
 			"Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney", "America/Sao_Paulo", "America/New_York", "America/Chicago", "America/Los_Angeles"},
@@ -83,11 +81,6 @@ func PushHidden(ctx context.Context, q *db.Queries, workspace int64) bool {
 // AgentSlots is how many agent turns the workspace runs at once.
 func AgentSlots(ctx context.Context, q *db.Queries, workspace int64) int {
 	return int(get(ctx, q, workspace, "agent_limit", 0).(int64))
-}
-
-// MarkedWeb says the owner lets the master read pages by its right of always on a turn that read text from outside.
-func MarkedWeb(ctx context.Context, q *db.Queries, workspace int64) bool {
-	return get(ctx, q, workspace, "master_web", 0) == "always"
 }
 
 // Library is the address of the index of the library of modules the owner set; empty when none. spec: MOD-028

@@ -186,18 +186,11 @@
           {"type": "list", "title": "deck's own", "icon": "sparkles", "span": "full",
             "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == param.right && (builtin ?? false)"},
             "description": "deck gives them at every start: no revoke.",
-            "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'muted'"}},
-          {"type": "table", "title": "Pages the master reads after text from outside", "icon": "world-exclamation",
-            "source": {"from": "deck.settings_list", "where": "param.right == 'network' && name == 'master_web'"},
-            "description": "After text from outside, the master asks you for each page, or reads by its right: then a page may carry out what it knows.",
-            "columns": [
-              {"label": "Setting", "bind": "title"},
-              {"label": "Value", "bind": "value == 'always' ? 'reads by its right' : 'asks you for each page'"}
-            ],
+            "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'muted'",
+              "text": "right == 'network' && answer == 'always' ? ((marked ?? false) ? 'After text from outside, the master reads pages by its right: a page may carry out what it knows' : 'After text from outside, the master asks you for each page') : ''"},
             "actions": [
-              {"label": "Read by its right", "icon": "world", "confirm": true, "command": "deck.setting_set", "params": {"name": "master_web", "value": "always"}, "when": "value != 'always'"},
-              {"label": "Ask me for each page", "icon": "hand-stop", "command": "deck.setting_set", "params": {"name": "master_web", "value": "ask"}, "when": "value == 'always'"}
-            ]}]}]},
+              {"label": "Read by its right", "icon": "world", "confirm": true, "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "always", "marked": "yes"}, "when": "right == 'network' && answer == 'always' && !(marked ?? false)"},
+              {"label": "Ask me for each page", "icon": "hand-stop", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "always", "marked": "no"}, "when": "right == 'network' && answer == 'always' && (marked ?? false)"}]}]}]},
       {"title": "Health", "icon": "heartbeat", "count": "failures", "blocks": [
         {"type": "list", "cards": true, "title": "Broken now", "icon": "alert-triangle", "span": "full", "source": {"from": "deck.feed_list", "input": {"kind": "failure"}},
           "empty": "Everything works",
@@ -343,7 +336,7 @@
             "choices": {"commands": {"source": {"from": "deck.commands_list", "sort": "name", "where": "name startsWith 'deck.'"}, "value": "name"},
               "data": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"},
               "modules": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"}}}]},
-        {"type": "table", "title": "Limits", "icon": "gauge", "source": {"from": "deck.settings_list", "where": "name != 'language' && name != 'push_text' && name != 'master_web'"},
+        {"type": "table", "title": "Limits", "icon": "gauge", "source": {"from": "deck.settings_list", "where": "name != 'language' && name != 'push_text'"},
           "description": "How much deck runs at once and how long it waits for you.",
           "columns": [
             {"label": "Setting", "bind": "title"},

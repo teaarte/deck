@@ -74,8 +74,8 @@ func TestADecisionThatTrustsForLongTakesAPasskeyTouchedWithinFiveMinutes(t *test
 		{"trusting the data of a module", "deck.project_trust", same(map[string]any{"project": "notes"}), true},
 		{"trusting a token", "deck.token_trust", same(map[string]any{"token": made.ID, "trusted": true}), true},
 		{"taking the trust back", "deck.token_trust", same(map[string]any{"token": made.ID, "trusted": false}), false},
-		{"the master's pages after text from outside always", "deck.setting_set", same(map[string]any{"name": "master_web", "value": "always"}), true},
-		{"and back to asking", "deck.setting_set", same(map[string]any{"name": "master_web", "value": "ask"}), false},
+		{"the master's pages after text from outside always", "deck.right_set", same(map[string]any{"project": "master", "right": "network", "subject": "*", "answer": "always", "marked": "yes"}), true},
+		{"and back to asking", "deck.right_set", same(map[string]any{"project": "master", "right": "network", "subject": "*", "answer": "always", "marked": "no"}), false},
 	}
 	for _, row := range rows {
 		for _, age := range []time.Duration{0, 4*time.Minute + 59*time.Second, 5*time.Minute + time.Second, time.Hour} {

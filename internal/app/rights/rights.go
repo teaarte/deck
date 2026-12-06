@@ -200,6 +200,7 @@ type rightSetIn struct {
 	Subject string   `desc:"What the right is on, as the module declares it: a host, a project, a command, a folder"`
 	Hosts   []string `opt:"" desc:"Of network: the hosts of a row of rights_list, answered alike with subject"`
 	Answer  string   `desc:"always: the module uses it without asking; no: it does not, and does not ask; revoke: forget the answer, so it asks again" enum:"always|no|revoke"`
+	Marked  string   `opt:"" desc:"Of the master's network with always: yes, it also reads pages after a turn read text from outside; no, it asks for each such page" enum:"yes|no|"`
 }
 
 // needs are the needs a call of right_set answers: one a subject, the hosts of a network row with it.
@@ -230,6 +231,10 @@ func (s *Service) rightSet(ctx context.Context, act registry.Actor, in rightSetI
 	ns, err := in.needs()
 	if err != nil {
 		return nil, err
+	}
+	// spec: GATE-018, DGATE-011
+	if in.Marked != "" && (p.Builtin != 1 || in.Right != manifest.Network || in.Answer != manifest.Always) {
+		return nil, registry.Invalid("marked is of the master's network with the answer always alone")
 	}
 	m, err := docs.Manifest(ctx, s.St.Q, p)
 	if err != nil {
@@ -266,6 +271,13 @@ func (s *Service) rightSet(ctx context.Context, act registry.Actor, in rightSetI
 				continue
 			}
 			if err := docs.Grant(ctx, q, act, p.ID, n, in.Answer, false, s.St.Now()); err != nil {
+				return err
+			}
+			if in.Marked == "" {
+				continue
+			}
+			marked := store.Bool(in.Marked == "yes")
+			if _, err := q.SetGrantMarked(ctx, db.SetGrantMarkedParams{Marked: marked, ProjectID: p.ID, Name: n.Right, Who: n.Who, Subject: n.Subject}); err != nil {
 				return err
 			}
 		}
@@ -323,11 +335,16 @@ func (s *Service) rightRevoke(ctx context.Context, act registry.Actor, in rightR
 	return revoked{OK: true, Revoked: n}, nil
 }
 
-// always says a call of right_set answers always to a right whose always takes a fresh passkey.
+// always says a call of right_set answers always to a right whose always takes a fresh passkey, or lets the master
+// read pages after text from outside; its asking again does not.
 func (s *Service) always(ctx context.Context, act registry.Actor, input json.RawMessage) (bool, error) {
 	var in rightSetIn
 	if err := json.Unmarshal(input, &in); err != nil || in.Answer != manifest.Always {
 		return false, nil
+	}
+	if in.Marked != "" {
+		// The master's always is deck's own; rightSet refuses marked on any other.
+		return in.Marked == "yes", nil
 	}
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err != nil {

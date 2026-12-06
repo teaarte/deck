@@ -235,8 +235,8 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 		return strings.Join(out, ",")
 	}
 	for _, it := range master {
-		if len(it.Actions) != 0 {
-			t.Fatalf("a right of deck's master has no buttons: %+v %s", it, verbs(it))
+		if v := verbs(it); v != "" && v != "<nil>Read by its right" {
+			t.Fatalf("a right of deck's master has no buttons but the one of its pages after text from outside: %+v %s", it, v)
 		}
 	}
 	if v := verbs(byModule[0]); !strings.Contains(v, "report") || !strings.Contains(v, "Allow always") {

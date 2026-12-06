@@ -46,6 +46,8 @@ type RightRow struct {
 	Hosts []string `json:"hosts,omitempty"`
 	// UnusedDays are the whole days since the row was last used, or answered when it was not; 0 for neither.
 	UnusedDays int `json:"unused_days"`
+	// Marked says an answer of always to the network also holds on a turn that read text from outside.
+	Marked bool `json:"marked,omitempty"`
 	// local marks an answer of always to a name deck found led into the local network.
 	local bool
 }
@@ -78,6 +80,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n)}
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
 				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Local != 0 && g.Answer == manifest.Always
+				v.Marked = g.Marked != 0 && g.Answer == manifest.Always
 			}
 			if v.local {
 				v.Says = manifest.Says(tr, d.Right, d.Who, []string{subject}, subject)
@@ -93,7 +96,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 		r, _ := manifest.RightOf(g.Name)
 		n := registry.Need{Right: g.Name, Who: g.Who, Subject: g.Subject}
 		out = append(out, RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, g.Name), Right: g.Name, Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
-			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject)})
+			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject), Marked: g.Marked != 0 && g.Answer == manifest.Always})
 	}
 	for i := range out {
 		out[i].state(p, tr)
@@ -131,13 +134,13 @@ func (v *RightRow) state(p db.Project, tr func(string) string) {
 // first of them: its hosts in Hosts, the whys apart, the last answer and use. spec: GATE-019
 func FoldHosts(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
 	out := make([]RightRow, 0, len(rows))
-	at := map[[6]string]int{}
+	at := map[[7]string]int{}
 	for _, r := range rows {
 		if r.Right != manifest.Network {
 			out = append(out, r)
 			continue
 		}
-		key := [6]string{r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local)}
+		key := [7]string{r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked)}
 		i, ok := at[key]
 		if !ok {
 			r.Hosts = []string{r.Subject}

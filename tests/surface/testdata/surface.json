@@ -10569,6 +10569,15 @@
               "revoke"
             ],
             "type": "string"
+          },
+          "marked": {
+            "description": "Of the master's network with always: yes, it also reads pages after a turn read text from outside; no, it asks for each such page",
+            "enum": [
+              "yes",
+              "no",
+              ""
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -10580,7 +10589,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:answer,hosts,project,right,subject,who",
+        "fields:answer,hosts,marked,project,right,subject,who",
         "fresh",
         "stays"
       ],
@@ -10657,6 +10666,9 @@
               "type": "string"
             },
             "key": {
+              "type": "boolean"
+            },
+            "marked": {
               "type": "boolean"
             },
             "module": {
@@ -11060,7 +11072,6 @@
               "agent_limit",
               "language",
               "push_text",
-              "master_web",
               "time_zone",
               "module_library"
             ],
@@ -11079,7 +11090,6 @@
       },
       "traits": [
         "fields:name,value",
-        "fresh",
         "stays"
       ],
       "gate": {}

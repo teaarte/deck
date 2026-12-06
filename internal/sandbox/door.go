@@ -48,6 +48,7 @@ func (s *Sandbox) open(domains []string, deck http.Handler, reach func(host stri
 		return nil, err
 	}
 	life, cut := context.WithCancel(context.Background())
+	policy := egress.Hosts(domains...)
 	d := &Door{ln: ln, dirs: []string{dir, short}, self: s.addr(ln), key: nonce.Hex(16), cut: cut, reach: reach}
 	d.srv = &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodConnect && (!r.URL.IsAbs() || r.URL.Host == d.self) {
@@ -64,7 +65,7 @@ func (s *Sandbox) open(domains []string, deck http.Handler, reach func(host stri
 			http.Error(w, "deck: "+r.Host+" is not reachable from this program", http.StatusForbidden)
 			return
 		}
-		if err := egress.Proxy(life, w, r, domains, d.reach); err != nil {
+		if err := egress.Proxy(life, w, r, policy, d.reach); err != nil {
 			d.refuse(err.Error())
 		}
 	})}

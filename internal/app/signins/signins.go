@@ -18,6 +18,7 @@ import (
 	"deck2/internal/access"
 	"deck2/internal/ask"
 	"deck2/internal/docs"
+	"deck2/internal/egress"
 	"deck2/internal/events"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
@@ -193,18 +194,18 @@ func (s *Service) ToolSignIn(ctx context.Context, p db.Project, tool, why string
 }
 
 // auth is the sign-in of a tool of the project's manifest, and the hosts its programs hold the network of.
-func (s *Service) auth(ctx context.Context, p db.Project, tool string) (manifest.Auth, []string, error) {
+func (s *Service) auth(ctx context.Context, p db.Project, tool string) (manifest.Auth, egress.Policy, error) {
 	var auth manifest.Auth
 	m, g, err := docs.Rights(ctx, s.St.Q, p.ID)
 	if err != nil {
-		return auth, nil, err
+		return auth, egress.Policy{}, err
 	}
 	for _, t := range m.Tools.HTTP {
 		if t.Name == tool {
 			auth = t.AuthOf()
 		}
 	}
-	return auth, m.Held(g, manifest.Network, manifest.Programs), nil
+	return auth, m.Policy(g, manifest.Programs), nil
 }
 
 // host is the host of an address, or the address when it has none.
@@ -230,7 +231,7 @@ func (s *Service) oauthStart(ctx context.Context, act registry.Actor, in oauthSt
 	if err != nil {
 		return nil, err
 	}
-	auth, domains, err := s.auth(ctx, p, local)
+	auth, reach, err := s.auth(ctx, p, local)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +240,7 @@ func (s *Service) oauthStart(ctx context.Context, act registry.Actor, in oauthSt
 	}
 	var mu sync.Mutex
 	opened, finished := false, false
-	link, err := s.OAuth.Start(ctx, p, domains, auth, func(err error) {
+	link, err := s.OAuth.Start(ctx, p, reach, auth, func(err error) {
 		mu.Lock()
 		finished = true
 		close := opened

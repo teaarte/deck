@@ -511,13 +511,13 @@ func TestFall12ATransactionWaitsOnTheNetwork(t *testing.T) {
 		open func(ctx context.Context)
 	}{
 		{"egress", func(ctx context.Context) {
-			if res, err := egress.Fetch(ctx, egress.With(nil, page.URL), page.URL); err == nil {
+			if res, err := egress.Fetch(ctx, egress.With(egress.Policy{}, page.URL), page.URL); err == nil {
 				_ = res.Body.Close()
 			}
 		}},
 		{"a pinned request", func(ctx context.Context) {
 			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, page.URL, nil)
-			if req, err := egress.Pin(req, egress.With(nil, page.URL)); err == nil {
+			if req, err := egress.Pin(req, egress.With(egress.Policy{}, page.URL)); err == nil {
 				if res, err := egress.Pinned.Do(req); err == nil {
 					_ = res.Body.Close()
 				}
@@ -531,13 +531,13 @@ func TestFall12ATransactionWaitsOnTheNetwork(t *testing.T) {
 		}},
 		{"a client of egress", func(ctx context.Context) {
 			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, page.URL, nil)
-			if res, err := egress.Client(egress.With(nil, page.URL), time.Minute).Do(req); err == nil {
+			if res, err := egress.Client(egress.With(egress.Policy{}, page.URL), time.Minute).Do(req); err == nil {
 				_ = res.Body.Close()
 			}
 		}},
 		{"a lookup of a name", func(ctx context.Context) {
 			req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://localhost:1/", nil)
-			_, _ = egress.Pin(req, []string{"localhost"})
+			_, _ = egress.Pin(req, egress.Hosts("localhost"))
 		}},
 		{"a node's services", func(ctx context.Context) {
 			for _, t := range []http.RoundTripper{egress.Loopback, egress.ToDeck, egress.FromNode} {

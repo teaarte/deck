@@ -17,6 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"deck2/internal/egress"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
 	"deck2/internal/untrusted"
@@ -26,8 +27,8 @@ import (
 type Spec struct {
 	Box sandbox.Box
 	URL string
-	// Domains are what a server by URL is reached at.
-	Domains []string
+	// Policy is where a server by URL is reached.
+	Policy egress.Policy
 	// Secrets are the secret values in Env; what the server writes to stderr shows without them.
 	Secrets []string `json:"-"`
 	// OwnHealth says the caller keeps the server's health row; Status hears nothing of it.
@@ -208,7 +209,7 @@ func (h *Host) ensure(ctx context.Context, key string, s *server, spec Spec) err
 	return err
 }
 
-// Retire stops a running server whose spec is no longer spec, such as one with fewer domains now; the next call
+// Retire stops a running server whose spec is no longer spec, such as one with fewer hosts now; the next call
 // starts it as spec.
 func (h *Host) Retire(key string, spec Spec) {
 	h.mu.Lock()

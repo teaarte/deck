@@ -60,7 +60,7 @@ func (x *MCP) spec(ctx context.Context, p db.Project, name string, s manifest.MC
 		return mcphost.Spec{}, err
 	}
 	if s.URL != "" {
-		return mcphost.Spec{URL: s.URL, Domains: m.Held(g, manifest.Network, manifest.Programs)}, nil
+		return mcphost.Spec{URL: s.URL, Policy: m.Policy(g, manifest.Programs)}, nil
 	}
 	dir := x.Home.MCP(p.ID, name)
 	var env, secrets []string

@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/net/publicsuffix"
 
+	"deck2/internal/egress"
 	"deck2/internal/registry"
 	"deck2/schemas"
 )
@@ -113,6 +114,11 @@ func (m *Manifest) Held(g Grants, right, who string) []string {
 		}
 	}
 	return out
+}
+
+// Policy is where the network the owner granted lets the programs or agents of who go: the policy egress takes.
+func (m *Manifest) Policy(g Grants, who string) egress.Policy {
+	return egress.Hosts(m.Held(g, Network, who)...)
 }
 
 // Covers says a declared subject of a right covers what a call acts on: itself; * of a network any name, a domain its

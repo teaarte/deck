@@ -45,20 +45,20 @@ const (
 	maxPageText = 100 << 10
 )
 
-// webDomains are the sites the caller reads pages of: any public one for the owner, the hosts its module holds the
+// webPolicy is the sites the caller reads pages of: any public one for the owner, the hosts its module holds the
 // network of for the rest, the master by its own right as any module.
-func (s *Service) webDomains(ctx context.Context, act registry.Actor) ([]string, error) {
+func (s *Service) webPolicy(ctx context.Context, act registry.Actor) (egress.Policy, error) {
 	if act.Kind == registry.Owner {
-		return []string{"*"}, nil
+		return egress.Anywhere, nil
 	}
 	if act.ProjectID == 0 {
-		return nil, registry.Refuse("only a module reads pages through deck by its right network; an automation token reads the web itself")
+		return egress.Policy{}, registry.Refuse("only a module reads pages through deck by its right network; an automation token reads the web itself")
 	}
 	m, g, err := docs.Rights(ctx, s.St.Q, act.ProjectID)
 	if err != nil {
-		return nil, err
+		return egress.Policy{}, err
 	}
-	return m.Held(g, manifest.Network, manifest.Programs), nil
+	return m.Policy(g, manifest.Programs), nil
 }
 
 // pageNeeds is the right a read of a page needs: the network of its programs on the host of its address, which its
@@ -95,11 +95,11 @@ type webFetchIn struct {
 func (s *Service) webFetch(ctx context.Context, act registry.Actor, in webFetchIn) (got any, err error) {
 	read := map[string]any{"url": in.URL}
 	defer func() { got = lineOf(act, got, read) }()
-	domains, err := s.webDomains(ctx, act)
+	sites, err := s.webPolicy(ctx, act)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := egress.Fetch(ctx, domains, in.URL)
+	resp, err := egress.Fetch(ctx, sites, in.URL)
 	if err != nil {
 		return nil, registry.Refuse("%v; an agent reads the pages of the hosts its module holds the network of", err)
 	}

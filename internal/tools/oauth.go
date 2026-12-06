@@ -28,7 +28,7 @@ func (e *ErrSignIn) Error() string {
 }
 
 // OAuth keeps oauth2 tokens as secrets of the module of the tool: a sign-in by PKCE with a callback on localhost,
-// then refreshes at the token URL by the module's domains, written only while the secret is what deck read.
+// then refreshes at the token URL by the module's policy, written only while the secret is what deck read.
 type OAuth struct {
 	Secrets func(workspace int64, project, name string) (string, error)
 	// Swap writes a secret only while it still holds old; false when it changed meanwhile.
@@ -65,7 +65,7 @@ func (o *OAuth) lock(p db.Project, name string) *sync.Mutex {
 }
 
 // Access is a valid access token, refreshed first when it ran out or when force says the service refused it.
-func (o *OAuth) Access(ctx context.Context, p db.Project, domains []string, a manifest.Auth, force bool) (string, error) {
+func (o *OAuth) Access(ctx context.Context, p db.Project, reach egress.Policy, a manifest.Auth, force bool) (string, error) {
 	l := o.lock(p, a.Token)
 	l.Lock()
 	defer l.Unlock()
@@ -89,7 +89,7 @@ func (o *OAuth) Access(ctx context.Context, p db.Project, domains []string, a ma
 	}
 	old := tok
 	old.Expiry = store.Wall().Add(-time.Hour)
-	next, err := conf.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, tokenClient(conf, domains)), &old).Token()
+	next, err := conf.TokenSource(context.WithValue(ctx, oauth2.HTTPClient, tokenClient(conf, reach)), &old).Token()
 	if err != nil {
 		var re *oauth2.RetrieveError
 		if errors.As(err, &re) && re.Response != nil && re.Response.StatusCode < 500 {
@@ -113,7 +113,7 @@ func (o *OAuth) Access(ctx context.Context, p db.Project, domains []string, a ma
 
 // Start begins a sign-in: a one-time state, a PKCE verifier and a callback listener on localhost that
 // live for FlowTTL. done runs with the outcome once the service called back or the flow ran out.
-func (o *OAuth) Start(ctx context.Context, p db.Project, domains []string, a manifest.Auth, done func(error)) (string, error) {
+func (o *OAuth) Start(ctx context.Context, p db.Project, reach egress.Policy, a manifest.Auth, done func(error)) (string, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", err
@@ -149,7 +149,7 @@ func (o *OAuth) Start(ctx context.Context, p db.Project, domains []string, a man
 			http.Error(w, "deck: this sign-in link was already used or is not deck's", http.StatusBadRequest)
 			return
 		}
-		err := o.exchange(r.Context(), p, domains, a, conf, q.Get("code"), q.Get("error"), verifier)
+		err := o.exchange(r.Context(), p, reach, a, conf, q.Get("code"), q.Get("error"), verifier)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 		} else {
@@ -163,11 +163,11 @@ func (o *OAuth) Start(ctx context.Context, p db.Project, domains []string, a man
 	return conf.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)), nil
 }
 
-func (o *OAuth) exchange(ctx context.Context, p db.Project, domains []string, a manifest.Auth, conf *oauth2.Config, code, refused, verifier string) error {
+func (o *OAuth) exchange(ctx context.Context, p db.Project, reach egress.Policy, a manifest.Auth, conf *oauth2.Config, code, refused, verifier string) error {
 	if refused != "" || code == "" {
 		return fmt.Errorf("deck: the service did not grant access: %s", refused)
 	}
-	tok, err := conf.Exchange(context.WithValue(ctx, oauth2.HTTPClient, tokenClient(conf, domains)), code, oauth2.VerifierOption(verifier))
+	tok, err := conf.Exchange(context.WithValue(ctx, oauth2.HTTPClient, tokenClient(conf, reach)), code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		return fmt.Errorf("deck: getting the token: %v", err)
 	}
@@ -180,7 +180,7 @@ func (o *OAuth) exchange(ctx context.Context, p db.Project, domains []string, a 
 	return err
 }
 
-// tokenClient is the client of the token URL of conf: its host when public, and the domains of the module.
-func tokenClient(conf *oauth2.Config, domains []string) *http.Client {
-	return egress.Client(egress.With(domains, conf.Endpoint.TokenURL), time.Minute)
+// tokenClient is the client of the token URL of conf: its host when public, and the policy of the module.
+func tokenClient(conf *oauth2.Config, reach egress.Policy) *http.Client {
+	return egress.Client(egress.With(reach, conf.Endpoint.TokenURL), time.Minute)
 }

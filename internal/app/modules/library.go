@@ -52,7 +52,7 @@ func (s *Service) libraryList(ctx context.Context, act registry.Actor, _ library
 
 // readIndex reads the index of a library at its https link.
 func readIndex(ctx context.Context, link string) ([]libraryEntry, error) {
-	resp, err := egress.Fetch(ctx, egress.With(nil, link), link)
+	resp, err := egress.Fetch(ctx, egress.With(egress.Policy{}, link), link)
 	if err != nil {
 		return nil, fault.New(fault.Network, fmt.Sprintf("deck: the library at %s: %v", link, err))
 	}
@@ -139,7 +139,7 @@ func (s *Service) ReadLink(ctx context.Context, act registry.Actor, link string)
 	if entry != nil && entry.Refused != "" {
 		return nil, nil, "", "", registry.Refuse("the library's entry of %s is not taken: %s", link, entry.Refused)
 	}
-	resp, err := egress.Download(ctx, egress.With(nil, link), link)
+	resp, err := egress.Download(ctx, egress.With(egress.Policy{}, link), link)
 	if err != nil {
 		return nil, nil, "", "", fault.New(fault.Network, fmt.Sprintf("deck: %s: %v", link, err))
 	}

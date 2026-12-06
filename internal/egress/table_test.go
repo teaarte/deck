@@ -104,8 +104,28 @@ func Test_listed(t *testing.T) {
 		{[]string{"fd00::/8"}, "[fd12::1]:443", true, "an IPv6 address in a listed network"},
 		{[]string{"*", "example.org"}, "example.org:443", true, "a name beside the wildcard"},
 	} {
-		if got := listed(row.domains, row.hostport); got != row.listed {
+		if got := listed(Hosts(row.domains...), row.hostport); got != row.listed {
 			t.Errorf("listed(%q, %s) = %v, want %v: %s", row.domains, row.hostport, got, row.listed, row.what)
+		}
+	}
+	for _, row := range []struct {
+		policy   Policy
+		hostport string
+		listed   bool
+		what     string
+	}{
+		{Policy{Named: []string{"api.example.com"}}, "api.example.com:443", true, "a host a manifest names"},
+		{Policy{Named: []string{"example.com"}}, "api.example.com:443", true, "a name under a named host"},
+		{Policy{Named: []string{"api.example.com"}}, "example.com:443", false, "the parent of a named host"},
+		{Policy{Named: []string{"127.0.0.1:8080"}}, "127.0.0.1:8080", true, "a stand-in's address a manifest names"},
+		{Policy{Granted: []Place{{Host: "example.com", Local: true}}}, "example.com:443", true, "a place granted as local"},
+		{Policy{Any: true}, "example.com:443", false, "Any names nothing"},
+		{Policy{Granted: []Place{{Host: "*"}}}, "example.com:443", false, "a granted * names nothing"},
+		{With(Policy{}, "https://api.example.com/x"), "api.example.com:443", true, "With names the host of a URL"},
+		{With(Policy{}, "http://10.0.0.5/x"), "10.0.0.5:80", false, "With names no private address"},
+	} {
+		if got := listed(row.policy, row.hostport); got != row.listed {
+			t.Errorf("listed(%+v, %s) = %v, want %v: %s", row.policy, row.hostport, got, row.listed, row.what)
 		}
 	}
 }
@@ -120,6 +140,9 @@ func Test_destination(t *testing.T) {
 		"mapped.example":  {"::ffff:10.0.0.5"},
 		"nat64.example":   {"64:ff9b::808:808"},
 		"docker.internal": {"0.250.250.254"},
+		"named.example":   {"10.0.0.1"},
+		"api.granted.ex":  {"10.0.0.1"},
+		"wild.example":    {"10.0.0.1"},
 	}
 	lookup := func(_ context.Context, host string) ([]netip.Addr, error) {
 		var out []netip.Addr
@@ -165,9 +188,28 @@ func Test_destination(t *testing.T) {
 		{[]string{"*"}, "169.254.169.254:80", nil, "cloud metadata by the wildcard"},
 		{[]string{"*"}, "public.example", nil, "no port"},
 	} {
-		got, err := destination(context.Background(), row.domains, row.hostport, lookup)
+		got, err := destination(context.Background(), Hosts(row.domains...), row.hostport, lookup)
 		if !slices.Equal(got, row.dial) || (row.dial == nil) != (err != nil) {
 			t.Errorf("destination(%q, %s) = %q, %v; want %q: %s", row.domains, row.hostport, got, err, row.dial, row.what)
+		}
+	}
+	for _, row := range []struct {
+		policy   Policy
+		hostport string
+		dial     []string
+		what     string
+	}{
+		{Policy{Named: []string{"public.example"}}, "public.example:443", []string{"93.184.215.14:443"}, "a host a manifest names to its public address"},
+		{Policy{Named: []string{"named.example"}}, "named.example:443", nil, "a host a manifest names that resolves to a private address"},
+		{Hosts("granted.ex"), "api.granted.ex:443", nil, "a granted name's subdomain that resolves to a private address"},
+		{Anywhere, "wild.example:443", nil, "any name by the wildcard that resolves to a private address"},
+		{Policy{Named: []string{"public.example"}}, "10.0.0.5:443", nil, "a private IP no manifest names"},
+		{With(Policy{}, "http://10.0.0.5/"), "10.0.0.5:80", nil, "a private IP of a URL a manifest names"},
+		{With(Policy{}, "http://127.0.0.1:65001/"), "127.0.0.1:65001", []string{"127.0.0.1:65001"}, "a stand-in's URL a manifest names"},
+	} {
+		got, err := destination(context.Background(), row.policy, row.hostport, lookup)
+		if !slices.Equal(got, row.dial) || (row.dial == nil) != (err != nil) {
+			t.Errorf("destination(%+v, %s) = %q, %v; want %q: %s", row.policy, row.hostport, got, err, row.dial, row.what)
 		}
 	}
 }

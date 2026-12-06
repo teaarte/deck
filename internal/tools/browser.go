@@ -197,16 +197,16 @@ func (b *Browser) build(list []*mcp.Tool) {
 
 // rights are the declared rights of a project, the owner's answers and the sites it reads pages of in deck's browser:
 // the hosts its programs hold the network of.
-func (b *Browser) rights(ctx context.Context, project int64) (*manifest.Manifest, manifest.Grants, []string, error) {
+func (b *Browser) rights(ctx context.Context, project int64) (*manifest.Manifest, manifest.Grants, egress.Policy, error) {
 	m, g, err := docs.Rights(ctx, b.Store.Q, project)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, egress.Policy{}, err
 	}
-	return m, g, m.Held(g, manifest.Network, manifest.Programs), nil
+	return m, g, m.Policy(g, manifest.Programs), nil
 }
 
 // readsAnySite says a project holds the network of every site: it gets the browser without the owner's sign-ins.
-func readsAnySite(sites []string) bool { return slices.Contains(sites, "*") }
+func readsAnySite(sites egress.Policy) bool { return sites.Any }
 
 // siteOf is the host of a page with the port its URL names, the subject of a right to act on it; empty for a page
 // that has none.
@@ -256,8 +256,8 @@ func (b *Browser) current(ctx context.Context, open bool) (string, error) {
 	return "", nil
 }
 
-// on reports whether a page URL is on one of the domains; only http and https pages are.
-func on(domains []string, page string) bool {
+// on reports whether a page URL is in the policy; only http and https pages are.
+func on(sites egress.Policy, page string) bool {
 	u, err := url.Parse(page)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return false
@@ -266,7 +266,7 @@ func on(domains []string, page string) bool {
 	if port == "" {
 		port = map[string]string{"http": "80", "https": "443"}[u.Scheme]
 	}
-	return egress.Reachable(domains, net.JoinHostPort(u.Hostname(), port))
+	return egress.Reachable(sites, net.JoinHostPort(u.Hostname(), port))
 }
 
 func (b *Browser) reader(tool string) registry.Handler {
@@ -300,7 +300,7 @@ func (b *Browser) reader(tool string) registry.Handler {
 }
 
 // ownTabs leaves out of a tab list the pages off the domains, which may be other projects' or the owner's.
-func ownTabs(res *mcp.CallToolResult, domains []string) {
+func ownTabs(res *mcp.CallToolResult, domains egress.Policy) {
 	for _, c := range res.Content {
 		t, ok := c.(*mcp.TextContent)
 		if !ok {

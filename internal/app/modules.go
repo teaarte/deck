@@ -66,7 +66,7 @@ func (s *modules) commands(ctx context.Context, workspace int64, name string) ([
 			slog.Error("project rights", "project", p.Name, "err", err)
 			continue
 		}
-		out = append(out, s.compiled(p, m, m.Held(granted, manifest.Network, manifest.Programs))...)
+		out = append(out, s.compiled(p, m, granted)...)
 		mcpCmds, err := s.a.MCP.Commands(ctx, s.a.Store.Q, p, m)
 		if err != nil {
 			return nil, err
@@ -83,8 +83,9 @@ func (s *modules) commands(ctx context.Context, workspace int64, name string) ([
 }
 
 // compiled are the commands and HTTP tools of a manifest as registry commands, compiled once per revision and the
-// hosts its programs hold the network of, which its tools reach; a command that declares send needs that right.
-func (s *modules) compiled(p db.Project, m *manifest.Manifest, hosts []string) []*registry.Command {
+// network its programs hold, which its tools reach; a command that declares send needs that right.
+func (s *modules) compiled(p db.Project, m *manifest.Manifest, granted manifest.Grants) []*registry.Command {
+	hosts, reach := m.Held(granted, manifest.Network, manifest.Programs), m.Policy(granted, manifest.Programs)
 	key := preparedKey{p.ID, m, strings.Join(hosts, " ")}
 	s.mu.Lock()
 	cmds, ok := s.prepared[key]
@@ -118,7 +119,7 @@ func (s *modules) compiled(p db.Project, m *manifest.Manifest, hosts []string) [
 		cmds = append(cmds, cmd)
 	}
 	for _, t := range m.Tools.HTTP {
-		cmd := s.a.Tools.Command(p, t, hosts)
+		cmd := s.a.Tools.Command(p, t, reach)
 		if err := registry.Prepare(cmd); err != nil {
 			slog.Error("project tool", "tool", cmd.Name, "err", err)
 			continue

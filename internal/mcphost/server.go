@@ -22,7 +22,7 @@ func (s *server) start(ctx context.Context, h *Host, key string, spec Spec) erro
 	var transport mcp.Transport
 	s.proc = nil
 	if spec.URL != "" {
-		transport = &mcp.StreamableClientTransport{Endpoint: spec.URL, HTTPClient: egress.Client(egress.With(spec.Domains, spec.URL), 0)}
+		transport = &mcp.StreamableClientTransport{Endpoint: spec.URL, HTTPClient: egress.Client(egress.With(spec.Policy, spec.URL), 0)}
 	} else {
 		stderr := untrusted.NewTail(2048)
 		p, err := h.Sandbox.Run(context.Background(), spec.Box, sandbox.IO{Stderr: func(line string) { _, _ = stderr.Write([]byte(line + "\n")) }})

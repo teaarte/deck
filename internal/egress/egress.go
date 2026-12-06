@@ -24,13 +24,41 @@ import (
 
 type pinnedKey struct{}
 
-// Reachable reports whether a page at host:port is in the domains (host with subdomains, host:port, IP, network,
-// "*") by destination; a listed name that does not resolve passes: nothing loads.
-func Reachable(domains []string, hostport string) bool {
+// Policy is where a request may go: any public place by Any, the places the owner granted, and the hosts of URLs a
+// manifest names.
+type Policy struct {
+	Any     bool
+	Granted []Place
+	Named   []string
+}
+
+// Place is a subject of a network grant: a host with its subdomains, host:port, an IP or a network; Local marks a
+// name the owner granted as one of the local network.
+type Place struct {
+	Host  string
+	Local bool
+}
+
+// Hosts is the policy of a list of hosts, such as a box's or deck's own: "*" is Any, each other host a place granted.
+func Hosts(hosts ...string) Policy {
+	var p Policy
+	for _, h := range hosts {
+		if strings.TrimSpace(h) == "*" {
+			p.Any = true
+			continue
+		}
+		p.Granted = append(p.Granted, Place{Host: h})
+	}
+	return p
+}
+
+// Reachable reports whether a page at host:port is in the policy by destination; a listed name that does not resolve
+// passes: nothing loads.
+func Reachable(p Policy, hostport string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_, err := destination(ctx, domains, hostport, resolve)
-	return err == nil || errors.Is(err, errUnresolved) && listed(domains, hostport)
+	_, err := destination(ctx, p, hostport, resolve)
+	return err == nil || errors.Is(err, errUnresolved) && listed(p, hostport)
 }
 
 var errUnresolved = errors.New("does not resolve")
@@ -44,18 +72,18 @@ func resolve(ctx context.Context, host string) ([]netip.Addr, error) {
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 }
 
-// destination resolves host:port once by lookup and gives the addresses to dial, when the domains let it go there:
-// a name only to public addresses, or to those the domains name; an IP only when public, named or a test's stand-in.
-func destination(ctx context.Context, domains []string, hostport string, lookup func(context.Context, string) ([]netip.Addr, error)) ([]string, error) {
+// destination resolves host:port once by lookup and gives the addresses to dial, when the policy lets it go there:
+// a name only to public addresses, or to those the policy names; an IP only when public, named or a test's stand-in.
+func destination(ctx context.Context, p Policy, hostport string, lookup func(context.Context, string) ([]netip.Addr, error)) ([]string, error) {
 	host, port, err := net.SplitHostPort(hostport)
 	if err != nil {
 		return nil, err
 	}
-	if !listed(domains, hostport) && !wildcard(domains) {
+	if !listed(p, hostport) && !p.Any {
 		return nil, fmt.Errorf("%s is not a host this module holds the network of; it declares it under network in rights, and the owner grants it", hostport)
 	}
 	if ip, err := netip.ParseAddr(host); err == nil {
-		if !Public(ip) && !listed(domains, hostport) && !standing(hostport) {
+		if !Public(ip) && !listed(p, hostport) && !standing(hostport) {
 			return nil, fmt.Errorf("%s is not a public address; local services are reached by naming their IP, network or IP:port", host)
 		}
 		return []string{hostport}, nil
@@ -67,7 +95,7 @@ func destination(ctx context.Context, domains []string, hostport string, lookup 
 	out := make([]string, 0, len(ips))
 	for _, ip := range ips {
 		addr := net.JoinHostPort(ip.Unmap().String(), port)
-		if !Public(ip) && !listed(domains, addr) {
+		if !Public(ip) && !listed(p, addr) {
 			return nil, fmt.Errorf("%s resolves to %s, not a public address; local services are reached by naming their IP, network or IP:port", host, ip.Unmap())
 		}
 		out = append(out, addr)
@@ -91,22 +119,22 @@ func Covers(subject, reached string) bool {
 	if _, _, err := net.SplitHostPort(reached); err != nil {
 		hostport = net.JoinHostPort(strings.Trim(reached, "[]"), "443")
 	}
-	return strings.TrimSpace(subject) == "*" || listed([]string{subject}, hostport)
+	return strings.TrimSpace(subject) == "*" || listed(Hosts(subject), hostport)
 }
 
-func wildcard(domains []string) bool {
-	return slices.ContainsFunc(domains, func(d string) bool { return strings.TrimSpace(d) == "*" })
-}
-
-// listed reports whether host:port is named in the domains other than by "*".
-func listed(domains []string, hostport string) bool {
+// listed reports whether host:port is named by a place granted or a host named in the policy, not by Any.
+func listed(p Policy, hostport string) bool {
 	host, port, err := net.SplitHostPort(hostport)
 	if err != nil {
 		return false
 	}
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	ip, ipErr := netip.ParseAddr(host)
-	for _, d := range domains {
+	places := slices.Clone(p.Named)
+	for _, g := range p.Granted {
+		places = append(places, g.Host)
+	}
+	for _, d := range places {
 		d = strings.ToLower(strings.TrimSpace(d))
 		if d == "*" {
 			continue
@@ -201,21 +229,21 @@ func Local(domain string) bool {
 	return !Public(pfx.Addr()) || slices.ContainsFunc(special, pfx.Overlaps) || pfx.Overlaps(nat64) || pfx.Overlaps(sixTo4)
 }
 
-// With is domains and the host of a URL a manifest names, such as of an HTTP tool or an MCP server: a name, or an
-// address that is public; any other address the domains name themselves.
-func With(domains []string, page string) []string {
+// With is the policy with the host of a URL a manifest names, such as of an HTTP tool or an MCP server, among its
+// Named: a name, or an address that is public; any other address the places granted name themselves.
+func With(p Policy, page string) Policy {
 	u, err := url.Parse(page)
 	if err != nil || u.Hostname() == "" {
-		return domains
+		return p
 	}
 	ip, err := netip.ParseAddr(u.Hostname())
 	switch {
 	case err != nil || Public(ip):
-		return append([]string{u.Hostname()}, domains...)
+		p.Named = append([]string{u.Hostname()}, p.Named...)
 	case standing(net.JoinHostPort(ip.String(), port(u))):
-		return append([]string{net.JoinHostPort(ip.String(), port(u))}, domains...)
+		p.Named = append([]string{net.JoinHostPort(ip.String(), port(u))}, p.Named...)
 	}
-	return domains
+	return p
 }
 
 // port is the port of a URL, by its scheme when it names none.
@@ -223,8 +251,8 @@ func port(u *url.URL) string {
 	return cmp.Or(u.Port(), map[string]string{"http": "80", "https": "443"}[u.Scheme])
 }
 
-// Anywhere are the domains of all public places.
-var Anywhere = []string{"*"}
+// Anywhere is the policy of all public places.
+var Anywhere = Policy{Any: true}
 
 var stand, local sync.Map
 
@@ -249,14 +277,14 @@ func standing(hostport string) bool {
 	return ok
 }
 
-// Proxy carries a proxy request of a confined program to a host in the domains, dialled at the addresses it resolved
+// Proxy carries a proxy request of a confined program to a host in the policy, dialled at the addresses it resolved
 // to once, went hearing the host; tunnels close when ctx ends. The error is why it refused: 502 for a name unresolved.
-func Proxy(ctx context.Context, w http.ResponseWriter, r *http.Request, domains []string, went func(host string)) error {
+func Proxy(ctx context.Context, w http.ResponseWriter, r *http.Request, p Policy, went func(host string)) error {
 	target := r.Host
 	if r.Method != http.MethodConnect {
 		target = net.JoinHostPort(r.URL.Hostname(), port(r.URL))
 	}
-	pinned, err := destination(r.Context(), domains, target, resolve)
+	pinned, err := destination(r.Context(), p, target, resolve)
 	if errors.Is(err, errUnresolved) {
 		err = fmt.Errorf("%w; the network or DNS of the machine may be down", err)
 		http.Error(w, "deck: "+err.Error(), http.StatusBadGateway)
@@ -280,8 +308,8 @@ func Proxy(ctx context.Context, w http.ResponseWriter, r *http.Request, domains 
 
 // Pin is req bound to the addresses its host resolved to once, when destination lets it go there; Outbound dials them
 // and no other, a redirect of the same host too. A name that does not resolve is 502, a refused place 403.
-func Pin(req *http.Request, domains []string) (*http.Request, error) {
-	pinned, err := destination(req.Context(), domains, net.JoinHostPort(req.URL.Hostname(), port(req.URL)), resolve)
+func Pin(req *http.Request, p Policy) (*http.Request, error) {
+	pinned, err := destination(req.Context(), p, net.JoinHostPort(req.URL.Hostname(), port(req.URL)), resolve)
 	if errors.Is(err, errUnresolved) {
 		return nil, fault.New(fault.Network, err.Error()+"; the network or DNS of the machine may be down")
 	}
@@ -291,18 +319,18 @@ func Pin(req *http.Request, domains []string) (*http.Request, error) {
 	return req.WithContext(context.WithValue(req.Context(), pinnedKey{}, pinned)), nil
 }
 
-// Fetch gets a page in the domains the way Egress carries one, at the addresses its name resolved to once; the
+// Fetch gets a page in the policy the way Egress carries one, at the addresses its name resolved to once; the
 // place a redirect names is checked the same way.
-func Fetch(ctx context.Context, domains []string, page string) (*http.Response, error) {
-	return fetch(ctx, pageClient, "text/html,text/plain,application/json;q=0.9,*/*;q=0.5", domains, page)
+func Fetch(ctx context.Context, p Policy, page string) (*http.Response, error) {
+	return fetch(ctx, pageClient, "text/html,text/plain,application/json;q=0.9,*/*;q=0.5", p, page)
 }
 
 // Download gets a big file the way Fetch gets a page, with a ceiling of its own.
-func Download(ctx context.Context, domains []string, page string) (*http.Response, error) {
-	return fetch(ctx, fileClient, "*/*", domains, page)
+func Download(ctx context.Context, p Policy, page string) (*http.Response, error) {
+	return fetch(ctx, fileClient, "*/*", p, page)
 }
 
-func fetch(ctx context.Context, client *http.Client, accept string, domains []string, page string) (*http.Response, error) {
+func fetch(ctx context.Context, client *http.Client, accept string, p Policy, page string) (*http.Response, error) {
 	txguard.Check(ctx, "a request of egress")
 	for range 6 {
 		u, err := url.Parse(page)
@@ -313,7 +341,7 @@ func fetch(ctx context.Context, client *http.Client, accept string, domains []st
 		if err != nil {
 			return nil, err
 		}
-		if req, err = Pin(req, domains); err != nil {
+		if req, err = Pin(req, p); err != nil {
 			return nil, err
 		}
 		req.Header.Set("Accept", accept)

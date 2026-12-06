@@ -154,7 +154,7 @@ func (s *Service) latestList(ctx context.Context) (release.Files, error) {
 }
 
 func (s *Service) get(ctx context.Context, name string, limit int64) ([]byte, error) {
-	resp, err := egress.Fetch(ctx, s.Source.Domains, s.Source.URL+name)
+	resp, err := egress.Fetch(ctx, egress.Hosts(s.Source.Domains...), s.Source.URL+name)
 	if err != nil {
 		return nil, err
 	}
@@ -365,7 +365,7 @@ func syncDir(dir string) {
 
 // download writes file f of the latest release to path once its size and sha256 are those of the signed list.
 func (s *Service) download(ctx context.Context, f release.File, path string) error {
-	resp, err := egress.Download(ctx, s.Source.Domains, s.Source.URL+f.Name)
+	resp, err := egress.Download(ctx, egress.Hosts(s.Source.Domains...), s.Source.URL+f.Name)
 	if err != nil {
 		return registry.Refuse("download %s: %v", f.Name, err)
 	}

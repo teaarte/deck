@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"deck2/internal/egress"
 	"deck2/internal/fault"
 	"deck2/internal/files"
 	"deck2/internal/home"
@@ -42,14 +43,14 @@ type HTTP struct {
 
 // Command is the registry command of an HTTP tool of p: it reaches its host when public and the hosts p holds the
 // network of; a call needs the right the tool needs, and one that sends is the gateway's to keep an intent of.
-func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, domains []string) *registry.Command {
+func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, reach egress.Policy) *registry.Command {
 	print := manifest.ToolPrint(t)
 	right, subject := manifest.ToolRight(t)
 	need := registry.Need{Right: right, Subject: subject, Print: print}
 	if right == manifest.Network {
 		need.Print = ""
 	}
-	send := h.handler(p, t, domains)
+	send := h.handler(p, t, reach)
 	c := registry.Loose(p.Name+"."+t.Name, cmp.Or(t.Title, t.Name), t.Description, registry.Everyone, t.Input, registry.Unsent(send))
 	if right == manifest.Send {
 		c.Sends(send)
@@ -62,7 +63,7 @@ func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, domains []string) *reg
 	return c
 }
 
-func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, domains []string) registry.Sender {
+func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, reach egress.Policy) registry.Sender {
 	name := p.Name + "." + t.Name
 	return func(ctx context.Context, act registry.Actor, raw json.RawMessage) (any, registry.Sent, error) {
 		var out registry.Sent
@@ -70,14 +71,14 @@ func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, domains []string) regi
 		if err != nil {
 			return nil, out, registry.Invalid("input of %s: %v", name, err)
 		}
-		req, err := h.request(ctx, act, p, t, domains, in)
+		req, err := h.request(ctx, act, p, t, reach, in)
 		if fault.Status(err) == http.StatusBadGateway {
 			h.health(ctx, p, name, "error", err.Error())
 		}
 		if err != nil {
 			return nil, out, err
 		}
-		resp, reached, err := h.send(ctx, p, domains, req)
+		resp, reached, err := h.send(ctx, p, reach, req)
 		if err != nil {
 			var signIn *ErrSignIn
 			if errors.As(err, &signIn) {

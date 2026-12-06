@@ -35,7 +35,7 @@ type outgoing struct {
 	secrets []string
 }
 
-func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t manifest.HTTPTool, domains []string, in map[string]any) (*outgoing, error) {
+func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t manifest.HTTPTool, reach egress.Policy, in map[string]any) (*outgoing, error) {
 	var missing []string
 	out := &outgoing{}
 	u, err := h.url(p, t, in, out, &missing)
@@ -64,7 +64,7 @@ func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t 
 	if len(out.secrets) > 0 {
 		out.secrets = append(out.secrets, req.URL.String())
 	}
-	if req, err = egress.Pin(req, egress.With(domains, req.URL.String())); err != nil {
+	if req, err = egress.Pin(req, egress.With(reach, req.URL.String())); err != nil {
 		return nil, fault.Wrap("deck: "+t.Name, err)
 	}
 	var serr error
@@ -161,12 +161,12 @@ func linkParts(v string, u *url.URL) []string {
 
 // send makes a call; an oauth2 tool refused with 401 gets its token refreshed and the call once more.
 // reached says a request may have done something: a 401 refusal did not.
-func (h *HTTP) send(ctx context.Context, p db.Project, domains []string, o *outgoing) (*http.Response, bool, error) {
+func (h *HTTP) send(ctx context.Context, p db.Project, reach egress.Policy, o *outgoing) (*http.Response, bool, error) {
 	for attempt := 0; ; attempt++ {
 		token := ""
 		var err error
 		if o.oauth != nil {
-			if token, err = h.OAuth.Access(ctx, p, domains, *o.oauth, attempt > 0); err != nil {
+			if token, err = h.OAuth.Access(ctx, p, reach, *o.oauth, attempt > 0); err != nil {
 				return nil, false, err
 			}
 		}

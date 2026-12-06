@@ -28,10 +28,10 @@ var Direct http.RoundTripper = checked{&http.Transport{Proxy: nil, DialContext: 
 var Outbound = &http.Transport{Proxy: nil, DialContext: dialPinned, DisableKeepAlives: true, TLSHandshakeTimeout: 10 * time.Second,
 	ResponseHeaderTimeout: 5 * time.Minute}
 
-// Client is a client whose requests, redirects too, go where destination lets them by domains, at the addresses a
+// Client is a client whose requests, redirects too, go where destination lets them by the policy, at the addresses a
 // name resolved to once; a timeout of 0 lets an answer stream as long as it lasts.
-func Client(domains []string, timeout time.Duration) *http.Client {
-	return &http.Client{Transport: pinning(func(*http.Request) []string { return domains }), Timeout: timeout, CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+func Client(p Policy, timeout time.Duration) *http.Client {
+	return &http.Client{Transport: pinning(func(*http.Request) Policy { return p }), Timeout: timeout, CheckRedirect: func(_ *http.Request, via []*http.Request) error {
 		if len(via) >= 5 {
 			return http.ErrUseLastResponse
 		}
@@ -39,8 +39,8 @@ func Client(domains []string, timeout time.Duration) *http.Client {
 	}}
 }
 
-// pinning pins each request to the domains it gives before Outbound carries it.
-type pinning func(*http.Request) []string
+// pinning pins each request to the policy it gives before Outbound carries it.
+type pinning func(*http.Request) Policy
 
 func (p pinning) RoundTrip(req *http.Request) (*http.Response, error) {
 	txguard.Check(req.Context(), "a request of egress")
@@ -58,7 +58,7 @@ func (p pinning) RoundTrip(req *http.Request) (*http.Response, error) {
 // is the client of a push to a device, at a public address.
 var (
 	Pinned = &http.Client{Transport: checked{Outbound}, Timeout: 5 * time.Minute, CheckRedirect: sameHost}
-	Push   = &http.Client{Transport: pinning(func(r *http.Request) []string { return With(Anywhere, r.URL.String()) }),
+	Push   = &http.Client{Transport: pinning(func(r *http.Request) Policy { return With(Anywhere, r.URL.String()) }),
 		Timeout: 15 * time.Second, CheckRedirect: noRedirect}
 )
 

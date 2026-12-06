@@ -45,9 +45,8 @@ func Resolve(ctx context.Context, subject string) []netip.AddrPort {
 // ErrMoved is the refusal of a grant of a name whose addresses changed side, public or local, since the owner saw them.
 var ErrMoved = errors.New("the name leads elsewhere than it did when the owner saw it")
 
-// LocalOf is whether a grant of a name is of the local network, by the addresses it showed the owner and those it
-// resolves to at the owner's answer: true when both lead into the local network, false when both are public, and
-// ErrMoved when either is none, holds both kinds, or the side changed.
+// LocalOf is whether a grant of a name is local, by the addresses shown the owner and those at the answer: true when
+// both lead into the local network, false when both are public, else ErrMoved (none, both kinds, or a changed side).
 func LocalOf(shown, now []netip.AddrPort) (bool, error) {
 	was, err := sideOf(shown)
 	if err != nil {

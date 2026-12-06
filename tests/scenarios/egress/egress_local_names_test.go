@@ -9,9 +9,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork: deck resolves a declared name before it draws the start
-// request, which shows its addresses and says the local network for a name of a LAN address; the owner's always keeps
-// the grant local only then, and a name whose side changed between the card and the press is refused and asked again.
+// TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork: the start request shows a name's addresses and says a LAN one;
+// always keeps the grant local only then, and a name whose side changed since the card is refused and asked again.
 func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -45,6 +44,7 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 	}
 	local := func(subject string) int {
 		var n int
+		// Whether a grant is local deck shows nowhere but in the words of its row.
 		e.SQLRow(`SELECT local FROM right_grant WHERE subject = ? AND answer = 'always'`, subject).Scan(&n)
 		return n
 	}
@@ -77,6 +77,7 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 		t.Fatalf("an always to a name that turned local since the card is refused: %d %s", code, out)
 	}
 	var n int
+	// A grant kept by mistake would show only as a row with no local words, so the table is read.
 	e.SQLRow(`SELECT count(*) FROM right_grant WHERE subject = 'moves.local-names.test:8080'`).Scan(&n)
 	if n != 0 {
 		t.Fatal("a refused always keeps no grant")

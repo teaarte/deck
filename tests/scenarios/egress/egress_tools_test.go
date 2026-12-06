@@ -179,7 +179,7 @@ with urllib.request.urlopen(req, timeout=60) as r:
 }
 
 // TestAToolGoesOnlyToTheHostItsManifestWrites: a field in the host of a tool's URL is refused on save; a call goes
-// to the addresses its host resolves to once, a name of the owner's machine only when the domains name its addresses.
+// to the addresses its host resolves to once, never by a name to deck's own machine, though the domains name them.
 func TestAToolGoesOnlyToTheHostItsManifestWrites(t *testing.T) {
 	t.Parallel()
 	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
@@ -200,10 +200,11 @@ func TestAToolGoesOnlyToTheHostItsManifestWrites(t *testing.T) {
 	if calls := api.Calls(); slices.ContainsFunc(calls, func(c harness.ModelCall) bool { return c.Host == "localhost:"+port }) {
 		t.Fatalf("the refused call reached nothing: %+v", calls)
 	}
-	// The addresses of the owner's machine are reached by name only once the domains name them.
 	listed := strings.Replace(jsonToolManifest("http://localhost:"+port), `"tools": {`, `"rights": [{"right": "network", "what": ["127.0.0.1", "::1"], "why": "reads it"}], "tools": {`, 1)
 	e.Project("listed", harness.Declared(listed))
-	e.Must("listed.plain", map[string]any{}, nil)
+	if code, out := e.Call("listed.plain", map[string]any{}); code != 403 || !strings.Contains(string(out), "no name reaches deck's own machine") {
+		t.Fatalf("a name of deck's own machine is refused though the domains name its addresses: %d %s", code, out)
+	}
 	e.Project("nowhere", harness.Declared(jsonToolManifest("http://nowhere.invalid")))
 	if code, out := e.Call("nowhere.plain", map[string]any{}); code != 502 || !strings.Contains(string(out), "does not resolve") {
 		t.Fatalf("a name that does not resolve is the network's: %d %s", code, out)

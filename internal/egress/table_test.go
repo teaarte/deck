@@ -190,6 +190,7 @@ func Test_destination(t *testing.T) {
 		{[]string{"*"}, "inner.example:443", nil, "a name to a private address by the wildcard"},
 		{[]string{"inner.example"}, "inner.example:443", nil, "a listed name to a private address"},
 		{[]string{"inner.example", "10.0.0.5"}, "inner.example:443", []string{"10.0.0.5:443"}, "a listed name to a private address listed too"},
+		{[]string{"lo.ex", "127.0.0.1"}, "lo.ex:80", nil, "a listed name to loopback listed too"},
 		{[]string{"inner.example", "10.0.0.0/8"}, "inner.example:443", []string{"10.0.0.5:443"}, "a private address in a listed network"},
 		{[]string{"inner.example", "10.0.0.5:80"}, "inner.example:443", nil, "a private address listed on another port"},
 		{[]string{"*"}, "mixed.example:443", nil, "a name with one private address among public ones"},

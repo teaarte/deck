@@ -91,10 +91,11 @@ answer.
   node goes through it; a turn of `<agent>@<node>` or of a folder of the node runs there in the node's box, with a
   copy of its run folder and the module's data, which come back to deck at its end; the scripts of a module whose
   folders are on a node run there too. A node away makes a call go to the next model and a turn or script wait.
-- **Screens are data.** The server resolves a stored screen into [A2UI](https://github.com/google/A2UI) messages
-  from a block catalog (`schemas/catalog.json`): tables, lists and boards, cards, forms, stats, charts, media, a
-  file manager, tabs, columns and dialogs. A screen can also have a side panel. The client only draws them, and a
-  button sends an A2UI action back. Anything the catalog lacks, a model writes as an MCP App: a `custom` block in a
+- **Screens are data.** The server resolves a stored screen into the messages of deck's UI protocol — a tree of
+  nodes with each block's data, or a patch of one block — from a block catalog (`schemas/catalog.json`): tables,
+  lists and boards, cards, forms, stats, charts, media, a file manager, tabs, columns and dialogs. A screen can also
+  have a side panel. The client is one adapter of the protocol: it only draws them, and a button sends its action
+  back. Anything the catalog lacks, a model writes as an MCP App: a `custom` block in a
   sandboxed frame on a second origin. deck's own screens (Today, Schedule, Spend, Files, Look, Settings, the chat, a
   process, a draft, a module's settings, the report of rights, …) are data as well, in `internal/app/screens/shipped/`; what deck says to people is one dictionary, `internal/words/ru.json`.
 - **Tiles and widgets.** The home grid stores one layout per device and number of columns: free sizes in cells,
@@ -261,5 +262,5 @@ The runs against Codex, ACP agents on local models and package installs are list
 
 ## Stack
 
-Go · SQLite (modernc, sqlc, goose) · MCP (go-sdk) · React + Vite + Mantine v9 + A2UI v0.9 · MCP Apps
+Go · SQLite (modernc, sqlc, goose) · MCP (go-sdk) · React + Vite + Mantine v9 · MCP Apps
 (`@modelcontextprotocol/ext-apps`) · `sandbox-exec` / bubblewrap.

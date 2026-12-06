@@ -113,8 +113,10 @@ hold; look inside a package for the rest.
 - `internal/settings` — the settings of a workspace read by the `*db.Queries` given (`app/settings` its commands).
 - `internal/health` — health rows: state of what deck runs or reaches; events go to the feed.
 - `internal/ask` — the broker of what waits for the owner; `app/asks` its commands.
-- `internal/screen` — stored screens resolved into A2UI messages (blocks, data, actions, forms, topics, i18n): the
-  containers of a manifest become the standard `Row`/`Column`/`Tabs`/`Modal`; data goes only by the path of a block;
+- `internal/protocol` — deck's UI protocol (ADR-031): its message types generated from `schemas/catalog.json`
+  (`go generate`), a whole screen (`Screen`, a tree of nodes) or a `Patch` of one block, and the one encoder `Encode`.
+- `internal/screen` — stored screens resolved into the protocol's messages (blocks, data, actions, forms, topics, i18n):
+  the containers of a manifest stay deck's `columns`/`tabs`/`dialog` nodes; data goes only by the id of a block;
   `deck.screen_get` with `block` reads one block, the blocks of a closed dialog get no data, a source's `limit` is a page.
 - `internal/api` — HTTP API, SSE, files and the second origin of `custom` blocks (`Sandbox`: the guard of
   `sandbox.html` stays its first script — no WebRTC, no frames).
@@ -148,19 +150,20 @@ hold; look inside a package for the rest.
   code of deck for any of them, roles rather than the connections of their author.
 - `master` — the built-in project master (manifest, prompts, skills) and `templates`, deck's texts for agents: the
   rule every agent follows (`agent.md`), the prompt of a command, the words of a chat turn.
-- `skills` — the skills deck ships to agents; `schemas` — manifest schema, screen block catalog, App Intents rules,
+- `skills` — the skills deck ships to agents; `schemas` — manifest schema, screen block catalog with the protocol's messages, App Intents rules,
   the rules of names (`names.go`) and the one compile of a JSON Schema; `deck_only` marks what only deck's own screens use (the format a model reads drops it, a module with it warns).
-- `web` — the client: Vite + React + Mantine v9 + `@a2ui/react` v0.9 — import from `@a2ui/react/v0_9` and
-  `@a2ui/web_core/v0_9` (the root export is v0.8); folders by owner in `src/` (`app` the frame,
-  `screen`, `apps` the cards that stand for the side menu in that look, `blocks` a folder or file per block,
+- `web` — the client: Vite + React + Mantine v9, one adapter of deck's protocol: `src/protocol` draws every screen (a
+  `Store` of nodes and block data that applies a patch, one `registry` of renderers, the host `ProtocolView`), its
+  types generated into `src/lib/protocol.gen.ts` and `catalog.gen.ts` by `scripts/catalog-types.mjs`, no outside renderer;
+  folders by owner in `src/` (`app` the frame, `protocol`, `screen` the host of a screen, `apps` the cards that stand for the side menu in that look, `blocks` a folder or file per block,
   `chat`, `ui` (`ui/logo` the marks of models and providers, a subset of `@lobehub/icons-static-svg`, `web/THIRD_PARTY.md`), `hooks`, `lib`, `settings`, `theme`); a block `collapsed` is read once opened;
   `custom` blocks are hosted with `@modelcontextprotocol/ext-apps` 2; `web/dist` is the embedded build — rebuild and
-  commit it with the sources. Every button presses through `screen/press.ts`: an A2UI action of its block's context,
+  commit it with the sources. Every button presses through `screen/press.ts`: the action of its node, by its block's port,
   the one handler in `useScreen` acts (`screen/act.ts`, `outcome()`) and replies in `/press/<reply>`; a block never
   calls a command itself, and a button the client needs comes from the server in the block's data.
   The client's words are `internal/words/ru.json` by their English text; a button's label and icon come from the server
   (`manifest/verbs.go`); commands are called only by `lib/live.ts`, `useScreen`/`act.ts` and `pressStore` (`lint.Client`).
-  `web/foreign` is a test page: a screen in the stock renderer with deck's catalog alone.
+  `web/foreign` is a test page: a screen drawn by `ProtocolView` and the registry alone, none of deck's shell.
 - `tests/harness` — the one harness of the tests: `New` with options and `Restart`, the owner's client
   (`Call`/`Must`/`Refused`, `In`, `As`), the one wait `Until` (and `WaitState`, `WaitAsk`, `WaitEvent`), `Manifest` on
   the current format, `Needs` for tests of real programs, the fakes of agents, CLIs and MCP servers (`fakes`).

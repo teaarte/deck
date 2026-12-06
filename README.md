@@ -123,7 +123,7 @@ Everything else — time zone, updates, Windows: [docs/install.md](docs/install.
 One Go binary with SQLite and the React client inside; every button, schedule, script and agent calls the same
 commands through one entry. Each agent gets its own MCP server of deck; Claude Code, Codex and any ACP agent (such as
 Goose on a local model) sit behind one interface, and a refused or silent turn goes to the next model. Programs run in
-bubblewrap with one way out through deck's proxy. Screens are JSON rendered as [A2UI](https://github.com/google/A2UI).
+bubblewrap with one way out through deck's proxy. Screens are JSON in deck's own UI protocol, drawn by one adapter.
 About 1,400 scenario tests on a real SQLite, and the same against real CLIs, a local model and a browser behind flags.
 The full picture: [docs/architecture.md](docs/architecture.md).
 

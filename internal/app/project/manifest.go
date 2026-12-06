@@ -116,7 +116,7 @@ func (s *Service) manifestSubject(ctx context.Context, at registry.At, input jso
 }
 
 // manifestKeeps is the manifest an expired or stale save keeps. spec: GATE-015
-func (s *Service) manifestKeeps(ctx context.Context, sub registry.Subject, input json.RawMessage) (registry.Keep, bool) {
+func (s *Service) manifestKeeps(ctx context.Context, _ registry.At, sub registry.Subject, input json.RawMessage) (registry.Keep, bool) {
 	var in manifestSaveIn
 	if json.Unmarshal(input, &in) != nil {
 		return registry.Keep{}, false

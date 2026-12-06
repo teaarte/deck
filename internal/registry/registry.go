@@ -273,8 +273,8 @@ type Gate struct {
 	Term time.Duration
 	// Brings is where the text a call gives back comes from, which marks the turn that reads it.
 	Brings From
-	// Keeps is what a save that expired or went stale keeps, given the subject it was asked on; false for nothing.
-	Keeps func(ctx context.Context, s Subject, input json.RawMessage) (Keep, bool)
+	// Keeps is what a save that expired or went stale keeps, given where and on what it was asked; false for nothing.
+	Keeps func(ctx context.Context, at At, s Subject, input json.RawMessage) (Keep, bool)
 	// Revises says a call writes a revision of a document, which carries its writer's mark: true for an edit of parts.
 	Revises func(input json.RawMessage) bool
 	// Numbers says a call writes records whose fields hold no free text (manifest.FreeText), as things stand now.
@@ -287,6 +287,9 @@ type Keep struct {
 	Text     string
 	Revision int64
 	Edits    bool
+	// Name, Kind and Project are the document a save would have created: its project zero for the workspace's.
+	Name, Kind string
+	Project    int64
 }
 
 // From is where the text a call gives back to a turn comes from.
@@ -314,7 +317,7 @@ func (c *Command) About(subject func(ctx context.Context, at At, input json.RawM
 }
 
 // Keeping declares what a call of the command keeps when it expires or goes stale.
-func (c *Command) Keeping(keeps func(ctx context.Context, s Subject, input json.RawMessage) (Keep, bool)) *Command {
+func (c *Command) Keeping(keeps func(ctx context.Context, at At, s Subject, input json.RawMessage) (Keep, bool)) *Command {
 	c.Gate.Keeps = keeps
 	return c
 }

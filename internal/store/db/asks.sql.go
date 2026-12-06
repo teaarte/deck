@@ -354,13 +354,47 @@ func (q *Queries) ExpireAsk(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected()
 }
 
+const expireCallAsk = `-- name: ExpireCallAsk :one
+UPDATE ask SET state = 'expired'
+WHERE id = ?1 AND kind = 'call' AND state = 'open' AND expires_at <= CAST(?2 AS TEXT) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
+`
+
+type ExpireCallAskParams struct {
+	ID  int64
+	Now string
+}
+
+// One request about a call past its term, while it is open.
+func (q *Queries) ExpireCallAsk(ctx context.Context, arg ExpireCallAskParams) (Ask, error) {
+	row := q.db.QueryRowContext(ctx, expireCallAsk, arg.ID, arg.Now)
+	var i Ask
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.ProjectID,
+		&i.ProcessID,
+		&i.Kind,
+		&i.Text,
+		&i.Payload,
+		&i.Answer,
+		&i.State,
+		&i.CreatedAt,
+		&i.AnsweredAt,
+		&i.ExpiresAt,
+		&i.DeliveredAt,
+		&i.UnheardAt,
+		&i.ShownAt,
+	)
+	return i, err
+}
+
 const expireStaleAsks = `-- name: ExpireStaleAsks :many
 UPDATE ask SET state = 'expired'
-WHERE (kind = 'call' OR kind IN ('question', 'sign_in') AND process_id IS NOT NULL)
+WHERE kind IN ('question', 'sign_in') AND process_id IS NOT NULL
   AND state = 'open' AND expires_at <= CAST(?1 AS TEXT) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
 `
 
-// The asks past their term: requests about calls, and the questions and sign-ins a process waits on.
+// The questions and sign-ins a process waits on past their term; a request about a call expires by ExpireCallAsk.
 func (q *Queries) ExpireStaleAsks(ctx context.Context, now string) ([]Ask, error) {
 	rows, err := q.db.QueryContext(ctx, expireStaleAsks, now)
 	if err != nil {

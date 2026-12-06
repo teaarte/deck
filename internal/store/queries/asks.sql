@@ -79,10 +79,16 @@ RETURNING *;
 
 
 -- name: ExpireStaleAsks :many
--- The asks past their term: requests about calls, and the questions and sign-ins a process waits on.
+-- The questions and sign-ins a process waits on past their term; a request about a call expires by ExpireCallAsk.
 UPDATE ask SET state = 'expired'
-WHERE (kind = 'call' OR kind IN ('question', 'sign_in') AND process_id IS NOT NULL)
+WHERE kind IN ('question', 'sign_in') AND process_id IS NOT NULL
   AND state = 'open' AND expires_at <= CAST(sqlc.arg(now) AS TEXT) RETURNING *;
+
+
+-- name: ExpireCallAsk :one
+-- One request about a call past its term, while it is open.
+UPDATE ask SET state = 'expired'
+WHERE id = sqlc.arg(id) AND kind = 'call' AND state = 'open' AND expires_at <= CAST(sqlc.arg(now) AS TEXT) RETURNING *;
 
 
 -- name: ListOpenProjectAsks :many

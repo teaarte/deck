@@ -23,6 +23,7 @@ type documentProposeIn struct {
 	Text    string `type:"text" opt:"" desc:"The whole new text; left out with delete"`
 	Delete  bool   `opt:"" desc:"Propose deleting the memory fact instead of a new text"`
 	Reason  string `desc:"Why: the lessons it comes from by their names, or the quote of the episode with its source (process:<id>, topic:<id>)"`
+	Kind    string `opt:"" desc:"The kind of a new document; only deck proposes one, of a request to create it that expired or went stale"`
 	// IfRevision is the revision the proposal was written from; a document changed since is not overwritten.
 	IfRevision int64 `json:"if_revision" desc:"The revision of the document the proposal was written from, as document_get gives it"`
 }
@@ -50,6 +51,10 @@ func (s *Service) proposeCommands() []*registry.Command {
 		}
 		out := registry.Subject{Print: fmt.Sprintf("document %d revision %d", cur.DocumentID, cur.N), Document: cur.DocumentID, Revision: cur.N, InForce: !in.Delete && cur.Text == in.Text,
 			Where: where + ": " + in.Reason + "\n" + docs.Diff(cur.Text, in.Text)}
+		if cur.DocumentID == 0 {
+			// A new document: once one of its name is there, the proposal is held again over it.
+			out.Print = "new"
+		}
 		if gateway.Proposed(ctx) {
 			// deck's own proposal is held again with its diff on a newer revision; its whole diff is under the details.
 			// spec: GATE-015
@@ -132,6 +137,9 @@ func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Ac
 	}
 	ref := docs.Ref{Scope: sc, Name: in.Name}
 	d, err := docs.Find(ctx, q, ref)
+	if errors.Is(err, sql.ErrNoRows) && created(ctx, in, module, kind) {
+		return ref, db.Document{Kind: in.Kind}, db.DocumentRevision{}, nil
+	}
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (module && !slices.Contains(modules, d.Kind) || !module && d.Kind != kind) {
 		return ref, d, db.DocumentRevision{}, errGone
 	}
@@ -150,6 +158,15 @@ func (s *Service) proposable(ctx context.Context, q *db.Queries, act registry.Ac
 		}
 	}
 	return ref, d, cur, nil
+}
+
+// created says deck's own proposal creates a document of its kind, of a request to create it that expired or went
+// stale; a manifest is never new. spec: GATE-015
+func created(ctx context.Context, in documentProposeIn, module bool, kind string) bool {
+	if !gateway.Proposed(ctx) || in.Delete || in.IfRevision != 0 || in.Kind == docs.KindManifest {
+		return false
+	}
+	return module && slices.Contains(modules, in.Kind) || !module && in.Kind == kind
 }
 
 // proposal refuses a proposal that could not be made before it waits for the owner; one in force already runs. deck's

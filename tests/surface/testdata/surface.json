@@ -7289,6 +7289,10 @@
             "description": "The revision of the document the proposal was written from, as document_get gives it",
             "type": "integer"
           },
+          "kind": {
+            "description": "The kind of a new document; only deck proposes one, of a request to create it that expired or went stale",
+            "type": "string"
+          },
           "name": {
             "description": "A skill file as document_get names it, such as skills/memory/SKILL.md, or a memory fact memory/\u003cfact\u003e.md that is not a lesson",
             "type": "string"
@@ -7320,7 +7324,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:delete,if_revision,name,project,reason,text,why"
+        "fields:delete,if_revision,kind,name,project,reason,text,why"
       ],
       "gate": {
         "gated": true,
@@ -9176,7 +9180,8 @@
                 "master",
                 "update",
                 "proxy",
-                "consent"
+                "consent",
+                "proposals"
               ],
               "type": "string"
             },

@@ -14,6 +14,7 @@ import (
 	"deck2/internal/ask"
 	"deck2/internal/docs"
 	"deck2/internal/gateway"
+	"deck2/internal/health"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -177,49 +178,39 @@ func (s *Service) LateAnswer(ctx context.Context, q db.Ask) {
 	}
 }
 
-// ExpireAsks closes the asks the owner left past their term and tells the processes that asked; a save of a document
-// waits as deck's proposal held in the Tx that expires it, else nothing expires till the next tick. spec: GATE-015
+// ExpireAsks closes the asks the owner left past their term and tells the processes that asked. A request expires on
+// its own, a save of a document held as deck's proposal in its Tx; one whose proposal fails stays open. spec: GATE-015
 func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
 	open, err := s.St.Q.ListOpenCallAsks(ctx)
 	if err != nil {
 		slog.Error("expire confirmations", "err", err)
 		return
 	}
-	kept := map[int64]*gateway.Kept{}
+	var expired []db.Ask
+	held := map[int64][]string{}
 	for _, a := range open {
 		if !a.ExpiresAt.Valid || a.ExpiresAt.String > store.Time(now) {
 			continue
 		}
-		if kept[a.ID], err = s.Gateway.Keeps(ctx, a, "expired"); err != nil {
+		q, err := s.expireCall(ctx, a, now)
+		switch {
+		case err != nil:
 			slog.Error("expire confirmations: keep an expired save as a proposal", "ask", a.ID, "err", err)
-			return
+			f, _ := ask.Decode[gateway.Frozen](a.Payload)
+			held[a.WorkspaceID] = append(held[a.WorkspaceID], fmt.Sprintf("request %d (%s): %v", a.ID, f.Call.Command, err))
+		case q.ID != 0:
+			expired = append(expired, q)
 		}
 	}
-	expired, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) ([]db.Ask, error) {
-		expired, err := q.ExpireStaleAsks(ctx, store.Time(now))
-		if err != nil {
-			return nil, err
-		}
-		for _, a := range expired {
-			if a.Kind != ask.KindCall {
-				continue
-			}
-			k, ok := kept[a.ID]
-			if !ok {
-				return nil, fmt.Errorf("request %d came due after its read; the next tick expires it", a.ID)
-			}
-			if _, err := k.Hold(ctx, q, s.St.Now()); err != nil {
-				return nil, err
-			}
-		}
-		return expired, nil
+	s.heldBack(ctx, now, held)
+	others, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) ([]db.Ask, error) {
+		return q.ExpireStaleAsks(ctx, store.Time(now))
 	})
 	if err != nil {
-		slog.Error("expire confirmations", "err", err)
-		return
+		slog.Error("expire questions", "err", err)
 	}
 	seen := map[int64]bool{}
-	for _, q := range expired {
+	for _, q := range append(expired, others...) {
 		if q.Kind == ask.KindCall {
 			s.Gateway.Record(ctx, q, "expired", "the owner did not answer in time")
 		}
@@ -228,6 +219,54 @@ func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
 		}
 		seen[q.ProcessID.Int64] = true
 		s.LateAnswer(ctx, q)
+	}
+}
+
+// expireCall expires one request past its term with deck's proposal of the save it keeps, in one Tx; a zero ask when
+// it was no longer open.
+func (s *Service) expireCall(ctx context.Context, a db.Ask, now time.Time) (db.Ask, error) {
+	k, err := s.Gateway.Keeps(ctx, a, "expired")
+	if err != nil {
+		return db.Ask{}, err
+	}
+	return store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (db.Ask, error) {
+		got, err := q.ExpireCallAsk(ctx, db.ExpireCallAskParams{ID: a.ID, Now: store.Time(now)})
+		if errors.Is(err, sql.ErrNoRows) {
+			return db.Ask{}, nil
+		}
+		if err != nil {
+			return db.Ask{}, err
+		}
+		_, err = k.Hold(ctx, q, s.St.Now())
+		return got, err
+	})
+}
+
+// heldBack names in a workspace's health the requests past their term that stay open as deck could not keep their
+// saves as proposals, and clears the row of a workspace with none.
+func (s *Service) heldBack(ctx context.Context, now time.Time, held map[int64][]string) {
+	spaces, err := s.St.Q.ListWorkspaces(ctx)
+	if err != nil {
+		return
+	}
+	for _, ws := range spaces {
+		of := health.Of{Workspace: ws}
+		lines := held[ws]
+		if _, err := health.Get(ctx, s.St.Q, of, health.Proposals); len(lines) == 0 && err != nil {
+			continue
+		}
+		err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+			if len(lines) == 0 {
+				return health.Clear(ctx, q, of, health.Proposals)
+			}
+			text := health.WithDetails(fmt.Sprintf("%d requests past their term stay open: deck could not keep what they would save as a proposal", len(lines)),
+				strings.Join(lines, "\n"))
+			_, err := health.Set(ctx, q, now, of, health.Proposals, health.Error, text)
+			return err
+		})
+		if err != nil {
+			slog.Error("health of requests held open", "workspace", ws, "err", err)
+		}
 	}
 }
 

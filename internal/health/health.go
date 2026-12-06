@@ -105,6 +105,8 @@ const (
 	Master = "master"
 	// Consent is the row of a workspace whose requests to the owner come too often or are answered unread.
 	Consent = "consent"
+	// Proposals is the row of a workspace whose requests past their term stay open: their proposals could not be made.
+	Proposals = "proposals"
 	// BuiltinTailscale is the row that says the tailnet inside deck is gone; Tailscale the row of its node before.
 	BuiltinTailscale = "tailscale:builtin"
 )
@@ -131,7 +133,7 @@ const (
 // Kinds are the kinds of the subjects of health: of many rows, then of the subjects of one row each.
 var Kinds = []string{OfProvider, OfLimit, OfNode, OfAgent, OfModel, OfConnection, OfSite, OfTool, OfMCP, OfCommand, OfTrigger, OfSecret,
 	OfRetention, OfScreen, OfProject, OfUndo, Scripts, Sandbox, Tailscale, HTTPS, Snapshot, Disk, Outbox, Push, Search, Master,
-	Update, Proxy, Consent}
+	Update, Proxy, Consent, Proposals}
 
 // Kind is the kind of a subject: the start before its colon, or the subject of one row itself.
 func Kind(subject string) string {

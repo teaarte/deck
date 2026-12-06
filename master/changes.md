@@ -1157,3 +1157,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the results of the reads a client's frame calls.
   Modules: a script that read a screen with `filter`, `pages`, `open`, `dialog`, `tab` or `sub` sends them in `state`
   as JSON values, not text.
+- 2026-12-06: a request to create a document that expires or goes stale is kept as deck's proposal of the new document,
+  as a save of one that exists was: `document_propose` takes `kind` for it, which only deck's own proposal uses. A
+  request past its term expires on its own: one whose proposal deck cannot make stays open, named in the health row
+  `proposals` of the workspace, while the others expire.
+  Modules: nothing.

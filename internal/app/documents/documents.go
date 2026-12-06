@@ -299,10 +299,18 @@ type documentSaveIn struct {
 }
 
 // saveKeeps is the text an expired or stale save of a document keeps. spec: GATE-015
-func (s *Service) saveKeeps(ctx context.Context, sub registry.Subject, input json.RawMessage) (registry.Keep, bool) {
+func (s *Service) saveKeeps(ctx context.Context, at registry.At, sub registry.Subject, input json.RawMessage) (registry.Keep, bool) {
 	var in documentSaveIn
 	if json.Unmarshal(input, &in) != nil {
 		return registry.Keep{}, false
+	}
+	if sub.Document == 0 {
+		// A save that would have created the document keeps its whole text, kind and place.
+		sc, ok := s.scopeAt(ctx, at, in.Project, in.Name)
+		if !ok || in.Record != 0 || in.Kind == "" || len(in.Old) > 0 || in.Text == "" {
+			return registry.Keep{}, false
+		}
+		return registry.Keep{Text: in.Text, Name: in.Name, Kind: in.Kind, Project: sc.Project}, true
 	}
 	return docs.Kept(ctx, s.St.Q, sub.Document, sub.Revision, in.Text, in.Old, in.New)
 }

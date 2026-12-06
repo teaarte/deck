@@ -232,26 +232,34 @@ func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, er
 	if ownProposal(f) {
 		return g.anew(ctx, a, f)
 	}
-	if f.As != "" || f.Document == 0 {
+	if f.As != "" {
 		return nil, nil
 	}
 	saves, err := g.reg.Lookup(ctx, a.WorkspaceID, f.Call.Command)
 	if err != nil || saves.Gate.Keeps == nil {
 		return nil, nil
 	}
-	d, err := g.st.Q.GetDocument(ctx, f.Document)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+	var d db.Document
+	if f.Document != 0 {
+		d, err = g.st.Q.GetDocument(ctx, f.Document)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if d.WorkspaceID != a.WorkspaceID || d.RecordID.Valid || d.DeletedAt.Valid {
+			return nil, nil
+		}
 	}
-	if err != nil {
-		return nil, err
-	}
-	if d.WorkspaceID != a.WorkspaceID || d.RecordID.Valid || d.DeletedAt.Valid {
-		return nil, nil
-	}
-	k, ok := saves.Gate.Keeps(ctx, registry.Subject{Document: f.Document, Revision: f.Revision}, f.Call.Input)
+	at := registry.At{Workspace: a.WorkspaceID, Project: f.Who.Project}
+	k, ok := saves.Gate.Keeps(ctx, at, registry.Subject{Document: f.Document, Revision: f.Revision}, f.Call.Input)
 	if !ok {
 		return nil, nil
+	}
+	if f.Document == 0 {
+		// A save that would have created it: the document is the one the save names.
+		d = db.Document{Name: k.Name, Kind: k.Kind, ProjectID: store.ID(k.Project)}
 	}
 	var base db.DocumentRevision
 	if k.Edits {
@@ -280,7 +288,11 @@ func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, er
 	if why != "" {
 		reason += ": " + untrusted.Line(why, 300)
 	}
-	input, _ := json.Marshal(map[string]any{"name": d.Name, "project": project, "text": k.Text, "reason": reason, "if_revision": k.Revision})
+	in := map[string]any{"name": d.Name, "project": project, "text": k.Text, "reason": reason, "if_revision": k.Revision}
+	if f.Document == 0 {
+		in["kind"] = k.Kind
+	}
+	input, _ := json.Marshal(in)
 	p := Freeze(act, c.Name, input)
 	p.As, p.Reason = AsOwner, why
 	// The writer's mark goes with the text to the revision the owner's yes saves; an edit of parts keeps the mark of
@@ -317,11 +329,11 @@ func (g *Gateway) anew(ctx context.Context, a db.Ask, f Frozen) (*Kept, error) {
 		strings.TrimSpace(in.Name+" "+in.Project))}, nil
 }
 
-// shown sets what the owner's yes to p acts on and sees as the document is now, and the revision it goes over; false
-// when its text is the document's already or the document is gone.
+// shown sets what the owner's yes to p acts on and sees as the document is now, and the revision it goes over, none
+// for a new one; false when its text is the document's already or the document cannot be proposed.
 func (g *Gateway) shown(ctx context.Context, c *registry.Command, p *Frozen, workspace, project int64) bool {
 	sub := c.Gate.Subject(Proposing(ctx), registry.At{Workspace: workspace, Project: project}, p.Call.Input)
-	if sub.InForce || sub.Document == 0 {
+	if sub.InForce || sub.Print == "" {
 		return false
 	}
 	var input map[string]any

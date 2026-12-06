@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -82,15 +83,11 @@ func TestAWorkFromATopicTellsTheTopicHowItEnded(t *testing.T) {
 	if failed.Told.Reason != "агент сообщил об ошибке" || !strings.Contains(failed.Told.Error, "the site is down") || failed.Told.Tone != "error" {
 		t.Fatalf("a work that failed says why in the owner's words: %+v", failed.Told)
 	}
-	e.Until("the note of the failed work reads in Russian", func() bool {
-		var notes []harness.Note
-		e.Must("deck.feed_list", map[string]any{"kind": "note", "lang": "ru"}, &notes)
-		for _, n := range notes {
-			if n.Text == "Команда мастера work не удалась: агент сообщил об ошибке: the site is down" {
-				return true
-			}
-		}
-		return false
+	// The master's own failed work, which its paused on_error does not take, stays among the open failures.
+	e.Until("the failed work among the open failures", func() bool {
+		var fails []struct{ Process int64 }
+		e.Must("deck.feed_list", map[string]any{"kind": "failure"}, &fails)
+		return slices.ContainsFunc(fails, func(f struct{ Process int64 }) bool { return f.Process == failed.Process })
 	})
 	e.Say(topic, "and now?")
 	e.MasterSaid(topic, 3)

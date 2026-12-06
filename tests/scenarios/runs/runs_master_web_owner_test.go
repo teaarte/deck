@@ -47,9 +47,9 @@ func TestTheOwnerLetsTheMasterReadMarkedPages(t *testing.T) {
 		defer mu.Unlock()
 		return said[key]
 	}
-	// The journal of the gateway, which shows the read made and not the one that waits.
 	made := func(key string) bool {
 		var n int
+		// The journal of the gateway, which shows the read made and not the one that waits.
 		e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'deck.web_fetch' AND params LIKE ? AND outcome IN ('done', 'rejected') AND error NOT LIKE '%right%'`, "%/"+key+"%").Scan(&n)
 		return n == 1
 	}

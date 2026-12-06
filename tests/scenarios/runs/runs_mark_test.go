@@ -1195,10 +1195,13 @@ func siteButtons(e *harness.Env) struct{ screen, frame map[string]any } {
 		}
 	}
 	b, _ := json.Marshal(e.Screen("site", "main", nil))
-	if err := json.Unmarshal(b, &blocks); err != nil || len(blocks.B0.Value) != 1 || len(blocks.B1.Value.Actions) != 1 {
+	// The custom block also gets the button that reads its module's files.
+	err := json.Unmarshal(b, &blocks)
+	i := slices.IndexFunc(blocks.B1.Value.Actions, func(a map[string]any) bool { return a["command"] == "site.build" })
+	if err != nil || len(blocks.B0.Value) != 1 || i < 0 {
 		e.T.Fatalf("a button of the screen and one of the custom block: %s", b)
 	}
-	return struct{ screen, frame map[string]any }{blocks.B0.Value[0], blocks.B1.Value.Actions[0]}
+	return struct{ screen, frame map[string]any }{blocks.B0.Value[0], blocks.B1.Value.Actions[i]}
 }
 
 // buildSaves are what a marked work saves: its own module's prompt and script, another module's prompt, a skill of

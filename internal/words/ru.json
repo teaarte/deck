@@ -561,7 +561,7 @@
   "Themes": "Темы",
   "Lists the themes of deck: the shipped ones and the owner's, which one is in use and what a check refuses in each.": "Список тем deck: встроенные и свои, какая сейчас и что проверка находит в каждой.",
   "Theme": "Тема",
-  "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures; the one in use without a name.": "Тема так, как её надевает клиент: CSS, шрифты, радиус, плотность, настроение и картинки; без имени — текущая.",
+  "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.": "Тема так, как её надевает клиент: CSS, шрифты, радиус, плотность, настроение и картинки, а также её токены по схеме готовыми значениями под именами стилевых переменных MCP Apps; без имени — текущая.",
   "The theme; the one in use without it": "Тема; без неё — текущая",
   "Language of the title, such as ru": "Язык названия, например ru",
   "Theme format": "Формат темы",

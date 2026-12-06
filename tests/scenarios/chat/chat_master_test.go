@@ -443,6 +443,54 @@ func TestTheMastersOwnFailuresReachItButNotItsHandler(t *testing.T) {
 	}
 }
 
+// TestAModelsLimitPastTheChainReachesTheMaster: a run that fails at the limit of the last model of its chain reaches
+// on_error once an hour with type model.limit; a run handed on to the next model of its chain does not.
+func TestAModelsLimitPastTheChainReachesTheMaster(t *testing.T) {
+	t.Parallel()
+	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/v1/chat/completions": func(int, map[string]any) (int, string, string) {
+			return 429, "application/json", `{"error": {"message": "rate limited"}}`
+		},
+	})
+	main := &harness.Fake{Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() == "work" {
+			return provider.Fail(fault.ModelUnavailable, "API Error: 529 overloaded")
+		}
+		return harness.MasterScript(ctx, c)
+	}}
+	backup := &harness.Fake{ProviderName: "backup", Script: func(context.Context, *harness.Call) provider.Result {
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}}
+	e := harness.New(t, harness.WithProvider(main, backup), harness.WithClock())
+	e.MasterAwake()
+	e.UseModels("master.on_error", "fake")
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": api.URL + "/v1", "key": "gsk-1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "fact-model", "kind": "text"}, nil)
+	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"groq/fact-model"}}, nil)
+	e.Project("films", harness.Declared(harness.ModelManifest))
+	first := e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": "one"}), "done", "error")
+	if got := e.Fault(first.ID); got.ErrorType != fault.ModelLimit {
+		t.Fatalf("the last model at its limit fails the run: %+v", got)
+	}
+	e.Until("on_error of the limit", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": "two"}), "done", "error")
+	p := e.Project("plain", harness.TestManifest([]string{harness.AgentCommand("work", `{"type": "object", "properties": {"n": {"type": "integer"}}}`)}, nil))
+	e.UseModels("plain.work", "fake", "backup")
+	handed := e.WaitState(e.Run(p, "work"), "error")
+	if got := e.WaitState(e.Following(handed.ID), "done", "error"); got.State != "done" || e.Fault(handed.ID).ErrorType != fault.ModelUnavailable {
+		t.Fatalf("the work goes on on the next model: %+v", got)
+	}
+	e.App.Runner.Wait()
+	runs := e.RunsOf("master", "on_error")
+	if len(runs) != 1 {
+		t.Fatalf("one hand-over an hour a command, none of a run handed on: %+v", runs)
+	}
+	if in := harness.ProcessInput(t, e, runs[0].ID); in["type"] != fault.ModelLimit || in["process"] != float64(first.ID) ||
+		in["command"] != "factcheck" || in["kind"] != "failed" {
+		t.Fatalf("on_error gets the run, its command and the model's limit: %v", in)
+	}
+}
+
 // failureOf is the input deck gave a turn of on_error.
 func failureOf(c *harness.Call) (in struct {
 	Process int64

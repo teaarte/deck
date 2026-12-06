@@ -78,12 +78,21 @@ func (s *Service) Due(ctx context.Context, now time.Time) {
 }
 
 // toMaster hands a failed process of a project to the master with the type of its failure: a script only on its
-// third failure in a row.
+// third failure in a row, a model's limit or silence only past the chain.
 func (s *Service) toMaster(ctx context.Context, p db.Process) error {
 	failed := p.State == process.StateError || p.State == process.StateDone && p.NotBySchema == 1
-	// A failure of deck or of a model is the owner's in health, and a model's goes on another model by itself.
-	if whose := fault.Whose(p.ErrorType); !failed || whose == fault.OfDeck || whose == fault.OfModel {
+	// A failure of deck is the owner's in health.
+	if whose := fault.Whose(p.ErrorType); !failed || whose == fault.OfDeck {
 		return nil
+	} else if whose == fault.OfModel {
+		if p.ErrorType != fault.ModelLimit && p.ErrorType != fault.ModelUnavailable {
+			return nil
+		}
+		// A process handed on to the next model of its chain closes with a follower that goes on with its work.
+		next, err := s.St.Q.ListFollowers(ctx, store.ID(p.ID))
+		if err != nil || len(next) > 0 {
+			return err
+		}
 	}
 	if p.Kind == process.KindScript && p.State == process.StateError {
 		states, err := s.St.Q.RecentOutcomes(ctx, db.RecentOutcomesParams{ProjectID: p.ProjectID, Command: p.Command})

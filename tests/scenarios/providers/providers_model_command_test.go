@@ -764,7 +764,7 @@ func TestABigOptionOfAModelIsAFileOfIt(t *testing.T) {
 }
 
 // TestTheLastModelAtItsLimitIsTheModelsFailure: a last model that answers 429 twice fails as its limit, paused 5
-// minutes in health, and does not go to the master; a refused key is the model's login.
+// minutes in health, and goes to the master; a refused key is the model's login, which does not.
 func TestTheLastModelAtItsLimitIsTheModelsFailure(t *testing.T) {
 	t.Parallel()
 	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
@@ -798,8 +798,8 @@ func TestTheLastModelAtItsLimitIsTheModelsFailure(t *testing.T) {
 		t.Fatalf("a refused key is the model's login: %+v", got)
 	}
 	e.App.Runner.Wait()
-	if n := len(e.RunsOf("master", "on_error")); n != 0 {
-		t.Fatalf("a failure of a model does not go to the master: %d", n)
+	if rs := e.RunsOf("master", "on_error"); len(rs) != 1 || harness.ProcessInput(t, e, rs[0].ID)["type"] != "model.limit" {
+		t.Fatalf("the last model's limit goes to the master, a refused key does not: %+v", rs)
 	}
 	for tok, challenged := range map[string]bool{"": false, "deck_nope": true} {
 		req, _ := http.NewRequest("POST", e.URL+"/api/commands/deck.model_call", strings.NewReader(`{"model": "groq/keyless", "kind": "text", "prompt": "hi"}`))

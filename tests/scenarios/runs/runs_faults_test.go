@@ -131,8 +131,7 @@ func TestTheSameNoteOfDeckIsToldOnceWithACount(t *testing.T) {
 	e.Until("a new note after the read one", func() bool { return told(2, 1) })
 }
 
-// TestTheMasterGetsTheTypeOfAFailure: on_error gets the kind and type of the failure; a failure of a model does not
-// go to the master.
+// TestTheMasterGetsTheTypeOfAFailure: on_error gets the kind and type of the failure, a model's past the chain too.
 func TestTheMasterGetsTheTypeOfAFailure(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -148,19 +147,20 @@ func TestTheMasterGetsTheTypeOfAFailure(t *testing.T) {
 	if got := e.Fault(failed.ID); got.ErrorType != "model.unavailable" || got.Whose != "model" {
 		t.Fatalf("a model that does not answer is the model's failure: %+v", got)
 	}
-	e.App.Runner.Wait()
-	if n := len(e.RunsOf("master", "on_error")); n != 0 {
-		t.Fatalf("a failure of a model does not go to the master: %d", n)
+	e.Until("on_error of the model", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	if in := harness.ProcessInput(t, e, e.RunsOf("master", "on_error")[0].ID); in["type"] != "model.unavailable" {
+		t.Fatalf("a model that did not answer past its chain goes to the master: %v", in)
 	}
 	e.Project("other", harness.ScriptManifest("run", "", ""))
 	e.SaveScript("other", "scripts/main.py", "import sys\nprint('no', file=sys.stderr)\nsys.exit(3)\n")
 	for range 3 {
 		e.WaitState(e.Start("other", "run", nil), "error")
 	}
-	e.Until("on_error", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
-	got, _ := e.App.Store.Q.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID)
-	if !strings.Contains(got.Input, `"type":"script.failed"`) || !strings.Contains(got.Input, `"kind":"failed"`) {
-		t.Fatalf("the master gets the kind and type: %s", got.Input)
+	e.Until("on_error of the script", func() bool { return len(e.RunsOf("master", "on_error")) == 2 })
+	for _, r := range e.RunsOf("master", "on_error") {
+		if in := harness.ProcessInput(t, e, r.ID); in["project"] == "other" && (in["type"] != "script.failed" || in["kind"] != "failed") {
+			t.Fatalf("the master gets the kind and type: %v", in)
+		}
 	}
 }
 

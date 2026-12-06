@@ -1177,3 +1177,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   what is `FEEDS` in `custom/memory-map.html`, your document, which names your commands. The node of the agents' own
   memory says in `details` the settings each provider turns it off with, as the provider gives them.
   Modules: nothing.
+- 2026-12-06: a run that fails at a model's limit (`model.limit`) or on a model that did not answer
+  (`model.unavailable`) past the last model of its chain reaches `on_error` with that type, once an hour a project
+  and command; a run handed on to the next model does not, nor a failure of deck's own.
+  Modules: nothing.

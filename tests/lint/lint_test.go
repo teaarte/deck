@@ -1,6 +1,8 @@
 package lint
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -86,6 +88,7 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 		"internal/app/x/x.go:8: the wall clock",
 		"internal/app/x/x.go:9: a bare go statement",
 		"internal/app/x/x.go:10: the wall clock",
+		"internal/app/x/kept.go:7: the wall clock",
 		"internal/tools/t.go:6: a process started or a program looked up outside the sandbox",
 		"internal/tools/t.go:14: a process started or a program looked up outside the sandbox",
 		"internal/tools/t.go:9: an HTTP client or transport built outside internal/egress",
@@ -127,6 +130,34 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 		if !strings.Contains(all, want) {
 			t.Errorf("missing violation %q in:\n%s", want, all)
 		}
+	}
+
+	// An exception names its symbol: a line put above it moves nothing, and one whose symbol is gone is said.
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS("testdata/rules")); err != nil {
+		t.Fatal(err)
+	}
+	kept := filepath.Join(root, "internal", "app", "x", "kept.go")
+	src, err := os.ReadFile(kept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(kept, []byte(strings.Replace(string(src), "package x\n", "package x\n\n// A line above.\n", 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	vs, err = lint.RulesOf(root, map[string][]string{"now": {"internal/app/x/kept.go#S.tick", "internal/app/x/kept.go#gone"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = nil
+	for _, v := range vs {
+		if v.File == "internal/app/x/kept.go" {
+			got = append(got, v.String())
+		}
+	}
+	want := `internal/app/x/kept.go:1: an exception of rule "now" whose symbol is gone: take it out of the list`
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), want)
 	}
 }
 

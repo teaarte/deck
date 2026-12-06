@@ -55,6 +55,7 @@ func domain(pkg string) bool {
 // layer, outside the exceptions of "layers", and the exceptions that break nothing any more.
 func Layers(root string) ([]Violation, error) {
 	var found []Violation
+	files := map[string][]span{} // an exception of layers names a file: imports sit in no symbol
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -79,6 +80,7 @@ func Layers(root string) ([]Violation, error) {
 		if err != nil {
 			return err
 		}
+		files[rel] = nil
 		pkg := filepath.ToSlash(filepath.Dir(rel))
 		own := layerOf(pkg)
 		if own < 0 {
@@ -104,17 +106,9 @@ func Layers(root string) ([]Violation, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []Violation
-	at := func(v Violation) string { return v.File + ":" + strconv.Itoa(v.Line) }
-	for _, v := range found {
-		if !slices.Contains(exceptions["layers"], at(v)) {
-			out = append(out, v)
-		}
+	places := make([]place, len(found))
+	for i, v := range found {
+		places[i] = place{file: v.File, line: v.Line, text: v.Text}
 	}
-	for _, e := range exceptions["layers"] {
-		if !slices.ContainsFunc(found, func(v Violation) bool { return at(v) == e }) {
-			out = append(out, violationAt(e, `an exception of rule "layers" that breaks nothing: take it out of the list`))
-		}
-	}
-	return out, nil
+	return outside("layers", places, exceptions["layers"], files), nil
 }

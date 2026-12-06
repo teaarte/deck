@@ -93,13 +93,19 @@ var sqlRules = []struct {
 var topics []string
 
 // Rules finds what breaks the conventions of the Go code and the SQL of the store under root outside the
-// exceptions, and the exceptions that break nothing any more.
+// exceptions, and the exceptions that break nothing any more or whose symbol is gone.
 func Rules(root string) ([]Violation, error) {
+	return RulesOf(root, exceptions)
+}
+
+// RulesOf is Rules by other exceptions, for the check of the check.
+func RulesOf(root string, excepted map[string][]string) ([]Violation, error) {
 	var err error
 	if topics, err = readTopics(filepath.Join(root, "internal", "events", "topics.go")); err != nil {
 		return nil, err
 	}
-	found := map[string][]string{}
+	found := map[string][]place{}
+	spans := map[string][]span{}
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -113,6 +119,7 @@ func Rules(root string) ([]Violation, error) {
 		rel, _ := filepath.Rel(root, path)
 		rel = filepath.ToSlash(rel)
 		if filepath.Ext(path) == ".sql" {
+			spans[rel] = nil
 			return findSQL(path, rel, found)
 		}
 		if filepath.Ext(path) != ".go" || strings.HasSuffix(rel, "_test.go") {
@@ -127,13 +134,14 @@ func Rules(root string) ([]Violation, error) {
 		if err != nil {
 			return err
 		}
+		spans[rel] = symbols(f, fset)
 		for _, r := range rules {
 			under := func(p string) bool { return strings.HasPrefix(rel, p) }
 			if !slices.ContainsFunc(r.in, under) || slices.ContainsFunc(r.out, under) {
 				continue
 			}
 			for _, line := range r.find(f, fset) {
-				found[r.name] = append(found[r.name], rel+":"+strconv.Itoa(line))
+				found[r.name] = append(found[r.name], place{file: rel, line: line, symbol: symbolAt(spans[rel], line)})
 			}
 		}
 		return nil
@@ -150,22 +158,59 @@ func Rules(root string) ([]Violation, error) {
 	}
 	var out []Violation
 	for _, name := range slices.Sorted(maps.Keys(named)) {
-		for _, at := range found[name] {
-			if !slices.Contains(exceptions[name], at) {
-				out = append(out, violationAt(at, named[name]))
-			}
+		for i := range found[name] {
+			found[name][i].text = named[name]
 		}
-		for _, at := range exceptions[name] {
-			if !slices.Contains(found[name], at) {
-				out = append(out, violationAt(at, fmt.Sprintf("an exception of rule %q that breaks nothing: take it out of the list", name)))
-			}
-		}
+		out = append(out, outside(name, found[name], excepted[name], spans)...)
 	}
 	return out, nil
 }
 
+// place is where a rule is broken: a file, a line, the symbol the line sits in and what breaks there.
+type place struct {
+	file, symbol, text string
+	line               int
+}
+
+// within says an exception covers a place: it names the place's file and symbol, or the file alone.
+func (p place) within(exception string) bool {
+	file, symbol, has := strings.Cut(exception, "#")
+	return file == p.file && (!has || symbol == p.symbol && symbol != "")
+}
+
+// outside are the places a rule found that no exception covers, the exceptions that cover none and those whose
+// file or symbol is gone.
+func outside(name string, found []place, excepted []string, spans map[string][]span) []Violation {
+	var out []Violation
+	for _, p := range found {
+		if !slices.ContainsFunc(excepted, p.within) {
+			out = append(out, Violation{p.file, p.line, p.text})
+		}
+	}
+	for _, e := range excepted {
+		if slices.ContainsFunc(found, func(p place) bool { return p.within(e) }) {
+			continue
+		}
+		file, symbol, has := strings.Cut(e, "#")
+		at, ok := spans[file]
+		line := 1
+		if ok && has {
+			i := slices.IndexFunc(at, func(s span) bool { return s.name == symbol })
+			if ok = i >= 0; ok {
+				line = at[i].from
+			}
+		}
+		if !ok {
+			out = append(out, Violation{file, line, fmt.Sprintf("an exception of rule %q whose symbol is gone: take it out of the list", name)})
+		} else {
+			out = append(out, Violation{file, line, fmt.Sprintf("an exception of rule %q that breaks nothing: take it out of the list", name)})
+		}
+	}
+	return out
+}
+
 // findSQL adds to found what the rules of SQL find in a file.
-func findSQL(path, rel string, found map[string][]string) error {
+func findSQL(path, rel string, found map[string][]place) error {
 	var src []byte
 	for _, r := range sqlRules {
 		if !slices.ContainsFunc(r.in, func(p string) bool { return strings.HasPrefix(rel, p) }) {
@@ -178,7 +223,7 @@ func findSQL(path, rel string, found map[string][]string) error {
 			}
 		}
 		for _, line := range r.find(string(src)) {
-			found[r.name] = append(found[r.name], rel+":"+strconv.Itoa(line))
+			found[r.name] = append(found[r.name], place{file: rel, line: line})
 		}
 	}
 	return nil
@@ -196,12 +241,6 @@ func sqlNow(src string) []int {
 		}
 	}
 	return out
-}
-
-func violationAt(at, text string) Violation {
-	file, line, _ := strings.Cut(at, ":")
-	n, _ := strconv.Atoi(line)
-	return Violation{file, n, text}
 }
 
 // timeNow are the lines that read the wall clock: time.Now, time.Since and time.Until.

@@ -369,13 +369,13 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	check := harness.NewCatalogCheck(t)
 	e.Project("alpha", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
 	e.Project("beta", harness.TestManifest([]string{harness.AgentCommand("sync", "")}, []string{`{"command": "sync", "cron": "0 10 * * *"}`}))
-	check.Messages(t, e.ScreenMessages("", "schedule", nil))
+	check.View(t, e.Read("", "schedule", nil))
 	// The schedule is a custom block: its items are the triggers, its buttons get the field of the item they act on.
 	block := func() (items, acts []map[string]any) {
 		v := harness.BlockData[struct {
 			Items   []map[string]any `json:"items"`
 			Actions []map[string]any `json:"actions"`
-		}](t, e.Screen("", "schedule", nil)["b0-0-1"]["value"])
+		}](t, e.View("", "schedule", nil).Block("What runs by itself").Data["value"])
 		for _, it := range v.Items {
 			if it["project"] != "master" {
 				items = append(items, it)

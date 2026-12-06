@@ -48,8 +48,8 @@ func TestQuestionAnsweredLive(t *testing.T) {
 		running := e.CockpitRunning()
 		return len(running) == 1 && strings.Contains(running[0].Text, "waits for your answer") && strings.Contains(running[0].Text, "Which topic?")
 	})
-	if b, _ := json.Marshal(e.ScreenMessages("", "cockpit", map[string]any{"topic": "asks"})); !strings.Contains(string(b), "waits for your answer") {
-		t.Fatalf("a question that opens reads Running now again: %s", b)
+	if v := e.Read("", "cockpit", map[string]any{"topic": "asks"}); !v.Shows("waits for your answer") {
+		t.Fatalf("a question that opens reads Running now again: %v", v.Data)
 	}
 	e.Answer(a.ID, `{"Which topic?":"go"}`)
 	e.WaitState(id, "done")

@@ -2,7 +2,6 @@ package runs
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -108,10 +107,9 @@ print(json.dumps({"added": 7}))
 `)
 	id := e.Start("tools", "run", map[string]any{"n": 3})
 	e.WaitState(id, "done")
-	raw, _ := json.Marshal(e.ScreenMessages("", "process", map[string]any{"record": id}))
-	s := string(raw)
-	if !strings.Contains(s, `\"n\": 3`) || !strings.Contains(s, `\"added\": 7`) || !strings.Contains(s, "Nothing in the log") {
-		t.Fatalf("the screen shows the input, the result and why the log is empty: %s", s)
+	v := e.Read("", "process", map[string]any{"record": id})
+	if !v.Shows(`\"n\": 3`) || !v.Shows(`\"added\": 7`) || !v.Shows("Nothing in the log") {
+		t.Fatalf("the screen shows the input, the result and why the log is empty: %v", v.Data)
 	}
 }
 

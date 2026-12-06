@@ -110,20 +110,7 @@ func TestTheProcessPageGivesEachCallOneLineWithItsEnd(t *testing.T) {
 		t.Fatalf("the whole text, a long one too, one line a call with its input, its end under the same id: %d %d %d %d", msg, whole, call, end)
 	}
 
-	var msgs []map[string]json.RawMessage
-	e.Must("deck.screen_get", map[string]any{"screen": "process", "record": id}, &msgs)
-	folded := false
-	for _, m := range msgs {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) == nil {
-			for _, c := range uc.Components {
-				if c["title"] == "Input and result" && c["collapsed"] == true {
-					folded = true
-				}
-			}
-		}
-	}
-	if !folded {
+	if b := e.Read("", "process", map[string]any{"record": id}).Find("Input and result"); b == nil || b.Fields["collapsed"] != true {
 		t.Fatal("the page keeps the input and result under a folded card")
 	}
 }

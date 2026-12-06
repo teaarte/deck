@@ -73,15 +73,15 @@ func TestJournalShowsTheCallsOfTheGatewayTheSpendFilesAndSnapshots(t *testing.T)
 		t.Fatalf("the journal of a project has only its calls: %+v", none)
 	}
 
-	check.Messages(t, e.ScreenMessages("", "process", map[string]any{"record": tell}))
-	page := e.Screen("", "process", map[string]any{"record": tell})
-	if rows := harness.BlockData[[]harness.ScreenRow](t, page["b4"]["rows"]); len(rows) != 2 || rows[1].Cells[1] != "web.publish" || rows[1].Cells[2] != "waiting" || rows[0].Cells[2] != "rejected" || rows[0].Details[2] != "the owner said no" {
+	page := e.View("", "process", map[string]any{"record": tell})
+	check.View(t, page)
+	if rows := page.Block("Calls of the gateway").Rows(); len(rows) != 2 || rows[1].Cells[1] != "web.publish" || rows[1].Cells[2] != "waiting" || rows[0].Cells[2] != "rejected" || rows[0].Details[2] != "the owner said no" {
 		t.Fatalf("the page of a run lists the calls it made with their outcomes: %+v", rows)
 	}
 
-	check.Messages(t, e.ScreenMessages("", "spend", nil))
-	data := e.Screen("", "spend", nil)
-	spend := harness.BlockData[[]harness.ScreenRow](t, data["b4"]["rows"])
+	data := e.View("", "spend", nil)
+	check.View(t, data)
+	spend := data.Block("By module").Rows()
 	if len(spend) != 1 || spend[0].Cells[0] != "web" || spend[0].Cells[3] != float64(2) || spend[0].Cells[2] != float64(2400) || !strings.Contains(fmt.Sprint(spend[0].Details[5]), "2.4K") {
 		t.Fatalf("spend sums the calls and tokens of each project: %+v", spend)
 	}
@@ -187,9 +187,9 @@ func TestTheJournalFollowsCallsAndSpendLive(t *testing.T) {
 	}{{"calls", "process", map[string]any{"record": score, "open": `["b4"]`}}, {"usage", "spend", nil}} {
 		params := map[string]any{"topic": at.topic}
 		maps.Copy(params, at.params)
-		msgs := e.ScreenMessages("", at.screen, params)
-		if len(msgs) == 0 || msgs[0]["createSurface"] != nil {
-			t.Fatalf("%s redraws only its blocks of %s: %d messages", at.topic, at.screen, len(msgs))
+		v := e.Read("", at.screen, params)
+		if len(v.Data) == 0 || v.Whole {
+			t.Fatalf("%s redraws only its blocks of %s: %v", at.topic, at.screen, v.Paths())
 		}
 	}
 }

@@ -47,7 +47,7 @@ print(json.dumps({"job": job["id"], "secret_seen": any("tok-123" in v for v in o
 `
 
 const checkScript = harness.PythonLib + `
-st, recs = deck("deck.records_list", {"collection": "jobs"})
+st, recs = deck("deck.records_list", {"collection": "jobs", "fields": ["id", "data"]})
 files = []
 for r in recs:
     d = r["data"]

@@ -571,7 +571,7 @@ func TestAModuleScriptReadsTheModelsOfDeck(t *testing.T) {
 	e.Must("deck.assignment_set", map[string]any{"role": "image", "project": "films", "models": []string{"openrouter/painter"}}, nil)
 	e.Must("deck.assignment_set", map[string]any{"role": "image", "project": "plain", "models": []string{"openrouter/painter"}}, nil)
 	e.SaveScript("films", "scripts/main.py", harness.PythonLib+`
-status, out = deck("deck.models_list", {})
+status, out = deck("deck.models_list", {"fields": ["models", "connections", "assignments"]})
 print(json.dumps({"status": status, "out": out}))
 `)
 	got := e.WaitState(e.Start("films", "media", nil), "done", "error")

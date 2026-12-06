@@ -211,7 +211,7 @@ func TestAModelsReadOfAProjectOpensNoDataOfIt(t *testing.T) {
 	module := harness.ScriptManifest("main", "", "")
 	e.Project("watcher", harness.Declare(module, `{"right": "data", "what": ["films:models"], "why": "reads it"}`))
 	e.SaveScript("watcher", "scripts/main.py", harness.DeckCallScript)
-	if c := e.ScriptCall("watcher", "deck.models_list", map[string]any{"project": "films"}); c.Status != 200 || !strings.Contains(c.Body, `"command":"publish"`) {
+	if c := e.ScriptCall("watcher", "deck.models_list", map[string]any{"project": "films", "fields": []string{"work"}}); c.Status != 200 || !strings.Contains(c.Body, `"command":"publish"`) {
 		t.Fatalf("the module reads the models of films: %+v", c)
 	}
 	if c := e.ScriptCall("watcher", "deck.records_list", map[string]any{"project": "films", "collection": "items"}); c.Status != 403 {
@@ -326,7 +326,8 @@ func TestAModuleReadsTheRunsOfAnotherProjectInBriefByARight(t *testing.T) {
 		t.Fatalf("the right waits for the owner's grant, named plainly: %s", out)
 	}
 	e.Grant("watcher", "data", "*:runs")
-	c := e.ScriptCall("watcher", "deck.processes_list", list)
+	c := e.ScriptCall("watcher", "deck.processes_list", map[string]any{"project": "plain",
+		"fields": []string{"command", "state", "provider", "started_at", "result", "input", "session_id"}})
 	var runs []map[string]any
 	if c.Status != 200 || json.Unmarshal([]byte(c.Body), &runs) != nil || len(runs) != 1 {
 		t.Fatalf("with the right the module lists the runs of plain: %+v", c)

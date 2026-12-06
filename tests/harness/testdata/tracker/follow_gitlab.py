@@ -26,7 +26,7 @@ def deck(command, payload):
 inp = json.load(sys.stdin)
 project = inp["project"].strip().strip("/")
 old = {}
-for r in deck("deck.records_list", {"collection": "intake"}) or []:
+for r in deck("deck.records_list", {"collection": "intake", "fields": ["data"]}) or []:
     if r["data"].get("project") == project:
         old = r["data"]
 record = {"project": project, "labels": inp.get("labels", "").strip()}

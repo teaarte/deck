@@ -76,7 +76,7 @@ def poll(tool, d):
 own = deck("deck.manifest_get", {})["project"]
 tasks = []
 errors = []
-for rec in deck("deck.records_list", {"collection": "intake"}) or []:
+for rec in deck("deck.records_list", {"collection": "intake", "fields": ["data"]}) or []:
     try:
         tasks += poll(own + ".gitlab_issues", rec["data"])
     except SystemExit as e:

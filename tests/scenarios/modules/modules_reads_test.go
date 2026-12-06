@@ -228,7 +228,7 @@ func TestReadsLetAProjectReadAnotherButNeverWriteIt(t *testing.T) {
 		if !strings.Contains(c.Req.Prompt, `"reader"`) {
 			prefix = "stranger:"
 		}
-		try(prefix+"list", "records_list", map[string]any{"project": "source", "collection": "items"})
+		try(prefix+"list", "records_list", map[string]any{"project": "source", "collection": "items", "fields": []string{"data"}})
 		try(prefix+"private", "records_list", map[string]any{"project": "source", "collection": "private"})
 		try(prefix+"write", "record_upsert", map[string]any{"project": "source", "collection": "items", "records": `{"name": "evil"}`})
 		try(prefix+"doc", "document_get", map[string]any{"project": "source", "name": "notes/shared.md"})

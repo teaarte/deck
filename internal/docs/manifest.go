@@ -89,7 +89,7 @@ func Grants(ctx context.Context, q *db.Queries, projectID int64) (manifest.Grant
 	}
 	out := make(manifest.Grants, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, manifest.Grant{Right: r.Name, Who: r.Who, Subject: r.Subject, Answer: r.Answer, Print: r.Print, Local: r.Local != 0})
+		out = append(out, manifest.Grant{Right: r.Name, Who: r.Who, Subject: r.Subject, Answer: r.Answer, Print: r.Print, Local: r.Local != 0, Marked: r.Marked != 0})
 	}
 	return out, nil
 }

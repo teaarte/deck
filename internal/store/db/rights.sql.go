@@ -51,7 +51,7 @@ func (q *Queries) DeleteLoginGrants(ctx context.Context, arg DeleteLoginGrantsPa
 }
 
 const listGrants = `-- name: ListGrants :many
-SELECT project_id, name, who, subject, answer, print, device_id, created_at, local FROM right_grant WHERE project_id = ? ORDER BY name, who, subject
+SELECT project_id, name, who, subject, answer, print, device_id, created_at, local, marked FROM right_grant WHERE project_id = ? ORDER BY name, who, subject
 `
 
 func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant, error) {
@@ -73,6 +73,7 @@ func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant
 			&i.DeviceID,
 			&i.CreatedAt,
 			&i.Local,
+			&i.Marked,
 		); err != nil {
 			return nil, err
 		}
@@ -88,7 +89,7 @@ func (q *Queries) ListGrants(ctx context.Context, projectID int64) ([]RightGrant
 }
 
 const listWorkspaceGrants = `-- name: ListWorkspaceGrants :many
-SELECT g.project_id, g.name, g.who, g.subject, g.answer, g.print, g.device_id, g.created_at, g.local FROM right_grant g JOIN project p ON p.id = g.project_id WHERE p.workspace_id = ? ORDER BY g.project_id, g.name, g.who, g.subject
+SELECT g.project_id, g.name, g.who, g.subject, g.answer, g.print, g.device_id, g.created_at, g.local, g.marked FROM right_grant g JOIN project p ON p.id = g.project_id WHERE p.workspace_id = ? ORDER BY g.project_id, g.name, g.who, g.subject
 `
 
 func (q *Queries) ListWorkspaceGrants(ctx context.Context, workspaceID int64) ([]RightGrant, error) {
@@ -110,6 +111,7 @@ func (q *Queries) ListWorkspaceGrants(ctx context.Context, workspaceID int64) ([
 			&i.DeviceID,
 			&i.CreatedAt,
 			&i.Local,
+			&i.Marked,
 		); err != nil {
 			return nil, err
 		}
@@ -128,7 +130,8 @@ const setGrant = `-- name: SetGrant :exec
 INSERT INTO right_grant (project_id, name, who, subject, answer, print, device_id, created_at, local)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
 ON CONFLICT (project_id, name, who, subject) DO UPDATE SET answer = excluded.answer, print = excluded.print,
-    device_id = excluded.device_id, created_at = excluded.created_at, local = excluded.local
+    device_id = excluded.device_id, created_at = excluded.created_at, local = excluded.local,
+    marked = CASE WHEN excluded.answer = 'always' THEN marked ELSE 0 END
 `
 
 type SetGrantParams struct {
@@ -156,4 +159,32 @@ func (q *Queries) SetGrant(ctx context.Context, arg SetGrantParams) error {
 		arg.Local,
 	)
 	return err
+}
+
+const setGrantMarked = `-- name: SetGrantMarked :execrows
+UPDATE right_grant SET marked = ?1
+WHERE project_id = ?2 AND name = ?3 AND who = ?4 AND subject = ?5 AND answer = 'always'
+`
+
+type SetGrantMarkedParams struct {
+	Marked    int64
+	ProjectID int64
+	Name      string
+	Who       string
+	Subject   string
+}
+
+// The owner's answer that a grant of always also holds on a turn that read text from outside; an always again keeps it.
+func (q *Queries) SetGrantMarked(ctx context.Context, arg SetGrantMarkedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setGrantMarked,
+		arg.Marked,
+		arg.ProjectID,
+		arg.Name,
+		arg.Who,
+		arg.Subject,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

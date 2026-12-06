@@ -9,7 +9,6 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
-	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -201,7 +200,7 @@ func outward(c *registry.Command, n registry.Need) bool {
 }
 
 // exit says a right is a way out whose subject the call chooses, or data on a tool that sends a body: not a network host
-// its module names, nor the network of the master when the owner lets it read the web marked.
+// its module names, nor a network the caller's grant also holds on a marked turn; a grant that does not load is a way out.
 func (g *Gateway) exit(ctx context.Context, act registry.Actor, m *manifest.Manifest, n registry.Need) bool {
 	r, _ := manifest.RightOf(n.Right)
 	switch {
@@ -214,7 +213,11 @@ func (g *Gateway) exit(ctx context.Context, act registry.Actor, m *manifest.Mani
 	case m != nil && m.Names(n):
 		return false
 	}
-	return !(act.Kind == registry.Master && settings.MarkedWeb(ctx, g.st.Q, act.Workspace))
+	if act.ProjectID == 0 {
+		return true
+	}
+	cm, granted, err := docs.Rights(ctx, g.st.Q, act.ProjectID)
+	return err != nil || !cm.HoldsMarked(granted, n)
 }
 
 // over says the run of act has spent the least cap per run its module declares on the money needs spend: the cost

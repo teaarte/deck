@@ -26,7 +26,8 @@ const (
 )
 
 // Grant is an answer of the owner to a right of a module on one subject: the print of the subject it was given to,
-// empty for a subject that has none; Local marks a network name deck found led into the local network.
+// empty for a subject that has none; Local marks a network name deck found led into the local network, Marked an
+// always the owner said also holds on a turn that read text from outside.
 type Grant struct {
 	Right   string
 	Who     string
@@ -34,6 +35,7 @@ type Grant struct {
 	Answer  string
 	Print   string
 	Local   bool
+	Marked  bool
 }
 
 // Grants are the answers of the owner to the rights of one module.
@@ -68,6 +70,11 @@ func (m *Manifest) Names(n registry.Need) bool {
 // Holds says the module holds need: a declared subject that covers it the owner answered always, to its print.
 func (m *Manifest) Holds(g Grants, n registry.Need) bool {
 	return m.holds(g, n, func(string) bool { return false })
+}
+
+// HoldsMarked says the module holds need by a grant the owner said also holds on a turn that read text from outside.
+func (m *Manifest) HoldsMarked(g Grants, n registry.Need) bool {
+	return m.Holds(slices.DeleteFunc(slices.Clone(g), func(x Grant) bool { return !x.Marked }), n)
 }
 
 // Reads says the module holds need of data of another module: Holds by a subject that is no service of its own, whose

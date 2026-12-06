@@ -461,6 +461,7 @@ type RightGrant struct {
 	DeviceID  sql.NullInt64
 	CreatedAt string
 	Local     int64
+	Marked    int64
 }
 
 type Session struct {

@@ -1055,3 +1055,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   name granted public that later resolves to a private address stays refused, and no name reaches deck's own
   machine, its gateway, link-local addresses or a cloud's metadata.
   Modules: a module that names a docker container's or a LAN host's IP may declare its name instead.
+- 2026-12-06: the master reads pages on a turn that read text from outside by its network grant, when the owner said
+  that grant also holds on such a turn; the setting `master_web` no longer decides it, and an update turned its
+  `always` into that answer on the master's network grant. A module's grant without that answer still asks.
+  Modules: nothing.

@@ -39,7 +39,7 @@ export function PressAsks() {
   const [error, setError] = useState('');
   const a = asks[0];
   const shown = !!a;
-  const always = a?.actions?.find((x) => x.verb === 'allow_always');
+  const always = a?.actions?.find((x) => x.role === 'always');
   // The input of a call is shown whole, but for a change of a document whose diff shows it, which folds.
   const input = a?.payload !== undefined && a?.payload !== null ? JSON.stringify(a?.payload, null, 2) : '';
   const details = a ? [a.read ?? '', a.folded ? input : ''].filter(Boolean).join('\n') : '';

@@ -90,11 +90,17 @@
                 "record": {
                   "type": "integer"
                 },
+                "role": {
+                  "type": "string"
+                },
                 "screen": {
                   "type": "string"
                 },
                 "stays": {
                   "type": "boolean"
+                },
+                "tone": {
+                  "type": "string"
                 },
                 "undo": {
                   "type": "object"
@@ -249,11 +255,17 @@
                       "record": {
                         "type": "integer"
                       },
+                      "role": {
+                        "type": "string"
+                      },
                       "screen": {
                         "type": "string"
                       },
                       "stays": {
                         "type": "boolean"
+                      },
+                      "tone": {
+                        "type": "string"
                       },
                       "undo": {
                         "type": "object"
@@ -461,11 +473,17 @@
                   "record": {
                     "type": "integer"
                   },
+                  "role": {
+                    "type": "string"
+                  },
                   "screen": {
                     "type": "string"
                   },
                   "stays": {
                     "type": "boolean"
+                  },
+                  "tone": {
+                    "type": "string"
                   },
                   "undo": {
                     "type": "object"
@@ -661,11 +679,17 @@
             "record": {
               "type": "integer"
             },
+            "role": {
+              "type": "string"
+            },
             "screen": {
               "type": "string"
             },
             "stays": {
               "type": "boolean"
+            },
+            "tone": {
+              "type": "string"
             },
             "undo": {
               "type": "object"
@@ -800,11 +824,17 @@
                 "record": {
                   "type": "integer"
                 },
+                "role": {
+                  "type": "string"
+                },
                 "screen": {
                   "type": "string"
                 },
                 "stays": {
                   "type": "boolean"
+                },
+                "tone": {
+                  "type": "string"
                 },
                 "undo": {
                   "type": "object"
@@ -1037,11 +1067,17 @@
                 "record": {
                   "type": "integer"
                 },
+                "role": {
+                  "type": "string"
+                },
                 "screen": {
                   "type": "string"
                 },
                 "stays": {
                   "type": "boolean"
+                },
+                "tone": {
+                  "type": "string"
                 },
                 "undo": {
                   "type": "object"
@@ -1272,11 +1308,17 @@
                   "record": {
                     "type": "integer"
                   },
+                  "role": {
+                    "type": "string"
+                  },
                   "screen": {
                     "type": "string"
                   },
                   "stays": {
                     "type": "boolean"
+                  },
+                  "tone": {
+                    "type": "string"
                   },
                   "undo": {
                     "type": "object"
@@ -2020,11 +2062,17 @@
             "record": {
               "type": "integer"
             },
+            "role": {
+              "type": "string"
+            },
             "screen": {
               "type": "string"
             },
             "stays": {
               "type": "boolean"
+            },
+            "tone": {
+              "type": "string"
             },
             "undo": {
               "type": "object"

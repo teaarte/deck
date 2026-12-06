@@ -1168,3 +1168,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   with a call of unknown outcome until the owner decides it. `on_error` and `on_incident` list their calls and read
   the skill `incident-recovery`, which says what to do by the type of the failure.
   Modules: nothing.
+- 2026-12-06: a button of deck with a built-in verb carries its `tone` (`danger` for delete, remove and revoke) and
+  its `role` (`opens` for a row's open, `always` for allow always, `resumes` for rework) in what a screen read
+  gives; the client reads these fields and matches no verb. A module's buttons name no verb.
+  Modules: nothing.

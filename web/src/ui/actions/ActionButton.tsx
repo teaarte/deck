@@ -39,7 +39,7 @@ export function ActionButton({ act, params, inMenu, quiet }: { act: Action; para
   const button = (
     <Failed error={error} onClose={clear}>
       <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu}
-        color={inMenu && ['delete', 'remove', 'revoke'].includes(act.verb ?? '') ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
+        color={inMenu && act.tone === 'danger' ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
         onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
     </Failed>
   );

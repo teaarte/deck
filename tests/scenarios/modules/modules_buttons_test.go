@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -307,5 +308,63 @@ func TestAFieldOnlyDecksScreensUseIsAWarningOnReadAndRefusedOnSave(t *testing.T)
 		return strings.Contains(w, "only on deck's own screens") && strings.Contains(w, "verb")
 	}) {
 		t.Fatalf("a stored verb is a warning on read: %v", read.Warnings)
+	}
+}
+
+// TestAButtonSaysItsToneAndRole: the server gives a button of a verb its tone and role, so the client matches no verb:
+// delete, remove and revoke stand as danger, a row's open button opens it, other verbs carry neither.
+func TestAButtonSaysItsToneAndRole(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("web", harness.WebNotes)
+	e.Must("deck.file_upload", map[string]any{"project": "web", "name": "note.txt", "content": base64.StdEncoding.EncodeToString([]byte("x"))}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://router.example/v1"}, nil)
+	type item struct {
+		Name, Title string
+		Actions     []map[string]any
+	}
+	var buttons []map[string]any
+	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "files", "Modules", nil)["files"]) {
+		buttons = append(buttons, it.Actions...)
+	}
+	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "files", "All files", nil)["files"]) {
+		buttons = append(buttons, it.Actions...)
+	}
+	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "settings", "Connections", map[string]any{"tab": "Models"})["items"]) {
+		if it.Title == "router" {
+			buttons = append(buttons, it.Actions...)
+		}
+	}
+	var devices []struct{ Revoke map[string]any }
+	e.Must("deck.devices_list", map[string]any{}, &devices)
+	for _, d := range devices {
+		if d.Revoke != nil {
+			buttons = append(buttons, d.Revoke)
+		}
+	}
+	seen := map[string]bool{}
+	for _, b := range buttons {
+		verb, _ := b["verb"].(string)
+		seen[verb] = true
+		tone, role := b["tone"], b["role"]
+		switch verb {
+		case "delete", "remove", "revoke":
+			if tone != "danger" || role != nil {
+				t.Fatalf("a %s button stands as danger and has no role: %+v", verb, b)
+			}
+		case "open":
+			if role != "opens" || tone != nil {
+				t.Fatalf("a row's open button opens it: %+v", b)
+			}
+		default:
+			if tone != nil || role != nil {
+				t.Fatalf("a %s button carries no tone or role: %+v", verb, b)
+			}
+		}
+	}
+	for _, verb := range []string{"delete", "remove", "revoke", "open", "edit"} {
+		if !seen[verb] {
+			t.Fatalf("the screens show a %s button: %v", verb, seen)
+		}
 	}
 }

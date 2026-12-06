@@ -31,6 +31,13 @@ var verbs = map[string]button{
 	"allow_all": {"Allow all", "checks"}, "deny_all": {"Deny all", "x"}, "allow_work_all": {"All for this work", "player-play"},
 }
 
+// tones are how a verb's button stands; danger for a press that takes something away.
+var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
+
+// roles say what the client does with a verb's button: opens is a row's opener, always the yes for good beside an
+// ask's yes and no, resumes a message that may go empty.
+var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes"}
+
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.
 func Verb(ws map[string]string, name string) (label, icon string) {
 	vb, ok := verbs[name]
@@ -43,8 +50,8 @@ func Verb(ws map[string]string, name string) (label, icon string) {
 // IsVerb says deck has a built-in button of this name.
 func IsVerb(name string) bool { _, ok := verbs[name]; return ok }
 
-// Labeled is a JSON value with every button that names a verb given its label in ws and, without a label of its
-// own, its icon; the keys keep their order, and a value with no verb comes back as it is.
+// Labeled is a JSON value with every button that names a verb given its label in ws, its tone and role, and, without
+// a label of its own, its icon; the keys keep their order, and a value with no verb comes back as it is.
 func Labeled(raw []byte, ws map[string]string) []byte {
 	if !bytes.Contains(raw, []byte(`"verb":`)) {
 		return raw
@@ -58,7 +65,7 @@ func Labeled(raw []byte, ws map[string]string) []byte {
 	return out
 }
 
-// labeled copies the next value of d, giving each button of a verb its label and icon.
+// labeled copies the next value of d, giving each button of a verb its label, icon, tone and role.
 func labeled(d *json.Decoder, ws map[string]string) ([]byte, error) {
 	t, err := d.Token()
 	if err != nil {
@@ -82,7 +89,7 @@ func labeled(d *json.Decoder, ws map[string]string) ([]byte, error) {
 	case json.Delim('{'):
 		out := []byte{'{'}
 		var name string
-		own, icon := false, false
+		own, icon, tone, role := false, false, false, false
 		for d.More() {
 			k, err := d.Token()
 			if err != nil {
@@ -103,6 +110,10 @@ func labeled(d *json.Decoder, ws map[string]string) ([]byte, error) {
 				}
 			case "icon":
 				icon = true
+			case "tone":
+				tone = true
+			case "role":
+				role = true
 			}
 			if len(out) > 1 {
 				out = append(out, ',')
@@ -111,6 +122,17 @@ func labeled(d *json.Decoder, ws map[string]string) ([]byte, error) {
 		}
 		if _, err := d.Token(); err != nil {
 			return nil, err
+		}
+		for _, f := range []struct {
+			key, val string
+			has      bool
+		}{{"tone", tones[name], tone}, {"role", roles[name], role}} {
+			if f.val != "" && !f.has {
+				if len(out) > 1 {
+					out = append(out, ',')
+				}
+				out = append(append(out, `"`+f.key+`":`...), JSON(f.val, "")...)
+			}
 		}
 		if vb, ok := verbs[name]; ok && !own {
 			if len(out) > 1 {

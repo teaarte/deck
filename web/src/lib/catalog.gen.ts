@@ -76,6 +76,14 @@ export interface Action {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -158,6 +166,14 @@ export interface Action1 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -602,6 +618,14 @@ export interface Action2 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -684,6 +708,14 @@ export interface Action3 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -846,6 +878,14 @@ export interface Action4 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -957,6 +997,14 @@ export interface Action5 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1039,6 +1087,14 @@ export interface Action6 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1432,6 +1488,14 @@ export interface Action7 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1514,6 +1578,14 @@ export interface Action8 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1596,6 +1668,14 @@ export interface Action9 {
    * Name of a Tabler icon on the button.
    */
   icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   */
+  role?: "opens" | "always" | "resumes";
   primary?: boolean;
   command?: string;
   params?: {};

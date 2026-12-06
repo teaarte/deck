@@ -1,10 +1,13 @@
 package manifest
 
 // Press is a button deck drew for the client: the fields of an Action resolved for one item, with no expression left.
+// Tone and Role come from its verb (verbs.go).
 type Press struct {
 	Label   string         `json:"label,omitempty"`
 	Verb    string         `json:"verb,omitempty"`
 	Icon    string         `json:"icon,omitempty"`
+	Tone    string         `json:"tone,omitempty"`
+	Role    string         `json:"role,omitempty"`
 	Primary bool           `json:"primary,omitempty"`
 	Command string         `json:"command,omitempty"`
 	Params  map[string]any `json:"params,omitzero"`

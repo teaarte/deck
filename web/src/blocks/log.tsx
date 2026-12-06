@@ -76,7 +76,7 @@ function Say({ act, project }: { act: Action; project?: string }) {
   const [failed, setFailed] = useState('');
   // A rework may go with nothing: a process that failed goes on where it stopped.
   const go = async () => {
-    if (!text.trim() && !files.files.length && act.verb !== 'rework') return;
+    if (!text.trim() && !files.files.length && act.role !== 'resumes') return;
     let ids: string[] | undefined;
     try {
       ids = await files.ids();
@@ -94,7 +94,7 @@ function Say({ act, project }: { act: Action; project?: string }) {
   return (
     <Failed error={error || failed} onClose={() => { clear(); setFailed(''); }}>
       <Stack gap={6} data-log-say-box>
-        <TextInput size="sm" value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder={t(act.verb === 'rework' ? 'What to change' : 'Write to the agent')} data-log-say
+        <TextInput size="sm" value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder={t(act.role === 'resumes' ? 'What to change' : 'Write to the agent')} data-log-say
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void go(); } }}
           leftSection={project ? <ActionIcon variant="subtle" color="gray" onClick={() => pick.current?.click()} aria-label={t('Attach files')} data-log-attach><IconPaperclip size={15} /></ActionIcon> : undefined}
           rightSection={<ActionIcon variant="subtle" loading={busy} onClick={() => void go()} aria-label={t('Send')}><IconSend size={15} /></ActionIcon>} />

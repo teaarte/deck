@@ -17,6 +17,7 @@ import (
 
 	"deck2/internal/ask"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/screen"
 	"deck2/internal/settings"
@@ -572,14 +573,14 @@ func shownView(ctx context.Context, m db.ChatMessage, asked func(int64) bool) *b
 	if len(v.Props) == 0 {
 		v.Props = nil
 	}
-	if form, _ := v.Data["value"].(map[string]any); b.Type == "form" && open && form != nil {
+	if form, _ := v.Data["value"].(*protocol.Form); b.Type == "form" && open && form != nil {
 		send := manifest.Answer("", registry.Deck("ask_answer"), "answer", map[string]any{"ask": b.Ask})
 		if b.Submit != "" {
 			send.Label = b.Submit
 		} else {
 			send.Verb = "answer"
 		}
-		form["send"] = send
+		form.Send = send
 	}
 	return v
 }

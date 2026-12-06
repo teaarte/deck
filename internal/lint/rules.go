@@ -70,7 +70,14 @@ var rules = []rule{
 	// spec: SCR-035, DSCR-004
 	{"press", "a button built as a map with the key \"verb\": build a manifest.Press", []string{"internal/", "cmd/"},
 		[]string{"internal/manifest/", "internal/lint/"}, verbMap},
+	// spec: DSCR-008
+	{"blockdata", "a block's data built as a map literal: build it by the types of internal/protocol; a keyed map literal goes only as a call's argument or a struct's field",
+		dataBuilders, nil, blockData},
 }
+
+// dataBuilders are the files of internal/screen that build the data of blocks.
+var dataBuilders = []string{"internal/screen/data.go", "internal/screen/chart.go", "internal/screen/forms.go", "internal/screen/items.go",
+	"internal/screen/media.go", "internal/screen/document.go", "internal/screen/side.go"}
 
 // sqlRules are the conventions of the SQL of the store, by line.
 var sqlRules = []struct {
@@ -334,6 +341,83 @@ func verbMap(f *ast.File, fset *token.FileSet) []int {
 				}
 			}
 		}
+		return true
+	})
+	return out
+}
+
+// blockData are the lines of a keyed map[string]any literal, or a protocol.Data one, that is no argument of a call
+// outside protocol and no field of a struct literal.
+func blockData(f *ast.File, fset *token.FileSet) []int {
+	pkg := importName(f, "deck2/internal/protocol")
+	isMap := func(t ast.Expr) bool {
+		m, ok := t.(*ast.MapType)
+		if !ok {
+			return false
+		}
+		k, _ := m.Key.(*ast.Ident)
+		switch v := m.Value.(type) {
+		case *ast.Ident:
+			return k != nil && k.Name == "string" && v.Name == "any"
+		case *ast.InterfaceType:
+			return k != nil && k.Name == "string" && len(v.Methods.List) == 0
+		}
+		return false
+	}
+	ofProtocol := func(e ast.Expr) bool {
+		s, ok := e.(*ast.SelectorExpr)
+		if !ok {
+			return false
+		}
+		x, ok := s.X.(*ast.Ident)
+		return ok && pkg != "" && x.Name == pkg
+	}
+	var out []int
+	var stack []ast.Node
+	ast.Inspect(f, func(n ast.Node) bool {
+		if n == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		defer func() { stack = append(stack, n) }()
+		c, ok := n.(*ast.CompositeLit)
+		if !ok || len(c.Elts) == 0 {
+			return true
+		}
+		var parent, grand ast.Node
+		if len(stack) > 0 {
+			parent = stack[len(stack)-1]
+		}
+		if len(stack) > 1 {
+			grand = stack[len(stack)-2]
+		}
+		typ := c.Type
+		if p, ok := parent.(*ast.CompositeLit); ok && typ == nil {
+			if a, ok := p.Type.(*ast.ArrayType); ok {
+				typ = a.Elt
+			}
+		}
+		if s, ok := typ.(*ast.SelectorExpr); ok && ofProtocol(s) && s.Sel.Name == "Data" {
+			out = append(out, fset.Position(c.Pos()).Line)
+			return true
+		}
+		if !isMap(typ) {
+			return true
+		}
+		switch p := parent.(type) {
+		case *ast.CallExpr:
+			if !ofProtocol(p.Fun) && slices.Contains(p.Args, ast.Expr(c)) {
+				return true
+			}
+		case *ast.KeyValueExpr:
+			if g, ok := grand.(*ast.CompositeLit); ok && p.Value == c {
+				switch g.Type.(type) {
+				case *ast.Ident, *ast.SelectorExpr:
+					return true
+				}
+			}
+		}
+		out = append(out, fset.Position(c.Pos()).Line)
 		return true
 	})
 	return out

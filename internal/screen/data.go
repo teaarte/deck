@@ -12,6 +12,7 @@ import (
 
 	"deck2/internal/events"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/master"
 )
@@ -19,9 +20,9 @@ import (
 // kind is what the server knows of a type of block: its data without a source to read (own, handled false to read
 // the rows of its source), what it makes of those rows (shape), the field its items go in, and more.
 type kind struct {
-	own   func(r *renderer, id string, b manifest.Block) (map[string]any, bool, error)
-	shape func(r *renderer, b manifest.Block, items []map[string]any, out map[string]any) (map[string]any, error)
-	items string
+	own   func(r *renderer, id string, b manifest.Block) (protocol.Data, bool, error)
+	shape func(r *renderer, b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error)
+	items protocol.List
 	// paged counts the items its limit left out; counts shows a value of no rows too; lined takes a line of a widget
 	// an item; parted reads the parts of a chat each by its topics; inside holds its title in what it takes.
 	paged, counts, lined, parted, inside bool
@@ -39,9 +40,9 @@ func kindOf(t string) kind {
 		return kind{own: ownOf((*renderer).form), least: widget.Line,
 			topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string { return pageOrSource(d, b, false) }}
 	case "custom":
-		return kind{own: func(r *renderer, id string, b manifest.Block) (map[string]any, bool, error) {
-			out, err := r.briefed(id, "html")(r.custom(b))
-			return out, true, err
+		return kind{own: func(r *renderer, id string, b manifest.Block) (protocol.Data, bool, error) {
+			out, err := r.custom(b)
+			return r.briefed(id, out), true, err
 		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string {
 			if b.Source != nil {
 				return union(readTopics(d, documentRead), sourceTopics(d, *b.Source))
@@ -49,12 +50,12 @@ func kindOf(t string) kind {
 			return readTopics(d, documentRead)
 		}}
 	case "actions":
-		return kind{own: func(r *renderer, _ string, b manifest.Block) (map[string]any, bool, error) {
+		return kind{own: func(r *renderer, _ string, b manifest.Block) (protocol.Data, bool, error) {
 			acts, err := r.actions(b.Actions, r.req.Record, r.record)
 			if err != nil {
 				return nil, true, err
 			}
-			return map[string]any{"state": "ready", "value": acts}, true, nil
+			return protocol.Value(acts), true, nil
 		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
 			if deck {
 				return nil
@@ -62,58 +63,53 @@ func kindOf(t string) kind {
 			return pageOrSource(d, b, deck)
 		}}
 	case "appearance":
-		return kind{own: func(r *renderer, _ string, b manifest.Block) (map[string]any, bool, error) {
+		return kind{own: func(r *renderer, _ string, b manifest.Block) (protocol.Data, bool, error) {
 			acts, err := r.actions(b.Actions, r.req.Record, r.record)
 			if err != nil {
 				return nil, true, err
 			}
-			return map[string]any{"state": "ready", "actions": acts}, true, nil
+			return protocol.Ready().Actions(acts), true, nil
 		}, least: widget.Line, topics: func(*manifest.Deck, manifest.Block, bool) []string { return nil }}
 	case "filter":
 		return kind{own: ownOf((*renderer).filter), least: widget.Line}
 	case "log":
-		return kind{own: (*renderer).log, items: "lines", least: widget.Line}
+		return kind{own: (*renderer).log, items: protocol.ListLines, least: widget.Line}
 	case "document":
 		return kind{own: (*renderer).documentData, least: widget.Line,
 			topics: func(d *manifest.Deck, _ manifest.Block, _ bool) []string { return readTopics(d, documentRead) }}
 	case "card":
 		return kind{own: (*renderer).card, least: widget.Line}
 	case "media":
-		return kind{own: func(r *renderer, _ string, b manifest.Block) (map[string]any, bool, error) {
+		return kind{own: func(r *renderer, _ string, b manifest.Block) (protocol.Data, bool, error) {
 			if b.Source != nil {
 				return nil, false, nil
 			}
-			return map[string]any{"state": "ready", "files": []map[string]any{r.file(b, r.record)}}, true, nil
-		}, shape: (*renderer).media, items: "files", least: widget.Line}
+			return protocol.Ready().Files([]protocol.File{r.file(b, r.record)}), true, nil
+		}, shape: (*renderer).media, items: protocol.ListFiles, least: widget.Line}
 	case "stat":
 		return kind{shape: (*renderer).stat, counts: true, inside: true, least: widget.Stat,
 			props: func(b manifest.Block, comp map[string]any) { shown(comp, b.Format, b.Currency) }}
 	case "chart":
-		return kind{shape: func(r *renderer, b manifest.Block, items []map[string]any, out map[string]any) (map[string]any, error) {
+		return kind{shape: func(r *renderer, b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
 			v, err := r.chart(b, items)
 			if err != nil {
 				return nil, err
 			}
-			out["value"] = v
-			return out, nil
+			return out.Value(v), nil
 		}, least: widget.Chart, props: func(b manifest.Block, comp map[string]any) {
 			shown(comp, b.Format, b.Currency)
 			comp["kind"] = cmp.Or(b.Kind, "line")
 		}}
 	case "table":
-		return kind{shape: (*renderer).table, items: "rows", paged: true, least: widget.Line, props: func(b manifest.Block, comp map[string]any) {
-			cols := make([]map[string]any, 0, len(b.Columns))
+		return kind{shape: (*renderer).table, items: protocol.ListRows, paged: true, least: widget.Line, props: func(b manifest.Block, comp map[string]any) {
+			cols := make([]protocol.Column, 0, len(b.Columns))
 			for _, c := range b.Columns {
-				col := shown(map[string]any{"label": c.Label}, c.Format, c.Currency)
-				if c.Pick != "" {
-					col["pick"] = c.Pick
-				}
-				cols = append(cols, col)
+				cols = append(cols, protocol.Column{Label: c.Label, Format: c.Format, Currency: c.Currency, Pick: c.Pick})
 			}
 			comp["columns"] = cols
 		}}
 	case "list":
-		return kind{shape: (*renderer).list, items: "items", paged: true, lined: true, least: widget.Line}
+		return kind{shape: (*renderer).list, items: protocol.ListItems, paged: true, lined: true, least: widget.Line}
 	case "chat":
 		return kind{parted: true, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
 			if b.Source == nil {
@@ -130,8 +126,8 @@ func kindOf(t string) kind {
 }
 
 // ownOf is the data of a block made by one function of it alone.
-func ownOf(f func(*renderer, manifest.Block) (map[string]any, error)) func(*renderer, string, manifest.Block) (map[string]any, bool, error) {
-	return func(r *renderer, _ string, b manifest.Block) (map[string]any, bool, error) {
+func ownOf(f func(*renderer, manifest.Block) (protocol.Data, error)) func(*renderer, string, manifest.Block) (protocol.Data, bool, error) {
+	return func(r *renderer, _ string, b manifest.Block) (protocol.Data, bool, error) {
 		out, err := f(r, b)
 		return out, true, err
 	}
@@ -146,15 +142,8 @@ func pageOrSource(d *manifest.Deck, b manifest.Block, deck bool) []string {
 }
 
 // empty is the data of a block without items, with the text it shows then.
-func empty(out map[string]any, b manifest.Block) map[string]any {
-	out["state"] = "empty"
-	if b.Empty != "" {
-		out["empty"] = b.Empty
-	}
-	if k := kindOf(b.Type); k.items != "" {
-		out[k.items] = []any{}
-	}
-	return out
+func empty(out protocol.Data, b manifest.Block) protocol.Data {
+	return out.Empty(b.Empty, kindOf(b.Type).items)
 }
 
 // shown adds to the properties of a value how the client shows it.
@@ -168,19 +157,20 @@ func shown(props map[string]any, format, currency string) map[string]any {
 	return props
 }
 
-// setTone sets the tone of a value by its expression; a value that is not a tone, or an expression that fails
-// over this item, is none.
-func (r *renderer) setTone(props map[string]any, expr string, env map[string]any) {
+// tone is the tone of a value by its expression; a value that is not a tone, or an expression that fails over this
+// item, is none.
+func (r *renderer) tone(expr string, env map[string]any) string {
 	if expr == "" {
-		return
+		return ""
 	}
 	v, _ := r.eval(expr, env)
 	if t, ok := v.(string); ok && slices.Contains([]string{"ok", "warn", "error", "muted"}, t) {
-		props["tone"] = t
+		return t
 	}
+	return ""
 }
 
-func (r *renderer) resolve(id string, b manifest.Block) (map[string]any, error) {
+func (r *renderer) resolve(id string, b manifest.Block) (protocol.Data, error) {
 	k := kindOf(b.Type)
 	if k.own != nil {
 		if out, handled, err := k.own(r, id, b); handled || err != nil {
@@ -191,12 +181,12 @@ func (r *renderer) resolve(id string, b manifest.Block) (map[string]any, error) 
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]any{"state": "ready"}
+	out := protocol.Ready()
 	if len(filters) > 0 {
-		out["filters"] = filters
+		out.Filters(filters)
 	}
 	if more > 0 && k.paged {
-		out["more"] = more
+		out.More(more)
 	}
 	if len(b.Head) > 0 {
 		head, err := r.actions(b.Head, 0, map[string]any{"rows": items})
@@ -204,13 +194,13 @@ func (r *renderer) resolve(id string, b manifest.Block) (map[string]any, error) 
 			return nil, fmt.Errorf("head: %w", err)
 		}
 		if len(head) > 0 {
-			out["head"] = head
+			out.Head(head)
 		}
 	}
 	if len(items) == 0 && (!k.counts || b.Empty != "") && b.Board == "" {
 		// An empty folder of a file manager keeps its steps back.
-		if c := r.crumbs(b); k.items == "files" && len(c) > 1 {
-			out["crumbs"] = c
+		if c := r.crumbs(b); k.items == protocol.ListFiles && len(c) > 1 {
+			out.Crumbs(c)
 		}
 		return empty(out, b), nil
 	}
@@ -220,7 +210,7 @@ func (r *renderer) resolve(id string, b manifest.Block) (map[string]any, error) 
 	return k.shape(r, b, items, out)
 }
 
-func (r *renderer) log(id string, b manifest.Block) (map[string]any, bool, error) {
+func (r *renderer) log(id string, b manifest.Block) (protocol.Data, bool, error) {
 	scope := r.scope
 	scope.Filter = r.req.Filter[id]
 	input, err := r.input(b.Source.Input)
@@ -236,19 +226,14 @@ func (r *renderer) log(id string, b manifest.Block) (map[string]any, bool, error
 	if err := json.Unmarshal(raw, &page); err != nil {
 		return nil, true, err
 	}
-	out := map[string]any{"state": "ready", "lines": page["lines"]}
-	for _, k := range []string{"since", "say", "attach"} {
-		if page[k] != nil {
-			out[k] = page[k]
-		}
-	}
+	out := protocol.Log(page["lines"], page["since"], page["say"], page["attach"])
 	if lines, _ := page["lines"].([]any); len(lines) == 0 && page["since"] == nil && page["say"] == nil {
 		return empty(out, b), true, nil
 	}
 	return out, true, nil
 }
 
-func (r *renderer) documentData(id string, b manifest.Block) (map[string]any, bool, error) {
+func (r *renderer) documentData(id string, b manifest.Block) (protocol.Data, bool, error) {
 	var record, doc int64
 	switch r.req.Screen.Record {
 	case manifest.DocumentRecord:
@@ -261,11 +246,10 @@ func (r *renderer) documentData(id string, b manifest.Block) (map[string]any, bo
 	if err != nil {
 		return nil, true, err
 	}
-	out, err := r.briefed(id, "text")(map[string]any{"state": "ready", "value": v}, nil)
-	return out, true, err
+	return r.briefed(id, protocol.Value(v)), true, nil
 }
 
-func (r *renderer) card(id string, b manifest.Block) (map[string]any, bool, error) {
+func (r *renderer) card(id string, b manifest.Block) (protocol.Data, bool, error) {
 	rec, recID := r.record, r.req.Record
 	// A card of deck may show a read of deck instead of the record of its page.
 	if b.Source != nil {
@@ -274,7 +258,7 @@ func (r *renderer) card(id string, b manifest.Block) (map[string]any, bool, erro
 			return nil, true, err
 		}
 		if len(items) == 0 {
-			return empty(map[string]any{"state": "ready"}, b), true, nil
+			return empty(protocol.Ready(), b), true, nil
 		}
 		rec = items[0]
 		switch n := items[0]["id"].(type) {
@@ -286,7 +270,7 @@ func (r *renderer) card(id string, b manifest.Block) (map[string]any, bool, erro
 			recID, _ = n.Int64()
 		}
 	}
-	fields := make([]map[string]any, 0, len(b.Fields))
+	fields := make([]protocol.Field, 0, len(b.Fields))
 	for _, f := range b.Fields {
 		v, err := r.eval(f.Bind, rec)
 		if err != nil {
@@ -296,21 +280,16 @@ func (r *renderer) card(id string, b manifest.Block) (map[string]any, bool, erro
 		if v == nil || v == "" {
 			continue
 		}
-		field := shown(map[string]any{"label": f.Label, "value": v}, f.Format, f.Currency)
-		if f.Markdown {
-			field["markdown"] = true
-		}
-		r.setTone(field, f.Tone, rec)
-		fields = append(fields, field)
+		fields = append(fields, protocol.Field{Label: f.Label, Value: v, Format: f.Format, Currency: f.Currency, Markdown: f.Markdown, Tone: r.tone(f.Tone, rec)})
 	}
 	acts, err := r.actions(b.Actions, recID, rec)
 	if err != nil {
 		return nil, true, err
 	}
-	return map[string]any{"state": "ready", "value": map[string]any{"fields": fields, "actions": acts}}, true, nil
+	return protocol.Value(&protocol.Card{Fields: fields, Actions: acts}), true, nil
 }
 
-func (r *renderer) stat(b manifest.Block, items []map[string]any, out map[string]any) (map[string]any, error) {
+func (r *renderer) stat(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
 	expr := b.Value
 	if expr == "" {
 		expr = "len(rows)"
@@ -322,32 +301,31 @@ func (r *renderer) stat(b manifest.Block, items []map[string]any, out map[string
 	if v == nil {
 		return empty(out, b), nil
 	}
-	out["value"] = v
-	r.setTone(out, b.Tone, map[string]any{"rows": items})
+	out.Value(v).Tone(r.tone(b.Tone, map[string]any{"rows": items}))
 	acts, err := r.actions(b.Actions, r.req.Record, r.record)
 	if err != nil {
 		return nil, err
 	}
 	if len(acts) > 0 {
-		out["actions"] = acts
+		out.Actions(acts)
 	}
 	return out, nil
 }
 
-func (r *renderer) media(b manifest.Block, items []map[string]any, out map[string]any) (map[string]any, error) {
-	files := make([]map[string]any, 0, len(items))
+func (r *renderer) media(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
+	files := make([]protocol.File, 0, len(items))
 	for _, it := range items {
 		files = append(files, r.file(b, it))
 	}
-	out["files"] = files
+	out.Files(files)
 	if c := r.crumbs(b); len(c) > 1 {
-		out["crumbs"] = c
+		out.Crumbs(c)
 	}
 	return out, nil
 }
 
-func (r *renderer) table(b manifest.Block, items []map[string]any, out map[string]any) (map[string]any, error) {
-	rows := make([]map[string]any, 0, len(items))
+func (r *renderer) table(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
+	rows := make([]protocol.Row, 0, len(items))
 	for _, it := range items {
 		cells, tones, toned := make([]any, 0, len(b.Columns)), make([]any, len(b.Columns)), false
 		details, detailed := make([]any, len(b.Columns)), false
@@ -372,9 +350,7 @@ func (r *renderer) table(b manifest.Block, items []map[string]any, out map[strin
 				v = r.phrased(c.Bind, r.word(r.worded(b.Source, c.Bind, b.Filter), v))
 			}
 			cells = append(cells, v)
-			cell := map[string]any{}
-			r.setTone(cell, c.Tone, it)
-			if t, ok := cell["tone"]; ok {
+			if t := r.tone(c.Tone, it); t != "" {
 				tones[j], toned = t, true
 			}
 			if c.Details == "" {
@@ -390,35 +366,34 @@ func (r *renderer) table(b manifest.Block, items []map[string]any, out map[strin
 				details[j], detailed = fmt.Sprint(d), true
 			}
 		}
-		row := map[string]any{"id": it["_id"], "cells": cells, "actions": r.rowActions(b, it)}
+		row := protocol.Row{ID: it["_id"], Cells: cells, Actions: r.rowActions(b, it)}
 		if toned {
-			row["tones"] = tones
+			row.Tones = tones
 		}
 		if detailed {
-			row["details"] = details
+			row.Details = details
 		}
 		if iconed {
-			row["icons"] = icons
+			row.Icons = icons
 		}
 		if logoed {
-			row["logos"] = logos
+			row.Logos = logos
 		}
 		rows = append(rows, row)
 	}
-	out["rows"] = rows
-	return out, nil
+	return out.Rows(rows), nil
 }
 
-func (r *renderer) list(b manifest.Block, items []map[string]any, out map[string]any) (map[string]any, error) {
-	lines := make([]map[string]any, 0, len(items))
+func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
+	lines := make([]protocol.Item, 0, len(items))
 	var values, labels []string
 	if b.Board != "" {
-		lanes := []map[string]string{}
+		lanes := []protocol.Lane{}
 		for _, v := range r.lanes(b) {
-			lanes = append(lanes, map[string]string{"value": v, "label": r.tr(v)})
+			lanes = append(lanes, protocol.Lane{Value: v, Label: r.tr(v)})
 			values, labels = append(values, v), append(labels, r.tr(v))
 		}
-		out["board"] = map[string]any{"field": b.Board, "lanes": lanes}
+		out.Board(protocol.Board{Field: b.Board, Lanes: lanes})
 	}
 	for _, it := range items {
 		acts := []any{}
@@ -434,22 +409,25 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out map[string
 				acts = append(acts, given(v)...)
 			}
 		}
-		line := map[string]any{"id": it["_id"], "actions": acts}
-		for key, e := range map[string]string{"marks": b.Item.Marks, "parts": b.Item.Parts} {
-			if e == "" || !r.deck() {
+		line := protocol.Item{ID: it["_id"], Actions: acts}
+		for _, m := range []struct {
+			key, e string
+			at     *any
+		}{{"marks", b.Item.Marks, &line.Marks}, {"parts", b.Item.Parts, &line.Parts}} {
+			if m.e == "" || !r.deck() {
 				continue
 			}
-			if v, err := r.eval(e, it); err == nil && v != nil {
-				line[key] = r.markWords(key, e, v)
+			if v, err := r.eval(m.e, it); err == nil && v != nil {
+				*m.at = r.markWords(m.key, m.e, v)
 			}
 		}
-		if c := r.cover(b, it); c != nil {
-			line["cover"] = c
-		}
+		line.Cover = r.cover(b, it)
 		if v, ok := it[b.Board]; b.Board != "" && ok && v != nil {
-			line["lane"] = fmt.Sprint(v)
+			line.Lane = fmt.Sprint(v)
 		}
-		r.setTone(line, b.Item.Tone, it)
+		line.Tone = r.tone(b.Item.Tone, it)
+		said := map[string]*string{"title": &line.Title, "text": &line.Text, "meta": &line.Meta, "since": &line.Since, "icon": &line.Icon,
+			"kind": &line.Kind, "group": &line.Group, "logo": &line.Logo}
 		for key, e := range map[string]string{"title": b.Item.Title, "text": b.Item.Text, "meta": b.Item.Meta, "since": b.Item.Since,
 			"icon": b.Item.Icon, "details": b.Item.Details, "questions": b.Item.Questions, "kind": b.Item.Kind, "group": b.Item.Group, "logo": b.Item.Logo} {
 			if e == "" {
@@ -459,31 +437,34 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out map[string
 			if err != nil {
 				return nil, fmt.Errorf("item %s: %w", key, err)
 			}
-			_, said := v.(string)
+			_, isText := v.(string)
 			switch {
 			case v == nil || v == "":
-			case key == "questions", key == "details" && !said:
-				line[key] = v
+			case key == "questions":
+				line.Questions = v
+			case key == "details" && !isText:
+				line.Details = v
 			default:
-				line[key] = fmt.Sprint(r.phrased(e, r.word(r.worded(b.Source, e, b.Filter), v)))
+				t := fmt.Sprint(r.phrased(e, r.word(r.worded(b.Source, e, b.Filter), v)))
+				if key == "details" {
+					line.Details = t
+				} else {
+					*said[key] = t
+				}
 			}
-		}
-		if _, ok := line["title"]; !ok {
-			line["title"] = ""
 		}
 		lines = append(lines, line)
 	}
 	if b.Item.Group != "" && !b.Focus && b.Board == "" {
-		first := map[any]int{}
+		first := map[string]int{}
 		for i, l := range lines {
-			if _, ok := first[l["group"]]; !ok {
-				first[l["group"]] = i
+			if _, ok := first[l.Group]; !ok {
+				first[l.Group] = i
 			}
 		}
-		slices.SortStableFunc(lines, func(x, y map[string]any) int { return first[x["group"]] - first[y["group"]] })
+		slices.SortStableFunc(lines, func(x, y protocol.Item) int { return first[x.Group] - first[y.Group] })
 	}
-	out["items"] = lines
-	return out, nil
+	return out.Items(lines), nil
 }
 
 // markWords says the texts of the marks an item's expression writes in the owner's language.
@@ -690,15 +671,15 @@ func (r *renderer) chat(id string, b manifest.Block) {
 			v, err = r.src.Read(r.ctx, from, input, scope)
 		}
 		if errors.Is(err, OwnerOnly) {
-			r.data[path] = map[string]any{"state": "empty", "empty": r.tr(OwnerOnly.Error())}
+			r.data[path] = protocol.Empty(r.tr(OwnerOnly.Error()))
 			continue
 		}
 		if err != nil {
-			r.data[path] = map[string]any{"state": "error", "error": err.Error()}
+			r.data[path] = protocol.Error(err.Error())
 			r.errs = append(r.errs, fmt.Sprintf("chat block %q: %v", id, err))
 			continue
 		}
-		r.data[path] = map[string]any{"state": "ready", "value": v}
+		r.data[path] = protocol.Value(v)
 	}
 	r.good = append(r.good, fmt.Sprintf("chat block %q", id))
 }

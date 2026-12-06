@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 )
 
 // items are the items of a source as expression environments, kept by its where.
@@ -141,7 +142,7 @@ func (r *renderer) input(in map[string]any) (map[string]any, error) {
 
 // filtered are the items of a source narrowed by the values picked and the words looked for in the fields of search,
 // sorted and cut, with how many the cut left out; a filter offers the values its field has among the items kept.
-func (r *renderer) filtered(src manifest.Source, fields, search []string, picked map[string]string) ([]map[string]any, []map[string]any, int, error) {
+func (r *renderer) filtered(src manifest.Source, fields, search []string, picked map[string]string) ([]map[string]any, []protocol.Filter, int, error) {
 	// A field the input reads from the param of its name is a pick of the address, its options of the read without it.
 	all, bound := src, map[string]bool{}
 	for _, f := range fields {
@@ -161,9 +162,9 @@ func (r *renderer) filtered(src manifest.Source, fields, search []string, picked
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	filters := make([]map[string]any, 0, len(fields)+1)
+	filters := make([]protocol.Filter, 0, len(fields)+1)
 	if len(search) > 0 {
-		filters = append(filters, map[string]any{"field": manifest.SearchKey, "search": true, "value": picked[manifest.SearchKey], "options": []string{}})
+		filters = append(filters, protocol.Filter{Field: manifest.SearchKey, Search: true, Value: picked[manifest.SearchKey], Options: []string{}})
 	}
 	chosen := map[string]string{}
 	for _, f := range fields {
@@ -173,28 +174,28 @@ func (r *renderer) filtered(src manifest.Source, fields, search []string, picked
 				seen[v] = true
 			}
 		}
-		fl := map[string]any{"field": f}
+		fl := protocol.Filter{Field: f}
 		if l := r.tr(f); l != f {
-			fl["label"] = l
+			fl.Label = l
 		}
 		switch v := picked[f]; {
 		case bound[f]:
-			fl["param"] = true
+			fl.Param = true
 			if v := cmp.Or(v, text(r.params[f])); v != "" {
-				fl["value"], seen[v] = v, true
+				fl.Value, seen[v] = v, true
 			}
 		case v != "":
-			fl["value"], seen[v], chosen[f] = v, true, v
+			fl.Value, seen[v], chosen[f] = v, true, v
 		}
 		options := slices.Sorted(maps.Keys(seen))
-		fl["options"] = append([]string{}, options...)
+		fl.Options = append([]string{}, options...)
 		labels, named := make([]string, len(options)), false
 		for i, o := range options {
 			labels[i] = fmt.Sprint(r.word(r.worded(&src, f, fields), o))
 			named = named || labels[i] != o
 		}
 		if named {
-			fl["labels"] = labels
+			fl.Labels = labels
 		}
 		filters = append(filters, fl)
 	}

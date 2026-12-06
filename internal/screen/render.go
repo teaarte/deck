@@ -94,7 +94,7 @@ var Topics = func() []string {
 // whole, the blocks that failed, and those that drew, nil when the read drew every block.
 type Drawn struct {
 	Screen protocol.Screen
-	Data   map[string]map[string]any
+	Data   map[string]protocol.Data
 	Whole  bool
 	Errors []string
 	Good   []string
@@ -114,7 +114,7 @@ func (d Drawn) Messages() ([]json.RawMessage, error) {
 	out := []json.RawMessage{}
 	for _, id := range slices.Sorted(maps.Keys(d.Data)) {
 		// A block's data is never nil, so the value of the op, which the encoder drops when nil, is always sent.
-		b, err := protocol.Encode(protocol.Patch{Block: id, Ops: protocol.JsonPatch{{Op: protocol.PatchOpOpAdd, Path: "", Value: protocol.Data(d.Data[id])}}})
+		b, err := protocol.Encode(protocol.Patch{Block: id, Ops: protocol.JsonPatch{{Op: protocol.PatchOpOpAdd, Path: "", Value: d.Data[id]}}})
 		if err != nil {
 			return nil, err
 		}
@@ -152,8 +152,8 @@ func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 		root.Title = &title
 	}
 	// A widget with nothing in any of its blocks is of no use: its card shows the cover of its module instead.
-	if req.Size[1] > 0 && len(r.data) > 0 && !slices.ContainsFunc(slices.Collect(maps.Values(r.data)), func(d map[string]any) bool {
-		return d == nil || d["state"] != "empty"
+	if req.Size[1] > 0 && len(r.data) > 0 && !slices.ContainsFunc(slices.Collect(maps.Values(r.data)), func(d protocol.Data) bool {
+		return d == nil || d.State() != protocol.StateEmpty
 	}) {
 		root.Props["empty"] = true
 	}
@@ -184,7 +184,7 @@ func Check(ctx context.Context, src Sources, req Request) ([]string, error) {
 
 // newRenderer is the one renderer of a request, of a screen or of an inline block.
 func newRenderer(ctx context.Context, src Sources, req Request, every bool) *renderer {
-	r := &renderer{ctx: ctx, src: src, req: req, data: map[string]map[string]any{}, nodes: map[string]*protocol.Node{}, read: map[string]readOf{}, fetched: map[string]fetchOf{}, spans: map[string]any{}}
+	r := &renderer{ctx: ctx, src: src, req: req, data: map[string]protocol.Data{}, nodes: map[string]*protocol.Node{}, read: map[string]readOf{}, fetched: map[string]fetchOf{}, spans: map[string]any{}}
 	r.every = every
 	if h := req.Size[1]; h > 0 {
 		r.fitting, r.left = true, Thirds(h)
@@ -232,7 +232,7 @@ type renderer struct {
 	scope Scope
 	// nodes are the screen's nodes by id; data the data of each block read, by its id or its id and a part.
 	nodes       map[string]*protocol.Node
-	data        map[string]map[string]any
+	data        map[string]protocol.Data
 	record      map[string]any
 	recordTitle string
 	// types are the input types of the commands buttons call, read once per screen.

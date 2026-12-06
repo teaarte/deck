@@ -11,14 +11,15 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/fault"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/master"
 )
 
 // form gives a form the commands it can call with their schemas; on a record page the edit of the record
 // takes the schema of its collection, its values and the fields that do not change.
-func (r *renderer) form(b manifest.Block) (map[string]any, error) {
-	v := map[string]any{"project": r.req.Project.Name}
+func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
+	v := &protocol.Form{Project: r.req.Project.Name}
 	cmds := []map[string]any{}
 	switch {
 	case b.Command == manifest.RecordUpdate:
@@ -33,14 +34,14 @@ func (r *renderer) form(b manifest.Block) (map[string]any, error) {
 		}
 		c["input"], c["order"] = schema, manifest.PropertyOrder(col.Schema)
 		cmds = []map[string]any{c}
-		v["values"], v["record"] = plain(r.record), r.req.Record
+		v.Values, v.Record = plain(r.record), r.req.Record
 		// The edit sends the fields of the form as the JSON of one field.
-		v["send"] = map[string]any{"command": manifest.RecordUpdate, "params": map[string]any{"record": r.req.Record}, "input": "data"}
+		v.Send = manifest.Answer("", manifest.RecordUpdate, "data", map[string]any{"record": r.req.Record})
 		ro := append([]string{}, col.Immutable...)
 		if slices.Contains(manifest.PropertyOrder(col.Schema), col.Key) && !slices.Contains(ro, col.Key) {
 			ro = append(ro, col.Key)
 		}
-		v["readonly"] = ro
+		v.Readonly = ro
 	case b.Command != "":
 		name := b.Command
 		if !r.deck() && !registry.IsBuiltin(name) {
@@ -54,7 +55,8 @@ func (r *renderer) form(b manifest.Block) (map[string]any, error) {
 		// A deck command on a screen of a project works on that project.
 		if in, _ := c["input"].(map[string]any); !r.deck() && registry.IsBuiltin(name) && in != nil {
 			if props, _ := in["properties"].(map[string]any); props["project"] != nil {
-				v["values"], v["readonly"] = map[string]any{"project": r.req.Project.Name}, []string{"project"}
+				v.Values, v.Readonly = map[string]any{}, []string{"project"}
+				v.Values["project"] = r.req.Project.Name
 			}
 		}
 	default:
@@ -73,7 +75,7 @@ func (r *renderer) form(b manifest.Block) (map[string]any, error) {
 	for _, c := range cmds {
 		r.trCommand(c)
 	}
-	v["commands"] = cmds
+	v.Commands = cmds
 	if len(cmds) == 1 && len(b.Values) > 0 {
 		if err := r.formValues(v, b.Values, cmds[0]); err != nil {
 			return nil, err
@@ -86,17 +88,15 @@ func (r *renderer) form(b manifest.Block) (map[string]any, error) {
 			return nil, err
 		}
 		if len(choices) > 0 {
-			v["choices"] = choices
+			v.Choices = choices
 		}
 	}
-	if b.KeepOpen {
-		v["keep_open"] = true
-	}
-	state := "ready"
+	v.KeepOpen = b.KeepOpen
+	out := protocol.Value(v)
 	if len(cmds) == 0 {
-		state = "empty"
+		out.Empty("", "")
 	}
-	return map[string]any{"state": state, "value": v}, nil
+	return out, nil
 }
 
 // trCommand puts the texts of a command a form shows in the owner's language: its title, its description, and
@@ -127,8 +127,8 @@ func (r *renderer) trCommand(c map[string]any) {
 
 // formValues fill fields of a form from the manifest, resolved over the record of the page and the parameters
 // of the screen; a value that resolves to nothing leaves its field to the owner, one that fails is an error.
-func (r *renderer) formValues(v map[string]any, values map[string]string, cmd map[string]any) error {
-	got, _ := v["values"].(map[string]any)
+func (r *renderer) formValues(v *protocol.Form, values map[string]string, cmd map[string]any) error {
+	got := v.Values
 	if got == nil {
 		got = map[string]any{}
 	}
@@ -145,15 +145,15 @@ func (r *renderer) formValues(v map[string]any, values map[string]string, cmd ma
 		}
 	}
 	if len(got) > 0 {
-		v["values"] = got
+		v.Values = got
 	}
 	return nil
 }
 
 // fix moves the values of the fixed fields of a form apart and drops those fields from the input it shows, so the
 // owner neither sees nor changes them; the form sends them with what the owner fills in.
-func fix(v map[string]any, fixed []string, cmd map[string]any) {
-	got, _ := v["values"].(map[string]any)
+func fix(v *protocol.Form, fixed []string, cmd map[string]any) {
+	got := v.Values
 	if len(fixed) == 0 || got == nil {
 		return
 	}
@@ -182,14 +182,14 @@ func fix(v map[string]any, fixed []string, cmd map[string]any) {
 		cmd["input"] = in
 	}
 	if len(out) > 0 {
-		v["fixed"] = out
+		v.Fixed = out
 	}
 }
 
 // choices are the values a form offers by field: those its block reads from a source, the projects of the
 // workspace for a field that names a project, and the values of an enum the owner's language translates.
-func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string]any, error) {
-	out := map[string]any{}
+func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string][]protocol.Option, error) {
+	out := map[string][]protocol.Option{}
 	in, _ := cmd["input"].(map[string]any)
 	if raw, ok := cmd["input"].(json.RawMessage); ok {
 		_ = json.Unmarshal(raw, &in)
@@ -214,7 +214,7 @@ func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string]any
 		if err != nil {
 			return nil, fmt.Errorf("choices %q: %w", field, err)
 		}
-		opts := make([]map[string]any, 0, len(items))
+		opts := make([]protocol.Option, 0, len(items))
 		for _, it := range items {
 			v, err := r.eval(ch.Value, it)
 			if err != nil {
@@ -228,7 +228,8 @@ func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string]any
 				}
 				label = fmt.Sprint(l)
 			}
-			opt := map[string]any{"value": v, "label": label}
+			opt := protocol.Option{Value: v, Label: label}
+			said := map[string]*string{"note": &opt.Note, "logo": &opt.Logo, "icon": &opt.Icon, "group": &opt.Group}
 			for key, e := range map[string]string{"note": ch.Note, "logo": ch.Logo, "icon": ch.Icon, "group": ch.Group} {
 				if e == "" {
 					continue
@@ -238,7 +239,7 @@ func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string]any
 					return nil, fmt.Errorf("choices %q %s: %w", field, key, err)
 				}
 				if x != nil && x != "" {
-					opt[key] = fmt.Sprint(x)
+					*said[key] = fmt.Sprint(x)
 				}
 			}
 			opts = append(opts, opt)
@@ -250,13 +251,13 @@ func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string]any
 
 // enum are the values of an enum field, or of the items of a list field, with their translations, but for the empty
 // one, which is no choice; none when no value has one.
-func (r *renderer) enum(p any) []map[string]any {
+func (r *renderer) enum(p any) []protocol.Option {
 	s, _ := p.(map[string]any)
 	values, _ := s["enum"].([]any)
 	if items, _ := s["items"].(map[string]any); values == nil && items != nil {
 		values, _ = items["enum"].([]any)
 	}
-	var out []map[string]any
+	var out []protocol.Option
 	said := false
 	for _, v := range values {
 		if v == "" {
@@ -264,7 +265,7 @@ func (r *renderer) enum(p any) []map[string]any {
 		}
 		label := r.tr(fmt.Sprint(v))
 		said = said || label != fmt.Sprint(v)
-		out = append(out, map[string]any{"value": v, "label": label})
+		out = append(out, protocol.Option{Value: v, Label: label})
 	}
 	if !said {
 		return nil
@@ -274,7 +275,7 @@ func (r *renderer) enum(p any) []map[string]any {
 
 // custom gives a custom block its HTML, the items of its source, the record of the page, its params, the buttons
 // it may press and the project whose files it reads; the client passes them through the MCP Apps bridge and nothing else.
-func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
+func (r *renderer) custom(b manifest.Block) (protocol.Data, error) {
 	from := r.req.Project.Name
 	if r.deck() {
 		// A custom block of a screen of deck is a document the master ships.
@@ -302,9 +303,9 @@ func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
 			}
 		}
 	}
-	v := map[string]any{"html": html, "actions": acts, "project": r.req.Project.Name}
+	v := &protocol.Custom{HTML: html, Actions: acts, Project: r.req.Project.Name}
 	if r.req.Brief {
-		v["name"] = b.Document
+		v.Name = b.Document
 	}
 	if b.Source != nil {
 		items, _, _, err := r.filtered(*b.Source, nil, nil, nil)
@@ -319,17 +320,16 @@ func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
 			}
 			out = append(out, it)
 		}
-		v["items"] = out
+		v.Items = out
 	}
 	var head []*manifest.Press
 	if len(b.Head) > 0 {
-		rows, _ := v["items"].([]map[string]any)
-		if head, err = r.actions(b.Head, 0, map[string]any{"rows": rows}); err != nil {
+		if head, err = r.actions(b.Head, 0, map[string]any{"rows": v.Items}); err != nil {
 			return nil, fmt.Errorf("head: %w", err)
 		}
 	}
 	if r.record != nil {
-		v["record"] = plain(r.record)
+		v.Record = plain(r.record)
 	}
 	if len(b.Params) > 0 {
 		params := map[string]any{}
@@ -341,11 +341,11 @@ func (r *renderer) custom(b manifest.Block) (map[string]any, error) {
 			}
 			params[name] = val
 		}
-		v["params"] = params
+		v.Params = params
 	}
-	out := map[string]any{"state": "ready", "value": v}
+	out := protocol.Value(v)
 	if len(head) > 0 {
-		out["head"] = head
+		out.Head(head)
 	}
 	return out, nil
 }

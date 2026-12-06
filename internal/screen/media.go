@@ -2,57 +2,61 @@ package screen
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
-	"maps"
 	"strings"
 
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 )
 
 // file is a line of a media block: the file it names, or why there is none.
-func (r *renderer) file(b manifest.Block, it map[string]any) map[string]any {
-	line := map[string]any{"id": it["_id"]}
+func (r *renderer) file(b manifest.Block, it map[string]any) protocol.File {
+	line := protocol.File{ID: it["_id"]}
 	if b.Item.Title != "" {
 		if v, err := r.eval(b.Item.Title, it); err == nil && v != nil {
-			line["title"] = fmt.Sprint(v)
+			line.Title = fmt.Sprint(v)
 		}
 	}
 	var ref any
 	if b.Item.File != "" {
 		v, err := r.eval(b.Item.File, it)
 		if err != nil {
-			line["error"] = "the file of this line: " + err.Error()
+			line.Error = "the file of this line: " + err.Error()
 			return line
 		}
 		ref = v
 	}
 	if b.Item.Meta != "" {
 		if v, err := r.eval(b.Item.Meta, it); err == nil && v != nil && v != "" {
-			line["meta"] = fmt.Sprint(r.phrased(b.Item.Meta, r.word(r.worded(b.Source, b.Item.Meta, b.Filter), v)))
+			line.Meta = fmt.Sprint(r.phrased(b.Item.Meta, r.word(r.worded(b.Source, b.Item.Meta, b.Filter), v)))
 		}
 	}
-	if c := r.cover(b, it); c != nil {
-		line["cover"] = c
-	}
+	line.Cover = r.cover(b, it)
 	if ref == nil || ref == "" {
 		icon, err := r.eval(b.Item.Icon, it)
 		if b.Item.Icon == "" || err != nil || icon == nil || icon == "" {
-			line["error"] = "this line names no file and no icon"
+			line.Error = "this line names no file and no icon"
 			return line
 		}
-		line["icon"] = fmt.Sprint(icon)
+		line.Icon = fmt.Sprint(icon)
 	} else {
 		f, err := r.src.File(r.ctx, r.req.Project, ref)
 		if err != nil {
-			line["error"] = err.Error()
+			line.Error = err.Error()
 			return line
 		}
-		maps.Copy(line, f)
+		// The fields of the file fill those of its line of the same names.
+		raw, _ := json.Marshal(f)
+		if err := json.Unmarshal(raw, &line); err != nil {
+			line.Error = err.Error()
+			return line
+		}
 	}
 	if len(b.Actions) > 0 {
 		id, _ := it["_id"].(int64)
 		if acts, err := r.actions(b.Actions, id, it); err == nil {
-			line["actions"] = acts
+			line.Actions = acts
 		}
 	}
 	return line
@@ -60,7 +64,7 @@ func (r *renderer) file(b manifest.Block, it map[string]any) map[string]any {
 
 // cover is the picture of a card or a folder tile of an item: where its light copy is read, for each scheme, and its
 // main color; nil without one.
-func (r *renderer) cover(b manifest.Block, it map[string]any) map[string]any {
+func (r *renderer) cover(b manifest.Block, it map[string]any) *protocol.Picture {
 	if b.Item == nil || b.Item.Cover == "" {
 		return nil
 	}
@@ -68,33 +72,35 @@ func (r *renderer) cover(b manifest.Block, it map[string]any) map[string]any {
 	if err != nil || v == nil || v == "" {
 		return nil
 	}
-	// A cover as deck's reads give it names where the client reads it, so only deck's own screens take one.
-	if m, ok := v.(map[string]any); ok && r.deck() {
-		out := map[string]any{}
-		for _, k := range []string{"light", "dark", "color", "dark_color"} {
-			if x, ok := m[k].(string); ok && x != "" {
-				out[k] = x
-			}
-		}
-		if out["light"] == nil {
+	set := func(s string) *string {
+		if s == "" {
 			return nil
 		}
-		return out
+		return &s
+	}
+	// A cover as deck's reads give it names where the client reads it, so only deck's own screens take one.
+	if m, ok := v.(map[string]any); ok && r.deck() {
+		light, _ := m["light"].(string)
+		if light == "" {
+			return nil
+		}
+		dark, _ := m["dark"].(string)
+		color, _ := m["color"].(string)
+		darkColor, _ := m["dark_color"].(string)
+		return &protocol.Picture{Light: light, Dark: set(dark), Color: set(color), DarkColor: set(darkColor)}
 	}
 	f, err := r.src.File(r.ctx, r.req.Project, v)
 	if err != nil {
 		return nil
 	}
-	out := map[string]any{"light": cmp.Or(f["thumb"], f["url"])}
-	if c, ok := f["color"].(string); ok && c != "" {
-		out["color"] = c
-	}
-	return out
+	light, _ := cmp.Or(f["thumb"], f["url"]).(string)
+	color, _ := f["color"].(string)
+	return &protocol.Picture{Light: light, Color: set(color)}
 }
 
 // crumbs are the steps of the folder of a file manager, its root first, each with the primary button of a folder
 // line of that path; none when the block names no path or has no such button.
-func (r *renderer) crumbs(b manifest.Block) []map[string]any {
+func (r *renderer) crumbs(b manifest.Block) []protocol.Crumb {
 	if b.Path == "" {
 		return nil
 	}
@@ -111,26 +117,25 @@ func (r *renderer) crumbs(b manifest.Block) []map[string]any {
 			steps = append(steps, strings.Join(at, "/"))
 		}
 	}
-	out := make([]map[string]any, 0, len(steps))
+	out := make([]protocol.Crumb, 0, len(steps))
 	for i, step := range steps {
 		label := r.tr(cmp.Or(b.Title, r.req.Screen.Title, "Folder"))
 		if i > 0 {
 			label = cmp.Or(r.names[step], at[i-1])
 		}
-		c := map[string]any{"label": label}
+		c := protocol.Crumb{Label: label}
 		if i < len(steps)-1 {
-			it := map[string]any{"name": label, "path": step, "dir": true}
-			acts, err := r.actions(b.Actions, 0, it)
+			acts, err := r.actions(b.Actions, 0, map[string]any{"name": label, "path": step, "dir": true})
 			if err != nil {
 				return nil
 			}
 			for _, a := range acts {
 				if a.Primary {
-					c["action"] = a
+					c.Action = a
 					break
 				}
 			}
-			if c["action"] == nil {
+			if c.Action == nil {
 				return nil
 			}
 		}

@@ -24,13 +24,13 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 		ids = append(ids, id)
 		r.block(id, b)
 		if _, ok := r.data[id]; ok && err != nil {
-			r.data[id] = map[string]any{"state": "error", "error": "when: " + err.Error()}
+			r.data[id] = protocol.Error("when: " + err.Error())
 		}
 		// A block with nothing in it that is not the first of its place stands out of sight: an empty one is of no
 		// use but to say why a screen is empty.
 		if b.Type != "dialog" {
-			if d, ok := r.data[id]; ok && before && !r.fitting && d["state"] == "empty" && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
-				d["quiet"] = true
+			if d, ok := r.data[id]; ok && before && !r.fitting && d.State() == protocol.StateEmpty && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
+				d.Quiet()
 			}
 			before = true
 		}
@@ -70,7 +70,7 @@ const maxPages = 100
 
 // rows are the items of a block's source with the filters the owner picked, read once per screen without picks,
 // and how many its limit left out.
-func (r *renderer) rows(id string, b manifest.Block, picked map[string]string) ([]map[string]any, []map[string]any, int, error) {
+func (r *renderer) rows(id string, b manifest.Block, picked map[string]string) ([]map[string]any, []protocol.Filter, int, error) {
 	src := *b.Source
 	switch {
 	case r.fitting && kindOf(b.Type).lined:
@@ -99,12 +99,13 @@ func (r *renderer) rows(id string, b manifest.Block, picked map[string]string) (
 }
 
 // labeled gives a filter without a label of its own the label of the column of its field, else its field's name.
-func (r *renderer) labeled(b manifest.Block, filters []map[string]any) {
-	for _, fl := range filters {
-		if _, ok := fl["label"]; ok {
+func (r *renderer) labeled(b manifest.Block, filters []protocol.Filter) {
+	for i := range filters {
+		fl := &filters[i]
+		if fl.Label != "" {
 			continue
 		}
-		f, _ := fl["field"].(string)
+		f := fl.Field
 		label := strings.ToUpper(f[:min(1, len(f))]) + strings.ReplaceAll(f[min(1, len(f)):], "_", " ")
 		for _, c := range b.Columns {
 			if strings.TrimSpace(c.Bind) == f || manifest.OneField(c.Bind) == f {
@@ -112,14 +113,15 @@ func (r *renderer) labeled(b manifest.Block, filters []map[string]any) {
 				break
 			}
 		}
-		fl["label"] = r.tr(label)
+		fl.Label = r.tr(label)
 	}
 }
 
 type readOf struct {
-	items, filters []map[string]any
-	more           int
-	err            error
+	items   []map[string]any
+	filters []protocol.Filter
+	more    int
+	err     error
 }
 
 func (r *renderer) block(id string, b manifest.Block) {
@@ -195,11 +197,11 @@ func (r *renderer) block(id string, b manifest.Block) {
 	value, err := r.resolve(id, b)
 	name := fmt.Sprintf("%s block %q", b.Type, cmp.Or(b.Title, id))
 	if errors.Is(err, OwnerOnly) {
-		r.data[id] = map[string]any{"state": "empty", "empty": r.tr(OwnerOnly.Error())}
+		r.data[id] = protocol.Empty(r.tr(OwnerOnly.Error()))
 		return
 	}
 	if err != nil {
-		r.data[id] = map[string]any{"state": "error", "error": err.Error()}
+		r.data[id] = protocol.Error(err.Error())
 		r.errs = append(r.errs, name+": "+err.Error())
 		return
 	}

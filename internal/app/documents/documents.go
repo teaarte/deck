@@ -179,6 +179,34 @@ func (s *Service) readableDocument(ctx context.Context, q *db.Queries, act regis
 	return d, access.MayRead(ctx, q, act, p, "", d.Name)
 }
 
+// changeableDocument loads a document the actor may delete or revert: the master one of another module only by its
+// right modules on it, others one they read. spec: GATE-002, DGATE-002
+func (s *Service) changeableDocument(ctx context.Context, q *db.Queries, act registry.Actor, id int64) (db.Document, error) {
+	if act.Kind != registry.Master {
+		return s.readableDocument(ctx, q, act, id)
+	}
+	d, err := docs.Get(ctx, q, id)
+	if err != nil {
+		return d, err
+	}
+	if d.WorkspaceID != act.Workspace {
+		return d, registry.NotFound("no document %d", id)
+	}
+	return d, s.mayChange(ctx, q, act, d)
+}
+
+// mayChange refuses the master a document of another module its right modules does not reach.
+func (s *Service) mayChange(ctx context.Context, q *db.Queries, act registry.Actor, d db.Document) error {
+	if !d.ProjectID.Valid {
+		return nil
+	}
+	p, err := q.GetProject(ctx, d.ProjectID.Int64)
+	if err != nil {
+		return err
+	}
+	return access.MayChange(ctx, q, act, p)
+}
+
 type documentGetIn struct {
 	Document int64  `type:"document" opt:"" desc:"Document id"`
 	Project  string `type:"project" opt:"" desc:"Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)"`
@@ -526,14 +554,17 @@ func (s *Service) documentDelete(ctx context.Context, act registry.Actor, in doc
 	var err error
 	switch {
 	case in.Document != 0:
-		d, err = s.readableDocument(ctx, s.St.Q, act, in.Document)
+		d, err = s.changeableDocument(ctx, s.St.Q, act, in.Document)
 	case in.Name != "":
 		var sc docs.Scope
-		if sc, err = s.memoryScope(ctx, act, in.Project, in.Name); err == nil {
+		if sc, err = s.deleteScope(ctx, act, in.Project, in.Name); err == nil {
 			d, err = docs.Find(ctx, s.St.Q, docs.Ref{Scope: sc, Name: in.Name})
 			if errors.Is(err, sql.ErrNoRows) {
 				err = registry.NotFound("no document %q", in.Name)
 			}
+		}
+		if err == nil {
+			err = s.mayChange(ctx, s.St.Q, act, d)
 		}
 	default:
 		err = registry.Invalid("give a document id or a name")
@@ -567,6 +598,15 @@ func (s *Service) documentDelete(ctx context.Context, act registry.Actor, in doc
 		return nil, err
 	}
 	return map[string]any{"document": d.ID, "deleted": true}, nil
+}
+
+// deleteScope is where a delete by name looks: the master finds another module's document without reading its data.
+func (s *Service) deleteScope(ctx context.Context, act registry.Actor, project, name string) (docs.Scope, error) {
+	if act.Kind != registry.Master || project == "" {
+		return s.memoryScope(ctx, act, project, name)
+	}
+	p, err := access.ByName(ctx, s.St.Q, act, project)
+	return docs.ProjectScope(p), err
 }
 
 type documentRestoreIn struct {

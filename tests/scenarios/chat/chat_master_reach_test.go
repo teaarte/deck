@@ -20,8 +20,8 @@ type reachCall struct {
 	Out  string         `json:"out"`
 }
 
-// TestTheMasterReachesModulesByItsGrants: the master reads and writes a module's data by its grant data alone and
-// saves its manifest by its grant modules; the rest goes on without them, and deck.right_set stays the owner's. spec: GATE-002, MST-009
+// TestTheMasterReachesModulesByItsGrants: the master reads and writes a module's data by its grant data, changes the
+// module by its grant modules, reaches its own without them; deck.right_set stays the owner's. spec: GATE-002, MST-009
 func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
@@ -66,6 +66,24 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		"text": harness.Fact("plan", "project", "PLANWORD the ideas go out on Fridays")}, nil)
 	var plan struct{ ID int64 }
 	e.Must("deck.document_get", map[string]any{"project": "notes", "name": "memory/plan.md"}, &plan)
+	var scripts [2]struct {
+		ID       int64
+		Revision int64
+	}
+	for i, name := range []string{"scripts/keep.py", "scripts/drop.py"} {
+		for _, text := range []string{"print(1)\n", "print(2)\n"} {
+			e.Must("deck.document_save", map[string]any{"project": "notes", "name": name, "kind": "script", "text": text}, nil)
+		}
+		e.Must("deck.document_get", map[string]any{"project": "notes", "name": name}, &scripts[i])
+	}
+	var triggers []struct {
+		ID      int64
+		Project string
+	}
+	e.Must("deck.triggers_list", map[string]any{"project": "notes"}, &triggers)
+	if len(triggers) != 1 {
+		t.Fatalf("one trigger of the module: %+v", triggers)
+	}
 	var skill struct {
 		Text     string
 		Revision int64
@@ -145,6 +163,10 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("record_delete", map[string]any{"record": recs[0].ID}),
 		call("document_save", map[string]any{"project": "notes", "name": "notes/plan.md", "kind": "doc", "text": "SAVEWORD"}),
 		named("own save", "document_save", map[string]any{"project": "master", "name": "notes/own.md", "kind": "doc", "text": "OWNWORD"}),
+		call("document_revert", map[string]any{"document": scripts[0].ID, "revision": 1}),
+		call("document_delete", map[string]any{"document": scripts[1].ID}),
+		call("trigger_pause", map[string]any{"trigger": triggers[0].ID, "paused": true}),
+		call("project_pause", map[string]any{"project": "notes", "paused": false}),
 	)
 	// spec: GATE-002, MST-009
 	for _, tool := range []string{"record_upsert", "record_update", "update where", "record_delete", "document_save"} {
@@ -171,17 +193,51 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 	if got["own memory"].Bad || !strings.Contains(got["own memory"].Out, "LIKEWORD") {
 		t.Fatalf("the master reads its own memory: %s", got["own memory"].Out)
 	}
-	for _, tool := range []string{"document_propose", "process_get", "process_stop", "spend_list", "spend_days_list", "manifest_save"} {
+	for _, tool := range []string{"document_propose", "process_get", "process_stop", "spend_list", "spend_days_list", "manifest_save",
+		"document_revert", "document_delete", "trigger_pause", "project_pause"} {
 		if got[tool].Bad {
 			t.Fatalf("without the data grant the master still calls %s: %s", tool, got[tool].Out)
 		}
 	}
 
-	// Without the right modules its change of another module's manifest is refused.
+	// Without the right modules its change of another module is refused; its own project stays its own.
 	e.SQL(`DELETE FROM right_grant WHERE name = 'modules' AND project_id = (SELECT id FROM project WHERE builtin = 1)`)
-	got = turn(call("manifest_save", map[string]any{"project": "sketch", "manifest": harness.PlainManifest, "reason": "again"}))
+	got = turn(
+		call("manifest_save", map[string]any{"project": "sketch", "manifest": harness.PlainManifest, "reason": "again"}),
+		call("document_revert", map[string]any{"document": scripts[0].ID, "revision": 2}),
+		call("document_delete", map[string]any{"document": scripts[0].ID}),
+		named("delete by name", "document_delete", map[string]any{"project": "notes", "name": "scripts/keep.py"}),
+		call("process_stop", map[string]any{"process": started.Process}),
+		call("trigger_pause", map[string]any{"trigger": triggers[0].ID, "paused": false}),
+		call("project_pause", map[string]any{"project": "notes", "paused": true}),
+		named("own memory", "document_get", map[string]any{"project": "master", "name": "memory/likes.md"}),
+		named("own save", "document_save", map[string]any{"project": "master", "name": "notes/own.md", "kind": "doc", "text": "OWNWORD2"}),
+		named("own delete", "document_delete", map[string]any{"project": "master", "name": "notes/own.md"}),
+		call("project_create", map[string]any{"name": "sketch2", "manifest": harness.PlainManifest}),
+	)
 	if !got["manifest_save"].Bad || !strings.Contains(got["manifest_save"].Out, "the master holds no right modules on sketch") {
 		t.Fatalf("without its grant the master's save of a module's manifest is refused: %s", got["manifest_save"].Out)
+	}
+	// spec: GATE-002, DGATE-002
+	for _, tool := range []string{"document_revert", "document_delete", "delete by name", "process_stop", "trigger_pause", "project_pause"} {
+		if !got[tool].Bad || !strings.Contains(got[tool].Out, "the master holds no right modules on notes") {
+			t.Fatalf("without its grant modules the master's %s of the module is refused: %s", tool, got[tool].Out)
+		}
+	}
+	for _, tool := range []string{"own memory", "own save", "own delete", "project_create"} {
+		if got[tool].Bad {
+			t.Fatalf("without its grant modules the master still reaches its own: %s %s", tool, got[tool].Out)
+		}
+	}
+	var keep struct{ Revision int64 }
+	e.Must("deck.document_get", map[string]any{"document": scripts[0].ID}, &keep)
+	var paused []struct {
+		Own     bool `json:"own_paused"`
+		Project bool `json:"project_paused"`
+	}
+	e.Must("deck.triggers_list", map[string]any{"project": "notes"}, &paused)
+	if keep.Revision != 3 || len(paused) != 1 || !paused[0].Own || paused[0].Project {
+		t.Fatalf("the refused changes left the module as the granted ones made it: %+v %+v", keep, paused)
 	}
 	close(release)
 	e.WaitState(started.Process, "stopped", "done", "error")

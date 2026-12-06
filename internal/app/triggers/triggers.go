@@ -278,7 +278,10 @@ type triggerPauseIn struct {
 
 // triggerPause pauses one trigger; a cron trigger that goes on again skips the runs of its pause.
 func (s *Service) triggerPause(ctx context.Context, act registry.Actor, in triggerPauseIn) (any, error) {
-	t, _, err := s.ownTrigger(ctx, act, in.Trigger)
+	t, p, err := s.ownTrigger(ctx, act, in.Trigger)
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, p)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -305,6 +308,9 @@ type projectPauseIn struct {
 // projectPause pauses every trigger of a project, including those it gets later.
 func (s *Service) projectPause(ctx context.Context, act registry.Actor, in projectPauseIn) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, p)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -36,7 +36,7 @@ type documentRevertIn struct {
 }
 
 func (s *Service) documentRevert(ctx context.Context, act registry.Actor, in documentRevertIn) (any, error) {
-	d, err := s.readableDocument(ctx, s.St.Q, act, in.Document)
+	d, err := s.changeableDocument(ctx, s.St.Q, act, in.Document)
 	if err != nil {
 		return nil, err
 	}

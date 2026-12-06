@@ -228,8 +228,8 @@ func MayWrite(ctx context.Context, q *db.Queries, act registry.Actor, p db.Proje
 	return writes(act, p, registry.Need{Right: manifest.Data, Subject: subject}, rightsOf(ctx, q, act))
 }
 
-// MayChange says whether the actor may change the manifest of p: the master another module by the right modules of
-// its built-in manifest. spec: GATE-002, DGATE-002
+// MayChange says whether the master may change module p, its manifest, documents, runs and triggers, by the right
+// modules of its built-in manifest. spec: GATE-002, DGATE-002
 func MayChange(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project) error {
 	return writes(act, p, registry.Need{Right: manifest.Modules, Subject: p.Name}, rightsOf(ctx, q, act))
 }

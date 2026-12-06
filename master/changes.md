@@ -1038,3 +1038,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   hosts, a no starts them without. The log line `deck: not granted yet: …` is gone.
   Modules: a script a trigger runs no longer reads `deck: not granted yet`; a run that needs a new host waits for the
   owner's answer instead of going without it.
+- 2026-12-06: the master changes another module only by its right modules on it: `deck.document_delete` and
+  `deck.document_revert` of any document of the module, `deck.process_stop` of its run, `deck.trigger_pause` of its
+  trigger and `deck.project_pause` of it; its right data no longer lets it delete or revert, and neither needs it. Its
+  built-in manifest grants modules on `*`, so nothing it does now is refused.
+  Modules: nothing.

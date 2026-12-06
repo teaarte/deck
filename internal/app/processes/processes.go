@@ -599,7 +599,12 @@ type processStopIn struct {
 }
 
 func (s *Service) processStop(ctx context.Context, act registry.Actor, in processStopIn) (any, error) {
-	if _, err := s.ownProcess(ctx, act, in.Process); err != nil {
+	p, err := s.St.Q.GetProcess(ctx, in.Process)
+	_, mod, err := access.Owned(ctx, s.St.Q, act, p, err, p.ProjectID, registry.NotFound("no process %d", in.Process))
+	if err != nil {
+		return nil, err
+	}
+	if err := access.MayChange(ctx, s.St.Q, act, mod); err != nil {
 		return nil, err
 	}
 	if err := s.Runner.Stop(ctx, in.Process, "stopped by "+act.Kind, act.Kind == registry.Owner); err != nil {

@@ -25,9 +25,8 @@ const (
 	No     = "no"
 )
 
-// Grant is an answer of the owner to a right of a module on one subject: the print of the subject it was given to,
-// empty for a subject that has none; Local marks a network name deck found led into the local network, Marked an
-// always the owner said also holds on a turn that read text from outside.
+// Grant is an answer of the owner to a right of a module on one subject, to the print of the subject; Local marks a
+// name deck found led into the local network, Marked an always that also holds on a turn that read text from outside.
 type Grant struct {
 	Right   string
 	Who     string

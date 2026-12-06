@@ -11,9 +11,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestTheMasterReadsMarkedPagesByItsGrant: a marked turn of the master asks for each page it reads until its network
-// grant also holds on a marked turn, then reads by it; a module's grant without that still asks; a base whose owner let
-// the master read marked pages by the old setting migrates to that grant. spec: GATE-018, DGATE-011
+// TestTheMasterReadsMarkedPagesByItsGrant: a marked master asks for each page until its grant holds marked, then reads;
+// a module's grant without it asks; the old setting master_web=always migrates to it. spec: GATE-018, DGATE-011
 func TestTheMasterReadsMarkedPagesByItsGrant(t *testing.T) {
 	t.Parallel()
 	page := injected(t, "https://example.com")
@@ -84,6 +83,7 @@ func TestTheMasterReadsMarkedPagesByItsGrant(t *testing.T) {
 
 	// A base of an older deck, whose owner let the master read marked pages by the setting.
 	e.SQL(`ALTER TABLE right_grant DROP COLUMN marked`)
+	// Its setting, which the migration turns into the grant's answer.
 	e.SQL(`INSERT OR REPLACE INTO setting (workspace_id, key, value) VALUES (1, 'master_web', 'always')`)
 	// The migration of the base, which deck shows nowhere.
 	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 97`)
@@ -91,6 +91,7 @@ func TestTheMasterReadsMarkedPagesByItsGrant(t *testing.T) {
 	var marked, settings int
 	// The grant's answer and the setting it replaced, which the Rights screen does not show yet.
 	e.SQLRow(`SELECT count(*) FROM right_grant WHERE name = 'network' AND marked = 1 AND project_id = (SELECT id FROM project WHERE name = 'master')`).Scan(&marked)
+	// The setting the migration took away.
 	e.SQLRow(`SELECT count(*) FROM setting WHERE key = 'master_web'`).Scan(&settings)
 	if marked == 0 || settings != 0 {
 		t.Fatalf("the old setting becomes the master's network grant that holds on a marked turn: %d %d", marked, settings)

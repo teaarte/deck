@@ -280,6 +280,14 @@ func (s *Service) modelSet(ctx context.Context, act registry.Actor, in modelSetI
 // checkAgent refuses a model in an agent deck cannot run: an agent runs refuses, a name that is not one of a
 // provider, a model or effort its CLI does not list.
 func (s *Service) checkAgent(ctx context.Context, workspace int64, c db.Connection, in modelSetIn) error {
+	// The name is deck's whatever the machine holds: a name of another workspace is refused first.
+	n, err := s.St.Q.ModelInOtherWorkspace(ctx, db.ModelInOtherWorkspaceParams{Name: in.Name, WorkspaceID: workspace})
+	switch {
+	case err != nil:
+		return err
+	case n > 0:
+		return registry.Invalid("another workspace has a provider %q; its health and self-check go by name, so pick another", in.Name)
+	}
 	names, installed := s.Providers.Agents(ctx)
 	cli, err := s.runs(ctx, workspace, c, in.Agent, names, installed)
 	switch {
@@ -289,13 +297,6 @@ func (s *Service) checkAgent(ctx context.Context, workspace int64, c db.Connecti
 		return registry.Invalid("a model in an agent is a provider; name it with lowercase letters, digits and '-', not %q or a built-in provider", in.Name)
 	case in.CheckMinutes < 0 || in.CheckMinutes > 60:
 		return registry.Invalid("check_minutes is 1 to 60, or 0 for deck's own ceiling")
-	}
-	n, err := s.St.Q.ModelInOtherWorkspace(ctx, db.ModelInOtherWorkspaceParams{Name: in.Name, WorkspaceID: workspace})
-	switch {
-	case err != nil:
-		return err
-	case n > 0:
-		return registry.Invalid("another workspace has a provider %q; its health and self-check go by name, so pick another", in.Name)
 	case cli != nil:
 		return s.checkCLI(ctx, workspace, cli, in)
 	}

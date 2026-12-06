@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"sync"
@@ -10,6 +11,9 @@ import (
 	"time"
 
 	"deck2/internal/provider"
+	"deck2/internal/provider/acp"
+	"deck2/internal/provider/claudecode"
+	"deck2/internal/provider/codex"
 	"deck2/tests/harness"
 )
 
@@ -365,5 +369,59 @@ func TestARunOfTheScheduleLeavesTheOwnersFactsToTheOwner(t *testing.T) {
 		if got := heard("reply " + k); !strings.HasPrefix(got, "false ") {
 			t.Fatalf("a reply to the owner's message may %s: %s", k, got)
 		}
+	}
+}
+
+// TestTheMemoryMapReadsTheMastersManifest: the map's commands are those the master's triggers start, each with its
+// triggers, and the agents' own memory says the settings each provider turns it off with. spec: DMST-019
+func TestTheMemoryMapReadsTheMastersManifest(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle))
+	type node struct{ ID, Command, Meta, Details, Icon string }
+	nodes := func() map[string]node {
+		var m struct{ Nodes []node }
+		e.Must("deck.memory_map", nil, &m)
+		out := map[string]node{}
+		for _, n := range m.Nodes {
+			out[n.ID] = n
+		}
+		return out
+	}
+	ns := nodes()
+	for name, on := range map[string]string{"sleep": "at 30 3 * * *", "review": "at 30 10 * * *", "on_error": "on failure",
+		"on_incident": "on incident"} {
+		if n := ns[name]; n.Command != "master."+name || !strings.Contains(n.Meta, on) {
+			t.Fatalf("%s is listed with its trigger %q: %+v", name, on, n)
+		}
+	}
+	if _, ok := ns["research"]; ok {
+		t.Fatalf("a command no trigger starts is not a part of memory: %+v", ns["research"])
+	}
+	want := "Claude Code: " + strings.Join(claudecode.MemoryOff, ", ") + "; Codex: " + strings.Join(codex.MemoryOff, ", ") +
+		"; Goose: " + strings.Join(acp.MemoryOff, ", ")
+	if got := ns["cli"].Details; got != want || !strings.Contains(got, "autoMemoryEnabled=false") ||
+		!strings.Contains(got, "features.memories=false") || !strings.Contains(got, "EXTENSIONS=developer,skills") {
+		t.Fatalf("the agents' own memory says each provider's settings: %q", got)
+	}
+
+	var cur struct{ Text string }
+	e.Must("deck.document_get", map[string]any{"project": "master", "name": "manifest.json"}, &cur)
+	var m map[string]any
+	if err := json.Unmarshal([]byte(cur.Text), &m); err != nil {
+		t.Fatal(err)
+	}
+	var ts []any
+	for _, tr := range m["triggers"].([]any) {
+		if tr.(map[string]any)["command"] != "review" {
+			ts = append(ts, tr)
+		}
+	}
+	m["triggers"] = append(ts, map[string]any{"command": "sleep", "cron": "0 15 * * *"})
+	edited, _ := json.MarshalIndent(m, "", "  ")
+	// The master's manifest as an edit of it leaves it, its triggers not yet stored.
+	e.PlantRevision("master", "manifest.json", string(edited))
+	ns = nodes()
+	if _, ok := ns["review"]; ok || !strings.Contains(ns["sleep"].Meta, "at 30 3 * * *") || !strings.Contains(ns["sleep"].Meta, "at 0 15 * * *") {
+		t.Fatalf("the map follows the triggers of the master's manifest: review %+v, sleep %+v", ns["review"], ns["sleep"])
 	}
 }

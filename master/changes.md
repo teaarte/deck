@@ -1172,3 +1172,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   its `role` (`opens` for a row's open, `always` for allow always, `resumes` for rework) in what a screen read
   gives; the client reads these fields and matches no verb. A module's buttons name no verb.
   Modules: nothing.
+- 2026-12-06: `deck.memory_map` lists as commands of memory those the triggers of your manifest start, each with its
+  triggers (`reply` among them), so a trigger you add shows there. Its `nodes` have no `feeds` any more: what feeds
+  what is `FEEDS` in `custom/memory-map.html`, your document, which names your commands. The node of the agents' own
+  memory says in `details` the settings each provider turns it off with, as the provider gives them.
+  Modules: nothing.

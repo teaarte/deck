@@ -41,6 +41,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const PLAY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
 const PAUSE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 let nodes = [];
+// FEEDS are what each part writes into, by the ids of memory_map's nodes: the master's commands are named here.
+const FEEDS = { summaries: ["sleep"], repeats: ["sleep"], sleep: ["owner", "projects", "skills"], on_incident: ["projects"] };
 
 // layers puts a part that feeds others left of what it feeds; a part with no link stands apart below.
 function layers() {
@@ -130,7 +132,7 @@ function theme() {
 
 new ResizeObserver(() => lines()).observe(document.body);
 app.ontoolresult = (r) => {
-  nodes = r.structuredContent?.items || [];
+  nodes = (r.structuredContent?.items || []).map((n) => ({ ...n, feeds: FEEDS[n.id] || [] }));
   render();
 };
 app.onhostcontextchanged = () => { theme(); render(); };

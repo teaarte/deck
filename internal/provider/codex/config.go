@@ -33,10 +33,13 @@ func codexHome() string {
 	return filepath.Join(h, ".codex")
 }
 
+// MemoryOff turns Codex's own memory off.
+var MemoryOff = []string{"features.memories=false"}
+
 // off are the features of the owner's Codex a session of deck runs without.
-var off = []string{"features.plugins=false", "features.apps=false", "features.hooks=false", "features.memories=false",
+var off = slices.Concat(MemoryOff, []string{"features.plugins=false", "features.apps=false", "features.hooks=false",
 	"features.browser_use=false", "features.computer_use=false", "features.image_generation=false", "features.goals=false",
-	"features.exec_permission_approvals=false", "agents.enabled=false", "notify=[]"}
+	"features.exec_permission_approvals=false", "agents.enabled=false", "notify=[]"})
 
 // quiet are the notifications deck does not read.
 var quiet = []string{"item/agentMessage/delta", "item/plan/delta", "item/reasoning/summaryTextDelta",

@@ -13,9 +13,13 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/manifest"
+	"deck2/internal/provider/acp"
+	"deck2/internal/provider/claudecode"
+	"deck2/internal/provider/codex"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/trigger"
 	"deck2/internal/untrusted"
 	"deck2/internal/words"
 )
@@ -45,9 +49,8 @@ type nodeRow struct {
 	Command string `json:"command,omitempty"`
 	Trigger int64  `json:"trigger,omitempty"`
 	Paused  bool   `json:"paused,omitempty"`
-	// Feeds are the ids of the parts it writes into; Open the address of the screen of deck that shows its facts.
-	Feeds []string `json:"feeds"`
-	Open  string   `json:"open"`
+	// Open is the address of the screen of deck that shows its facts.
+	Open string `json:"open"`
 }
 
 // memoryRow is the memory of one project: facts of the owner's words, lessons and lines of its index.
@@ -175,7 +178,7 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 		nodeRow{ID: "projects", Title: manifest.Tr(ws, "Memory of modules"), Icon: "apps", Open: "#/deck/files",
 			Text: say("%d facts, %d lessons", facts, lessons), Meta: say("%d modules", len(out.Projects)-1)},
 		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest, Open: "#/deck/chat",
-			Text: say("%d topics summed up", sums.N), Feeds: []string{"sleep"}},
+			Text: say("%d topics summed up", sums.N)},
 		nodeRow{ID: "skills", Title: manifest.Tr(ws, "Skills"), Icon: "school", Open: files,
 			Text: say("%d skills, %d changed by you", len(skills), edited)},
 	)
@@ -183,30 +186,44 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 	if err != nil {
 		return out, err
 	}
-	feeds := map[string][]string{"sleep": {"owner", "projects", "skills"}, "on_incident": {"projects"}}
-	for _, c := range []struct{ name, icon string }{{"sleep", "moon"}, {"review", "sunrise"}, {"on_error", "bug"}, {"on_incident", "first-aid-kit"}} {
-		n, err := s.commandNode(ctx, act.Workspace, mp, m, c.name, since, say)
+	seen := map[string]bool{}
+	for _, t := range m.Triggers {
+		if seen[t.Command] || m.Command(t.Command) == nil {
+			continue
+		}
+		seen[t.Command] = true
+		n, err := s.commandNode(ctx, mp, m, t.Command, since, say)
 		if err != nil {
 			return out, err
 		}
-		n.Icon, n.Feeds = c.icon, feeds[c.name]
-		n.Open = "#/deck/schedule?" + url.Values{"tab": {"Runs"}, "project": {mp.Name}, "command": {c.name}}.Encode()
+		kind, _ := trigger.Identity(t)
+		n.Icon = cmpOr(icons[kind], "bolt")
+		n.Open = "#/deck/schedule?" + url.Values{"tab": {"Runs"}, "project": {mp.Name}, "command": {t.Command}}.Encode()
 		out.Nodes = append(out.Nodes, n)
+	}
+	off := []string{}
+	for _, p := range memoryOff {
+		off = append(off, p.title+": "+strings.Join(p.off, ", "))
 	}
 	out.Nodes = append(out.Nodes,
 		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted", Open: "#/deck/settings?tab=Models",
 			Text:    manifest.Tr(ws, "Off: Claude Code, Codex and Goose keep no memory of their own; deck keeps the one"),
-			Details: manifest.Tr(ws, "Claude Code: autoMemoryEnabled false, CLAUDE_CODE_DISABLE_AUTO_MEMORY=1; Codex: features.memories false; Goose: only the developer and skills extensions")},
-		nodeRow{ID: "repeats", Title: manifest.Tr(ws, "Repeated failures"), Icon: "repeat", Open: "#/deck/schedule?tab=Runs&state=error", Feeds: []string{"sleep"},
+			Details: strings.Join(off, "; ")},
+		nodeRow{ID: "repeats", Title: manifest.Tr(ws, "Repeated failures"), Icon: "repeat", Open: "#/deck/schedule?tab=Runs&state=error",
 			Text: say("%d repeats in %d commands", repeats, len(rs)), Meta: say("last %d days", in.Days), Tone: tone(repeats > 0, "warn")},
 	)
-	for i := range out.Nodes {
-		if out.Nodes[i].Feeds == nil {
-			out.Nodes[i].Feeds = []string{}
-		}
-	}
 	return out, nil
 }
+
+// memoryOff are the settings each provider turns its own memory off with, as it gives them.
+var memoryOff = []struct {
+	title string
+	off   []string
+}{{"Claude Code", claudecode.MemoryOff}, {"Codex", codex.MemoryOff}, {"Goose", acp.MemoryOff}}
+
+// icons are the icons of a node of the master's command by the kind of its trigger.
+var icons = map[string]string{trigger.KindCron: "clock", trigger.KindAfter: "arrow-right", manifest.OnMessage: "message",
+	manifest.OnFailure: "bug", manifest.OnIncident: "first-aid-kit", manifest.OnAsk: "help"}
 
 // projectMemory counts the memory of a project and lists its lessons.
 func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, []lessonRow, error) {
@@ -236,15 +253,11 @@ func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, [
 	return row, ls, nil
 }
 
-// commandNode is a command of the master that keeps memory: its models, its schedule and its last run.
-func (s *Service) commandNode(ctx context.Context, workspace int64, mp db.Project, m *manifest.Manifest, name, since string,
+// commandNode is a command a trigger of the master starts: its models, its triggers and its last run.
+func (s *Service) commandNode(ctx context.Context, mp db.Project, m *manifest.Manifest, name, since string,
 	say func(string, ...any) string) (nodeRow, error) {
 	n := nodeRow{ID: name, Title: name, Command: mp.Name + "." + name}
 	cmd := m.Command(name)
-	if cmd == nil {
-		n.Text, n.Tone = say("deck has no command %s", name), "muted"
-		return n, nil
-	}
 	if cmd.Title != "" {
 		n.Title = manifest.Tr(manifest.Words(words.In(registry.Lang(ctx)), m, registry.Lang(ctx)), cmd.Title)
 	}
@@ -258,20 +271,24 @@ func (s *Service) commandNode(ctx context.Context, workspace int64, mp db.Projec
 		return n, err
 	}
 	var meta []string
-	for _, t := range ts {
+	for _, t := range m.Triggers {
 		if t.Command != name {
 			continue
 		}
-		if t.Kind == "cron" {
-			n.Trigger, n.Paused = t.ID, t.Paused == 1
+		kind, spec := trigger.Identity(t)
+		row, stored := trigger.Find(ts, t)
+		if kind == trigger.KindCron && stored {
+			n.Trigger, n.Paused = row.ID, row.Paused == 1
 		}
 		switch {
-		case t.Kind == "cron" && (t.Paused == 1 || mp.Paused == 1):
-			meta = append(meta, say("at %s, paused", t.Spec))
-		case t.Kind == "cron":
-			meta = append(meta, say("at %s", t.Spec))
+		case kind == trigger.KindCron && (row.Paused == 1 || mp.Paused == 1):
+			meta = append(meta, say("at %s, paused", spec))
+		case kind == trigger.KindCron:
+			meta = append(meta, say("at %s", spec))
+		case kind == trigger.KindAfter:
+			meta = append(meta, say("after %s", spec))
 		default:
-			meta = append(meta, say("on %s", t.Kind))
+			meta = append(meta, say("on %s", kind))
 		}
 	}
 	runs, err := s.St.Q.CountRunsSince(ctx, db.CountRunsSinceParams{ProjectID: mp.ID, Command: name, Since: since})
@@ -310,7 +327,7 @@ func tone(on bool, t string) string {
 func (s *Service) mapCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("memory_map", "Memory map",
-			"The parts of deck's memory and what feeds what: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the master's sleep, review and analysis of failures (models, schedule, last run), the agents' own memory (off), the commands that failed the same way more than once lately; each part says what it feeds and the address of the screen of deck that shows its facts.",
+			"The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
 			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models),
 	}
 }

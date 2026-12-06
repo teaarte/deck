@@ -34,9 +34,20 @@ type Agent struct {
 // spec/docs/spikes/acp.md has what each one does.
 var Shipped = map[string]Agent{"goose": {Command: []string{"goose", "acp"}, Env: gooseEnv, Skills: ".agents/skills", Tools: 6}}
 
-// gooseTools are the built-in extensions of a session of deck, six tools: files and shell, and skills; the rest
+// gooseExtensions are the built-in extensions of a session of deck, six tools: files and shell, and skills; the rest
 // (memory, sub-agents, schedules, apps) outlive or leave the turn.
-const gooseTools = `{"developer": {"enabled": true, "type": "platform", "name": "developer", "description": "", "bundled": true}, "skills": {"enabled": true, "type": "platform", "name": "skills", "description": "", "bundled": true}}`
+var gooseExtensions = []string{"developer", "skills"}
+
+// MemoryOff keeps Goose's own memory off: only its extensions of files, shell and skills are on.
+var MemoryOff = []string{"EXTENSIONS=" + strings.Join(gooseExtensions, ",")}
+
+var gooseTools = func() string {
+	on := make([]string, len(gooseExtensions))
+	for i, n := range gooseExtensions {
+		on[i] = fmt.Sprintf(`%q: {"enabled": true, "type": "platform", "name": %q, "description": "", "bundled": true}`, n, n)
+	}
+	return "{" + strings.Join(on, ", ") + "}"
+}()
 
 var gooseEnv = []string{"GOOSE_PROVIDER=openai", "GOOSE_MODEL={model}", "OPENAI_BASE_URL={model_url}", "OPENAI_API_KEY={key}",
 	"GOOSE_MODE=auto", "GOOSE_DISABLE_KEYRING=1", "GOOSE_TELEMETRY_OFF=1", "EXTENSIONS=" + gooseTools}

@@ -35,6 +35,11 @@ func apiVariable(name string) bool {
 // cliKeys are the files of the owner's Claude Code folder that hold a login or API keys.
 var cliKeys = []string{".credentials.json", "settings.json", "settings.local.json"}
 
+// memorySetting and memoryVariable turn the CLI's own memory off; MemoryOff says them as the memory map shows them.
+const memorySetting, memoryVariable = "autoMemoryEnabled", "CLAUDE_CODE_DISABLE_AUTO_MEMORY"
+
+var MemoryOff = []string{memorySetting + "=false", memoryVariable + "=1"}
+
 // settings are passed by flag, so they win over the settings of the repo. Outside a box of its own the CLI gets the
 // rules that close deck's folder and the owner's keys to its tools, as it did.
 func (a *Adapter) settings(req provider.Request) map[string]any {
@@ -43,7 +48,7 @@ func (a *Adapter) settings(req provider.Request) map[string]any {
 		env[name] = ""
 	}
 	// deck keeps the one memory of every provider; the CLI's own is off, the variable over that of a repo too.
-	s := map[string]any{"apiKeyHelper": "", "env": env, "autoMemoryEnabled": false}
+	s := map[string]any{"apiKeyHelper": "", "env": env, memorySetting: false}
 	if !sandbox.Homed() {
 		s["autoMode"] = autoMode(req)
 	}
@@ -58,7 +63,7 @@ func (a *Adapter) settings(req provider.Request) map[string]any {
 		}
 		s["permissions"] = map[string]any{"deny": deny}
 	}
-	env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+	env[memoryVariable] = "1"
 	if sandbox.Homed() {
 		return s
 	}

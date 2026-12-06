@@ -10143,8 +10143,8 @@
     {
       "name": "deck.memory_map",
       "title": "Memory map",
-      "description": "The parts of deck's memory and what feeds what: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the master's sleep, review and analysis of failures (models, schedule, last run), the agents' own memory (off), the commands that failed the same way more than once lately; each part says what it feeds and the address of the screen of deck that shows its facts.",
-      "tool": "The parts of deck's memory and what feeds what: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the master's sleep, review and analysis of failures (models, schedule, last run), the agents' own memory (off), the commands that failed the same way more than once lately; each part says what it feeds and the address of the screen of deck that shows its facts.",
+      "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
+      "tool": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
       "callers": [
         "owner",
         "master"
@@ -10230,12 +10230,6 @@
                 "details": {
                   "type": "string"
                 },
-                "feeds": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
                 "icon": {
                   "type": "string"
                 },
@@ -10265,7 +10259,6 @@
                 }
               },
               "required": [
-                "feeds",
                 "icon",
                 "id",
                 "open",

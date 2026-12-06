@@ -156,6 +156,8 @@ type preparedKey struct {
 // startHandler runs a command of the manifest the registry checked the call against; the calling process
 // or the finished process of a trigger becomes its parent.
 func (s *modules) startHandler(projectID int64, m *manifest.Manifest, command string) registry.Handler {
+	// The one field of format project names the module the command works on.
+	builds := manifest.ObjectOf(m.Command(command).Input).Format("project")
 	return func(ctx context.Context, act registry.Actor, raw json.RawMessage) (any, error) {
 		input, err := manifest.DecodeObject(raw)
 		if err != nil {
@@ -177,10 +179,9 @@ func (s *modules) startHandler(projectID int64, m *manifest.Manifest, command st
 				return nil, registry.Invalid("allows: %v", err)
 			}
 		}
-		// master.work names the module it builds by project; no other command's input does.
 		names := ""
-		if command == "work" {
-			names, _ = input["project"].(string)
+		if len(builds) == 1 {
+			names, _ = input[builds[0]].(string)
 		}
 		started, own, err := s.a.Gateway.Started(ctx, act, projectID, names)
 		if err != nil {

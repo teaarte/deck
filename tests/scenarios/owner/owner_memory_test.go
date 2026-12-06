@@ -162,9 +162,8 @@ func TestMemoryMapIsALiveCustomBlock(t *testing.T) {
 	if got := nodes["owner"]["open"]; got != fmt.Sprintf("#/p/master/document/%d", index.ID) {
 		t.Fatalf("the owner's memory opens its index of facts: %v", got)
 	}
-	if fmt.Sprint(nodes["sleep"]["feeds"]) != "[owner projects skills]" || nodes["sleep"]["trigger"] == nil ||
-		!strings.HasPrefix(fmt.Sprint(nodes["sleep"]["open"]), "#/deck/schedule?") {
-		t.Fatalf("sleep feeds the memories, runs on its schedule and opens its runs: %+v", nodes["sleep"])
+	if nodes["sleep"]["feeds"] != nil || nodes["sleep"]["trigger"] == nil || !strings.HasPrefix(fmt.Sprint(nodes["sleep"]["open"]), "#/deck/schedule?") {
+		t.Fatalf("sleep runs on its schedule and opens its runs; what it feeds is the master's HTML: %+v", nodes["sleep"])
 	}
 	var pause map[string]any
 	for _, a := range v.Actions {

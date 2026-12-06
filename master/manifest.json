@@ -19,7 +19,7 @@
       "Daily review": "Ежедневный обзор",
       "Looks over the projects of deck and tells the owner in the feed what is worth doing.": "Просматривает модули deck и пишет владельцу в ленту, что стоит сделать.",
       "Look into an error": "Разобрать ошибку",
-      "Finds out why a process or a block of a screen of a project failed and tells the owner the fix in the feed.": "Выясняет, почему упал процесс или блок экрана модуля, и пишет владельцу в ленту, как исправить.",
+      "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.": "Разбирается со сбоем процесса, блока экрана или ответа, который процесс не принял, по навыку incident-recovery: повторяет, чинит или заводит задачу, где может, остальное предлагает и пишет владельцу в ленту.",
       "The process that failed": "Упавший процесс",
       "The command of the process": "Команда процесса",
       "The project of the failure": "Модуль, где случился сбой",

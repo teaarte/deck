@@ -1,10 +1,12 @@
 package harness
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strconv"
 	"sync"
@@ -21,8 +23,31 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
 	"deck2/internal/store"
+	"deck2/internal/upgrade"
 	"deck2/web"
 )
+
+// template is a base every migration ran on, made once by Main; a test's fresh home starts on a copy of it.
+var template []byte
+
+// migrateTemplate migrates a base in a folder of its own and keeps a copy of it as the template.
+func migrateTemplate() error {
+	dir, err := os.MkdirTemp("", "deck-template-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	st, err := store.Open(filepath.Join(dir, "deck.db"), nil, upgrade.Migrations, store.SyncOff)
+	if err != nil {
+		return err
+	}
+	to := filepath.Join(dir, "template.db")
+	if err := cmp.Or(st.Backup(context.Background(), to), st.Close()); err != nil {
+		return err
+	}
+	template, err = os.ReadFile(to)
+	return err
+}
 
 // WithTTL keeps a confirmation of the owner a day, for tests of what waits that long.
 func WithTTL(c *app.Config) { c.ConfirmTTL = 24 * time.Hour }
@@ -182,6 +207,15 @@ func New(t *testing.T, opts ...Option) *Env {
 	}
 	if s.home == "" {
 		s.home = t.TempDir()
+		if template != nil {
+			l, err := deckhome.Open(s.home)
+			if err == nil {
+				err = deckhome.WriteFile(l.DB(), template)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	if len(s.providers) == 0 {
 		WithAgent(nil)(s)

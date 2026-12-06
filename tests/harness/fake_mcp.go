@@ -127,6 +127,10 @@ func runWithFakes(m *testing.M) int {
 		return 1
 	}
 	defer drop()
+	if err := migrateTemplate(); err != nil {
+		fmt.Fprintln(os.Stderr, "the template base of the tests:", err)
+		return 1
+	}
 	Fakes, _ = os.Executable()
 	if built := os.Getenv("DECK_FAKES"); built != "" {
 		Fakes = built

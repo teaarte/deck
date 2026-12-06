@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -69,12 +70,19 @@ func TestAttentionIsOneRead(t *testing.T) {
 	words := map[string]string{"asks": "ask", "errors": "error", "talking": "chat", "running": "working", "calm": "idle"}
 	marks := map[string]string{"ask": "hand-finger", "error": "alert-circle", "working": "check", "idle": "check"}
 	read := func() attention {
-		var a attention
-		e.Must("deck.attention_get", nil, &a)
+		var a, after attention
 		var m struct{ Pulse pulse }
-		e.Must("deck.menu_get", nil, &m)
 		var lines []struct{ Kind, Title string }
-		e.Must("deck.today_get", nil, &lines)
+		// The three reads are one view only when the attention did not move between them.
+		for range 50 {
+			e.Must("deck.attention_get", nil, &a)
+			e.Must("deck.menu_get", nil, &m)
+			e.Must("deck.today_get", nil, &lines)
+			e.Must("deck.attention_get", nil, &after)
+			if reflect.DeepEqual(a, after) {
+				break
+			}
+		}
 		p := m.Pulse
 		if words[p.State] != a.State || p.Asks != a.Asks || p.Errors+p.Failed != a.Errors || p.Running != a.Chat+a.Working || p.Mark != marks[a.State] {
 			t.Fatalf("the pulse and the first line of Today say the attention: %+v; %+v", a, p)

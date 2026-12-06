@@ -1076,3 +1076,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   server, called by the names the agent's tool list gives them (`deck__web_search` on Goose), where it named a bare
   `web_search` that a model on an ACP agent called and its API refused.
   Modules: an agent prompt that names a deck tool says it is a tool of the deck MCP server, not a bare name.
+- 2026-12-06: an agent's turn that ends without a result while processes it started still run goes on once in its
+  session, told to wait for them with `process_get` and its `wait`; it fails `agent.left` only when it ends so a
+  second time. The master's `work` prompt says to wait for the researches it starts.
+  Modules: an agent that starts processes waits for them with `process_get` before it ends its turn.

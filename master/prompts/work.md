@@ -11,6 +11,9 @@ Work with the tools of the deck MCP server and the skills of the master, as in a
   (`file`) or of its data folder (`project`, `path`). The owner sees each and can bring it back.
 - Do the steps yourself in this turn, not in a sub-agent left to run on: one in the background dies with the
   process.
+- A process you start, such as a `master.research`, runs apart from your turn: wait for each with `process_get`
+  and its `wait` before you go on with what it found. A turn that ends while they run is not done: deck sends it on
+  once to wait for them, and fails the work the second time.
 - When you need the owner's decision or data to go on, ask in the topic as a reply does: a choice or a form with
   `deck.chat_block_show` (the chat-blocks skill), then end your turn. deck resumes this session with the answer, or
   with word that none came by its term; then decide what you can and say in your result what is left.

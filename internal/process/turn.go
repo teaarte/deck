@@ -315,6 +315,11 @@ func (r *Runner) converse(ctx context.Context, t *turn, a *agentTurn) {
 			if settled && !f.heard.blocked {
 				f.heard.invalid = validate(t.cmd, f.res.Structured)
 			}
+			if settled && !f.heard.blocked && f.heard.invalid == nil {
+				if left := r.leftWork(bg, a.run, resultOf(f)); left != nil {
+					f.heard.working = left.Text
+				}
+			}
 			f.questioned = !settled && r.questioned(bg, processID)
 			o = classify(f)
 		}
@@ -352,6 +357,12 @@ func (r *Runner) runAgain(ctx context.Context, t *turn, a *agentTurn, f *facts, 
 		req.Emit(provider.Event{Kind: provider.EventStderr, Text: "deck: " + next.Text + "; the turn goes on in its session"})
 		req.Resume = true
 		req.Prompt = master.Text("again", again{Why: "killed", Submit: a.sub != nil})
+	case forWork:
+		// The turn ended while the processes it started run: it goes on in its session once, told to wait for them.
+		f.waited = true
+		req.Emit(provider.Event{Kind: provider.EventStderr, Text: "deck: " + next.Text + "; the turn goes on in its session"})
+		req.Resume = true
+		req.Prompt = master.Text("again", again{Why: "work", Submit: a.sub != nil, Error: next.Text})
 	case forResult:
 		f.retried = true
 		req.Resume = true
@@ -393,8 +404,8 @@ func submitted(s *gateway.Submit) bool {
 	return got != nil
 }
 
-// again is what deck says to a turn it sends on, master/templates/again.md filled in: after a kill, on a resume, or
-// for a result it could not take.
+// again is what deck says to a turn it sends on, master/templates/again.md filled in: after a kill, on a resume, for
+// the work it started and left running, or for a result it could not take.
 type again struct {
 	Why, Error string
 	Submit     bool

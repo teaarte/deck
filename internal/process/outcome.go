@@ -180,8 +180,8 @@ type facts struct {
 	resume  bool
 	prompt  string
 	session string
-	// rejoined, revived and retried are the runs again the turn already had.
-	rejoined, revived, retried bool
+	// rejoined, revived, retried and waited are the runs again the turn already had.
+	rejoined, revived, retried, waited bool
 	// questioned is a question to the owner still open.
 	questioned bool
 	heard      *heard
@@ -192,6 +192,8 @@ type heard struct {
 	// blocked says the owner still owes the agent an answer; invalid is why the result does not fit its schema.
 	blocked bool
 	invalid error
+	// working says the turn ended without a result while processes it started run, empty when it did not.
+	working string
 }
 
 // rerun is an outcome of a turn that does not end it: the provider runs once more in the same turn.
@@ -219,6 +221,7 @@ const (
 	withTools   reason = "tools"
 	afterKill   reason = "killed"
 	forResult   reason = "result"
+	forWork     reason = "work"
 )
 
 func (takeIn) outcome() {}
@@ -232,7 +235,7 @@ var rules = []rule{
 	takenIn,
 	questionWaits,
 	killedOnce, killed, failedToRun, pastALimitOfDeck, modelUnavailable, usageLimit, lostLogin, agentFailed, apiRefused,
-	answerOwed, fits, offSchemaAgain, offSchema,
+	answerOwed, waitsForWork, fits, offSchemaAgain, offSchema,
 }
 
 // classify is how a turn of an agent ends by the facts of its last run of the provider.
@@ -395,16 +398,29 @@ func answerOwed(f *facts) Outcome {
 	return nil
 }
 
+// waitsForWork: the turn ended without a result while processes it started run, so it goes on in its session once,
+// told to wait for them; the second time settle fails it agent.left.
+func waitsForWork(f *facts) Outcome {
+	if f.heard.invalid != nil || f.heard.working == "" || f.waited || f.session == "" {
+		return nil
+	}
+	return rerun{Why: forWork, Text: f.heard.working}
+}
+
 // fits: the result fits its schema and the run settles.
 func fits(f *facts) Outcome {
 	if f.heard.invalid != nil {
 		return nil
 	}
-	result := f.res.Text
+	return Settle{Run: f.run, Result: resultOf(f), Text: f.res.Text, Said: true}
+}
+
+// resultOf is the result a turn gave: its structured output when its command has a schema, else its text.
+func resultOf(f *facts) string {
 	if len(f.t.cmd.Result) > 0 {
-		result = string(f.res.Structured)
+		return string(f.res.Structured)
 	}
-	return Settle{Run: f.run, Result: result, Text: f.res.Text, Said: true}
+	return f.res.Text
 }
 
 // offSchemaAgain: off its schema the second time, the result ends done and nothing acts on it.

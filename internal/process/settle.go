@@ -125,7 +125,7 @@ func (r *Runner) kept(ctx context.Context, u *run, result string) (string, error
 }
 
 // leftWork is the failure of an agent turn that ended without a result while processes it started still work, as
-// one that says it waits for them; a turn with a result handed in or by its schema ends done.
+// one that says it waits for them, once its turn went on told to wait; a turn with a result ends done.
 func (r *Runner) leftWork(ctx context.Context, u *run, result string) *fault.F {
 	if !u.agent {
 		return nil

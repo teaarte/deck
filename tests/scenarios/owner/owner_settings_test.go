@@ -22,6 +22,7 @@ import (
 	"deck2/internal/gateway"
 	"deck2/internal/health"
 	deckhome "deck2/internal/home"
+	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 	"deck2/tests/harness"
@@ -546,6 +547,36 @@ func TestAProjectHasItsOwnSettings(t *testing.T) {
 	}
 	if c := cells("Tokens with access"); len(c) != 1 || c[0][0] != "mine" {
 		t.Fatalf("only the tokens that reach the project: %v", c)
+	}
+}
+
+// TestModelCallsSayWhatWasDone: the Model calls table of a module's settings names the work by its command's title;
+// the command's name is only under its details.
+func TestModelCallsSayWhatWasDone(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		cost := 0.25
+		c.Req.OnUsage(provider.Usage{RequestModel: "big", Model: "big", Input: 100, Output: 20, CostUSD: &cost})
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	cmd := strings.Replace(harness.AgentCommand("check", ""), `"title": "check"`, `"title": "Check the notes"`, 1)
+	p := e.Project("quiet", harness.TestManifest([]string{cmd}, nil))
+	if got := e.WaitState(e.Run(p, "check"), "done", "error"); got.State != "done" {
+		t.Fatalf("the work runs: %+v", got)
+	}
+	var spend []struct{ Command, Title string }
+	e.Must("deck.spend_list", map[string]any{"project": "quiet"}, &spend)
+	if len(spend) != 1 || spend[0].Command != "check" || spend[0].Title != "Check the notes" {
+		t.Fatalf("spend_list gives the title of a command beside its name: %+v", spend)
+	}
+	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("quiet", "settings", "Model calls", nil)["rows"])
+	if len(rows) != 1 || rows[0].Cells[0] != "Check the notes" || len(rows[0].Details) == 0 || rows[0].Details[0] != "check" {
+		t.Fatalf("a row names what was done, the command under details: %+v", rows)
+	}
+	for _, c := range rows[0].Cells {
+		if c == "check" || c == "quiet.check" {
+			t.Fatalf("no column holds a command name: %+v", rows[0].Cells)
+		}
 	}
 }
 

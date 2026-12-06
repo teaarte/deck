@@ -1197,3 +1197,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: `deck.processes_list` has no input `brief` any more ("leave results out"): a call that names it is
   refused as an unknown field. Its rows to an agent or a script are brief by default; ask `fields` for what you read.
   Modules: a call of `deck.processes_list` with `brief` drops it and names in `fields` the fields it reads.
+- 2026-12-06: `deck.spend_list` gives each row `title`, what its command does in the owner's words, beside `command`,
+  its name.
+  Modules: a screen or script that shows the spend of commands shows `title` and keeps `command` for details.

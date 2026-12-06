@@ -17054,6 +17054,9 @@
             "subscription_usd": {
               "type": "number"
             },
+            "title": {
+              "type": "string"
+            },
             "unpriced": {
               "type": "integer"
             }
@@ -17071,6 +17074,7 @@
             "provider",
             "subscription",
             "subscription_usd",
+            "title",
             "unpriced"
           ],
           "type": "object"

@@ -131,7 +131,7 @@
           {"type": "table", "title": "Model calls", "icon": "message-chatbot", "when": "len(rows) > 0", "source": {"from": "deck.spend_list", "sort": "-last_at"},
             "description": "Which model each command called, how often and what it cost.",
             "columns": [
-              {"label": "Command", "bind": "command"},
+              {"label": "Work", "bind": "title", "details": "command"},
               {"label": "Model", "bind": "provider", "format": "tag"},
               {"label": "Paid", "bind": "subscription ? nil : cost_usd", "format": "money", "currency": "USD"},
               {"label": "Calls", "bind": "calls"},

@@ -20,9 +20,7 @@ var (
 	processNumber = regexp.MustCompile(`'#'\s*\+\s*string\(`)
 	// mechanicsLeft are the places of deck's screens that still show mechanics, by file, block and field; a list that
 	// only shrinks.
-	mechanicsLeft = []string{
-		"project-settings.json/Model calls/Command",
-	}
+	mechanicsLeft = []string{}
 )
 
 // Mechanics finds in deck's shipped screens a title, text or meta of an item or a bind of a column or field that shows

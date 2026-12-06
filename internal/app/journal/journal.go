@@ -31,6 +31,8 @@ type Service struct {
 	Groups func(ctx context.Context, workspace int64, lang string) func(model string) (string, int)
 	// Explain is how the gateway would decide a call now.
 	Explain func(ctx context.Context, act registry.Actor, command string, input json.RawMessage) (gateway.Verdict, error)
+	// Lookup is a command of the registry by its full name.
+	Lookup func(ctx context.Context, workspace int64, name string) (*registry.Command, error)
 }
 
 type callsListIn struct {
@@ -84,8 +86,10 @@ func (s *Service) callsList(ctx context.Context, act registry.Actor, in callsLis
 
 // spendRow is what model calls of a command on a provider and model used up.
 type SpendView struct {
-	Project  string `json:"project"`
-	Command  string `json:"command"`
+	Project string `json:"project"`
+	Command string `json:"command"`
+	// Title is what the command does in the owner's words, its name when deck knows no such command.
+	Title    string `json:"title"`
 	Provider string `json:"provider"`
 	Model    string `json:"model"`
 	Calls    int64  `json:"calls"`
@@ -148,12 +152,17 @@ func (s *Service) spendList(ctx context.Context, act registry.Actor, in spendLis
 	if err != nil {
 		return nil, err
 	}
+	lang := registry.Lang(ctx)
 	out := make([]SpendView, 0, len(rows))
 	for _, r := range rows {
 		if in.Project != "" && names[r.ProjectID] != in.Project {
 			continue
 		}
-		out = append(out, SpendView{Project: names[r.ProjectID], Command: r.Command, Provider: r.Provider, Model: r.Model, Calls: r.Calls,
+		title := r.Command
+		if c, err := s.Lookup(ctx, act.Workspace, names[r.ProjectID]+"."+r.Command); r.Command != "" && err == nil {
+			title = c.Tr(words.In(lang), lang, c.Title)
+		}
+		out = append(out, SpendView{Project: names[r.ProjectID], Command: r.Command, Title: title, Provider: r.Provider, Model: r.Model, Calls: r.Calls,
 			Unpriced: r.Unpriced, InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, CacheReadTokens: r.CacheReadTokens, CostUSD: r.CostUsd,
 			SubscriptionUSD: r.SubscriptionUsd, Subscription: r.Subscription != 0, LastAt: r.LastAt})
 	}

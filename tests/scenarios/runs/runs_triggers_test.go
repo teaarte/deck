@@ -420,7 +420,10 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 				}
 				params[k.(string)] = it[field]
 			}
-			e.Must(a["command"].(string), params, out)
+			code, body := e.Press(map[string]any{"command": a["command"], "params": params})
+			if code != 200 || out != nil && json.Unmarshal(body, out) != nil {
+				t.Fatalf("%s: %d %s", a["command"], code, body)
+			}
 			return
 		}
 		t.Fatalf("the schedule has no %s: %+v", verb, acts)

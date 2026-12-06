@@ -51,8 +51,8 @@ var exceptions = map[string][]string{
 		"internal/process/files.go:243", "internal/process/health.go:33", "internal/process/log.go:72",
 		"internal/process/resume.go:123", "internal/process/resume.go:255",
 		"internal/process/script.go:196", "internal/process/submit.go:57", "internal/process/tool.go:142",
-		"internal/process/turn.go:304", "internal/process/wake.go:195", "internal/process/wake.go:212",
-		"internal/process/wake.go:217",
+		"internal/process/turn.go:308", "internal/process/wake.go:199", "internal/process/wake.go:216",
+		"internal/process/wake.go:221",
 	},
 	"failure": {
 		"internal/app/owners/devices.go:236", "internal/app/project/import.go:135",

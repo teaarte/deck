@@ -123,7 +123,7 @@ func (r *Runner) prepare(ctx context.Context, t *turn, p db.Process, trial bool,
 		return nil, false
 	}
 	if !r.deps.Router.State(ctx, proj.WorkspaceID, pv.Name()).Goes {
-		r.hold(ctx, *t, wait{reason: WaitProvider, on: pv.Name(), silence: SilenceFail + fault.ModelUnavailable, until: r.now().Add(providerTerm)})
+		r.hold(ctx, *t, wait{reason: WaitProvider, on: pv.Name(), silence: SilenceFail + fault.ModelUnavailable, until: r.providerUntil(pv.Name())})
 		return nil, false
 	}
 	t.folder = p.Folder
@@ -284,6 +284,10 @@ func (r *Runner) converse(ctx context.Context, t *turn, a *agentTurn) {
 		f.t, f.res, f.err, f.heard = *t, res, err, nil
 		f.resume, f.prompt, f.session = req.Resume, req.Prompt, req.SessionID
 		f.taken = a.sub != nil && a.sub.Taken()
+		f.nodeAway = false
+		if _, ok := pv.(provider.Noded); ok && res.Is(fault.ModelUnavailable) {
+			f.nodeAway = !r.deps.Router.State(bg, a.proj.WorkspaceID, pv.Name()).Goes
+		}
 		f.submitted = a.sub != nil && submitted(a.sub)
 		f.left = leftModel(ctx)
 		if f.left != nil && f.taken {

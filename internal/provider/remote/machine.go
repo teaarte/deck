@@ -142,6 +142,28 @@ func (m *Machine) wait(ctx context.Context, emit func(provider.Event), what, the
 // bringing keeps the files of one run coming back apart from those of another.
 var bringing sync.Mutex
 
+// unbrought are the files of runs whose node went away and did not come back in time, by session: the folders and
+// the files as sent. The next run of the session brings them first; a restart of deck forgets them.
+var unbrought sync.Map
+
+type sentOf struct {
+	roots []string
+	sent  map[string]stamp
+}
+
+// left keeps the files of a run whose node went away, for the next run of its session to bring.
+func (m *Machine) left(session string, roots []string, sent map[string]stamp) {
+	unbrought.Store(session, sentOf{roots: roots, sent: sent})
+}
+
+// bringLeft brings the files a run of the session left on the node when it went away, before the session goes on.
+func (m *Machine) bringLeft(ctx context.Context, session string, say func(string)) {
+	if v, ok := unbrought.LoadAndDelete(session); ok {
+		was := v.(sentOf)
+		m.bring(ctx, session, was.roots, was.sent, say)
+	}
+}
+
 // bring takes the files a run changed back from the node, unless deck's disk would not hold them; a file that changed
 // on deck since it was sent, as by another run of the project, stays deck's, and say tells the run's log which.
 func (m *Machine) bring(ctx context.Context, session string, roots []string, sent map[string]stamp, say func(string)) {

@@ -103,11 +103,11 @@ func TestAnAgentOnANodeAsksAndHandsItsResultInThroughDeck(t *testing.T) {
 
 // claudeOnNode is a deck on the fake Claude Code and a node Mac that runs claude-code on a fake of its own, its turns
 // waiting wait for a node gone away.
-func claudeOnNode(t *testing.T, wait time.Duration) (e *harness.Env, own, onNode *harness.FakeCLI, n *harness.Node) {
+func claudeOnNode(t *testing.T, wait time.Duration, opts ...harness.Option) (e *harness.Env, own, onNode *harness.FakeCLI, n *harness.Node) {
 	own, onNode = harness.NewCLI(t), harness.NewCLI(t)
 	own.Stream(0, "ok.jsonl")
 	onNode.Stream(0, "ok.jsonl")
-	e = harness.New(t, harness.WithCLI(own), harness.WithConfig(func(c *app.Config) { c.NodeWait = wait }))
+	e = harness.New(t, append([]harness.Option{harness.WithCLI(own), harness.WithConfig(func(c *app.Config) { c.NodeWait = wait })}, opts...)...)
 	n = e.PairNode("Mac")
 	n.RunAgents(func(spec remote.Spec, home string, _ func(provider.ModelHooks) http.Handler) provider.Provider {
 		return onNode.Adapter(home)
@@ -174,6 +174,65 @@ func TestAnAgentWhoseNodeComesBackGoesOnInItsSession(t *testing.T) {
 	}
 	if b, err := os.ReadFile(filepath.Join(deckhome.Layout(e.Home).RunWork(id), "before-the-cut.txt")); err != nil || string(b) != "cut\n" {
 		t.Fatalf("what the turn did on the node before it went away stays: %q %v", b, err)
+	}
+}
+
+// TestATurnBoundToANodeWaitsForItPastADay: a turn of a node's agent with no other agent in its assignment waits for
+// its node past a day and goes on in its session when the node is back; a turn whose node is revoked fails.
+func TestATurnBoundToANodeWaitsForItPastADay(t *testing.T) {
+	t.Parallel()
+	e, own, onNode, n := claudeOnNode(t, 2*time.Second, harness.WithClock())
+	onNode.Before(`[ "$n" = 1 ] && { echo cut > before-the-cut.txt; sleep 60; }`)
+	p := e.Project("plain", harness.OnLogin(harness.PlainManifest))
+	e.UseModels("plain.work", "claude-code@Mac")
+	id := e.Run(p, "work")
+	cut := filepath.Join(deckhome.Layout(n.Home).Mirror(e.Session(id)), "work", "runs", harness.Itoa(id), "work", "before-the-cut.txt")
+	e.Until("the turn on the node to write its first file", func() bool { _, err := os.Stat(cut); return err == nil })
+	n.Stop()
+	held := func(id int64) {
+		t.Helper()
+		got := e.WaitState(id, "waiting:provider")
+		if got.Wait == nil || got.Wait.Reason != "provider" || got.Wait.On != "claude-code@Mac" || got.Wait.Until != "" {
+			t.Fatalf("the turn waits for its node with no term: %+v", got.Wait)
+		}
+		e.Clock.Add(30 * time.Hour)
+		e.Tick()
+		if got := e.Proc(id); got.State != "waiting:provider" {
+			t.Fatalf("the turn still waits for its node after 30 hours: %+v %+v", got, e.Fault(id))
+		}
+	}
+	held(id)
+	n.Start()
+	e.Until("the turn to go on once its node is back", func() bool {
+		e.Tick()
+		return e.Proc(id).State == "done"
+	})
+	if onNode.Calls() != 2 || own.Calls() != 0 {
+		t.Fatalf("the turn went on on the node, not on deck: %d %d", onNode.Calls(), own.Calls())
+	}
+	if s, ok := harness.Flag(onNode.Call(2).Args, "--resume"); !ok || s != e.Session(id) {
+		t.Fatalf("the turn goes on in its session: %v", onNode.Call(2).Args)
+	}
+	if b, err := os.ReadFile(filepath.Join(deckhome.Layout(e.Home).RunWork(id), "before-the-cut.txt")); err != nil || string(b) != "cut\n" {
+		t.Fatalf("what the turn did on the node before it went away comes to deck: %q %v", b, err)
+	}
+
+	onNode.Before(`[ "$n" = 3 ] && sleep 60`)
+	second := e.Run(p, "work")
+	e.Until("the second turn to start on the node", func() bool { return onNode.Calls() == 3 })
+	n.Stop()
+	held(second)
+	e.Must("deck.device_revoke", map[string]any{"device": n.Joined.Device}, nil)
+	e.Until("the turn to fail once its node is revoked", func() bool {
+		e.Tick()
+		return e.Proc(second).State == "error"
+	})
+	if f := e.Fault(second); f.ErrorType != "model.unavailable" || !strings.Contains(f.Error, "waited for claude-code@Mac, which is gone") ||
+		!strings.Contains(f.Error, `no node "Mac"`) {
+		t.Fatalf("a turn whose node is revoked fails, saying so: %+v", f)
+	}
+	if own.Calls() != 0 {
+		t.Fatalf("no other agent took the turn: %d", own.Calls())
 	}
 }
 

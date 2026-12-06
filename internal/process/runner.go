@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -81,6 +82,30 @@ const (
 	toolsTerm    = time.Hour
 	signInTerm   = 7 * 24 * time.Hour
 )
+
+// providerUntil is the term of a wait for a provider: none for an agent of a node, whose turns wait while it stays paired.
+func (r *Runner) providerUntil(name string) time.Time {
+	if _, _, ok := provider.AtNode(name); ok {
+		return time.Time{}
+	}
+	return r.now().Add(providerTerm)
+}
+
+// unpaired fails a turn held for an agent of a node that is gone, as by its revoke; true when it did.
+func (r *Runner) unpaired(ctx context.Context, p db.Process) bool {
+	if _, _, ok := provider.AtNode(p.Provider); !ok {
+		return false
+	}
+	_, err := r.deps.Router.Named(ctx, p.ProjectID, p.Provider)
+	if fault.Status(err) != http.StatusNotFound {
+		return false
+	}
+	if ok, err := r.claim(ctx, p.ID, p.WaitReason); err != nil || !ok {
+		return false
+	}
+	r.apply(ctx, p.ID, Fail{F: fault.New(fault.ModelUnavailable, fmt.Sprintf("deck: the turn waited for %s, which is gone: %s", p.Provider, strings.TrimPrefix(fault.Refusal(err).Text, "deck: ")))})
+	return true
+}
 
 // MaxDepth is the longest chain of processes that start one another.
 const MaxDepth = 8

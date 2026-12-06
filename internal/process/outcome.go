@@ -152,7 +152,7 @@ func (r *Runner) apply(ctx context.Context, processID int64, o Outcome) {
 		}
 	case Hold:
 		r.warnOf(ctx, processID, o.Warn, health.Provider(o.Provider))
-		r.hold(ctx, o.Turn, wait{reason: WaitProvider, on: o.Provider, silence: SilenceFail + fault.ModelUnavailable, until: r.now().Add(providerTerm)})
+		r.hold(ctx, o.Turn, wait{reason: WaitProvider, on: o.Provider, silence: SilenceFail + fault.ModelUnavailable, until: r.providerUntil(o.Provider)})
 	case LostTools:
 		r.lostTools(ctx, o.Turn, o.Provider, o.Err)
 	case Gone:
@@ -182,9 +182,9 @@ type facts struct {
 	session string
 	// rejoined, revived, retried and waited are the runs again the turn already had.
 	rejoined, revived, retried, waited bool
-	// questioned is a question to the owner still open.
-	questioned bool
-	heard      *heard
+	// questioned is a question to the owner still open; nodeAway that the node of a provider that did not answer is away.
+	questioned, nodeAway bool
+	heard                *heard
 }
 
 // heard is what deck knows of a turn once it took its answer in.
@@ -345,14 +345,21 @@ func pastALimitOfDeck(f *facts) Outcome {
 	return HandOn{Turn: f.t, From: f.pv, F: lf, Else: Fail{F: lf}}
 }
 
-// modelUnavailable: the work goes on on the next model, else the turn fails.
+// modelUnavailable: the work goes on on the next model, else a turn whose node is away waits for it in its session, else
+// the turn fails.
 func modelUnavailable(f *facts) Outcome {
 	if !f.res.Is(fault.ModelUnavailable) {
 		return nil
 	}
 	text := f.res.Fault.Text
 	uf := fault.With(fault.ModelUnavailable, fmt.Sprintf("%s did not answer: %s", f.pv.Name(), untrusted.Flat(text, 200)), text)
-	return HandOn{Turn: f.t, From: f.pv, F: uf, Broke: true, Else: Fail{F: uf, Result: text, Broke: f.pv.Name()}}
+	var otherwise Outcome = Fail{F: uf, Result: text, Broke: f.pv.Name()}
+	if f.nodeAway {
+		held := f.t
+		held.resume, held.message = true, "deck: the node of your turn was away and is back. Continue where you stopped."
+		otherwise = Hold{Turn: held, Provider: f.pv.Name(), Warn: fmt.Sprintf("%s waits for %s: %s", cmp.Or(f.t.cmd.Title, f.t.cmd.Name), f.pv.Name(), untrusted.Flat(text, 200))}
+	}
+	return HandOn{Turn: f.t, From: f.pv, F: uf, Broke: true, Else: otherwise}
 }
 
 // usageLimit: a usage limit of the provider.

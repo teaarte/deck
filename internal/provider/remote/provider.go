@@ -137,6 +137,7 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 	if err != nil {
 		return p.unavailable("%v", err), nil
 	}
+	p.cfg.bringLeft(context.WithoutCancel(ctx), req.SessionID, p.say(req))
 	// The folders given go to the node and never come back from it.
 	var given []string
 	for _, d := range req.Given {
@@ -184,6 +185,7 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 		what := "went away during the turn (" + vanished.Error() + ")"
 		back, res, err := p.wait(ctx, req, what)
 		if !back {
+			p.cfg.left(req.SessionID, roots, sent)
 			return res, err
 		}
 		// What the turn did on the node before it went away comes to deck before the turn goes on in its session.
@@ -312,7 +314,7 @@ func (p *Provider) turn(ctx context.Context, req provider.Request, st start) (re
 // wait waits for a node that is gone, as the feed says; back is false when it did not come back in time, with the
 // outcome of the turn then: the next agent takes it.
 func (p *Provider) wait(ctx context.Context, req provider.Request, what string) (back bool, res provider.Result, err error) {
-	back, err = p.cfg.wait(ctx, req.Emit, what, fmt.Sprintf("the turn of %s waits up to %s for it, then goes to the next agent", p.Name(), p.cfg.wait0()))
+	back, err = p.cfg.wait(ctx, req.Emit, what, fmt.Sprintf("the turn of %s waits up to %s for it, then goes to the next agent, or else waits until the node is back", p.Name(), p.cfg.wait0()))
 	if back || err != nil {
 		return back, provider.Result{}, err
 	}

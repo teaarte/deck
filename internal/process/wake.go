@@ -117,7 +117,11 @@ func wakers() map[string]waker {
 			free: func(r *Runner, ctx context.Context, h db.ListHeldRow) (bool, *slot) {
 				return r.deps.Router.State(ctx, h.WorkspaceID, h.Process.Provider).Goes, nil
 			},
-			busy: func(r *Runner, ctx context.Context, h db.ListHeldRow) { r.reassigned(ctx, h.WorkspaceID, h.Process) }},
+			busy: func(r *Runner, ctx context.Context, h db.ListHeldRow) {
+				if !r.reassigned(ctx, h.WorkspaceID, h.Process) {
+					r.unpaired(ctx, h.Process)
+				}
+			}},
 		WaitRight: {
 			key: func(h db.ListHeldRow) string { return "right:" + h.Process.WaitOn },
 			free: func(r *Runner, ctx context.Context, h db.ListHeldRow) (bool, *slot) {

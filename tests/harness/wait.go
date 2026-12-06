@@ -8,10 +8,16 @@ import (
 	"deck2/internal/events"
 )
 
-// settle gives deck a moment to start whatever it would, for a check that nothing more happens.
+// Settle waits until deck's background work and its turns have ended, for a check that nothing more happens.
 func (e *Env) Settle() {
-	time.Sleep(100 * time.Millisecond)
-	e.App.Runner.Wait()
+	e.T.Helper()
+	e.Until("deck's background work and turns to end", func() bool {
+		if !e.App.Idle() {
+			return false
+		}
+		e.App.Runner.Wait()
+		return e.App.Idle()
+	})
 }
 
 // wait is how long a test waits for what deck does: long, since a wait that holds returns at once and a loaded

@@ -199,7 +199,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Nodes = node.NewHub(st.Now, func(device int64, online bool) {
 		a.Owners.NodeChanged(device, online)
 		if online {
-			a.bg.Go(a.Runner.Wake)
+			a.bg.long(a.Runner.Wake)
 		}
 	})
 	a.Nodes.Denied = func(device int64) { a.Owners.NodeChanged(device, true) }
@@ -337,19 +337,40 @@ type background struct {
 	ctx     context.Context
 	mu      sync.Mutex
 	wg      sync.WaitGroup
+	running atomic.Int64
 	stopped bool
 }
 
-// Go runs f beside the calls unless deck stops, and reports whether it runs.
+// Go runs f beside the calls unless deck stops, counted in running until it returns, and reports whether it runs.
 func (b *background) Go(f func(ctx context.Context)) bool {
+	return b.start(f, true)
+}
+
+// long runs f for as long as deck runs, apart from the count of Go.
+func (b *background) long(f func(ctx context.Context)) bool {
+	return b.start(f, false)
+}
+
+func (b *background) start(f func(ctx context.Context), counted bool) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.stopped {
 		return false
 	}
-	b.wg.Go(func() { f(b.ctx) })
+	if counted {
+		b.running.Add(1)
+	}
+	b.wg.Go(func() {
+		if counted {
+			defer b.running.Add(-1)
+		}
+		f(b.ctx)
+	})
 	return true
 }
+
+// Idle says no work that Go started runs; the loop, the nodes' connections and the wake of turns are not counted.
+func (a *App) Idle() bool { return a.bg.running.Load() == 0 }
 
 func (b *background) stop() {
 	b.mu.Lock()
@@ -382,8 +403,8 @@ func (a *App) redo(ctx context.Context, now time.Time) {
 func (a *App) Run(ctx context.Context, every time.Duration) {
 	a.Providers.Checks(ctx, a.Store.Now())
 	a.Start(ctx)
-	a.bg.Go(func(ctx context.Context) { a.Loop(ctx, every) })
-	a.bg.Go(a.Owners.Nodes)
+	a.bg.long(func(ctx context.Context) { a.Loop(ctx, every) })
+	a.bg.long(a.Owners.Nodes)
 }
 
 // missingPrograms are the scripts of a project whose programs deck does not find, by script name; scripts that run on

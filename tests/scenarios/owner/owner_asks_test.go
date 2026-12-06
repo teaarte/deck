@@ -124,6 +124,8 @@ func TestAnAskMadeBeforeTheUpdateIsAnsweredAfter(t *testing.T) {
 	if !strings.Contains(payload, `"caller":`) || strings.Contains(payload, `"who":`) {
 		t.Fatalf("the ask is of the earlier format: %s", payload)
 	}
+	// The base before the migration that raises such asks, which deck shows nowhere.
+	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 98`)
 
 	e2 := e.Restart()
 	e2.Answer(asks[0].ID, "allow")

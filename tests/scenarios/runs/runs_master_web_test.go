@@ -82,11 +82,9 @@ func TestTheMasterReadsMarkedPagesByItsGrant(t *testing.T) {
 	}
 
 	// A base of an older deck, whose owner let the master read marked pages by the setting.
-	e.SQL(`ALTER TABLE right_grant DROP COLUMN marked`)
+	e.Rewind(97)
 	// Its setting, which the migration turns into the grant's answer.
 	e.SQL(`INSERT OR REPLACE INTO setting (workspace_id, key, value) VALUES (1, 'setting:master_web', 'always')`)
-	// The migration of the base, which deck shows nowhere.
-	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 97`)
 	e = e.Restart()
 	var marked, settings int
 	// The grant's answer and the setting it replaced.

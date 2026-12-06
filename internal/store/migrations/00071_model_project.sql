@@ -3,4 +3,4 @@
 ALTER TABLE model ADD COLUMN project_id INTEGER;
 
 -- +goose Down
-SELECT 1;
+ALTER TABLE model DROP COLUMN project_id;

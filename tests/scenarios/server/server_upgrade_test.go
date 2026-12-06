@@ -21,9 +21,7 @@ import (
 func olderBase(e *harness.Env) {
 	e.T.Helper()
 	// The base of a deck before where untrusted text came from was data, to be migrated.
-	e.SQL(`ALTER TABLE process DROP COLUMN read_from; ALTER TABLE project DROP COLUMN read_from; ALTER TABLE project DROP COLUMN link; ALTER TABLE project DROP COLUMN library_version; ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted; DROP TABLE acp_agent; ALTER TABLE right_grant DROP COLUMN local; ALTER TABLE right_grant DROP COLUMN marked`)
-	// The migration of the base, which deck shows nowhere.
-	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 92`)
+	e.Rewind(92)
 }
 
 // TestAnUpdateKeepsTheBaseItMigrates: a start that migrates the base first keeps it in a snapshot of its own, and the
@@ -155,7 +153,7 @@ func TestAnAskFrozenByAnOlderDeckStillAnswers(t *testing.T) {
 	// The key as a deck before v0.3.2 kept it.
 	e.SQL(`UPDATE call_key SET result = json_extract(result, '$.data') WHERE key = 'older'`)
 	// The base before the migration that raises them, which deck shows nowhere.
-	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 98`)
+	e.Rewind(98)
 	e = e.Restart()
 	var effect string
 	// The key as the start left it, which deck shows nowhere.

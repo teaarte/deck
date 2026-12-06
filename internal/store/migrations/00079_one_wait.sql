@@ -26,4 +26,8 @@ UPDATE ask SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', created_at, '+7 days'
 WHERE state = 'open' AND kind = 'login' AND expires_at IS NULL;
 
 -- +goose Down
-SELECT 1;
+-- The states stay waiting: going back is the snapshot of the update.
+ALTER TABLE process DROP COLUMN wait_silence;
+ALTER TABLE process DROP COLUMN wait_on;
+ALTER TABLE process DROP COLUMN wait_reason;
+ALTER TABLE process RENAME COLUMN wait_until_ms TO pause_until_ms;

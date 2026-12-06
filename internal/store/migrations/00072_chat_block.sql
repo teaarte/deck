@@ -5,4 +5,6 @@ ALTER TABLE chat_message ADD COLUMN answer TEXT NOT NULL DEFAULT '';
 ALTER TABLE chat_message ADD COLUMN answered_at TEXT;
 
 -- +goose Down
-SELECT 1;
+ALTER TABLE chat_message DROP COLUMN answered_at;
+ALTER TABLE chat_message DROP COLUMN answer;
+ALTER TABLE chat_message DROP COLUMN block;

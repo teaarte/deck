@@ -4,11 +4,16 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/pressly/goose/v3"
+
 	"deck2/internal/docs"
 	"deck2/internal/store/db"
+	"deck2/internal/upgrade"
 )
 
 // SQL runs a statement on the base past every command: old data, or a state deck reaches no other way.
@@ -16,6 +21,21 @@ func (e *Env) SQL(query string, args ...any) {
 	e.T.Helper()
 	if _, err := e.App.Store.DB.Exec(query, args...); err != nil {
 		e.T.Fatalf("sql: %v\n%s", err, query)
+	}
+}
+
+// Rewind takes the base back to before migration version by the Down of it and of every later one, as an older deck
+// left it; the next Restart migrates it again.
+func (e *Env) Rewind(version int64) {
+	e.T.Helper()
+	dir := os.DirFS(filepath.Join(Root, "internal", "store", "migrations"))
+	p, err := goose.NewProvider(goose.DialectSQLite3, e.App.Store.DB, dir, goose.WithDisableGlobalRegistry(true),
+		goose.WithGoMigrations(upgrade.Migrations...))
+	if err == nil {
+		_, err = p.DownTo(context.Background(), version-1)
+	}
+	if err != nil {
+		e.T.Fatalf("rewind to before %d: %v", version, err)
 	}
 }
 

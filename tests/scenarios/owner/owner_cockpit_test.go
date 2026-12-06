@@ -747,8 +747,8 @@ func TestANoteOpensItsScreenOfTheProjectOrOfDeck(t *testing.T) {
 		t.Fatalf("a note gives the buttons the bell draws, opening its screen and marking it read: %+v", feed)
 	}
 	data, _ := json.Marshal(e.Screen("", "cockpit", nil))
-	for _, want := range []string{`{"project":"","record":0,"screen":"schedule","verb":"open","label":"Open","icon":"arrow-up-right"}`,
-		`{"project":"web","record":0,"screen":"main","verb":"open","label":"Open","icon":"arrow-up-right"}`} {
+	for _, want := range []string{`{"verb":"open","screen":"schedule","label":"Open","icon":"arrow-up-right"}`,
+		`{"verb":"open","project":"web","screen":"main","label":"Open","icon":"arrow-up-right"}`} {
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("the cockpit opens the screen of a note %s: %s", want, data)
 		}

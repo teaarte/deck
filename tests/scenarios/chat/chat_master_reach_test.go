@@ -20,7 +20,7 @@ type reachCall struct {
 	Out  string         `json:"out"`
 }
 
-// TestTheMasterReachesModulesByItsGrants: the master reads and writes a module's data by its grant data, changes the
+// TestTheMasterReachesModulesByItsGrants: the master reads a module's data by its grant data, writes it and changes the
 // module by its grant modules, reaches its own without them; deck.right_set stays the owner's. spec: GATE-002, MST-009
 func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 	t.Parallel()
@@ -158,9 +158,8 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("spend_days_list", map[string]any{}),
 		call("manifest_save", map[string]any{"project": "sketch", "manifest": harness.PlainManifest}),
 		call("record_upsert", map[string]any{"project": "notes", "collection": "ideas", "records": harness.Jsonl(map[string]any{"title": "NEWWORD", "score": 1})}),
+		named("update where", "record_update", map[string]any{"project": "notes", "collection": "ideas", "where": `{"score": 8}`, "patch": `{"score": 2}`}),
 		call("record_update", map[string]any{"record": recs[0].ID, "patch": `{"score": 1}`}),
-		named("update where", "record_update", map[string]any{"project": "notes", "collection": "ideas", "where": `{"score": 8}`, "patch": `{"score": 1}`}),
-		call("record_delete", map[string]any{"record": recs[0].ID}),
 		call("document_save", map[string]any{"project": "notes", "name": "notes/plan.md", "kind": "doc", "text": "SAVEWORD"}),
 		named("own save", "document_save", map[string]any{"project": "master", "name": "notes/own.md", "kind": "doc", "text": "OWNWORD"}),
 		call("document_revert", map[string]any{"document": scripts[0].ID, "revision": 1}),
@@ -169,18 +168,24 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("project_pause", map[string]any{"project": "notes", "paused": false}),
 	)
 	// spec: GATE-002, MST-009
-	for _, tool := range []string{"record_upsert", "record_update", "update where", "record_delete", "document_save"} {
-		if !got[tool].Bad || !strings.Contains(got[tool].Out, "the master holds no right data on notes") {
-			t.Fatalf("without its grant the master's write %s of the module's data is refused: %s", tool, got[tool].Out)
+	// Its data right only reads: it writes by its right modules.
+	for _, tool := range []string{"record_upsert", "update where", "record_update", "document_save", "own save"} {
+		if got[tool].Bad {
+			t.Fatalf("without the data grant the master's write %s goes by its right modules: %s", tool, got[tool].Out)
 		}
 	}
-	if got["own save"].Bad {
-		t.Fatalf("the master writes its own project: %s", got["own save"].Out)
+	ideas := func() map[string]any {
+		t.Helper()
+		var left []struct{ Data map[string]any }
+		e.Must("deck.records_list", map[string]any{"project": "notes", "collection": "ideas"}, &left)
+		out := map[string]any{}
+		for _, r := range left {
+			out[r.Data["title"].(string)] = r.Data["score"]
+		}
+		return out
 	}
-	var left []struct{ Data map[string]any }
-	e.Must("deck.records_list", map[string]any{"project": "notes", "collection": "ideas"}, &left)
-	if len(left) != 1 || left[0].Data["score"] != float64(8) {
-		t.Fatalf("the refused writes left the module's records as they were: %+v", left)
+	if left := ideas(); len(left) != 2 || left["IDEAWORD"] != float64(1) || left["NEWWORD"] != float64(1) {
+		t.Fatalf("the master's writes by its right modules changed the module's records: %+v", left)
 	}
 	if !got["records_list"].Bad || !strings.Contains(got["records_list"].Out, "the master holds no right data on notes.ideas") ||
 		!got["record_get"].Bad || strings.Contains(got["record_get"].Out, "IDEAWORD") {
@@ -208,6 +213,12 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("document_delete", map[string]any{"document": scripts[0].ID}),
 		named("delete by name", "document_delete", map[string]any{"project": "notes", "name": "scripts/keep.py"}),
 		call("process_stop", map[string]any{"process": started.Process}),
+		call("record_upsert", map[string]any{"project": "notes", "collection": "ideas", "records": harness.Jsonl(map[string]any{"title": "LASTWORD", "score": 1})}),
+		call("record_update", map[string]any{"record": recs[0].ID, "patch": `{"score": 3}`}),
+		named("update where", "record_update", map[string]any{"project": "notes", "collection": "ideas", "where": `{"score": 1}`, "patch": `{"score": 3}`}),
+		call("record_delete", map[string]any{"record": recs[0].ID}),
+		call("collection_delete", map[string]any{"project": "notes", "collection": "ideas"}),
+		named("save", "document_save", map[string]any{"project": "notes", "name": "notes/plan.md", "kind": "doc", "text": "SAVEWORD2"}),
 		call("process_rework", map[string]any{"process": started.Process, "remark": "REWORKWORD"}),
 		call("trigger_run", map[string]any{"trigger": triggers[0].ID}),
 		call("trigger_pause", map[string]any{"trigger": triggers[0].ID, "paused": false}),
@@ -221,7 +232,8 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		t.Fatalf("without its grant the master's save of a module's manifest is refused: %s", got["manifest_save"].Out)
 	}
 	// spec: GATE-002, DGATE-002
-	for _, tool := range []string{"document_revert", "document_delete", "delete by name", "process_stop", "process_rework", "trigger_run", "trigger_pause", "project_pause"} {
+	for _, tool := range []string{"document_revert", "document_delete", "delete by name", "process_stop", "record_upsert", "record_update",
+		"update where", "record_delete", "collection_delete", "save", "process_rework", "trigger_run", "trigger_pause", "project_pause"} {
 		if !got[tool].Bad || !strings.Contains(got[tool].Out, "the master holds no right modules on notes") {
 			t.Fatalf("without its grant modules the master's %s of the module is refused: %s", tool, got[tool].Out)
 		}
@@ -238,8 +250,8 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		Project bool `json:"project_paused"`
 	}
 	e.Must("deck.triggers_list", map[string]any{"project": "notes"}, &paused)
-	if keep.Revision != 3 || len(paused) != 1 || !paused[0].Own || paused[0].Project {
-		t.Fatalf("the refused changes left the module as the granted ones made it: %+v %+v", keep, paused)
+	if left := ideas(); keep.Revision != 3 || len(paused) != 1 || !paused[0].Own || paused[0].Project || len(left) != 2 || left["IDEAWORD"] != float64(1) {
+		t.Fatalf("the refused changes left the module as the granted ones made it: %+v %+v %+v", keep, paused, left)
 	}
 	close(release)
 	e.WaitState(started.Process, "stopped", "done", "error")

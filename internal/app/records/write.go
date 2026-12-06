@@ -150,7 +150,7 @@ type recordUpsertIn struct {
 func (s *Service) recordUpsert(ctx context.Context, act registry.Actor, in recordUpsertIn) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err == nil {
-		err = access.MayWrite(ctx, s.St.Q, act, p, in.Collection, "")
+		err = access.MayChange(ctx, s.St.Q, act, p)
 	}
 	if err != nil {
 		return nil, err
@@ -213,7 +213,7 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 	rec, err := s.St.Q.GetRecord(ctx, in.Record)
 	rec, p, err := access.Owned(ctx, s.St.Q, act, rec, err, rec.ProjectID, registry.NotFound("no record %d", in.Record))
 	if err == nil {
-		err = access.MayWrite(ctx, s.St.Q, act, p, rec.Collection, "")
+		err = access.MayChange(ctx, s.St.Q, act, p)
 	}
 	if err != nil {
 		return nil, err
@@ -239,7 +239,7 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in recordUpdateIn, since time.Time, edit func(map[string]any) map[string]any) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err == nil {
-		err = access.MayWrite(ctx, s.St.Q, act, p, in.Collection, "")
+		err = access.MayChange(ctx, s.St.Q, act, p)
 	}
 	if err != nil {
 		return nil, err

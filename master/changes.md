@@ -1089,3 +1089,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: a part of an item of `asks_list` with `by_work` gives the diff of the document its yes saves in a field of
   its own, `diff`, and no longer in its `text`; Today shows each part's diff under the item's details.
   Modules: read a part's `diff` for what a save changes, not its `text`.
+- 2026-12-06: the master's data right only reads: its writes to another module's records and documents
+  (`deck.record_upsert`, `deck.record_update`, `deck.record_delete`, `deck.collection_delete`, `deck.document_save`) need
+  its right modules on that module, as its `deck.process_rework` and `deck.trigger_run` of another module now do. Its
+  built-in manifest grants modules on `*`, so nothing it does now is refused.
+  Modules: nothing.

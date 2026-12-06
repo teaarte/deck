@@ -411,14 +411,14 @@ func ownSave(kind string) error {
 }
 
 // mayWrite refuses an agent or script a document of its project other than artifacts and memory unless writes in
-// its manifest names it, and the master another module's document its grants do not reach (access.MayWrite).
+// its manifest names it, and the master another module's document its right modules does not reach (access.MayChange).
 func mayWrite(ctx context.Context, q *db.Queries, act registry.Actor, s docs.Scope, kind, name string) error {
 	if act.Kind == registry.Master && s.Project != 0 {
 		p, err := q.GetProject(ctx, s.Project)
 		if err != nil {
 			return err
 		}
-		return access.MayWrite(ctx, q, act, p, "", name)
+		return access.MayChange(ctx, q, act, p)
 	}
 	if act.Kind != registry.Agent || kind == docs.KindArtifact || kind == docs.KindMemory {
 		return nil

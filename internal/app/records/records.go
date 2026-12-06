@@ -140,7 +140,7 @@ type collectionDeleteIn struct {
 func (s *Service) collectionDelete(ctx context.Context, act registry.Actor, in collectionDeleteIn) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err == nil {
-		err = access.MayWrite(ctx, s.St.Q, act, p, in.Collection, "")
+		err = access.MayChange(ctx, s.St.Q, act, p)
 	}
 	if err != nil {
 		return nil, err
@@ -210,7 +210,7 @@ func (s *Service) recordDelete(ctx context.Context, act registry.Actor, in recor
 	rec, err := s.St.Q.GetRecord(ctx, in.Record)
 	rec, p, err := access.Owned(ctx, s.St.Q, act, rec, err, rec.ProjectID, registry.NotFound("no record %d", in.Record))
 	if err == nil {
-		err = access.MayWrite(ctx, s.St.Q, act, p, rec.Collection, "")
+		err = access.MayChange(ctx, s.St.Q, act, p)
 	}
 	var out any
 	if err == nil {

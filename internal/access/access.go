@@ -215,21 +215,8 @@ func reads(act registry.Actor, p db.Project, subject string, load rights) error 
 	return registry.Refuse("this module does not read %s: the right data in its manifest names what it may ask the owner to read, and it never writes to another module", subject)
 }
 
-// MayWrite says whether the actor may change a collection or document of p, both empty for the project's data: the
-// master changes another module's data by the right data of its built-in manifest, as it reads it. spec: GATE-002, DGATE-002
-func MayWrite(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project, collection, document string) error {
-	subject := p.Name
-	switch {
-	case collection != "":
-		subject += "." + collection
-	case document != "":
-		subject += "/" + document
-	}
-	return writes(act, p, registry.Need{Right: manifest.Data, Subject: subject}, rightsOf(ctx, q, act))
-}
-
-// MayChange says whether the master may change module p, its manifest, documents, runs and triggers, by the right
-// modules of its built-in manifest. spec: GATE-002, DGATE-002
+// MayChange says whether the master may change module p, its data, manifest, documents, runs and triggers, by the
+// right modules of its built-in manifest, not by its data right. spec: GATE-002, DGATE-002
 func MayChange(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project) error {
 	return writes(act, p, registry.Need{Right: manifest.Modules, Subject: p.Name}, rightsOf(ctx, q, act))
 }
@@ -247,7 +234,7 @@ func HoldsModules(ctx context.Context, q *db.Queries, act registry.Actor, p db.P
 	return m.Holds(g, registry.Need{Right: manifest.Modules, Subject: p.Name}), nil
 }
 
-// writes is MayWrite and MayChange by the rights of the master's module; other actors are left to Within.
+// writes is MayChange by the rights of the master's module; other actors are left to Within.
 func writes(act registry.Actor, p db.Project, n registry.Need, load rights) error {
 	if act.Kind != registry.Master || own(act, p) {
 		return nil

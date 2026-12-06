@@ -58,7 +58,7 @@ var Catalog = []Right{
 	{Files, "Files and folders", "it uses on your machine: %s", false, KeyNever},
 	{Money, "Money", "it spends money through %s", true, KeyAlways},
 	{Send, "Sending in your name", "it acts in your name: %s", true, KeyAlways},
-	{Modules, "Other modules", "it calls other modules: %s", true, KeyAlways},
+	{Modules, "Other modules", "it calls other modules and changes their data, manifests, documents, runs and triggers: %s", true, KeyAlways},
 }
 
 // agentSays is what a network right of the shells of agents lets a module do; localSays what one on the local network

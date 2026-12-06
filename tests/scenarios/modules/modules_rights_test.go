@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"deck2/internal/provider"
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -288,5 +289,35 @@ func TestTrustingDataIsARightsAct(t *testing.T) {
 	}
 	if got := trusts("pages"); len(got) != 0 {
 		t.Fatalf("a trusted module's rights have no trust: %+v", got)
+	}
+}
+
+// TestTheModulesRightSaysAllItGrants: the row of the modules right names what it lets a holder change of another
+// module, its data, manifests and runs, in English and by its translation in Russian. spec: GATE-019, DGATE-012
+func TestTheModulesRightSaysAllItGrants(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("clips", harness.ClipsModule)
+	e.Project("helper", harness.Declare(harness.PlainManifest, `{"right": "modules", "what": ["clips"], "why": "tidies the clips"}`))
+	type row struct{ Right, Title, Says string }
+	says := func(lang string) string {
+		var rows []row
+		e.Must("deck.rights_list", map[string]any{"project": "helper", "lang": lang}, &rows)
+		i := slices.IndexFunc(rows, func(r row) bool { return r.Right == "modules" })
+		if i < 0 {
+			t.Fatalf("the module's modules right has a row: %+v", rows)
+		}
+		return rows[i].Says
+	}
+	en := says("")
+	for _, w := range []string{"calls other modules", "data", "manifests", "runs", "clips"} {
+		if !strings.Contains(en, w) {
+			t.Fatalf("the modules right names %q of all it grants: %q", w, en)
+		}
+	}
+	phrase := strings.Replace(en, "clips", "%s", 1)
+	ru, ok := words.In("ru")[phrase]
+	if !ok || says("ru") != fmt.Sprintf(ru, "clips") || ru == phrase {
+		t.Fatalf("in Russian the modules right says the translation of %q: %q", phrase, says("ru"))
 	}
 }

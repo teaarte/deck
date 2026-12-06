@@ -324,7 +324,7 @@
   "it uses on your machine: %s": "использует на твоей машине: %s",
   "it spends money through %s": "тратит деньги через %s",
   "it acts in your name: %s": "действует от твоего имени: %s",
-  "it calls other modules: %s": "вызывает другие модули: %s",
+  "it calls other modules and changes their data, manifests, documents, runs and triggers: %s": "вызывает другие модули и меняет их данные, манифесты, документы, запуски и триггеры: %s",
   "asks you the first time": "спросит при первом использовании",
   "you said no": "ты ответил «нет»",
   "Always let %s: %s": "Всегда разрешать %s: %s",

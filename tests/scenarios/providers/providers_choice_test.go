@@ -110,13 +110,13 @@ func TestProviderWithoutAKeySendsNone(t *testing.T) {
 	local.SelfCheck()
 	local.StreamText(4, harness.AcpTurn(`"ok"`))
 	llm := harness.AcpLLM(t)
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "agent": "goose", "no_cloud": true})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "agent": "goose", "no_cloud": true})
 	e.Until("the self-check", func() bool {
 		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
 		return err == nil && h.Status == "ok"
 	})
 	e.WaitState(e.Run(e.AcpProject("plain", harness.PlainManifest), "work"), "done")
-	for _, r := range llm.Requests() {
+	for _, r := range llm.Chats() {
 		if r.Auth != "" {
 			t.Fatalf("deck's own OPENAI_API_KEY never reaches a provider: %q", r.Auth)
 		}

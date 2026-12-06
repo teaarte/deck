@@ -16,13 +16,6 @@ import (
 	"deck2/tests/harness"
 )
 
-func starters(e *harness.Env) []harness.StarterView {
-	e.T.Helper()
-	var out []harness.StarterView
-	e.Must("deck.starters_list", map[string]any{"lang": "ru"}, &out)
-	return out
-}
-
 type needView struct {
 	Kind, What, Detail string
 	Done, Optional     bool
@@ -38,7 +31,7 @@ func TestAnEmptyDeckStartsWithAModule(t *testing.T) {
 	if !strings.HasPrefix(menu.Pulse.Line, "Скажи Деки, что делать") || !strings.Contains(menu.Pulse.Line, "модуля ниже") {
 		t.Fatalf("an empty deck says what to do: %+v", menu.Pulse)
 	}
-	ss := starters(e)
+	ss := e.Starters("ru")
 	if len(ss) != 1 || ss[0].Name != "free-models" || ss[0].Status != "" || ss[0].Title == "free-models" || ss[0].Description == "" {
 		t.Fatalf("the one starter module is offered with its title: %+v", ss)
 	}
@@ -54,7 +47,7 @@ func TestAnEmptyDeckStartsWithAModule(t *testing.T) {
 	e.Refused("deck.project_import", map[string]any{"starter": "nothing"}, 404, "no starter module")
 	e.Refused("deck.project_import", map[string]any{"starter": "free-models", "folder": "/tmp"}, 422, "one of them")
 
-	ss = starters(e)
+	ss = e.Starters("ru")
 	if len(ss) != 1 || ss[0].Status != "draft" || ss[0].Revision == 0 {
 		t.Fatalf("the draft stays offered until it is enabled: %+v", ss)
 	}
@@ -93,7 +86,7 @@ func TestAnEmptyDeckStartsWithAModule(t *testing.T) {
 	}
 
 	e.Must("deck.project_enable", map[string]any{"project": "free-models", "revision": ss[0].Revision}, nil)
-	if ss := starters(e); len(ss) != 0 {
+	if ss := e.Starters("ru"); len(ss) != 0 {
 		t.Fatalf("an enabled starter is offered no more: %+v", ss)
 	}
 }
@@ -103,7 +96,7 @@ func TestADeckWithModulesOffersNoStarter(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Project("notes", harness.PlainManifest)
-	if ss := starters(e); len(ss) != 0 {
+	if ss := e.Starters("ru"); len(ss) != 0 {
 		t.Fatalf("a deck with a module of the owner's offers no starter: %+v", ss)
 	}
 }
@@ -168,7 +161,7 @@ func TestAStarterReadsInBothLanguages(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Must("deck.project_import", map[string]any{"starter": "free-models"}, nil)
-	e.Must("deck.project_enable", map[string]any{"project": "free-models", "revision": starters(e)[0].Revision}, nil)
+	e.Must("deck.project_enable", map[string]any{"project": "free-models", "revision": e.Starters("ru")[0].Revision}, nil)
 	e.Must("deck.record_upsert", map[string]any{"project": "free-models", "collection": "models", "records": harness.Jsonl(
 		map[string]any{"source": "openrouter", "model_id": "acme/voice", "name": "Acme Voice", "status": "rated", "kind": "tts",
 			"score": 8, "tier": "cheap", "price_in": 0.1, "price_out": 0.4, "in_deck": true, "strengths": "Clear voice."})}, nil)

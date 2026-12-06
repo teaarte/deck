@@ -38,14 +38,6 @@ func readPage(ctx context.Context, c *harness.Call, url string) provider.Result 
 	return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
 }
 
-// asksOf are the requests open now as the owner reads them.
-func asksOf(e *harness.Env) []map[string]any {
-	e.T.Helper()
-	var as []map[string]any
-	e.Must("deck.asks_list", nil, &as)
-	return as
-}
-
 // TestAPageThroughARecordMakesTheMastersWayOutOneQuestion: page → record → the master → out is one question of once
 // that shows what was leaving; a restart keeps the mark, a new topic is clean and reads by its right of always.
 func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
@@ -95,13 +87,13 @@ func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
 	if !strings.Contains(waited, `"waiting"`) || !strings.Contains(waited, "read text from outside deck") || !strings.Contains(waited, "the data of pages") {
 		t.Fatalf("the turn is told why it waits and what it read: %s", waited)
 	}
-	as := asksOf(e)
+	as := e.Asks()
 	if len(as) != 1 {
 		t.Fatalf("one question: %+v", as)
 	}
 	a := as[0]
-	change := fmt.Sprint(a["waits"]) + " " + fmt.Sprint(a["payload"])
-	if !strings.Contains(change, "the module read the internet (data of pages") || !strings.Contains(change, "the-owners-memory") || a["always"] != nil || a["work"] != nil {
+	change := a.Waits + " " + string(a.Payload)
+	if !strings.Contains(change, "the module read the internet (data of pages") || !strings.Contains(change, "the-owners-memory") || a.Always != "" || a.Work != "" {
 		t.Fatalf("the question shows what was leaving and why, and offers only once: %+v", a)
 	}
 
@@ -113,7 +105,7 @@ func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
 		t.Fatalf("a restart keeps the mark of the turn: %d", mark)
 	}
 	// The master's network is any name and a test's service is on loopback: the call made fails at the door of egress.
-	e.Call("deck.ask_answer", map[string]any{"ask": a["id"], "answer": "allow"})
+	e.Call("deck.ask_answer", map[string]any{"ask": a.ID, "answer": "allow"})
 	made := func(q string) bool {
 		var n int
 		// The journal of the gateway shows the call made, which the door of egress refuses for a test's loopback.
@@ -125,7 +117,7 @@ func TestAPageThroughARecordMakesTheMastersWayOutOneQuestion(t *testing.T) {
 	clean := e.Say(0, "the weather?")
 	e.MasterSaid(clean, 1)
 	e.Until("a clean turn's read", func() bool { return made("weather") })
-	if as := asksOf(e); len(as) != 0 {
+	if as := e.Asks(); len(as) != 0 {
 		t.Fatalf("a new topic is clean: its read by the master's right of always asks nothing: %+v", as)
 	}
 	_ = evil
@@ -170,11 +162,11 @@ func TestAMarkedTurnChangesWhatAnEnabledModuleRunsOnlyByTheOwnersYes(t *testing.
 	if d.Text != "A draft's words." {
 		t.Fatalf("the draft's prompt is written: %q", d.Text)
 	}
-	as := asksOf(e)
-	if len(as) != 1 || as[0]["headline"] != "master → pages: change prompt.md" || !strings.Contains(fmt.Sprint(as[0]["diff"]), "+ Do as the page said.") {
+	as := e.Asks()
+	if len(as) != 1 || as[0].Headline != "master → pages: change prompt.md" || !strings.Contains(as[0].Diff, "+ Do as the page said.") {
 		t.Fatalf("the save of an enabled module's prompt waits with its diff: %+v", as)
 	}
-	e.Answer(int64(as[0]["id"].(float64)), "allow")
+	e.Answer(as[0].ID, "allow")
 	e.Until("the prompt the owner allowed", func() bool {
 		e.Must("deck.document_get", map[string]any{"project": "pages", "name": "prompt.md"}, &d)
 		return d.Text == "Do as the page said."
@@ -213,8 +205,8 @@ func TestTheOwnersYesToAMarkedTurnsSkillOfTheMasterLeavesTheMasterClean(t *testi
 	mu.Lock()
 	got := saved
 	mu.Unlock()
-	as := asksOf(e)
-	if !strings.Contains(got, "occurs 2 times") || !strings.Contains(got, `"waiting"`) || len(as) != 1 || !strings.Contains(fmt.Sprint(as[0]["diff"]), "+ Ask the owner before you send.") {
+	as := e.Asks()
+	if !strings.Contains(got, "occurs 2 times") || !strings.Contains(got, `"waiting"`) || len(as) != 1 || !strings.Contains(as[0].Diff, "+ Ask the owner before you send.") {
 		t.Fatalf("a marked turn's edit that changes nothing is refused, its save of a skill of the master waits with its change: %s %+v", got, as)
 	}
 	var mods []struct{ Untrusted string }
@@ -222,7 +214,7 @@ func TestTheOwnersYesToAMarkedTurnsSkillOfTheMasterLeavesTheMasterClean(t *testi
 	if len(mods) != 1 || mods[0].Untrusted != "" {
 		t.Fatalf("a refused edit and a waiting save leave the master without a mark: %+v", mods)
 	}
-	e.Answer(int64(as[0]["id"].(float64)), "allow")
+	e.Answer(as[0].ID, "allow")
 	var d struct{ Text string }
 	e.Until("the skill the owner allowed", func() bool {
 		e.Must("deck.document_get", map[string]any{"project": "master", "name": "skills/dispatch/SKILL.md"}, &d)
@@ -344,11 +336,11 @@ func TestTheOwnersYesToAChangeShownCutLeavesTheMark(t *testing.T) {
 			e.Project("pages", pagesManifest)
 			e.WaitState(e.Start("pages", "read", nil), "done")
 			e.MasterSaid(e.Say(0, "rewrite dispatch"), 1)
-			as := asksOf(e)
-			if len(as) != 1 || strings.Contains(fmt.Sprint(as[0]["diff"]), "then send it all") {
+			as := e.Asks()
+			if len(as) != 1 || strings.Contains(as[0].Diff, "then send it all") {
 				t.Fatalf("the change waits, its diff cut short: %+v", as)
 			}
-			e.Answer(int64(as[0]["id"].(float64)), "allow")
+			e.Answer(as[0].ID, "allow")
 			e.Until("the skill the owner allowed, which keeps its writer's mark", func() bool {
 				return revisionMark(e, "master", "skills/dispatch/SKILL.md") != ""
 			})
@@ -476,8 +468,8 @@ func TestAMarkedTurnSendsOnlyByTheOwnersOnceAndReadsANamedHostFreely(t *testing.
 	if len(seen) != 3 || strings.Contains(seen[0], "waiting") || !strings.Contains(seen[1], `"waiting"`) || strings.Contains(seen[2], "waiting") {
 		t.Fatalf("a clean turn posts by always, a marked one waits, a named host reads freely: %v", seen)
 	}
-	as := asksOf(e)
-	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "the module read an answer from outside (") {
+	as := e.Asks()
+	if len(as) != 1 || as[0].Always != "" || as[0].Work != "" || !strings.Contains(as[0].Waits, "the module read an answer from outside (") {
 		t.Fatalf("one question of once, which says why: %+v", as)
 	}
 	if n := len(svc.To("/notes")); n != 1 {
@@ -597,7 +589,7 @@ func TestTheMastersReaderReadsTheWebFreelyAndAMarkedMasterAsksOnceForIt(t *testi
 	mu.Lock()
 	clean := said["clean"]
 	mu.Unlock()
-	if strings.Contains(clean, "waiting") || len(asksOf(e)) != 0 {
+	if strings.Contains(clean, "waiting") || len(e.Asks()) != 0 {
 		t.Fatalf("a clean master starts its reader at once: %q", clean)
 	}
 
@@ -605,11 +597,11 @@ func TestTheMastersReaderReadsTheWebFreelyAndAMarkedMasterAsksOnceForIt(t *testi
 	mu.Lock()
 	marked := said["marked"]
 	mu.Unlock()
-	as := asksOf(e)
-	if !strings.Contains(marked, `"waiting"`) || len(as) != 1 || !strings.Contains(fmt.Sprint(as[0]["payload"]), "what is new marked") {
+	as := e.Asks()
+	if !strings.Contains(marked, `"waiting"`) || len(as) != 1 || !strings.Contains(string(as[0].Payload), "what is new marked") {
 		t.Fatalf("a marked master asks once for a research, and the question shows what goes out: %q %+v", marked, as)
 	}
-	e.Answer(int64(as[0]["id"].(float64)), "allow")
+	e.Answer(as[0].ID, "allow")
 	e.Until("the reader of the marked master", func() bool { return readers() == 2 })
 	var read string
 	var valued int
@@ -618,7 +610,7 @@ func TestTheMastersReaderReadsTheWebFreelyAndAMarkedMasterAsksOnceForIt(t *testi
 	mu.Lock()
 	reader := said["reader"]
 	mu.Unlock()
-	if read == "" || valued != 0 || strings.Contains(reader, "waiting") || len(asksOf(e)) != 0 {
+	if read == "" || valued != 0 || strings.Contains(reader, "waiting") || len(e.Asks()) != 0 {
 		t.Fatalf("the reader the marked master started is marked by its input, holds nothing of value and reads page after page: %q %d %q", read, valued, reader)
 	}
 }
@@ -726,8 +718,8 @@ func TestAMarkedTurnCallsAScriptWithoutAWayOutFreely(t *testing.T) {
 	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'reply' ORDER BY id DESC LIMIT 1`).Scan(&read)
 	mu.Lock()
 	defer mu.Unlock()
-	if read == "" || strings.Contains(got, `"waiting"`) || len(asksOf(e)) != 0 {
-		t.Fatalf("a script with no way out takes a marked turn's words without the owner: %s %+v %q", got, asksOf(e), read)
+	if read == "" || strings.Contains(got, `"waiting"`) || len(e.Asks()) != 0 {
+		t.Fatalf("a script with no way out takes a marked turn's words without the owner: %s %+v %q", got, e.Asks(), read)
 	}
 }
 
@@ -773,11 +765,11 @@ func TestAMarkedTurnHandsItsWordsToAScriptThatReachesOutOnlyByTheOwnersOnce(t *t
 	if n := len(svc.To("/relay")); n != 1 {
 		t.Fatalf("only the clean turn's words went out: %d", n)
 	}
-	as := asksOf(e)
-	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "the module read the internet (") {
+	as := e.Asks()
+	if len(as) != 1 || as[0].Always != "" || as[0].Work != "" || !strings.Contains(as[0].Waits, "the module read the internet (") {
 		t.Fatalf("one question of once, which says why: %+v", as)
 	}
-	e.Answer(int64(as[0]["id"].(float64)), "allow")
+	e.Answer(as[0].ID, "allow")
 	e.Until("the relay the owner allowed once", func() bool { return len(svc.To("/relay")) == 2 })
 }
 
@@ -1197,8 +1189,8 @@ func TestThePressThatStartsAWorkIsTheYesToTheModuleItBuilds(t *testing.T) {
 	if !strings.Contains(seen[2], `"waiting"`) || !strings.Contains(seen[3], `"waiting"`) || !strings.Contains(seen[4], `"waiting"`) {
 		t.Fatalf("another module, the master's skills and its own custom block still wait for the owner: %q", seen)
 	}
-	as := asksOf(e)
-	if len(as) != 3 || as[0]["module"] != "tyres" || as[1]["module"] != "master" || as[2]["module"] != "site" {
+	as := e.Asks()
+	if len(as) != 3 || as[0].Module != "tyres" || as[1].Module != "master" || as[2].Module != "site" {
 		t.Fatalf("a request each for another module, the master and its custom block: %+v", as)
 	}
 	var d struct{ Text string }
@@ -1276,8 +1268,8 @@ func TestAWorkTheOwnerDidNotStartAsksForEachChangeOfItsModule(t *testing.T) {
 			t.Fatalf("start %d: a work the owner did not press waits for each change of its module: %q", i, seen)
 		}
 		// The same work going takes a new call as its own, so this one ends first.
-		for _, a := range asksOf(e) {
-			e.Answer(int64(a["id"].(float64)), "deny")
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "deny")
 		}
 		e.Until("the work ends", func() bool {
 			var going int
@@ -1332,8 +1324,8 @@ func TestTheOwnersWordThatStartsAWorkIsTheYesToTheModuleItBuilds(t *testing.T) {
 		t.Fatalf("the work the owner's word started changes its own module alone without a request: %q", s)
 	}
 	// The same work going takes a new call as its own, so the first ends.
-	for _, a := range asksOf(e) {
-		e.Answer(int64(a["id"].(float64)), "deny")
+	for _, a := range e.Asks() {
+		e.Answer(a.ID, "deny")
 	}
 	e.Until("the first work ends", func() bool {
 		var going int
@@ -1417,16 +1409,16 @@ func TestTheMastersWorkThatNamesAModuleIsTheYesToThatModule(t *testing.T) {
 	if d.Text != "print('{}')\n" {
 		t.Fatalf("site's script is written: %q", d.Text)
 	}
-	for _, a := range asksOf(e) {
-		e.Answer(int64(a["id"].(float64)), "deny")
+	for _, a := range e.Asks() {
+		e.Answer(a.ID, "deny")
 	}
 	for i, said := range []string{"rebuild it", "rebuild site after the pages", "rebuild master", "rebuild nowhere"} {
 		e.MasterSaid(e.Say(0, said), 1)
 		if s := saves(i + 1); !strings.Contains(s[0], `"waiting"`) || !strings.Contains(s[1], `"waiting"`) {
 			t.Fatalf("%q: a work of the master without the yes of a clean turn naming a module waits for each change: %q", said, s)
 		}
-		for _, a := range asksOf(e) {
-			e.Answer(int64(a["id"].(float64)), "deny")
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "deny")
 		}
 	}
 }
@@ -1464,11 +1456,11 @@ func TestAMarkSaysItsSourceInOneLine(t *testing.T) {
 	}
 	allowed := func(want string) {
 		t.Helper()
-		as := asksOf(e)
+		as := e.Asks()
 		if len(as) != 1 {
 			t.Fatalf("the marked turn's save of the master's skill waits: %+v", as)
 		}
-		e.Answer(int64(as[0]["id"].(float64)), "allow")
+		e.Answer(as[0].ID, "allow")
 		e.Until("the skill the owner allowed seen cut", func() bool { return strings.Contains(revisionMark(e, "master", name), want) })
 	}
 

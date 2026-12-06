@@ -71,26 +71,19 @@ func TestAModuleSaysWhatNoNodeHas(t *testing.T) {
 
 	fresh := harness.New(t)
 	fresh.Must("deck.project_import", map[string]any{"starter": "free-models"}, nil)
-	if ss := starters(fresh); len(ss) != 1 {
+	if ss := fresh.Starters(""); len(ss) != 1 {
 		t.Fatalf("the draft of the starter is offered: %+v", ss)
 	}
 	fresh.Must("deck.manifest_save", map[string]any{"project": "free-models",
 		"old": []string{`"provider": "claude-code"`}, "new": []string{`"provider": "claude-code@Studio"`}}, nil)
-	if ss := starters(fresh); len(ss) != 0 {
+	if ss := fresh.Starters(""); len(ss) != 0 {
 		t.Fatalf("a starter whose agent no node has is not offered on the first run: %+v", ss)
 	}
 	fresh.Must("deck.manifest_save", map[string]any{"project": "free-models",
 		"old": []string{`"provider": "claude-code@Studio"`}, "new": []string{`"provider": "ghost/model-x"`}}, nil)
-	if ss := starters(fresh); len(ss) != 0 {
+	if ss := fresh.Starters(""); len(ss) != 0 {
 		t.Fatalf("a starter naming a model no connection has is not offered on the first run: %+v", ss)
 	}
-}
-
-func starters(e *harness.Env) []harness.StarterView {
-	e.T.Helper()
-	var out []harness.StarterView
-	e.Must("deck.starters_list", map[string]any{}, &out)
-	return out
 }
 
 // TestARunWaitsForItsNode: a script whose folders only a node off holds waits for it past a turn's wait for a node,

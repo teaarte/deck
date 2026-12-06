@@ -77,8 +77,8 @@ func TestAModuleAgentsSearchIsMarkedByAMarkedWorkspaceSkill(t *testing.T) {
 	e.WaitState(e.Start("pages", "read", nil), "done")
 	e.MasterSaid(e.Say(0, "write stripes"), 1)
 	e.Until("the marked turn's workspace skill saved marked", func() bool {
-		for _, a := range asksOf(e) {
-			e.Answer(int64(a["id"].(float64)), "allow")
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "allow")
 		}
 		var n int
 		// deck shows the mark of a revision nowhere yet, so the test reads the phrase it keeps.
@@ -176,11 +176,11 @@ func TestADocumentLosesItsMarkWithAnUnmarkedRevision(t *testing.T) {
 	}
 	rewrite := func() {
 		e.MasterSaid(e.Say(0, "rewrite dispatch"), 1)
-		as := asksOf(e)
+		as := e.Asks()
 		if len(as) != 1 {
 			t.Fatalf("the marked turn's save of the master's skill waits: %+v", as)
 		}
-		e.Answer(int64(as[0]["id"].(float64)), "allow")
+		e.Answer(as[0].ID, "allow")
 		e.Until("the skill the owner allowed seen cut", func() bool { return revisionMark(e, "master", name) != "" })
 	}
 
@@ -266,8 +266,8 @@ func TestAnEditOfPartsOfAManifestKeepsItsMark(t *testing.T) {
 
 	e.MasterSaid(e.Say(0, "rewrite notes"), 1)
 	e.Until("the marked turn's manifest saved marked", func() bool {
-		for _, a := range asksOf(e) {
-			e.Answer(int64(a["id"].(float64)), "allow")
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "allow")
 		}
 		return revisionMark(e, "notes", "manifest.json") != ""
 	})
@@ -276,8 +276,8 @@ func TestAnEditOfPartsOfAManifestKeepsItsMark(t *testing.T) {
 	// A new topic's turn, given nothing of the notes, edits a part without reading the manifest.
 	e.MasterSaid(e.Say(0, "shorten notes"), 1)
 	e.Until("the unmarked turn's edit made", func() bool {
-		for _, a := range asksOf(e) {
-			e.Answer(int64(a["id"].(float64)), "allow")
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "allow")
 		}
 		var m struct{ Manifest string }
 		e.Must("deck.manifest_get", map[string]any{"project": "notes"}, &m)

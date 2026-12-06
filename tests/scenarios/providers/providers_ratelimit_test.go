@@ -164,7 +164,7 @@ func TestAnAnswerDuringAPauseReachesTheNextTry(t *testing.T) {
 func limitedTurn(t *testing.T, reply harness.ChatReply) time.Duration {
 	t.Helper()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}
@@ -266,7 +266,7 @@ func TestALimitPausesByItsKind(t *testing.T) {
 func TestALimitOfAnAgentsModelHandsTheWorkOnWithoutWaiting(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}

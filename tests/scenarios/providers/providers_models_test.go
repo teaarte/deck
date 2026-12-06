@@ -121,7 +121,7 @@ func TestAScriptCallsAModelThroughDeckWithoutItsKey(t *testing.T) {
 func TestAnAgentTurnReachesOnlyTheModelOfItsTurn(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })
+	llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })
 	f.StreamText(4, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`,
 		`{"model": {"model": "pricier-model", "messages": [{"role": "user", "content": "hi"}]}}`,
 		`{"mcp": {"tool": "result_submit", "arguments": {"result": {"color": "blue"}}}}`, `{"end": "end_turn"}`))
@@ -133,7 +133,7 @@ func TestAnAgentTurnReachesOnlyTheModelOfItsTurn(t *testing.T) {
 	if got := e.WaitState(e.Run(p, "work"), "done", "error"); got.State != "done" {
 		t.Fatalf("the first turn runs: %+v", got)
 	}
-	reqs := llm.Requests()
+	reqs := llm.Chats()
 	if last := reqs[len(reqs)-1]; last.Model != "m" {
 		t.Fatalf("an agent reaches only the model of its turn: %+v", last)
 	}

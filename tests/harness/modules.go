@@ -144,6 +144,18 @@ func (e *Env) Commands() []CommandView {
 	return out
 }
 
+// Starters are the modules deck offers on its first run, their words in lang when it is given.
+func (e *Env) Starters(lang string) []StarterView {
+	e.T.Helper()
+	in := map[string]any{}
+	if lang != "" {
+		in["lang"] = lang
+	}
+	var out []StarterView
+	e.Must("deck.starters_list", in, &out)
+	return out
+}
+
 type StarterView struct {
 	Name, Title, Icon, Description, Status string
 	Revision                               int64

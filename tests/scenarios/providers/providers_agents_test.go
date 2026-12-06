@@ -72,7 +72,7 @@ func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 
 	e.App.Providers.Checks(t.Context(), time.Now())
 	e.WaitHealth("agent:goose", "error")
-	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": llm.URL, "key": "sk-router"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": llm.URL + "/v1", "key": "sk-router"}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "x/pic", "kind": "image", "call_usd": 0.04}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "m", "name": "acp", "agent": "goose"}, nil)
 	e.WaitHealth("provider:acp", "error")
@@ -173,7 +173,7 @@ func TestAModelThatGetsAnAgentLosesTheHealthOfItsCalls(t *testing.T) {
 		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
 	}))
 
-	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": llm.URL, "key": "sk-router"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": llm.URL + "/v1", "key": "sk-router"}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "m", "name": "qwen", "kind": "text"}, nil)
 	// The red row failed calls of the model left before it ran in an agent.
 	e.SQL(`INSERT INTO health (subject, workspace_id, status, error) VALUES ('model:qwen', 1, 'error', 'did not answer')`)
@@ -193,7 +193,7 @@ func TestAModelOfAnAgentNotInstalledSaysSo(t *testing.T) {
 		c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")}
 		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
 	}))
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "agent": "goose"})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "agent": "goose"})
 	e.Until("the first check ends", func() bool {
 		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
 		return f.Calls() >= 1 && err == nil && h.Status != "checking"

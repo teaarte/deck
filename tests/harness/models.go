@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"cmp"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -143,10 +144,26 @@ type ModelsOutConnection struct {
 
 // FakeModels is an API of models that answers each path with what its script gives and keeps what it got.
 type FakeModels struct {
-	URL  string
-	mu   sync.Mutex
-	got  []ModelCall
-	path map[string]func(n int, body map[string]any) (int, string, string)
+	URL   string
+	mu    sync.Mutex
+	got   []ModelCall
+	path  map[string]func(n int, body map[string]any) (int, string, string)
+	chat  func(n int, req ChatRequest) ChatReply
+	chats []ChatRequest
+}
+
+// ChatRequest is what deck sent to /v1/chat/completions of a FakeModels that chats.
+type ChatRequest struct {
+	Model    string           `json:"model"`
+	Messages []map[string]any `json:"messages"`
+	Auth     string           `json:"-"`
+}
+
+// ChatReply is an answer of /v1/chat/completions: its status (200 when 0), headers and JSON body.
+type ChatReply struct {
+	Status int
+	Header http.Header
+	Body   string
 }
 
 type ModelCall struct {
@@ -166,6 +183,23 @@ func NewModels(t *testing.T, path map[string]func(n int, body map[string]any) (i
 		f.mu.Lock()
 		f.got = append(f.got, ModelCall{Path: r.URL.Path, Host: r.Host, Auth: r.Header.Get("Authorization"), Model: model, Header: r.Header.Get("X-Deck-Model"), Body: body})
 		n := len(f.got)
+		chat := f.chat
+		if chat != nil && r.URL.Path == "/v1/chat/completions" {
+			var req ChatRequest
+			_ = json.Unmarshal(b, &req)
+			req.Auth = r.Header.Get("Authorization")
+			f.chats = append(f.chats, req)
+			n = len(f.chats)
+			f.mu.Unlock()
+			rep := chat(n, req)
+			for k, vs := range rep.Header {
+				w.Header()[k] = vs
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(cmp.Or(rep.Status, http.StatusOK))
+			_, _ = io.WriteString(w, rep.Body)
+			return
+		}
 		f.mu.Unlock()
 		answer := f.path[r.URL.Path]
 		if answer == nil {
@@ -187,6 +221,30 @@ func (f *FakeModels) Calls() []ModelCall {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]ModelCall{}, f.got...)
+}
+
+// Chat has /v1/chat/completions answer by script, n counting its requests.
+func (f *FakeModels) Chat(script func(n int, req ChatRequest) ChatReply) *FakeModels {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.chat = script
+	return f
+}
+
+// Chats are the requests /v1/chat/completions got since Chat.
+func (f *FakeModels) Chats() []ChatRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]ChatRequest{}, f.chats...)
+}
+
+// TextReply ends the turn with text.
+func TextReply(text string) ChatReply {
+	b, _ := json.Marshal(map[string]any{"id": "chatcmpl-1", "object": "chat.completion", "created": 1, "model": "fake-model",
+		"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": text}, "finish_reason": "stop"}},
+		"usage": map[string]any{"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110,
+			"prompt_tokens_details": map[string]any{"cached_tokens": 40}}})
+	return ChatReply{Body: string(b)}
 }
 
 // PictureAnswer is how OpenRouter answers chat completions with an image: the picture in base64, the usage with its cost.

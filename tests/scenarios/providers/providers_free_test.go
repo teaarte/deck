@@ -14,7 +14,7 @@ import (
 func TestFreeModelsFirstAreAChainAsAnAssignment(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}

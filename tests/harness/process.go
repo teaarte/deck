@@ -161,6 +161,8 @@ type Ask struct {
 	Process int64           `json:"process"`
 	Text    string          `json:"text"`
 	Payload json.RawMessage `json:"payload"`
+	// Module is the module the call changes; Headline, Diff, Waits, Always and Work are as asks_list says them.
+	Module, Headline, Diff, Waits, Always, Work string
 }
 
 // Asks are what waits for the owner now.

@@ -374,8 +374,8 @@ func TestOnlyTheOwnersReworkByDecksButtonKeepsTheYes(t *testing.T) {
 			t.Fatal("the reworked turn saves")
 		}
 		e.WaitState(run.Process, "done", "waiting:answer")
-		for _, a := range asksOf(e) {
-			e.Answer(int64(a["id"].(float64)), "deny")
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "deny")
 		}
 		e.WaitState(run.Process, "done")
 	}

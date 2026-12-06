@@ -200,14 +200,14 @@ func TestAnACPAgentOnANodeCallsItsModelThroughDeck(t *testing.T) {
 		`{"mcp": {"tool": "result_submit", "arguments": {"result": {"color": "blue"}}}}`, `{"end": "end_turn"}`))
 	p := e.Project("paint", harness.OnLogin(harness.ColorManifest))
 	e.UseModels("paint.work", "acp@Mac")
-	before := len(llm.Requests())
+	before := len(llm.Chats())
 	id := e.Run(p, "work")
 	got := e.WaitState(id, "done", "error")
 	c := onNode.Call(1)
 	if got.State != "done" || string(got.Result) != `{"color":"blue"}` || c.Violation != "" {
 		t.Fatalf("the result of the agent on the node comes in through deck: %+v %+v %s", got, e.Fault(id), c.Violation)
 	}
-	reqs := llm.Requests()
+	reqs := llm.Chats()
 	if len(reqs) != before+1 || reqs[len(reqs)-1].Auth != "Bearer sk-real-model-key" || len(c.Model) != 1 || c.Model[0]["status"] != 200.0 {
 		t.Fatalf("the model call of the agent on the node goes through deck's proxy, which puts the key in: %v %v", reqs, c.Model)
 	}

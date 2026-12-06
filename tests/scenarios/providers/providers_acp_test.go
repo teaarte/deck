@@ -66,7 +66,7 @@ func TestACPSelfCheckTellsWhyNoResultCame(t *testing.T) {
 			for i, s := range tc.streams {
 				f.StreamText(i+1, s)
 			}
-			llm := harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply {
+			llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply {
 				if tc.refuse != "" {
 					status, words := 400, tc.refuse
 					if w, ok := strings.CutPrefix(words, "404:"); ok {
@@ -144,7 +144,7 @@ func TestACPCommandAgentWorksThroughTheGateway(t *testing.T) {
 	if len(c.Shell) != 3 || strings.Contains(c.Shell[1]["out"], "owner-token-value") || string(session) != "s-1" {
 		t.Fatalf("the sandbox of deck keeps the owner's token and deck's session file from the agent: %v %q", c.Shell, session)
 	}
-	reqs := llm.Requests()
+	reqs := llm.Chats()
 	if len(reqs) != 4 || reqs[3].Auth != "Bearer sk-real-model-key" || len(c.Model) != 1 || c.Model[0]["status"] != 200.0 {
 		t.Fatalf("the model call goes through deck's proxy, which puts the key in: %v %v", reqs, c.Model)
 	}
@@ -362,7 +362,7 @@ func TestACPSelfCheckPastItsCeilingSaysWhy(t *testing.T) {
 			t.Parallel()
 			f := harness.NewACP(t)
 			f.StreamText(1, harness.AcpStream(append(append(slices.Clone(start), tc.steps...), `{"hang": true}`)...))
-			llm := harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply {
+			llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply {
 				if tc.status != 200 {
 					return harness.ChatReply{Status: tc.status, Body: `{"error": {"message": "invalid key"}}`}
 				}
@@ -527,9 +527,9 @@ func TestACPProviderChangedDuringItsSelfCheckIsCheckedAgain(t *testing.T) {
 		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
 	}))
 
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "agent": "goose"})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "agent": "goose"})
 	e.Until("the first check", func() bool { return f.Calls() >= 1 })
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m2", "agent": "goose"})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m2", "agent": "goose"})
 	e.Until("the second check", func() bool {
 		h, _ := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
 		return f.Calls() >= 6 && h.Status == "ok"
@@ -559,7 +559,7 @@ func TestACPProviderIsNotUsedBeforeItsFirstSelfCheck(t *testing.T) {
 	p := e.Project("paint", harness.ColorManifest)
 	e.Secret("paint", "k", "v")
 	go func() {
-		_, _ = e.AgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "agent": "goose"})
+		_, _ = e.AgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "agent": "goose"})
 	}()
 	e.Until("the provider", func() bool {
 		_, err := e.App.Store.Q.GetModel(t.Context(), db.GetModelParams{WorkspaceID: 1, Name: "acp"})
@@ -582,7 +582,7 @@ func TestAProviderTakesItsOwnSelfCheckCeiling(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
 	f.StreamText(1, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`, harness.AcpModel, `{"hang": true}`))
-	llm := harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })
+	llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })
 	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
 		c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")}
 		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
@@ -590,7 +590,7 @@ func TestAProviderTakesItsOwnSelfCheckCeiling(t *testing.T) {
 		c.SelfCheckCeiling = time.Second
 	}))
 
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "agent": "goose", "check_minutes": 1})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "agent": "goose", "check_minutes": 1})
 	// Past deck's ceiling of a second the check must still run.
 	time.Sleep(2500 * time.Millisecond)
 	h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
@@ -715,13 +715,13 @@ func TestACPTurnPastTheLimitOfItsModelGoesOnWithoutAPause(t *testing.T) {
 	f.StreamText(4, harness.AcpStream(gooseInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`,
 		harness.AcpModel, `{"end": "end_turn"}`))
 	e := harness.New(t, harness.WithACP(f, llm))
-	before := len(llm.Requests())
+	before := len(llm.Chats())
 	e.Must("deck.model_set", map[string]any{"connection": "acp", "name": "acp", "model": "m", "tpm": 10}, nil)
 	got := e.WaitState(e.Run(e.AcpProject("paint", harness.ColorManifest), "work"), "done", "error", "waiting:limit")
 	if fl := e.Fault(got.ID); got.State != "error" || fl.ErrorType != "model.limit" || !strings.Contains(fl.Error, "tokens a minute acp takes") {
 		t.Fatalf("a call past the limit of the model is the model's limit: %+v %+v", got, fl)
 	}
-	if n := len(llm.Requests()); n != before {
+	if n := len(llm.Chats()); n != before {
 		t.Fatalf("the call past the limit reaches no model: %d calls after %d", n, before)
 	}
 	if h := e.HealthRowOf("provider:acp"); h == nil || h["status"] == "paused" {
@@ -735,7 +735,7 @@ func TestAModelThatTakesFewToolsIsNotOfferedTheMaster(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
 	var refusal atomic.Pointer[string]
-	llm := harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply {
 		if r := refusal.Load(); r != nil {
 			return harness.ChatReply{Status: http.StatusBadRequest, Body: *r}
 		}
@@ -771,9 +771,9 @@ func TestAModelThatTakesFewToolsIsNotOfferedTheMaster(t *testing.T) {
 	} {
 		refusal.Store(&body)
 		turn(4 + i)
-		before := len(llm.Requests())
+		before := len(llm.Chats())
 		e.WaitState(e.Run(p, "work"), "done", "error", "waiting:limit")
-		if n := limit(); n != 0 || len(llm.Requests()) == before {
+		if n := limit(); n != 0 || len(llm.Chats()) == before {
 			t.Fatalf("%s: the model answers and no limit of tools is learned: %d", body, n)
 		}
 	}
@@ -820,14 +820,14 @@ func TestAModelThatTakesFewToolsIsNotOfferedTheMaster(t *testing.T) {
 		t.Fatalf("the master's replies offer the models that take their tools and say why one is left out: %+v", w)
 	}
 	refusal.Store(nil)
-	before := len(llm.Requests())
+	before := len(llm.Chats())
 	e.Must("deck.model_set", map[string]any{"connection": "acp", "name": "acp", "model": "m", "tools": 1}, nil)
 	turn(8)
 	got = e.WaitState(e.Run(p, "work"), "done", "error", "waiting:limit")
 	if fl := e.Fault(got.ID); got.State != "error" || !strings.Contains(fl.Error, "the request with 3 tools is past the 1 tools a request of acp takes") {
 		t.Fatalf("a request past the tools set by hand is the model's limit: %+v %+v", got, fl)
 	}
-	if n := len(llm.Requests()); n != before {
+	if n := len(llm.Chats()); n != before {
 		t.Fatalf("the request past the tools reaches no model: %d calls after %d", n, before)
 	}
 	e.Must("deck.model_set", map[string]any{"connection": "acp", "name": "acp", "model": "m2"}, nil)
@@ -896,7 +896,7 @@ func TestTheOwnerAddsAnACPAgent(t *testing.T) {
 	}
 
 	f.SelfCheck()
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "key": "sk-real-model-key", "agent": "helper"})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "key": "sk-real-model-key", "agent": "helper"})
 	e.Until("the self-check of the model in the added agent", func() bool {
 		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
 		return err == nil && h.Status == "ok"
@@ -922,7 +922,7 @@ func TestTheOwnerAddsAnACPAgent(t *testing.T) {
 			t.Fatalf("the agent sees no key of a connection: %s=%s", k, v)
 		}
 	}
-	reqs := llm.Requests()
+	reqs := llm.Chats()
 	if len(reqs) == 0 || reqs[len(reqs)-1].Auth != "Bearer sk-real-model-key" {
 		t.Fatalf("deck's proxy puts the key in: %v", reqs)
 	}

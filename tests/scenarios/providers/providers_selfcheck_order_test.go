@@ -85,7 +85,7 @@ func TestTheModelsOfOneConnectionAreCheckedOneAtATime(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
 	var inflight, most atomic.Int64
-	llm := harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply {
 		now := inflight.Add(1)
 		defer inflight.Add(-1)
 		for m := most.Load(); now > m && !most.CompareAndSwap(m, now); m = most.Load() {

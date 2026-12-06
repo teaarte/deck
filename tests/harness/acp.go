@@ -101,7 +101,7 @@ func (c acpCall) Request(method string) json.RawMessage {
 
 // WithACP runs deck with the fake agent as goose; with llm it adds a model "acp" the agent runs on over llm, after
 // its green self-check.
-func WithACP(f *fakeACP, llm *FakeLLM) Option {
+func WithACP(f *fakeACP, llm *FakeModels) Option {
 	return func(s *setup) {
 		s.cfg = append(s.cfg, func(c *app.Config) {
 			c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")}
@@ -114,7 +114,7 @@ func WithACP(f *fakeACP, llm *FakeLLM) Option {
 	}
 }
 
-func (e *Env) greenACP(f *fakeACP, llm *FakeLLM) {
+func (e *Env) greenACP(f *fakeACP, llm *FakeModels) {
 	e.T.Helper()
 	f.SelfCheck()
 	h := e.AddACP(f, llm)
@@ -137,9 +137,9 @@ func (e *Env) greenACP(f *fakeACP, llm *FakeLLM) {
 
 // AddACP adds the model "acp" goose runs over llm on the streams already set and gives the health its self-check
 // ended with.
-func (e *Env) AddACP(f *fakeACP, llm *FakeLLM) db.Health {
+func (e *Env) AddACP(f *fakeACP, llm *FakeModels) db.Health {
 	e.T.Helper()
-	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL, "model": "m", "key": "sk-real-model-key", "agent": "goose"})
+	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "key": "sk-real-model-key", "agent": "goose"})
 	var h db.Health
 	e.Until("the self-check of the ACP provider", func() bool {
 		var err error
@@ -186,12 +186,12 @@ func WithACPPair(first, second *fakeACP) Option {
 }
 
 // SetACP adds or changes a provider on an agent over llm with its key, its self-check replayed from call from on.
-func (e *Env) SetACP(f *fakeACP, from int, name, agent string, llm *FakeLLM, noCloud bool) {
+func (e *Env) SetACP(f *fakeACP, from int, name, agent string, llm *FakeModels, noCloud bool) {
 	e.T.Helper()
 	for i := 1; i <= 3; i++ {
 		f.Stream(from+i-1, "selfcheck_"+strconv.Itoa(i)+".jsonl")
 	}
-	e.MustAgentModel(map[string]any{"name": name, "url": llm.URL, "model": name, "agent": agent,
+	e.MustAgentModel(map[string]any{"name": name, "url": llm.URL + "/v1", "model": name, "agent": agent,
 		"key": "sk-" + name, "no_cloud": noCloud})
 	e.Until("the self-check of "+name, func() bool {
 		h, err := health.Get(e.T.Context(), e.App.Store.Q, health.Of{}, "provider:"+name)
@@ -214,8 +214,8 @@ const AcpInit = `{"reply": "initialize", "result": {"protocolVersion": 1, "agent
 // AcpModel is a call of the model of a turn, which carries the tools of the agent.
 const AcpModel = `{"model": {"model": "m", "messages": [{"role": "user", "content": "go"}], "tools": [{"type": "function", "function": {"name": "shell"}}]}}`
 
-func AcpLLM(t *testing.T) *FakeLLM {
-	return NewLLM(t, func(int, ChatRequest) ChatReply { return TextReply("ok") })
+func AcpLLM(t *testing.T) *FakeModels {
+	return NewModels(t, nil).Chat(func(int, ChatRequest) ChatReply { return TextReply("ok") })
 }
 
 func AcpStream(lines ...string) string { return strings.Join(lines, "\n") }

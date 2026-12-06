@@ -25,7 +25,7 @@ func TestACPModelAPIThatRefusesEchoedReasoningTakesTheCallWithout(t *testing.T) 
 	t.Parallel()
 	f := harness.NewACP(t)
 	refused := 0
-	llm := harness.NewLLM(t, func(n int, req harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, req harness.ChatRequest) harness.ChatReply {
 		for _, m := range req.Messages {
 			if _, ok := m["reasoning_content"]; ok {
 				refused++
@@ -74,7 +74,7 @@ func TestACPRefusalOfTheModelAPIIsTheEndOfATurnWithoutItsResult(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			f := harness.NewACP(t)
-			llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+			llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 				if n <= 3 {
 					return harness.TextReply("ok")
 				}
@@ -96,7 +96,7 @@ func TestACPRefusalOfTheModelAPIIsTheEndOfATurnWithoutItsResult(t *testing.T) {
 func TestACPTurnWithoutASchemaThatEndsOnARefusalHasNoAnswer(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}
@@ -117,7 +117,7 @@ func TestACPTurnWithoutASchemaThatEndsOnARefusalHasNoAnswer(t *testing.T) {
 func TestACPTurnThatSaysOnlyGoosesErrorAfterItsLastToolHasNoAnswer(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}
@@ -145,7 +145,7 @@ func TestACPTurnWithoutASchemaThatAnsweredBeforeARefusalIsDone(t *testing.T) {
 		t.Run(answer, func(t *testing.T) {
 			t.Parallel()
 			f := harness.NewACP(t)
-			llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+			llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 				if n <= 3 {
 					return harness.TextReply("ok")
 				}
@@ -261,7 +261,7 @@ func TestACPTurnSucceedsOnlyOnEndTurn(t *testing.T) {
 		t.Run(cmp.Or(tc.want, tc.state), func(t *testing.T) {
 			t.Parallel()
 			f := harness.NewACP(t)
-			llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+			llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 				if n <= 3 || tc.status == 200 {
 					return harness.TextReply("ok")
 				}
@@ -295,7 +295,7 @@ func TestAFailedTurnTellsTheEndOfWhatTheAgentWroteToStderr(t *testing.T) {
 	noise, _ := json.Marshal(strings.Repeat("loading a plugin\n", 300) + "Error: the config is broken")
 	f.StreamText(4, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`,
 		`{"stderr": `+string(noise)+`}`, `{"exit": 3}`))
-	e := harness.New(t, harness.WithACP(f, harness.NewLLM(t, func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })))
+	e := harness.New(t, harness.WithACP(f, harness.NewModels(t, nil).Chat(func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })))
 	got := e.WaitState(e.Run(e.AcpProject("paint", harness.ColorManifest), "work"), "done", "error")
 	if got.State != "error" || !strings.Contains(got.Error, "the config is broken") {
 		t.Fatalf("the failed turn tells the end of stderr: %+v", got)
@@ -313,7 +313,7 @@ func TestACPTurnThatEndsOnARefusalOfTheModelIsTheRefusal(t *testing.T) {
 		t.Run(tc.state, func(t *testing.T) {
 			t.Parallel()
 			f := harness.NewACP(t)
-			llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+			llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 				if n <= 3 {
 					return harness.TextReply("ok")
 				}
@@ -341,7 +341,7 @@ func TestACPTurnThatEndsOnARefusalOfTheModelIsTheRefusal(t *testing.T) {
 func TestACPTurnThatHandedInItsResultIsDoneThoughALaterCallWasRefused(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}
@@ -360,7 +360,7 @@ func TestACPTurnThatHandedInItsResultIsDoneThoughALaterCallWasRefused(t *testing
 func TestACPTurnIsNotUndoneByARefusedCallOnTheSide(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 4 {
 			return harness.TextReply("ok")
 		}
@@ -411,7 +411,7 @@ func TestACPCountsTokensOfCompressedReplies(t *testing.T) {
 	f := harness.NewACP(t)
 	f.StreamText(4, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-1"}}`, `{"reply": "session/prompt"}`, harness.AcpModel,
 		`{"mcp": {"tool": "result_submit", "arguments": {"result": {"color": "blue"}}}}`, `{"end": "end_turn"}`))
-	e := harness.New(t, harness.WithACP(f, &harness.FakeLLM{T: t, URL: srv.URL + "/v1"}))
+	e := harness.New(t, harness.WithACP(f, &harness.FakeModels{URL: srv.URL}))
 	id := e.Run(e.AcpProject("paint", harness.ColorManifest), "work")
 	e.WaitState(id, "done")
 	var calls []map[string]any
@@ -468,7 +468,7 @@ func TestACPAgentKilledTwiceSaysWhoKilledIt(t *testing.T) {
 func TestACPServerErrorOfTheModelAPIIsUnavailable(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
-	llm := harness.NewLLM(t, func(n int, _ harness.ChatRequest) harness.ChatReply {
+	llm := harness.NewModels(t, nil).Chat(func(n int, _ harness.ChatRequest) harness.ChatReply {
 		if n <= 3 {
 			return harness.TextReply("ok")
 		}

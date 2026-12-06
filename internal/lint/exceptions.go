@@ -28,6 +28,8 @@ var exceptions = map[string][]string{
 		"internal/app/updates/updates.go#Service.update", "internal/process/settle.go#Runner.kept",
 		"internal/provider/codex/gen/main.go#main", "internal/provider/shellcheck.go#ShellCheck.Check",
 	},
+	// The chat relabels the buttons of a turn and of a told work until the server gives their labels.
+	"label": {"web/src/chat/Message.tsx"},
 	// The asset name of a release names the OS of the build.
 	"goos": {"internal/release/release.go#Variant"},
 	"env": {

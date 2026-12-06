@@ -12,16 +12,28 @@ import (
 var (
 	// callers are the files of the client that call commands themselves: the live read, the screen and its press, the
 	// run a press started; every other part reads through them or presses a button of the server.
-	callers     = []string{"web/src/lib/live.ts", "web/src/screen/useScreen.ts", "web/src/screen/act.ts", "web/src/ui/actions/pressStore.ts"}
-	commandCall = regexp.MustCompile(`import\s*\{[^}]*\b(call|invoke)\b[^}]*\}\s*from\s*'(?:\.\.?/)+(?:lib/)?api'`)
-	locales     = regexp.MustCompile(`from\s*'[./]*locales/`)
-	keyWords    = regexp.MustCompile(`\bt\(\s*['"][a-z_]+\.[a-z_]+['"]`)
+	callers = []string{"web/src/lib/live.ts", "web/src/screen/useScreen.ts", "web/src/screen/act.ts", "web/src/ui/actions/pressStore.ts"}
+	// commandCall is an import or re-export of call or invoke from the api, named over any lines, or of the whole api.
+	commandCall = regexp.MustCompile(`\b(?:import|export)\s+(?:\{[^}]*\b(?:call|invoke)\b[^}]*\}|\*(?:\s+as\s+\w+)?)\s*from\s*['"](?:[^'"]*/)?api(?:\.ts)?['"]`)
+	// commandName is an object that names a command by a literal: a button the client made itself.
+	commandName = regexp.MustCompile("['\"]?\\bcommand['\"]?\\s*:\\s*['\"`]")
+	// relabel is a button spread with a label of the client's own after it.
+	relabel  = regexp.MustCompile(`\{\s*\.\.\.\s*(?:[\w.]*\.)?(?:act|action|button)s?\b[^{}]*?\blabel\s*:|\bact\s*=\s*\{\s*\{\s*\.\.\.[^{}]*?\blabel\s*:`)
+	locales  = regexp.MustCompile(`from\s*'[./]*locales/`)
+	keyWords = regexp.MustCompile(`\bt\(\s*['"][a-z_]+\.[a-z_]+['"]`)
 )
 
-// Client finds in the client a command called outside the parts that call, words of its own beside deck's
-// dictionary and a key of words that is not the English text.
+// Client finds in the client a command called or named outside the parts that call, a label over a server's button,
+// words of its own beside deck's dictionary and a key of words that is not the English text.
 func Client(root string) ([]Violation, error) {
+	return ClientOf(root, exceptions["label"])
+}
+
+// ClientOf is Client by other exceptions of labels, for the check of the check.
+func ClientOf(root string, labels []string) ([]Violation, error) {
 	var out []Violation
+	var relabels []place
+	files := map[string][]span{}
 	err := filepath.WalkDir(filepath.Join(root, "web", "src"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
@@ -35,17 +47,31 @@ func Client(root string) ([]Violation, error) {
 		if err != nil {
 			return err
 		}
-		for i, line := range strings.Split(string(b), "\n") {
-			switch {
-			case commandCall.MatchString(line) && !slices.Contains(callers, rel):
-				out = append(out, Violation{rel, i + 1, "a command called outside the live read, the screen and the press: read it live or press a button of the server"})
-			case locales.MatchString(line):
-				out = append(out, Violation{rel, i + 1, "words of the client's own: deck's are in internal/words"})
-			case keyWords.MatchString(line):
-				out = append(out, Violation{rel, i + 1, "a key of words that is not its English text"})
+		files[rel] = nil
+		text := string(b)
+		line := func(at int) int { return 1 + strings.Count(text[:at], "\n") }
+		find := func(re *regexp.Regexp, why string) {
+			for _, m := range re.FindAllStringIndex(text, -1) {
+				out = append(out, Violation{rel, line(m[0]), why})
 			}
 		}
+		if !slices.Contains(callers, rel) {
+			find(commandCall, "a command called outside the live read, the screen and the press: read it live or press a button of the server")
+			find(commandName, "a command named by the client: its button comes from the server with the block's data")
+		}
+		find(locales, "words of the client's own: deck's are in internal/words")
+		find(keyWords, "a key of words that is not its English text")
+		for _, m := range relabel.FindAllStringIndex(text, -1) {
+			relabels = append(relabels, place{file: rel, line: line(m[0]), text: "a label over a button of the server: its label comes from the server"})
+		}
 		return nil
+	})
+	out = append(out, outside("label", relabels, labels, files)...)
+	slices.SortStableFunc(out, func(a, b Violation) int {
+		if c := strings.Compare(a.File, b.File); c != 0 {
+			return c
+		}
+		return a.Line - b.Line
 	})
 	return out, err
 }

@@ -76,8 +76,8 @@ func TestAMarkThatCannotBeReadRefusesTheCall(t *testing.T) {
 	if !strings.Contains(seen[2], `"waiting"`) {
 		t.Fatalf("the restored turn is asked as a marked one: %s", seen[2])
 	}
-	as := asksOf(e)
-	if len(as) != 1 || as[0]["always"] != nil || as[0]["work"] != nil || !strings.Contains(fmt.Sprint(as[0]["waits"]), "the module read the internet (") {
+	as := e.Asks()
+	if len(as) != 1 || as[0].Always != "" || as[0].Work != "" || !strings.Contains(as[0].Waits, "the module read the internet (") {
 		t.Fatalf("one question of once, which says why: %+v", as)
 	}
 }

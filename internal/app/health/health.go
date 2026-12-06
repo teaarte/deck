@@ -74,6 +74,11 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, in healthListIn
 	if err != nil {
 		return nil, err
 	}
+	return s.views(ctx, act, rows, true)
+}
+
+// views are rows with the model of each command and schedule and, when placed, the work of each model.
+func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRow, placed bool) ([]healthView, error) {
 	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
 	if err != nil {
 		return nil, err
@@ -86,7 +91,9 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, in healthListIn
 	if err != nil {
 		return nil, err
 	}
-	works, places := s.Works(ctx, act.Workspace, registry.Lang(ctx)), s.Places(ctx, act.Workspace)
+	// The work of each command and model is read once a row needs it: both read the whole workspace.
+	works := sync.OnceValue(func() func(int64, string) provider.Work { return s.Works(ctx, act.Workspace, registry.Lang(ctx)) })
+	places := sync.OnceValue(func() map[string]provider.Placed { return s.Places(ctx, act.Workspace) })
 	ws := words.In(registry.Lang(ctx))
 	out := make([]healthView, 0, len(rows))
 	for _, r := range rows {
@@ -97,17 +104,17 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, in healthListIn
 		}
 		v := healthView{healthRow: r}
 		name := health.Name(r.Subject)
-		switch r.Kind {
-		case health.OfCommand, health.OfTrigger:
+		switch {
+		case r.Kind == health.OfCommand || r.Kind == health.OfTrigger:
 			if id, ok := ids[r.Project]; ok {
 				v.Command = strings.TrimPrefix(name, r.Project+".")
-				v.Work = works(id, v.Command)
+				v.Work = works()(id, v.Command)
 				if i := slices.IndexFunc(ts, func(t db.Trigger) bool { return t.ProjectID == id && t.Command == v.Command && t.Kind == "cron" }); i >= 0 {
 					v.Trigger = ts[i].ID
 				}
 			}
-		case health.OfProvider, health.OfModel:
-			v.Places, v.Fallbacks = places[name].Now, places[name].Fallback
+		case placed && (r.Kind == health.OfProvider || r.Kind == health.OfModel):
+			v.Places, v.Fallbacks = places()[name].Now, places()[name].Fallback
 		}
 		out = append(out, v)
 	}
@@ -234,12 +241,14 @@ func (s *Service) seen(ctx context.Context, act registry.Actor, in healthMarkSee
 
 // FailingChecks are the failing checks of a project the owner has not read, of every project and the machine for "".
 func (s *Service) FailingChecks(ctx context.Context, act registry.Actor, project string) ([]health.FailingCheck, error) {
-	vs, err := s.shown(ctx, act, healthListIn{Project: project})
+	rows, err := s.list(ctx, act, healthListIn{Project: project, Problems: true})
+	if err != nil {
+		return nil, err
+	}
+	rows = slices.DeleteFunc(rows, func(r healthRow) bool { return r.Status != health.Error || r.Seen })
+	vs, err := s.views(ctx, act, rows, false)
 	var out []health.FailingCheck
 	for _, v := range vs {
-		if v.Status != health.Error || v.Seen {
-			continue
-		}
 		out = append(out, health.FailingCheck{Subject: v.Subject, Kind: string(v.Kind), Project: v.Project, Error: v.Error,
 			UpdatedAt: v.UpdatedAt, SelfCheck: v.SelfCheck, Role: v.Role, Command: v.Command, Model: v.Model, Choices: v.Choices,
 			ChoiceGroups: v.ChoiceGroups, Trigger: v.Trigger})

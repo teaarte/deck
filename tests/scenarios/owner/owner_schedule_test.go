@@ -35,18 +35,9 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 	}
 
 	var labels []string
-	for _, m := range e.ScreenMessages("", "schedule", map[string]any{"tab": "Runs"}) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if c["title"] != "History" {
-				continue
-			}
-			cols, _ := c["columns"].([]any)
-			for _, col := range cols {
-				labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
-			}
-		}
+	cols, _ := e.Read("", "schedule", map[string]any{"tab": "Runs"}).Block("History").Fields["columns"].([]any)
+	for _, col := range cols {
+		labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
 	}
 	model, paid := slices.Index(labels, "Model"), slices.Index(labels, "Paid")
 	if model < 0 || paid < 0 {
@@ -101,13 +92,9 @@ func TestScheduleIsATimeline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, m := range e.ScreenMessages("", "schedule", map[string]any{"tab": "Schedule"}) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if c["component"] == "table" && c["title"] != "History" && c["title"] != "Calls of the gateway" {
-				t.Fatalf("no table of triggers is left on the Schedule tab: %+v", c)
-			}
+	for _, b := range e.Read("", "schedule", map[string]any{"tab": "Schedule"}).Kind("table") {
+		if b.Title != "History" && b.Title != "Calls of the gateway" {
+			t.Fatalf("no table of triggers is left on the Schedule tab: %+v", b)
 		}
 	}
 

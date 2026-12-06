@@ -40,14 +40,13 @@ func TestScreensAndTheMenuSpeakTheLanguageOfTheOwner(t *testing.T) {
 	if !strings.Contains(string(raw), `"title":"Веб-заметки"`) || !strings.Contains(string(raw), `"title":"Веб"`) || !strings.Contains(string(raw), `"title":"Файлы"`) {
 		t.Fatalf("a project's screens take its translations, deck's screens of a project deck's: %s", raw)
 	}
-	drawn, _ := json.Marshal(e.ScreenMessages("web", "main", map[string]any{"lang": "ru"}))
-	for _, want := range []string{`"title":"Веб"`, `"title":"Заметки"`, `"label":"Заголовок"`, `"title":"Работа"`} {
-		if !strings.Contains(string(drawn), want) {
-			t.Fatalf("the screen is translated where the manifest says, else by deck's words: no %s in %s", want, drawn)
+	drawn := e.Read("web", "main", map[string]any{"lang": "ru"})
+	for _, want := range []string{`"Веб"`, `"Заметки"`, `"Заголовок"`, `"Работа"`} {
+		if !drawn.Shows(want) {
+			t.Fatalf("the screen is translated where the manifest says, else by deck's words: no %s in %+v", want, drawn)
 		}
 	}
-	plain, _ := json.Marshal(e.ScreenMessages("web", "main", nil))
-	if strings.Contains(string(plain), "Заметки") {
+	if e.Read("web", "main", nil).Shows("Заметки") {
 		t.Fatal("without a language the screen is as written")
 	}
 	var set []struct {
@@ -69,9 +68,12 @@ func TestScreensAndTheMenuSpeakTheLanguageOfTheOwner(t *testing.T) {
 func TestATabKeepsItsKeyInEveryLanguage(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	drawn, _ := json.Marshal(e.ScreenMessages("", "schedule", map[string]any{"lang": "ru"}))
-	if !strings.Contains(string(drawn), `"Запуски"`) || !strings.Contains(string(drawn), `"key":"Schedule"`) || !strings.Contains(string(drawn), `"key":"Runs"`) {
-		t.Fatalf("a tab shows its title translated and keeps its key: %s", drawn)
+	tabs := map[string]string{}
+	for _, tab := range e.Read("", "schedule", map[string]any{"lang": "ru"}).Tabs() {
+		tabs[tab.Key] = tab.Title
+	}
+	if tabs["Runs"] != "Запуски" || tabs["Schedule"] == "" {
+		t.Fatalf("a tab shows its title translated and keeps its key: %v", tabs)
 	}
 	twice := strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "tabs", "tabs": [{"title": "One", "blocks": [{"type": "appearance"}]}]},
@@ -185,10 +187,10 @@ func TestFormsAndFiltersSpeakTheLanguageOfTheOwner(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
 	e.Project("web", strings.Replace(harness.WebNotes, harness.Manifest(`{`), harness.Manifest(`{"i18n": {"ru": {"Score": "Оценить",
       "Scores a title.": "Оценивает заголовок.", "title": "Заголовок", "source": "Источник"}},`), 1))
-	drawn, _ := json.Marshal(e.ScreenMessages("web", "main", map[string]any{"lang": "ru"}))
-	for _, want := range []string{`"title":"Оценить"`, `"description":"Оценивает заголовок."`, `"title":"Заголовок"`, `"label":"Источник"`} {
-		if !strings.Contains(string(drawn), want) {
-			t.Errorf("no %s in %s", want, drawn)
+	drawn := e.Read("web", "main", map[string]any{"lang": "ru"})
+	for _, want := range []string{`"Оценить"`, `"Оценивает заголовок."`, `"Заголовок"`, `"Источник"`} {
+		if !drawn.Shows(want) {
+			t.Errorf("no %s in %+v", want, drawn)
 		}
 	}
 }

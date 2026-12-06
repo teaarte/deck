@@ -53,11 +53,11 @@ func TestMenuShowsIconsAndWhatEachProjectIsBusyWith(t *testing.T) {
 	p := e.Project("web", harness.Declared(manifest))
 	e.Must("deck.document_save", map[string]any{"project": "web", "name": "custom/chart.html", "kind": "custom", "text": "<p>x</p>"}, nil)
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "alpha"})}, nil)
-	drawn, _ := json.Marshal(e.ScreenMessages("web", "main", nil))
-	for _, want := range []string{`"icon":"chart-line"`, `"icon":"notes"`, `"icon":"arrow-right"`} {
-		if !strings.Contains(string(drawn), want) {
-			t.Fatalf("the screen, its block and its button carry their icons: no %s in %s", want, drawn)
-		}
+	drawn := e.Read("web", "main", nil)
+	notes := drawn.Block("Notes")
+	if drawn.Icon != "chart-line" || notes.Fields["icon"] != "notes" ||
+		!slices.ContainsFunc(notes.Actions(), func(a map[string]any) bool { return a["icon"] == "arrow-right" }) {
+		t.Fatalf("the screen, its block and its button carry their icons: %q %v %v", drawn.Icon, notes.Fields, notes.Actions())
 	}
 
 	var menu []harness.MenuView

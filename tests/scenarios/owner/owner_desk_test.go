@@ -2,7 +2,6 @@ package owner
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -249,22 +248,11 @@ func TestTheLinesOfTodayOpenTheirPagesAndAnEmptyViewGivesWay(t *testing.T) {
 	if !slices.Contains(slices.Collect(maps.Values(opens)), "schedule") {
 		t.Fatalf("a line of Today opens its page, the day the schedule: %v", opens)
 	}
-	empty := false
-	for _, m := range e.ScreenMessages("lab", "widget", map[string]any{"widget": "2x2"}) {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) == nil {
-			for _, c := range uc.Components {
-				empty = empty || c["empty"] == true
-			}
-		}
-	}
-	if !empty {
+	if !e.Read("lab", "widget", map[string]any{"widget": "2x2"}).Empty {
 		t.Fatal("a view with nothing in any of its blocks gives way to the cover of its module")
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "lab", "collection": "items", "records": `{"name": "one", "n": 1}`}, nil)
-	for _, m := range e.ScreenMessages("lab", "widget", map[string]any{"widget": "2x2"}) {
-		if strings.Contains(string(m["updateComponents"]), `"empty":true`) {
-			t.Fatal("a view with something to show stays")
-		}
+	if e.Read("lab", "widget", map[string]any{"widget": "2x2"}).Empty {
+		t.Fatal("a view with something to show stays")
 	}
 }

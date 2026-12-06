@@ -136,15 +136,8 @@ func TestMemoryMapIsALiveCustomBlock(t *testing.T) {
 	if _, ok := read["picture"]; ok {
 		t.Fatalf("the server draws no picture of memory: %s", read["picture"])
 	}
-	for _, msg := range e.ScreenMessages("", "settings", map[string]any{"tab": "Memory"}) {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(msg["updateComponents"], &uc) == nil {
-			for _, c := range uc.Components {
-				if c["component"] == "media" {
-					t.Fatalf("the Memory tab shows no picture: %+v", c)
-				}
-			}
-		}
+	if media := e.Read("", "settings", map[string]any{"tab": "Memory"}).Kind("media"); len(media) > 0 {
+		t.Fatalf("the Memory tab shows no picture: %+v", media[0])
 	}
 
 	block := e.SettingsBlock("What feeds what", map[string]any{"tab": "Memory"})

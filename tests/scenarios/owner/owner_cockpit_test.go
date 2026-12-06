@@ -533,7 +533,7 @@ func TestCockpitShowsWhatWaitsWithItsVerbs(t *testing.T) {
 	e.Run(p, "ask")
 	e.Until("the question", func() bool { return len(e.CockpitItems()) == 3 })
 
-	check.Messages(t, e.ScreenMessages("", "cockpit", nil))
+	check.View(t, e.Read("", "cockpit", nil))
 	var feed []struct{ Kind string }
 	e.Must("deck.feed_list", map[string]any{"failures": true}, &feed)
 	if slices.ContainsFunc(feed, func(f struct{ Kind string }) bool { return f.Kind == "failure" }) {
@@ -761,40 +761,21 @@ func TestTheHistoryOfTheCockpitIsADialogOfItsTop(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
 	e.Project("web", harness.WebNotes)
-	root := func() (children, dialogs []string, history map[string]any) {
-		comps := map[string]map[string]any{}
-		for _, m := range e.ScreenMessages("", "cockpit", nil) {
-			var u struct {
-				Components []map[string]any `json:"components"`
-			}
-			_ = json.Unmarshal(m["updateComponents"], &u)
-			for _, c := range u.Components {
-				comps[fmt.Sprint(c["id"])] = c
+	root := func() (dialogs []*harness.Block, last *harness.Block) {
+		v := e.Read("", "cockpit", nil)
+		for _, b := range v.Blocks {
+			if b.Kind == "dialog" {
+				dialogs = append(dialogs, b)
 			}
 		}
-		ids := func(v any) (out []string) {
-			list, _ := v.([]any)
-			for _, x := range list {
-				out = append(out, fmt.Sprint(x))
-			}
-			return out
-		}
-		children, dialogs = ids(comps["root"]["children"]), ids(comps["root"]["dialogs"])
-		for _, id := range dialogs {
-			content, _ := comps[id]["content"].(string)
-			if comps[id]["component"] == "Modal" && comps[content]["name"] == "changes" {
-				label, _ := comps[fmt.Sprint(comps[id]["trigger"])]["child"].(string)
-				history = map[string]any{"id": id, "title": comps[label]["text"]}
-			}
-		}
-		return children, dialogs, history
+		return dialogs, v.Blocks[len(v.Blocks)-1]
 	}
-	children, dialogs, history := root()
-	if len(dialogs) != 1 || history == nil || history["title"] != "Done without you" || slices.Contains(children, dialogs[0]) {
-		t.Fatalf("the cockpit has History as its one dialog, apart from its blocks: %v %v %v", children, dialogs, history)
+	dialogs, last := root()
+	if len(dialogs) != 1 || dialogs[0].Fields["name"] != "changes" || dialogs[0].Title != "Done without you" || last != dialogs[0] {
+		t.Fatalf("the cockpit has History as its one dialog, after its blocks: %+v", dialogs)
 	}
 	e.WaitState(e.Start("web", "score", map[string]any{"title": "x"}), "done")
-	if _, _, again := root(); again == nil || fmt.Sprint(again["id"]) != fmt.Sprint(history["id"]) {
-		t.Fatalf("History stays the dialog of the cockpit after a run: %v", again)
+	if again, _ := root(); len(again) != 1 || again[0].ID != dialogs[0].ID {
+		t.Fatalf("History stays the dialog of the cockpit after a run: %+v", again)
 	}
 }

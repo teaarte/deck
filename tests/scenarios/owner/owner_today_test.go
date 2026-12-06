@@ -137,11 +137,7 @@ func TestTodayHealthAndTheScheduleSayOneThing(t *testing.T) {
 	if len(broken) != 1 || broken[0].Details != ts[0].Failure && !strings.Contains(broken[0].Details, "the model is down") || !hasLabel(broken[0].Actions, "Run again") {
 		t.Fatalf("Health says the same failure with a way to run it again: %+v", broken)
 	}
-	counted := false
-	for _, m := range e.ScreenMessages("", "settings", nil) {
-		counted = counted || strings.Contains(string(m["updateComponents"]), `"count":"failures"`)
-	}
-	if !counted {
+	if !slices.ContainsFunc(e.Read("", "settings", nil).Tabs(), func(tab *harness.Tab) bool { return tab.Count == "failures" }) {
 		t.Fatal("the tab of Health counts the failures")
 	}
 	top := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "schedule", "Did not pass", nil)["items"])
@@ -312,22 +308,9 @@ func TestTodayShowsWhatToDecideNotTheMechanics(t *testing.T) {
 // cockpitDialog is the id of the dialog of the cockpit by its name and the label of the button that opens it.
 func cockpitDialog(e *harness.Env, name string) (string, string) {
 	e.T.Helper()
-	comps := map[string]map[string]any{}
-	for _, m := range e.ScreenMessages("", "cockpit", nil) {
-		var u struct {
-			Components []map[string]any `json:"components"`
-		}
-		_ = json.Unmarshal(m["updateComponents"], &u)
-		for _, c := range u.Components {
-			comps[fmt.Sprint(c["id"])] = c
-		}
-	}
-	for id, c := range comps {
-		content, _ := c["content"].(string)
-		if c["component"] == "Modal" && comps[content]["name"] == name {
-			label, _ := comps[fmt.Sprint(c["trigger"])]["child"].(string)
-			text, _ := comps[label]["text"].(string)
-			return id, text
+	for _, d := range e.Read("", "cockpit", nil).Dialogs() {
+		if d.Fields["name"] == name {
+			return d.ID, d.Title
 		}
 	}
 	return "", ""

@@ -16,15 +16,33 @@ var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 
 func TestTheScreensOfDeckStayLight(t *testing.T) {
 	t.Parallel()
 	e := harness.LightEnv(t)
+	// weight is the size of deck.screen_get's answer, the collapsed blocks of the view read open as the owner opens them.
+	weight := func(in map[string]any, v *harness.View) int {
+		if in["open"] == nil {
+			open := []string{}
+			for _, b := range v.All() {
+				if b.Fields["collapsed"] == true {
+					open = append(open, b.ID)
+				}
+			}
+			ids, _ := json.Marshal(open)
+			in["open"] = string(ids)
+		}
+		code, out := e.Call("deck.screen_get", in)
+		if code != 200 {
+			t.Fatalf("deck.screen_get %v: %d %s", in, code, out)
+		}
+		return len(out)
+	}
 	for screen, most := range lightScreens {
-		raw, _ := json.Marshal(e.ScreenMessages("", screen, map[string]any{"lang": "ru", "open": "[]"}))
-		t.Logf("%s: %d bytes", screen, len(raw))
-		if len(raw) > most {
-			t.Errorf("a whole read of %s weighs %d bytes, more than %d", screen, len(raw), most)
+		size := weight(map[string]any{"screen": screen, "lang": "ru", "open": "[]"}, nil)
+		t.Logf("%s: %d bytes", screen, size)
+		if size > most {
+			t.Errorf("a whole read of %s weighs %d bytes, more than %d", screen, size, most)
 		}
 	}
-	raw, _ := json.Marshal(e.ScreenMessages("notes", "main", nil))
-	if t.Logf("notes main: %d bytes", len(raw)); len(raw) > 15_000 {
-		t.Errorf("a screen of a module with 200 records weighs %d bytes", len(raw))
+	size := weight(map[string]any{"project": "notes", "screen": "main"}, e.Read("notes", "main", nil))
+	if t.Logf("notes main: %d bytes", size); size > 15_000 {
+		t.Errorf("a screen of a module with 200 records weighs %d bytes", size)
 	}
 }

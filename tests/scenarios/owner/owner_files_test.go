@@ -684,15 +684,9 @@ func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		return provider.Fail(fault.TaskFailed, "the model is down")
 	}))
-	var tabs []any
-	for _, m := range e.ScreenMessages("", "files", nil) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if c["component"] == "screen" && c["key"] != nil {
-				tabs = append(tabs, c["key"])
-			}
-		}
+	var tabs []string
+	for _, tab := range e.Read("", "files", nil).Tabs() {
+		tabs = append(tabs, tab.Key)
 	}
 	if fmt.Sprint(tabs) != "[Files Master's documents Snapshots]" {
 		t.Fatalf("Files has three tabs, the master's documents one of them: %v", tabs)

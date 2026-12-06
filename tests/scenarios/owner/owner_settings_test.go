@@ -152,22 +152,18 @@ func TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice(t *testing.T)
 		t.Fatalf("the deck menu is the schedule, spend, files, look and settings; the cockpit is the link at its head: %v", names)
 	}
 	check := harness.NewCatalogCheck(t)
-	msgs := e.ScreenMessages("", "settings", nil)
-	check.Messages(t, msgs)
-	var look string
-	for id, comp := range check.Comps {
-		if comp == "appearance" {
-			look = id
-		}
-	}
-	if look == "" {
+	settings := e.View("", "settings", nil)
+	check.View(t, settings)
+	looks := settings.Kind("appearance")
+	if len(looks) != 1 {
 		t.Fatalf("settings has the appearance block: %v", check.Comps)
 	}
-	if got := string(e.Screen("", "settings", nil)[look]["state"]); got != `"ready"` {
+	look := looks[0]
+	if got := look.State(); got != "ready" {
 		t.Fatalf("the appearance block is ready without a source: %s", got)
 	}
-	if drawn, _ := json.Marshal(e.ScreenMessages("", "settings", map[string]any{"topic": "processes"})); strings.Contains(string(drawn), `"/`+look+`"`) {
-		t.Fatalf("no event reads the look again: %s", drawn)
+	if drawn := e.Read("", "settings", map[string]any{"topic": "processes"}); drawn.Data[look.ID] != nil {
+		t.Fatalf("no event reads the look again: %v", drawn.Paths())
 	}
 
 	e.Project("web", harness.WebNotes)
@@ -326,13 +322,9 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	}
 	// The button of a dialog is a component; the head of a block is its data.
 	buttons := func(params map[string]any) (n int) {
-		for _, m := range e.ScreenMessages("", "settings", params) {
-			var uc struct{ Components []map[string]any }
-			_ = json.Unmarshal(m["updateComponents"], &uc)
-			for _, c := range uc.Components {
-				if c["component"] == "Text" && c["text"] == "Create a token" {
-					n++
-				}
+		for _, b := range e.Read("", "settings", params).All() {
+			if b.Title == "Create a token" {
+				n++
 			}
 		}
 		return n
@@ -344,18 +336,9 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 		t.Fatalf("the head button opens the dialog of a token: %d", n)
 	}
 	var labels []string
-	for _, m := range e.ScreenMessages("", "settings", tab) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if c["title"] != "Automation tokens" {
-				continue
-			}
-			cols, _ := c["columns"].([]any)
-			for _, col := range cols {
-				labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
-			}
-		}
+	cols, _ := e.Read("", "settings", tab).Block("Automation tokens").Fields["columns"].([]any)
+	for _, col := range cols {
+		labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
 	}
 	if len(labels) == 0 || slices.Contains(labels, "Commands") || slices.Contains(labels, "Modules") || slices.Contains(labels, "Reads the data of") {
 		t.Fatalf("the tokens table lays out no commands, modules or data: %v", labels)
@@ -733,9 +716,8 @@ func TestTheNamesOfSettingsFollowTheLanguageOfTheScreen(t *testing.T) {
 	if got := title(map[string]any{"lang": "ru"}); !strings.HasPrefix(got, "Сколько агентских процессов") {
 		t.Fatalf("the names follow the language asked for: %q", got)
 	}
-	drawn, _ := json.Marshal(e.ScreenMessages("", "settings", map[string]any{"lang": "ru", "tab": "Advanced"}))
-	if !strings.Contains(string(drawn), "Сколько агентских процессов") {
-		t.Fatalf("the settings screen in Russian shows the names in Russian: %s", drawn)
+	if drawn := e.Read("", "settings", map[string]any{"lang": "ru", "tab": "Advanced"}); !drawn.Shows("Сколько агентских процессов") {
+		t.Fatalf("the settings screen in Russian shows the names in Russian: %+v", drawn.Data)
 	}
 }
 
@@ -831,9 +813,9 @@ func TestHealthShowsTheModelOfAFailingScheduleAndTheWorkOfAModel(t *testing.T) {
 func TestLookIsAPlaceOfItsOwn(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	raw, _ := json.Marshal(e.ScreenMessages("", "look", nil))
-	if !strings.Contains(string(raw), `"component":"appearance"`) || !strings.Contains(string(raw), `"topics":[]`) {
-		t.Fatalf("Look holds the appearance and names its topics, none: %s", raw)
+	look := e.Read("", "look", nil)
+	if len(look.Kind("appearance")) != 1 || len(look.Topics) != 0 {
+		t.Fatalf("Look holds the appearance and names its topics, none: %+v", look)
 	}
 }
 
@@ -1006,16 +988,10 @@ func TestRightsTabIsCardsByCategory(t *testing.T) {
 // whole read; a block that shows by a param of the screen is found only so.
 func blockWith(e *harness.Env, title string, extra map[string]any) (map[string]json.RawMessage, string) {
 	e.T.Helper()
-	msgs := e.ScreenMessages("", "settings", extra)
-	for _, m := range msgs {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			if c["title"] == title {
-				raw, _ := json.Marshal(msgs)
-				return harness.DataOf(e.T, msgs)[c["id"].(string)], string(raw)
-			}
-		}
+	v := e.Read("", "settings", extra)
+	if b := v.Find(title); b != nil {
+		raw, _ := json.Marshal(v)
+		return b.Data, string(raw)
 	}
 	e.T.Fatalf("settings %v has no block %q", extra, title)
 	return nil, ""

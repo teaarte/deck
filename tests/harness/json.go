@@ -2,6 +2,7 @@ package harness
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -71,6 +72,31 @@ func Keys(m map[string]map[string]json.RawMessage) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
 		out = append(out, k)
+	}
+	return out
+}
+
+// SameJSON says whether got and want hold the same JSON by their fields, whatever the order of keys; a []byte,
+// json.RawMessage or string is read as JSON text, any other value as what it marshals to.
+func SameJSON(got, want any) bool {
+	return reflect.DeepEqual(asJSON(got), asJSON(want))
+}
+
+func asJSON(v any) any {
+	var text []byte
+	switch x := v.(type) {
+	case json.RawMessage:
+		text = x
+	case []byte:
+		text = x
+	case string:
+		text = []byte(x)
+	default:
+		text = MustJSON(v)
+	}
+	var out any
+	if err := json.Unmarshal(text, &out); err != nil {
+		return struct{ notJSON string }{string(text)}
 	}
 	return out
 }

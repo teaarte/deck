@@ -121,10 +121,11 @@ func TestTheChatShowsTheWorkOfATopicAndWhichTopicsWork(t *testing.T) {
 		t.Fatalf("the topics say which work and which wait for the owner: %+v", got)
 	}
 
+	chat := e.Read("", "chat", nil).Kind("chat")[0]
 	for _, topic := range []string{"processes", "asks"} {
-		paths := e.Read("", "chat", map[string]any{"topic": topic}).Paths()
-		if !slices.Contains(paths, "b0-topics") || !slices.Contains(paths, "b0-turn") {
-			t.Fatalf("%s reads the topics and the work again: %v", topic, paths)
+		read := e.Read("", "chat", map[string]any{"topic": topic}).ReadOf(chat)
+		if !slices.Contains(read, "topics") || !slices.Contains(read, "turn") {
+			t.Fatalf("%s reads the topics and the work again: %v", topic, read)
 		}
 	}
 

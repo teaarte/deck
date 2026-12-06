@@ -37,21 +37,20 @@ func TestADialogReadsItsBlocksWhenItOpensAPageAtATime(t *testing.T) {
 		"records": harness.Jsonl(map[string]any{"title": "a", "score": 1}, map[string]any{"title": "b", "score": 1}, map[string]any{"title": "c", "score": 1},
 			map[string]any{"title": "d", "score": 1}, map[string]any{"title": "e", "score": 1})}, nil)
 
-	closed := e.Screen("web", "main", nil)
-	if _, ok := closed["b0-0"]; ok || closed["b1"] == nil {
-		t.Fatalf("a closed dialog sends no data of its blocks, the rest of the screen does: %v", harness.Keys(closed))
+	open := e.Read("web", "main", map[string]any{"dialog": "all"})
+	all := open.Block("All")
+	if closed := e.Read("web", "main", nil); closed.Block("All").Data != nil || len(closed.Data) == 0 {
+		t.Fatalf("a closed dialog sends no data of its blocks, the rest of the screen does: %v", closed.Paths())
 	}
-	open := e.Screen("web", "main", map[string]any{"dialog": "all"})
-	var rows []harness.ScreenRow
-	_ = json.Unmarshal(open["b0-0"]["rows"], &rows)
-	if len(rows) != 2 || string(open["b0-0"]["more"]) != "3" {
-		t.Fatalf("an open dialog reads its table, its limit a page: %d rows, %s more", len(rows), open["b0-0"]["more"])
+	if rows := all.Rows(); len(rows) != 2 || string(all.Data["more"]) != "3" {
+		t.Fatalf("an open dialog reads its table, its limit a page: %d rows, %s more", len(rows), all.Data["more"])
 	}
 
-	read := e.Read("web", "main", map[string]any{"dialog": "all", "block": "b0-in", "pages": `{"b0-0": 2}`})
+	read := e.Read("web", "main", map[string]any{"dialog": "all", "block": open.Dialogs()[0].ID, "pages": string(harness.MustJSON(map[string]int{all.ID: 2}))})
 	alone := read.Data
-	_ = json.Unmarshal(alone["b0-0"]["rows"], &rows)
-	if len(alone) != 2 || len(rows) != 4 || string(alone["b0-0"]["more"]) != "1" {
+	var rows []harness.ScreenRow
+	_ = json.Unmarshal(alone[all.ID]["rows"], &rows)
+	if len(alone) != 2 || len(rows) != 4 || string(alone[all.ID]["more"]) != "1" {
 		t.Fatalf("a read of the dialog alone gives only its data, its table two pages: %v %d rows", read.Paths(), len(rows))
 	}
 	if read.Whole || read.Title != "" || len(read.Blocks) != 0 {
@@ -75,7 +74,10 @@ func TestASpanOfAContainerInsideColumnsIsItsWeight(t *testing.T) {
       {"type": "columns", "span": 2, "blocks": [{"type": "document", "document": "a.md"},
         {"type": "tabs", "span": 2, "tabs": [{"title": "One", "blocks": [{"type": "document", "document": "a.md"}]}]}]},`, 1))
 	v := e.Read("web", "main", nil)
-	cols, tabs := v.ByID("b0"), v.ByID("b0-1")
+	var cols, tabs *harness.Block
+	if c := v.Kind("columns"); len(c) > 0 && len(c[0].Blocks) > 1 {
+		cols, tabs = c[0], c[0].Blocks[1]
+	}
 	if cols == nil || tabs == nil || cols.Kind != "columns" || cols.Fields["span"] != float64(2) || tabs.Kind != "tabs" || tabs.Fields["weight"] != float64(2) {
 		t.Fatalf("the span of columns is the screen's, that of tabs inside them their weight: %+v %+v", cols, tabs)
 	}
@@ -91,21 +93,26 @@ func TestATabNotShownIsReadWhenShown(t *testing.T) {
 	read := func(extra map[string]any) []string {
 		return e.Read("notes", "main", extra).Paths()
 	}
-	if got := read(nil); !slices.Contains(got, "b1-0-0") || slices.Contains(got, "b1-1-0") {
+	views := e.Read("notes", "main", nil).Block("Views")
+	first, top := views.Tabs[0].Blocks[0].ID, views.Tabs[1].Blocks[0].ID
+	if got := read(nil); !slices.Contains(got, first) || slices.Contains(got, top) {
 		t.Fatalf("the first tab is read, the other waits: %v", got)
 	}
-	if got := read(map[string]any{"tab": "Top"}); slices.Contains(got, "b1-0-0") || !slices.Contains(got, "b1-1-0") {
+	if got := read(map[string]any{"tab": "Top"}); slices.Contains(got, first) || !slices.Contains(got, top) {
 		t.Fatalf("the tab the address names is read instead: %v", got)
 	}
-	if got := read(map[string]any{"block": "b1-1"}); !slices.Equal(got, []string{"b1-1-0"}) {
+	if got := read(map[string]any{"block": views.Tabs[1].ID}); !slices.Equal(got, []string{top}) {
 		t.Fatalf("a read of the block of a tab gives its blocks: %v", got)
 	}
 	var tabs int
-	all := e.Read("", "settings", nil).Data
+	settings := e.Read("", "settings", nil)
+	all := settings.Data
 	whole := e.Screen("", "settings", nil)
-	for id := range whole {
-		if strings.HasPrefix(id, "b0-") {
-			tabs++
+	for _, tab := range settings.Tabs() {
+		for _, b := range tab.Blocks {
+			if whole[b.ID] != nil {
+				tabs++
+			}
 		}
 	}
 	if len(whole)-len(all) < 3 || tabs == 0 {
@@ -213,22 +220,21 @@ func TestAPictureShowsSmallByItsLightCopy(t *testing.T) {
 func TestAChatReadsItsPartsByTheirOwnTopics(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	paths := func(extra map[string]any) []string {
-		return e.Read("", "chat", extra).Paths()
-	}
+	chat := e.Read("", "chat", nil).Kind("chat")[0]
 	for _, c := range []struct {
 		in   map[string]any
 		want []string
 	}{
-		{nil, []string{"b0", "b0-topics", "b0-turn"}},
-		{map[string]any{"topic": "log", "changed": "master"}, []string{"b0-turn"}},
+		{nil, []string{"", "topics", "turn"}},
+		{map[string]any{"topic": "log", "changed": "master"}, []string{"turn"}},
 		{map[string]any{"topic": "log", "changed": "notes"}, nil},
-		{map[string]any{"topic": "chat"}, []string{"b0", "b0-topics"}},
-		{map[string]any{"topic": "asks"}, []string{"b0-topics", "b0-turn"}},
-		{map[string]any{"topic": "assignments"}, []string{"b0-topics"}},
+		{map[string]any{"topic": "chat"}, []string{"", "topics"}},
+		{map[string]any{"topic": "asks"}, []string{"topics", "turn"}},
+		{map[string]any{"topic": "assignments"}, []string{"topics"}},
 	} {
-		if got := paths(c.in); !slices.Equal(got, c.want) {
-			t.Errorf("%v reads %v, want %v", c.in, got, c.want)
+		v := e.Read("", "chat", c.in)
+		if got := v.ReadOf(chat); !slices.Equal(got, c.want) || len(v.Data) != len(got) {
+			t.Errorf("%v reads %v of the chat (%v), want %v", c.in, got, v.Paths(), c.want)
 		}
 	}
 }

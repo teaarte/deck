@@ -223,6 +223,20 @@ func (v *View) Paths() []string {
 	return slices.Sorted(maps.Keys(v.Data))
 }
 
+// ReadOf are what this read gave of block b, which may come from another read: "" for its own data, then its parts.
+func (v *View) ReadOf(b *Block) []string {
+	var out []string
+	if _, ok := v.Data[b.path]; ok && b.path != "" {
+		out = append(out, "")
+	}
+	for _, name := range slices.Sorted(maps.Keys(b.parts)) {
+		if _, ok := v.Data[b.parts[name]]; ok {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // Shows says whether some text of the view holds text: its title, a block's title or field, a tab or a datum.
 func (v *View) Shows(text string) bool {
 	type tab struct{ Key, Title, Icon, Count string }

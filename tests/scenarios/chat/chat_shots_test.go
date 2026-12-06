@@ -246,12 +246,11 @@ func TestTheMasterSeesTheTopicItAnswers(t *testing.T) {
 	if !strings.HasPrefix(got["foreign"], "refused: ") || !strings.Contains(got["foreign"], "reads only the topic") {
 		t.Fatalf("the master reads no other topic: %s", got["foreign"])
 	}
-	data := e.ViewOf([]byte(got["screen"])).Data
-	if !strings.Contains(string(data["b0"]["value"]), "look at the strip over the work") || data["b0-topics"].String("state") != "empty" {
+	chat := e.ViewOf([]byte(got["screen"])).Kind("chat")[0]
+	if !strings.Contains(string(chat.Data["value"]), "look at the strip over the work") || chat.Part("topics").String("state") != "empty" {
 		t.Fatalf("the screen shows the master its topic, not the list of topics: %s", got["screen"])
 	}
-	data = e.ViewOf([]byte(got["foreign screen"])).Data
-	if data["b0"].String("state") != "error" || strings.Contains(got["foreign screen"], "the secret plan") {
+	if e.ViewOf([]byte(got["foreign screen"])).Kind("chat")[0].State() != "error" || strings.Contains(got["foreign screen"], "the secret plan") {
 		t.Fatalf("the screen of another topic shows the master nothing of it: %s", got["foreign screen"])
 	}
 }

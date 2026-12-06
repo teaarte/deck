@@ -143,7 +143,8 @@ func TestAScreenThatDrawsAgainIsHealthy(t *testing.T) {
     {"type": "dialog", "name": "more", "title": "More", "blocks": [{"type": "table", "title": "Broken", "source": {"collection": "tasks"}, "columns": [{"label": "X", "bind": "title + note"}]}]},
     {"type": "list"`, 1))
 	e.Must("deck.record_upsert", map[string]any{"project": "dialogs", "collection": "tasks", "records": `{"title": "a", "status": "doing"}`}, nil)
-	e.Read("dialogs", "board", map[string]any{"dialog": "more", "block": "b0-in"})
+	more := e.Read("dialogs", "board", map[string]any{"dialog": "more"}).Dialogs()[0].ID
+	e.Read("dialogs", "board", map[string]any{"dialog": "more", "block": more})
 	e.WaitHealth("screen:dialogs.board", "error")
 	e.Screen("dialogs", "board", nil)
 	red := false
@@ -154,7 +155,7 @@ func TestAScreenThatDrawsAgainIsHealthy(t *testing.T) {
 		t.Fatal("a draw that left the dialog unread does not say the screen is healthy")
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "dialogs", "collection": "tasks", "records": `{"title": "a", "status": "doing", "note": "!"}`}, nil)
-	e.Read("dialogs", "board", map[string]any{"dialog": "more", "block": "b0-in"})
+	e.Read("dialogs", "board", map[string]any{"dialog": "more", "block": more})
 	for _, h := range e.Health() {
 		if h.Subject == "screen:dialogs.board" {
 			t.Fatalf("a read of the dialog that draws its block again is healthy: %+v", h)
@@ -175,11 +176,11 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 
 	main := e.View("notes", "main", nil)
 	check.View(t, main)
-	data := main.Data
-	if string(data["b0-0"]["value"]) != "3" || string(data["b0-1"]["value"]) != "12" {
-		t.Fatalf("a stat counts the rows, or sums them by its expression: %s %s", data["b0-0"]["value"], data["b0-1"]["value"])
+	notes, score := main.Block("Notes").Data["value"], main.Block("Score").Data["value"]
+	if string(notes) != "3" || string(score) != "12" {
+		t.Fatalf("a stat counts the rows, or sums them by its expression: %s %s", notes, score)
 	}
-	rows := harness.BlockData[[]harness.ScreenRow](t, data["b1-0-0"]["rows"])
+	rows := main.Block("All notes").Rows()
 	if len(rows) != 3 || rows[0].Cells[0] != "beta" {
 		t.Fatalf("a table inside a tab sorts by score: %+v", rows)
 	}
@@ -190,11 +191,11 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 	if p := rows[0].Actions[1]["params"].(map[string]any); p["note"] != rows[0].ID || rows[0].Actions[1]["command"] != "notes.touch" {
 		t.Fatalf("a row command takes the record id: %v", rows[0].Actions[1])
 	}
-	top := harness.BlockData[[]harness.ListItem](t, data["b1-1-0"]["items"])
+	top := main.Block("Views").Tabs[1].Blocks[0].Items()
 	if len(top) != 2 || top[0].Meta != "score 7" {
 		t.Fatalf("a list binds its lines: %+v", top)
 	}
-	if s := string(data["b2"]["state"]); s != `"empty"` {
+	if s := main.Block("Waiting here").State(); s != "empty" {
 		t.Fatalf("a source without items is empty: %s", s)
 	}
 
@@ -318,17 +319,36 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		slices.Sort(out)
 		return out
 	}
-	if got := paths("notes", "main", "collection", ""); !slices.Equal(got, []string{"b0-0", "b0-1", "b1-0-0", "b3"}) {
+	// of names the blocks of a screen by their titles, a tab's untitled block by its tab, so no index id is held.
+	of := func(project, screen string, titles ...string) []string {
+		v := e.Read(project, screen, nil)
+		var ids []string
+		for _, title := range titles {
+			b := v.Find(title)
+			for _, tab := range v.Tabs() {
+				if b == nil && tab.Key == title {
+					b = tab.Blocks[0]
+				}
+			}
+			if b == nil {
+				t.Fatalf("%s has no block %q", screen, title)
+			}
+			ids = append(ids, b.ID)
+		}
+		slices.Sort(ids)
+		return ids
+	}
+	if got := paths("notes", "main", "collection", ""); !slices.Equal(got, of("notes", "main", "Notes", "Score", "All notes", "Run")) {
 		t.Fatalf("collection reads the blocks of collections, of the tab shown: %v", got)
 	}
-	if got := paths("notes", "main", "collection", "Top"); !slices.Equal(got, []string{"b0-0", "b0-1", "b1-1-0", "b3"}) {
+	if got := paths("notes", "main", "collection", "Top"); !slices.Equal(got, of("notes", "main", "Notes", "Score", "Top", "Run")) {
 		t.Fatalf("the tab shown is the one asked for: %v", got)
 	}
-	if got := paths("notes", "main", "asks"); !slices.Equal(got, []string{"b2"}) {
+	if got := paths("notes", "main", "asks"); !slices.Equal(got, of("notes", "main", "Waiting here")) {
 		t.Fatalf("asks reads the asks block: %v", got)
 	}
-	for topic, want := range map[string][]string{"feed": {"b2"}, "asks": {"b0", "b1", "b2"}, "processes": {"b1", "b2"}} {
-		if got := paths("", "cockpit", topic); !slices.Equal(got, want) {
+	for topic, want := range map[string][]string{"feed": {"What was"}, "asks": {"Decisions", "Running", "What was"}, "processes": {"Running", "What was"}} {
+		if got := paths("", "cockpit", topic); !slices.Equal(got, of("", "cockpit", want...)) {
 			t.Fatalf("%s reads the lists of Today that show it, which stay on it while empty: %v", topic, got)
 		}
 	}

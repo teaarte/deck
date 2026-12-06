@@ -36,7 +36,7 @@ func TestAModelCommandAnswersByItsSchema(t *testing.T) {
 	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"groq/fact-model"}}, nil)
 	e.Project("films", harness.Declared(harness.ModelManifest))
 	got := e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": "Snails beat knights in 1300"}), "done", "error")
-	if got.State != "done" || got.NotBySchema || string(got.Result) != `{"confidence":0.9,"verdict":"false"}` {
+	if got.State != "done" || got.NotBySchema || !harness.SameJSON(got.Result, `{"confidence":0.9,"verdict":"false"}`) {
 		t.Fatalf("the model's JSON is the result: %+v", got)
 	}
 	c := api.Calls()
@@ -140,7 +140,7 @@ func TestAModelCommandOfATrialWaitsForTheOwner(t *testing.T) {
 	}
 	a := e.WaitAsk()
 	e.Must("deck.ask_answer", map[string]any{"ask": a.ID, "answer": "allow"}, nil)
-	if got := e.WaitState(tried.Process, "done", "error"); got.State != "done" || string(got.Result) != `{"confidence":0.6,"verdict":"true"}` {
+	if got := e.WaitState(tried.Process, "done", "error"); got.State != "done" || !harness.SameJSON(got.Result, `{"confidence":0.6,"verdict":"true"}`) {
 		t.Fatalf("the owner's yes makes the call and the process ends with its answer: %+v", got)
 	}
 }
@@ -164,7 +164,7 @@ func TestAModelCallSpeaksTheOpenAICompatibleProtocol(t *testing.T) {
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "native", "api": "openai", "url": api.URL + "/v1beta/openai", "key": "AIza-1"}, nil)
 	got = e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": "x"}), "done", "error")
-	if got.State != "done" || string(got.Result) != `{"confidence":0.4,"verdict":"unclear"}` || made(api)[0].Auth != "Bearer AIza-1" {
+	if got.State != "done" || !harness.SameJSON(got.Result, `{"confidence":0.4,"verdict":"unclear"}`) || made(api)[0].Auth != "Bearer AIza-1" {
 		t.Fatalf("the OpenAI-compatible address of Google answers: %+v %+v", got, made(api))
 	}
 }

@@ -91,9 +91,10 @@ func TestUndoOfAModuleButtonIsACallOfItsOwn(t *testing.T) {
 	e.Project("web", with(`, "undo": {"command": "tag", "params": {"tag": "=title"}}`))
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": `{"title": "alpha"}`}, nil)
 	found := false
-	for _, v := range e.Screen("web", "main", nil) {
-		for _, raw := range v {
-			found = found || strings.Contains(string(raw), `"undo":{"verb":"undo","command":"web.tag","params":{"tag":"alpha"}`)
+	for _, b := range e.View("web", "main", nil).All() {
+		for _, a := range b.Actions() {
+			undo, _ := a["undo"].(map[string]any)
+			found = found || undo["verb"] == "undo" && undo["command"] == "web.tag" && harness.SameJSON(undo["params"], `{"tag":"alpha"}`)
 		}
 	}
 	if !found {

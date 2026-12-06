@@ -60,7 +60,7 @@ func TestExternalCallWaitsForYesThenDeckMakesItFrozen(t *testing.T) {
 	var allowed struct{ Result map[string]any }
 	e.Must("deck.ask_answer", map[string]any{"ask": a.ID, "answer": "allow"}, &allowed)
 	reqs := svc.Requests()
-	if len(reqs) != 1 || reqs[0].Path != "/items/a%201" || reqs[0].Body != `{"n":3,"text":"hi"}` || reqs[0].Header.Get("X-Key") != "s3cret-value" {
+	if len(reqs) != 1 || reqs[0].Path != "/items/a%201" || !harness.SameJSON(reqs[0].Body, `{"n":3,"text":"hi"}`) || reqs[0].Header.Get("X-Key") != "s3cret-value" {
 		t.Fatalf("after yes deck makes the call with the frozen parameters and the secret: %+v", reqs)
 	}
 	if allowed.Result["id"] != "ext-1" {

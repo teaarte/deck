@@ -507,6 +507,13 @@ func (e *Env) ScreenBlock(project, screen, title string, extra map[string]any) m
 	return nil
 }
 
+// FilterBlock is the data of the block of a screen with this title, its rows filtered as the owner filters them.
+func (e *Env) FilterBlock(project, screen, title string, filter map[string]any) map[string]json.RawMessage {
+	e.T.Helper()
+	id, _ := e.FindBlock(project, screen, title)
+	return e.ScreenBlock(project, screen, title, map[string]any{"filter": string(MustJSON(map[string]any{id: filter}))})
+}
+
 // FindBlock is the id of the block of a screen with this title and the tabs and dialog that show it: a block shown by
 // a when in a tab is drawn only with its tab shown.
 func (e *Env) FindBlock(project, screen, title string) (string, map[string]any) {

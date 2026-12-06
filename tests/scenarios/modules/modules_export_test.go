@@ -271,9 +271,15 @@ func TestAModuleExportedToAZipImportsAsADraftWithWhatItMayDo(t *testing.T) {
 		!slices.Contains(rights, struct{ Right, Subject, Says, Why string }{"network", "news.example.com", "its programs reach news.example.com and may send its data there", "reads the news it rates"}) {
 		t.Fatalf("what a draft may do is a row a subject: %+v", rights)
 	}
-	if b, _ := json.Marshal(e.Screen("", "settings", nil)); !strings.Contains(string(b), `"params":{"project":"links-shared","revision":`) ||
-		!strings.Contains(string(b), `"screen":"draft"`) {
-		t.Fatalf("a draft is enabled from the page of what it may do: %s", b)
+	draft := false
+	for _, b := range e.View("", "settings", nil).All() {
+		for _, a := range b.Actions() {
+			p, _ := a["params"].(map[string]any)
+			draft = draft || a["screen"] == "draft" && p["project"] == "links-shared" && p["revision"] != nil
+		}
+	}
+	if !draft {
+		t.Fatal("a draft is enabled from the page of what it may do")
 	}
 	rev := e.ManifestRevision("links-shared")
 	data := e.Screen("", "draft", map[string]any{"params": fmt.Sprintf(`{"project": "links-shared", "revision": "%d"}`, rev)})

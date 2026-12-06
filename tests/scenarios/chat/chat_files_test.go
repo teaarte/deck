@@ -40,8 +40,8 @@ func TestOwnerAttachesFilesAndTopicsKnowTheirModule(t *testing.T) {
 	if !slices.Equal(screen.Files, []int64{id}) || strings.Contains(string(ms[0].Screen), "/") {
 		t.Fatalf("the message keeps the id of the attached file, no path: %s", ms[0].Screen)
 	}
-	if raw, _ := json.Marshal(ms[0]); !strings.Contains(string(raw), fmt.Sprintf(`"files":[{"id":%d,"name":"plan.txt"}]`, id)) {
-		t.Fatalf("the message lists its files by name: %s", raw)
+	if !harness.SameJSON(ms[0].Files, []map[string]any{{"id": id, "name": "plan.txt"}}) {
+		t.Fatalf("the message lists its files by name: %+v", ms[0].Files)
 	}
 	prompt := e.Fake.Calls()[0].Prompt
 	at := regexp.MustCompile(`(/\S+/input/` + fmt.Sprint(id) + `-plan\.txt)`).FindStringSubmatch(prompt)

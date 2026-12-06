@@ -467,12 +467,12 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		t.Fatalf("a trigger resumes: %s", word)
 	}
 
-	history := e.Screen("", "schedule", map[string]any{"filter": `{"b0-1-0": {"project": "alpha"}}`})["b0-1-0"]
+	history := e.FilterBlock("", "schedule", "History", map[string]any{"project": "alpha"})
 	hrows := harness.BlockData[[]harness.ScreenRow](t, history["rows"])
 	if len(hrows) != 1 || hrows[0].Cells[4] != "alpha" || !strings.Contains(string(history["filters"]), `"value":"alpha"`) {
 		t.Fatalf("the history filters by project: %+v %s", hrows, history["filters"])
 	}
-	if states := harness.BlockData[[]harness.ScreenRow](t, e.Screen("", "schedule", map[string]any{"filter": `{"b0-1-0": {"state": "error"}}`})["b0-1-0"]["rows"]); len(states) != 0 {
+	if states := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(states) != 0 {
 		t.Fatalf("the history filters by state: %+v", states)
 	}
 	e.Refused("deck.trigger_run", map[string]any{"trigger": 999}, 404, "no trigger")
@@ -724,7 +724,7 @@ func TestTheScheduleReadsInTheOrderOfADay(t *testing.T) {
 			Step           int
 			Paused, Held   bool
 		}
-	}](t, e.Screen("", "schedule", nil)["b0-0-1"]["value"]).Items
+	}](t, e.ScreenBlock("", "schedule", "What runs by itself", nil)["value"]).Items
 	rows := func(off bool) []string {
 		var got []string
 		for _, it := range items {

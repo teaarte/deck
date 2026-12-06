@@ -90,7 +90,12 @@ func TestAnAgentTellsItsDescendant(t *testing.T) {
 		!strings.Contains(heard, "the owner wrote while you work:\\nand the owner says hi") || strings.Contains(heard, "red folder") {
 		t.Fatalf("the worker's turn hears the lead's message once, named by the lead, and the owner's: %s %+v", out.Delivered, got)
 	}
-	if calls := e.Calls(lead); !strings.Contains(calls, fmt.Sprintf(`deck.process_tell done  {"from":%d,"process":%d,"text":"use the blue folder"}`, lead, w)) {
+	sent := false
+	for _, line := range strings.Split(e.Calls(lead), "\n") {
+		params, ok := strings.CutPrefix(line, "deck.process_tell done  ")
+		sent = sent || ok && harness.SameJSON(strings.TrimSpace(params), map[string]any{"from": lead, "process": w, "text": "use the blue folder"})
+	}
+	if calls := e.Calls(lead); !sent {
 		t.Fatalf("the lead's journal line names the lead as sender, the worker and the text: %s", calls)
 	}
 

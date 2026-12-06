@@ -21,10 +21,12 @@ var (
 	plant         = regexp.MustCompile(`\.(SQL|SQLRow|SQLRows|PlantRevision|Store\.Tx|Store\.Q\.(Set|Insert|Update|Delete|Create|Add|Put|Mark)\w*)\(`)
 	testFunc      = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
 	scenarioFile  = regexp.MustCompile(`^(main|contract_[a-z]+|[a-z]+_[a-z0-9_]+)_test\.go$`)
+	indexID       = regexp.MustCompile(`"b0-`)
+	jsonKeys      = regexp.MustCompile(`\{"[^"]+":[^,{}]*,"`)
 )
 
 // Tests finds what breaks the conventions of scenarios under root: files by area and topic, the browser's tests in
-// theirs, no manifest version, token header, real switch or base by hand, SQL under a comment.
+// theirs, no manifest version, token header, real switch, base, block id or JSON text by hand, SQL under a comment.
 func Tests(root string) ([]Violation, error) {
 	src, err := os.ReadFile(filepath.Join(root, "internal", "manifest", "types.go"))
 	if err != nil {
@@ -78,6 +80,12 @@ func Tests(root string) ([]Violation, error) {
 			if plant.MatchString(line) && !commentAbove(lines, i) {
 				at("SQL in a test needs a comment above it: what old data it imitates or what deck shows nowhere")
 			}
+			if indexID.MatchString(line) {
+				at("a block by its index id: find it by its title or kind (e.FindBlock, View.Block, View.Kind)")
+			}
+		}
+		for _, line := range jsonTextLines(path, b) {
+			out = append(out, Violation{rel, line, "JSON of two keys compared as text: harness.SameJSON or the fields"})
 		}
 		for _, line := range bearerLines(path, b) {
 			out = append(out, Violation{rel, line, "a token header by hand: sign with e.Sign, harness.Bearer or e.As"})
@@ -127,4 +135,53 @@ func bearerLines(path string, src []byte) []int {
 		return true
 	})
 	return out
+}
+
+// jsonTextLines are the lines that compare a text with a literal JSON object of two keys or more, by == or != or
+// strings.Contains, whose key order the encoder chooses.
+func jsonTextLines(path string, src []byte) []int {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, path, src, 0)
+	if err != nil {
+		return nil
+	}
+	isJSON := func(e ast.Expr) bool {
+		if c, ok := e.(*ast.CallExpr); ok && len(c.Args) > 0 && callee(c) == "fmt.Sprintf" {
+			e = c.Args[0]
+		}
+		lit, ok := e.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return false
+		}
+		v, err := strconv.Unquote(lit.Value)
+		return err == nil && jsonKeys.MatchString(v)
+	}
+	var out []int
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.BinaryExpr:
+			if (n.Op == token.EQL || n.Op == token.NEQ) && (isJSON(n.X) || isJSON(n.Y)) {
+				out = append(out, fset.Position(n.Pos()).Line)
+			}
+		case *ast.CallExpr:
+			if callee(n) == "strings.Contains" && len(n.Args) == 2 && isJSON(n.Args[1]) {
+				out = append(out, fset.Position(n.Pos()).Line)
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// callee is the package and name of a call's function, as "strings.Contains"; "" for any other call.
+func callee(c *ast.CallExpr) string {
+	sel, ok := c.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	return pkg.Name + "." + sel.Sel.Name
 }

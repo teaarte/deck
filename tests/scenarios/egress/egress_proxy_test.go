@@ -113,7 +113,7 @@ print(json.dumps({"down": "keep-alive: timeout" in got.decode().lower(), "ok": g
 `)
 	p := e.WaitState(e.Start("hops", "go", nil), "done", "error")
 	seen := svc.Requests()
-	if p.State != "done" || string(p.Result) != `{"down":false,"ok":true}` || len(seen) != 1 || seen[0].Header.Get("X-Up") != "" {
+	if p.State != "done" || !harness.SameJSON(p.Result, `{"down":false,"ok":true}`) || len(seen) != 1 || seen[0].Header.Get("X-Up") != "" {
 		t.Fatalf("headers of the hop go no further than the proxy, either way: %+v %+v", p, seen)
 	}
 }

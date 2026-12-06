@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"deck2/internal/egress"
 	"deck2/internal/fault"
 	"deck2/internal/home"
 	"deck2/internal/node"
@@ -133,7 +134,7 @@ func (s *Server) toDeck(side, prefix string) *httputil.ReverseProxy {
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.Out.URL = &url.URL{Scheme: to.Scheme, Host: to.Host, Path: "/" + side + prefix + pr.In.URL.Path, RawQuery: pr.In.URL.RawQuery}
 			pr.Out.Host = to.Host
-		}}
+		}, ErrorHandler: egress.ProxyError("deck node: ")}
 }
 
 // folders are the real paths of folders of the node's machine its owner allows deck; a folder not allowed is a

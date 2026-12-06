@@ -40,9 +40,7 @@ func ServeBack(j Joined) (*Back, error) {
 			pr.Out.Host = deck.Host
 			pr.Out.Header.Set("Authorization", "Bearer "+j.Key)
 		},
-		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			http.Error(w, "deck node: deck is not reached: "+err.Error(), http.StatusBadGateway)
-		}}
+		ErrorHandler: egress.ProxyError("deck node: deck is not reached: ")}
 	only := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tok, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
 		if r.Header.Get("Upgrade") != "" || path.Clean(r.URL.Path) != r.URL.Path || !sideToken.MatchString(tok) {

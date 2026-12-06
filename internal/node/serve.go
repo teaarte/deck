@@ -140,9 +140,7 @@ func Handler(s Serving) http.Handler {
 			resp.Header.Del(DeniedHeader)
 			return nil
 		},
-		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			http.Error(w, "deck node: "+err.Error(), http.StatusBadGateway)
-		}}
+		ErrorHandler: egress.ProxyError("deck node: ")}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		target := r.Header.Get(TargetHeader)
 		if target == "" && r.Method == http.MethodPost && r.URL.Path == probePath {

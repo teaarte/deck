@@ -397,9 +397,17 @@ func fetch(ctx context.Context, client *http.Client, accept string, p Policy, pa
 
 // forward carries a plain HTTP proxy request as it is, without hop-by-hop headers either way.
 var forward = &httputil.ReverseProxy{Transport: Outbound, Rewrite: func(*httputil.ProxyRequest) {},
-	ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
-		http.Error(w, "deck: "+err.Error(), http.StatusBadGateway)
-	}}
+	ErrorHandler: ProxyError("deck: ")}
+
+// ProxyError is the error handler of deck's reverse proxies: nothing when the client left, else a 502 under prefix.
+func ProxyError(prefix string) func(http.ResponseWriter, *http.Request, error) {
+	return func(w http.ResponseWriter, _ *http.Request, err error) {
+		if errors.Is(err, context.Canceled) {
+			return
+		}
+		http.Error(w, prefix+err.Error(), http.StatusBadGateway)
+	}
+}
 
 func tunnel(ctx context.Context, w http.ResponseWriter, r *http.Request, target string) {
 	up, err := dialPinned(r.Context(), "tcp", target)

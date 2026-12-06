@@ -1,4 +1,4 @@
-# deck on a server, and on a Mac in Docker: deck with the tailnet, Claude Code, Codex, Goose, uv and a browser;
+# deck on a server, and on a Mac in Docker: deck, Claude Code, Codex, Goose, uv and a browser;
 # every foreign program runs in a box of its own (bubblewrap). compose.yaml runs it; see README, "Install".
 
 # The versions of the CLIs, which tests/linux builds its image with too.
@@ -20,7 +20,7 @@ RUN if [ -z "$COMMIT" ] && [ -f .git/HEAD ]; then \
       COMMIT=$(if [ -z "$ref" ]; then cat .git/HEAD; elif [ -f ".git/$ref" ]; then cat ".git/$ref"; \
         else sed -n "s| $ref\$||p" .git/packed-refs 2>/dev/null; fi | cut -c1-12); \
     fi; \
-    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags tailnet -trimpath -buildvcs=false \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -buildvcs=false \
       -ldflags "-s -w -X deck2/internal/release.Version=$VERSION -X deck2/internal/release.Commit=$COMMIT" \
       -o /out/deck ./cmd/deck
 

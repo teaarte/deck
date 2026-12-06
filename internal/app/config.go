@@ -103,7 +103,7 @@ func (c *Config) defaults() {
 		c.Version, c.Commit = release.Version, release.Commit
 	}
 	if c.Variant == "" {
-		c.Variant = release.Variant(false)
+		c.Variant = release.Variant()
 	}
 	if c.Exe == nil {
 		c.Exe = os.Executable

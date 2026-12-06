@@ -71,7 +71,6 @@ var RussianTests = []string{
 	"tests/scenarios/runs/runs_confirm_test.go",
 	"tests/scenarios/server/server_nodes_words_test.go",
 	"tests/scenarios/server/server_passkeys_test.go",
-	"tests/scenarios/server/server_tailnet_test.go",
 	"tests/scenarios/server/server_update_test.go",
 }
 

@@ -8,15 +8,19 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 
 	"deck2/internal/app"
 	"deck2/internal/app/updates"
@@ -376,5 +380,93 @@ func TestADeckSaysHowItUpdates(t *testing.T) {
 				t.Fatalf("the row after a check still says how this deck updates: %+v", h)
 			}
 		})
+	}
+}
+
+// releaseAssets runs the step of release.yml that builds deck's binaries with a go that copies bin for this machine
+// and writes a stand-in for each other target, and gives the files it leaves, by name.
+func releaseAssets(t *testing.T, bin string) map[string][]byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(harness.Root, ".github", "workflows", "release.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wf struct {
+		Jobs map[string]struct {
+			Steps []struct{ Name, Run string }
+		}
+	}
+	if err := yaml.Unmarshal(raw, &wf); err != nil {
+		t.Fatal(err)
+	}
+	script := ""
+	for _, s := range wf.Jobs["binaries"].Steps {
+		if strings.HasPrefix(s.Name, "Build deck") {
+			script = s.Run
+		}
+	}
+	if script == "" {
+		t.Fatal("release.yml has a step of the job binaries that builds deck")
+	}
+	fake := t.TempDir()
+	goShim := "#!/bin/sh\nout=\nwhile [ $# -gt 0 ]; do [ \"$1\" = -o ] && out=$2; shift; done\n" +
+		"if [ \"$GOOS/$GOARCH\" = \"" + runtime.GOOS + "/" + runtime.GOARCH + "\" ]; then cp \"" + bin + "\" \"$out\"; else echo \"$GOOS/$GOARCH\" > \"$out\"; fi\n"
+	if err := harness.WriteProgram(filepath.Join(fake, "go"), []byte(goShim)); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	cmd := exec.Command("bash", "-e", "-o", "pipefail", "-c", script)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PATH="+fake+string(os.PathListSeparator)+os.Getenv("PATH"), "VERSION=v0.2.0", "COMMIT=abc")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("the build step of release.yml: %v\n%s", err, out)
+	}
+	files := map[string][]byte{}
+	entries, _ := os.ReadDir(filepath.Join(dir, "dist"))
+	for _, en := range entries {
+		b, err := os.ReadFile(filepath.Join(dir, "dist", en.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[en.Name()] = b
+	}
+	return files
+}
+
+// TestAnOldTailnetDeckFindsItsUpdate: a deck of the gone tailnet build finds its update among the files release.yml
+// publishes, takes the plain binary, and that binary started with -tailscale starts. spec: DOPS-007
+func TestAnOldTailnetDeckFindsItsUpdate(t *testing.T) {
+	t.Parallel()
+	bin := filepath.Join(t.TempDir(), "deck")
+	build := exec.Command("go", "build", "-ldflags", "-X deck2/internal/release.Version=v0.2.0", "-o", bin, "./cmd/deck")
+	build.Dir = harness.Root
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build deck: %v\n%s", err, out)
+	}
+	files := releaseAssets(t, bin)
+	plain, old := release.Variant(), release.Variant()+"-tailnet"
+	if string(files[plain]) == "" || string(files[old]) != string(files[plain]) {
+		t.Fatalf("release.yml publishes the plain binary also under the name of the tailnet build: %v", slices.Sorted(maps.Keys(files)))
+	}
+	r := newRelease(t)
+	r.publish(t, "v0.2.0", files, nil)
+	exe := filepath.Join(t.TempDir(), "deck")
+	if err := harness.WriteProgram(exe, newBinary("v0.1.0")); err != nil {
+		t.Fatal(err)
+	}
+	restarts := make(chan release.Restart, 1)
+	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
+		c.Releases, c.Version, c.Variant = r.source(), "v0.1.0", old
+		c.Exe = func() (string, error) { return exe, nil }
+		c.Restart = func(rs release.Restart) { restarts <- rs }
+	}))
+	e.Must("deck.update_install", nil, nil)
+	rs := harness.Receive(t, "the restart into the update", restarts)
+	if got, _ := os.ReadFile(rs.Exe); string(got) != string(files[plain]) {
+		t.Fatal("the update put the plain binary in place of the tailnet one")
+	}
+	d := runDeck(t, rs.Exe, t.TempDir(), []string{"-tailscale", "deck"})
+	if status, text := tailscaleRow(t, d); status != "warning" || !strings.Contains(text, "docs/install.md") {
+		t.Fatalf("the update started with -tailscale says where the built-in Tailscale went: %q %q", status, text)
 	}
 }

@@ -8602,7 +8602,7 @@
             "type": "string"
           },
           "machine": {
-            "description": "Only what the machine runs: providers, the disk, the sandbox, the runtime of scripts, the tailnet",
+            "description": "Only what the machine runs: providers, the disk, the sandbox, the runtime of scripts",
             "type": "boolean"
           },
           "lang": {
@@ -15363,8 +15363,8 @@
     {
       "name": "deck.secure_address_get",
       "title": "Secure address",
-      "description": "Gives the first https address of deck, where a browser lets a page record from the microphone: one deck is started with by -public, else its tailnet's; none while it has neither.",
-      "tool": "Gives the first https address of deck, where a browser lets a page record from the microphone: one deck is started with by -public, else its tailnet's; none while it has neither.",
+      "description": "Gives the first https address of deck, where a browser lets a page record from the microphone: one deck is started with by -public; none without it.",
+      "tool": "Gives the first https address of deck, where a browser lets a page record from the microphone: one deck is started with by -public; none without it.",
       "callers": [
         "owner"
       ],

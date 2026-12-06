@@ -206,18 +206,19 @@ You need Go 1.27 and at least one agent CLI on the machine (`claude` or `codex`)
 needed otherwise. Installing and running deck for use is Docker ([install](install.md)); nodes are in [node.md](node.md).
 
 ```bash
-go build -tags tailnet -o deck ./cmd/deck   # without the tag: no tailnet, a smaller binary
+go build -o deck ./cmd/deck
 DECK_HOME=/tmp/deckhome ./deck              # prints http://deck.localhost:7700 and the first link (default home ~/.deck2)
 cd web && npm ci && npm run build           # type check and rebuild the embedded client (web/dist)
 sqlc generate                               # after editing internal/store/queries or migrations
 ```
 
 To build for another Mac with Apple silicon:
-`GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -tags tailnet -trimpath -o deck ./cmd/deck` (the SQLite driver
+`GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o deck ./cmd/deck` (the SQLite driver
 is pure Go). On start, deck migrates the database and the stored manifests to the current format.
 
 **Releases and updates.** A tag `v*` runs `.github/workflows/release.yml`. It builds deck for macOS arm64 and Linux
-amd64/arm64, each with and without the tailnet.
+amd64/arm64; for one release it also publishes each under the name of the gone tailnet build
+(`-tailnet`), so such a deck finds its update.
 `.github/sign-release.sh` writes `release.json` with the size and sha256 of each file and signs it with the ed25519
 key in the secret `DECK_RELEASE_KEY` of the GitHub environment `release`. The job that signs checks out only that
 script, from master, and checks its sha256 against the one the workflow pins, so no Go code of the tag runs with
@@ -235,8 +236,7 @@ pushes `ghcr.io/teaarte/deck:<version>` and `:latest` with BuildKit's provenance
 with cosign, keyless by the workflow's OIDC identity. `compose.yaml` runs it on 127.0.0.1:7700 and 7701, where a browser of
 the machine opens deck at deck.localhost; with a domain (`DECK_DOMAIN` and the profile `domain`) Caddy is in front,
 HTTPS on 443 and the second origin on 8443, deck takes `-public` and X-Forwarded-For only from Caddy (`-proxy caddy`, [install.md](install.md#behind-the-hosts-tailscale-serve), the install [CLAUDE.md](../CLAUDE.md) names); a request from any other address,
-loopback and the gateway of its docker network too, counts by the address it came from;
-optionally on the tailnet (`DECK_TAILSCALE`, going away: [install.md](install.md#moving-off-the-built-in-tailscale) says how to move off it). A deck in an image (`DECK_IMAGE`) does not replace itself: a newer one is a newer image.
+loopback and the gateway of its docker network too, counts by the address it came from. A deck in an image (`DECK_IMAGE`) does not replace itself: a newer one is a newer image.
 Claude Code and Codex are signed in from Settings → Models (`deck.agent_login`); their logins live in the volume
 `deck`, one for all projects (`agents/<cli>/login`); a second subscription of a CLI is a connection of its own
 (`deck.connection_set` with `api: cli`, such as `claude-code-2`) with its own sign-in. `move-to-docker.sh` brings the folder of a deck that ran
@@ -262,5 +262,4 @@ The runs against Codex, ACP agents on local models and package installs are list
 ## Stack
 
 Go · SQLite (modernc, sqlc, goose) · MCP (go-sdk) · React + Vite + Mantine v9 + A2UI v0.9 · MCP Apps
-(`@modelcontextprotocol/ext-apps`) · `sandbox-exec` / bubblewrap · tsnet (only in a build with the tag `tailnet`, going away:
-[install.md](install.md#moving-off-the-built-in-tailscale)).
+(`@modelcontextprotocol/ext-apps`) · `sandbox-exec` / bubblewrap.

@@ -28,7 +28,6 @@ import (
 	deckhome "deck2/internal/home"
 	"deck2/internal/release"
 	"deck2/internal/sandbox"
-	"deck2/internal/tsnet"
 	"deck2/web"
 )
 
@@ -76,18 +75,15 @@ func main() {
 
 func run() (*release.Restart, error) {
 	addr := flag.String("addr", cmp.Or(os.Getenv("DECK_ADDR"), "127.0.0.1:7700"), "listen address; the next port is the second origin of custom blocks")
-	tailnet := flag.String("tailscale", os.Getenv("DECK_TAILSCALE"), "join the owner's tailnet under this name and serve HTTPS there")
+	tailnet := flag.String("tailscale", os.Getenv("DECK_TAILSCALE"), "gone: the built-in Tailscale; deck starts and says in health how to move to the host's")
 	public := flag.String("public", os.Getenv("DECK_PUBLIC"), "the https addresses of proxies deck is reached through, comma-separated, such as https://deck.example.com; port 8443 of each is its second origin")
 	blocks := flag.String("blocks", os.Getenv("DECK_BLOCKS"), "the https addresses of the second origin of custom blocks, comma-separated, one for each address of -public in its order, such as https://blocks.deck.example.com; none keeps port 8443 of each")
 	proxy := flag.String("proxy", os.Getenv("DECK_PROXY"), "the proxies before deck whose X-Forwarded-For it takes, comma-separated addresses, networks or names, such as caddy; from any other address, loopback too, deck counts a request by the address it came from")
 	version := flag.Bool("version", false, "print the version, commit and build of deck and quit")
 	flag.Parse()
 	if *version {
-		fmt.Println(release.Version, release.Commit, release.Variant(tsnet.Built))
+		fmt.Println(release.Version, release.Commit, release.Variant())
 		return nil, nil
-	}
-	if *tailnet != "" && !tsnet.Built {
-		return nil, errors.New("deck: -tailscale needs a deck built with go build -tags tailnet")
 	}
 	publics, err := addresses("public", *public)
 	if err != nil {
@@ -176,7 +172,7 @@ func run() (*release.Restart, error) {
 	a, err := app.New(app.Config{
 		Home: home, MCPBase: mcpBase(ln.Addr().(*net.TCPAddr)),
 		QuestionWait: 30 * time.Minute, ConfirmWait: 30 * time.Minute, ConfirmTTL: 24 * time.Hour,
-		Variant: release.Variant(tsnet.Built), Image: os.Getenv("DECK_IMAGE"), Origins: origins, SnapshotBudget: budget,
+		Variant: release.Variant(), Image: os.Getenv("DECK_IMAGE"), Origins: origins, SnapshotBudget: budget,
 		SecretsKey: secretsKey,
 		Restart: func(r release.Restart) {
 			select {
@@ -246,13 +242,9 @@ func run() (*release.Restart, error) {
 	a.Run(ctx, 30*time.Second)
 	started.Store(true)
 
-	a.Tailnet(*tailnet, port)
+	a.Health.Tailscale(*tailnet != "")
 	if *tailnet != "" {
-		node, err := tsnet.Start(ctx, tsnet.Config{Hostname: *tailnet, Dir: a.Home.Tailscale(), Health: a.TailnetHealth}, server)
-		if err != nil {
-			return nil, fmt.Errorf("tailscale: %w", err)
-		}
-		defer node.Close()
+		slog.Warn("the built-in Tailscale is gone: see docs/install.md, Moving off the built-in Tailscale")
 	}
 	// The update this deck is has served, so its mark goes, then the binary before it.
 	if p, ok := release.ReadPending(a.Home.Update()); ok {

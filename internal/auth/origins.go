@@ -55,7 +55,7 @@ func Here(port int) []Origin {
 	return out
 }
 
-// Origins are the addresses of deck; the tailnet adds its own once deck is on it.
+// Origins are the addresses of deck.
 type Origins struct {
 	mu   sync.RWMutex
 	list []Origin

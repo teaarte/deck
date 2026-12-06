@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -482,43 +481,5 @@ func (a *App) aside(ctx context.Context, running *atomic.Bool, now time.Time, wo
 		work(ctx, now)
 	}) {
 		running.Store(false)
-	}
-}
-
-// Tailnet says at the start whether deck joins the tailnet itself: on it, the log and a warning of health say that
-// the built-in Tailscale goes away and how to move to the host's; off it, the rows of the tailnet go.
-func (a *App) Tailnet(name string, port int) {
-	ctx := context.Background()
-	if name == "" {
-		err := a.Store.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-			return errors.Join(health.Clear(ctx, q, health.Of{}, health.Tailscale), health.Clear(ctx, q, health.Of{}, health.BuiltinTailscale))
-		})
-		if err != nil {
-			slog.Error("clear health", "err", err)
-		}
-		return
-	}
-	text := fmt.Sprintf("the built-in Tailscale goes away in the next releases: install Tailscale on the host and run tailscale serve --bg %d and tailscale serve --bg --https=8443 %d, start deck with -public and that https address (DECK_DOMAIN in .env of deck's compose), then pair the phone again at the new address", port, port+1)
-	slog.Warn(text)
-	if err := health.Write(ctx, a.Store, health.Of{}, health.BuiltinTailscale, health.Warning, text); err != nil {
-		slog.Error("write health", "err", err)
-	}
-}
-
-// TailnetHealth records the state of deck on the owner's tailnet: the sign-in link while it waits for one, its https
-// address once it is on it.
-func (a *App) TailnetHealth(status, text, address string) {
-	a.Feed.OnTailnet(address)
-	if _, known := a.Auth.Origins().Named(address); address != "" && !known {
-		a.Auth.Origins().Add(address, address+":8443")
-		// The tailnet's https address is often the first a browser pairs at.
-		if links, err := a.Owners.Welcome(context.Background(), a.Auth.Signed(context.Background())); err == nil {
-			for _, l := range links {
-				slog.Info("pair the first device", "link", l)
-			}
-		}
-	}
-	if err := health.Write(context.Background(), a.Store, health.Of{}, health.Tailscale, status, text); err != nil {
-		slog.Error("write health", "err", err)
 	}
 }

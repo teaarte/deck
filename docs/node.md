@@ -13,7 +13,7 @@ such as `http://192.168.1.20:11434/v1`, and the network and the open port are yo
 1. On deck's machine run `deck pair --node --name Mac` (in Docker: `docker compose exec deck deck pair --node --name
    Mac`), or pair a node in Settings → Devices. It prints a command with a code that works once, within ten minutes.
 2. On the node's machine, download the plain binary of [the release](https://github.com/teaarte/deck/releases) for
-   it (`deck-darwin-arm64`, `deck-linux-amd64` or `deck-linux-arm64`, not the `-tailnet` one) into a folder it stays
+   it (`deck-darwin-arm64`, `deck-linux-amd64` or `deck-linux-arm64`) into a folder it stays
    in, since the service runs it from there, and make it executable:
 
    ```bash

@@ -105,7 +105,7 @@ const (
 	Master = "master"
 	// Consent is the row of a workspace whose requests to the owner come too often or are answered unread.
 	Consent = "consent"
-	// BuiltinTailscale is the row that says the tailnet inside deck goes away, beside the row of its node.
+	// BuiltinTailscale is the row that says the tailnet inside deck is gone; Tailscale the row of its node before.
 	BuiltinTailscale = "tailscale:builtin"
 )
 

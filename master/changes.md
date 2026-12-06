@@ -1119,4 +1119,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: `deck.project_update` of an enabled module changes nothing at once: it holds the merged version as a
   request with its diff and gives `waiting` (that request) and `text`; the owner's yes saves it, edits kept, and a no
   keeps the module as it was. A draft updates at once as before; a right the newer version adds still waits.
+- 2026-12-06: the built-in Tailscale is gone: deck no longer joins the tailnet itself, and its image and binaries are
+  built without it. A deck started with `-tailscale` or `DECK_TAILSCALE` still starts, and its health row
+  `tailscale:builtin` (warning) says so, pointing to docs/install.md, "Moving off the built-in Tailscale"; the row
+  `tailscale` is gone. `deck.secure_address_get` gives only the https address of `-public`.
   Modules: nothing.

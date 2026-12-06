@@ -575,54 +575,20 @@ func TestPushesThatStopTellTheOwnerOnceAndTheHealthStandsAlone(t *testing.T) {
 	}
 }
 
-// TestAPageWithoutAMicrophoneLearnsWhereToRecord: a browser that gives no microphone on plain http is sent to the https
-// address of deck on the tailnet while deck is on it, and to none before or after.
-func TestAPageWithoutAMicrophoneLearnsWhereToRecord(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t)
-	var at struct{ HTTPS string }
-	e.Must("deck.secure_address_get", nil, &at)
-	if at.HTTPS != "" {
-		t.Fatalf("off the tailnet there is no secure address: %+v", at)
-	}
-	e.App.TailnetHealth("needs_login", "sign in at https://login.tailscale.com/a/1", "")
-	e.Must("deck.secure_address_get", nil, &at)
-	if at.HTTPS != "" {
-		t.Fatalf("a sign-in link is no address of deck: %+v", at)
-	}
-	e.App.TailnetHealth("ok", "https://deck.tail1234.ts.net", "https://deck.tail1234.ts.net")
-	e.Must("deck.secure_address_get", nil, &at)
-	if at.HTTPS != "https://deck.tail1234.ts.net" {
-		t.Fatalf("on the tailnet the page is sent to its https address: %+v", at)
-	}
-	e.App.TailnetHealth("needs_login", "sign in at https://login.tailscale.com/a/2", "")
-	at.HTTPS = ""
-	e.Must("deck.secure_address_get", nil, &at)
-	if at.HTTPS != "" {
-		t.Fatalf("off the tailnet again there is no secure address: %+v", at)
-	}
-}
-
-// TestTheSecureAddressIsThePublicOne: deck started with -public sends a page without a microphone to that https
-// address, also once it is on a tailnet. spec: DOPS-007
+// TestTheSecureAddressIsThePublicOne: a page without a microphone on plain http is sent to the https address of -public,
+// and to none while deck has none. spec: DOPS-007
 func TestTheSecureAddressIsThePublicOne(t *testing.T) {
 	t.Parallel()
+	var at struct{ HTTPS string }
+	harness.New(t).Must("deck.secure_address_get", nil, &at)
+	if at.HTTPS != "" {
+		t.Fatalf("without -public there is no secure address: %+v", at)
+	}
 	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
 		c.Origins.Add("https://deck.example.com", "https://deck.example.com:8443")
 	}))
-	var at struct{ HTTPS string }
 	e.Must("deck.secure_address_get", nil, &at)
 	if at.HTTPS != "https://deck.example.com" {
-		t.Fatalf("with no tailnet the page is sent to the address of -public: %+v", at)
-	}
-	e.App.TailnetHealth("ok", "https://deck.tail1234.ts.net", "https://deck.tail1234.ts.net")
-	e.Must("deck.secure_address_get", nil, &at)
-	if at.HTTPS != "https://deck.example.com" {
-		t.Fatalf("the address of -public comes before the tailnet's: %+v", at)
-	}
-	e.App.TailnetHealth("needs_login", "sign in at https://login.tailscale.com/a/2", "")
-	e.Must("deck.secure_address_get", nil, &at)
-	if at.HTTPS != "https://deck.example.com" {
-		t.Fatalf("off the tailnet the page is sent to the address of -public: %+v", at)
+		t.Fatalf("the page is sent to the address of -public: %+v", at)
 	}
 }

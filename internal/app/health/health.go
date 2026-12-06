@@ -62,7 +62,7 @@ type healthView struct {
 // workspace, and a project whose manifest does not load; worst first.
 type healthListIn struct {
 	Project string `type:"project" opt:"" desc:"Only the commands, tools and servers of this project"`
-	Machine bool   `opt:"" desc:"Only what the machine runs: providers, the disk, the sandbox, the runtime of scripts, the tailnet"`
+	Machine bool   `opt:"" desc:"Only what the machine runs: providers, the disk, the sandbox, the runtime of scripts"`
 	Lang    string `opt:"" desc:"Language of the prices of models and of the sentences of deck, such as ru; English without one"`
 	// spec: CMD-033
 	Problems bool `opt:"" desc:"Only the rows not ok"`

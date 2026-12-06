@@ -202,11 +202,11 @@ http://deck.localhost:7700 in Edge or Chrome.
 ## Moving from deck without Docker
 
 A deck that ran as a binary (`~/.deck2`) moves into the volume whole: its data, devices and passkeys, secrets, the
-homes of the CLIs, and its tailnet's state.
+homes of the CLIs.
 
 1. Stop that deck and keep a copy of its folder: `cp -a ~/.deck2 ~/.deck2-backup-$(date +%F)`.
-2. Beside `compose.yaml`, run `sh move-to-docker.sh ~/.deck2` (with `DECK_TAILSCALE=<its name on the tailnet>` in
-   `.env` if it was on one, until you move off the built-in Tailscale). Run again, it brings the folder over anew.
+2. Beside `compose.yaml`, run `sh move-to-docker.sh ~/.deck2` (if it was on a tailnet, first
+   [move off the built-in Tailscale](#moving-off-the-built-in-tailscale)). Run again, it brings the folder over anew.
 3. `docker compose up -d`, then sign in at <http://deck.localhost:7700> with the same devices.
 4. deck in the container sees no folder and no model of the machine: pair a [node](node.md) on it, set **Node** of the
    connections at `127.0.0.1`, and in each module's settings, Access, remove the folders of deck's machine and add them
@@ -273,7 +273,7 @@ database a newer one migrated. The floor rises only by a decision of its own, no
 - **The image `deck:local`, built from a checkout.** `sh install.sh` in the checkout: it pulls master, builds
   `deck:local` and restarts deck with it (Settings → Health, the row `update`, says the same).
 - **A released binary.** Settings → Advanced → **Update**: deck checks the signed `release.json`, takes the same build
-  (`-tailnet` stays `-tailnet`) and restarts ([without Docker](#without-docker)).
+  and restarts ([without Docker](#without-docker)).
 - **The former deck.app or the installer without Docker.** By hand: stop it, keep a copy of `~/.deck2`, install as
   above and move its folder into the volume with `sh move-to-docker.sh ~/.deck2`
   ([moving from deck without Docker](#moving-from-deck-without-docker)).
@@ -361,12 +361,14 @@ would both run its schedules.
 
 ## Moving off the built-in Tailscale
 
-`DECK_TAILSCALE=deck` (deck joins your tailnet itself) goes away in a coming release; deck warns in its log and in
-Settings → Health. Its machine `deck` on the tailnet keeps serving until the last step, so the phone works meanwhile. A
+deck no longer joins your tailnet itself. A deck started with `-tailscale` or `DECK_TAILSCALE=deck` still starts at
+its address, and Settings → Health (the row `tailscale:builtin`) says the built-in Tailscale is gone;
+the phone loses its way in until Tailscale runs outside deck. Do this before updating a deck that is on the tailnet. A
 server that already has its domain with Caddy needs only the last step. On a Mac with OrbStack or a Linux server
 without a domain, first do steps 1–4 of [from a phone, through Tailscale](#from-a-phone-through-tailscale). Then remove
-`DECK_TAILSCALE` from `.env`, run `docker compose up -d`, and remove the machine `deck` in the Tailscale admin console
-(Machines).
+`DECK_TAILSCALE` from `.env` (or `-tailscale` from deck's command), run `docker compose up -d`, and remove the machine
+`deck` in the Tailscale admin console (Machines). A binary built with the tailnet (`deck-<os>-<arch>-tailnet`) updates
+to the plain one once, published under its old name for one release.
 
 ## From a checkout
 
@@ -382,7 +384,7 @@ For developing deck: macOS or Linux, Go 1.27.1 or later, and at least one agent 
 local model. Node.js is needed only to rebuild the web client, which is embedded in the binary.
 
 ```bash
-go build -o deck ./cmd/deck             # add -tags tailnet for -tailscale
+go build -o deck ./cmd/deck
 ./deck key                              # the key of secrets, once: ~/.config/deck/secrets.key
 ./deck                                  # prints http://deck.localhost:7700 and, until a device pairs, the link that pairs one
 ./deck pair                             # a link that pairs one more device, whether deck runs or not
@@ -393,7 +395,7 @@ DECK_HOME=/tmp/deckhome ./deck          # another data folder (default ~/.deck2)
 
 On a Mac without Docker deck runs scripts, MCP servers and ACP agents under `sandbox-exec`, and Claude Code and Codex
 outside it, as the owner's. Releases are on [GitHub](https://github.com/teaarte/deck/releases): `deck-<os>-<arch>`
-(`-tailnet` with the tailnet) and the image `ghcr.io/teaarte/deck`.
+and the image `ghcr.io/teaarte/deck`.
 
 **Updating a binary.** A released binary looks for a new release once a day; when one is out, Settings → Advanced and
 a note in the feed show an **Update** button, which only the owner can press. deck downloads its build, checks it

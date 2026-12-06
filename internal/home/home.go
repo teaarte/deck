@@ -70,10 +70,9 @@ const (
 	SnapshotUpdate = "update"
 )
 
-func (l Layout) Browser() string   { return l.state("browser") }
-func (l Layout) Tailscale() string { return l.state("tailscale") }
-func (l Layout) Codex() string     { return l.state("codex") }
-func (l Layout) ACP() string       { return l.state("acp") }
+func (l Layout) Browser() string { return l.state("browser") }
+func (l Layout) Codex() string   { return l.state("codex") }
+func (l Layout) ACP() string     { return l.state("acp") }
 
 // Doors holds the sockets of the doors of boxes, a folder each.
 func (l Layout) Doors() string { return l.state("doors") }

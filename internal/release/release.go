@@ -77,13 +77,9 @@ func Key() ed25519.PublicKey {
 	return b
 }
 
-// Variant is the name of the binary of this build in a release: deck-<os>-<arch>, -tailnet with the tailnet.
-func Variant(tailnet bool) string {
-	v := "deck-" + runtime.GOOS + "-" + runtime.GOARCH
-	if tailnet {
-		v += "-tailnet"
-	}
-	return v
+// Variant is the name of the binary of this build in a release: deck-<os>-<arch>.
+func Variant() string {
+	return "deck-" + runtime.GOOS + "-" + runtime.GOARCH
 }
 
 // File is a file of a release.

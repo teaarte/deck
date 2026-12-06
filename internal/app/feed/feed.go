@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	"deck2/internal/events"
 	"deck2/internal/gateway"
@@ -50,14 +49,10 @@ type Service struct {
 	Waiting func(ctx context.Context, act registry.Actor) (map[string]int64, error)
 	// Langs are the languages a push of a process speaks and a reader reads it in.
 	Langs Langs
-	// Origins are the addresses deck signs the owner in at: those of -public first, the tailnet's once deck is on it.
+	// Origins are the addresses deck signs the owner in at, those of -public first.
 	Origins func() []auth.Origin
 
 	pushMu, keyMu sync.Mutex
-	// tailnet is the https address of deck on the owner's tailnet now, empty while it is not on one; tailnets are
-	// every address it gave this run.
-	tailnet  atomic.Pointer[string]
-	tailnets sync.Map
 }
 
 // Commands are the commands of the feed, notes, pushes and speech to text.

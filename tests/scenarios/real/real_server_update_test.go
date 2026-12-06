@@ -225,7 +225,7 @@ func (b *bare) fromBinary(v string) {
 		name := strings.TrimSuffix("deck-linux-"+runtime.GOARCH+"-"+tags, "-")
 		out := filepath.Join(dir, name)
 		// As release.yml builds it.
-		cmd := exec.Command("go", "build", "-tags", tags, "-ldflags", "-s -w -X deck2/internal/release.Version="+candidateVersion, "-o", out, "./cmd/deck")
+		cmd := exec.Command("go", "build", "-ldflags", "-s -w -X deck2/internal/release.Version="+candidateVersion, "-o", out, "./cmd/deck")
 		cmd.Dir = harness.Root
 		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+runtime.GOARCH)
 		if o, err := cmd.CombinedOutput(); err != nil {

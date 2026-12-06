@@ -37,7 +37,11 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	marked := v.Facts.Marked && (v.Facts.Exit || v.Facts.Instructs)
 	read := ""
 	if marked {
-		if p, ok := g.turn(ctx, act); ok {
+		p, ok, err := g.turn(ctx, act)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
 			read = untrusted.Cut(p.ReadUntrusted, 300)
 			f.marks(p)
 		}

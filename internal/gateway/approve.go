@@ -135,7 +135,11 @@ func (g *Gateway) confirm(ctx context.Context, s *Session, in approveInput) deci
 	input, _ := json.Marshal(in.Input)
 	params := Canonical(input)
 	call := Call{Who: act, Command: in.ToolName, Input: input}
-	v, _ := g.verdict(ctx, call, nil, act.ProjectID, input, false)
+	v, err := g.verdict(ctx, call, nil, act.ProjectID, input, false)
+	if err != nil {
+		g.log(ctx, s, in.ToolName, registry.Need{}, "rejected", params)
+		return decision{Behavior: "deny", Message: "deck: this call was not made: " + err.Error()}
+	}
 	switch v.Does {
 	case DoRefuse:
 		g.log(ctx, s, in.ToolName, registry.Need{}, "rejected", params)
@@ -158,7 +162,7 @@ func (g *Gateway) confirm(ctx context.Context, s *Session, in approveInput) deci
 	if !ok {
 		return decision{Behavior: "deny", Message: "deck: waiting for the owner to confirm this call; it was not made." + stopAndWait}
 	}
-	if v, _ := g.verdict(ctx, call, nil, act.ProjectID, input, false); v.Does != DoAsk && v.Does != DoRefuse && g.taken(ctx, act, in.ToolName, input, v) {
+	if v, err := g.verdict(ctx, call, nil, act.ProjectID, input, false); err == nil && v.Does != DoAsk && v.Does != DoRefuse && g.taken(ctx, act, in.ToolName, input, v) {
 		g.delivered(ctx, a.ID)
 		g.log(ctx, s, in.ToolName, registry.Need{}, "done", params)
 		return decision{Behavior: "allow", UpdatedInput: in.Input}
@@ -198,7 +202,11 @@ func (g *Gateway) turnRequest(ctx context.Context, act registry.Actor, tool stri
 	f := Freeze(act, tool, input)
 	f.As = AsTurn
 	marked := false
-	if p, ok := g.turn(ctx, act); ok && Marked(p) {
+	p, ok, err := g.turn(ctx, act)
+	if err != nil {
+		return db.Ask{}, err
+	}
+	if ok && Marked(p) {
 		marked = f.marks(p)
 	}
 	if act.ProcessID != 0 && !act.Trial && !marked {

@@ -304,7 +304,11 @@ func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, er
 	p.As, p.Reason = AsOwner, why
 	// The writer's mark goes with the text to the revision the owner's yes saves; an edit of parts keeps the mark of
 	// the revision it edits, as a live one does. spec: GATE-018
-	if read, from, _ := g.taint(ctx, act, saves, d.ProjectID.Int64, f.Call.Input, Verdict{}, false); read != "" {
+	read, from, _, err := g.taint(ctx, act, saves, d.ProjectID.Int64, f.Call.Input, Verdict{}, false)
+	if err != nil {
+		return nil, err
+	}
+	if read != "" {
 		p.Read, p.From = read, fromOf(from.String())
 	} else if base.Untrusted != "" {
 		p.Read, p.From = base.Untrusted, fromOf(base.ReadFrom)

@@ -40,7 +40,11 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	if c == nil {
 		// A tool of the provider is deck's to answer, for the work of the turn or once: a way out whose subject deck does
 		// not see.
-		f.Needs, f.Declared, f.Draft, f.Exit, f.Marked = true, true, act.Trial, true, g.marked(ctx, act)
+		marked, err := g.marked(ctx, act)
+		if err != nil {
+			return v, err
+		}
+		f.Needs, f.Declared, f.Draft, f.Exit, f.Marked = true, true, act.Trial, true, marked
 		allows, _ := g.allowsOf(ctx, act)
 		same := Canonical(input)
 		for _, a := range allows {
@@ -57,8 +61,19 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	}
 	if !c.Gated() || f.Owner {
 		f.Needs = c.Gated()
-		marked := !f.Owner && !f.Cleared && g.marked(ctx, act)
-		if !f.Owner && !f.Cleared && c.Gate.Subject != nil && (marked || g.taints(ctx, act)) {
+		marked, taints := false, false
+		if !f.Owner && !f.Cleared {
+			var err error
+			if marked, err = g.marked(ctx, act); err != nil {
+				return v, err
+			}
+			if c.Gate.Subject != nil && !marked {
+				if taints, err = g.taints(ctx, act); err != nil {
+					return v, err
+				}
+			}
+		}
+		if !f.Owner && !f.Cleared && c.Gate.Subject != nil && (marked || taints) {
 			// A marked turn changes what an enabled module runs only with the owner's yes to the change, and a call that
 			// would mark what it writes is refused first when its command refuses the change.
 			v.Subject = c.Gate.Subject(ctx, registry.At{Workspace: act.Workspace, Project: project, Look: look}, input)
@@ -132,8 +147,9 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	if err != nil {
 		return v, err
 	}
-	turn, live := g.turn(ctx, act)
-	f.Marked = live && Marked(turn)
+	if f.Marked, err = g.marked(ctx, act); err != nil {
+		return v, err
+	}
 	pick := -1
 	for i, n := range needs {
 		f.Asked = f.Asked || n.Asked

@@ -112,8 +112,14 @@ func (g *Gateway) before(ctx context.Context, call Call, act registry.Actor, c *
 			return nil, fault.Wrap(fmt.Sprintf("%s was not made: its mark could not be written", c.Name), err)
 		}
 	}
-	read, readFrom := g.brought(ctx, act, c, project, input)
-	taint, taintFrom, targets := g.taint(ctx, act, c, project, input, v, call.answer != 0 && !call.cut)
+	read, readFrom, err := g.brought(ctx, act, c, project, input)
+	if err != nil {
+		return nil, fault.Wrap(fmt.Sprintf("%s was not made: what it brings could not be read", c.Name), err)
+	}
+	taint, taintFrom, targets, err := g.taint(ctx, act, c, project, input, v, call.answer != 0 && !call.cut)
+	if err != nil {
+		return nil, fault.Wrap(fmt.Sprintf("%s was not made: the mark of its writer could not be read", c.Name), err)
+	}
 	if m := revision(c, input, taint, taintFrom); m != (docs.Mark{}) {
 		l.revision = &m
 	}
@@ -133,7 +139,7 @@ func (g *Gateway) before(ctx context.Context, call Call, act registry.Actor, c *
 		return l, nil
 	}
 	var refused error
-	err := g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+	err = g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		if l.key != nil {
 			kept, err := g.claim(ctx, q, *l.key)
 			if fault.Refusal(err) != nil {

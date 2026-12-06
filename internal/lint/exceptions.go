@@ -45,7 +45,7 @@ var exceptions = map[string][]string{
 		"internal/app/providers/selfcheck.go:67", "internal/app/providers/selfcheck.go:123",
 		"internal/app/models/option_files.go:133", "internal/app/models/spend.go:80",
 		"internal/app/models/transcribe.go:39", "internal/auth/auth.go:113", "internal/auth/auth.go:117",
-		"internal/gateway/approve.go:178", "internal/gateway/approve.go:276",
+		"internal/gateway/approve.go:182", "internal/gateway/approve.go:284",
 		"internal/gateway/gate.go:290", "internal/gateway/gate.go:323",
 		"internal/gateway/press.go:133",
 		"internal/process/files.go:243", "internal/process/health.go:33", "internal/process/log.go:72",

@@ -332,25 +332,39 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 			t.Fatalf("%s reads the lists of Today that show it, which stay on it while empty: %v", topic, got)
 		}
 	}
-	memory := []string{"b0-4-0", "b0-4-1", "b0-4-2", "b0-4-3", "b0-4-4", "b0-4-5"}
-	for topic, signIns := range map[string][]string{"health": {"b0-0-5"}, "models": nil} {
+	// at names a settings block by its title, so a block added before it moves no id the test holds.
+	at := func(titles ...string) []string {
+		var ids []string
+		for _, title := range titles {
+			id, _ := e.FindBlock("", "settings", title)
+			if id == "" {
+				t.Fatalf("settings has no block %q", title)
+			}
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	memory := at("What feeds what", "Parts of memory", "Who sleeps and reviews", "Memory of each module", "Lessons", "Repeated failures")
+	for topic, signIns := range map[string][]string{"health": at("Sign in to agents"), "models": nil} {
 		mem := memory
 		if topic == "health" {
-			mem = []string{"b0-4-2"}
+			mem = at("Who sleeps and reviews")
 		}
-		want := slices.Concat([]string{"b0-0-4"}, signIns, []string{"b0-0-6", "b0-1-2", "b0-3-0", "b0-3-1"}, mem, []string{"b0-6-0"})
+		want := slices.Concat(at("Waiting for you"), signIns, at("Who does what", "Modules", "Broken now", "Checks that pass"), mem, at("deck"))
+		slices.Sort(want)
 		if got := paths("", "settings", topic); !slices.Equal(got, want) {
 			t.Fatalf("%s reads what is broken and passes, the work, the sign-ins and the models, the modules, the memory and the version: %v", topic, got)
 		}
-		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, "b0-3-2-0") {
+		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, at("Everything deck checks")[0]) {
 			t.Fatalf("%s reads every check in its open dialog: %v", topic, got)
 		}
-		open := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["b0-0-9"]`}).Paths()
-		if !slices.Contains(open, "b0-0-9") || slices.Contains(open, "b0-0-7") {
+		connections, models := at("Connections")[0], at("Models")[0]
+		open := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["` + connections + `"]`}).Paths()
+		if !slices.Contains(open, connections) || slices.Contains(open, models) {
 			t.Fatalf("%s reads the connections once opened, and no collapsed block the owner did not open: %v", topic, open)
 		}
 	}
-	if got := paths("", "settings", "documents"); !slices.Contains(got, "b0-1-2") {
+	if got := paths("", "settings", "documents"); !slices.Contains(got, at("Modules")[0]) {
 		t.Fatalf("documents reads the projects, whose descriptions are their prompts: %v", got)
 	}
 	for _, topic := range []string{"projects", "spaceship"} {

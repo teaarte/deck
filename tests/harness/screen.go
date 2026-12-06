@@ -130,8 +130,8 @@ type ScreenRow struct {
 	Actions []map[string]any `json:"actions"`
 }
 
-// ScreenMessages resolves a screen of a project through deck.screen_get.
-func (e *Env) ScreenMessages(project, screen string, extra map[string]any) []map[string]json.RawMessage {
+// screenMessages resolves a screen of a project through deck.screen_get.
+func (e *Env) screenMessages(project, screen string, extra map[string]any) []map[string]json.RawMessage {
 	e.T.Helper()
 	in := map[string]any{"screen": screen}
 	if project != "" {
@@ -177,38 +177,8 @@ func (e *Env) Screen(project, screen string, extra map[string]any) map[string]ma
 	return out
 }
 
-// EveryTab are the messages of a screen read with each of its outermost tabs shown, the first as it is.
-func (e *Env) EveryTab(project, screen string, extra map[string]any) [][]map[string]json.RawMessage {
-	e.T.Helper()
-	first := e.ScreenMessages(project, screen, extra)
-	out := [][]map[string]json.RawMessage{first}
-	for _, panel := range TabPanels(first)[min(1, len(TabPanels(first))):] {
-		out = append(out, e.ScreenMessages(project, screen, Merge(extra, map[string]any{"tab": panel[1]})))
-	}
-	return out
-}
-
-// TabPanels are the ids and keys of the panels of the outermost tabs of a screen.
-func TabPanels(msgs []map[string]json.RawMessage) [][2]string {
-	var out [][2]string
-	for _, m := range msgs {
-		var uc struct{ Components []map[string]any }
-		if json.Unmarshal(m["updateComponents"], &uc) != nil {
-			continue
-		}
-		for _, c := range uc.Components {
-			id, _ := c["id"].(string)
-			key, _ := c["key"].(string)
-			if c["component"] == "screen" && key != "" && !slices.ContainsFunc(out, func(p [2]string) bool { return strings.HasPrefix(id, p[0]+"-") }) {
-				out = append(out, [2]string{id, key})
-			}
-		}
-	}
-	return out
-}
-
-// DataOf merges the data messages of a screen, one per block path, by block id.
-func DataOf(t testing.TB, msgs []map[string]json.RawMessage) map[string]map[string]json.RawMessage {
+// dataOf merges the data messages of a screen, one per block path, by block id.
+func dataOf(t testing.TB, msgs []map[string]json.RawMessage) map[string]map[string]json.RawMessage {
 	t.Helper()
 	out := map[string]map[string]json.RawMessage{}
 	for _, m := range msgs {
@@ -393,11 +363,12 @@ func (e *Env) DialogsOf(project, screen string) []map[string]any {
 func (k *catalogCheck) View(t *testing.T, v *View) {
 	t.Helper()
 	for _, msgs := range v.reads {
-		k.Messages(t, msgs)
+		k.messages(t, msgs)
 	}
 }
 
-func (k *catalogCheck) Messages(t *testing.T, msgs []map[string]json.RawMessage) {
+// messages checks the components and data of one answer against the catalog.
+func (k *catalogCheck) messages(t *testing.T, msgs []map[string]json.RawMessage) {
 	t.Helper()
 	for _, m := range msgs {
 		if string(m["version"]) != `"v0.9"` {
@@ -575,7 +546,7 @@ func (e *Env) view(msgs []map[string]json.RawMessage) *View {
 			}
 		}
 	}
-	for path, data := range DataOf(e.T, msgs) {
+	for path, data := range dataOf(e.T, msgs) {
 		v.Data[path] = data
 	}
 	root := comps["root"]

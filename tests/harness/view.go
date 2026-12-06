@@ -79,7 +79,7 @@ func (d Data) String(key string) string {
 // open or reads one block.
 func (e *Env) Read(project, screen string, extra map[string]any) *View {
 	e.T.Helper()
-	return e.view(e.ScreenMessages(project, screen, extra))
+	return e.view(e.screenMessages(project, screen, extra))
 }
 
 // View reads a screen with every tab read as the client does when the owner shows it, each by its block; a read of a

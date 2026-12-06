@@ -21,10 +21,11 @@ var (
 	plant         = regexp.MustCompile(`\.(SQL|SQLRow|SQLRows|PlantRevision|Store\.Tx|Store\.Q\.(Set|Insert|Update|Delete|Create|Add|Put|Mark)\w*)\(`)
 	testFunc      = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
 	scenarioFile  = regexp.MustCompile(`^(main|contract_[a-z]+|[a-z]+_[a-z0-9_]+)_test\.go$`)
+	protocolWord  = regexp.MustCompile(`updateComponents|updateDataModel|createSurface|surfaceId|\\?"component\\?"\s*:`)
 )
 
-// Tests finds what breaks the conventions of scenarios under root: files named by area and topic, the browser's
-// tests in theirs, no manifest version, token header, real switch or base by hand, SQL only under a comment.
+// Tests finds what breaks the conventions of scenarios under root: files by area and topic, the browser's tests in
+// theirs, no manifest version, token header, real switch, base or screen protocol by hand, SQL under a comment.
 func Tests(root string) ([]Violation, error) {
 	src, err := os.ReadFile(filepath.Join(root, "internal", "manifest", "types.go"))
 	if err != nil {
@@ -77,6 +78,9 @@ func Tests(root string) ([]Violation, error) {
 			}
 			if plant.MatchString(line) && !commentAbove(lines, i) {
 				at("SQL in a test needs a comment above it: what old data it imitates or what deck shows nowhere")
+			}
+			if area != "browser" && protocolWord.MatchString(line) {
+				at("a word of the screen's protocol: read the screen through e.Read or e.View")
 			}
 		}
 		for _, line := range bearerLines(path, b) {

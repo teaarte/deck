@@ -517,8 +517,8 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 			in["params"] = `{"path": "` + s.path + `"}`
 		}
 		for _, d := range append([]map[string]any{nil}, e.DialogsOf(s.project, s.screen)...) {
-			for _, msgs := range e.EveryTab(s.project, s.screen, harness.Merge(in, d)) {
-				raw, _ := json.Marshal(msgs)
+			for _, view := range e.TabViews(s.project, s.screen, harness.Merge(in, d)) {
+				raw, _ := json.Marshal(viewTexts(view))
 				var v any
 				_ = json.Unmarshal(raw, &v)
 				// The forms of a dialog name the values of their commands as they are.
@@ -541,7 +541,19 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 	}
 }
 
-// withoutForms is the messages of a screen without the values of its forms.
+// viewTexts is what a view shows: its title, the titles and fields of its blocks, the titles of its tabs and its data.
+func viewTexts(v *harness.View) []any {
+	out := []any{map[string]any{"title": v.Title}}
+	for _, b := range v.All() {
+		out = append(out, map[string]any{"title": b.Title}, b.Fields)
+		for _, t := range b.Tabs {
+			out = append(out, map[string]any{"title": t.Title})
+		}
+	}
+	return append(out, v.Data)
+}
+
+// withoutForms is the texts of a screen without the values of its forms.
 func withoutForms(v any) any {
 	switch v := v.(type) {
 	case map[string]any:

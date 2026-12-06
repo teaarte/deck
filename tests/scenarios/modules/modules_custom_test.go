@@ -1,9 +1,11 @@
 package modules
 
 import (
+	"cmp"
 	"encoding/base64"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -32,7 +34,8 @@ func TestCustomBlockGetsItsDataAndButtonsAndItsFrameLivesOnTheSecondOrigin(t *te
 		Actions []map[string]any `json:"actions"`
 	}](t, e.Screen("web", "main", nil)["b2"]["value"])
 	if v.HTML != "<p>chart</p>" || len(v.Items) != 2 || v.Items[0]["title"] != "a" || v.Items[0]["_id"] == nil || v.Items[0]["_updated"] != nil ||
-		len(v.Actions) != 4 || v.Actions[0]["command"] != "web.mark" || v.Actions[0]["stays"] != true || v.Actions[3]["stays"] != nil {
+		len(v.Actions) != 5 || v.Actions[0]["command"] != "web.mark" || v.Actions[0]["stays"] != true || v.Actions[3]["stays"] != nil ||
+		v.Actions[4]["command"] != "deck.file_read" || v.Actions[4]["stays"] != true {
 		t.Fatalf("a custom block gets its HTML, the items of its source and its buttons: %+v", v)
 	}
 
@@ -202,7 +205,7 @@ func TestAHiddenButtonOfACustomBlockLeavesTheClassOfTheOthers(t *testing.T) {
 	v := harness.BlockData[struct {
 		Actions []map[string]any `json:"actions"`
 	}](t, e.Screen("web", "main", nil)["b2"]["value"])
-	if len(v.Actions) != 3 || v.Actions[2]["command"] != "web.publish" || v.Actions[2]["stays"] != nil || v.Actions[0]["stays"] != true {
+	if len(v.Actions) != 4 || v.Actions[2]["command"] != "web.publish" || v.Actions[2]["stays"] != nil || v.Actions[0]["stays"] != true {
 		t.Fatalf("each button says whether its command stays in deck: %+v", v.Actions)
 	}
 }
@@ -331,6 +334,68 @@ func TestACustomBlockReadsOnlyTheFilesOfItsModule(t *testing.T) {
 	if code, _ := e.Call("deck.file_read", map[string]any{"project": "other", "uri": fmt.Sprintf("deck://file/%d", theirs)}); code != 200 {
 		t.Fatalf("the other module reads its own file: %d", code)
 	}
+}
+
+// TestACustomBlocksCallIsCheckedByTheServer: a call of a custom block's frame goes only with the button deck drew for
+// that block, and only with the fields that button fixes and lets the block fill; the read of a file is such a button.
+func TestACustomBlocksCallIsCheckedByTheServer(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
+	e.Project("web", strings.Replace(harness.WebNotesMark, `{"label": "Publish", "command": "publish"}`,
+		`{"label": "Publish", "command": "publish"}, {"label": "Score", "command": "score", "from_block": ["title"]}, {"label": "Touch", "command": "touch", "from_block": ["note"]}`, 1))
+	e.Must("deck.document_save", map[string]any{"project": "web", "name": "custom/chart.html", "kind": "custom", "text": "<p>chart</p>"}, nil)
+	var put struct{ IDs []int64 }
+	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": `{"title": "a"}`}, &put)
+	acts := map[string]map[string]any{}
+	for _, a := range harness.BlockData[struct {
+		Actions []map[string]any `json:"actions"`
+	}](t, e.Screen("web", "main", nil)["b2"]["value"]).Actions {
+		label, _ := a["label"].(string)
+		acts[cmp.Or(label, fmt.Sprint(a["command"]))] = a
+	}
+	// frame is the call of a button as the bridge relays it: the fields the block gave, then the button's params.
+	frame := func(button string, give map[string]any, drop ...string) map[string]any {
+		in := map[string]any{"from_frame": "b2"}
+		maps.Copy(in, give)
+		maps.Copy(in, acts[button]["params"].(map[string]any))
+		for _, k := range drop {
+			delete(in, k)
+		}
+		return in
+	}
+	// A refusal of the call's entry (call.refused) answers 403 with deck's word first.
+	refused := func(command string, in map[string]any, why string) {
+		t.Helper()
+		if code, out := e.Call(command, in); code != http.StatusForbidden || !strings.HasPrefix(string(out), "deck: ") {
+			t.Fatalf("%s: refused at the call's entry: %d %s", why, code, out)
+		}
+	}
+	e.Must("web.mark", frame("Mark", map[string]any{"text": "seen"}), nil)
+	e.Must("web.touch", frame("Touch", map[string]any{"note": put.IDs[0]}), nil)
+	refused("web.mark", frame("Mark", map[string]any{"text": "seen"}, "drawn"), "a frame's call without the button deck drew")
+	refused("web.score", frame("Score", map[string]any{"title": "a", "n": 3}), "a field the block does not fill")
+	refused("web.tag", frame("Mark", map[string]any{"tag": "a"}), "another command than the button's")
+	in := frame("Tag a", nil)
+	in["tag"] = "b"
+	refused("web.tag", in, "a fixed param changed")
+	refused("web.touch", frame("Touch", map[string]any{"note": put.IDs[0] + 100}), "an item the block was not given")
+	in = frame("Mark", map[string]any{"text": "seen"})
+	in["from_frame"] = "b3"
+	refused("web.mark", in, "the button of another block")
+
+	read := acts["deck.file_read"]
+	if read == nil || read["stays"] != true || fmt.Sprint(read["from_block"]) != "[uri]" {
+		t.Fatalf("the read of the module's files is a button deck drew for the block: %+v", acts)
+	}
+	own := e.Upload("web", "logo.svg", "image/svg+xml", "<svg/>")
+	var got struct{ Blob string }
+	e.Must("deck.file_read", frame("deck.file_read", map[string]any{"uri": fmt.Sprintf("deck://file/%d", own)}), &got)
+	if b, _ := base64.StdEncoding.DecodeString(got.Blob); string(b) != "<svg/>" {
+		t.Fatalf("the frame reads a file of its module by its drawn button: %+v", got)
+	}
+	in = frame("deck.file_read", map[string]any{"uri": "deck://data/a.png"})
+	in["project"] = "other"
+	refused("deck.file_read", in, "a read of another module")
 }
 
 // TestTheCardOfAModuleWithACustomBlockSaysTheBlockMayCarryItsDataOut: before enabling a module the owner reads that its

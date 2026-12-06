@@ -275,7 +275,7 @@ func (r *renderer) enum(p any) []protocol.Option {
 
 // custom gives a custom block its HTML, the items of its source, the record of the page, its params, the buttons
 // it may press and the project whose files it reads; the client passes them through the MCP Apps bridge and nothing else.
-func (r *renderer) custom(b manifest.Block) (protocol.Data, error) {
+func (r *renderer) custom(id string, b manifest.Block) (protocol.Data, error) {
 	from := r.req.Project.Name
 	if r.deck() {
 		// A custom block of a screen of deck is a document the master ships.
@@ -290,20 +290,7 @@ func (r *renderer) custom(b manifest.Block) (protocol.Data, error) {
 	if d["kind"] != docs.KindCustom || html == "" {
 		return nil, fmt.Errorf("no custom document %q", b.Document)
 	}
-	r.inCustom = true
-	acts, err := r.actions(b.Actions, r.req.Record, r.record)
-	r.inCustom = false
-	if err != nil {
-		return nil, err
-	}
-	for _, act := range acts {
-		if local := strings.TrimPrefix(act.Command, r.req.Project.Name+"."); !r.deck() && r.req.Manifest.Command(local) != nil {
-			if _, ok := r.req.Manifest.CommandNeed(local); !ok {
-				act.Stays = true
-			}
-		}
-	}
-	v := &protocol.Custom{HTML: html, Actions: acts, Project: r.req.Project.Name}
+	v := &protocol.Custom{HTML: html, Project: r.req.Project.Name}
 	if r.req.Brief {
 		v.Name = b.Document
 	}
@@ -342,6 +329,9 @@ func (r *renderer) custom(b manifest.Block) (protocol.Data, error) {
 			params[name] = val
 		}
 		v.Params = params
+	}
+	if v.Actions, err = r.customActions(id, b, v); err != nil {
+		return nil, err
 	}
 	out := protocol.Value(v)
 	if len(head) > 0 {

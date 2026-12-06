@@ -8,12 +8,12 @@ import { useAppBridge, type Ask } from './useAppBridge';
 
 // Custom hosts an MCP App written by a model: its HTML runs in a frame of the second origin without network,
 // gets the data of its source as a tool result and may call only the commands of its buttons.
-export function Custom({ value }: { value: CustomValue }) {
+export function Custom({ value, id }: { value: CustomValue; id: string }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState<Ask & { done: (ok: boolean) => void }>();
   const ask = (q: Ask) => new Promise<boolean>((done) => setAsking({ ...q, done }));
   const answer = (ok: boolean) => { asking?.done(ok); setAsking(undefined); };
-  const { frame, height, full, inline, failed, drawn } = useAppBridge(value, ask, useBlockContext());
+  const { frame, height, full, inline, failed, drawn } = useAppBridge(value, id, ask, useBlockContext());
   // The frame awaits its HTML, then the files it reads, for a few seconds at most each, so a shot of the screen
   // shows the block drawn.
   const [late, setLate] = useState(false);

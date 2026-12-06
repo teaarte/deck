@@ -1137,3 +1137,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   reads.
   Modules: a script or prompt that reads `screen_get` reads `nodes` and `data`, not `updateComponents` or
   `updateDataModel`.
+- 2026-12-06: deck checks every call of a custom block's frame itself: the frame calls only the buttons deck drew
+  for that block, with their fixed params and the fields of `from_block`, and records of `from_items` only among the
+  items it was given; anything else is refused. A frame reads the files of its module as such a button. An input
+  field named `drawn` or `from_frame` is deck's own, as `allows` and `retry_key` are.
+  Modules: an input field named `drawn` or `from_frame` — rename it; a custom block calls only its buttons, as before.

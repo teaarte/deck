@@ -113,3 +113,44 @@ func Test_reachable(t *testing.T) {
 		}
 	}
 }
+
+func Test_fits(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	clock := now
+	r := New(nil, []byte("key"), func() time.Time { return clock })
+	sign := func(d Drawn) string {
+		b, _ := json.Marshal(d)
+		return r.SignAllows(DrawnKey, string(b))
+	}
+	tag := Drawn{Block: "b2", Command: "web.tag", Params: map[string]any{"tag": "a", "n": 2}, Fill: []string{"text", "note"},
+		Items: []string{"note"}, IDs: []string{"7", "8"}, Stays: true}
+	drawn := sign(tag)
+	clock = now.Add(-8 * 24 * time.Hour)
+	old := sign(tag)
+	clock = now
+	forged := string("10"[min(int(drawn[0]-'0'), 1)]) + drawn[1:]
+	for _, row := range []struct {
+		block, name, drawn, input string
+		fits                      bool
+		what                      string
+	}{
+		{"b2", "web.tag", drawn, `{"tag": "a", "n": 2, "text": "x", "note": 7}`, true, "an exact fit"},
+		{"b2", "web.tag", drawn, `{"tag": "a", "n": 2}`, true, "the fixed params alone"},
+		{"b2", "web.tag", drawn, `{"tag": "a", "n": 2, "retry_key": "k"}`, true, "a reserved field beside"},
+		{"b2", "web.tag", "", `{"tag": "a", "n": 2}`, false, "a frame's call with no drawn"},
+		{"b2", "web.mark", drawn, `{"tag": "a", "n": 2}`, false, "another command"},
+		{"b2", "web.tag", drawn, `{"tag": "b", "n": 2}`, false, "a changed fixed param"},
+		{"b2", "web.tag", drawn, `{"tag": "a", "n": 3}`, false, "a changed fixed number"},
+		{"b2", "web.tag", drawn, `{"n": 2}`, false, "a fixed param left out"},
+		{"b2", "web.tag", drawn, `{"tag": "a", "n": 2, "title": "x"}`, false, "a field outside from_block"},
+		{"b2", "web.tag", drawn, `{"tag": "a", "n": 2, "note": 9}`, false, "an item id not drawn"},
+		{"b2", "web.tag", old, `{"tag": "a", "n": 2}`, false, "an expired signature"},
+		{"b3", "web.tag", drawn, `{"tag": "a", "n": 2}`, false, "a signature of another block"},
+		{"b2", "web.tag", forged, `{"tag": "a", "n": 2}`, false, "a signature deck did not make"},
+		{"b2", "web.tag", r.SignAllows("web.tag", NoCalls), `{"tag": "a", "n": 2}`, false, "the calls a button allows, not a drawn button"},
+	} {
+		if got := r.fits(row.block, row.name, row.drawn, json.RawMessage(row.input)) == nil; got != row.fits {
+			t.Errorf("fits(%s, %s, %s) = %v, want %v: %s", row.block, row.name, row.input, got, row.fits, row.what)
+		}
+	}
+}

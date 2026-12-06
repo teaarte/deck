@@ -41,7 +41,7 @@ func kindOf(t string) kind {
 			topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string { return pageOrSource(d, b, false) }}
 	case "custom":
 		return kind{own: func(r *renderer, id string, b manifest.Block) (protocol.Data, bool, error) {
-			out, err := r.custom(b)
+			out, err := r.custom(id, b)
 			return r.briefed(id, out), true, err
 		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string {
 			if b.Source != nil {

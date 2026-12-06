@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 )
 
@@ -201,6 +202,48 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 		}
 	}
 	return act, failed
+}
+
+// customActions are the buttons the frame of the custom block of id may press, and the read of its module's files;
+// each carries the button deck drew for this block, signed, which the registry checks a frame's call against.
+func (r *renderer) customActions(id string, b manifest.Block, v *protocol.Custom) ([]*manifest.Press, error) {
+	r.inCustom = true
+	acts, err := r.actions(b.Actions, r.req.Record, r.record)
+	r.inCustom = false
+	if err != nil {
+		return nil, err
+	}
+	if !r.deck() {
+		acts = append(acts, &manifest.Press{Command: registry.Deck("file_read"), Params: map[string]any{"project": r.req.Project.Name},
+			FromBlock: []string{"uri"}, Stays: true})
+	}
+	var ids []string
+	for _, it := range append(slices.Clone(v.Items), v.Record) {
+		if x, ok := it["_id"]; ok {
+			ids = append(ids, fmt.Sprint(x))
+		}
+	}
+	for _, act := range acts {
+		if act.Command == "" {
+			continue
+		}
+		if local := strings.TrimPrefix(act.Command, r.req.Project.Name+"."); !r.deck() && r.req.Manifest.Command(local) != nil {
+			if _, ok := r.req.Manifest.CommandNeed(local); !ok {
+				act.Stays = true
+			}
+		}
+		d := registry.Drawn{Block: id, Command: act.Command, Params: maps.Clone(act.Params), Fill: act.FromBlock, Stays: act.Stays}
+		maps.DeleteFunc(d.Params, func(k string, _ any) bool { return registry.Reserved(k) })
+		if len(act.FromItems) > 0 {
+			d.Items, d.IDs = act.FromItems, ids
+		}
+		payload, _ := json.Marshal(d)
+		if act.Params == nil {
+			act.Params = map[string]any{}
+		}
+		act.Params[registry.DrawnKey] = r.src.Sign(registry.DrawnKey, string(payload))
+	}
+	return acts, nil
 }
 
 // allows are the calls a press of a button stands for the owner's yes to, with the values of its item; the press

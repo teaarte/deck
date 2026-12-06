@@ -5,4 +5,4 @@ import { plain } from '../../protocol/plain';
 
 const Custom = lazy(() => import('./Custom').then((m) => ({ default: m.Custom })));
 
-export const customPlain = plain('custom', (_, d) => <Suspense fallback={<Pending />}><Custom value={d.value as CustomValue} /></Suspense>);
+export const customPlain = plain<{ id: string }>('custom', (p, d) => <Suspense fallback={<Pending />}><Custom value={d.value as CustomValue} id={p.id} /></Suspense>);

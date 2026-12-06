@@ -12,17 +12,15 @@ type CustomButton = NonNullable<CustomValue['actions']>[number];
 export type Ask = { act: CustomButton; input: Record<string, unknown> };
 
 // reserved are deck's own fields of a press, which a frame never gives.
-const reserved = ['allows', 'retry_key'];
+const reserved = ['allows', 'retry_key', 'drawn', 'from_frame'];
 
-// button is the one of the block's buttons a call means: its command, fixed params the call does not contradict, and
-// no field but those params and the ones the block fills, a record only one the block was given.
+// button is the one of the block's buttons a call means, by its command, fixed params the call does not contradict and
+// the fields the block fills; deck checks the call against the button it drew, which the relay carries.
 function button(value: CustomValue, name: string, args: Record<string, unknown>): CustomButton | undefined {
   if (Object.keys(args).some((k) => reserved.includes(k))) return undefined;
-  const ids = new Set([...(value.items ?? []), ...(value.record ? [value.record] : [])].map((it) => String((it as { _id?: unknown })._id)));
-  return (value.actions ?? []).find((a) => a.command === name &&
-    Object.entries(a.params ?? {}).every(([k, v]) => args[k] === undefined || String(args[k]) === String(v)) &&
-    Object.keys(args).every((k) => Object.hasOwn(a.params ?? {}, k) || (a.from_block ?? []).includes(k)) &&
-    (a.from_items ?? []).every((k) => args[k] === undefined || ids.has(String(args[k]))));
+  return (value.actions ?? []).find((a) => a.command === name && a.params !== undefined && Object.hasOwn(a.params, 'drawn') &&
+    Object.entries(a.params).every(([k, v]) => args[k] === undefined || String(args[k]) === String(v)) &&
+    Object.keys(args).every((k) => Object.hasOwn(a.params ?? {}, k) || (a.from_block ?? []).includes(k)));
 }
 
 const PROXY_READY = 'ui/notifications/sandbox-proxy-ready';
@@ -33,12 +31,14 @@ type Resource = { uri: string; type: string; blob: string };
 
 // useAppBridge connects the frame of a custom block to deck: the theme, the data of its source and its params, its
 // size, the files of its module, and presses of its buttons, all but internal ones asked of the owner one by one.
-export function useAppBridge(value: CustomValue, ask: (q: Ask) => Promise<boolean>, ctx: BlockPort | undefined) {
+export function useAppBridge(value: CustomValue, id: string, ask: (q: Ask) => Promise<boolean>, ctx: BlockPort | undefined) {
   const frame = useRef<HTMLIFrameElement>(null);
   const block = useRef(ctx);
   block.current = ctx;
   const bridge = useRef<AppBridge>(undefined);
   const latest = useRef(value);
+  // relay presses a button deck drew for this block, marked as a call of its frame.
+  const relay = (act: CustomButton, input: Record<string, unknown>) => press(block.current, { ...act, params: { ...input, from_frame: id } });
   const asking = useRef(false);
   latest.current = value;
   const [ready, setReady] = useState(false);
@@ -96,7 +96,7 @@ export function useAppBridge(value: CustomValue, ask: (q: Ask) => Promise<boolea
         const ok = await ask({ act, input }).finally(() => { asking.current = false; });
         if (!ok) return { isError: true, content: text(`deck: the owner declined ${act.command}`) };
       }
-      const r = await press(block.current, { ...act, params: input });
+      const r = await relay(act, input);
       if (r.error !== undefined) return { isError: true, content: text(r.error) };
       const out = r.result;
       const structured = out && typeof out === 'object' && !Array.isArray(out) ? (out as Record<string, unknown>) : { result: out };
@@ -104,10 +104,10 @@ export function useAppBridge(value: CustomValue, ask: (q: Ask) => Promise<boolea
     };
     // A file of the block's module comes whole from deck, which checks it is of that module.
     b.onreadresource = async ({ uri }): Promise<ReadResourceResult> => {
-      const project = latest.current.project;
-      if (!project) throw new Error('deck: a block on a screen of deck has no module files to read');
+      const read = button(latest.current, 'deck.file_read', { uri });
+      if (!read) throw new Error('deck: this block has no read of its module files');
       setReads((n) => n + 1);
-      const got = await press(block.current, { command: 'deck.file_read', params: { project, uri } }).finally(() => setReads((n) => n - 1));
+      const got = await relay(read, { uri, ...read.params }).finally(() => setReads((n) => n - 1));
       if (got.error !== undefined) throw new Error(got.error);
       const r = got.result as Resource;
       return { contents: [{ uri: r.uri, mimeType: r.type, blob: r.blob }] };
@@ -130,7 +130,7 @@ export function useAppBridge(value: CustomValue, ask: (q: Ask) => Promise<boolea
       setFailed('');
       void b.close();
     };
-  }, [value.html]);
+  }, [value.html, id]);
 
   useEffect(() => {
     if (!ready || !bridge.current) return;

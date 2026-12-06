@@ -568,21 +568,22 @@ func withField(in json.RawMessage, name, desc string) (json.RawMessage, error) {
 func keyed(h Handler) Handler {
 	return func(ctx context.Context, a Actor, input json.RawMessage) (any, error) {
 		var in map[string]json.RawMessage
-		if json.Unmarshal(input, &in) == nil && (in[RetryKey] != nil || in[AllowsKey] != nil) {
+		if json.Unmarshal(input, &in) == nil && slices.ContainsFunc(slices.Collect(maps.Keys(in)), Reserved) {
 			if in[RetryKey] != nil {
 				_ = json.Unmarshal(in[RetryKey], &a.Key)
 			}
-			delete(in, RetryKey)
-			delete(in, AllowsKey)
+			maps.DeleteFunc(in, func(k string, _ json.RawMessage) bool { return Reserved(k) })
 			input, _ = json.Marshal(in)
 		}
 		return h(ctx, a, input)
 	}
 }
 
-// Reserved says a field of an input is the registry's own, not of the command: the retry key or the calls a press
-// allows.
-func Reserved(field string) bool { return field == RetryKey || field == AllowsKey }
+// Reserved says a field of an input is the registry's own, not of the command: the retry key, the calls a press
+// allows, or the mark and the drawn button of a frame's call.
+func Reserved(field string) bool {
+	return field == RetryKey || field == AllowsKey || field == FrameKey || field == DrawnKey
+}
 
 // Added says a field of the input schema of the command is one the registry added: reserved, or the why it asks.
 func (c *Command) Added(field string) bool { return Reserved(field) || field == WhyKey && c.asked }
@@ -682,7 +683,14 @@ const AllowsKey = "allows"
 // press of a button deck drew for name gives the actor its calls; another caller with the field is refused.
 func (r *Registry) Allows(a Actor, name string, input json.RawMessage) (Actor, json.RawMessage, error) {
 	signed, input := allows(input)
+	frame, block, drawn, input := framed(input)
 	switch {
+	case frame && signed != "":
+		return a, input, Invalid("%s never comes with a call of a custom block's frame", AllowsKey)
+	case frame:
+		return a, input, r.fits(block, name, drawn, input)
+	case drawn != "":
+		return a, input, Invalid("%s comes only with a call of a custom block's frame", DrawnKey)
 	case signed == "":
 	case a.Kind != Owner:
 		return a, input, Invalid("%s comes only with a press of the owner", AllowsKey)
@@ -771,6 +779,94 @@ func allows(input json.RawMessage) (string, json.RawMessage) {
 	delete(in, AllowsKey)
 	b, _ := json.Marshal(in)
 	return out, b
+}
+
+// FrameKey marks a call of a custom block's frame, with the id of its block; DrawnKey carries the button deck drew for
+// that block, signed. The registry takes both out of the input.
+const (
+	FrameKey = "from_frame"
+	DrawnKey = "drawn"
+)
+
+// Drawn is a button deck drew for a custom block, signed as SignAllows(DrawnKey, <its JSON>): block, command, fixed
+// params, the fields the frame fills, those that name an item, the ids of the items, and Stays.
+type Drawn struct {
+	Block   string         `json:"block"`
+	Command string         `json:"command"`
+	Params  map[string]any `json:"params,omitempty"`
+	Fill    []string       `json:"fill,omitempty"`
+	Items   []string       `json:"items,omitempty"`
+	IDs     []string       `json:"ids,omitempty"`
+	Stays   bool           `json:"stays,omitempty"`
+}
+
+// fits refuses a call of command name from the frame of block unless deck drew the button it carries for that block,
+// that button is live, and the input has the button's fixed params, fields the frame fills and items it was given.
+func (r *Registry) fits(block, name, drawn string, input json.RawMessage) error {
+	if drawn == "" {
+		return Refuse("a custom block's frame calls only a button deck drew for it; %s has none", name)
+	}
+	payload, ok, live := r.verified(DrawnKey, drawn)
+	if !ok || !live {
+		return Refuse("%s is not a live button deck drew for this custom block; open the screen again", name)
+	}
+	var d Drawn
+	if decode(payload, &d) != nil || d.Block != block {
+		return Refuse("%s is a button deck drew for another block", name)
+	}
+	if d.Command != name {
+		return Refuse("the button deck drew for this block calls %s, not %s", d.Command, name)
+	}
+	var in map[string]any
+	if decode(string(input), &in) != nil {
+		return Invalid("the input of %s is not an object", name)
+	}
+	for k, v := range d.Params {
+		if !same(in[k], v) {
+			return Refuse("%s: the block's button fixes %s", name, k)
+		}
+	}
+	for k, v := range in {
+		if Reserved(k) {
+			continue
+		}
+		if _, fixed := d.Params[k]; !fixed && !slices.Contains(d.Fill, k) {
+			return Refuse("%s: %s is not a field this block fills", name, k)
+		}
+		if v != nil && slices.Contains(d.Items, k) && !slices.Contains(d.IDs, fmt.Sprint(v)) {
+			return Refuse("%s: %s names an item this block was not given", name, k)
+		}
+	}
+	return nil
+}
+
+// decode reads JSON with numbers as they came.
+func decode(s string, v any) error {
+	d := json.NewDecoder(strings.NewReader(s))
+	d.UseNumber()
+	return d.Decode(v)
+}
+
+// same says two values decoded with numbers as they came are the same JSON.
+func same(a, b any) bool {
+	x, err1 := json.Marshal(a)
+	y, err2 := json.Marshal(b)
+	return err1 == nil && err2 == nil && bytes.Equal(x, y)
+}
+
+// framed takes the mark of a frame's call and the button it carries out of an input.
+func framed(input json.RawMessage) (frame bool, block, drawn string, out json.RawMessage) {
+	var in map[string]json.RawMessage
+	if json.Unmarshal(input, &in) != nil || in[FrameKey] == nil && in[DrawnKey] == nil {
+		return false, "", "", input
+	}
+	_, frame = in[FrameKey]
+	_ = json.Unmarshal(in[FrameKey], &block)
+	_ = json.Unmarshal(in[DrawnKey], &drawn)
+	delete(in, FrameKey)
+	delete(in, DrawnKey)
+	out, _ = json.Marshal(in)
+	return frame, block, drawn, out
 }
 
 // Resolve checks the caller and the input but not the rights a call needs, which the gateway decides.

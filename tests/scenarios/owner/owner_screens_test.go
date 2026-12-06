@@ -1,15 +1,14 @@
 package owner
 
 import (
-	"encoding/json"
 	"testing"
 
 	"deck2/tests/harness"
 )
 
 // lightScreens are the most a whole read of each screen of deck may weigh on lightEnv, in bytes; schedule's carries
-// the 10 KB of the HTML of its timeline.
-var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 10_000, "schedule": 17_000, "cockpit": 10_000, "chat": 10_000}
+// the 10 KB of the HTML of its timeline and the 2 KB of its frame's signed buttons.
+var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 10_000, "schedule": 18_000, "cockpit": 10_000, "chat": 10_000}
 
 // TestTheScreensOfDeckStayLight: a whole read of each screen of deck stays within its weight on a working week, the
 // tabs not shown, the collapsed blocks, the pages and the light copies left out.
@@ -18,15 +17,14 @@ func TestTheScreensOfDeckStayLight(t *testing.T) {
 	e := harness.LightEnv(t)
 	// weight is the size of deck.screen_get's answer, the collapsed blocks of the view read open as the owner opens them.
 	weight := func(in map[string]any, v *harness.View) int {
-		if in["open"] == nil {
+		if in["state"] == nil {
 			open := []string{}
 			for _, b := range v.All() {
 				if b.Fields["collapsed"] == true {
 					open = append(open, b.ID)
 				}
 			}
-			ids, _ := json.Marshal(open)
-			in["open"] = string(ids)
+			in["state"] = map[string]any{"open": open}
 		}
 		code, out := e.Call("deck.screen_get", in)
 		if code != 200 {
@@ -35,7 +33,7 @@ func TestTheScreensOfDeckStayLight(t *testing.T) {
 		return len(out)
 	}
 	for screen, most := range lightScreens {
-		size := weight(map[string]any{"screen": screen, "lang": "ru", "open": "[]"}, nil)
+		size := weight(map[string]any{"screen": screen, "lang": "ru", "state": map[string]any{"open": []string{}}}, nil)
 		t.Logf("%s: %d bytes", screen, size)
 		if size > most {
 			t.Errorf("a whole read of %s weighs %d bytes, more than %d", screen, size, most)

@@ -38,6 +38,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.1",
     "json-schema-to-typescript": "^15.0.4",
+    "pixi.js": "8.23.0",
     "postcss": "8.5.28",
     "postcss-preset-mantine": "1.18.0",
     "postcss-simple-vars": "7.0.1",

@@ -294,14 +294,13 @@ func TestAFailedToolSaysItsType(t *testing.T) {
 			t.Fatalf("a failed tool fails its process with the type of its failure, %s: %+v", want.typ, p)
 		}
 	}
-	e.Until("the master told of each type", func() bool { return len(e.RunsOf("master", "on_error")) == 3 })
-	var told []string
-	for _, r := range e.RunsOf("master", "on_error") {
-		got, _ := e.App.Store.Q.GetProcess(context.Background(), r.ID)
-		told = append(told, got.Input)
+	e.Until("the master told of the first", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	e.App.Runner.Wait()
+	if rs := e.RunsOf("master", "on_error"); len(rs) != 1 {
+		t.Fatalf("the failures of one command within an hour are one event: %d", len(rs))
 	}
-	if all := strings.Join(told, " "); !strings.Contains(all, `"type":"network"`) || !strings.Contains(all, `"type":"tool.status"`) {
-		t.Fatalf("a process an http tool failed hands the master its type: %s", all)
+	if got, _ := e.App.Store.Q.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID); !strings.Contains(got.Input, `"type":"network"`) {
+		t.Fatalf("a process an http tool failed hands the master its type: %s", got.Input)
 	}
 }
 

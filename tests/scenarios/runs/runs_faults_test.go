@@ -131,8 +131,8 @@ func TestTheSameNoteOfDeckIsToldOnceWithACount(t *testing.T) {
 	e.Until("a new note after the read one", func() bool { return told(2, 1) })
 }
 
-// TestTheMasterGetsTheTypeOfAFailure: on_error gets the type of the failure and whose it is; a failure of a model
-// does not go to the master.
+// TestTheMasterGetsTheTypeOfAFailure: on_error gets the kind and type of the failure; a failure of a model does not
+// go to the master.
 func TestTheMasterGetsTheTypeOfAFailure(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -159,8 +159,8 @@ func TestTheMasterGetsTheTypeOfAFailure(t *testing.T) {
 	}
 	e.Until("on_error", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
 	got, _ := e.App.Store.Q.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID)
-	if !strings.Contains(got.Input, `"type":"script.failed"`) || !strings.Contains(got.Input, `"whose":"module"`) {
-		t.Fatalf("the master gets the type and whose it is: %s", got.Input)
+	if !strings.Contains(got.Input, `"type":"script.failed"`) || !strings.Contains(got.Input, `"kind":"failed"`) {
+		t.Fatalf("the master gets the kind and type: %s", got.Input)
 	}
 }
 

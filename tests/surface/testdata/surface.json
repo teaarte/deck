@@ -968,6 +968,9 @@
                 "line": {
                   "type": "string"
                 },
+                "on_it": {
+                  "type": "integer"
+                },
                 "open": {
                   "properties": {
                     "chat": {
@@ -7755,6 +7758,9 @@
             },
             "model": {
               "type": "string"
+            },
+            "on_it": {
+              "type": "boolean"
             },
             "open": {
               "properties": {
@@ -18155,8 +18161,17 @@
       ],
       "input": {
         "properties": {
-          "error": {
-            "description": "The block and its error",
+          "command": {
+            "description": "The command of the process",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on)",
+            "enum": [
+              "failed",
+              "screen",
+              "unheard"
+            ],
             "type": "string"
           },
           "process": {
@@ -18165,7 +18180,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "The project with a screen that failed",
+            "description": "The project of the failure",
             "type": "string"
           },
           "retry_key": {
@@ -18176,19 +18191,19 @@
             "description": "The screen with a block that failed",
             "type": "string"
           },
-          "type": {
-            "description": "The type of the failure of the process, such as script.failed or program.missing",
+          "text": {
+            "description": "What deck saw, in its words",
             "type": "string"
           },
-          "whose": {
-            "description": "Whose the failure is: module, environment or owner",
+          "type": {
+            "description": "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started",
             "type": "string"
           }
         },
         "type": "object"
       },
       "traits": [
-        "fields:error,process,project,retry_key,screen,type,whose",
+        "fields:command,kind,process,project,retry_key,screen,text,type",
         "retried",
         "stays"
       ],
@@ -18207,8 +18222,15 @@
       ],
       "input": {
         "properties": {
-          "incident": {
-            "description": "What deck noticed: result_running, result_not_done or after_not_started",
+          "command": {
+            "description": "The command of the process",
+            "type": "string"
+          },
+          "kind": {
+            "description": "What failed: incident (deck noticed something went wrong around the process)",
+            "enum": [
+              "incident"
+            ],
             "type": "string"
           },
           "process": {
@@ -18216,22 +18238,31 @@
             "format": "process",
             "type": "integer"
           },
+          "project": {
+            "description": "The project of the failure",
+            "type": "string"
+          },
           "retry_key": {
             "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "type": "string"
+          },
+          "screen": {
+            "description": "The screen with a block that failed",
             "type": "string"
           },
           "text": {
             "description": "What deck saw, in its words",
             "type": "string"
+          },
+          "type": {
+            "description": "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started",
+            "type": "string"
           }
         },
-        "required": [
-          "process"
-        ],
         "type": "object"
       },
       "traits": [
-        "fields:incident,process,retry_key,text",
+        "fields:command,kind,process,project,retry_key,screen,text,type",
         "retried",
         "stays"
       ],

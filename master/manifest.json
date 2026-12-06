@@ -226,6 +226,11 @@
       "input": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["failed", "screen", "unheard"],
+            "description": "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on)"
+          },
           "process": {
             "type": "integer",
             "format": "process",
@@ -233,23 +238,23 @@
           },
           "project": {
             "type": "string",
-            "description": "The project with a screen that failed"
+            "description": "The project of the failure"
+          },
+          "command": {
+            "type": "string",
+            "description": "The command of the process"
           },
           "screen": {
             "type": "string",
             "description": "The screen with a block that failed"
           },
-          "error": {
-            "type": "string",
-            "description": "The block and its error"
-          },
           "type": {
             "type": "string",
-            "description": "The type of the failure of the process, such as script.failed or program.missing"
+            "description": "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started"
           },
-          "whose": {
+          "text": {
             "type": "string",
-            "description": "Whose the failure is: module, environment or owner"
+            "description": "What deck saw, in its words"
           }
         }
       },
@@ -291,23 +296,37 @@
       "input": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["incident"],
+            "description": "What failed: incident (deck noticed something went wrong around the process)"
+          },
           "process": {
             "type": "integer",
             "format": "process",
             "description": "The process of the incident"
           },
-          "incident": {
+          "project": {
             "type": "string",
-            "description": "What deck noticed: result_running, result_not_done or after_not_started"
+            "description": "The project of the failure"
+          },
+          "command": {
+            "type": "string",
+            "description": "The command of the process"
+          },
+          "screen": {
+            "type": "string",
+            "description": "The screen with a block that failed"
+          },
+          "type": {
+            "type": "string",
+            "description": "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started"
           },
           "text": {
             "type": "string",
             "description": "What deck saw, in its words"
           }
-        },
-        "required": [
-          "process"
-        ]
+        }
       },
       "runs": "many",
       "executor": {

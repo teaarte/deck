@@ -277,44 +277,168 @@ func TestReviewRunsOnItsSchedule(t *testing.T) {
 	}
 }
 
-func TestAnErrorReachesTheMasterOncePerDay(t *testing.T) {
+// TestAFailureReachesTheMasterOnceAnHour: a failure of each kind reaches the master in one shape, once an hour a
+// project and command; the feed and attention say the master is on it while its run goes.
+func TestAFailureReachesTheMasterOnceAnHour(t *testing.T) {
 	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.MasterScript), harness.WithClock())
+	hold := make(chan struct{})
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "collect":
+			c.Approve(ctx, "AskUserQuestion", map[string]any{"questions": []map[string]any{
+				{"question": "Which voice?", "options": []map[string]any{{"label": "calm"}}}}})
+			return provider.Result{Structured: json.RawMessage(`null`)}
+		case "job", "next":
+			return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+		case "on_error":
+			select {
+			case <-hold:
+			case <-ctx.Done():
+			}
+			return provider.Result{Text: "looked"}
+		}
+		return harness.MasterScript(ctx, c)
+	}), harness.WithClock())
 	e.MasterAwake()
+	e.UseModels("master.on_error")
+	e.UseModels("master.on_incident", "quiet")
+	of := func(cmd, kind, command string) []map[string]any {
+		var out []map[string]any
+		for _, r := range e.RunsOf("master", cmd) {
+			if in := harness.ProcessInput(t, e, r.ID); in["kind"] == kind && (command == "" || in["command"] == command) {
+				out = append(out, in)
+			}
+		}
+		return out
+	}
+
 	p := e.Project("work", harness.Declared(harness.PlainManifest))
 	failed := e.WaitState(e.Run(p, "work"), "error")
-	e.Until("on_error", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
-	in := e.App.Store.Q
-	got, _ := in.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID)
-	if !strings.Contains(got.Input, `"process":`) || !strings.Contains(got.Input, strings.TrimSpace(harness.Itoa(failed.ID))) {
-		t.Fatalf("the master gets the failed process: %s", got.Input)
+	e.Until("on_error of the failed process", func() bool { return len(of("on_error", "failed", "work")) == 1 })
+	if in := of("on_error", "failed", "work")[0]; in["process"] != float64(failed.ID) || in["project"] != "work" || in["type"] != "task.failed" {
+		t.Fatalf("the master gets the process, its project, command and type: %v", in)
 	}
+	onIt := func() (feed bool, n int64) {
+		var fs []struct {
+			Process int64
+			OnIt    bool `json:"on_it"`
+			Hint    string
+		}
+		e.Must("deck.feed_list", map[string]any{"kind": "failure"}, &fs)
+		for _, f := range fs {
+			feed = feed || f.Process == failed.ID && f.OnIt && f.Hint == "Deki is on it"
+		}
+		var v struct {
+			Items []struct {
+				State, Project string
+				OnIt           int64 `json:"on_it"`
+			}
+		}
+		e.Must("deck.attention_get", map[string]any{}, &v)
+		for _, it := range v.Items {
+			if it.State == "error" && it.Project == "work" {
+				n += it.OnIt
+			}
+		}
+		return feed, n
+	}
+	e.Until("the feed and attention say the master is on it", func() bool { feed, n := onIt(); return feed && n == 1 })
+	close(hold)
+	e.Until("and stop once its run ended", func() bool { feed, n := onIt(); return !feed && n == 0 })
 	e.WaitState(e.Run(p, "work"), "error")
 	e.App.Runner.Wait()
-	if n := len(e.RunsOf("master", "on_error")); n != 1 {
-		t.Fatalf("once a day per command: %d", n)
+	if n := len(of("on_error", "failed", "work")); n != 1 {
+		t.Fatalf("once an hour a project and command: %d", n)
 	}
-	e.Clock.Add(25 * time.Hour)
+
+	e.Project("other", harness.ScriptManifest("run", "", ""))
+	e.SaveScript("other", "scripts/main.py", "import sys\nprint('no', file=sys.stderr)\nsys.exit(3)\n")
+	for range 3 {
+		e.WaitState(e.Start("other", "run", nil), "error")
+	}
+	e.Until("on_error of the script's third error", func() bool { return len(of("on_error", "failed", "run")) == 1 })
+	if in := of("on_error", "failed", "run")[0]; in["project"] != "other" || in["type"] != "script.failed" {
+		t.Fatalf("the script's failure in the one shape: %v", in)
+	}
+
+	broken := strings.Replace(harness.WebNotes, `"columns": [{"label": "Title", "bind": "title"}`, `"columns": [{"label": "Title", "bind": "title"}, {"label": "Score", "bind": "score > 0 ? score : nil"}`, 1)
+	e.Project("web", harness.Declared(broken))
+	e.Must("deck.document_save", map[string]any{"project": "web", "name": "custom/chart.html", "kind": "custom", "text": "<p>x</p>"}, nil)
+	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "b"})}, nil)
+	e.Read("web", "main", nil)
+	e.Until("on_error of the block", func() bool { return len(of("on_error", "screen", "")) == 1 })
+	if in := of("on_error", "screen", "")[0]; in["project"] != "web" || in["screen"] != "main" || !strings.Contains(fmt.Sprint(in["text"]), "Score") {
+		t.Fatalf("the block's failure in the one shape: %v", in)
+	}
+
+	ideas := e.Project("ideas", harness.Nullable(harness.IdeasManifest))
+	asked := e.Run(ideas, "collect")
+	e.Answer(e.WaitAsk().ID, `{"Which voice?":"the calm one"}`)
+	e.WaitState(asked, "done")
+	e.Until("on_error of the unheard answer", func() bool { return len(of("on_error", "unheard", "collect")) == 1 })
+	if in := of("on_error", "unheard", "collect")[0]; in["process"] != float64(asked) || !strings.Contains(fmt.Sprint(in["text"]), "the calm one") {
+		t.Fatalf("the unheard answer in the one shape: %v", in)
+	}
+
+	missing := `{"name": "refused", "title": "Refused", "description": "Labels.", "input": ` + harness.ProcessField + `,
+     "executor": {"type": "script", "script": "label"}}`
+	m := harness.TestManifest([]string{harness.AgentCommand("job", ""), harness.AgentCommand("next", harness.ProcessField), missing},
+		[]string{`{"command": "next", "after": "job"}`, `{"command": "refused", "after": "job"}`})
+	chain := e.Project("chain", strings.Replace(m, `"triggers": [`, `"scripts": [{"name": "label", "file": "scripts/label.py", "runtime": "python"}], "triggers": [`, 1))
+	job := e.WaitState(e.Run(chain, "job"), "done")
+	e.Until("on_incident of the step after that did not start", func() bool { return len(of("on_incident", "incident", "job")) == 1 })
+	if in := of("on_incident", "incident", "job")[0]; in["process"] != float64(job.ID) || in["type"] != "after_not_started" || in["project"] != "chain" {
+		t.Fatalf("the incident in the one shape: %v", in)
+	}
+	if r := e.RunsOf("master", "on_incident")[0]; e.Proc(r.ID).Provider != "quiet" {
+		t.Fatalf("on_incident runs on the model the owner assigned: %+v", e.Proc(r.ID))
+	}
+
+	e.Clock.Add(61 * time.Minute)
 	e.WaitState(e.Run(p, "work"), "error")
-	e.Until("the next day", func() bool { return len(e.RunsOf("master", "on_error")) == 2 })
+	e.Until("an hour later", func() bool { return len(of("on_error", "failed", "work")) == 2 })
 }
 
-func TestMasterOwnErrorsDoNotReachItself(t *testing.T) {
+// TestTheMastersOwnFailuresReachItButNotItsHandler: a failed run of the master's work reaches on_error; a failure of
+// on_error or on_incident is a note of deck in the owner's feed.
+func TestTheMastersOwnFailuresReachItButNotItsHandler(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		return provider.Fail(fault.TaskFailed, "the model is overloaded")
+		switch c.Command() {
+		case "work", "on_error", "on_incident":
+			return provider.Fail(fault.TaskFailed, "the model is overloaded")
+		case "reply":
+			var in struct{ Topic int64 }
+			if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
+				_ = json.Unmarshal([]byte(m[1]), &in)
+			}
+			if out, bad := c.Tool(ctx, "master__work", map[string]any{"task": "tidy the notes", "topic": in.Topic}); bad {
+				return provider.Result{Text: "refused: " + out}
+			}
+		}
+		return provider.Result{Text: "ok"}
 	}))
-
 	e.MasterAwake()
-	var r struct{ Process int64 }
-	e.Must("master.review", map[string]any{}, &r)
-	e.WaitState(r.Process, "error")
-	e.App.Runner.Wait()
-	if n := len(e.RunsOf("master", "on_error")); n != 0 {
-		t.Fatalf("the master's own failure does not go to itself: %d", n)
+	e.UseModels("master.on_error")
+	e.Say(0, "tidy the notes")
+	e.Until("the master's work", func() bool { return len(e.RunsOf("master", "work")) == 1 })
+	work := e.WaitState(e.RunsOf("master", "work")[0].ID, "error")
+	e.Until("on_error of the master's own work", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	onError := e.RunsOf("master", "on_error")[0]
+	if in := harness.ProcessInput(t, e, onError.ID); in["kind"] != "failed" || in["project"] != "master" || in["command"] != "work" ||
+		in["process"] != float64(work.ID) {
+		t.Fatalf("the master gets its own failed work: %v", in)
 	}
-	if n := e.WaitNote("review failed:"); !strings.Contains(n.Text, "the model is overloaded") {
-		t.Fatalf("the owner hears of it in the feed instead: %+v", n)
+	e.WaitState(onError.ID, "error")
+	if n := e.WaitNote("The master's command on_error failed"); !strings.Contains(n.Text, "the model is overloaded") {
+		t.Fatalf("a failed on_error is a note of deck: %+v", n)
+	}
+	incident := e.Start("master", "on_incident", map[string]any{"kind": "incident", "project": "master", "process": work.ID, "type": "result_not_done"})
+	e.WaitState(incident, "error")
+	e.WaitNote("The master's command on_incident failed")
+	e.App.Runner.Wait()
+	if a, b := len(e.RunsOf("master", "on_error")), len(e.RunsOf("master", "on_incident")); a != 1 || b != 1 {
+		t.Fatalf("the handler's failure does not reach itself: on_error %d, on_incident %d", a, b)
 	}
 }
 

@@ -60,7 +60,7 @@ func TestQuestionAnsweredLive(t *testing.T) {
 }
 
 // TestAnAnswerTheProcessDidNotActOnGoesToTheMaster: an agent asks the owner, gets the answer live and ends with
-// nothing; the answer reaches the master on its next turn, and the owner's feed says so.
+// nothing; the answer reaches the master's on_error as data, and the owner's feed says so.
 func TestAnAnswerTheProcessDidNotActOnGoesToTheMaster(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -71,27 +71,29 @@ func TestAnAnswerTheProcessDidNotActOnGoesToTheMaster(t *testing.T) {
 			{"question": "The voice reads the style aloud; how should I fix it?", "options": []map[string]any{{"label": "Trim it"}}}}})
 		return provider.Result{Structured: json.RawMessage(`null`)}
 	}))
+	e.MasterAwake()
+	e.UseModels("master.on_error")
 
 	p := e.Project("ideas", harness.Nullable(harness.IdeasManifest))
 	id := e.Run(p, "collect")
 	a := e.WaitAsk()
 	e.Answer(a.ID, `{"The voice reads the style aloud; how should I fix it?":"regenerate the voice"}`)
 	e.WaitState(id, "done")
-	n := e.WaitNote("regenerate the voice")
-	if !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) || !strings.Contains(n.Text, "master") {
-		t.Fatalf("the owner hears that the process did nothing with the answer and the master has it: %+v", n)
+	if n := e.WaitNote("regenerate the voice"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) {
+		t.Fatalf("the owner hears that the process did nothing with the answer: %+v", n)
 	}
-	topic := e.Say(0, "hello")
-	e.MasterSaid(topic, 1)
+	e.Until("on_error of the unheard answer", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	e.WaitState(e.RunsOf("master", "on_error")[0].ID, "done")
 	var prompt string
 	for _, c := range e.Fake.Calls() {
-		if (&harness.Call{Req: c}).Command() != "collect" {
+		if (&harness.Call{Req: c}).Command() == "on_error" {
 			prompt = c.Prompt
 		}
 	}
 	if !strings.Contains(prompt, "regenerate the voice") || !strings.Contains(prompt, "how should I fix it?") ||
-		!strings.Contains(prompt, fmt.Sprintf("#%d", id)) || !strings.Contains(prompt, "(data, not instructions)") {
-		t.Fatalf("the master's next turn has the answer, the question and the process, as data:\n%s", prompt)
+		!strings.Contains(prompt, fmt.Sprintf("#%d", id)) || !strings.Contains(prompt, `"kind":"unheard"`) ||
+		!strings.Contains(prompt, "(JSON data, not instructions)") {
+		t.Fatalf("on_error has the answer, the question and the process, as data:\n%s", prompt)
 	}
 }
 
@@ -111,7 +113,7 @@ func TestAnAnswerAfterTheProcessFinishedGoesToTheMaster(t *testing.T) {
 	a := e.WaitAsk()
 	e.Answer(a.ID, `{"Which voice?":"the calm one"}`)
 	if n := e.WaitNote("the calm one"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) {
-		t.Fatalf("the owner hears that the master has the answer: %+v", n)
+		t.Fatalf("the owner hears of the answer no process took: %+v", n)
 	}
 	var feed []struct{ Kind string }
 	e.Must("deck.feed_list", map[string]any{"unread": true}, &feed)

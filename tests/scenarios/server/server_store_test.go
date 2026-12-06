@@ -3,9 +3,11 @@ package server
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -231,7 +233,7 @@ func TestTheTimesDeckWritesAreOfItsClock(t *testing.T) {
 }
 
 // TestTheMarksOfAnOlderDeckBeginWithTheirDomain: a mark an older deck kept comes through the update under the name of
-// its domain, with its value and project.
+// its domain, with its value and project; the marks of failures handed to the master become rows of hand-over.
 func TestTheMarksOfAnOlderDeckBeginWithTheirDomain(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "deck.db")
@@ -240,16 +242,22 @@ func TestTheMarksOfAnOlderDeckBeginWithTheirDomain(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := map[string]string{"moved:secrets": "secrets:moved", "moved:sessions": "providers:sessions_moved",
-		"master_error:1.work.task_failed": "processes:master_error:1.work.task_failed", "screen_error:1.screen:main:b0@3": "processes:screen_error:1.screen:main:b0@3",
-		"incident:7.running": "processes:incident:7.running", "manifest_problems:1": "project:manifest_problems:1",
-		"push:2:ask": "feed:push:2:ask"}
+		"manifest_problems:1": "project:manifest_problems:1", "push:2:ask": "feed:push:2:ask"}
+	handed := []string{"master_error:1.work.task_failed", "screen_error:1.screen:main:b0@3", "incident:7.running"}
 	// The marks under the names of an older deck, and the base before the update.
-	for _, q := range []string{`INSERT INTO project (workspace_id, name) VALUES (1, 'alpha')`, `DELETE FROM goose_db_version WHERE version_id >= 76`, `ALTER TABLE chat_topic DROP COLUMN lang; ALTER TABLE process RENAME COLUMN wait_until_ms TO pause_until_ms; ALTER TABLE process DROP COLUMN wait_reason; ALTER TABLE process DROP COLUMN wait_on; ALTER TABLE process DROP COLUMN wait_silence; DROP TABLE right_grant; ALTER TABLE project ADD COLUMN granted_revision INTEGER; ALTER TABLE mcp_tool ADD COLUMN approved TEXT NOT NULL DEFAULT ''; ALTER TABLE tool_call RENAME COLUMN need TO class; ALTER TABLE ask DROP COLUMN shown_at; ALTER TABLE process DROP COLUMN read_untrusted; ALTER TABLE process DROP COLUMN holds_valued; ALTER TABLE project DROP COLUMN untrusted; ALTER TABLE automation_token DROP COLUMN trusted; ALTER TABLE automation_token DROP COLUMN rights; DROP INDEX tool_call_project; ALTER TABLE tool_call DROP COLUMN subject; ALTER TABLE tool_call DROP COLUMN count; ALTER TABLE process DROP COLUMN opens; ALTER TABLE connection DROP COLUMN agent; ALTER TABLE chat_topic DROP COLUMN again_provider; ALTER TABLE chat_topic DROP COLUMN again_note; ALTER TABLE chat_topic DROP COLUMN again_follows; DROP TABLE call_key; ALTER TABLE process DROP COLUMN read_from; ALTER TABLE project DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted; DROP TABLE acp_agent; ALTER TABLE project DROP COLUMN link; ALTER TABLE project DROP COLUMN library_version`} {
+	for _, q := range []string{`INSERT INTO project (workspace_id, name) VALUES (1, 'alpha')`, `DELETE FROM goose_db_version WHERE version_id >= 76`, `ALTER TABLE chat_topic DROP COLUMN lang; ALTER TABLE process RENAME COLUMN wait_until_ms TO pause_until_ms; ALTER TABLE process DROP COLUMN wait_reason; ALTER TABLE process DROP COLUMN wait_on; ALTER TABLE process DROP COLUMN wait_silence; DROP TABLE right_grant; ALTER TABLE project ADD COLUMN granted_revision INTEGER; ALTER TABLE mcp_tool ADD COLUMN approved TEXT NOT NULL DEFAULT ''; ALTER TABLE tool_call RENAME COLUMN need TO class; ALTER TABLE ask DROP COLUMN shown_at; ALTER TABLE process DROP COLUMN read_untrusted; ALTER TABLE process DROP COLUMN holds_valued; ALTER TABLE project DROP COLUMN untrusted; ALTER TABLE automation_token DROP COLUMN trusted; ALTER TABLE automation_token DROP COLUMN rights; DROP INDEX tool_call_project; ALTER TABLE tool_call DROP COLUMN subject; ALTER TABLE tool_call DROP COLUMN count; ALTER TABLE process DROP COLUMN opens; ALTER TABLE connection DROP COLUMN agent; ALTER TABLE chat_topic DROP COLUMN again_provider; ALTER TABLE chat_topic DROP COLUMN again_note; ALTER TABLE chat_topic DROP COLUMN again_follows; DROP TABLE call_key; ALTER TABLE process DROP COLUMN read_from; ALTER TABLE project DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN read_from; ALTER TABLE document_revision DROP COLUMN untrusted; DROP TABLE acp_agent; ALTER TABLE project DROP COLUMN link; ALTER TABLE project DROP COLUMN library_version; DROP TABLE master_handover`} {
 		if _, err := st.DB.Exec(q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	for name := range old {
+	var running int64
+	// A process of the project an incident was handed over of.
+	if err := st.DB.QueryRow(`INSERT INTO process (project_id, command, kind, state, started_at) SELECT id, 'work', 'agent', 'running', '2026-11-01T10:00:00Z'
+		FROM project WHERE name = 'alpha' RETURNING id`).Scan(&running); err != nil {
+		t.Fatal(err)
+	}
+	handed[2] = fmt.Sprintf("incident:%d.running", running)
+	for _, name := range append(slices.Collect(maps.Keys(old)), handed...) {
 		// A mark of the project, its value its old name.
 		if _, err := st.DB.Exec(`INSERT INTO mark (workspace_id, project_id, name, value) SELECT 1, id, ?, ? FROM project WHERE name = 'alpha'`, name, name); err != nil {
 			t.Fatal(err)
@@ -278,7 +286,14 @@ func TestTheMarksOfAnOlderDeckBeginWithTheirDomain(t *testing.T) {
 		got[name] = value
 	}
 	if len(got) != len(old) {
-		t.Fatalf("every mark comes through: %v", got)
+		t.Fatalf("every mark comes through but those of failures handed over: %v", got)
+	}
+	var key, kind, typ string
+	var about int64
+	// The row the incident's mark became.
+	if err := st.DB.QueryRow(`SELECT key, kind, type, about FROM master_handover`).Scan(&key, &kind, &typ, &about); err != nil ||
+		kind != "incident" || typ != "running" || about != running || !strings.HasSuffix(key, ".incident.work") {
+		t.Fatalf("the incident handed over is a row of hand-over: %s %s %s %d %v", key, kind, typ, about, err)
 	}
 }
 

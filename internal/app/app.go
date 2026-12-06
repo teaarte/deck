@@ -223,7 +223,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Spend: a.Journal.Spend, Tools: a.Gateway.CountOf}
 	a.Web = web.Service{St: st, Route: a.Models.Route}
 	a.Answers = asks.Service{St: st, Broker: a.Asks, Registry: a.Registry, Gateway: a.Gateway, Runner: a.Runner, Await: a.Bus.Await,
-		Go: a.bg.Go, Lang: a.Chats.LangOf,
+		Go: a.bg.Go, Lang: a.Chats.LangOf, Failures: &a.Processes,
 		Shown: func(ctx context.Context, act registry.Actor, q db.Ask, answer string) (any, bool, error) {
 			return a.Chats.AnswerShown(ctx, act, q, answer)
 		}}

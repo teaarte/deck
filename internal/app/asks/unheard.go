@@ -10,9 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"deck2/internal/access"
 	"deck2/internal/ask"
-	"deck2/internal/fault"
 	"deck2/internal/process"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -42,8 +40,8 @@ func (h answers) Closed(ctx context.Context, p db.Process) error {
 	return h.s.unheard(ctx, p, last, "it ended without doing anything after it")
 }
 
-// unheard tells the master on its next turn an answer of the owner p did not act on, and the owner's feed that the
-// master has it; the answer counts as delivered. A project or master that is gone has no one to tell.
+// unheard hands the master an answer of the owner p did not act on, as a failure, and tells the owner's feed; the
+// answer counts as delivered. An answer to the master's own process stays in its chat.
 func (s *Service) unheard(ctx context.Context, p db.Process, a db.Ask, why string) error {
 	proj, err := s.St.Q.GetProject(ctx, p.ProjectID)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (proj.Builtin == 1 || p.Trial == 1) {
@@ -52,31 +50,25 @@ func (s *Service) unheard(ctx context.Context, p db.Process, a db.Ask, why strin
 	if err != nil {
 		return err
 	}
-	mp, err := access.Master(ctx, s.St.Q, proj.WorkspaceID)
-	if fault.Refusal(err) != nil {
-		return nil
-	} else if err != nil {
-		return err
-	}
 	who := fmt.Sprintf("process #%d (%s.%s)", p.ID, proj.Name, p.Command)
 	answer := answered(a.Answer)
-	return s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
+	told, err := store.TxGet(s.St, context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) (bool, error) {
 		// A close heard again after a crash tells the master once.
 		if n, err := q.TellUnheard(ctx, db.TellUnheardParams{ID: a.ID, Now: store.Time(s.St.Now())}); err != nil || n == 0 {
-			return err
+			return false, err
 		}
 		if n, err := q.DeliverAsk(ctx, db.DeliverAskParams{ID: a.ID, Now: store.Time(s.St.Now())}); err != nil || n == 0 && !a.DeliveredAt.Valid {
-			return err
+			return false, err
 		}
-		err := q.AddMasterNote(ctx, db.AddMasterNoteParams{CreatedAt: store.Time(s.St.Now()), WorkspaceID: proj.WorkspaceID, ProjectID: mp.ID, ProcessID: store.ID(p.ID),
-			Text: fmt.Sprintf("the owner answered a question of %s and %s; question %s, answer %s",
-				who, why, untrusted.Line(a.Text, 500), untrusted.Line(answer, 500))})
-		if err != nil {
-			return err
-		}
-		return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: proj.ID,
-			Text: fmt.Sprintf("%s ended with nothing after your answer %q; the master has it on its next turn.", who, untrusted.Cut(answer, 200))})
+		return true, store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: proj.ID,
+			Text: fmt.Sprintf("%s ended with nothing after your answer %q.", who, untrusted.Cut(answer, 200))})
 	})
+	if err != nil || !told {
+		return err
+	}
+	text := fmt.Sprintf("the owner answered a question of %s and %s; question %s, answer %s",
+		who, why, untrusted.Line(a.Text, 500), untrusted.Line(answer, 500))
+	return s.Failures.Tell(ctx, process.FailureOf(p, process.FailureUnheard, "", text), "")
 }
 
 // answered is the answer to a question as text: the answer to each question of a JSON object, else as it is.

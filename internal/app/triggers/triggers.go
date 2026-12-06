@@ -39,8 +39,8 @@ type Service struct {
 type Failures interface {
 	// IsFailure says whether a process is an open failure, as the cockpit counts them.
 	IsFailure(ctx context.Context, act registry.Actor, process int64) (bool, error)
-	// Incident hands the master what went wrong around a process, such as a step after it that did not start.
-	Incident(ctx context.Context, p db.Process, kind, text string) error
+	// Tell hands the master a failure, such as a step after a process that did not start.
+	Tell(ctx context.Context, f process.Failure, note string) error
 }
 
 // ownTrigger loads a trigger of the actor's workspace; agents reach only their own project.

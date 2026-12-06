@@ -254,6 +254,19 @@ type Mark struct {
 	Value       string
 }
 
+type MasterHandover struct {
+	WorkspaceID int64
+	Key         string
+	ProjectID   int64
+	Command     string
+	Kind        string
+	Type        string
+	About       sql.NullInt64
+	ProcessID   sql.NullInt64
+	State       string
+	At          string
+}
+
 type McpTool struct {
 	ProjectID   int64
 	Server      string

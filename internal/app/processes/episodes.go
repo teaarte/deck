@@ -2,7 +2,6 @@ package processes
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"time"
 
@@ -125,9 +124,7 @@ func (s *Service) episodesList(ctx context.Context, act registry.Actor, in episo
 		is = is[:limit]
 	}
 	for _, i := range is {
-		id, kind, _ := strings.Cut(strings.TrimPrefix(i.Name, incidentPrefix), ".")
-		n, _ := strconv.ParseInt(id, 10, 64)
-		out.Incidents = append(out.Incidents, episodeIncidentView{Process: n, Kind: kind, Project: i.Project, At: i.Value})
+		out.Incidents = append(out.Incidents, episodeIncidentView{Process: i.Process, Kind: i.Kind, Project: i.Project, At: i.At})
 	}
 
 	ms, err := q.ListOwnerMessagesIn(ctx, db.ListOwnerMessagesInParams{WorkspaceID: act.Workspace, Since: from, Until: to, Lim: limit + 1})

@@ -774,6 +774,33 @@ func (q *Queries) FinishProcess(ctx context.Context, arg FinishProcessParams) (i
 	return result.RowsAffected()
 }
 
+const getMasterHandover = `-- name: GetMasterHandover :one
+SELECT workspace_id, "key", project_id, command, kind, type, about, process_id, state, at FROM master_handover WHERE workspace_id = ? AND key = ?
+`
+
+type GetMasterHandoverParams struct {
+	WorkspaceID int64
+	Key         string
+}
+
+func (q *Queries) GetMasterHandover(ctx context.Context, arg GetMasterHandoverParams) (MasterHandover, error) {
+	row := q.db.QueryRowContext(ctx, getMasterHandover, arg.WorkspaceID, arg.Key)
+	var i MasterHandover
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.Key,
+		&i.ProjectID,
+		&i.Command,
+		&i.Kind,
+		&i.Type,
+		&i.About,
+		&i.ProcessID,
+		&i.State,
+		&i.At,
+	)
+	return i, err
+}
+
 const getProcess = `-- name: GetProcess :one
 SELECT id, project_id, command, kind, state, provider, session_id, input, result, not_by_schema, error, start_note, parent_id, depth, trigger_id, retry_key, manifest_revision, trial, folder, pgid, ceiling_ms, deadline_ms, output_ms, silent_since_ms, wait_until_ms, wait_message, wait_fresh, started_at, finished_at, alone, dismissed, reopened_at, error_type, error_details, follows_id, again, allows, wrote, submitted_at, wait_reason, wait_on, wait_silence, read_untrusted, holds_valued, opens, read_from FROM process WHERE id = ?
 `
@@ -1066,12 +1093,12 @@ func (q *Queries) ListChildProcesses(ctx context.Context, parentID sql.NullInt64
 }
 
 const listEpisodeIncidents = `-- name: ListEpisodeIncidents :many
-SELECT m.name, m.value, CAST(COALESCE(j.name, '') AS TEXT) AS project
-FROM mark m LEFT JOIN project j ON j.id = m.project_id
-WHERE m.workspace_id = ?1 AND m.name GLOB 'processes:incident:*'
-  AND (CAST(?2 AS INTEGER) = 0 OR m.project_id = CAST(?2 AS INTEGER))
-  AND m.value >= ?3 AND m.value < ?4
-ORDER BY m.value, m.name LIMIT ?5
+SELECT CAST(COALESCE(h.about, 0) AS INTEGER) AS process, h.type AS kind, j.name AS project, h.at
+FROM master_handover h JOIN project j ON j.id = h.project_id
+WHERE h.workspace_id = ?1 AND h.kind = 'incident'
+  AND (CAST(?2 AS INTEGER) = 0 OR h.project_id = CAST(?2 AS INTEGER))
+  AND h.at >= CAST(?3 AS TEXT) AND h.at < CAST(?4 AS TEXT)
+ORDER BY h.at, h.key LIMIT ?5
 `
 
 type ListEpisodeIncidentsParams struct {
@@ -1083,12 +1110,13 @@ type ListEpisodeIncidentsParams struct {
 }
 
 type ListEpisodeIncidentsRow struct {
-	Name    string
-	Value   string
+	Process int64
+	Kind    string
 	Project string
+	At      string
 }
 
-// The incidents of processes deck handed to the master in a period, oldest first; the value of a mark is its time.
+// The incidents of processes deck handed to the master in a period, oldest first; the newest of each key.
 func (q *Queries) ListEpisodeIncidents(ctx context.Context, arg ListEpisodeIncidentsParams) ([]ListEpisodeIncidentsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listEpisodeIncidents,
 		arg.WorkspaceID,
@@ -1104,7 +1132,12 @@ func (q *Queries) ListEpisodeIncidents(ctx context.Context, arg ListEpisodeIncid
 	var items []ListEpisodeIncidentsRow
 	for rows.Next() {
 		var i ListEpisodeIncidentsRow
-		if err := rows.Scan(&i.Name, &i.Value, &i.Project); err != nil {
+		if err := rows.Scan(
+			&i.Process,
+			&i.Kind,
+			&i.Project,
+			&i.At,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1408,6 +1441,40 @@ func (q *Queries) ListHeld(ctx context.Context) ([]ListHeldRow, error) {
 			&i.Process.ReadFrom,
 			&i.WorkspaceID,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMasterOnIt = `-- name: ListMasterOnIt :many
+SELECT h.project_id, h.command FROM master_handover h JOIN process p ON p.id = h.process_id
+WHERE h.workspace_id = ? AND h.state = 'started' AND p.finished_at IS NULL
+`
+
+type ListMasterOnItRow struct {
+	ProjectID int64
+	Command   string
+}
+
+// The project and command of each failure a run of the master that has not ended took.
+func (q *Queries) ListMasterOnIt(ctx context.Context, workspaceID int64) ([]ListMasterOnItRow, error) {
+	rows, err := q.db.QueryContext(ctx, listMasterOnIt, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMasterOnItRow
+	for rows.Next() {
+		var i ListMasterOnItRow
+		if err := rows.Scan(&i.ProjectID, &i.Command); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -2992,6 +3059,42 @@ type SetFollowsParams struct {
 
 func (q *Queries) SetFollows(ctx context.Context, arg SetFollowsParams) error {
 	_, err := q.db.ExecContext(ctx, setFollows, arg.Follows, arg.ID)
+	return err
+}
+
+const setMasterHandover = `-- name: SetMasterHandover :exec
+INSERT INTO master_handover (workspace_id, key, project_id, command, kind, type, about, process_id, state, at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (workspace_id, key) DO UPDATE SET kind = excluded.kind, type = excluded.type, about = excluded.about,
+    process_id = excluded.process_id, state = excluded.state, at = excluded.at
+`
+
+type SetMasterHandoverParams struct {
+	WorkspaceID int64
+	Key         string
+	ProjectID   int64
+	Command     string
+	Kind        string
+	Type        string
+	About       sql.NullInt64
+	ProcessID   sql.NullInt64
+	State       string
+	At          string
+}
+
+func (q *Queries) SetMasterHandover(ctx context.Context, arg SetMasterHandoverParams) error {
+	_, err := q.db.ExecContext(ctx, setMasterHandover,
+		arg.WorkspaceID,
+		arg.Key,
+		arg.ProjectID,
+		arg.Command,
+		arg.Kind,
+		arg.Type,
+		arg.About,
+		arg.ProcessID,
+		arg.State,
+		arg.At,
+	)
 	return err
 }
 

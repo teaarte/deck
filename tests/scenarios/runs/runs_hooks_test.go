@@ -98,8 +98,8 @@ func TestAHookThatFailedIsHeardAgainWithoutRepeatingTheOthers(t *testing.T) {
 	m := harness.TestManifest([]string{harness.AgentCommand("job", ""), harness.AgentCommand("next", harness.ProcessField), missing},
 		[]string{`{"command": "next", "after": "job"}`, `{"command": "refused", "after": "job"}`})
 	p := e.Project("chain", strings.Replace(m, `"triggers": [`, `"scripts": [{"name": "label", "file": "scripts/label.py", "runtime": "python"}], "triggers": [`, 1))
-	// The mark of an incident fails to write, as on a full disk.
-	e.SQL(`CREATE TRIGGER full_disk BEFORE INSERT ON mark WHEN NEW.name LIKE 'processes:incident:%' BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`)
+	// The row of an incident's hand-over fails to write, as on a full disk.
+	e.SQL(`CREATE TRIGGER full_disk BEFORE INSERT ON master_handover WHEN NEW.kind = 'incident' BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END`)
 	id := e.Run(p, "job")
 	e.WaitState(id, "done")
 	e.WaitHealthAfterTicks("outbox", "error")
@@ -118,7 +118,7 @@ func TestAHookThatFailedIsHeardAgainWithoutRepeatingTheOthers(t *testing.T) {
 	}
 	for _, h := range e.Health() {
 		if h.Subject == "outbox" {
-			t.Fatalf("the outbox is clear once the mark goes through: %+v", h)
+			t.Fatalf("the outbox is clear once the row goes through: %+v", h)
 		}
 	}
 	if len(e.RunsOf("master", "on_incident")) == 0 {

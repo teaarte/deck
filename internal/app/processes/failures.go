@@ -3,6 +3,7 @@ package processes
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -21,12 +22,10 @@ import (
 	"deck2/internal/untrusted"
 )
 
-// masterErrorPrefix keys the day a failed command of a project last went to the master; screenErrorPrefix, a
-// block of a screen that failed on a revision of its manifest; incidentPrefix, an incident of a process.
+// The states of a hand-over: the master's run started, or a note of deck in the owner's feed instead.
 const (
-	masterErrorPrefix = "processes:master_error:"
-	screenErrorPrefix = "processes:screen_error:"
-	incidentPrefix    = "processes:incident:"
+	handoverStarted = "started"
+	handoverNoted   = "noted"
 )
 
 // Hook hands the failed processes of projects to the master.
@@ -38,31 +37,29 @@ type failures struct {
 }
 
 func (h failures) Closed(ctx context.Context, p db.Process) error {
-	err := h.s.toMaster(ctx, p)
+	var err error
 	if p.SubmittedAt.Valid && p.State != process.StateDone {
-		err = errors.Join(err, h.s.Incident(ctx, p, process.IncidentNotDone, fmt.Sprintf("process #%d of %s handed in its result, then closed as %s: %s",
-			p.ID, p.Command, p.State, untrusted.Cut(p.Error, 300))))
+		text := fmt.Sprintf("process #%d of %s handed in its result, then closed as %s: %s", p.ID, p.Command, p.State, untrusted.Cut(p.Error, 300))
+		err = h.s.Tell(ctx, process.FailureOf(p, process.FailureIncident, process.IncidentNotDone, text), text)
 	}
-	return err
+	return errors.Join(err, h.s.toMaster(ctx, p))
 }
 
-// Incident hands what deck noticed went wrong around a process of a project to the master, once a process and kind;
-// deck mends none itself.
-func (s *Service) Incident(ctx context.Context, p db.Process, kind, text string) error {
-	proj, err := s.St.Q.GetProject(ctx, p.ProjectID)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && (p.Trial == 1 || proj.Builtin == 1) {
+// Tell hands a failure to the master, the one way deck tells it of one; note is what the owner's feed says when the
+// master does not take it, nothing when empty. A failure of a trial process or of a project gone goes nowhere.
+func (s *Service) Tell(ctx context.Context, f process.Failure, note string) error {
+	if f.Trial {
+		return nil
+	}
+	proj, err := s.St.Q.GetProject(ctx, f.ProjectID)
+	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	note := text
-	if kind == process.IncidentAfter {
-		// deck noted a trigger it did not start already.
-		note = ""
-	}
-	return s.handOver(ctx, proj, manifest.OnIncident, fmt.Sprintf("%s%d.%s", incidentPrefix, p.ID, kind), 0,
-		map[string]any{"process": p.ID, "incident": kind, "text": text}, note, nil)
+	f.Project = proj.Name
+	return s.handOver(ctx, proj, f, note)
 }
 
 // Due hands the master the processes that handed in their result and still run long after.
@@ -73,19 +70,16 @@ func (s *Service) Due(ctx context.Context, now time.Time) {
 		return
 	}
 	for _, p := range ps {
-		if err := s.Incident(ctx, p, process.IncidentRunning, fmt.Sprintf("process #%d of %s handed in its result at %s and still runs",
-			p.ID, p.Command, p.SubmittedAt.String)); err != nil {
+		text := fmt.Sprintf("process #%d of %s handed in its result at %s and still runs", p.ID, p.Command, p.SubmittedAt.String)
+		if err := s.Tell(ctx, process.FailureOf(p, process.FailureIncident, process.IncidentRunning, text), text); err != nil {
 			slog.Error("hand the master a process running with its result in", "process", p.ID, "err", err)
 		}
 	}
 }
 
-// toMaster hands a failed process of a project to the master with the type of its failure, once a day per command
-// and type: a script only on its third failure in a row, never a process of the master.
+// toMaster hands a failed process of a project to the master with the type of its failure: a script only on its
+// third failure in a row.
 func (s *Service) toMaster(ctx context.Context, p db.Process) error {
-	if p.Trial == 1 {
-		return nil
-	}
 	failed := p.State == process.StateError || p.State == process.StateDone && p.NotBySchema == 1
 	// A failure of deck or of a model is the owner's in health, and a model's goes on another model by itself.
 	if whose := fault.Whose(p.ErrorType); !failed || whose == fault.OfDeck || whose == fault.OfModel {
@@ -100,39 +94,13 @@ func (s *Service) toMaster(ctx context.Context, p db.Process) error {
 			return nil
 		}
 	}
-	proj, err := s.St.Q.GetProject(ctx, p.ProjectID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	key := fmt.Sprintf("%s%d.%s.%s", masterErrorPrefix, proj.ID, p.Command, p.ErrorType)
-	input := map[string]any{"process": p.ID, "type": p.ErrorType, "whose": fault.Whose(p.ErrorType)}
-	// The master's own failure goes to the owner's feed instead.
 	// A failed process the master does not take stays among the failures of the cockpit, which the owner sees.
-	return s.handOver(ctx, proj, manifest.OnFailure, key, 24*time.Hour, input, "", func(ctx context.Context, q *db.Queries) error {
-		return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: p.ProjectID,
-			Text: fmt.Sprintf("The master's command %s failed: %s", p.Command, untrusted.Cut(p.Error, 500))})
-	})
+	return s.Tell(ctx, process.FailureOf(p, process.FailureFailed, p.ErrorType, untrusted.Cut(p.Error, 500)), "")
 }
 
-// Screen puts a block of a module screen that failed into the health of the module and hands it to the
-// master, once per block and revision of the manifest; the marks of the other revisions go.
+// Screen puts a block of a module screen that failed into the health of the module and hands it to the master.
 func (s *Service) Screen(ctx context.Context, p db.Project, revision int64, name string, errs []string) {
-	_ = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		for _, prefix := range []string{screenErrorPrefix, masterErrorPrefix} {
-			err := q.DeleteMarksOfOtherRevisions(ctx, db.DeleteMarksOfOtherRevisionsParams{WorkspaceID: p.WorkspaceID,
-				Prefix: fmt.Sprintf("%s%d.screen:", prefix, p.ID), Revision: fmt.Sprintf("@%d", revision)})
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 	for _, e := range errs {
-		block, _, _ := strings.Cut(e, ": ")
-		key := fmt.Sprintf("%d.screen:%s:%s@%d", p.ID, name, block, revision)
 		subject := health.Screen(p.Name, name)
 		err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 			if _, err := health.Get(ctx, q, health.Project(p), subject); !errors.Is(err, sql.ErrNoRows) {
@@ -144,21 +112,9 @@ func (s *Service) Screen(ctx context.Context, p db.Project, revision int64, name
 		if err != nil {
 			slog.Error("write health", "err", err)
 		}
-		// Its own mark keeps a block the master did not take from going to it on every draw; it follows the hand-over,
-		// so a fall between them hands it over again rather than lose it.
-		mark := db.SetMarkParams{WorkspaceID: p.WorkspaceID, ProjectID: store.ID(p.ID), Name: screenErrorPrefix + key, Value: store.Time(s.St.Now())}
-		_, err = s.St.Q.GetMark(ctx, db.GetMarkParams{WorkspaceID: p.WorkspaceID, Name: mark.Name})
-		if err == nil {
-			continue
-		}
-		if errors.Is(err, sql.ErrNoRows) {
-			err = s.handOver(ctx, p, manifest.OnFailure, masterErrorPrefix+key, 0, map[string]any{"project": p.Name, "screen": name, "error": e}, "", nil)
-		}
-		if err == nil {
-			err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return q.SetMark(ctx, mark) })
-		}
-		if err != nil {
-			slog.Error("hand the master a block that failed", "project", p.Name, "screen", name, "err", err)
+		f := process.Failure{Kind: process.FailureScreen, Project: p.Name, Screen: name, Text: e, ProjectID: p.ID}
+		if err := s.handOver(ctx, p, f, ""); err != nil {
+			slog.Error("hand the master a block that failed", "project", p.Name, "screen", name, "revision", revision, "err", err)
 		}
 	}
 }
@@ -179,45 +135,48 @@ func (s *Service) ScreenDrawn(ctx context.Context, p db.Project, name string, go
 	})
 }
 
-// handOver gives an error of a project to the master's command for on, once in every while under key (forever with
-// every zero); the master's own goes to own, one the master does not take (nor starts) to the owner's feed as note.
-func (s *Service) handOver(ctx context.Context, proj db.Project, on, key string, every time.Duration, input map[string]any,
-	note string, own func(context.Context, *db.Queries) error) error {
-	isOwn := proj.Builtin == 1
+// handOver gives a failure of a project to the master's command for its event, once an hour a project, event and
+// command; a failure of that command itself, or one the master does not take (nor starts), goes to the owner's feed.
+func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failure, note string) error {
 	if _, err := docs.Manifest(ctx, s.St.Q, proj); err != nil {
 		return nil
 	}
+	on, what := manifest.OnFailure, f.Command
+	if f.Kind == process.FailureIncident {
+		on = manifest.OnIncident
+	}
+	if f.Kind == process.FailureScreen {
+		what = "screen:" + f.Screen
+	}
+	key := fmt.Sprintf("%d.%s.%s", proj.ID, on, what)
 	now := s.St.Now()
-	last, err := s.St.Q.GetMark(ctx, db.GetMarkParams{WorkspaceID: proj.WorkspaceID, Name: key})
+	last, err := s.St.Q.GetMasterHandover(ctx, db.GetMasterHandoverParams{WorkspaceID: proj.WorkspaceID, Key: key})
 	if err == nil {
-		if t, err := store.ParseTime(last); err == nil && (every == 0 || now.Sub(t) < every) {
+		if t, err := store.ParseTime(last.At); err == nil && now.Sub(t) < time.Hour {
 			return nil
 		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	mark := func(ctx context.Context, q *db.Queries) error {
-		return q.SetMark(ctx, db.SetMarkParams{WorkspaceID: proj.WorkspaceID, ProjectID: store.ID(proj.ID), Name: key, Value: store.Time(now)})
+	row := func(state string, master int64) func(context.Context, *db.Queries) error {
+		return func(ctx context.Context, q *db.Queries) error {
+			return q.SetMasterHandover(ctx, db.SetMasterHandoverParams{WorkspaceID: proj.WorkspaceID, Key: key, ProjectID: proj.ID,
+				Command: what, Kind: f.Kind, Type: f.Type, About: store.ID(f.Process), ProcessID: store.ID(master), State: state, At: store.Time(now)})
+		}
 	}
-	if isOwn {
-		return s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-			if err := mark(ctx, q); err != nil || own == nil {
+	noted := func(text string) error {
+		return s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
+			if err := row(handoverNoted, 0)(ctx, q); err != nil || text == "" {
 				return err
 			}
-			return own(ctx, q)
+			return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(now), ProjectID: proj.ID, Text: text})
 		})
 	}
 	untaken := func(why string) error {
 		if note == "" {
 			return nil
 		}
-		return s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
-			if err := mark(ctx, q); err != nil {
-				return err
-			}
-			return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(now), ProjectID: proj.ID,
-				Text: fmt.Sprintf("%s; the master did not take it: %s", note, why)})
-		})
+		return noted(fmt.Sprintf("%s; the master did not take it: %s", note, why))
 	}
 	mp, err := access.Master(ctx, s.St.Q, proj.WorkspaceID)
 	if fault.Refusal(err) != nil {
@@ -226,19 +185,37 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, on, key string,
 		return err
 	}
 	mm, err := docs.Manifest(ctx, s.St.Q, mp)
-	switch {
-	case err != nil:
+	if err != nil {
 		return untaken(fmt.Sprintf("its manifest does not read: %v", err))
+	}
+	command := mm.EventCommand(on)
+	if proj.ID == mp.ID && (f.Command == mm.EventCommand(manifest.OnFailure) || f.Command == mm.EventCommand(manifest.OnIncident)) {
+		// The command that handles failures never handles its own.
+		if f.Kind == process.FailureFailed {
+			note = fmt.Sprintf("The master's command %s failed: %s", f.Command, f.Text)
+		}
+		return noted(note)
+	}
+	switch {
 	case mp.Paused == 1:
 		return untaken("it is paused")
-	case mm.Command(mm.EventCommand(on)) == nil:
+	case mm.Command(command) == nil:
 		return untaken(fmt.Sprintf("it has no command for %s", on))
 	}
-	// The mark follows the start, so a crash between them may hand the error over twice but never loses it; the key
+	var input map[string]any
+	raw, err := json.Marshal(f)
+	if err == nil {
+		err = json.Unmarshal(raw, &input)
+	}
+	if err != nil {
+		return err
+	}
+	// The row follows the start, so a crash between them may hand the failure over twice but never loses it; the key
 	// keeps two failures at once to one run.
-	if _, err := s.Runner.Start(context.WithoutCancel(ctx), mp.ID, mm, mm.EventCommand(on), input, process.Origin{Key: key}); err != nil {
-		slog.Error("hand an error to the master", "project", proj.Name, "input", input, "err", err)
+	id, err := s.Runner.Start(context.WithoutCancel(ctx), mp.ID, mm, command, input, process.Origin{Key: "failure:" + key})
+	if err != nil {
+		slog.Error("hand a failure to the master", "project", proj.Name, "input", input, "err", err)
 		return untaken(fmt.Sprintf("it did not start: %v", err))
 	}
-	return s.St.Tx(context.WithoutCancel(ctx), mark)
+	return s.St.Tx(context.WithoutCancel(ctx), row(handoverStarted, id))
 }

@@ -36,6 +36,13 @@ type Service struct {
 	consentAt time.Time
 	// Await waits for a change of topics in a workspace (events.Bus.Await).
 	Await func(ctx context.Context, workspace int64, topics []string, check func() (bool, time.Duration, error)) error
+	// Failures take an answer of the owner a process did not act on to the master.
+	Failures Failures
+}
+
+// Failures hand failures to the master.
+type Failures interface {
+	Tell(ctx context.Context, f process.Failure, note string) error
 }
 
 // Commands are the commands of asks.

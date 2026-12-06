@@ -1142,3 +1142,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   items it was given; anything else is refused. A frame reads the files of its module as such a button. An input
   field named `drawn` or `from_frame` is deck's own, as `allows` and `retry_key` are.
   Modules: an input field named `drawn` or `from_frame` — rename it; a custom block calls only its buttons, as before.
+- 2026-12-06: deck tells the master of a failure one way, one event in one input shape: `kind` (`failed`, `screen`,
+  `unheard`, `incident`), `process`, `project`, `command`, `screen`, `type` (of an incident: `result_running`,
+  `result_not_done`, `after_not_started`) and `text`; `incident` goes to `on_incident`, the others to `on_error`, at
+  most once an hour a project and command. `whose` and `incident` left the input (`process_get` gives `whose`); an
+  answer of the owner a process did not act on is `kind: unheard`, no longer a note of the master's next turn. The
+  master's own failures come too, but a failure of `on_error` or `on_incident` is a note in the owner's feed.
+  `feed_list` failures and `attention_get` items say `on_it` while a run of the master that took the failure goes.
+  Modules: nothing.

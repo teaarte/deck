@@ -41,7 +41,7 @@ var exceptions = map[string][]string{
 		"internal/app/files/files.go#Service.Upload", "internal/app/files/outbox.go#Service.Drain",
 		"internal/app/models/option_files.go#Service.KeepBig", "internal/app/models/spend.go#Service.answered",
 		"internal/app/models/transcribe.go#Service.recordingTranscribe",
-		"internal/app/processes/failures.go#Service.Screen", "internal/app/processes/failures.go#Service.ScreenDrawn",
+		"internal/app/processes/failures.go#Service.ScreenDrawn",
 		"internal/app/providers/agents.go#Service.agentRow", "internal/app/providers/agents.go#Service.discover",
 		"internal/app/providers/limit.go#Service.Answered", "internal/app/providers/limit.go#Service.Limited",
 		"internal/app/providers/limit.go#Service.lift", "internal/app/providers/limit.go#Service.sweepPauses",

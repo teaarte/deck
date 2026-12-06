@@ -26,12 +26,14 @@ const (
 // states are the states of attention but idle, in the order one is chosen.
 var states = []string{stateAsk, stateError, stateChat, stateDone, stateWorking}
 
-// attentionItem is what one project has of one state: how many, the first one's line and the press that opens it.
+// attentionItem is what one project has of one state: how many, the first one's line and the press that opens it;
+// OnIt, how many of its failures a run of the master that has not ended took.
 type attentionItem struct {
 	Project string          `json:"project"`
 	State   string          `json:"state" enum:"ask|error|chat|done|working"`
 	Line    string          `json:"line"`
 	Count   int64           `json:"count"`
+	OnIt    int64           `json:"on_it,omitempty"`
 	Open    *manifest.Press `json:"open,omitempty"`
 }
 
@@ -69,6 +71,7 @@ type failure struct {
 	Project, Text, Check string
 	Process              int64
 	CreatedAt            string `json:"created_at"`
+	OnIt                 bool   `json:"on_it"`
 	Open                 *manifest.Press
 }
 
@@ -95,7 +98,7 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 	}
 	by := map[string]map[string]*attentionItem{}
 	var order []*attentionItem
-	add := func(state, project, line string, open *manifest.Press) {
+	add := func(state, project, line string, open *manifest.Press) *attentionItem {
 		if by[state] == nil {
 			by[state] = map[string]*attentionItem{}
 		}
@@ -106,12 +109,15 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 			order = append(order, it)
 		}
 		it.Count++
+		return it
 	}
 	for _, q := range a.asks {
 		add(stateAsk, q.Project, cmp.Or(q.Allow, q.What), manifest.Open("cockpit", 0).With(map[string]any{"focus": q.ID}))
 	}
 	for _, f := range a.fails {
-		add(stateError, f.Project, f.Text, f.Open)
+		if it := add(stateError, f.Project, f.Text, f.Open); f.OnIt {
+			it.OnIt++
+		}
 	}
 	for _, n := range a.notes {
 		add(stateDone, n.Project, n.Text, cmp.Or(n.Open, manifest.Open("cockpit", 0)))

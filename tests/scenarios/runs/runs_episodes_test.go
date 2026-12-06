@@ -94,8 +94,8 @@ func TestEpisodesListWhatHappenedInAPeriod(t *testing.T) {
 	// A failure and its incident of two days ago.
 	e.SQLRow(`INSERT INTO process (project_id, command, kind, state, error, error_type, started_at, finished_at)
 		VALUES (?, 'work', 'agent', 'error', 'an old failure', 'task.failed', ?, ?) RETURNING id`, plain, old, old).Scan(&oldID)
-	// The mark deck leaves when it hands an incident to the master.
-	e.SQL(`INSERT INTO mark (workspace_id, project_id, name, value) VALUES (1, ?, ?, ?)`, plain, fmt.Sprintf("processes:incident:%d.running", oldID), old)
+	// The row deck leaves when it hands an incident to the master.
+	e.SQL(`INSERT INTO master_handover (workspace_id, key, project_id, command, kind, type, about, state, at) VALUES (1, ?, ?, 'work', 'incident', ?, ?, 'started', ?)`, "old", plain, "running", oldID, old)
 
 	id := e.Run(plain, "work")
 	e.WaitState(id, "error")
@@ -106,10 +106,10 @@ func TestEpisodesListWhatHappenedInAPeriod(t *testing.T) {
 	e.WaitState(nothing, "done")
 	other := e.Run(spare.Load(), "work")
 	e.WaitState(other, "done")
-	// The marks of incidents of today.
-	e.SQL(`INSERT INTO mark (workspace_id, project_id, name, value) VALUES (1, ?, ?, ?)`, plain, fmt.Sprintf("processes:incident:%d.not_done", id), store.Time(time.Now()))
+	// The rows of incidents of today.
+	e.SQL(`INSERT INTO master_handover (workspace_id, key, project_id, command, kind, type, about, state, at) VALUES (1, ?, ?, 'work', 'incident', ?, ?, 'started', ?)`, "plain", plain, "not_done", id, store.Time(time.Now()))
 	// The same.
-	e.SQL(`INSERT INTO mark (workspace_id, project_id, name, value) VALUES (1, ?, ?, ?)`, spare.Load(), fmt.Sprintf("processes:incident:%d.running", other), store.Time(time.Now().Add(time.Millisecond)))
+	e.SQL(`INSERT INTO master_handover (workspace_id, key, project_id, command, kind, type, about, state, at) VALUES (1, ?, ?, 'work', 'incident', ?, ?, 'started', ?)`, "spare", spare.Load(), "running", other, store.Time(time.Now().Add(time.Millisecond)))
 	title := "hello, what broke today" + strings.Repeat(" and why", 30)
 	topic := e.Say(0, title)
 	// The summary a turn of the master writes.

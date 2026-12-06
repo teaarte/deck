@@ -476,13 +476,30 @@ ORDER BY p.finished_at, p.id LIMIT sqlc.arg(lim);
 
 
 -- name: ListEpisodeIncidents :many
--- The incidents of processes deck handed to the master in a period, oldest first; the value of a mark is its time.
-SELECT m.name, m.value, CAST(COALESCE(j.name, '') AS TEXT) AS project
-FROM mark m LEFT JOIN project j ON j.id = m.project_id
-WHERE m.workspace_id = sqlc.arg(workspace_id) AND m.name GLOB 'processes:incident:*'
-  AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR m.project_id = CAST(sqlc.arg(project_id) AS INTEGER))
-  AND m.value >= sqlc.arg(since) AND m.value < sqlc.arg(until)
-ORDER BY m.value, m.name LIMIT sqlc.arg(lim);
+-- The incidents of processes deck handed to the master in a period, oldest first; the newest of each key.
+SELECT CAST(COALESCE(h.about, 0) AS INTEGER) AS process, h.type AS kind, j.name AS project, h.at
+FROM master_handover h JOIN project j ON j.id = h.project_id
+WHERE h.workspace_id = sqlc.arg(workspace_id) AND h.kind = 'incident'
+  AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR h.project_id = CAST(sqlc.arg(project_id) AS INTEGER))
+  AND h.at >= CAST(sqlc.arg(since) AS TEXT) AND h.at < CAST(sqlc.arg(until) AS TEXT)
+ORDER BY h.at, h.key LIMIT sqlc.arg(lim);
+
+
+-- name: GetMasterHandover :one
+SELECT * FROM master_handover WHERE workspace_id = ? AND key = ?;
+
+
+-- name: SetMasterHandover :exec
+INSERT INTO master_handover (workspace_id, key, project_id, command, kind, type, about, process_id, state, at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (workspace_id, key) DO UPDATE SET kind = excluded.kind, type = excluded.type, about = excluded.about,
+    process_id = excluded.process_id, state = excluded.state, at = excluded.at;
+
+
+-- name: ListMasterOnIt :many
+-- The project and command of each failure a run of the master that has not ended took.
+SELECT h.project_id, h.command FROM master_handover h JOIN process p ON p.id = h.process_id
+WHERE h.workspace_id = ? AND h.state = 'started' AND p.finished_at IS NULL;
 
 
 -- name: FindKeyedProcess :one

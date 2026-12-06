@@ -82,8 +82,8 @@ func TestAResultHandedInStaysWhenACallComesAndTheProcessIsStopped(t *testing.T) 
 	}
 }
 
-// TestDeckHandsTheMasterTheIncidentsAroundAProcess: a result handed in by a process that still runs long after, one
-// whose files deck could not keep, a step after that did not start, each go to master.on_incident once.
+// TestDeckHandsTheMasterTheIncidentsAroundAProcess: the incidents around a process go to master.on_incident, once an
+// hour a project and command.
 func TestDeckHandsTheMasterTheIncidentsAroundAProcess(t *testing.T) {
 	t.Parallel()
 	handed := make(chan struct{}, 1)
@@ -103,47 +103,55 @@ func TestDeckHandsTheMasterTheIncidentsAroundAProcess(t *testing.T) {
 		}
 		return provider.Result{Text: "Done."}
 	}}
-	e := harness.New(t, harness.WithProvider(fake))
+	e := harness.New(t, harness.WithProvider(fake), harness.WithClock())
 	// A step after revise whose script is missing does not start.
 	m := strings.Replace(harness.ClipsModule, `"scripts": [`, `"scripts": [{"name": "label", "file": "scripts/label.py", "runtime": "python"}, `, 1)
 	m = strings.Replace(m, `{"after": "revise", "command": "render"}`, `{"after": "revise", "command": "render"}, {"after": "revise", "command": "label"}`, 1)
 	m = strings.Replace(m, `"commands": [`, `"commands": [{"name": "label", "title": "Label", "description": "Labels a clip.",
      "input": {"type": "object", "properties": {"record": {"type": "integer"}, "process": {"type": "integer", "format": "process"}}}, "executor": {"type": "script", "script": "label"}},`, 1)
+	// Its ceiling outlasts the hour the test waits for.
+	m = strings.Replace(m, `{"name": "revise", "title": "Revise",`, `{"name": "revise", "timeout_minutes": 180, "title": "Revise",`, 1)
 	e.Project("clips", harness.Many(m))
 	e.SaveScript("clips", "scripts/render.py", harness.ClipsRender)
 	e.Must("deck.project_pause", map[string]any{"project": "master", "paused": false}, nil)
 	e.UseModels("master.on_incident", "quiet")
-	incidents := func() map[string]int64 {
-		var ps []harness.Proc
-		e.Must("deck.processes_list", map[string]any{"project": "master", "command": "on_incident"}, &ps)
-		out := map[string]int64{}
-		for _, p := range ps {
-			in := harness.ProcessInput(t, e, p.ID)
-			out[in["incident"].(string)] = int64(in["process"].(float64))
+	incident := func(typ string, process int64) func() bool {
+		return func() bool {
+			for _, p := range e.RunsOf("master", "on_incident") {
+				in := harness.ProcessInput(t, e, p.ID)
+				if in["kind"] == "incident" && in["type"] == typ && in["process"] == float64(process) && in["project"] == "clips" && in["command"] == "revise" {
+					return true
+				}
+			}
+			return false
 		}
-		return out
 	}
 	hung := e.Start("clips", "revise", map[string]any{"record": e.Clip("a"), "note": "the crown"})
 	<-handed
+	e.Until("the incident of the step after that did not start", incident("after_not_started", hung))
 	failed := e.Start("clips", "revise", map[string]any{"record": e.Clip("b"), "note": "the sky"})
 	e.WaitState(failed, "error")
-	e.Until("the incidents of the failed process and its step after", func() bool {
-		got := incidents()
-		return got["result_not_done"] == failed && got["after_not_started"] != 0
+	// Its incident is told before its failure, which reaches on_error.
+	e.Until("on_error of the failed process", func() bool {
+		for _, p := range e.RunsOf("master", "on_error") {
+			if harness.ProcessInput(t, e, p.ID)["process"] == float64(failed) {
+				return true
+			}
+		}
+		return false
 	})
-	if got := incidents(); got["result_running"] != 0 {
-		t.Fatalf("a process that handed in its result a moment ago is no incident yet: %v", got)
-	}
-	e.App.Tick(t.Context(), time.Now().Add(15*time.Minute))
-	e.Until("the incident of the process that still runs", func() bool { return incidents()["result_running"] == hung })
-	e.App.Tick(t.Context(), time.Now().Add(30*time.Minute))
+	// The master's runs close first: an open one takes a hand-over of its key.
+	e.Until("the master's runs to close", func() bool {
+		return e.NoRow(`SELECT 1 FROM process p JOIN project j ON j.id = p.project_id WHERE j.name = 'master' AND p.finished_at IS NULL`)
+	})
+	e.Clock.Add(61 * time.Minute)
+	e.Tick()
+	e.Until("the incident of the process that still runs, an hour later", incident("result_running", hung))
 	e.Must("deck.process_stop", map[string]any{"process": hung}, nil)
 	e.WaitState(hung, "done")
 	e.Settle()
-	var ps []harness.Proc
-	e.Must("deck.processes_list", map[string]any{"project": "master", "command": "on_incident"}, &ps)
-	if len(ps) != 4 {
-		t.Fatalf("each incident goes to the master once: the hung, the failed, the two steps after that did not start: %d", len(ps))
+	if n := len(e.RunsOf("master", "on_incident")); n != 2 {
+		t.Fatalf("the incidents of the failed process fall within the first hour, and a stop after a result is none: %d", n)
 	}
 }
 

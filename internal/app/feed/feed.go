@@ -143,6 +143,8 @@ type feedView struct {
 	// again runs.
 	Hint    string `json:"hint,omitempty"`
 	Running bool   `json:"running,omitempty"`
+	// OnIt says a run of the master that has not ended took the failure.
+	OnIt bool `json:"on_it,omitempty"`
 }
 
 // FeedFailure is the kind of a failure among the lines of the feed.
@@ -290,9 +292,13 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 	if err != nil {
 		return nil, err
 	}
-	var open, mastered []db.Process
+	var open []db.Process
+	var onIt []db.ListMasterOnItRow
 	if len(runs)+len(checks) > 0 {
-		if open, mastered, err = s.openWork(ctx, act); err != nil {
+		if open, err = s.St.Q.ListOpenProcesses(ctx, db.ListOpenProcessesParams{WorkspaceID: act.Workspace}); err != nil {
+			return nil, err
+		}
+		if onIt, err = s.St.Q.ListMasterOnIt(ctx, act.Workspace); err != nil {
 			return nil, err
 		}
 	}
@@ -310,9 +316,9 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 			v.Running = slices.ContainsFunc(open, func(o db.Process) bool {
 				return o.ProjectID == row.ProjectID && o.Command == row.Command && sameWork(o.Input, row.Input)
 			})
-			if slices.ContainsFunc(mastered, func(m db.Process) bool {
-				return m.ID == row.ID || m.ProjectID == row.ProjectID && m.Command == row.Command && m.ErrorType == row.ErrorType
-			}) {
+			if v.OnIt = slices.ContainsFunc(onIt, func(h db.ListMasterOnItRow) bool {
+				return h.ProjectID == row.ProjectID && h.Command == row.Command
+			}); v.OnIt {
 				v.Hint = "Deki is on it"
 			}
 		} else if !errors.Is(err, sql.ErrNoRows) {
@@ -333,33 +339,6 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 			Running: c.Trigger != 0 && slices.ContainsFunc(open, func(o db.Process) bool { return o.TriggerID.Int64 == c.Trigger })})
 	}
 	return out, nil
-}
-
-// openWork are the open processes of the workspace and the processes the open runs of the master are about.
-func (s *Service) openWork(ctx context.Context, act registry.Actor) (open, mastered []db.Process, err error) {
-	if open, err = s.St.Q.ListOpenProcesses(ctx, db.ListOpenProcessesParams{WorkspaceID: act.Workspace}); err != nil {
-		return nil, nil, err
-	}
-	mp, err := access.Master(ctx, s.St.Q, act.Workspace)
-	if fault.Refusal(err) != nil {
-		return open, nil, nil
-	} else if err != nil {
-		return nil, nil, err
-	}
-	for _, o := range open {
-		var in struct{ Process int64 }
-		if o.ProjectID != mp.ID || json.Unmarshal([]byte(o.Input), &in) != nil || in.Process == 0 {
-			continue
-		}
-		p, err := s.St.Q.GetProcess(ctx, in.Process)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		} else if err != nil {
-			return nil, nil, err
-		}
-		mastered = append(mastered, p)
-	}
-	return open, mastered, nil
 }
 
 // sameWork says whether two inputs start the same work: the same record when the first names one, else the same input.

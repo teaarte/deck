@@ -495,7 +495,7 @@ func TestAnExpiredCreateBecomesAProposal(t *testing.T) {
 }
 
 // TestOneFailedProposalHoldsBackOnlyItsAsk: a request whose proposal cannot be made stays open, named in health, while
-// the other requests due in the same tick expire. spec: GATE-015, DGATE-008
+// the other due requests expire; a day later it expires without it, told in the feed. spec: GATE-015, DGATE-008
 func TestOneFailedProposalHoldsBackOnlyItsAsk(t *testing.T) {
 	t.Parallel()
 	e, asked := createSite(t)
@@ -521,5 +521,23 @@ func TestOneFailedProposalHoldsBackOnlyItsAsk(t *testing.T) {
 	row := e.HealthRowOf("proposals")
 	if row == nil || !strings.Contains(fmt.Sprint(row), fmt.Sprintf("request %d ", failing)) {
 		t.Fatalf("a health row names the request held open: %v", row)
+	}
+	e.Clock.Add(time.Hour)
+	e.Tick()
+	if got := askState(e, failing); got != "open" {
+		t.Fatalf("the request stays open within a day past its term: %s", got)
+	}
+	e.Clock.Add(24 * time.Hour)
+	e.Tick()
+	if got := askState(e, failing); got != "expired" {
+		t.Fatalf("a day past its term the request expires without its proposal: %s", got)
+	}
+	var notes json.RawMessage
+	e.Must("deck.feed_list", map[string]any{"kind": "note"}, &notes)
+	if !strings.Contains(string(notes), fmt.Sprintf("Request %d (", failing)) {
+		t.Fatalf("a note tells the owner which request was dropped: %s", notes)
+	}
+	if row := e.HealthRowOf("proposals"); row != nil {
+		t.Fatalf("no request is held open any more: %v", row)
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"deck2/internal/access"
 	"deck2/internal/ask"
 	"deck2/internal/docs"
 	"deck2/internal/gateway"
@@ -18,6 +19,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/untrusted"
 )
 
 type askAnswerIn struct {
@@ -178,8 +180,8 @@ func (s *Service) LateAnswer(ctx context.Context, q db.Ask) {
 	}
 }
 
-// ExpireAsks closes the asks the owner left past their term and tells the processes that asked. A request expires on
-// its own, a save of a document held as deck's proposal in its Tx; one whose proposal fails stays open. spec: GATE-015
+// ExpireAsks closes the asks the owner left past their term and tells the processes that asked. A request expires with
+// its save held as deck's proposal in its Tx; one whose proposal fails stays open up to dropAfter. spec: GATE-015
 func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
 	open, err := s.St.Q.ListOpenCallAsks(ctx)
 	if err != nil {
@@ -222,13 +224,17 @@ func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
 	}
 }
 
+// dropAfter is how long past its term a request whose proposal fails stays open before it expires without it.
+const dropAfter = 24 * time.Hour
+
 // expireCall expires one request past its term with deck's proposal of the save it keeps, in one Tx; a zero ask when
-// it was no longer open.
+// it was no longer open. Past dropAfter it expires without the proposal and a note tells the owner what was dropped.
 func (s *Service) expireCall(ctx context.Context, a db.Ask, now time.Time) (db.Ask, error) {
 	k, err := s.Gateway.Keeps(ctx, a, "expired")
-	if err != nil {
+	if err != nil && a.ExpiresAt.String > store.Time(now.Add(-dropAfter)) {
 		return db.Ask{}, err
 	}
+	dropped := err
 	return store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (db.Ask, error) {
 		got, err := q.ExpireCallAsk(ctx, db.ExpireCallAskParams{ID: a.ID, Now: store.Time(now)})
 		if errors.Is(err, sql.ErrNoRows) {
@@ -237,9 +243,26 @@ func (s *Service) expireCall(ctx context.Context, a db.Ask, now time.Time) (db.A
 		if err != nil {
 			return db.Ask{}, err
 		}
+		if dropped != nil {
+			return got, s.droppedNote(ctx, q, a, dropped)
+		}
 		_, err = k.Hold(ctx, q, s.St.Now())
 		return got, err
 	})
+}
+
+// droppedNote tells the owner in the master's feed which expired request deck dropped without its proposal, and why.
+func (s *Service) droppedNote(ctx context.Context, q *db.Queries, a db.Ask, why error) error {
+	m, err := access.Master(ctx, q, a.WorkspaceID)
+	if err != nil {
+		return err
+	}
+	f, _ := ask.Decode[gateway.Frozen](a.Payload)
+	text := fmt.Sprintf("Request %d (%s %s) expired a day past its term without its save: deck could not keep it as a proposal: %s",
+		a.ID, f.Call.Command, untrusted.Line(f.Target, 200), untrusted.Line(why.Error(), 300))
+	_, err = store.AddNote(ctx, q, db.AddFeedParams{CreatedAt: store.Time(s.St.Now()), WorkspaceID: a.WorkspaceID, ProjectID: m.ID,
+		Author: "deck", Text: text, Actions: "[]", Params: "{}", Cause: health.Proposals})
+	return err
 }
 
 // heldBack names in a workspace's health the requests past their term that stay open as deck could not keep their

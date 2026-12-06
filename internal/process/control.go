@@ -25,7 +25,7 @@ func (r *Runner) cut(ctx, turnCtx context.Context, processID int64) bool {
 	return err != nil || p.State != StateRunning
 }
 
-// stopGrace is how long a rework waits for the turn of a stopped process to exit.
+// stopGrace is how long a rework waits for the turn of a stopped process to exit and its stop to close it.
 const stopGrace = 5 * time.Second
 
 // Stop ends a process as stopped, then cancels its turn; the folder, the hooks and a rework wait until that turn has
@@ -68,8 +68,10 @@ func (r *Runner) end(ctx context.Context, processID int64, state string, f *faul
 		r.disown(processID)
 		return cmp.Or(err, registry.Invalid("process %d has already finished", processID))
 	}
+	settled := make(chan struct{})
 	r.mu.Lock()
 	lt := r.live[processID]
+	r.closing[processID] = settled
 	delete(r.marked, processID)
 	delete(r.stderrCut, processID)
 	r.mu.Unlock()
@@ -81,6 +83,12 @@ func (r *Runner) end(ctx context.Context, processID int64, state string, f *faul
 		r.closed(ctx, processID)
 		r.disown(processID)
 		r.Wake(ctx)
+		r.mu.Lock()
+		if r.closing[processID] == settled {
+			delete(r.closing, processID)
+		}
+		r.mu.Unlock()
+		close(settled)
 	}
 	if lt == nil {
 		r.leave(ctx, processID)
@@ -112,11 +120,14 @@ func (r *Runner) Follows(ctx context.Context, id, of int64) error {
 func (r *Runner) Rework(ctx context.Context, processID int64, t Text, own bool) error {
 	remark := t.Body
 	r.mu.Lock()
-	lt := r.live[processID]
+	wait := r.closing[processID]
+	if lt := r.live[processID]; wait == nil && lt != nil {
+		wait = lt.done
+	}
 	r.mu.Unlock()
-	if lt != nil {
+	if wait != nil {
 		select {
-		case <-lt.done:
+		case <-wait:
 		case <-time.After(stopGrace):
 			return registry.Conflict("process %d is still stopping; send it back once it has", processID)
 		case <-ctx.Done():

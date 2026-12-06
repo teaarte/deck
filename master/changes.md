@@ -1124,3 +1124,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `tailscale:builtin` (warning) says so, pointing to docs/install.md, "Moving off the built-in Tailscale"; the row
   `tailscale` is gone. `deck.secure_address_get` gives only the https address of `-public`.
   Modules: nothing.
+- 2026-12-06: `deck.models_list` with `period` gives `use.text` (the period, calls, tokens and spend in the owner's
+  words, an unknown price said so) and a free model's `limit.minute` (tokens of the last minute) and `limit.text`
+  (its tokens a minute, quota unknown, the pause of a limit with its reset); Settings → Models shows them on each
+  model and its use opens the model's runs.
+  Modules: nothing.

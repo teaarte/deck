@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "settings",
   "title": "Settings",
-  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string"},
+  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "period": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
@@ -72,16 +72,23 @@
             {"verb": "fallbacks", "screen": "settings", "params": {"tab": "Models", "dialog": "assign", "role": "=role", "project": "=project", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
             {"verb": "remove", "confirm": true, "command": "deck.assignment_set", "params": {"role": "=role"}, "when": "kind == 'default' && own"}
           ]},
-        {"type": "list", "title": "Models", "icon": "cpu", "collapsed": true, "source": {"from": "deck.models_list", "rows": "models"}, "filter": ["kind", "connection", "status"],
+        {"type": "list", "title": "Models", "icon": "cpu", "collapsed": true, "filter": ["kind", "connection", "status"],
+          "source": {"from": "deck.models_list", "rows": "models", "input": {"period": "={'Today': 'day', '30 days': 'month'}[param.period ?? ''] ?? 'week'"}},
           "description": "By provider; a model's details say where it works.",
           "empty": "No models yet: add one with Add a model",
-          "item": {"title": "name", "text": "(error ?? '') != '' ? split(error, '\\n')[0][:120] : join(filter([used_in ?? '', price], # != ''), ' · ')",
+          "head": [
+            {"label": "Today", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "period": "Today"}},
+            {"label": "7 days", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "period": "7 days"}},
+            {"label": "30 days", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "period": "30 days"}}
+          ],
+          "item": {"title": "name", "text": "(error ?? '') != '' && (limit == nil || (limit.refused_at ?? '') == '') ? split(error, '\\n')[0][:120] : join(filter([used_in ?? '', price, limit != nil ? limit.text : ''], # != ''), ' · ')",
             "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "provider", "logo": "logo",
             "details": "(error ?? '') != '' ? error : len(places ?? []) > 0 ? join(places, '; ') : status == nil ? 'No work has gone to it yet' : nil",
             "tone": "status == 'error' ? 'error' : !used || status == 'missing' || status == 'off' ? 'muted' : status == 'ok' ? 'ok' : status != nil ? 'warn' : nil"},
           "actions": [
             {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=login"}, "when": "(login ?? '') != '' && (status == 'needs_login' || status == 'error' || status == 'warning')"},
-            {"label": "Runs", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=(agent ?? '') == '' && (model ?? '') != '' ? model : name"}, "when": "used"},
+            {"label": "=use.text", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=(agent ?? '') == '' && (model ?? '') != '' ? model : name", "period": "=param.period ?? '7 days'"}, "when": "use != nil && use.calls > 0"},
+            {"label": "Runs", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=(agent ?? '') == '' && (model ?? '') != '' ? model : name"}, "when": "used && (use == nil || use.calls == 0)"},
             {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "(agent ?? '') != '' && status != 'missing'"},
             {"verb": "check", "command": "deck.model_call", "params": {"kind": "tts", "model": "=name", "text": "This is a short check of the voice."}, "when": "kind == 'tts'"},
             {"verb": "check", "command": "deck.model_call", "params": {"kind": "text", "model": "=name", "prompt": "This is a short check of the model: reply with the one word ok."}, "when": "kind == 'text' && (agent ?? '') == ''"},

@@ -7,8 +7,11 @@ import (
 	"deck2/internal/events"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"deck2/internal/access"
 	"deck2/internal/health"
@@ -16,6 +19,7 @@ import (
 	"deck2/internal/provider"
 	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
@@ -78,10 +82,12 @@ type modelView struct {
 }
 
 // useOf is a model's calls of a period from the journal of calls; SpendUSD is null when some had no known price.
+// Text says the period, calls, tokens and spend in the owner's words.
 type useOf struct {
 	Calls    int64    `json:"calls"`
 	Tokens   int64    `json:"tokens"`
 	SpendUSD *float64 `json:"spend_usd"`
+	Text     string   `json:"text"`
 }
 
 // freeLimit is what deck knows of the limits of a free model: Quota is unknown, as no provider reports what is
@@ -91,6 +97,9 @@ type freeLimit struct {
 	Quota     string `json:"quota" enum:"unknown"`
 	RefusedAt string `json:"refused_at,omitempty"`
 	Reset     string `json:"reset,omitempty"`
+	// Minute is the tokens of its calls in the last minute, to set against TPM; Text says the limits and the pause.
+	Minute int64  `json:"minute"`
+	Text   string `json:"text"`
 }
 
 // lastCheck fills in the state of a model: of its last self-check in an agent, else of its last call.
@@ -296,14 +305,18 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 	}
 	out.Waits = waits(&out, tr)
 	if in.Period != "" && act.OwnerSide() {
-		err = s.used(ctx, act, in.Period, out.Models)
+		err = s.used(ctx, act, in.Period, out.Models, tr)
 	}
 	return out, err
 }
 
+// The words of a model's use over a period, by the period.
+var useWords = map[string]string{"day": "Today: %d calls, %d tokens, %s", "week": "7 days: %d calls, %d tokens, %s",
+	"month": "30 days: %d calls, %d tokens, %s"}
+
 // used gives each model its use of a period from spend_list, and a free one its limits.
 // spec: MDL-049, DMDL-029
-func (s *Service) used(ctx context.Context, act registry.Actor, period string, models []modelView) error {
+func (s *Service) used(ctx context.Context, act registry.Actor, period string, models []modelView, tr func(string) string) error {
 	rows, err := s.Spend(ctx, act, period)
 	if err != nil {
 		return err
@@ -312,25 +325,63 @@ func (s *Service) used(ctx context.Context, act registry.Actor, period string, m
 	for _, r := range rows {
 		by[r.Model] = r
 	}
+	now := s.St.Now()
+	minute := map[string]int64{}
+	last, err := s.St.Q.SpendSince(ctx, db.SpendSinceParams{WorkspaceID: act.Workspace, Since: store.Time(now.Add(-time.Minute))})
+	if err != nil {
+		return err
+	}
+	for _, r := range last {
+		minute[r.Provider] += r.InputTokens + r.OutputTokens
+	}
+	zone := settings.Zone(ctx, s.St.Q, act.Workspace)
 	for i := range models {
 		m := &models[i]
 		r := by[m.Name]
 		m.Use = &useOf{Calls: r.Calls, Tokens: r.Tokens}
+		spend := tr("spend unknown")
+		switch {
+		case m.Subscription:
+			spend = tr("subscription")
+		case r.Unpriced == 0:
+			spend = dollars(r.CostUSD)
+		}
 		if r.Unpriced == 0 {
 			m.Use.SpendUSD = &r.CostUSD
 		}
+		m.Use.Text = fmt.Sprintf(tr(useWords[period]), r.Calls, r.Tokens, spend)
 		if !m.Free {
 			continue
 		}
-		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown"}
+		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown", Minute: minute[m.Name]}
+		m.Limit.Text = tr("limits unknown")
+		if m.TPM > 0 {
+			m.Limit.Text = fmt.Sprintf(tr("%d tokens a minute, %d in the last minute; quota unknown"), m.TPM, m.Limit.Minute)
+		}
 		if st := s.Providers.Standing(ctx, act.Workspace, m.Name); st.Err == nil && st.Health.Status == health.Paused {
 			m.Limit.RefusedAt = st.Health.UpdatedAt
+			pause := tr("paused for a limit")
 			if !st.Until.IsZero() {
 				m.Limit.Reset = store.Time(st.Until)
+				at := st.Until.In(zone)
+				layout := "15:04"
+				if at.Sub(now) >= 24*time.Hour {
+					layout = "2006-01-02 15:04"
+				}
+				pause = fmt.Sprintf(tr("paused for a limit till %s"), at.Format(layout))
 			}
+			m.Limit.Text += "; " + pause
 		}
 	}
 	return nil
+}
+
+// dollars is a sum of money as the owner reads it: cents from a dollar up, else to a millionth.
+func dollars(f float64) string {
+	if f >= 1 {
+		return fmt.Sprintf("$%.2f", f)
+	}
+	return "$" + strconv.FormatFloat(math.Round(f*1e6)/1e6, 'f', -1, 64)
 }
 
 // shown are the models of a workspace as the owner reads them, each with its state: the built-in providers, the

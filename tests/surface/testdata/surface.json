@@ -11059,6 +11059,9 @@
                 },
                 "limit": {
                   "properties": {
+                    "minute": {
+                      "type": "integer"
+                    },
                     "quota": {
                       "enum": [
                         "unknown"
@@ -11069,6 +11072,9 @@
                       "type": "string"
                     },
                     "reset": {
+                      "type": "string"
+                    },
+                    "text": {
                       "type": "string"
                     },
                     "tpm": {
@@ -11165,6 +11171,9 @@
                     },
                     "spend_usd": {
                       "type": "number"
+                    },
+                    "text": {
+                      "type": "string"
                     },
                     "tokens": {
                       "type": "integer"

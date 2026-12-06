@@ -100,7 +100,7 @@ func TestWhatEachEntryWrites(t *testing.T) {
 			e.Tick()
 			var id int64
 			e.Until("the trigger starts work", func() bool {
-				_ = e.SQLRow(`SELECT coalesce(max(id), 0) FROM process WHERE command = 'work'`).Scan(&id)
+				e.SQLRow(`SELECT coalesce(max(id), 0) FROM process WHERE command = 'work'`).Scan(&id)
 				return id != 0
 			})
 			return e.WaitState(id, "done", "error").ID

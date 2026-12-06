@@ -115,7 +115,7 @@ func TestUploadsNeedTheProjectAndGoWhenNoCommandTookThem(t *testing.T) {
 		}
 	}
 	// Every file, also those in the trash and mid-move that no list shows.
-	_ = e.SQLRow(`SELECT count(*) FROM file`).Scan(&all)
+	e.SQLRow(`SELECT count(*) FROM file`).Scan(&all)
 	if uploads != 0 || all != 1 {
 		t.Fatalf("an upload no command took is gone after a day, the one a process took stays: %d uploads, %d files", uploads, all)
 	}
@@ -153,7 +153,7 @@ print(json.dumps({"files": [{"path": "a.txt"}]}))
 	e.Drained()
 	var n int
 	// The row of a file mid-move, which no list shows.
-	_ = e.SQLRow(`SELECT count(*) FROM file WHERE id = ?`, left).Scan(&n)
+	e.SQLRow(`SELECT count(*) FROM file WHERE id = ?`, left).Scan(&n)
 	if _, err := os.Stat(path); n != 0 || err == nil {
 		t.Fatalf("the daily sweep drops what a crash left mid-move: row %d, file %v", n, err)
 	}

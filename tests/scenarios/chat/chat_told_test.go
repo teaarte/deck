@@ -191,7 +191,7 @@ func TestAWorkIsOneCardOfItsTopic(t *testing.T) {
 	}
 	var rows int
 	// The rows of the work: chat_get cannot tell one message told again from a new one in its place.
-	_ = e.SQLRow(`SELECT COUNT(*) FROM chat_message WHERE role = 'deck' AND process_id = ?`, done.Process).Scan(&rows)
+	e.SQLRow(`SELECT COUNT(*) FROM chat_message WHERE role = 'deck' AND process_id = ?`, done.Process).Scan(&rows)
 	if rows != 1 {
 		t.Fatalf("the message is told again in place: %d rows", rows)
 	}

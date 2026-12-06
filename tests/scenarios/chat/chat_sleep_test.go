@@ -217,7 +217,7 @@ func TestMemoryMapCountsFactsLessonsAndRepeats(t *testing.T) {
 		"text": "- [Tone](tone.md) — reports\n\n## Lessons\n- [Site](site.md) — collect\n"}, nil)
 	count := func(errorType string) (n int) {
 		// The failures of collect by type, handed on or not, which no read counts so.
-		_ = e.SQLRow(`SELECT count(*) FROM process WHERE command = 'collect' AND state = 'error' AND error_type = ?`, errorType).Scan(&n)
+		e.SQLRow(`SELECT count(*) FROM process WHERE command = 'collect' AND state = 'error' AND error_type = ?`, errorType).Scan(&n)
 		return n
 	}
 	for i := 1; i <= 3; i++ {

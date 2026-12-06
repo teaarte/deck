@@ -68,7 +68,7 @@ func TestTheOwnerCallsEveryCommandOfTheSnapshotThroughTheOneDoor(t *testing.T) {
 	_, tok := e.Token("terminal", "deck.*")
 	lines := func() (n int) {
 		// The count of the journal's lines, which no read gives whole.
-		_ = e.SQLRow(`SELECT count(*) FROM tool_call`).Scan(&n)
+		e.SQLRow(`SELECT count(*) FROM tool_call`).Scan(&n)
 		return n
 	}
 	before, n := lines(), 0

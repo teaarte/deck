@@ -669,8 +669,8 @@ func TestFall16ACallOfAToolAnsweredByTheOwner(t *testing.T) {
 	e.Answer(e.WaitAsk().ID, "allow")
 	e.WaitState(id, "done", "error")
 	var waited, ran string
-	_ = e.SQLRow(`SELECT actor FROM tool_call WHERE tool = 'items.note' AND outcome = 'waiting'`).Scan(&waited)
-	_ = e.SQLRow(`SELECT actor FROM tool_call WHERE tool = 'items.note' AND outcome = 'done'`).Scan(&ran)
+	e.SQLRow(`SELECT actor FROM tool_call WHERE tool = 'items.note' AND outcome = 'waiting'`).Scan(&waited)
+	e.SQLRow(`SELECT actor FROM tool_call WHERE tool = 'items.note' AND outcome = 'done'`).Scan(&ran)
 	if waited == "" || ran != waited {
 		t.Fatalf("the answered call runs as the caller that waited: waited as %q, ran as %q", waited, ran)
 	}

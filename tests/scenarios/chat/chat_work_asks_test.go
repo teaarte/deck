@@ -55,7 +55,7 @@ func TestAWorkAsksInItsTopic(t *testing.T) {
 	e.WaitState(work, "waiting:answer")
 	var expires string
 	// The term of the ask, which deck shows only in its own words.
-	_ = e.SQLRow(`SELECT expires_at FROM ask WHERE id = ?`, a.ID).Scan(&expires)
+	e.SQLRow(`SELECT expires_at FROM ask WHERE id = ?`, a.ID).Scan(&expires)
 	w := e.Proc(work).Wait
 	if w == nil || w.Reason != "answer" || w.On != fmt.Sprint(a.ID) || w.Until != expires ||
 		expires < e.Clock.Now().Add(23*time.Hour).UTC().Format("2006-01-02T15:04:05.000Z") {

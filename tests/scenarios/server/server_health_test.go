@@ -138,7 +138,7 @@ func TestDeletingAProjectKeepsTheHealthOfItsNamesakeElsewhere(t *testing.T) {
 	e.Must("deck.project_delete", map[string]any{"project": "x"}, nil)
 	var n int
 	// The health of another workspace, which the owner of this one does not read.
-	_ = e.SQLRow(`SELECT count(*) FROM health WHERE subject = 'tool:x.get' AND workspace_id = 2`).Scan(&n)
+	e.SQLRow(`SELECT count(*) FROM health WHERE subject = 'tool:x.get' AND workspace_id = 2`).Scan(&n)
 	if n != 1 {
 		t.Fatalf("the namesake in the other workspace keeps its health: %d", n)
 	}

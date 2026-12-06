@@ -183,13 +183,13 @@ func TestAProcessBelongsToARecordOnlyByItsRecordField(t *testing.T) {
 	e.Must("deck.record_delete", map[string]any{"record": low}, nil)
 	var n int
 	// Every file of the project, the trash too, which no list shows.
-	_ = e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&n)
+	e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&n)
 	if n != 2 {
 		t.Fatalf("the files of a run of another record stay: %d", n)
 	}
 	e.Must("deck.record_delete", map[string]any{"record": big}, nil)
 	// Every file of the project, the trash too, which no list shows.
-	_ = e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&n)
+	e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&n)
 	if n != 0 {
 		t.Fatalf("the files of a large record's run go with it: %d", n)
 	}
@@ -303,7 +303,7 @@ func TestTheMasterAsksTheOwnerBeforeDeletingWhatAModuleMade(t *testing.T) {
 	}
 	var n int
 	// Every file of the project, the trash too, which no list shows.
-	_ = e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&n)
+	e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&n)
 	if n != 0 {
 		t.Fatalf("with its files: %d", n)
 	}
@@ -649,7 +649,7 @@ print(json.dumps({"files": [{"path": "frame.png", "record": inp["record"]}, {"pa
 	e.Must("deck.records_list", map[string]any{"project": "films", "collection": "scenes"}, &scenes)
 	var files int
 	// Every file of the project, the trash too, which no list shows.
-	_ = e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&files)
+	e.SQLRow(`SELECT count(*) FROM file WHERE project_id = ?`, pid).Scan(&files)
 	if _, err := os.Stat(filepath.Join(data, "videos", "knights")); !os.IsNotExist(err) || len(videos)+len(scenes) != 2 || files != 0 {
 		t.Fatal("the record, its scene, its files, the files of its process and its folder are gone")
 	}

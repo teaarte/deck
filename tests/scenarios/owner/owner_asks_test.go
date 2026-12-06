@@ -113,14 +113,14 @@ func TestAnAskMadeBeforeTheUpdateIsAnsweredAfter(t *testing.T) {
 	old := `{"kind": "agent", "workspace": 1, "project": %d, "process": %d}`
 	var project int64
 	// The project of the run, which no read gives by the id of a process.
-	_ = e.SQLRow(`SELECT project_id FROM process WHERE id = ?`, run).Scan(&project)
+	e.SQLRow(`SELECT project_id FROM process WHERE id = ?`, run).Scan(&project)
 	// The ask as deck v0.3.1 wrote it: a copy of its caller, a script as a bare agent, under "caller".
 	e.SQL(`UPDATE ask SET payload = json_remove(json_set(payload, '$.caller', json(?)), '$.who') WHERE id = ?`, fmt.Sprintf(old, project, run), asks[0].ID)
 	// Its line in the journal as deck v0.3.1 wrote it, with the same copy.
 	e.SQL(`UPDATE tool_call SET caller = ? WHERE ask_id = ?`, fmt.Sprintf(old, project, run), asks[0].ID)
 	var payload string
 	// The stored payload, which no read shows whole.
-	_ = e.SQLRow(`SELECT payload FROM ask WHERE id = ?`, asks[0].ID).Scan(&payload)
+	e.SQLRow(`SELECT payload FROM ask WHERE id = ?`, asks[0].ID).Scan(&payload)
 	if !strings.Contains(payload, `"caller":`) || strings.Contains(payload, `"who":`) {
 		t.Fatalf("the ask is of the earlier format: %s", payload)
 	}
@@ -130,9 +130,9 @@ func TestAnAskMadeBeforeTheUpdateIsAnsweredAfter(t *testing.T) {
 	e2.Until("the call made", func() bool { return slices.Equal(e2.Assigned("films", "text"), []string{"openrouter/qwen"}) })
 	var waited, made string
 	// The actors of the journal's lines of the call, waiting and made.
-	_ = e2.SQLRow(`SELECT actor FROM tool_call WHERE ask_id = ? AND outcome = 'waiting'`, asks[0].ID).Scan(&waited)
+	e2.SQLRow(`SELECT actor FROM tool_call WHERE ask_id = ? AND outcome = 'waiting'`, asks[0].ID).Scan(&waited)
 	// The actor of the line of the call made.
-	_ = e2.SQLRow(`SELECT actor FROM tool_call WHERE tool = 'deck.assignment_set' AND outcome = 'done' ORDER BY id DESC`).Scan(&made)
+	e2.SQLRow(`SELECT actor FROM tool_call WHERE tool = 'deck.assignment_set' AND outcome = 'done' ORDER BY id DESC`).Scan(&made)
 	if want := fmt.Sprintf("script:%d", run); waited != want || made != want {
 		t.Fatalf("the call waited and is made as the script it came from: waited as %q, made as %q", waited, made)
 	}

@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 	"testing"
 
@@ -28,9 +29,37 @@ func OpenBase(t *testing.T, path string) *sql.DB {
 	return b
 }
 
-// SQLRow reads one row of what deck shows nowhere.
-func (e *Env) SQLRow(query string, args ...any) *sql.Row {
-	return e.App.Store.DB.QueryRow(query, args...)
+// SQLRow reads one row of what deck shows nowhere; its Scan fails the test on an error but sql.ErrNoRows.
+func (e *Env) SQLRow(query string, args ...any) *Row {
+	return &Row{t: e.T, row: e.App.Store.DB.QueryRow(query, args...), query: query}
+}
+
+// NoRow reports whether query gives no row, failing the test on any other error.
+func (e *Env) NoRow(query string, args ...any) bool {
+	e.T.Helper()
+	var skip any
+	err := e.App.Store.DB.QueryRow(query, args...).Scan(&skip)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		e.T.Fatalf("sql: %v\n%s", err, query)
+	}
+	return errors.Is(err, sql.ErrNoRows)
+}
+
+// Row is one row SQLRow read.
+type Row struct {
+	t     testing.TB
+	row   *sql.Row
+	query string
+}
+
+// Scan copies the row into dest and fails the test on an error but sql.ErrNoRows, which it returns.
+func (r *Row) Scan(dest ...any) error {
+	r.t.Helper()
+	err := r.row.Scan(dest...)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		r.t.Fatalf("sql: %v\n%s", err, r.query)
+	}
+	return err
 }
 
 // SQLRows reads rows of what deck shows nowhere; the caller closes them.

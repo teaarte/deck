@@ -296,7 +296,7 @@ func TestTodayShowsWhatToDecideNotTheMechanics(t *testing.T) {
 	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
 	var params string
 	// The params of a line of a call that needed no right, which calls_list shows nowhere.
-	_ = e.SQLRow(`SELECT params FROM tool_call WHERE tool = 'deck.feed_mark_read' ORDER BY id DESC LIMIT 1`).Scan(&params)
+	e.SQLRow(`SELECT params FROM tool_call WHERE tool = 'deck.feed_mark_read' ORDER BY id DESC LIMIT 1`).Scan(&params)
 	if !strings.Contains(params, `"read": 3`) {
 		t.Fatalf("read all says in its line how many notes it read: %q", params)
 	}

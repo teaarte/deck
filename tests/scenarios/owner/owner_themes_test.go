@@ -50,7 +50,7 @@ func TestAThemeHasItsPictures(t *testing.T) {
 	e.Must("deck.theme_delete", map[string]any{"name": "paper"}, nil)
 	var left int
 	// The pictures of a deleted theme, which no read shows.
-	_ = e.SQLRow(`SELECT count(*) FROM picture WHERE theme = 'paper'`).Scan(&left)
+	e.SQLRow(`SELECT count(*) FROM picture WHERE theme = 'paper'`).Scan(&left)
 	if left != 0 {
 		t.Fatalf("a deleted theme takes its pictures along: %d left", left)
 	}

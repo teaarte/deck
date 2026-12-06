@@ -10,7 +10,7 @@ import (
 // AskState is the state of an ask as the store keeps it.
 func (e *Env) AskState(id int64) string {
 	var state string
-	_ = e.SQLRow(`SELECT state FROM ask WHERE id = ?`, id).Scan(&state)
+	e.SQLRow(`SELECT state FROM ask WHERE id = ?`, id).Scan(&state)
 	return state
 }
 
@@ -192,7 +192,7 @@ func (e *Env) Drained() {
 	e.T.Helper()
 	e.Until("the outbox drained", func() bool {
 		var n int
-		_ = e.SQLRow(`SELECT count(*) FROM outbox WHERE tries = 0`).Scan(&n)
+		e.SQLRow(`SELECT count(*) FROM outbox WHERE tries = 0`).Scan(&n)
 		return n == 0
 	})
 }

@@ -1072,3 +1072,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Modules: a service that signs in by a POST of its login and password needs no token the owner mints: a login tool
   with `"body": {"login": "$secret.svc.login", "password": "$secret.svc.password"}` and the owner's secret `svc` set
   to `{"login": "…", "password": "…"}`.
+- 2026-12-06: the prompt of `master.research` names its web as the web_search and web_fetch tools of the deck MCP
+  server, called by the names the agent's tool list gives them (`deck__web_search` on Goose), where it named a bare
+  `web_search` that a model on an ACP agent called and its API refused.
+  Modules: an agent prompt that names a deck tool says it is a tool of the deck MCP server, not a bare name.

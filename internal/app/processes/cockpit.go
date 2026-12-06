@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"deck2/internal/access"
@@ -153,16 +154,26 @@ func (s *Service) long(ctx context.Context, p db.Process, since string) bool {
 }
 
 type processRetryIn struct {
-	Process int64 `type:"process" desc:"Process id"`
+	Process int64  `type:"process" desc:"Process id"`
+	Model   string `opt:"" desc:"A model of the assignment of the process's agent command: the retry runs on it, then on the models after it"`
 }
 
-// processRetry starts the command of a failed process again with its input.
+// processRetry starts the command of a failed process again with its input, on the model named when given.
 func (s *Service) processRetry(ctx context.Context, act registry.Actor, in processRetryIn) (any, error) {
 	p, err := s.failed(ctx, act, in.Process)
 	if err != nil {
 		return nil, err
 	}
 	proj, err := s.St.Q.GetProject(ctx, p.ProjectID)
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, proj)
+	}
+	if err == nil {
+		err = s.unknown(ctx, p)
+	}
+	if err == nil && in.Model != "" {
+		err = s.ofChain(ctx, act, p, proj.Name, in.Model)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -170,8 +181,11 @@ func (s *Service) processRetry(ctx context.Context, act registry.Actor, in proce
 	if !json.Valid(input) {
 		input = json.RawMessage("{}")
 	}
+	// The retry repeats the command the process ran, which the caller's own list of calls need not name.
+	who := act
+	who.Commands, who.Model = nil, in.Model
 	before := store.Time(s.St.Now())
-	out, err := s.Gateway.Call(ctx, gateway.Call{Who: act, Command: fmt.Sprintf("%s.%s", proj.Name, p.Command), Input: input})
+	out, err := s.Gateway.Call(ctx, gateway.Call{Who: who, Command: fmt.Sprintf("%s.%s", proj.Name, p.Command), Input: input})
 	if err != nil {
 		return out, err
 	}
@@ -180,6 +194,32 @@ func (s *Service) processRetry(ctx context.Context, act registry.Actor, in proce
 		return out, s.Runner.Follows(ctx, started, p.ID)
 	}
 	return out, nil
+}
+
+// unknown refuses a process with a call of unknown outcome the owner has not decided. spec: PROC-005
+func (s *Service) unknown(ctx context.Context, p db.Process) error {
+	asks, err := s.St.Q.ListOpenAsksOfProcess(ctx, p.ID)
+	if err != nil {
+		return err
+	}
+	for _, a := range asks {
+		if a.Kind == ask.KindUnknown && a.State == ask.StateOpen {
+			return registry.Refuse("process %d made a call of unknown outcome; it is not run again until the owner says retry or consider it done", p.ID)
+		}
+	}
+	return nil
+}
+
+// ofChain refuses a model that is not of the assignment of the agent command of a process. spec: GATE-008
+func (s *Service) ofChain(ctx context.Context, act registry.Actor, p db.Process, project, model string) error {
+	w := s.Works(ctx, act.Workspace, "")(p.ProjectID, p.Command)
+	if p.Kind != process.KindAgent || w.Role != "agent" {
+		return registry.Invalid("%s.%s is not an agent command: a retry names a model only for one", project, p.Command)
+	}
+	if !slices.Contains(w.Models, model) {
+		return registry.Invalid("model %q is not in the assignment of %s.%s; its models: %s", model, project, p.Command, strings.Join(w.Models, ", "))
+	}
+	return nil
 }
 
 // failed is a process of the actor's workspace among those that did not work, as the cockpit lists them.
@@ -273,8 +313,8 @@ func (s *Service) IsFailure(ctx context.Context, act registry.Actor, id int64) (
 func (s *Service) cockpitCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("process_retry", "Run a failed process again",
-			"Starts the command of a failed process again with the same input, as the owner calls it.",
-			registry.OwnerOnly, s.processRetry).Stays(),
+			"Starts the command of a failed process again with the same input, as its caller calls it, on a model of its assignment when one is named; the master needs the right modules on its module. A process with a call of unknown outcome waits for the owner.",
+			registry.OwnerSide, s.processRetry).Brings(registry.FromDeck).Stays(),
 		registry.Def("process_dismiss", "Close a failed process",
 			"Takes a failed process, or with all every one, off the cockpit; each stays in the history.",
 			registry.OwnerOnly, s.processDismiss).Stays(),

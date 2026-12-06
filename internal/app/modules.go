@@ -162,7 +162,7 @@ func (s *modules) startHandler(projectID int64, m *manifest.Manifest, command st
 			return nil, registry.Invalid("input: %v", err)
 		}
 		o := process.Origin{Parent: act.ProcessID, Trigger: act.TriggerID, Confirmed: act.Confirmed, Key: act.Key, Trial: act.Trial, Alone: act.Alone,
-			Same: turnOf(act)}
+			Same: turnOf(act), Provider: act.Model}
 		if act.Kind == registry.Token && act.Outside {
 			o.From = []process.Source{process.InputOfToken(act.Token)}
 		}

@@ -60,6 +60,8 @@ type Actor struct {
 	Why string
 	// Key is the retry key of the call of a command of a module, which the registry took out of its input.
 	Key string
+	// Model is the model of its command's assignment a retry names for the agent run its call starts.
+	Model string
 	// CallLimit is how long a tool call of the calling agent may last; zero when it has no such limit.
 	CallLimit time.Duration
 	// Live marks a call an agent's turn makes now through its tools, rather than one made for it later: it may wait for

@@ -13476,10 +13476,11 @@
     {
       "name": "deck.process_retry",
       "title": "Run a failed process again",
-      "description": "Starts the command of a failed process again with the same input, as the owner calls it.",
-      "tool": "Starts the command of a failed process again with the same input, as the owner calls it.",
+      "description": "Starts the command of a failed process again with the same input, as its caller calls it, on a model of its assignment when one is named; the master needs the right modules on its module. A process with a call of unknown outcome waits for the owner.",
+      "tool": "Starts the command of a failed process again with the same input, as its caller calls it, on a model of its assignment when one is named; the master needs the right modules on its module. A process with a call of unknown outcome waits for the owner.",
       "callers": [
-        "owner"
+        "owner",
+        "master"
       ],
       "input": {
         "additionalProperties": false,
@@ -13488,6 +13489,10 @@
             "description": "Process id",
             "format": "process",
             "type": "integer"
+          },
+          "model": {
+            "description": "A model of the assignment of the process's agent command: the retry runs on it, then on the models after it",
+            "type": "string"
           }
         },
         "required": [
@@ -13496,10 +13501,12 @@
         "type": "object"
       },
       "traits": [
-        "fields:process",
+        "fields:model,process",
         "stays"
       ],
-      "gate": {}
+      "gate": {
+        "brings": "deck"
+      }
     },
     {
       "name": "deck.process_rework",
@@ -19242,8 +19249,8 @@
     {
       "name": "master.on_error",
       "title": "Look into an error",
-      "description": "Finds out why a process or a block of a screen of a project failed and tells the owner the fix in the feed.",
-      "tool": "Finds out why a process or a block of a screen of a project failed and tells the owner the fix in the feed.",
+      "description": "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
+      "tool": "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
       "callers": [
         "owner",
         "trigger"
@@ -19917,6 +19924,7 @@
       "deck.process_get",
       "deck.process_left_list",
       "deck.process_log_get",
+      "deck.process_retry",
       "deck.process_rework",
       "deck.process_stop",
       "deck.process_tell",
@@ -20236,6 +20244,7 @@
       "deck.process_get",
       "deck.process_left_list",
       "deck.process_log_get",
+      "deck.process_retry",
       "deck.process_rework",
       "deck.process_stop",
       "deck.process_tell",
@@ -20383,6 +20392,7 @@
       "mcp__deck__process_get",
       "mcp__deck__process_left_list",
       "mcp__deck__process_log_get",
+      "mcp__deck__process_retry",
       "mcp__deck__process_rework",
       "mcp__deck__process_stop",
       "mcp__deck__process_tell",
@@ -20547,6 +20557,7 @@
       "process_get",
       "process_left_list",
       "process_log_get",
+      "process_retry",
       "process_rework",
       "process_stop",
       "process_tell",
@@ -20720,6 +20731,7 @@
       "process_get",
       "process_left_list",
       "process_log_get",
+      "process_retry",
       "process_rework",
       "process_stop",
       "process_tell",

@@ -1162,3 +1162,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   request past its term expires on its own: one whose proposal deck cannot make stays open, named in the health row
   `proposals` of the workspace, while the others expire.
   Modules: nothing.
+- 2026-12-06: the master acts on a failure itself: `process_retry` takes the master with its `modules` right on the
+  process's module and an optional `model`, a model of the assignment of the process's agent command, which runs the
+  retry on that model and the ones after it; a model outside the assignment is refused, and so is a retry of a process
+  with a call of unknown outcome until the owner decides it. `on_error` and `on_incident` list their calls and read
+  the skill `incident-recovery`, which says what to do by the type of the failure.
+  Modules: nothing.

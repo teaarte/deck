@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -439,6 +440,149 @@ func TestTheMastersOwnFailuresReachItButNotItsHandler(t *testing.T) {
 	e.App.Runner.Wait()
 	if a, b := len(e.RunsOf("master", "on_error")), len(e.RunsOf("master", "on_incident")); a != 1 || b != 1 {
 		t.Fatalf("the handler's failure does not reach itself: on_error %d, on_incident %d", a, b)
+	}
+}
+
+// failureOf is the input deck gave a turn of on_error.
+func failureOf(c *harness.Call) (in struct {
+	Process int64
+	Type    string
+}) {
+	if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
+		_ = json.Unmarshal([]byte(m[1]), &in)
+	}
+	return in
+}
+
+// TestTheMasterRetriesAFailedRunOnAnotherModel: on_error, told of a limit, runs the failed work again on the next model
+// of its command's assignment and tells it in one line; a model outside that assignment is refused.
+func TestTheMasterRetriesAFailedRunOnAnotherModel(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	var outside, retried string
+	var outsideBad, retriedBad bool
+	e, _, p := harness.TwoModels(t, func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "work":
+			return provider.Fail(fault.TaskFailed, "the site did not answer")
+		case "on_error":
+			in := failureOf(c)
+			if in.Type != fault.ModelLimit {
+				return provider.Result{Text: "looked"}
+			}
+			o, ob := c.Tool(ctx, "process_retry", map[string]any{"process": in.Process, "model": "quiet"})
+			r, rb := c.Tool(ctx, "process_retry", map[string]any{"process": in.Process, "model": "backup"})
+			mu.Lock()
+			outside, outsideBad, retried, retriedBad = o, ob, r, rb
+			mu.Unlock()
+			c.Tool(ctx, "owner_notify", map[string]any{"project": "plain", "text": "Ran work again on backup after its model's limit."})
+			return provider.Result{Text: "retried"}
+		}
+		return harness.MasterScript(ctx, c)
+	}, harness.Ok)
+	e.MasterAwake()
+	failed := e.WaitState(e.Run(p, "work"), "error")
+	e.UseModels("master.on_error", "fake")
+	r := e.Start("master", "on_error", map[string]any{"kind": "failed", "process": failed.ID, "project": "plain", "command": "work",
+		"type": fault.ModelLimit, "text": "fake reached its usage limit"})
+	e.WaitState(r, "done")
+	mu.Lock()
+	defer mu.Unlock()
+	if !outsideBad || !strings.Contains(outside, "not in the assignment") {
+		t.Fatalf("a model outside the command's assignment is refused: %v %s", outsideBad, outside)
+	}
+	if retriedBad {
+		t.Fatalf("the retry on the next model of the chain: %s", retried)
+	}
+	runs := e.RunsOf("plain", "work")
+	if len(runs) != 2 {
+		t.Fatalf("one retry: %+v", runs)
+	}
+	again := runs[0]
+	if again.ID == failed.ID {
+		again = runs[1]
+	}
+	again = e.WaitState(again.ID, "done")
+	if again.Provider != "backup" || again.Follows != failed.ID {
+		t.Fatalf("the retry runs on the model named and follows the failed run: %+v", again)
+	}
+	lines := 0
+	for _, n := range e.Notes() {
+		if n.Author != "deck" && strings.Contains(n.Text, "Ran work again on backup") {
+			lines++
+		}
+	}
+	if lines != 1 {
+		t.Fatalf("the feed has one line of the act: %+v", e.Notes())
+	}
+}
+
+// TestTheMasterNeverRetriesAnUnknownOutcome: a retry of a process with a call of unknown outcome is refused and the
+// owner's choice stays; without its right modules on the module the master's retry is refused.
+func TestTheMasterNeverRetriesAnUnknownOutcome(t *testing.T) {
+	t.Parallel()
+	svc, release := harness.HangingService(t, 1)
+	defer release(0)
+	home := t.TempDir()
+	clock := &harness.Clock{At: time.Date(2026, 9, 25, 8, 0, 0, 0, time.Local)}
+	e := harness.New(t, harness.WithHome(home), harness.WithProvider(&harness.Fake{}), harness.WithClock(clock))
+	e.Project("clips", harness.GenerateManifest(svc.URL))
+	e.Grant("clips", "send", "generate", "make")
+	clock.Add(time.Hour + time.Minute)
+	e.App.Scheduler.Tick(context.Background())
+	e.Until("the call reaches the service", func() bool { return len(svc.Requests()) == 1 })
+
+	var mu sync.Mutex
+	var refusals []string
+	master := &harness.Fake{Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() != "on_error" {
+			return harness.MasterScript(ctx, c)
+		}
+		out, bad := c.Tool(ctx, "process_retry", map[string]any{"process": failureOf(c).Process})
+		mu.Lock()
+		if bad {
+			refusals = append(refusals, out)
+		} else {
+			refusals = append(refusals, "made: "+out)
+		}
+		mu.Unlock()
+		return provider.Result{Text: "looked"}
+	}}
+	e2 := e.Restart(harness.WithProvider(master))
+	var unknown int64
+	e2.Until("the unknown outcome", func() bool {
+		for _, a := range e2.Asks() {
+			if a.Kind == "unknown" {
+				unknown = a.ID
+			}
+		}
+		return unknown != 0
+	})
+	lost := e2.RunsOf("clips", "make")[0]
+	e2.MasterAwake()
+	e2.UseModels("master.on_error", "fake")
+	look := func() string {
+		e2.T.Helper()
+		r := e2.Start("master", "on_error", map[string]any{"kind": "failed", "process": lost.ID, "project": "clips", "command": "make",
+			"type": fault.DeckRestart})
+		e2.WaitState(r, "done")
+		mu.Lock()
+		defer mu.Unlock()
+		return refusals[len(refusals)-1]
+	}
+	if out := look(); !strings.Contains(out, "unknown outcome") {
+		t.Fatalf("a retry of a call of unknown outcome is refused: %s", out)
+	}
+	if !slices.ContainsFunc(e2.Asks(), func(a harness.Ask) bool { return a.ID == unknown && a.Kind == "unknown" }) {
+		t.Fatalf("the owner's retry or consider done stays: %+v", e2.Asks())
+	}
+	if n := len(e2.RunsOf("clips", "make")); n != 1 || len(svc.Requests()) != 1 {
+		t.Fatalf("nothing ran again: %d runs, %d requests", n, len(svc.Requests()))
+	}
+	// The owner cannot take the master's grants away; the row stands for a master without the right modules.
+	e2.SQL(`DELETE FROM right_grant WHERE name = 'modules' AND project_id = (SELECT id FROM project WHERE name = 'master')`)
+	if out := look(); !strings.Contains(out, "holds no right modules") {
+		t.Fatalf("the master without its right modules on the module is refused: %s", out)
 	}
 }
 

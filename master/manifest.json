@@ -222,7 +222,7 @@
     {
       "name": "on_error",
       "title": "Look into an error",
-      "description": "Finds out why a process or a block of a screen of a project failed and tells the owner the fix in the feed.",
+      "description": "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
       "callers": [
         "owner",
         "trigger"
@@ -268,6 +268,7 @@
         "type": "agent",
         "prompt_file": "prompts/on_error.md",
         "skills": [
+          "incident-recovery",
           "memory"
         ],
         "calls": [
@@ -275,15 +276,19 @@
           "deck.processes_list",
           "deck.process_get",
           "deck.process_log_get",
+          "deck.process_retry",
+          "deck.process_rework",
           "deck.documents_list",
           "deck.document_get",
           "deck.document_save",
           "deck.manifest_get",
+          "deck.memory_search",
           "deck.models_list",
           "deck.model_set",
           "deck.asks_list",
           "deck.records_list",
           "deck.record_get",
+          "deck.record_upsert",
           "deck.health_list",
           "deck.owner_notify"
         ]
@@ -340,6 +345,28 @@
         "skills": [
           "incident-recovery",
           "memory"
+        ],
+        "calls": [
+          "deck.projects_list",
+          "deck.processes_list",
+          "deck.process_get",
+          "deck.process_log_get",
+          "deck.process_stop",
+          "deck.process_retry",
+          "deck.process_rework",
+          "deck.documents_list",
+          "deck.document_get",
+          "deck.document_save",
+          "deck.manifest_get",
+          "deck.memory_search",
+          "deck.models_list",
+          "deck.model_set",
+          "deck.asks_list",
+          "deck.records_list",
+          "deck.record_get",
+          "deck.record_upsert",
+          "deck.health_list",
+          "deck.owner_notify"
         ]
       }
     }

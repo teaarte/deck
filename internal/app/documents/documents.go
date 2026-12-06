@@ -5,6 +5,7 @@ package documents
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -295,6 +296,15 @@ type documentSaveIn struct {
 	Project    string   `type:"project" opt:"" desc:"Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)"`
 	Record     int64    `type:"record" opt:"" desc:"Record the document belongs to"`
 	Reason     string   `opt:"" desc:"Why it changed"`
+}
+
+// saveKeeps is the text an expired or stale save of a document keeps. spec: GATE-015
+func (s *Service) saveKeeps(ctx context.Context, sub registry.Subject, input json.RawMessage) (registry.Keep, bool) {
+	var in documentSaveIn
+	if json.Unmarshal(input, &in) != nil {
+		return registry.Keep{}, false
+	}
+	return docs.Kept(ctx, s.St.Q, sub.Document, sub.Revision, in.Text, in.Old, in.New)
 }
 
 func (s *Service) documentSave(ctx context.Context, act registry.Actor, in documentSaveIn) (any, error) {
@@ -656,7 +666,7 @@ func (s *Service) documentsCommands() []*registry.Command {
 			Answers(`Answer: {"id", "project", "kind", "name", "revision", "text"}.`),
 		registry.Def("document_save", "Save document",
 			"Writes a new revision of a document, creating it on first save.",
-			registry.Everyone, s.documentSave).Brings(registry.FromDeck).Stays().About(s.saveSubject).
+			registry.Everyone, s.documentSave).Brings(registry.FromDeck).Stays().About(s.saveSubject).Keeping(s.saveKeeps).
 			Enum("kind", docs.Kinds...).
 			Answers(`Answer: {"id", "project", "kind", "name", "revision", "warning"}; the text is not in it. Example input: {"name": "notes/plan.md", "old": ["- [ ] call"], "new": ["- [x] call"], "reason": "called"}.`),
 		registry.Def("document_delete", "Delete document",

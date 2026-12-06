@@ -111,6 +111,9 @@ type Frozen struct {
 	As string `json:"as,omitempty"`
 	// Tool is the print of what the call acts on, so a changed subject is not made on an old yes.
 	Tool string `json:"tool,omitempty"`
+	// Document and Revision are the document the call writes and its revision when it was asked for.
+	Document int64 `json:"document,omitempty"`
+	Revision int64 `json:"revision,omitempty"`
 	// Target is where the call goes or what it changes, as the owner reads it.
 	Target string `json:"target,omitempty"`
 	// Changes are the places it changes, a line each, when its command can tell; Sets the places it sets.

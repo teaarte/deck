@@ -28,6 +28,7 @@ func Rewrites(ctx context.Context, q *db.Queries, sc Scope, kind, name, next str
 	cur := ""
 	if err == nil {
 		kind, sub.Print = d.Kind, fmt.Sprintf("document %d revision %d", d.ID, d.Current)
+		sub.Document, sub.Revision = d.ID, d.Current
 		if r, err := Revision(ctx, q, d, 0); err == nil {
 			cur = r.Text
 		}
@@ -63,4 +64,27 @@ func Rewrites(ctx context.Context, q *db.Queries, sc Scope, kind, name, next str
 	}
 	sub.Changes, sub.Diff = []string{fmt.Sprintf("Change %s", sub.Where)}, lines
 	return sub
+}
+
+// Kept is what a save of text whole, or of old parts replaced by new, would have written over revision of document;
+// false when the revision is gone or a part does not fit. spec: GATE-015
+func Kept(ctx context.Context, q *db.Queries, document, revision int64, text string, old, new []string) (registry.Keep, bool) {
+	if document == 0 {
+		return registry.Keep{}, false
+	}
+	if len(old) == 0 {
+		return registry.Keep{Text: text, Revision: revision}, true
+	}
+	d, err := q.GetDocument(ctx, document)
+	if err != nil {
+		return registry.Keep{}, false
+	}
+	base, err := q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: revision})
+	if err != nil {
+		return registry.Keep{}, false
+	}
+	if text, err = Edit(base.Text, old, new, Loose(d.Kind, d.Name)); err != nil {
+		return registry.Keep{}, false
+	}
+	return registry.Keep{Text: text, Revision: revision, Edits: true}, true
 }

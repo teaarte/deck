@@ -48,6 +48,9 @@ type Need struct {
 type Subject struct {
 	Print string `json:"print,omitempty"`
 	Where string `json:"where,omitempty"`
+	// Document and Revision are the document a call writes and its revision as it is now; zero for a new one.
+	Document int64 `json:"-"`
+	Revision int64 `json:"-"`
 	// Changes are the places the call changes; nil when deck cannot tell, empty when it changes nothing.
 	Changes []string `json:"changes,omitempty"`
 	// Sets name the places it sets: a later call of the same caller that sets all of them replaces it while it waits.
@@ -270,6 +273,16 @@ type Gate struct {
 	Term time.Duration
 	// Brings is where the text a call gives back comes from, which marks the turn that reads it.
 	Brings From
+	// Keeps is what a save that expired or went stale keeps, given the subject it was asked on; false for nothing.
+	Keeps func(ctx context.Context, s Subject, input json.RawMessage) (Keep, bool)
+}
+
+// Keep is the whole text a save would have written and the revision it was written from; Edits marks that text as the
+// revision's own with parts replaced.
+type Keep struct {
+	Text     string
+	Revision int64
+	Edits    bool
 }
 
 // From is where the text a call gives back to a turn comes from.
@@ -293,6 +306,12 @@ func (c *Command) Brings(f From) *Command {
 // About gives the command what a call of it acts on, as the gateway asks it before it decides.
 func (c *Command) About(subject func(ctx context.Context, at At, input json.RawMessage) Subject) *Command {
 	c.Gate.Subject = subject
+	return c
+}
+
+// Keeping declares what a call of the command keeps when it expires or goes stale.
+func (c *Command) Keeping(keeps func(ctx context.Context, s Subject, input json.RawMessage) (Keep, bool)) *Command {
+	c.Gate.Keeps = keeps
 	return c
 }
 

@@ -1,7 +1,6 @@
 package gateway
 
 import (
-	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -233,29 +232,14 @@ func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, er
 	if ownProposal(f) {
 		return g.anew(ctx, a, f)
 	}
-	if f.As != "" {
+	if f.As != "" || f.Document == 0 {
 		return nil, nil
 	}
-	var in struct {
-		Text     string   `json:"text"`
-		Manifest string   `json:"manifest"`
-		Old      []string `json:"old"`
-		New      []string `json:"new"`
-		Reason   string   `json:"reason"`
-	}
-	var doc, rev int64
-	if _, err := fmt.Sscanf(f.Tool, "document %d revision %d", &doc, &rev); err != nil || json.Unmarshal(f.Call.Input, &in) != nil {
+	saves, err := g.reg.Lookup(ctx, a.WorkspaceID, f.Call.Command)
+	if err != nil || saves.Gate.Keeps == nil {
 		return nil, nil
 	}
-	text := in.Text
-	switch f.Call.Command {
-	case registry.Deck("document_save"):
-	case registry.Deck("manifest_save"):
-		text = in.Manifest
-	default:
-		return nil, nil
-	}
-	d, err := g.st.Q.GetDocument(ctx, doc)
+	d, err := g.st.Q.GetDocument(ctx, f.Document)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -265,15 +249,16 @@ func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, er
 	if d.WorkspaceID != a.WorkspaceID || d.RecordID.Valid || d.DeletedAt.Valid {
 		return nil, nil
 	}
+	k, ok := saves.Gate.Keeps(ctx, registry.Subject{Document: f.Document, Revision: f.Revision}, f.Call.Input)
+	if !ok {
+		return nil, nil
+	}
 	var base db.DocumentRevision
-	if len(in.Old) > 0 {
-		if base, err = g.st.Q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: rev}); errors.Is(err, sql.ErrNoRows) {
+	if k.Edits {
+		if base, err = g.st.Q.GetRevision(ctx, db.GetRevisionParams{DocumentID: d.ID, N: k.Revision}); errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		} else if err != nil {
 			return nil, err
-		}
-		if text, err = docs.Edit(base.Text, in.Old, in.New, docs.Loose(d.Kind, d.Name)); err != nil {
-			return nil, nil
 		}
 	}
 	project := ""
@@ -286,20 +271,16 @@ func (g *Gateway) Keeps(ctx context.Context, a db.Ask, became string) (*Kept, er
 	}
 	// A caller gone since is named by its reference all the same.
 	act, _ := g.who(ctx, g.st.Q, f.Who)
-	saves, err := g.reg.Lookup(ctx, a.WorkspaceID, f.Call.Command)
-	if err != nil {
-		return nil, err
-	}
 	c, err := g.reg.Lookup(ctx, a.WorkspaceID, registry.Deck("document_propose"))
 	if err != nil {
 		return nil, err
 	}
-	why := cmp.Or(f.Reason, strings.TrimSpace(in.Reason))
+	why := strings.TrimSpace(f.Reason)
 	reason := fmt.Sprintf("the request of %s to save it %s; deck keeps its text as a proposal", act.Author(), became)
 	if why != "" {
 		reason += ": " + untrusted.Line(why, 300)
 	}
-	input, _ := json.Marshal(map[string]any{"name": d.Name, "project": project, "text": text, "reason": reason, "if_revision": rev})
+	input, _ := json.Marshal(map[string]any{"name": d.Name, "project": project, "text": k.Text, "reason": reason, "if_revision": k.Revision})
 	p := Freeze(act, c.Name, input)
 	p.As, p.Reason = AsOwner, why
 	// The writer's mark goes with the text to the revision the owner's yes saves; an edit of parts keeps the mark of
@@ -340,11 +321,7 @@ func (g *Gateway) anew(ctx context.Context, a db.Ask, f Frozen) (*Kept, error) {
 // when its text is the document's already or the document is gone.
 func (g *Gateway) shown(ctx context.Context, c *registry.Command, p *Frozen, workspace, project int64) bool {
 	sub := c.Gate.Subject(Proposing(ctx), registry.At{Workspace: workspace, Project: project}, p.Call.Input)
-	if sub.InForce || sub.Print == "" {
-		return false
-	}
-	var doc, rev int64
-	if _, err := fmt.Sscanf(sub.Print, "document %d revision %d", &doc, &rev); err != nil {
+	if sub.InForce || sub.Document == 0 {
 		return false
 	}
 	var input map[string]any
@@ -352,9 +329,10 @@ func (g *Gateway) shown(ctx context.Context, c *registry.Command, p *Frozen, wor
 		return false
 	}
 	// The yes goes over only the revision whose diff the owner saw. spec: GATE-015
-	input["if_revision"] = rev
+	input["if_revision"] = sub.Revision
 	b, _ := json.Marshal(input)
 	p.Call.Input = json.RawMessage(Canonical(b))
 	p.Tool, p.Target, p.Changes, p.Diff = sub.Print, sub.Where, sub.Changes, sub.Diff
+	p.Document, p.Revision = sub.Document, sub.Revision
 	return true
 }

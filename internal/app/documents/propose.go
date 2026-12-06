@@ -48,7 +48,7 @@ func (s *Service) proposeCommands() []*registry.Command {
 		if in.Project != "" {
 			where += " of " + in.Project
 		}
-		out := registry.Subject{Print: fmt.Sprintf("document %d revision %d", cur.DocumentID, cur.N), InForce: !in.Delete && cur.Text == in.Text,
+		out := registry.Subject{Print: fmt.Sprintf("document %d revision %d", cur.DocumentID, cur.N), Document: cur.DocumentID, Revision: cur.N, InForce: !in.Delete && cur.Text == in.Text,
 			Where: where + ": " + in.Reason + "\n" + docs.Diff(cur.Text, in.Text)}
 		if gateway.Proposed(ctx) {
 			// deck's own proposal is held again with its diff on a newer revision; its whole diff is under the details.

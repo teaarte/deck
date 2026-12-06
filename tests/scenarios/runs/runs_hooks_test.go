@@ -51,8 +51,8 @@ func TestAnIncidentOfAProcessHeardTwiceReachesTheOwnerOnce(t *testing.T) {
 	}
 }
 
-// TestAnAnswerHeardTwiceReachesTheMasterOnce: an answer its process ended without acting on goes to the master and the
-// owner's feed once, however often deck hears the process.
+// TestAnAnswerHeardTwiceReachesTheMasterOnce: an answer its process ended without acting on goes to the master's
+// on_error once, however often deck hears the process.
 func TestAnAnswerHeardTwiceReachesTheMasterOnce(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -63,20 +63,17 @@ func TestAnAnswerHeardTwiceReachesTheMasterOnce(t *testing.T) {
 			{"question": "Which voice?", "options": []map[string]any{{"label": "The calm one"}}}}})
 		return provider.Result{Structured: json.RawMessage(`null`)}
 	}))
+	e.MasterAwake()
+	e.UseModels("master.on_error")
 	p := e.Project("ideas", harness.Nullable(harness.IdeasManifest))
 	id := e.Run(p, "collect")
 	e.Answer(e.WaitAsk().ID, `{"Which voice?":"the calm one"}`)
 	e.WaitState(id, "done")
-	e.WaitNote("the calm one")
+	e.Until("on_error of the unheard answer", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	e.WaitState(e.RunsOf("master", "on_error")[0].ID, "done")
 	e.HearAgain(id)
-	if n := e.Warnings("the calm one"); n != 1 {
-		t.Fatalf("an answer heard twice is one note: %d", n)
-	}
-	var master int
-	// The notes of the master are rows of the feed for it, which no read of the owner lists.
-	e.SQLRow(`SELECT count(*) FROM feed WHERE for_master = 1 AND text LIKE '%the calm one%'`).Scan(&master)
-	if master != 1 {
-		t.Fatalf("an answer heard twice is one note of the master: %d", master)
+	if runs := e.RunsOf("master", "on_error"); len(runs) != 1 {
+		t.Fatalf("an answer heard twice is one run of the master's on_error: %+v", runs)
 	}
 }
 

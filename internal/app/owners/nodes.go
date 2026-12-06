@@ -191,7 +191,14 @@ func (s *Service) nodeHealth(ctx context.Context, device int64) {
 			text = fmt.Sprintf("%s; the turns and scripts of its folders wait for it", text)
 		}
 	}
-	if err := health.Write(ctx, s.St, of, subject, status, text); err != nil {
+	// A node that came or went since st was read has a newer write of its own, which this one must not follow.
+	if err := s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
+		if now := s.Hub.State(device); now.Online != st.Online || !now.Since.Equal(st.Since) {
+			return nil
+		}
+		_, err := health.Set(ctx, q, s.St.Now(), of, subject, status, text)
+		return err
+	}); err != nil {
 		slog.Error("write health", "err", err)
 	}
 }

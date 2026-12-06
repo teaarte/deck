@@ -373,7 +373,7 @@ func (s *Service) themeCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("themes_list", "Themes",
 			"Lists the themes of deck: the shipped ones and the owner's, which one is in use and what a check refuses in each.",
-			registry.Everyone, s.list).On(events.Documents, events.Settings),
+			registry.Everyone, s.list).Brief("name", "title", "current").On(events.Documents, events.Settings),
 		registry.Read("theme_get", "Theme",
 			"Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.",
 			registry.Everyone, s.theme).On(events.Documents, events.Settings, events.Files),

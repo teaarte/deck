@@ -14,7 +14,9 @@ You talk to deck through its MCP server (`deck`). The tools are deck commands: `
 `project_import`, `documents_list`, `manifest_get`, `manifest_save`, `document_get`, `document_save`,
 `command_try`, `process_get`, `process_log_get`, `records_list`, `record_upsert`, `files_list`,
 `projects_list`, `triggers_list`, `models_list`, `health_list`, `asks_list`, `command_describe`. Ask a read for
-the fields you need (`fields`, paths from the root; a field of a record is `data.<field>`). Some commands the owner
+the fields you need (`fields`, paths from the root; a field of a record is `data.<field>`): a list (`*_list`) gives
+an agent or a script each row's id, title and state only, and a line of the fields it left out (to a script the
+header `Deck-Left-Out`). Some commands the owner
 alone runs: `secret_set`, `oauth_start`, `browser_login`, `project_enable`; say which one and why. `commands_list`
 marks such a command `owner_only` with `form`, the address of its form, and `form_params` that fill it: give the
 owner that link with the values (the secret `mail-key`, …), never a `curl`. `model_set` and `assignment_set` a
@@ -295,7 +297,8 @@ script's last call with an error takes the type of that answer (`input.invalid`,
 - deck commands over HTTP: `curl -s -H "Authorization: Bearer $DECK_TOKEN" -d '<json>' "$DECK_URL/commands/deck.record_upsert"`
   (`command_describe` gives the input and `result` schemas). A 200 body is the result itself; an error is plain
   text with a 4xx/5xx status. `record_upsert` takes JSONL and returns `{"written", "ids", "errors"}`;
-  `records_list` returns `[{"id", "key", "title", "data": {…}}]`, newest last. A call that waits for the owner
+  `records_list` with `"fields": ["id", "key", "data"]` returns `[{"id", "key", "data": {…}}]`, newest last; without
+  `fields` a script gets each record's `id`, `key` and `title` alone. A call that waits for the owner
   answers 202 `{"waiting": <ask>}` — deck makes it later, the script goes on. A script a button of the owner
   started gets that yes at the button, so the module keeps no status of its own for "asked" and no button
   "confirm in the cockpit";

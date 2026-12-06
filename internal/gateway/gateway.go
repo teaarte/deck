@@ -456,18 +456,26 @@ func (g *Gateway) progress(ctx context.Context, req *mcp.CallToolRequest) func()
 func (g *Gateway) invoke(ctx context.Context, s *Session, name string, args json.RawMessage) *mcp.CallToolResult {
 	who := s.caller()
 	live := who.Token == 0 && who.Run == "" && who.ProcessID != 0
-	out, err := g.Call(registry.WithPictures(ctx), Call{Who: who, Command: name, Input: args, Live: live})
+	out, err := g.Call(registry.WithPictures(ctx), Call{Who: who, Command: name, Input: args, Live: live, short: byProcess(who)})
 	if err != nil {
 		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}}}
 	}
 	b, _ := json.Marshal(out)
 	res := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}, Meta: effectOf(out)}
+	if s, ok := out.Data.(registry.Short); ok {
+		res.Content = append(res.Content, &mcp.TextContent{Text: s.Left()})
+	}
 	if p, ok := out.Data.(registry.Pictured); ok {
 		for _, pic := range p.Pictures() {
 			res.Content = append(res.Content, &mcp.ImageContent{MIMEType: pic.Type, Data: pic.Data})
 		}
 	}
 	return res
+}
+
+// byProcess says the caller is a process, an agent's turn or a script, not an automation token nor a trigger.
+func byProcess(who registry.Actor) bool {
+	return who.ProcessID != 0 && who.Token == 0 && who.Kind != registry.Trigger
 }
 
 // effectOf is the _meta of an answer of a tool: what the call did, the process it started, the ask it waits on.

@@ -580,7 +580,7 @@ func TestAReplyThatDoesNotStartIsSeenInTheTopic(t *testing.T) {
 func TestMasterPutsATaskIntoTheRightProject(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		list, _ := c.Tool(ctx, "projects_list", map[string]any{})
+		list, _ := c.Tool(ctx, "projects_list", map[string]any{"fields": []string{"name", "description"}})
 		var ps []struct{ Name, Description string }
 		_ = json.Unmarshal([]byte(list), &ps)
 		if strings.Contains(c.Req.Prompt, "move it to garden") {

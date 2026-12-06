@@ -875,6 +875,7 @@
         "asks"
       ],
       "traits": [
+        "brief:id,headline,kind",
         "fields:by_work,fields,lang,project",
         "read",
         "stays"
@@ -6697,7 +6698,7 @@
         "documents"
       ],
       "traits": [
-        "brief:name,title,description,project,files,executor,tool,owner_only,form,form_params",
+        "brief:name,title,owner_only",
         "fields:fields,lang,project",
         "read",
         "stays"
@@ -7837,6 +7838,7 @@
         "documents"
       ],
       "traits": [
+        "brief:id,name,kind",
         "fields:deleted,fields,kind,project,record,with_deleted",
         "read",
         "stays"
@@ -8046,6 +8048,7 @@
         "documents"
       ],
       "traits": [
+        "brief:more,processes.id,processes.command,processes.state,incidents.kind,incidents.process,messages.topic_title,messages.at,summaries.topic_title,summaries.at",
         "fields:fields,limit,project,since,until",
         "read",
         "stays",
@@ -8606,6 +8609,7 @@
         "triggers"
       ],
       "traits": [
+        "brief:id,text,read",
         "fields:failures,fields,kind,lang,limit,project,unread",
         "read",
         "stays"
@@ -9021,6 +9025,7 @@
         "processes"
       ],
       "traits": [
+        "brief:path,name,kind",
         "fields:fields,lang,path,project",
         "read",
         "stays"
@@ -9130,6 +9135,7 @@
         "files"
       ],
       "traits": [
+        "brief:id,name,type",
         "fields:fields,process,project,record,search",
         "read",
         "stays"
@@ -9508,6 +9514,7 @@
         "documents"
       ],
       "traits": [
+        "brief:kind,subject,status",
         "fields:fields,lang,machine,problems,project",
         "read",
         "stays"
@@ -9847,6 +9854,7 @@
         "settings"
       ],
       "traits": [
+        "brief:name,version,refused",
         "fields:fields",
         "read",
         "stays"
@@ -12499,6 +12507,7 @@
         "settings"
       ],
       "traits": [
+        "brief:models.name,models.kind,models.status,connections.name,connections.online,agents.name,agents.status",
         "fields:fields,lang,period,project",
         "read",
         "stays"
@@ -13573,6 +13582,7 @@
         "processes"
       ],
       "traits": [
+        "brief:id,kind,text",
         "fields:fields,process",
         "read",
         "stays"
@@ -14357,6 +14367,7 @@
         "documents"
       ],
       "traits": [
+        "brief:id,title,state",
         "fields:brief,command,cost,failed,fields,lang,limit,model,open,project,record,since,sort,state,topic,until",
         "read",
         "stays"
@@ -14521,6 +14532,7 @@
         "settings"
       ],
       "traits": [
+        "brief:project,theme,shown",
         "fields:fields,lang,project",
         "read",
         "stays"
@@ -14698,6 +14710,7 @@
         "assignments"
       ],
       "traits": [
+        "brief:id,title,draft",
         "fields:fields,project",
         "read",
         "stays"
@@ -15335,6 +15348,7 @@
         "health"
       ],
       "traits": [
+        "brief:id,name,status",
         "fields:fields,lang,project",
         "read",
         "stays"
@@ -15695,6 +15709,7 @@
         "processes"
       ],
       "traits": [
+        "brief:id,kind,name",
         "fields:fields,record",
         "read",
         "stays"
@@ -15918,6 +15933,7 @@
         "collection"
       ],
       "traits": [
+        "brief:id,key,title",
         "fields:collection,fields,limit,project,where",
         "read",
         "stays"
@@ -16290,6 +16306,7 @@
         "usage"
       ],
       "traits": [
+        "brief:key,title,state",
         "fields:fields,lang,project",
         "read",
         "stays"
@@ -16588,6 +16605,7 @@
         "secrets"
       ],
       "traits": [
+        "brief:name,project,set",
         "fields:fields,project",
         "read",
         "stays",
@@ -16739,6 +16757,7 @@
         "settings"
       ],
       "traits": [
+        "brief:name,title,value",
         "fields:fields,lang",
         "read",
         "stays"
@@ -16947,6 +16966,7 @@
         "processes"
       ],
       "traits": [
+        "brief:day,group,cost_usd",
         "fields:by,days,fields,lang",
         "read",
         "stays"
@@ -17065,6 +17085,7 @@
         "usage"
       ],
       "traits": [
+        "brief:project,command,model,cost_usd",
         "fields:by,fields,period,project",
         "read",
         "stays"
@@ -17139,6 +17160,7 @@
         "documents"
       ],
       "traits": [
+        "brief:name,title,status",
         "fields:fields,lang",
         "read",
         "stays"
@@ -17800,6 +17822,7 @@
         "settings"
       ],
       "traits": [
+        "brief:name,title,current",
         "fields:fields,lang",
         "read",
         "stays"
@@ -18238,6 +18261,7 @@
         "devices"
       ],
       "traits": [
+        "brief:id,name,revoked",
         "fields:fields,project",
         "read",
         "stays",
@@ -18525,6 +18549,7 @@
         "health"
       ],
       "traits": [
+        "brief:id,title,paused",
         "fields:fields,lang,project",
         "read",
         "stays"

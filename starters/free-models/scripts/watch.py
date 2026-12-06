@@ -92,7 +92,7 @@ def words(t):
 def main(inp):
     today = datetime.date.today()
     deck = {m["name"]: m for m in (call("deck.models_list", {"fields": ["models"]}) or {}).get("models") or []}
-    recs = call("deck.records_list", {"collection": "proposals", "where": "status == 'applied' && !(watch_done ?? false)"}) or []
+    recs = call("deck.records_list", {"collection": "proposals", "where": "status == 'applied' && !(watch_done ?? false)", "fields": ["id", "key", "data"]}) or []
     rows, notes, worse, blind = [], [], [], []
     for r in recs:
         d = dict(r["data"])

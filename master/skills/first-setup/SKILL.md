@@ -13,7 +13,7 @@ the step done; a step already done you only name in a line ("Claude Code is sign
 
 ## 0. Where we stand
 
-`health_list` with `machine: true` and the owner's `lang`, `models_list`, `projects_list`, `version_get`. The build
+`health_list` with `machine: true`, the owner's `lang` and `fields` `["kind", "subject", "status", "text"]`, `models_list`, `projects_list`, `version_get`. The build
 name of `version_get` (`variant`, such as `deck-linux-arm64-…` or `deck-darwin-…`) says deck's system: linux or darwin
 (macOS), and the processor. The row `update` of health says when deck runs from its container image: then `variant`
 is the container's linux, not the owner's machine — ask which system the machine runs before an install command.
@@ -71,7 +71,7 @@ Propose them in one `deck.assignment_set` with `assignments` (one yes of the own
 
 ## 5. A first module
 
-`starters_list` (in the owner's language) gives the modules deck offers on a first run. Offer two or three that fit
+`starters_list` (in the owner's language, `fields` `["name", "title", "description", "status"]`) gives the modules deck offers on a first run. Offer two or three that fit
 what the owner wants, one question with options, the first your recommendation; the one chosen is imported as a
 draft and the owner enables it (`[Enable](#/deck/settings?tab=Modules)`). No starter fits, or the owner wants their
 own — the module-builder skill. Then `project_readiness_get` of it: what it still lacks (a model, a program, a

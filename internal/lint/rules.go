@@ -70,6 +70,9 @@ var rules = []rule{
 	// spec: SCR-035, DSCR-004
 	{"press", "a button built as a map with the key \"verb\": build a manifest.Press", []string{"internal/", "cmd/"},
 		[]string{"internal/manifest/", "internal/lint/"}, verbMap},
+	// spec: CMD-033, DCMD-001
+	{"brief", "a list read a process may call without its brief rows: chain Brief with the id, title and state of a row",
+		[]string{"internal/"}, []string{"internal/registry/", "internal/lint/"}, briefless},
 	// spec: DSCR-008
 	{"blockdata", "a block's data built as a map literal: build it by the types of internal/protocol; a keyed map literal goes only as a call's argument or a struct's field",
 		dataBuilders, nil, blockData},
@@ -535,6 +538,63 @@ func lookupUse(f *ast.File, fset *token.FileSet) []int {
 // actorLit are the lines that make a registry.Actor by a literal.
 func actorLit(f *ast.File, fset *token.FileSet) []int {
 	return composite(f, fset, "deck2/internal/registry", "Actor")
+}
+
+// briefless are the lines of a call of registry.Read of a list, a name ending _list that not only the owner calls,
+// that no Brief chained to it follows.
+func briefless(f *ast.File, fset *token.FileSet) []int {
+	pkg := importName(f, "deck2/internal/registry")
+	if pkg == "" {
+		return nil
+	}
+	briefed := map[*ast.CallExpr]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if c, ok := n.(*ast.CallExpr); ok {
+			if s, ok := c.Fun.(*ast.SelectorExpr); ok && s.Sel.Name == "Brief" {
+				for x := s.X; ; {
+					inner, ok := x.(*ast.CallExpr)
+					if !ok {
+						break
+					}
+					briefed[inner] = true
+					sel, ok := inner.Fun.(*ast.SelectorExpr)
+					if !ok {
+						break
+					}
+					x = sel.X
+				}
+			}
+		}
+		return true
+	})
+	var out []int
+	ast.Inspect(f, func(n ast.Node) bool {
+		c, ok := n.(*ast.CallExpr)
+		if !ok || briefed[c] || len(c.Args) < 4 || !isPkgName(c.Fun, pkg, "Read") || isPkgName(c.Args[3], pkg, "OwnerOnly") {
+			return true
+		}
+		if lit, ok := c.Args[0].(*ast.BasicLit); ok && lit.Kind == token.STRING && strings.HasSuffix(lit.Value, `_list"`) {
+			out = append(out, fset.Position(c.Pos()).Line)
+		}
+		return true
+	})
+	return out
+}
+
+// isPkgName says e names pkg.name, with type arguments too.
+func isPkgName(e ast.Expr, pkg, name string) bool {
+	switch x := e.(type) {
+	case *ast.IndexExpr:
+		e = x.X
+	case *ast.IndexListExpr:
+		e = x.X
+	}
+	s, ok := e.(*ast.SelectorExpr)
+	if !ok || s.Sel.Name != name {
+		return false
+	}
+	id, ok := s.X.(*ast.Ident)
+	return ok && id.Name == pkg
 }
 
 // handlerCall are the lines that call the Handler of a command with its three arguments.

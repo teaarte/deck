@@ -246,7 +246,7 @@ func (s *Service) recordsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("records_list", "List records",
 			"Lists records of a collection, newest last.",
-			registry.Everyone, s.recordsList).On(events.Collection).
+			registry.Everyone, s.recordsList).Brief("id", "key", "title").On(events.Collection).
 			Answers(`Answer: a list of {"id", "collection", "key", "title", "data": object, "updated_at"}; data is the fields of the record as a JSON object, not a text; a field of the record is asked in fields as data.<field>.`),
 		registry.Read("record_get", "Get record",
 			"Returns one record by its id.",

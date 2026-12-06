@@ -3,6 +3,7 @@ package registry
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -31,9 +32,14 @@ func (c *Command) Follows(reads ...string) *Command {
 	return c
 }
 
-// Brief makes a read give these fields of each row and not the rest unless the call asks for fields, the rest of them
-// too.
+// Brief makes a list read give a process's call these fields of each row unless it asks for fields; a.b is field b
+// of the list a of an object with more lists. A name the result has not panics.
 func (c *Command) Brief(fields ...string) *Command {
+	for _, f := range fields {
+		if name, _, _ := strings.Cut(f, "."); !slices.Contains(c.shape.names, name) {
+			panic(c.Name + ": no field " + name + " to give in brief")
+		}
+	}
 	c.brief = fields
 	return c
 }
@@ -82,6 +88,7 @@ func Read[In, Out any](name, title, desc string, callers []string, h func(ctx co
 	c.Input = Params(c.params...)
 	whole := c.Handler
 	sh := shapeOf(reflect.TypeFor[Out]())
+	c.shape = sh
 	c.Handler = func(ctx context.Context, a Actor, in json.RawMessage) (any, error) {
 		got, err := whole(ctx, a, in)
 		// A result with its own line of the journal keeps it; the fields cut its data.
@@ -101,8 +108,9 @@ func Read[In, Out any](name, title, desc string, callers []string, h func(ctx co
 		if err != nil || json.Unmarshal(in, &f) != nil {
 			return got, err
 		}
-		if len(f.Fields) == 0 {
-			if len(c.brief) == 0 {
+		brief := len(f.Fields) == 0
+		if brief {
+			if len(c.brief) == 0 || !short(ctx) {
 				return got, nil
 			}
 			f.Fields = c.brief
@@ -114,10 +122,19 @@ func Read[In, Out any](name, title, desc string, callers []string, h func(ctx co
 		if bad, names := sh.unknown(v, f.Fields); len(bad) > 0 {
 			return give(nil), Invalid("%s has no field %s; its fields are %s", c.Name, strings.Join(bad, ", "), strings.Join(names, ", "))
 		}
-		if p, ok := out.(Pictured); ok && len(p.Pictures()) > 0 {
-			return give(pictured{cut(v, sh.fields(f.Fields)), p.Pictures()}), nil
+		var pics []Picture
+		if p, ok := out.(Pictured); ok {
+			pics = p.Pictures()
 		}
-		return give(cut(v, sh.fields(f.Fields))), nil
+		keep := treeOf(sh.fields(f.Fields))
+		if left := keep.left(v, ""); brief && len(left) > 0 {
+			return give(briefed{keep.cut(v), pics, fmt.Sprintf("deck: %s gave only %s of each row and left out %s; ask for them by fields.",
+				c.Name, strings.Join(c.brief, ", "), strings.Join(left, ", "))}), nil
+		}
+		if len(pics) > 0 {
+			return give(pictured{keep.cut(v), pics}), nil
+		}
+		return give(keep.cut(v)), nil
 	}
 	return c
 }

@@ -1,9 +1,10 @@
 Look over deck once a day and tell the owner what is worth doing; do not do it yourself.
 
-1. `projects_list`, then for each enabled project: its processes of the last day (`processes_list` with the
-   project, newest first: stop at the first that started before then), the documents its modules keep as summaries
+1. `projects_list` (`fields` `["id", "name", "status", "paused"]`), then for each enabled project: its processes of the
+   last day (`processes_list` with the project and `fields` `["id", "command", "state", "error", "started_at",
+   "submitted_at", "record"]`, newest first: stop at the first that started before then), the documents its modules keep as summaries
    (`documents_list`; a module names its summary in its md), and what is waiting for the owner (`asks_list`); then
-   `health_list`: what is red or paused, such as a model out of credits, pushes that stopped, an error that outlived its
+   `health_list` (`fields` `["kind", "subject", "status", "text", "project"]`): what is red or paused, such as a model out of credits, pushes that stopped, an error that outlived its
    cause. A process of the day that handed in its result (`submitted_at`) with no record or step after to show for it
    is a finding too.
 2. `changes.md` of project master: the lines after the one you read last are what changed in deck for modules; a

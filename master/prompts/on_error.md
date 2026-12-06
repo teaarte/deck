@@ -5,9 +5,9 @@ undone you do yourself; what is outward, costs money or needs a right or a key y
 1. Read what failed, by `kind`:
    - `failed` — a process: `process_get` (its text and `error_details`: stderr, the error a script reported) and
      `process_log_get`, the manifest of its project (`manifest_get`), the command's prompt or script
-     (`document_get`), and the last runs of the same command (`processes_list` of the project).
+     (`document_get`), and the last runs of the same command (`processes_list` of the project, `fields` `["id", "command", "state", "error", "started_at"]`).
    - `screen` — a block of a screen failed on the records there are: the screen in the manifest, the records the block
-     reads (`records_list`) and which of them breaks it (a field some records lack, a wrong type); a fix of the
+     reads (`records_list` with `fields` of the `data.<field>` it reads) and which of them breaks it (a field some records lack, a wrong type); a fix of the
      manifest keeps every record shown.
    - `unheard` — the owner answered a process that did not act on the answer: the answer is in the text; the process,
      its log and its prompt say why it was not taken.

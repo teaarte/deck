@@ -126,7 +126,7 @@ def main(inp):
     except Exception as e:  # keep in_deck as it was, but say so in the result
         deck, why = None, str(e)
     rows = []
-    recs = call("deck.records_list", {"collection": "models", "where": "status == 'rated' && score >= 7"}) or []
+    recs = call("deck.records_list", {"collection": "models", "where": "status == 'rated' && score >= 7", "fields": ["id", "key", "data"]}) or []
     for r in sorted(recs, key=lambda r: (-(r["data"].get("score") or 0), r["id"])):
         d = r["data"]
         v = maker(d) or ""

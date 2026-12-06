@@ -190,7 +190,7 @@ func (s *Service) projectsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("projects_list", "List projects",
 			"Lists projects with their description (the first line of the md prompt), screens, folders, what enabling a draft grants, what no node has and the node off it waits for.",
-			registry.OwnerSide, s.projectsList).On(events.Projects, events.Folders, events.Documents, events.Files, events.Settings, events.Models, events.Health),
+			registry.OwnerSide, s.projectsList).Brief("id", "name", "status").On(events.Projects, events.Folders, events.Documents, events.Files, events.Settings, events.Models, events.Health),
 		registry.Def("project_create", "Create module",
 			"Creates a project from its name, an md prompt and a manifest; without a manifest it is empty.",
 			registry.OwnerSide, s.projectCreate).Brings(registry.FromDeck).Stays(),

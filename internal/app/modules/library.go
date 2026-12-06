@@ -255,6 +255,6 @@ func (s *Service) libraryCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("library_list", "Module library",
 			"Lists the modules of the library the setting module_library names: name, link, version, sha256, author; refused says why one is not taken.",
-			registry.OwnerSide, s.libraryList).Brings(registry.FromOutside).On(events.Settings),
+			registry.OwnerSide, s.libraryList).Brief("name", "version", "refused").Brings(registry.FromOutside).On(events.Settings),
 	}
 }

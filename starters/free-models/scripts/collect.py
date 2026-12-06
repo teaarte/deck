@@ -94,7 +94,7 @@ def nvidia():
 
 def main(inp):
     today = datetime.date.today().isoformat()
-    have = {r["key"]: r["data"] for r in call("deck.records_list", {"collection": "models"}) or []}
+    have = {r["key"]: r["data"] for r in call("deck.records_list", {"collection": "models", "fields": ["id", "key", "data"]}) or []}
     found, errors = {}, []
     for src, fn in (("openrouter", openrouter), ("nvidia", nvidia)):
         try:

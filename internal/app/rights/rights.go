@@ -464,7 +464,7 @@ func (s *Service) rightsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("rights_list", "Rights of modules",
 			"Lists the rights of deck's catalog each module declares it may ask for, a row a subject, the hosts of one answer in one row: what it lets the module do in deck's words, why in the module's, the owner's answer, always or no, or none while it asks when first used, and the days it was not used; then the answers to rights no manifest names, such as a command of deck.",
-			registry.OwnerSide, s.rightsList).On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
+			registry.OwnerSide, s.rightsList).Brief("key", "title", "state").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Def("right_set", "Answer a right",
 			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always),

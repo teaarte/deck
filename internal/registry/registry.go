@@ -117,8 +117,10 @@ type Command struct {
 	// params are the parameters Def read from the input struct; json the fields of the input that hold a JSON text.
 	params []Param
 	json   []string
-	// brief are the fields of each row a read gives when the call asks for none.
+	// brief are the fields of each row a list read gives a process's call that asks for none (Shortly).
 	brief []string
+	// shape is the rows and fields of a read's result.
+	shape shape
 	// follows are the reads of deck whose topics this read follows too.
 	follows []string
 	// foreign marks an input schema from elsewhere, not held to App Intents types; retries one that takes a retry key;
@@ -201,6 +203,16 @@ func (c *Command) Secretive() *Command {
 	c.secret = true
 	return c
 }
+
+type shortKey struct{}
+
+// Shortly marks whether the calls of ctx are a process's own, an agent's or a script's: a list read gives them its
+// brief rows unless they ask for fields.
+func Shortly(ctx context.Context, on bool) context.Context {
+	return context.WithValue(ctx, shortKey{}, on)
+}
+
+func short(ctx context.Context) bool { on, _ := ctx.Value(shortKey{}).(bool); return on }
 
 // Gated says a call of the command may need a right of the catalog, so the gateway decides it.
 func (c *Command) Gated() bool { return c.Gate.Needs != nil }

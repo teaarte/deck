@@ -85,7 +85,7 @@ def num(v, lo, hi):
 def main(inp):
     res = (call("deck.process_get", {"process": inp["process"]}) or {}).get("result") or {}
     today = datetime.date.today().isoformat()
-    have = {r["key"]: r["data"] for r in call("deck.records_list", {"collection": "models"}) or []}
+    have = {r["key"]: r["data"] for r in call("deck.records_list", {"collection": "models", "fields": ["id", "key", "data"]}) or []}
     rows, seen, named = [], set(), []
     for m in res.get("models") or []:
         src = str(m.get("source") or "").strip().lower().replace(" ", "-")

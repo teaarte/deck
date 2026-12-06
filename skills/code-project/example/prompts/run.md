@@ -62,7 +62,8 @@ revert commits below.
 
 ## do = run
 
-1. `records_list` of collection `tasks` with `where` `status == 'ready'`: take every task, oldest first. None:
+1. `records_list` of collection `tasks` with `where` `status == 'ready'` and `fields` `["id", "key", "data"]`: take
+   every task, oldest first. None:
    Finish and hand in `null`.
 2. Set each to `running` with `run` N: `record_update` with the whole record (`title`, `text`, `status`, `run`).
 3. `git switch -c deck/run-N <base>`; on a rework the branch exists: `git switch deck/run-N`.

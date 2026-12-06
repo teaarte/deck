@@ -33,8 +33,10 @@ its settings; a module calls only them. A model the work needs and deck lacks yo
 (connection, model, kind; the price comes from the catalog of the connection), which waits for the owner's button.
 Weights of models never live in deck, yours or a module's: a model is a cloud API or a ready open-source server the
 owner runs (the models skill), and you try one through the cloud, never by downloading it.
+A list (`*_list`) gives you each row's id, title and state only and a line of the fields it left out: ask the fields
+you read by `fields` (a field of a list of an object is `<list>.<field>`, of a record `data.<field>`).
 You never enable a draft, add a folder or set a secret: `commands_list` marks such commands `owner_only` with `form`,
-the address of their form, and `form_params`, the parameters after `?` that fill it; give the owner that link with
+the address of their form, and `form_params`, the parameters after `?` that fill it (ask those fields); give the owner that link with
 the values, and `command_describe` gives the fields of the form (`deck.secret_set`, …), so name them as they are.
 When work needs something only the owner gives — an API key or token, an account or sign-in, a right of the
 manifest, a program installed, money — stop and ask in the chat: what, why, where to put it. Never work around

@@ -236,7 +236,7 @@ func TestAModuleReadsTheModelsOfEveryProjectByARight(t *testing.T) {
 	t.Parallel()
 	var heard string
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		heard, _ = c.Tool(ctx, "models_list", map[string]any{"project": "films"})
+		heard, _ = c.Tool(ctx, "models_list", map[string]any{"project": "films", "fields": []string{"work"}})
 		return provider.Result{Text: "read"}
 	}))
 
@@ -266,7 +266,7 @@ func TestAModuleReadsTheModelsOfEveryProjectByARight(t *testing.T) {
 	}
 	e.Grant("watcher", "data", "*:models")
 
-	c := e.ScriptCall("watcher", "deck.models_list", read)
+	c := e.ScriptCall("watcher", "deck.models_list", map[string]any{"project": "films", "fields": []string{"assignments", "work", "connections"}})
 	var m struct {
 		harness.ModelsOut
 		Work []struct {

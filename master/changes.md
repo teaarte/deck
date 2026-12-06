@@ -1188,3 +1188,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   gives its JSON. A read by anyone but the owner leaves out a custom block's `html` and a document's `text` and gives
   their `size` and `whole`, the read of the block alone; `schemas/catalog.json` now says so.
   Modules: a script that read an item's `details` as an object parses it as JSON.
+- 2026-12-06: a list (`*_list`) an agent or a script calls without `fields` gives each row only its id, title and state
+  (the fields of each list are its brief; `records_list` gives `id`, `key`, `title`, `processes_list` `id`, `title`,
+  `state`) and one line of the fields it left out: to an agent a second text of the answer, to a script the header
+  `Deck-Left-Out`. With `fields` a list gives those fields, as before; the owner's screens and calls get rows whole.
+  Modules: a script or a prompt that reads a field of a row a list does not give in brief (`data`, `command`,
+  `error`, …) names it in `fields`, such as `"fields": ["id", "key", "data"]` for `records_list`.

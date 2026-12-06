@@ -113,7 +113,7 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 	named := func(key, tool string, in map[string]any) reachCall { return reachCall{Key: key, Tool: tool, In: in} }
 
 	got := turn(
-		call("records_list", map[string]any{"project": "notes", "collection": "ideas"}),
+		call("records_list", map[string]any{"project": "notes", "collection": "ideas", "fields": []string{"id", "data"}}),
 		call("record_get", map[string]any{"record": recs[0].ID}),
 		call("project_create", map[string]any{"name": "sketch", "manifest": harness.PlainManifest}),
 		call("notes__collect", map[string]any{}),
@@ -122,7 +122,7 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 		call("data_read", map[string]any{"project": "notes"}),
 		call("document_get", map[string]any{"document": plan.ID}),
 		call("memory_search", map[string]any{"query": "PLANWORD"}),
-		call("processes_list", map[string]any{"project": "notes"}),
+		call("processes_list", map[string]any{"project": "notes", "fields": []string{"id", "command"}}),
 		call("record_update", map[string]any{"record": recs[0].ID, "patch": `{"score": 8}`}),
 	)
 	for _, tool := range []string{"records_list", "record_get", "project_create", "notes__collect", "owner_notify", "data_read", "document_get", "memory_search", "processes_list", "record_update"} {

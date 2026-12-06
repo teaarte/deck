@@ -482,7 +482,7 @@ func (s *Service) listCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("asks_list", "Waiting for you",
 			"Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes and sign-ins, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
-			registry.OwnerSide, s.asksList).On(events.Asks),
+			registry.OwnerSide, s.asksList).Brief("id", "headline", "kind").On(events.Asks),
 	}
 }
 

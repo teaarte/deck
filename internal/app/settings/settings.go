@@ -63,7 +63,7 @@ func (s *Service) Commands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("settings_list", "Settings",
 			"Lists the settings of the workspace with their values and defaults.",
-			registry.OwnerSide, s.settingsList).Brings(registry.FromDeck).On(events.Settings),
+			registry.OwnerSide, s.settingsList).Brief("name", "title", "value").Brings(registry.FromDeck).On(events.Settings),
 		registry.Def("setting_set", "Change setting",
 			"Sets one setting of the workspace to a value.",
 			registry.OwnerOnly, s.settingsSet).Stays().

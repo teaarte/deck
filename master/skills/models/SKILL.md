@@ -88,7 +88,7 @@ when the owner wants a module to use both. Removing the login (`deck.connection_
 
 A rare task of a niche model — a cloud API, under `money` of the module. A task that runs often — a model of the
 owner's machine, when a ready server for it exists. The owner chooses. Count with `spend_list` (calls and cost by
-project, command and model) and `spend_days_list` (by day): a paid model a command calls every day for weeks you name
+project, command and model; `fields` `["project", "command", "model", "calls", "cost_usd"]`) and `spend_days_list` (by day): a paid model a command calls every day for weeks you name
 in a note of the feed (`owner_notify`) with its calls and cost and the server that would take it; the owner decides.
 
 ## Trying a model

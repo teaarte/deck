@@ -55,7 +55,7 @@ the page; or `pattern`, a seamless square tile repeated behind it, `pattern-size
 behind everything. The owner's button "Draw the background" in Look asks for them in the chat. `deck.theme_get`
 without a name is the theme in use: its title, `mood` and schemes (`dark` only, or both). For each scheme draw the
 cockpit and, as fits the mood, a backdrop or a pattern with `deck.model_call` of kind image — the model the owner
-names; else a free image model of `deck.models_list` (`kind` image, `free`), one on a `local` connection of the
+names; else a free image model of `deck.models_list` (`fields` `["models.name", "models.kind", "models.free", "models.price", "models.connection", "connections.name", "connections.local"]`: `kind` image, `free`), one on a `local` connection of the
 owner's machine first, where an image model without a price counts as free too; else none, so the call takes the
 models assigned to image — then set each with `deck.theme_image_set`
 (theme, slot, scheme, the file as `results/<the name the call gave>`). `deck.theme_check` checks the words of Today
@@ -66,7 +66,7 @@ over the cockpit by its main color; look at the tiles with `screen_capture` afte
 A cover is the picture of a module's card, one for the light scheme and one for the dark, kept for a theme. The
 owner's buttons ask for them in the chat: "Draw a cover" of a module — the module is the `project` of the screen of
 the message — and "Draw the missing covers" in Look, for every module but the built-in ones that has none in the
-theme in use (`deck.projects_list`, then `deck.project_covers_list` of each: a theme and scheme without a cover). Draw each in
+theme in use (`deck.projects_list` with `fields` `["name", "builtin"]`, then `deck.project_covers_list` of each with `fields` `["theme", "scheme", "file"]`: a theme and scheme without a cover). Draw each in
 the `mood` of the theme in use (`deck.theme_get`), with what the owner wished, by `deck.model_call` of kind image as
 above, then set it with `deck.project_cover_set` (project, theme, scheme light or dark, the file as
 `results/<the name the call gave>`). A theme of one scheme needs only that one.

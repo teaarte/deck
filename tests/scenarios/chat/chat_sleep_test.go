@@ -31,7 +31,8 @@ func TestSleepTurnsAFailedEpisodeIntoALessonWithItsSource(t *testing.T) {
 			prompts.Store("collect", c.Req.Prompt)
 			return harness.Ok(ctx, c)
 		case "sleep":
-			out, bad := c.Tool(ctx, "episodes_list", map[string]any{"since": "2020-01-01T00:00:00Z"})
+			out, bad := c.Tool(ctx, "episodes_list", map[string]any{"since": "2020-01-01T00:00:00Z",
+				"fields": []string{"processes", "incidents", "messages", "summaries", "more"}})
 			said.Store("episodes", fmt.Sprint(bad, " ", out))
 			pid, _ := failed.Load("collect")
 			out, bad = c.Tool(ctx, "document_save", map[string]any{"project": "shop", "name": "memory/site-503.md", "kind": "memory",

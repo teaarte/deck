@@ -64,7 +64,7 @@ func TestAWeakAgentCallsRecordsRightByTheirTools(t *testing.T) {
 			_ = json.Unmarshal(raw, &fields)
 			return fields
 		}
-		out, bad := c.Tool(ctx, "records_list", map[string]any{"collection": "ideas"})
+		out, bad := c.Tool(ctx, "records_list", map[string]any{"collection": "ideas", "fields": []string{"id", "data"}})
 		var list []struct {
 			ID   int64
 			Data json.RawMessage

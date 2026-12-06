@@ -117,8 +117,10 @@ func plain(out any) (any, error) {
 	return v, err
 }
 
-// cut keeps the named fields of a result v and drops the rest, of each object of a list.
-func cut(v any, fields []string) any {
+// tree is the named fields of a result to keep, of each object of a list.
+type tree map[string]tree
+
+func treeOf(fields []string) tree {
 	keep := tree{}
 	for _, f := range fields {
 		t := keep
@@ -129,10 +131,45 @@ func cut(v any, fields []string) any {
 			t = t[name]
 		}
 	}
-	return keep.cut(v)
+	return keep
 }
 
-type tree map[string]tree
+// left are the fields of a result v the tree drops, sorted; a.b is field b of a list or object a it keeps.
+func (t tree) left(v any, at string) []string {
+	var out []string
+	switch v := v.(type) {
+	case []any:
+		for _, x := range v {
+			out = append(out, t.left(x, at)...)
+		}
+	case map[string]any:
+		for name, x := range v {
+			if sub, ok := t[name]; !ok {
+				out = append(out, at+name)
+			} else if len(sub) > 0 {
+				out = append(out, sub.left(x, at+name+".")...)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// Short is a list read's answer cut to its brief rows; Left is the one line that says which fields it left out.
+type Short interface{ Left() string }
+
+// briefed is a result cut to the brief rows of its read, with its pictures and the line of what it left out.
+type briefed struct {
+	v    any
+	pics []Picture
+	line string
+}
+
+func (b briefed) MarshalJSON() ([]byte, error) { return json.Marshal(b.v) }
+
+func (b briefed) Pictures() []Picture { return b.pics }
+
+func (b briefed) Left() string { return b.line }
 
 func (t tree) cut(v any) any {
 	switch v := v.(type) {

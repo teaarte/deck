@@ -271,7 +271,7 @@ func (s *Service) tokenCommands() []*registry.Command {
 			registry.OwnerOnly, s.tokenCreate).Stays().Fresh(nil).Secretive(),
 		registry.Read("tokens_list", "Automation tokens",
 			"Lists automation tokens by name with the commands of deck they call and the modules their rights reach, never the tokens themselves; revoked ones too.",
-			registry.OwnerSide, s.tokensList).Brings(registry.FromDeck).On(events.Devices).NoTokens(),
+			registry.OwnerSide, s.tokensList).Brief("id", "name", "revoked").Brings(registry.FromDeck).On(events.Devices).NoTokens(),
 		registry.Def("token_revoke", "Revoke token",
 			"Revokes an automation token; calls with it are refused from then on.",
 			registry.OwnerOnly, s.tokenRevoke).Stays(),

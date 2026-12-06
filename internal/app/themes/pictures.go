@@ -281,6 +281,6 @@ func (s *Service) pictureCommands() []*registry.Command {
 			registry.OwnerSide, s.themeImage).Brings(registry.FromDeck).Stays(),
 		registry.Read("project_covers_list", "Covers",
 			"Lists the covers of a module's card: the theme each is for, empty for every theme, its scheme and picture, and which ones the card shows in the theme in use.",
-			registry.Everyone, s.covers).On(events.Files, events.Documents, events.Settings),
+			registry.Everyone, s.covers).Brief("project", "theme", "shown").On(events.Files, events.Documents, events.Settings),
 	}
 }

@@ -79,7 +79,8 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 	for _, not := range []string{"internal/app/z/z.go:10:", "internal/app/z/z.go:11:", "internal/app/z/z.go:14:", "internal/tools/t.go:18:", "internal/app/y/y.go:10:", "internal/app/y/y.go:11:", "q.sql:6:", "00099_x.sql:3:",
 		"internal/app/w/w.go:7:", "internal/app/w/w.go:8:", "internal/sandbox/s_linux.go", "internal/app/v/v_darwin_test.go", "internal/app/v/tail.go", "internal/egress/look.go",
 		"internal/app/u/u.go:4:", "internal/app/u/u.go:6:", "internal/app/u/u.go:7:", "internal/app/u/u.go:8:", "internal/manifest/m.go",
-		"internal/screen/data.go:11:", "internal/screen/data.go:12:", "internal/screen/data.go:13:"} {
+		"internal/screen/data.go:11:", "internal/screen/data.go:12:", "internal/screen/data.go:13:",
+		"internal/app/s/s.go:6:", "internal/app/s/s.go:7:", "internal/app/s/s.go:8:"} {
 		if strings.Contains(all, not) {
 			t.Errorf("a line that breaks no rule is taken for a violation: %s in:\n%s", not, all)
 		}
@@ -124,6 +125,9 @@ func TestRulesOfGoCatchViolations(t *testing.T) {
 		"internal/screen/data.go:8: a block's data built as a map literal",
 		"internal/screen/data.go:9: a block's data built as a map literal",
 		"internal/screen/data.go:10: a block's data built as a map literal",
+		// spec: CMD-033
+		"internal/app/s/s.go:5: a list read a process may call without its brief rows",
+		"internal/app/s/s.go:9: a list read a process may call without its brief rows",
 		"internal/store/queries/q.sql:2: 'now' outside the DEFAULT of a column",
 		"internal/store/migrations/00099_x.sql:5: 'now' outside the DEFAULT of a column",
 	} {

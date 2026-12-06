@@ -722,14 +722,14 @@ func (s *Service) processCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("processes_list", "List processes",
 			"Recent processes, newest first, or the open ones; each with the model that answered, cost_usd (none if unknown, never 0), subscription_usd.",
-			registry.Everyone, s.processesList).On(events.Processes, events.Asks, events.Projects, events.Documents),
+			registry.Everyone, s.processesList).Brief("id", "title", "state").On(events.Processes, events.Asks, events.Projects, events.Documents),
 		registry.Read("process_get", "Process status",
 			"State, result, models and cost_usd of a process. To wait for it call once with wait (such as 600), not in a loop: it answers when it ends or waits for the owner; your agent slot is free meanwhile. slot_ahead: how many wait for a slot before it.",
 			registry.Everyone, s.processGet).On(events.Processes, events.Usage, events.Asks).
 			Answers(`Answer: {"id", "project", "command", "state", "wait": {"reason", "on", "until", "silence"} while waiting, "result" by its result schema (else not_by_schema true), "error", "error_type", "input", "started_at", "finished_at", "marked", "why": where text from outside came from, "trust": the module whose project_trust clears that mark, …}; result and error once the state is final.`),
 		registry.Read("process_left_list", "Left by a process",
 			"What a process and those it started left: document changes of an enabled project and whether they undo, records and deck files made; not writes to the data folder.",
-			registry.Everyone, s.processLeft).On(events.Collection, events.Files, events.Feed, events.Processes),
+			registry.Everyone, s.processLeft).Brief("id", "kind", "text").On(events.Collection, events.Files, events.Feed, events.Processes),
 		registry.Def("process_stop", "Stop process",
 			"Stops a process: a running agent is killed, its work so far stays; one that handed in its result ends done.",
 			registry.OwnerSide, s.processStop).Brings(registry.FromDeck).Stays(),
@@ -741,7 +741,7 @@ func (s *Service) processCommands() []*registry.Command {
 			registry.Everyone, s.processLog).On(events.Log),
 		registry.Read("episodes_list", "Episodes",
 			"What happened in a period, oldest first: finished processes (not trials nor empty) with failure, models and duration, incidents handed to the master, the owner's chat messages, topics whose summary changed; long texts cut. more names a part cut at the limit: call again with since its last finished_at or at (rows of that time may repeat). Processes stay for good, logs a week.",
-			registry.OwnerSide, s.episodesList).On(events.Processes, events.Chat, events.Documents).NoTokens(),
+			registry.OwnerSide, s.episodesList).Brief("more", "processes.id", "processes.command", "processes.state", "incidents.kind", "incidents.process", "messages.topic_title", "messages.at", "summaries.topic_title", "summaries.at").On(events.Processes, events.Chat, events.Documents).NoTokens(),
 	}
 }
 

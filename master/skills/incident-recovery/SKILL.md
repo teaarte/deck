@@ -12,13 +12,13 @@ from the cheapest check up and stop at the first that settles it.
 
 `process_get` of the process gives its state, its result, the type of its failure and whose it is, whether it handed
 in a result (`submitted_at`) and its record. `manifest_get` of its project gives the steps after its command
-(`triggers` with `after`), and `processes_list` of the project with the record gives what ran for that record since.
+(`triggers` with `after`), and `processes_list` of the project with the record (`fields` `["id", "command", "state", "started_at"]`) gives what ran for that record since.
 
 ## 2. Failures by type
 
 - **`network`, `tool.status` of a site's error, `model.limit`, `model.unavailable`** — a site or a model was away. Run it again:
   `process_retry` of the process; when its model is still limited or down, `process_retry` with `model`, the next
-  model of its command's assignment (`models_list` of the project gives the assignment and what is up). A model
+  model of its command's assignment (`models_list` of the project with `fields` `["assignments", "models.name", "models.status"]` gives the assignment and what is up). A model
   outside that assignment is refused: offer the owner to add one instead. A model paused or offline is refused with
   why and until when.
 - **`script.failed`, `result.invalid`, `input.invalid`, `timeout` of a script** — the module's script or prompt. Fix it
@@ -32,7 +32,7 @@ in a result (`submitted_at`) and its record. `manifest_get` of its project gives
   memory): no fix of the module. One retry at most.
 - **A defect of deck** — deck itself did wrong (a failure that is deck's, such as `deck.internal` or `deck.tools`, a
   screen deck draws broken, an answer deck lost). File it once as a task in the module the owner's memory names for deck's tasks: `memory_search`
-  for where the owner keeps deck's tasks, `records_list` of that module's open tasks first, and only when none says
+  for where the owner keeps deck's tasks, `records_list` of that module's open tasks first (`fields` `["id", "key", "data"]`), and only when none says
   the same, `record_upsert` of one task with what failed, the process and the exact error. No such module in memory:
   offer the owner the task's text instead.
 

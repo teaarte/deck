@@ -673,7 +673,7 @@ func (s *Service) documentsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("documents_list", "List documents",
 			"Lists documents of a project, or workspace documents when no project is given; deleted ones for the owner when asked. A memory document says how many times it reached a turn of an agent or a search (reads) and when it last did: the lessons a turn got, a fact an agent or the master read with document_get or found with memory_search.",
-			registry.Everyone, s.documentsList).Enum("kind", docs.Kinds...).On(events.Documents),
+			registry.Everyone, s.documentsList).Brief("id", "name", "kind").Enum("kind", docs.Kinds...).On(events.Documents),
 		registry.Read("document_get", "Get document",
 			"Returns a document by id, or by project and name; the current revision unless one is given.",
 			registry.Everyone, s.documentGet).On(events.Documents).

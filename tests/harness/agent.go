@@ -41,19 +41,29 @@ func (c *Call) Tool(ctx context.Context, name string, args any) (string, bool) {
 	return c.Bare(ctx, name, args)
 }
 
-// Bare calls a tool with its input as it is.
+// Bare calls a tool with its input as it is and gives the first text of its answer, not a list's line of what it
+// left out (Said).
 func (c *Call) Bare(ctx context.Context, name string, args any) (string, bool) {
+	said, bad := c.Said(ctx, name, args)
+	if len(said) == 0 {
+		return "", bad
+	}
+	return said[0], bad
+}
+
+// Said calls a tool with its input as it is and gives each text of its answer.
+func (c *Call) Said(ctx context.Context, name string, args any) ([]string, bool) {
 	res, err := c.Session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
 	if err != nil {
-		return err.Error(), true
+		return []string{err.Error()}, true
 	}
-	var b strings.Builder
+	var said []string
 	for _, ct := range res.Content {
 		if t, ok := ct.(*mcp.TextContent); ok {
-			b.WriteString(t.Text)
+			said = append(said, t.Text)
 		}
 	}
-	return b.String(), res.IsError
+	return said, res.IsError
 }
 
 // Slow calls a tool asking for progress, as Claude Code does, so a long call tells it that it still runs.

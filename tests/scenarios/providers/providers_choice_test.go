@@ -253,16 +253,16 @@ func TestAPickedModelKeepsTheOneTheCommandRanOnAsItsFallback(t *testing.T) {
 	}
 }
 
-// TestTheListOfCommandsIsBriefAndTheModelsOfOneAreAskedFor: commands_list gives what picks a command, the models of
-// its work only by fields; command_describe gives them whole; a field no row has is refused with the fields there are.
-func TestTheListOfCommandsIsBriefAndTheModelsOfOneAreAskedFor(t *testing.T) {
+// TestTheOwnersListOfCommandsIsWholeAndTheModelsOfOneAreAskedFor: the owner's commands_list gives a row whole, the
+// models of its work too, and by fields only those; command_describe gives them whole; a field no row has is refused.
+func TestTheOwnersListOfCommandsIsWholeAndTheModelsOfOneAreAskedFor(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	e.Project("plain", harness.TestManifest([]string{harness.AgentCommand("work", "")}, nil))
-	var brief []map[string]any
-	e.Must("deck.commands_list", map[string]any{"project": "plain"}, &brief)
-	if len(brief) != 1 || brief[0]["name"] != "plain.work" || brief[0]["executor"] != "agent" || brief[0]["choices"] != nil || brief[0]["model"] != nil {
-		t.Fatalf("the list names the command and what runs it, not its models: %+v", brief)
+	var whole []map[string]any
+	e.Must("deck.commands_list", map[string]any{"project": "plain"}, &whole)
+	if len(whole) != 1 || whole[0]["name"] != "plain.work" || whole[0]["executor"] != "agent" || whole[0]["choices"] == nil || whole[0]["model"] == nil {
+		t.Fatalf("the owner's list names the command, what runs it and its models: %+v", whole)
 	}
 	var asked []struct {
 		Name    string

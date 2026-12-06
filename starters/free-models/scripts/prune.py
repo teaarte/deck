@@ -58,12 +58,12 @@ def main(inp):
     deck = {m["name"]: m for m in (call("deck.models_list", {"fields": ["models"]}) or {}).get("models") or []}
     spare = {n: m for n, m in deck.items() if m.get("spare")}
     latest = {}  # the last failed test of each model: whole when the model itself failed, not only one work
-    for x in call("deck.records_list", {"collection": "trials"}) or []:
+    for x in call("deck.records_list", {"collection": "trials", "fields": ["id", "key", "data"]}) or []:
         d = x["data"]
         if d.get("day", "") >= latest.get(d["model"], {}).get("day", ""):
             latest[d["model"]] = d
     passed = {}  # the last day a test of each model passed
-    for x in call("deck.records_list", {"collection": "proposals", "where": "test == 'ok'"}) or []:
+    for x in call("deck.records_list", {"collection": "proposals", "where": "test == 'ok'", "fields": ["id", "key", "data"]}) or []:
         d = x["data"]
         if d.get("proposed") and d.get("day", "") > passed.get(d["proposed"], ""):
             passed[d["proposed"]] = d["day"]

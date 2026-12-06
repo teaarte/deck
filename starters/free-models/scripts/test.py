@@ -264,8 +264,8 @@ def main(inp):
         sl = json.load(f)
     targets = {t["id"]: t for t in sl.get("targets") or []}
     deck = {m["name"]: m for m in (call("deck.models_list", {"fields": ["models"]}) or {}).get("models") or []}
-    old = {r["data"]["target"]: r["data"] for r in call("deck.records_list", {"collection": "proposals"}) or []}
-    trials = {(x["data"]["target"], x["data"]["model"]): x["data"] for x in call("deck.records_list", {"collection": "trials"}) or []}
+    old = {r["data"]["target"]: r["data"] for r in call("deck.records_list", {"collection": "proposals", "fields": ["id", "key", "data"]}) or []}
+    trials = {(x["data"]["target"], x["data"]["model"]): x["data"] for x in call("deck.records_list", {"collection": "trials", "fields": ["id", "key", "data"]}) or []}
     today = datetime.date.today()
     asked = {d.get("proposed") for d in old.values() if d.get("asked")}
     tests, rows, refused, asks = {}, [], [], 0

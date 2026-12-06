@@ -23,6 +23,8 @@ type Call struct {
 	// Key is the caller's key of the call, the slot of a trigger or a press of the owner: a call with the key of one
 	// made gives what that one gave.
 	Key string
+	// short marks a call a process makes by its tools or its door: a list read gives it brief rows (registry.Shortly).
+	short bool
 	// answer is the ask whose yes makes the call; tool marks the one tool call its command lets through; sends marks a
 	// call of the owner that acts outside deck; cut marks an answer to changes shown cut short.
 	answer int64
@@ -50,6 +52,7 @@ func (g *Gateway) call(ctx context.Context, call Call) (registry.Result, error) 
 }
 
 func (g *Gateway) stages(ctx context.Context, call Call) (any, error) {
+	ctx = registry.Shortly(ctx, call.short)
 	act, name := call.Who, call.Command
 	act.Live = call.Live
 	act.Why = cmp.Or(act.Why, registry.WhyOf(call.Input))

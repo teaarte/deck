@@ -133,7 +133,7 @@ def write_slice(data):
 
 
 def main(inp):
-    got = call("deck.models_list") or {}
+    got = call("deck.models_list", {"fields": ["connections", "models"]}) or {}
     local = {c["name"] for c in got.get("connections") or [] if c.get("local")}
     conns = {c["name"] for c in got.get("connections") or []}
     deck = {}
@@ -222,7 +222,7 @@ def main(inp):
                 problems[name] = "gone at the source"
             elif unhealthy(m):
                 problems[name] = "fails deck's self-check" if m.get("status") == "warning" else "does not answer in deck"
-    old_alerts = {r["data"]["model"]: r for r in call("deck.records_list", {"collection": "alerts"}) or []}
+    old_alerts = {r["data"]["model"]: r for r in call("deck.records_list", {"collection": "alerts", "fields": ["id", "key", "data"]}) or []}
     day = datetime.date.today().isoformat()
     yesterday = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
     alert_rows, fresh = [], []
@@ -242,12 +242,12 @@ def main(inp):
                              "screen": "proposals"})
 
     # proposals made before: applied, stale, or still open
-    props = {r["data"]["target"]: r for r in call("deck.records_list", {"collection": "proposals"}) or []}
+    props = {r["data"]["target"]: r for r in call("deck.records_list", {"collection": "proposals", "fields": ["id", "key", "data"]}) or []}
     by_id = {t["id"]: t for t in targets}
 
     # failed tests: the model cools down for that work (for every work when the model itself failed)
     today = datetime.date.today()
-    trials = {(x["data"]["target"], x["data"]["model"]): x["data"] for x in call("deck.records_list", {"collection": "trials"}) or []}
+    trials = {(x["data"]["target"], x["data"]["model"]): x["data"] for x in call("deck.records_list", {"collection": "trials", "fields": ["id", "key", "data"]}) or []}
     seed = []
     for tid, r in props.items():
         d = r["data"]

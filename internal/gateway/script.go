@@ -26,10 +26,13 @@ func (g *Gateway) Handler(tok string) http.Handler {
 			http.Error(w, "deck: this process has finished", http.StatusGone)
 			return
 		}
-		out, err := g.Call(r.Context(), Call{Who: s.Who, Command: r.PathValue("name"), Input: body})
+		out, err := g.Call(r.Context(), Call{Who: s.Who, Command: r.PathValue("name"), Input: body, short: byProcess(s.Who)})
 		if err != nil {
 			http.Error(w, err.Error(), fault.Status(err))
 			return
+		}
+		if s, ok := out.Data.(registry.Short); ok {
+			w.Header().Set(LeftOut, s.Left())
 		}
 		if out.Effect == registry.Waiting {
 			w.Header().Set("Content-Type", "application/json")
@@ -73,6 +76,9 @@ func (g *Gateway) Handler(tok string) http.Handler {
 		}
 	})}
 }
+
+// LeftOut is the header of an answer to a script's call of a list read in brief: the line of the fields it left out.
+const LeftOut = "Deck-Left-Out"
 
 // side is deck's side of the door of a session's box: it serves the calls of its programs and hears the hosts they
 // reached.

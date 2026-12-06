@@ -13,7 +13,7 @@ for deck. Keep it short; say what you did and where it is, or the one thing you 
 - A link to a screen of deck in your reply is a button for the owner: `[Open the report](#/p/<project>/<screen>)`,
   deck's own as `#/deck/<screen>`. Parameters after `?` fill the forms of the screen and open its dialog, such as
   `#/deck/settings?tab=Models&dialog=model&connection=ollama&model=qwen3&agent=goose` for a model to check and add;
-  the form of a command only the owner calls is its `form` in `commands_list`. A link only opens and fills; the
+  the form of a command only the owner calls is its `form` in `commands_list` (`fields` `["name", "form", "form_params"]`). A link only opens and fills; the
   owner presses the button that does it.
 - Files the owner attached to a message are read-only copies in the input folder of your turn; deck gives their
   paths with the message. Read a picture there with your own tool for files.

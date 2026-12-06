@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
 )
@@ -193,7 +194,7 @@ func RemarkOf(process, token int64) Source {
 // InputOfToken is the input an automation token from outside deck (registry.Actor.Outside) gave a process it started.
 func InputOfToken(token int64) Source { return Source{of: ofTokenInput, id: token} }
 
-// DataOf is the data of a module, which marks by the module's own mark.
+// DataOf is the data of a module, which marks by the module's own mark, else by a marked document of it.
 func DataOf(project int64) Source { return Source{of: ofData, id: project} }
 
 // MemoryOf is the memory of a module, the revisions of its documents a turn is given. spec: GATE-018
@@ -241,8 +242,17 @@ func carried(ctx context.Context, q *db.Queries, sources ...Source) (string, unt
 				return fmt.Sprintf(carriers[s.of], fmt.Sprintf("%s (%s)", p.Name, rs[0].Name), rs[0].Untrusted), untrusted.FromOf(rs[0].ReadFrom).Through(via, p.Name)
 			}
 		case ofData:
-			if p, err := q.GetProject(ctx, s.id); err == nil && p.Untrusted != "" {
+			p, err := q.GetProject(ctx, s.id)
+			if err != nil {
+				continue
+			}
+			if p.Untrusted != "" {
 				return fmt.Sprintf(carriers[s.of], p.Name, p.Untrusted), untrusted.FromOf(p.ReadFrom).Through(untrusted.Data, p.Name)
+			}
+			// A marked document of the module marks its data too, as the gateway's read of it. spec: GATE-008
+			d, err := q.MarkedDocumentOf(ctx, db.MarkedDocumentOfParams{WorkspaceID: p.WorkspaceID, ProjectID: store.ID(p.ID), WorkspaceToo: p.Builtin})
+			if err == nil {
+				return fmt.Sprintf(carriers[s.of], fmt.Sprintf("%s (%s)", p.Name, d.Name), d.Untrusted), untrusted.FromOf(d.ReadFrom).Through(untrusted.Data, p.Name)
 			}
 		case ofTopic:
 			if p, err := q.GetProcess(ctx, s.id); err == nil && p.ReadUntrusted != "" {

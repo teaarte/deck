@@ -1004,30 +1004,57 @@ func TestABlockThatFailsInAMarkedModuleMarksItsHandler(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.MasterScript))
 	e.MasterAwake()
-	broken := strings.Replace(harness.WebNotes, `"columns": [{"label": "Title", "bind": "title"}`, `"columns": [{"label": "Title", "bind": "title"}, {"label": "Score", "bind": "score > 0 ? score : nil"}`, 1)
-	handler := func(name string) string {
-		e.T.Helper()
-		e.Project(name, harness.Declared(broken))
-		e.Must("deck.document_save", map[string]any{"project": name, "name": "custom/chart.html", "kind": "custom", "text": "<p>x</p>"}, nil)
-		e.Must("deck.record_upsert", map[string]any{"project": name, "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "b"})}, nil)
-		if name == "marked" {
-			// The mark a turn that read a page leaves on the data it wrote (process.keptBy).
-			e.SQL(`UPDATE project SET untrusted = 'the records of process 12, which read deck.web_fetch' WHERE name = 'marked'`)
-		}
-		n := len(e.RunsOf("master", "on_error"))
-		e.Read(name, "main", nil)
-		e.Until("on_error of the block of "+name, func() bool { return len(e.RunsOf("master", "on_error")) == n+1 })
-		var read string
-		// deck shows the mark of a process only in the owner's words, so the test reads the phrase it keeps.
-		e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'on_error' ORDER BY id DESC LIMIT 1`).Scan(&read)
-		return read
-	}
-	if read := handler("clean"); read != "" {
+	if read := failedBlockHandler(e, "clean", ""); read != "" {
 		t.Fatalf("on_error of a block of a clean module is clean: %q", read)
 	}
-	if read := handler("marked"); !strings.Contains(read, "the data of marked") {
+	// The mark a turn that read a page leaves on the data it wrote (process.keptBy).
+	marked := `UPDATE project SET untrusted = 'the records of process 12, which read deck.web_fetch' WHERE name = 'marked'`
+	if read := failedBlockHandler(e, "marked", marked); !strings.Contains(read, "the data of marked") {
 		t.Fatalf("on_error of a block of a marked module is marked by its data: %q", read)
 	}
+}
+
+// TestABlockThatFailsInAModuleWithAMarkedDocumentMarksItsHandler: a module with no mark of its own holds a document a
+// turn that read a page wrote; its block fails, and the master's on_error run is marked by that document. spec: GATE-008
+func TestABlockThatFailsInAModuleWithAMarkedDocumentMarksItsHandler(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.MasterScript))
+	e.MasterAwake()
+	// The mark a turn that read a page leaves on the revision of a document it saved.
+	marked := `UPDATE document_revision SET untrusted = 'process 12, which read deck.web_fetch' WHERE document_id =
+	  (SELECT d.id FROM document d JOIN project p ON p.id = d.project_id WHERE p.name = 'documented' AND d.name = 'custom/chart.html')`
+	read := failedBlockHandler(e, "documented", marked)
+	if !strings.Contains(read, "the data of documented (custom/chart.html)") {
+		t.Fatalf("on_error of a block of a module with a marked document is marked by it: %q", read)
+	}
+	var mods []struct{ Name, Untrusted string }
+	e.Must("deck.projects_list", nil, &mods)
+	for _, m := range mods {
+		if m.Name == "documented" && m.Untrusted != "" {
+			t.Fatalf("the module itself holds no mark: %q", m.Untrusted)
+		}
+	}
+}
+
+// failedBlockHandler makes a module name whose table block fails, runs mark as SQL when given, opens the screen and
+// returns the mark of the master's on_error run the failure starts.
+func failedBlockHandler(e *harness.Env, name, mark string) string {
+	e.T.Helper()
+	broken := strings.Replace(harness.WebNotes, `"columns": [{"label": "Title", "bind": "title"}`, `"columns": [{"label": "Title", "bind": "title"}, {"label": "Score", "bind": "score > 0 ? score : nil"}`, 1)
+	e.Project(name, harness.Declared(broken))
+	e.Must("deck.document_save", map[string]any{"project": name, "name": "custom/chart.html", "kind": "custom", "text": "<p>x</p>"}, nil)
+	e.Must("deck.record_upsert", map[string]any{"project": name, "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "b"})}, nil)
+	if mark != "" {
+		// The mark a marked turn leaves where it wrote, which the test cannot make without a turn that read a page.
+		e.SQL(mark)
+	}
+	n := len(e.RunsOf("master", "on_error"))
+	e.Read(name, "main", nil)
+	e.Until("on_error of the block of "+name, func() bool { return len(e.RunsOf("master", "on_error")) == n+1 })
+	var read string
+	// deck shows the mark of a process only in the owner's words, so the test reads the phrase it keeps.
+	e.SQLRow(`SELECT read_untrusted FROM process WHERE command = 'on_error' ORDER BY id DESC LIMIT 1`).Scan(&read)
+	return read
 }
 
 // TestAnUntrustedTokensRemarkMarksTheProcessItSendsBack: a token the owner does not vouch for sends a process back

@@ -18,7 +18,7 @@ import (
 )
 
 // Hook hands the master an answer of the owner that its process did not act on: the process asked last, got
-// the answer or not, and ended with nothing; the owner's feed says so.
+// the answer or not, and ended with nothing.
 func (s *Service) Hook() process.Hook { return answers{s: s} }
 
 type answers struct {
@@ -40,8 +40,8 @@ func (h answers) Closed(ctx context.Context, p db.Process) error {
 	return h.s.unheard(ctx, p, last, "it ended without doing anything after it")
 }
 
-// unheard hands the master an answer of the owner p did not act on, as a failure, and tells the owner's feed; the
-// answer counts as delivered. An answer to the master's own process stays in its chat.
+// unheard hands the master an answer of the owner p did not act on, as a failure, or the owner's feed when the master
+// does not take it; the answer counts as delivered. An answer to the master's own process stays in its chat.
 func (s *Service) unheard(ctx context.Context, p db.Process, a db.Ask, why string) error {
 	proj, err := s.St.Q.GetProject(ctx, p.ProjectID)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (proj.Builtin == 1 || p.Trial == 1) {
@@ -57,18 +57,17 @@ func (s *Service) unheard(ctx context.Context, p db.Process, a db.Ask, why strin
 		if n, err := q.TellUnheard(ctx, db.TellUnheardParams{ID: a.ID, Now: store.Time(s.St.Now())}); err != nil || n == 0 {
 			return false, err
 		}
-		if n, err := q.DeliverAsk(ctx, db.DeliverAskParams{ID: a.ID, Now: store.Time(s.St.Now())}); err != nil || n == 0 && !a.DeliveredAt.Valid {
-			return false, err
-		}
-		return true, store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: proj.ID,
-			Text: fmt.Sprintf("%s ended with nothing after your answer %q.", who, untrusted.Cut(answer, 200))})
+		n, err := q.DeliverAsk(ctx, db.DeliverAskParams{ID: a.ID, Now: store.Time(s.St.Now())})
+		return err == nil && (n > 0 || a.DeliveredAt.Valid), err
 	})
 	if err != nil || !told {
 		return err
 	}
 	text := fmt.Sprintf("the owner answered a question of %s and %s; question %s, answer %s",
 		who, why, untrusted.Line(a.Text, 500), untrusted.Line(answer, 500))
-	return s.Failures.Tell(ctx, process.FailureOf(p, process.FailureUnheard, "", text), "")
+	// The owner's feed hears of it only when the master does not take it. spec: MOD-009
+	note := fmt.Sprintf("%s ended with nothing after your answer %q.", who, untrusted.Cut(answer, 200))
+	return s.Failures.Tell(ctx, process.FailureOf(p, process.FailureUnheard, "", text), note)
 }
 
 // answered is the answer to a question as text: the answer to each question of a JSON object, else as it is.

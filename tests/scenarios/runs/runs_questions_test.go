@@ -60,7 +60,7 @@ func TestQuestionAnsweredLive(t *testing.T) {
 }
 
 // TestAnAnswerTheProcessDidNotActOnGoesToTheMaster: an agent asks the owner, gets the answer live and ends with
-// nothing; the answer reaches the master's on_error as data, and the owner's feed says so.
+// nothing; the answer reaches the master's on_error as data, and deck writes no note of its own. spec: MOD-009
 func TestAnAnswerTheProcessDidNotActOnGoesToTheMaster(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -79,11 +79,13 @@ func TestAnAnswerTheProcessDidNotActOnGoesToTheMaster(t *testing.T) {
 	a := e.WaitAsk()
 	e.Answer(a.ID, `{"The voice reads the style aloud; how should I fix it?":"regenerate the voice"}`)
 	e.WaitState(id, "done")
-	if n := e.WaitNote("regenerate the voice"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) {
-		t.Fatalf("the owner hears that the process did nothing with the answer: %+v", n)
-	}
 	e.Until("on_error of the unheard answer", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
 	e.WaitState(e.RunsOf("master", "on_error")[0].ID, "done")
+	for _, n := range e.Notes() {
+		if n.Author == "deck" && strings.Contains(n.Text, "regenerate the voice") {
+			t.Fatalf("the master's note is the one note; deck writes none of its own: %+v", n)
+		}
+	}
 	var prompt string
 	for _, c := range e.Fake.Calls() {
 		if (&harness.Call{Req: c}).Command() == "on_error" {
@@ -98,7 +100,7 @@ func TestAnAnswerTheProcessDidNotActOnGoesToTheMaster(t *testing.T) {
 }
 
 // TestAnAnswerAfterTheProcessFinishedGoesToTheMaster: the owner answers a question whose process finished in the
-// meantime; no process takes the answer, so the master does.
+// meantime; no process takes the answer, and with the master paused the owner's feed says so.
 func TestAnAnswerAfterTheProcessFinishedGoesToTheMaster(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -112,8 +114,8 @@ func TestAnAnswerAfterTheProcessFinishedGoesToTheMaster(t *testing.T) {
 	e.SQL(`INSERT INTO ask (workspace_id, project_id, process_id, kind, text) VALUES (1, ?, ?, 'question', 'Which voice?')`, p, id)
 	a := e.WaitAsk()
 	e.Answer(a.ID, `{"Which voice?":"the calm one"}`)
-	if n := e.WaitNote("the calm one"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) {
-		t.Fatalf("the owner hears of the answer no process took: %+v", n)
+	if n := e.WaitNote("the calm one"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) || !strings.Contains(n.Text, "the master did not take it") {
+		t.Fatalf("the owner hears of the answer no process took, as the master is paused: %+v", n)
 	}
 	var feed []struct{ Kind string }
 	e.Must("deck.feed_list", map[string]any{"unread": true}, &feed)

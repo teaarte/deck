@@ -96,51 +96,6 @@ func TestTheCodexACrashedDeckLeftIsKilledByTheMarkOfItsBox(t *testing.T) {
 	harness.Receive(t, "the end of the turn of the app-server", left)
 }
 
-// TestTheSessionsThatMayGoOnMoveIntoTheHomesOfTheirProjects: once, at its start, deck copies the session of a turn
-// that may go on from the user's own Claude Code into the home of its project; a finished one stays the user's.
-func TestTheSessionsThatMayGoOnMoveIntoTheHomesOfTheirProjects(t *testing.T) {
-	if !sandbox.Homed() {
-		t.Skip("Claude Code has homes of projects on Linux")
-	}
-	user := t.TempDir()
-	t.Setenv("HOME", user)
-	c := harness.NewCLI(t)
-	c.Stream(0, "ok.jsonl")
-	e := harness.New(t, harness.WithCLI(c))
-	p := e.Project("notes", harness.OnLogin(harness.PlainManifest))
-	ended, waits := e.Run(p, "work"), int64(0)
-	e.WaitState(ended, "done")
-	waits = e.Run(p, "work")
-	e.WaitState(waits, "done")
-	// A turn an older deck left waiting for the owner, its session in the user's own home of the CLI.
-	e.SQL(`UPDATE process SET state = 'waiting', wait_reason = 'answer' WHERE id = ?`, waits)
-	sessions := filepath.Join(user, ".claude", "projects", "-work-runs")
-	for _, f := range []string{e.Session(ended) + ".jsonl", e.Session(waits) + ".jsonl", filepath.Join(e.Session(waits), "subagents", "a.jsonl")} {
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(sessions, f)), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(sessions, f), []byte("{}\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// The base of a deck before the homes of projects, whose sessions have not moved.
-	e.SQL(`DELETE FROM mark WHERE name = 'providers:sessions_moved'`)
-
-	e = e.Restart()
-	moved := filepath.Join(deckhome.Layout(e.Home).Agent("claude", p), "projects", "-work-runs")
-	for _, f := range []string{e.Session(waits) + ".jsonl", filepath.Join(e.Session(waits), "subagents", "a.jsonl")} {
-		if _, err := os.Stat(filepath.Join(moved, f)); err != nil {
-			t.Fatalf("the session that may go on is in the home of its project: %v", err)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(moved, e.Session(ended)+".jsonl")); err == nil {
-		t.Fatal("a finished session stays the user's")
-	}
-	if _, err := os.Stat(filepath.Join(sessions, e.Session(waits)+".jsonl")); err != nil {
-		t.Fatalf("the user's own copy stays: %v", err)
-	}
-}
-
 // TestALinkAnAgentPutsInTheSharedFolderOpensNothing: the folder every box of a CLI writes holds no file of deck's
 // another box takes in: a link an agent leaves there is not followed, and the one login stays the only file shared.
 func TestALinkAnAgentPutsInTheSharedFolderOpensNothing(t *testing.T) {

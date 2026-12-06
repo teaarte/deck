@@ -336,12 +336,6 @@ type SignIn interface {
 	Login(ctx context.Context, o sandbox.IO) (*sandbox.Proc, error)
 }
 
-// Mover is a CLI whose sessions live in the homes of projects: Move copies a session of deck that may go on from the
-// user's own home of the CLI into the home of its project, once; a session it finds no files of stays as it is.
-type Mover interface {
-	Move(project int64, session string) error
-}
-
 // CallLimiter is a provider whose calls of gateway tools time out: a wait for the owner ends before that and the
 // turn stops, so the answer comes by resume.
 type CallLimiter interface {

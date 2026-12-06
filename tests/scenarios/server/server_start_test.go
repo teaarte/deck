@@ -232,9 +232,6 @@ func TestTheHomeOfDeckIsOnlyTheOwnersAndItsLogHasNoToken(t *testing.T) {
 	if err := os.MkdirAll(deckhome.Layout(home).State(), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(deckhome.Layout(home).State(), "token"), []byte("old"), 0o600); err != nil {
-		t.Fatal(err)
-	}
 	d := startDeck(t, home)
 	if code, out, err := d.call("deck.menu_get", map[string]any{}); err != nil || code != 200 {
 		t.Fatalf("a browser pairs by deck pair and calls: %d %s %v", code, out, err)
@@ -249,9 +246,6 @@ func TestTheHomeOfDeckIsOnlyTheOwnersAndItsLogHasNoToken(t *testing.T) {
 		if strings.Contains(line, "token") {
 			t.Fatalf("the log of deck carries no token: %s", line)
 		}
-	}
-	if _, err := os.Stat(filepath.Join(deckhome.Layout(home).State(), "token")); err == nil {
-		t.Fatal("deck keeps no token of the owner")
 	}
 }
 

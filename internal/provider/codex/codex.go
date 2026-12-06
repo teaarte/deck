@@ -258,26 +258,5 @@ func gateway(ctx context.Context, url string) (*mcp.ClientSession, error) {
 
 func decode(raw json.RawMessage, out any) bool { return json.Unmarshal(raw, out) == nil }
 
-// Move copies the rollout of the thread of a deck session that may go on from the user's own Codex into the home of
-// its project, at the same place under sessions.
-func (a *Adapter) Move(project int64, session string) error {
-	thread, missing, err := provider.ReadSession(a.sessionFile(session))
-	if missing || err != nil || thread == "" {
-		return err
-	}
-	from := filepath.Join(codexHome(), "sessions")
-	found, _ := filepath.Glob(filepath.Join(from, "*", "*", "*", "rollout-*-"+thread+".jsonl"))
-	for _, f := range found {
-		rel, err := filepath.Rel(from, f)
-		if err != nil {
-			return err
-		}
-		if err := provider.Copy(f, filepath.Join(a.Home.Agent(a.dir(), project), "sessions", rel)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // Prompts: the adapter answers the approvals Codex asks for by deck's permission tool.
 func (a *Adapter) Prompts() bool { return true }

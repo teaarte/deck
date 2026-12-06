@@ -2159,45 +2159,6 @@ func (q *Queries) ListSessionProcesses(ctx context.Context, arg ListSessionProce
 	return items, nil
 }
 
-const listSessionsGoingOn = `-- name: ListSessionsGoingOn :many
-SELECT CAST(project_id AS INTEGER) AS project_id, session_id FROM process
-WHERE session_id != '' AND state NOT IN ('done', 'error', 'stopped', 'interrupted')
-UNION
-SELECT CAST(p.id AS INTEGER) AS project_id, s.session_id FROM chat_session s
-JOIN chat_topic t ON t.id = s.topic_id
-JOIN project p ON p.workspace_id = t.workspace_id AND p.builtin = 1
-WHERE t.archived = 0 AND t.deleted_at IS NULL
-`
-
-type ListSessionsGoingOnRow struct {
-	ProjectID int64
-	SessionID string
-}
-
-// The sessions of agents that may go on, with their projects: of a process not yet ended, of a chat topic kept.
-func (q *Queries) ListSessionsGoingOn(ctx context.Context) ([]ListSessionsGoingOnRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSessionsGoingOn)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListSessionsGoingOnRow
-	for rows.Next() {
-		var i ListSessionsGoingOnRow
-		if err := rows.Scan(&i.ProjectID, &i.SessionID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listSubmittedRunning = `-- name: ListSubmittedRunning :many
 SELECT id, project_id, command, kind, state, provider, session_id, input, result, not_by_schema, error, start_note, parent_id, depth, trigger_id, retry_key, manifest_revision, trial, folder, pgid, ceiling_ms, deadline_ms, output_ms, silent_since_ms, wait_until_ms, wait_message, wait_fresh, started_at, finished_at, alone, dismissed, reopened_at, error_type, error_details, follows_id, again, allows, wrote, submitted_at, wait_reason, wait_on, wait_silence, read_untrusted, holds_valued, opens, read_from FROM process WHERE finished_at IS NULL AND submitted_at IS NOT NULL AND submitted_at < ? ORDER BY id
 `

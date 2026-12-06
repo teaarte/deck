@@ -361,27 +361,6 @@ func (a *Adapter) Run(ctx context.Context, req provider.Request) (provider.Resul
 	return t.finish(waitErr, strings.TrimSpace(tail.String()), promptErr)
 }
 
-// Move copies a session of deck that may go on, and the folder the CLI keeps beside it, from the user's own Claude
-// Code into the home of its project, under the folder of the same working directory.
-func (a *Adapter) Move(project int64, session string) error {
-	own, err := os.UserHomeDir()
-	if err != nil {
-		return nil
-	}
-	found, _ := filepath.Glob(filepath.Join(own, ".claude", "projects", "*", session+".jsonl"))
-	for _, f := range found {
-		to := filepath.Join(a.Home.Agent(a.dir(), project), "projects", filepath.Base(filepath.Dir(f)))
-		for _, p := range []string{f, strings.TrimSuffix(f, ".jsonl")} {
-			if _, err := os.Stat(p); err == nil {
-				if err := provider.Copy(p, filepath.Join(to, filepath.Base(p))); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	return nil
-}
-
 // mode is the permission mode of a turn: in a box of its own the default, its tools allowed by deck and bounded by the
 // box; outside one the CLI's auto mode, as the owner's Mac runs it.
 func mode() string {

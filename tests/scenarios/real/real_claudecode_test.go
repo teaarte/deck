@@ -300,39 +300,3 @@ func TestRealClaudeCodeProjectsRefreshTheOneLoginTogether(t *testing.T) {
 		t.Fatalf("the login is refreshed and kept: %d", expire())
 	}
 }
-
-// TestRealClaudeCodeResumesASessionStartedBeforeItsHome: a session of a turn that waits, started when the CLI kept it in
-// the owner's own home, goes on in the home of its project once deck moved it there.
-func TestRealClaudeCodeResumesASessionStartedBeforeItsHome(t *testing.T) {
-	realCLI(t)
-	if !sandbox.Homed() {
-		t.Skip("the CLI has homes of projects on Linux")
-	}
-	home := realHome(t)
-	a := claudecode.New(home, nil).With("haiku", "haiku", "")
-	work, sid, word := t.TempDir(), uuid.NewString(), "PERSIMMON-"+uuid.NewString()[:4]
-	if _, err := a.Run(context.Background(), provider.Request{Project: 9, Cwd: work, SessionID: sid, MCPURL: "http://127.0.0.1:1/mcp/none",
-		Prompt: "Remember the word " + word + ". Reply with just: ok"}); err != nil {
-		t.Fatal(err)
-	}
-	// The owner's own home of an older deck holds the session; the home of the project does not yet.
-	user := t.TempDir()
-	t.Setenv("HOME", user)
-	kept := filepath.Join(deckhome.Layout(home).Agent("claude", 9), "projects")
-	if err := os.Rename(kept, filepath.Join(user, ".claude", "projects")); err != nil {
-		if err := os.MkdirAll(filepath.Join(user, ".claude"), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Rename(kept, filepath.Join(user, ".claude", "projects")); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := claudecode.New(home, nil).Move(10, sid); err != nil {
-		t.Fatal(err)
-	}
-	res, err := a.Run(context.Background(), provider.Request{Project: 10, Cwd: work, SessionID: sid, Resume: true, MCPURL: "http://127.0.0.1:1/mcp/none",
-		Prompt: "Which word did I ask you to remember? Reply with just the word."})
-	if err != nil || res.Fault != nil || !strings.Contains(res.Text, word) {
-		t.Fatalf("the moved session goes on with what it knew: %+v %v", res, err)
-	}
-}

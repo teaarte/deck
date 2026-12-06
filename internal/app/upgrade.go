@@ -16,11 +16,8 @@ type step struct {
 // steps are the steps of the start in their order, after the migrations of the base.
 func (a *App) steps() []step {
 	return []step{
-		{"move secrets", a.Secrets.Move, true},
 		// spec: DATA-011
 		{"seal secrets", func(ctx context.Context) error { return a.Secrets.Seal(ctx, a.Snapshots.BeforeSeal) }, true},
-		// Sessions that did not move go on as new sessions with what deck tells them; deck starts all the same.
-		{"move sessions", a.Providers.MoveSessions, false},
 		{"seed skills", a.Documents.SeedSkills, true},
 		{"seed master", a.Projects.SeedMaster, true},
 	}

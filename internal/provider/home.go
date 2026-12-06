@@ -3,9 +3,7 @@ package provider
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -98,32 +96,4 @@ func Hosts(project []string, own ...string) []string {
 		}
 	}
 	return append(append([]string{}, project...), own...)
-}
-
-// Copy copies the file or folder from to to, each file that is not there yet.
-func Copy(from, to string) error {
-	return filepath.WalkDir(from, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
-			return err
-		}
-		rel, err := filepath.Rel(from, p)
-		if err != nil {
-			return err
-		}
-		b, err := os.ReadFile(p)
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		at := filepath.Join(to, rel)
-		if _, err := os.Lstat(at); err == nil {
-			return nil
-		}
-		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
-			return err
-		}
-		return home.WriteFile(at, b)
-	})
 }

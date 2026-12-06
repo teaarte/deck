@@ -393,13 +393,9 @@ func TestRealBrowserClientKeepsWhatItShows(t *testing.T) {
 func TestClientNotBuiltServesItsPage(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithClient(t.TempDir()))
-	r, err := http.Get(e.URL + "/")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.Body.Close()
-	b, _ := io.ReadAll(r.Body)
-	if r.StatusCode != http.StatusOK || !strings.Contains(string(b), "The web client is not built") || !strings.Contains(string(b), "go generate ./web") {
-		t.Fatalf("an unbuilt client is a page that says how to build it: %d %s", r.StatusCode, b)
+	// As the owner's browser at deck.localhost, dialled by its IP: a container may not resolve *.localhost.
+	code, b := e.Do("GET", "/", nil)
+	if code != http.StatusOK || !strings.Contains(string(b), "The web client is not built") || !strings.Contains(string(b), "go generate ./web") {
+		t.Fatalf("an unbuilt client is a page that says how to build it: %d %s", code, b)
 	}
 }

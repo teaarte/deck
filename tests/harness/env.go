@@ -16,6 +16,7 @@ import (
 
 	"deck2/internal/api"
 	"deck2/internal/app"
+	"deck2/internal/app/owners"
 	"deck2/internal/auth"
 	"deck2/internal/gateway"
 	deckhome "deck2/internal/home"
@@ -121,6 +122,7 @@ type setup struct {
 	local     *Passkey
 	owner     *Passkey
 	cookie    string
+	nodes     []func(owners.Nodes) owners.Nodes
 }
 
 // WithAgent runs the turns of agents on the fake agent script; without a provider deck runs on one that says ok.
@@ -172,6 +174,11 @@ func WithHome(home string) Option {
 // WithConfig changes the config of deck before it starts.
 func WithConfig(fs ...func(*app.Config)) Option {
 	return func(s *setup) { s.cfg = append(s.cfg, fs...) }
+}
+
+// WithNodes wraps what deck's owners' side reads of its nodes, such as to hold a probe's answer.
+func WithNodes(f func(owners.Nodes) owners.Nodes) Option {
+	return func(s *setup) { s.nodes = append(s.nodes, f) }
 }
 
 // WithWait sets how long a wait of the test lasts, for real programs that take minutes.
@@ -257,6 +264,9 @@ func New(t *testing.T, opts ...Option) *Env {
 		t.Fatal(err)
 	}
 	a.Asks.Poll = 20 * time.Millisecond
+	for _, f := range s.nodes {
+		a.Owners.Hub = f(a.Owners.Hub)
+	}
 	srv := api.New(a, web.FS(), s.proxies)
 	// A tool call still waiting when deck stops ends at the stop.
 	calls, endCalls := context.WithCancel(context.Background())

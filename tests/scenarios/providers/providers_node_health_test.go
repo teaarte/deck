@@ -1,15 +1,15 @@
 package providers
 
 import (
-	"fmt"
+	"context"
 	"net/http"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"deck2/internal/app/owners"
 	"deck2/internal/node"
 	"deck2/internal/provider"
 	"deck2/internal/provider/remote"
@@ -155,50 +155,50 @@ func TestATurnAndACallAgreeOnAModelThatIsDown(t *testing.T) {
 	}
 }
 
-// probing is whether the node reads what its owner allows to answer deck's probe.
-func probing() bool {
-	pcs := make([]uintptr, 32)
-	frames := runtime.CallersFrames(pcs[:runtime.Callers(3, pcs)])
-	for f, more := frames.Next(); more; f, more = frames.Next() {
-		if strings.HasSuffix(f.Function, "node.answerProbe") {
-			return true
-		}
-	}
-	return false
-}
-
-// slowProbe holds the node's next answer to deck's probe, once armed, until released.
-type slowProbe struct {
+// heldProbe holds deck's next probe of a node, once armed, after the node answered and until released.
+type heldProbe struct {
+	owners.Nodes
 	mu      sync.Mutex
 	armed   bool
 	entered chan struct{}
 	release chan struct{}
 }
 
-func (p *slowProbe) arm() {
+func (p *heldProbe) arm() {
 	p.mu.Lock()
 	p.armed, p.entered, p.release = true, make(chan struct{}), make(chan struct{})
 	p.mu.Unlock()
 }
 
-func (p *slowProbe) wrap(allowed func() node.Allowed) func() node.Allowed {
-	return func() node.Allowed {
-		p.mu.Lock()
-		armed, entered, release := p.armed && probing(), p.entered, p.release
-		if armed {
-			p.armed = false
-			close(entered)
-		}
-		p.mu.Unlock()
-		if armed {
-			<-release
-		}
-		return allowed()
+// free lets the held probe go on, once.
+func (p *heldProbe) free() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.release == nil {
+		return
+	}
+	select {
+	case <-p.release:
+	default:
+		close(p.release)
 	}
 }
 
-// TestANodeThatLeavesDuringItsProbeStaysOffline: a node that disconnects while deck probes it says offline after the
-// probe ends, every time; a node that stays through a slow probe says online.
+func (p *heldProbe) Probe(ctx context.Context, device int64, addresses, paths []string) (node.Probed, error) {
+	got, err := p.Nodes.Probe(ctx, device, addresses, paths)
+	p.mu.Lock()
+	armed, entered, release := p.armed, p.entered, p.release
+	p.armed = false
+	p.mu.Unlock()
+	if armed {
+		close(entered)
+		<-release
+	}
+	return got, err
+}
+
+// TestANodeThatLeavesDuringItsProbeStaysOffline: a node that disconnects after it answered deck's probe, before deck
+// wrote what it answered, says offline, every time; a node that stays through a slow probe says online.
 func TestANodeThatLeavesDuringItsProbeStaysOffline(t *testing.T) {
 	t.Parallel()
 	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
@@ -210,11 +210,11 @@ func TestANodeThatLeavesDuringItsProbeStaysOffline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := harness.New(t)
+	slow := &heldProbe{}
+	e := harness.New(t, harness.WithNodes(func(n owners.Nodes) owners.Nodes { slow.Nodes = n; return slow }))
+	t.Cleanup(slow.free)
 	n := e.PairNode("Mac")
 	n.RunScripts()
-	slow := &slowProbe{}
-	n.Serving.Allowed = slow.wrap(n.Serving.Allowed)
 	n.Allow(data)
 	n.Start()
 	e.Until("the node to connect", func() bool { return e.App.Nodes.State(n.Joined.Device).Online })
@@ -236,10 +236,10 @@ func TestANodeThatLeavesDuringItsProbeStaysOffline(t *testing.T) {
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "first", "api": "openai", "url": api.URL + "/v1", "local": true}, nil)
 	online()
-	// Each probe follows a change of deck's models: a connection of deck's own machine, which never calls the node.
-	probe := func(name string) {
+	// A probe as after the node refused a call, outside the followers whose catching up each call of the owner waits for.
+	probe := func() {
 		slow.arm()
-		e.Must("deck.connection_set", map[string]any{"name": name, "api": "openai", "url": api.URL + "/v1", "local": true}, nil)
+		e.App.Nodes.Denied(n.Joined.Device)
 		select {
 		case <-slow.entered:
 		case <-time.After(harness.Within(2 * time.Minute)):
@@ -247,10 +247,10 @@ func TestANodeThatLeavesDuringItsProbeStaysOffline(t *testing.T) {
 		}
 	}
 	for i := range 5 {
-		probe(fmt.Sprintf("leave%d", i))
+		probe()
 		n.Stop()
 		e.WaitHealth("node:Mac", "warning")
-		close(slow.release)
+		slow.free()
 		e.Settle()
 		if h := row(); h.Status != "warning" || !strings.Contains(h.Error, "is offline since") {
 			t.Fatalf("round %d: a node that left during its probe says offline: %+v", i, h)
@@ -258,8 +258,8 @@ func TestANodeThatLeavesDuringItsProbeStaysOffline(t *testing.T) {
 		n.Start()
 		online()
 	}
-	probe("stay")
-	close(slow.release)
+	probe()
+	slow.free()
 	e.Settle()
 	if h := row(); !strings.Contains(h.Text+h.Error, "node Mac is online since") {
 		t.Fatalf("a node that stays through a slow probe says online: %+v", h)

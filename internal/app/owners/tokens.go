@@ -33,9 +33,15 @@ var (
 	moduleSubject = regexp.MustCompile(`^(\*|[a-z][a-z0-9-]*(\.[a-z][a-z0-9_]*)?)$`)
 )
 
+// Nodes is what the owners' side reads of the connections of nodes: their state and a probe of each.
+type Nodes interface {
+	State(device int64) node.State
+	Probe(ctx context.Context, device int64, addresses, paths []string) (node.Probed, error)
+}
+
 // Service keeps the devices and tokens.
 type Service struct {
-	Hub     *node.Hub
+	Hub     Nodes
 	Auth    *auth.Auth
 	St      *store.Store
 	MCPBase string

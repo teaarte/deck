@@ -529,9 +529,13 @@ func (k *catalogCheck) messages(t *testing.T, msgs []map[string]json.RawMessage)
 			if !ok {
 				continue
 			}
-			s, err := k.c.Compile("https://deck2.test/catalog.json#/$defs/values/" + k.Comps[id])
+			kind, known := k.Comps[id]
+			if !known {
+				continue // a read of a topic or a block gives data whose block an earlier read sent
+			}
+			s, err := k.c.Compile("https://deck2.test/catalog.json#/$defs/values/" + kind)
 			if err != nil {
-				t.Fatalf("the catalog has no value of block %s (%s): %v", id, k.Comps[id], err)
+				t.Fatalf("the catalog has no value of block %s (%s): %v", id, kind, err)
 			}
 			if err := s.Validate(roundTrip(raw)); err != nil {
 				t.Fatalf("value of %s does not match the catalog: %v", id, err)

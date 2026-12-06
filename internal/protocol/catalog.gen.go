@@ -443,6 +443,16 @@ type Values interface{}
 // message of another version with the screen's error.
 type Version string
 
+// The read that gives a block whole whose body a read by anyone but the owner left
+// out: the command with block.
+type Whole struct {
+	// The id of the block to read.
+	Block string `json:"block"`
+
+	// Command corresponds to the JSON schema field "command".
+	Command string `json:"command"`
+}
+
 // A widget: the fields deck gives it, those it takes back, its buttons and the
 // place of each for every size.
 type Widget struct {

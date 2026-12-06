@@ -325,6 +325,8 @@
         "pages": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}, "description": "Block id to how many pages of its limit it shows."},
         "open": {"type": "array", "items": {"type": "string"}, "description": "The ids of the collapsed blocks opened."},
         "dialog": {"type": "string"}, "tab": {"type": "string"}, "sub": {"type": "string"}}},
+    "whole": {"type": "object", "additionalProperties": false, "required": ["command", "block"], "description": "The read that gives a block whole whose body a read by anyone but the owner left out: the command with block.",
+      "properties": {"command": {"type": "string"}, "block": {"type": "string", "description": "The id of the block to read."}}},
     "picture": {"type": "object", "additionalProperties": false, "required": ["light"], "description": "a picture on a card or a folder tile: where the client reads its light copy in the light and the dark scheme, and its main color in each, shown while it loads",
       "properties": {"light": {"type": "string"}, "dark": {"type": "string"}, "color": {"type": "string"}, "dark_color": {"type": "string"}}},
     "tone": {"enum": ["ok", "warn", "error", "muted"], "description": "How a value stands: ok, warn, error or muted."},
@@ -383,17 +385,17 @@
         "values": {"type": "object"}, "fixed": {"type": "object", "description": "Values of fields the form does not show and sends as they are"}, "readonly": {"type": "array", "items": {"type": "string"}}, "record": {"type": "integer"}, "keep_open": {"deck_only": true, "type": "boolean"},
         "send": {"$ref": "#/$defs/action", "description": "How the form calls its command when not with its fields as the input: its params with the fields as the JSON of its input field"},
         "choices": {"type": "object", "description": "Values offered by field", "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["value", "label"], "properties": {"value": {}, "label": {"type": "string"}, "note": {"type": "string", "description": "a short note of the value"}, "logo": {"type": "string", "description": "words naming its model or provider, whose mark the client draws"}, "icon": {"type": "string", "description": "the name of a Tabler icon of the value"}, "group": {"type": "string", "description": "the heading the value stands under"}}}}}}},
-      "document": {"type": "object", "additionalProperties": false, "required": ["id", "project", "name", "kind", "text", "revision", "editable", "revisions"], "properties": {
+      "document": {"type": "object", "additionalProperties": false, "required": ["id", "project", "name", "kind", "revision", "editable", "revisions"], "properties": {
         "id": {"type": "integer", "description": "0 while the document is not written yet"}, "project": {"type": "string"}, "name": {"type": "string"}, "kind": {"type": "string"},
-        "text": {"type": "string"}, "revision": {"type": "integer"}, "editable": {"type": "boolean"}, "record": {"type": "integer"},
-        "size": {"type": "integer", "description": "Bytes of the text, given in its place to a viewer other than the owner"},
+        "text": {"type": "string", "description": "Left out of a read by anyone but the owner, which gives size and whole"}, "revision": {"type": "integer"}, "editable": {"type": "boolean"}, "record": {"type": "integer"},
+        "size": {"type": "integer", "description": "Bytes of the text, given in its place to a viewer other than the owner"}, "whole": {"$ref": "#/$defs/whole"},
         "save": {"$ref": "#/$defs/action", "description": "Of an editable document: saves its text, with the text, the reason and if_revision filled in"},
         "revisions": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["revision", "author", "created_at"], "properties": {
           "revision": {"type": "integer"}, "author": {"type": "string"}, "reason": {"type": "string"}, "created_at": {"type": "string"},
           "revert": {"$ref": "#/$defs/action", "description": "Of an editable document: goes back to this revision"}}}}}},
-      "custom": {"type": "object", "additionalProperties": false, "required": ["html", "actions"], "properties": {
-        "html": {"type": "string"}, "items": {"type": "array", "items": {"type": "object"}}, "record": {"type": "object"}, "params": {"type": "object", "description": "The params of the block, resolved"},
-        "project": {"type": "string", "description": "The module whose files the block reads; none on a screen of deck"}, "name": {"type": "string"}, "size": {"type": "integer", "description": "Bytes of the HTML, given in its place to a viewer other than the owner"},
+      "custom": {"type": "object", "additionalProperties": false, "required": ["actions"], "properties": {
+        "html": {"type": "string", "description": "Left out of a read by anyone but the owner, which gives size and whole"}, "items": {"type": "array", "items": {"type": "object"}}, "record": {"type": "object"}, "params": {"type": "object", "description": "The params of the block, resolved"},
+        "project": {"type": "string", "description": "The module whose files the block reads; none on a screen of deck"}, "name": {"type": "string"}, "size": {"type": "integer", "description": "Bytes of the HTML, given in its place to a viewer other than the owner"}, "whole": {"$ref": "#/$defs/whole"},
         "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}}},
       "chat": {"type": "object", "additionalProperties": false, "description": "a part of the chat: the topic picked with its messages, the topics, or the turn", "properties": {
         "topic": {"$ref": "#/$defs/topic"}, "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}},

@@ -143,7 +143,7 @@ type Item struct {
 	Meta      string   `json:"meta,omitzero"`
 	Icon      string   `json:"icon,omitzero"`
 	Since     string   `json:"since,omitzero"`
-	Details   any      `json:"details,omitzero"`
+	Details   string   `json:"details,omitzero"`
 	Tone      string   `json:"tone,omitzero"`
 	Kind      string   `json:"kind,omitzero"`
 	Group     string   `json:"group,omitzero"`
@@ -242,12 +242,6 @@ type Option struct {
 	Logo  string `json:"logo,omitzero"`
 	Note  string `json:"note,omitzero"`
 	Value any    `json:"value"`
-}
-
-// Whole names the read that gives a block whose body a brief read left out.
-type Whole struct {
-	Command string `json:"command"`
-	Block   string `json:"block"`
 }
 
 // Custom is the value of a custom block: its HTML and what its frame is given.

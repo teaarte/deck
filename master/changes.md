@@ -1184,3 +1184,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: `process_retry` with `model` refuses a model that is paused, down or on a node offline, saying why and
   until when, as a new start would not take it.
   Modules: nothing.
+- 2026-12-06: in `screen_get`, a list item's `details` is always text: an expression that gives an object or a list
+  gives its JSON. A read by anyone but the owner leaves out a custom block's `html` and a document's `text` and gives
+  their `size` and `whole`, the read of the block alone; `schemas/catalog.json` now says so.
+  Modules: a script that read an item's `details` as an object parses it as JSON.

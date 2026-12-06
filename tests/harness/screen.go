@@ -131,8 +131,19 @@ type ScreenRow struct {
 	Actions []map[string]any `json:"actions"`
 }
 
-// screenMessages resolves a screen of a project through deck.screen_get.
+// screenMessages resolves a screen of a project through deck.screen_get; every answer follows the catalog.
 func (e *Env) screenMessages(project, screen string, extra map[string]any) []map[string]json.RawMessage {
+	e.T.Helper()
+	msgs := e.screenRead(project, screen, extra)
+	k, ok := e.checks.Load(project + "/" + screen)
+	if !ok {
+		k, _ = e.checks.LoadOrStore(project+"/"+screen, NewCatalogCheck(e.T))
+	}
+	k.(*catalogCheck).messages(e.T, msgs)
+	return msgs
+}
+
+func (e *Env) screenRead(project, screen string, extra map[string]any) []map[string]json.RawMessage {
 	e.T.Helper()
 	in := map[string]any{"screen": screen}
 	if project != "" {

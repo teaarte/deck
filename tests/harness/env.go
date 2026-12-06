@@ -79,9 +79,11 @@ type Env struct {
 	cookie     string
 	devices    map[string]string
 	secure     *secure
-	opts       []Option
-	wait       time.Duration
-	stop       func(wait bool)
+	// checks are the catalog checks of the screens read through the harness, by project and screen.
+	checks sync.Map
+	opts   []Option
+	wait   time.Duration
+	stop   func(wait bool)
 }
 
 type probeIn struct {

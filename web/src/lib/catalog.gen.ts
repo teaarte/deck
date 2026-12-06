@@ -19,6 +19,7 @@ export type ActionsValue = Action[];
 export type StatValue = number | string | boolean | null;
 
 export interface Catalog {
+  whole?: Whole;
   picture?: Picture;
   tone?: Tone;
   action?: Action;
@@ -50,6 +51,19 @@ export interface Catalog {
   DocumentProps?: DocumentProps;
   CustomProps?: CustomProps;
   ChatProps?: ChatProps;
+}
+/**
+ * The read that gives a block whole whose body a read by anyone but the owner left out: the command with block.
+ *
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "whole".
+ */
+export interface Whole {
+  command: string;
+  /**
+   * The id of the block to read.
+   */
+  block: string;
 }
 /**
  * a picture on a card or a folder tile: where the client reads its light copy in the light and the dark scheme, and its main color in each, shown while it loads
@@ -970,7 +984,10 @@ export interface DocumentValue {
   project: string;
   name: string;
   kind: string;
-  text: string;
+  /**
+   * Left out of a read by anyone but the owner, which gives size and whole
+   */
+  text?: string;
   revision: number;
   editable: boolean;
   record?: number;
@@ -978,6 +995,7 @@ export interface DocumentValue {
    * Bytes of the text, given in its place to a viewer other than the owner
    */
   size?: number;
+  whole?: Whole;
   save?: Action5;
   revisions: {
     revision: number;
@@ -1172,7 +1190,10 @@ export interface Action6 {
  * via the `definition` "CustomValue".
  */
 export interface CustomValue {
-  html: string;
+  /**
+   * Left out of a read by anyone but the owner, which gives size and whole
+   */
+  html?: string;
   items?: {}[];
   record?: {};
   /**
@@ -1188,6 +1209,7 @@ export interface CustomValue {
    * Bytes of the HTML, given in its place to a viewer other than the owner
    */
   size?: number;
+  whole?: Whole;
   actions: Action[];
 }
 /**

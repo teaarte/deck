@@ -443,7 +443,8 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 			case key == "questions":
 				line.Questions = v
 			case key == "details" && !isText:
-				line.Details = v
+				b, _ := json.MarshalIndent(v, "", "  ")
+				line.Details = string(b)
 			default:
 				t := fmt.Sprint(r.phrased(e, r.word(r.worded(b.Source, e, b.Filter), v)))
 				if key == "details" {

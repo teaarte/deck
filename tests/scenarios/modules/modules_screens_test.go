@@ -239,6 +239,33 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 	for _, name := range []string{"cockpit", "schedule", "files", "settings"} {
 		check.View(t, e.Read("", name, nil))
 	}
+
+	// A custom block, a document and a list whose details an expression gives as an object follow the catalog, read by
+	// the owner and, without their bodies, by anyone else.
+	e.Project("pages", harness.Manifest(`{"collections": [{"name": "notes", "description": "Notes", "key": "title", "display": "title",
+    "schema": {"type": "object", "properties": {"title": {"type": "string"}, "score": {"type": "integer"}}, "required": ["title"]}}],
+  "screens": [{"name": "main", "title": "Pages", "blocks": [
+    {"type": "custom", "title": "Chart", "document": "custom/chart.html", "source": {"collection": "notes"}},
+    {"type": "document", "title": "Guide", "document": "docs/guide.md"},
+    {"type": "list", "title": "Scored", "source": {"collection": "notes"}, "item": {"title": "title", "details": "{'score': score}"}}]}],
+  "menu": ["main"]}`))
+	e.Must("deck.record_upsert", map[string]any{"project": "pages", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "alpha", "score": 1})}, nil)
+	e.Must("deck.document_save", map[string]any{"project": "pages", "name": "custom/chart.html", "kind": "custom", "text": "<p>chart</p>"}, nil)
+	e.Must("deck.document_save", map[string]any{"project": "pages", "name": "docs/guide.md", "kind": "doc", "text": "# Guide"}, nil)
+	pages := e.View("pages", "main", nil)
+	if d := pages.Block("Scored").Items(); len(d) != 1 || !strings.Contains(d[0].Details, `"score": 1`) {
+		t.Fatalf("details an expression gives as an object are its JSON text: %+v", d)
+	}
+	_, tok := e.Token("reader", "deck.screen_get", "deck.document_get", "deck.records_list")
+	var raw json.RawMessage
+	e.As(tok).Must("deck.screen_get", map[string]any{"project": "pages", "screen": "main"}, &raw)
+	brief := e.ViewOf(raw)
+	check.View(t, brief)
+	for _, title := range []string{"Chart", "Guide"} {
+		if v := string(brief.Block(title).Data["value"]); !strings.Contains(v, `"size"`) || !strings.Contains(v, `"whole"`) {
+			t.Fatalf("a read by anyone but the owner gives the body of %s by its size and the read of it whole: %s", title, v)
+		}
+	}
 }
 
 // TestInvalidScreenIsRefusedWithItsReason: a screen outside the catalog or with broken references is refused on save.

@@ -45,7 +45,7 @@ function Document({ value }: { value: DocumentValue }) {
   const md = value.name.endsWith('.md');
   const phone = usePhone();
   const file = value.name.split('/').pop() || value.name;
-  const edit = () => { setDraft(value.text); setBase(value.revision); setEditing(true); };
+  const edit = () => { setDraft(value.text ?? ''); setBase(value.revision); setEditing(true); };
 
   const send = async () => {
     const r = await save.send({ text: draft, reason, ...(base > 0 ? { if_revision: base } : {}) });
@@ -82,7 +82,7 @@ function Document({ value }: { value: DocumentValue }) {
       ) : !value.id ? (
         <Text size="sm" c="dimmed">{t('Not written yet')}</Text>
       ) : md ? (
-        <Markdown text={unnoted(value.text)} />
+        <Markdown text={unnoted(value.text ?? '')} />
       ) : (
         <Code block data-source>{value.text}</Code>
       )}

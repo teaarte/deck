@@ -118,7 +118,7 @@ export function useAppBridge(value: CustomValue, id: string, ask: (q: Ask) => Pr
       if (e.source !== iframe.contentWindow || e.data?.method !== PROXY_READY) return;
       window.removeEventListener('message', onReady);
       void b.connect(new PostMessageTransport(iframe.contentWindow!, iframe.contentWindow!))
-        .then(() => b.sendSandboxResourceReady({ html: latest.current.html }));
+        .then(() => b.sendSandboxResourceReady({ html: latest.current.html ?? '' }));
     };
     window.addEventListener('message', onReady);
     bridge.current = b;

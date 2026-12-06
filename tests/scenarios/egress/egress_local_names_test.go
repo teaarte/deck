@@ -61,6 +61,10 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 	if local("nas.test:8080") != 1 {
 		t.Fatal("the owner's always to a name of a LAN address keeps the grant local")
 	}
+	e.Must("deck.right_set", map[string]any{"project": "nasreader", "right": "network", "subject": "nas.test:8080", "answer": "always"}, nil)
+	if local("nas.test:8080") != 1 {
+		t.Fatal("an always again on the Rights screen keeps the grant local")
+	}
 
 	a = start("webreader", "web.local-names.test:8080")
 	if !strings.Contains(a.Text, "(127.0.0.1)") || strings.Contains(a.Text, "local network") {

@@ -92,7 +92,8 @@ const setGrant = `-- name: SetGrant :exec
 INSERT INTO right_grant (project_id, name, who, subject, answer, print, device_id, created_at, local)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
 ON CONFLICT (project_id, name, who, subject) DO UPDATE SET answer = excluded.answer, print = excluded.print,
-    device_id = excluded.device_id, created_at = excluded.created_at, local = excluded.local,
+    device_id = excluded.device_id, created_at = excluded.created_at,
+    local = CASE WHEN excluded.answer = 'always' AND right_grant.answer = 'always' THEN max(right_grant.local, excluded.local) ELSE excluded.local END,
     marked = CASE WHEN excluded.answer = 'always' THEN marked ELSE 0 END
 `
 
@@ -108,6 +109,7 @@ type SetGrantParams struct {
 	Local     int64
 }
 
+// An always again keeps a grant local, as its mark.
 func (q *Queries) SetGrant(ctx context.Context, arg SetGrantParams) error {
 	_, err := q.db.ExecContext(ctx, setGrant,
 		arg.ProjectID,

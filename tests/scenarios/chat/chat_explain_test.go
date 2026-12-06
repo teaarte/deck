@@ -12,22 +12,29 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestExplainOpensATopicHoldingTheAsk: Explain on a request opens a master's topic told its what, why and rights, showing
-// its card, where the owner's no answers it; an agent cannot send Explain. spec: GATE-039
+// TestExplainOpensATopicHoldingTheAsk: Explain opens a master's topic holding the request; only the owner's press there
+// answers it, never the master's ask_answer or reply, and chat_send is the owner's only. spec: GATE-039
 func TestExplainOpensATopicHoldingTheAsk(t *testing.T) {
 	t.Parallel()
 	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"id": "x"}`) })
 	var mu sync.Mutex
 	var brief string
-	agentSent, agentRefused := "", false
+	sendOut, sendRefused := "", false
+	answerOut, answerRefused, explained := "", false, int64(0)
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		switch {
 		case strings.Contains(c.Req.Prompt, "pressed Explain on request"):
-			out, bad := c.Tool(ctx, "chat_send", map[string]any{"text": "explain", "screen": `{"ask": 1}`})
+			sent, sendBad := c.Tool(ctx, "chat_send", map[string]any{"text": "explain", "screen": `{"ask": 1}`})
+			var id int64
+			_, after, _ := strings.Cut(c.Req.Prompt, "pressed Explain on request ")
+			if _, err := fmt.Sscanf(after, "%d", &id); err != nil {
+				return provider.Result{Text: "no request: " + err.Error()}
+			}
+			answered, answerBad := c.Tool(ctx, "ask_answer", map[string]any{"ask": id, "answer": "allow"})
 			mu.Lock()
-			brief, agentSent, agentRefused = c.Req.Prompt, out, bad
+			brief, sendOut, sendRefused, answerOut, answerRefused, explained = c.Req.Prompt, sent, sendBad, answered, answerBad, id
 			mu.Unlock()
-			return provider.Result{Text: "It posts a note to the service."}
+			return provider.Result{Text: "allow"}
 		case strings.Contains(c.Req.Prompt, "post a note"):
 			out, _ := c.Tool(ctx, "notes__post", map[string]any{"id": "a", "text": "hi", "why": "the owner asked to post it"})
 			return provider.Result{Text: "asked: " + out}
@@ -81,7 +88,7 @@ func TestExplainOpensATopicHoldingTheAsk(t *testing.T) {
 	}
 	e.MasterSaid(sent.Topic, 1)
 	mu.Lock()
-	got, out, refused := brief, agentSent, agentRefused
+	got, out, refused, aOut, aRefused, aID := brief, sendOut, sendRefused, answerOut, answerRefused, explained
 	mu.Unlock()
 	for _, want := range []string{rows[0].Headline, rows[0].Why, "The rights a yes touches: ", "which rights it touches and what the owner risks"} {
 		if !strings.Contains(got, want) {
@@ -89,7 +96,13 @@ func TestExplainOpensATopicHoldingTheAsk(t *testing.T) {
 		}
 	}
 	if !refused {
-		t.Fatalf("an agent sends no Explain: %s", out)
+		t.Fatalf("chat_send is the owner's only, the master's call is refused: %s", out)
+	}
+	if aID != a.ID || !aRefused {
+		t.Fatalf("the master's ask_answer on the explained request %d is refused: %s", aID, aOut)
+	}
+	if st := e.AskState(a.ID); st != "open" || len(svc.Requests()) != 0 {
+		t.Fatalf("the master's reply allow leaves the request open, nothing posted: %s, %d posts", st, len(svc.Requests()))
 	}
 
 	var card *struct {

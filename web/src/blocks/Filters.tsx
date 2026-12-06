@@ -1,23 +1,22 @@
 import { useState } from 'react';
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
 import { Group, Select, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { keepParam, setParam, useRoute } from '../app/router';
 import type { Data } from '../lib/catalog.gen';
-import { readBlock } from '../screen/press';
+import type { BlockPort } from '../screen/port';
 
 type Filter = NonNullable<Data['filters']>[number];
 
 // Filters narrow a block by the values its source has and by the words the owner types; a pick reads the block
 // again with it, or, of a param of the screen, goes into the address, which reads the screen again in place.
-export function Filters({ filters, context }: { filters?: Filter[]; context?: ComponentContext }) {
+export function Filters({ filters, port }: { filters?: Filter[]; port?: BlockPort }) {
   const { t } = useTranslation();
   const route = useRoute();
-  if (!filters?.length || !context) return null;
+  if (!filters?.length || !port) return null;
   const pick = (field: string, value: string | null) => {
-    if (!filters.find((f) => f.field === field)?.param) return readBlock(context, 'filter', { field, value: value ?? '' });
+    if (!filters.find((f) => f.field === field)?.param) return port.read('filter', { field, value: value ?? '' });
     keepParam(route, field);
     setParam(field, value || null);
   };

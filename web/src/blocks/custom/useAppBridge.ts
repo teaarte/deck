@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useComputedColorScheme, useMantineTheme } from '@mantine/core';
 import { AppBridge, PostMessageTransport, type McpUiHostContext } from '@modelcontextprotocol/ext-apps/app-bridge';
 import type { CallToolResult, ReadResourceResult } from '@modelcontextprotocol/client';
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
+import type { BlockPort } from '../../screen/port';
 import { press } from '../../screen/press';
 import { go, parse } from '../../app/router';
 import type { CustomValue } from '../../lib/catalog.gen';
@@ -33,7 +33,7 @@ type Resource = { uri: string; type: string; blob: string };
 
 // useAppBridge connects the frame of a custom block to deck: the theme, the data of its source and its params, its
 // size, the files of its module, and presses of its buttons, all but internal ones asked of the owner one by one.
-export function useAppBridge(value: CustomValue, ask: (q: Ask) => Promise<boolean>, ctx: ComponentContext | undefined) {
+export function useAppBridge(value: CustomValue, ask: (q: Ask) => Promise<boolean>, ctx: BlockPort | undefined) {
   const frame = useRef<HTMLIFrameElement>(null);
   const block = useRef(ctx);
   block.current = ctx;

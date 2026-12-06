@@ -1,9 +1,9 @@
 import { useContext, useLayoutEffect, useRef } from 'react';
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
 import { Card, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import type { Shown } from '../lib/format';
 import type { Data } from '../lib/catalog.gen';
+import type { BlockPort } from '../screen/port';
 import { press } from '../screen/press';
 import { NamedIcon } from '../ui/NamedIcon';
 import { Pending } from '../ui/Pending';
@@ -14,7 +14,7 @@ import { blockImpl, type BlockProps } from './blockImpl';
 import s from './stat.module.css';
 
 // stat is one number with its icon in the color of its tone and its title under it; a click opens what it counts.
-export const stat = blockImpl<Shown>('stat', (p, d, context) => <Stat p={p} d={d} context={context} />, { own: true });
+export const stat = blockImpl<Shown>('stat', (p, d, port) => <Stat p={p} d={d} port={port} />, { own: true });
 
 // useOneLine makes the text of el smaller until it stands in one line of its width.
 function useOneLine(on: boolean, key: unknown) {
@@ -35,12 +35,12 @@ function useOneLine(on: boolean, key: unknown) {
   return ref;
 }
 
-function Stat({ p, d, context }: { p: BlockProps & Shown; d?: Data; context: ComponentContext }) {
+function Stat({ p, d, port }: { p: BlockProps & Shown; d?: Data; port?: BlockPort }) {
   const { t, i18n } = useTranslation();
   const fit = useContext(Fit);
   const one = useOneLine(fit, `${i18n.language} ${JSON.stringify(d?.value)}`);
   const opens = d?.actions?.find((a) => a.screen);
-  const open = () => { if (opens) void press(context, opens); };
+  const open = () => { if (opens) void press(port, opens); };
   let value;
   if (!d) value = <Pending />;
   else if (d.state === 'error') value = <Text span inherit c="red" title={fit ? d.error : undefined}>{t('The source failed')}</Text>;

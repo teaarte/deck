@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
 import { useTranslation } from 'react-i18next';
 import type { ChatData } from './chatData';
 import type { Topic } from '../lib/catalog.gen';
 import { useMenuData } from '../hooks/useMenu';
-import { readBlock } from '../screen/press';
+import type { BlockPort } from '../screen/port';
 import { onTopicOpen } from './chatStore';
 
 // MORE is the option that shows every topic; LAST how many the history shows before it.
@@ -13,7 +12,7 @@ const LAST = 10;
 
 // useTopics picks the topic the chat shows and lists the history: the open topic, then the last ones, all after
 // Show all.
-export function useTopics(value: ChatData, context: ComponentContext) {
+export function useTopics(value: ChatData, port: BlockPort | undefined) {
   const { t } = useTranslation();
   const menu = useMenuData();
   const pinned = useRef(false);
@@ -21,7 +20,7 @@ export function useTopics(value: ChatData, context: ComponentContext) {
   const pick = (topic: string) => {
     if (topic === MORE) return setAll(true);
     pinned.current = true;
-    readBlock(context, 'filter', { field: 'topic', value: topic });
+    port?.read('filter', { field: 'topic', value: topic });
   };
   const topic = value.topic;
   useEffect(() => onTopicOpen((id) => pick(String(id))), []);

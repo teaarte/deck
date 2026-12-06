@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
 import { Button, Code, Group, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconArrowUpRight, IconCornerUpLeft, IconHandStop, IconPlayerPlay, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useRoute } from '../app/router';
 import type { ChatData } from './chatData';
-import { readBlock } from '../screen/press';
+import type { BlockPort } from '../screen/port';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { Holding } from '../ui/actions/undo';
 import { Deadline } from '../ui/Deadline';
@@ -144,11 +143,11 @@ function Picked({ onReply }: { onReply: (message: number, picked: string) => voi
 }
 
 // Chat is the chat with the master: topics, the feed of one with what its turn asks and does, and the input.
-export function Chat({ value, context }: { value: ChatData; context: ComponentContext }) {
+export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
   const [text, setText] = useState('');
   // model is the one picked for a new topic before its first message.
   const [model, setModel] = useState('');
-  const topics = useTopics(value, context);
+  const topics = useTopics(value, port);
   const history = useInputHistory();
   const route = useRoute();
   const stick = useStickToBottom(value.messages[value.messages.length - 1]?.id, (value.turn?.lines.length ?? 0) + value.asks.length + value.questions.length, value.topic?.id);
@@ -187,7 +186,7 @@ export function Chat({ value, context }: { value: ChatData; context: ComponentCo
     const p = route.project ?? '';
     if (!empty || p === project.current) return;
     project.current = p;
-    readBlock(context, 'filter', { field: 'project', value: p });
+    port?.read('filter', { field: 'project', value: p });
   }, [empty, route.project]);
   const live = value.turn?.state === 'running';
   useEffect(() => { setTurnLive(live); return () => setTurnLive(false); }, [live]);

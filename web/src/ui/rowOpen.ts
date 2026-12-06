@@ -1,5 +1,5 @@
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
 import type { Action } from '../lib/catalog.gen';
+import type { BlockPort } from '../screen/port';
 import { press } from '../screen/press';
 
 // opener is the button a click on a row presses: the move to a screen of its primary button, else of its open button.
@@ -15,9 +15,9 @@ export const opens = (actions: Action[] | undefined) => {
   return (a: Action) => plain && a === act;
 };
 
-// rowOpen is what a click on a row, or Enter on it, does: press its opener in the block of ctx; a line not of a table
-// is a link to screen readers.
-export function rowOpen(actions: Action[] | undefined, ctx: ComponentContext | undefined, tableRow = false) {
+// rowOpen is what a click on a row, or Enter on it, does: press its opener through the port of its block; a line
+// not of a table is a link to screen readers.
+export function rowOpen(actions: Action[] | undefined, ctx: BlockPort | undefined, tableRow = false) {
   const act = opener(actions);
   if (!act) return {};
   const inner = (t: EventTarget) => !!(t as HTMLElement).closest('button, a, input, textarea, [role="button"], [role="combobox"]');

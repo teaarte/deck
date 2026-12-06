@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageProcessor, type A2uiClientAction, type SurfaceModel } from '@a2ui/web_core/v0_9';
+import { MessageProcessor, type SurfaceModel } from '@a2ui/web_core/v0_9';
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9';
 import { call } from '../lib/api';
 import { events, type LiveEvent } from '../lib/events';
@@ -12,7 +12,8 @@ import { pickParams, placeKey, serverParams, wholeKey, type Route } from '../app
 import { catalog } from './catalog';
 import { remember, remembered } from './cache';
 import { Feed, type Message } from './feed';
-import { PRESS, run } from './press';
+import type { Read, ScreenHost } from './port';
+import { run } from './press';
 
 const TOPICS: string[] = catalogSchema.topics;
 // SLOW is how long a first read of a screen may take before the screen says deck is slow; QUICK how long after a
@@ -26,10 +27,10 @@ const rootTopics = (msgs: Message[]): string[] | undefined =>
 
 type Processor = MessageProcessor<ReactComponentImplementation>;
 
-// useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its one handler of
-// actions replies to a press and reads the block of a filter, a next page, an opened dialog or a tab shown.
+// useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its host acts on a press
+// and answers it, and reads the block of a filter, a next page, an opened dialog or a tab shown.
 export function useScreen(route: Route, shownNow = true) {
-  const [drawn, setDrawn] = useState<{ surface: SurfaceModel<ReactComponentImplementation>; key: string }>();
+  const [drawn, setDrawn] = useState<{ surface: SurfaceModel<ReactComponentImplementation>; key: string; host: ScreenHost }>();
   const [error, setError] = useState('');
   const [slow, setSlow] = useState(false);
   const proc = useRef<Processor>(undefined);
@@ -87,51 +88,51 @@ export function useScreen(route: Route, shownNow = true) {
     let topics: string[] | undefined;
     // shown is set once the screen is drawn; a failed read then leaves it drawn.
     let shown = false;
-    const handle = async (p: Processor, a: A2uiClientAction) => {
-      const c = (a.context ?? {}) as Record<string, unknown>;
-      const block = String(c.block ?? '');
-      switch (a.name) {
+    const read = (block: string, kind: Read, c: Record<string, unknown> = {}) => {
+      switch (kind) {
         case 'filter': {
           const f = { ...picked[block], [String(c.field)]: String(c.value ?? '') };
           if (!c.value) delete f[String(c.field)];
           if (Object.keys(f).length) picked[block] = f;
           else delete picked[block];
-          return readBlock(block);
+          return void readBlock(block);
         }
         case 'more':
           pages[block] = (pages[block] ?? 1) + 1;
-          return readBlock(block);
+          return void readBlock(block);
         case 'unfold':
           if (opened.has(block)) return;
           opened.add(block);
-          return readBlock(block);
+          return void readBlock(block);
         case 'dialog':
-          return readBlock(block, { dialog: String(c.dialog ?? '') });
-        case 'tab':
+          return void readBlock(block, { dialog: String(c.dialog ?? '') });
+        case 'tab': {
           // A tab shown with what the last wide read gave it is not read again.
           const ids = (c.children as string[] | undefined) ?? [];
           if (wide > 0 && ids.length > 0 && ids.every((id) => feed.since(id) >= wide)) return;
-          return readBlock(block, { [String(c.param)]: String(c.key ?? '') });
+          return void readBlock(block, { [String(c.param)]: String(c.key ?? '') });
+        }
       }
-      const { reply, key, ...pressed } = c as Action & { reply?: string; key?: string };
-      const r = await run(pressed, key);
+    };
+    const press = async (a: Action, key: string) => {
+      const r = await run(a, key);
       // What the press changed is read as soon as deck tells it; a press on what was over already reads it all anew.
       if (r.gone) void load();
       else if (!r.error) {
         quick = Date.now() + QUICK;
         flush();
       }
-      // The reply goes to the surface pressed, also one still shown while the next screen loads.
-      if (reply) p.model.getSurface(a.surfaceId)?.dataModel.set(PRESS + reply, r);
+      return r;
     };
+    const host: ScreenHost = { press, read };
     const kept = () => wholeKey(routeRef.current) + ' ' + i18n.language;
     // draw feeds a whole read to the processor of the screen, made by the first.
     const draw = (msgs: Message[], ticket: number) => {
       if (!proc.current) {
-        const p: Processor = new MessageProcessor<ReactComponentImplementation>([catalog], (a) => handle(p, a));
+        const p: Processor = new MessageProcessor<ReactComponentImplementation>([catalog]);
         p.onSurfaceCreated((s) => {
           shown = true;
-          setDrawn({ surface: s, key });
+          setDrawn({ surface: s, key, host });
         });
         proc.current = p;
         feed.reset();
@@ -268,6 +269,6 @@ export function useScreen(route: Route, shownNow = true) {
   }, [lang]);
 
   // A surface of the screen before is not drawn again under the key of the next one.
-  const surface = drawn?.key === key ? drawn.surface : undefined;
-  return { surface, error, slow, retry: () => retry.current(), key };
+  const shown = drawn?.key === key ? drawn : undefined;
+  return { surface: shown?.surface, host: shown?.host, error, slow, retry: () => retry.current(), key };
 }

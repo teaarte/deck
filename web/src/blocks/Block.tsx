@@ -1,5 +1,4 @@
 import { useContext, useRef, useState, type ReactNode } from 'react';
-import type { ComponentContext } from '@a2ui/web_core/v0_9';
 import { Alert, Anchor, Badge, Card, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle, IconChevronRight, IconInbox } from '@tabler/icons-react';
@@ -9,7 +8,7 @@ import { IconTitle } from '../ui/IconTitle';
 import { Pending } from '../ui/Pending';
 import { useLive } from '../lib/events';
 import { tally } from '../lib/tally';
-import { readBlock } from '../screen/press';
+import type { BlockPort } from '../screen/port';
 import { Actions } from '../ui/actions/Actions';
 import { Around, Fit, Small } from './around';
 import { Filters } from './Filters';
@@ -21,8 +20,8 @@ export type Bare = 'row' | 'plain' | undefined;
 
 // Block is the frame of a block: title, head buttons, icon, description, filters, state, own look of nothing, how many
 // items its limit left out; a collapsed one is its title until a press opens it, then with how many it holds.
-export function Block({ title, icon, span, description, collapsed, data, context, empty, bare, children }: {
-  title?: string; icon?: string; span?: Span; description?: string; collapsed?: boolean; data?: Data; context?: ComponentContext;
+export function Block({ title, icon, span, description, collapsed, data, port, empty, bare, children }: {
+  title?: string; icon?: string; span?: Span; description?: string; collapsed?: boolean; data?: Data; port?: BlockPort;
   empty?: (d: Data) => ReactNode; bare?: Bare; children: (d: Data) => ReactNode;
 }) {
   const [open, setOpen] = useState(!collapsed);
@@ -75,9 +74,9 @@ export function Block({ title, icon, span, description, collapsed, data, context
     const count = data?.items?.length ?? data?.rows?.length;
     const head = (
       <UnstyledButton className={s.fold} aria-expanded={open} data-fold={open ? 'open' : 'closed'} onClick={() => {
-        if (!open && !asked.current && context) {
+        if (!open && !asked.current && port) {
           asked.current = true;
-          readBlock(context, 'unfold');
+          port.read('unfold');
         }
         setOpen(!open);
       }}>
@@ -92,7 +91,7 @@ export function Block({ title, icon, span, description, collapsed, data, context
         <Stack gap="sm">
           {head}
           {description && <Text size="sm" c="dimmed" lh={1.5} data-description>{description}</Text>}
-          <Filters filters={data?.filters} context={context} />
+          <Filters filters={data?.filters} port={port} />
           {body}
         </Stack>
       </Card>
@@ -113,10 +112,10 @@ export function Block({ title, icon, span, description, collapsed, data, context
           </Group>
         )}
         {description && <Text size="sm" c="dimmed" mt={title ? -6 : 0} lh={1.5} data-description>{description}</Text>}
-        <Filters filters={data?.filters} context={context} />
+        <Filters filters={data?.filters} port={port} />
         {body}
-        {!!data?.more && data.state === 'ready' && (context
-          ? <Anchor component="button" size="xs" onClick={() => readBlock(context, 'more')} data-more={data.more}>{t('Show more · {{count}} left', { count: data.more })}</Anchor>
+        {!!data?.more && data.state === 'ready' && (port
+          ? <Anchor component="button" size="xs" onClick={() => port.read('more')} data-more={data.more}>{t('Show more · {{count}} left', { count: data.more })}</Anchor>
           : <Text size="xs" c="dimmed" data-more={data.more}>{t('{{count}} more not shown', { count: data.more })}</Text>)}
       </Stack>
     </Card>

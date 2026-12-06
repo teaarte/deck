@@ -5,7 +5,7 @@ import s from './blocks.module.css';
 import { IconTitle } from '../ui/IconTitle';
 import type { ScreenProps } from '../lib/catalog.gen';
 import { ScreenLead } from '../screen/lead';
-import { BlockContext, readBlock } from '../screen/press';
+import { Port, usePort } from '../screen/port';
 import { Fit } from './around';
 import { api, children } from './blockImpl';
 import { Side } from './side';
@@ -19,15 +19,16 @@ export const screen = createComponentImplementation(api('screen'), ({ props, bui
   const lead = useContext(ScreenLead);
   const inTab = useContext(InTab);
   const fit = useContext(Fit);
+  const port = usePort(context.componentModel.id);
   const heads = dialogs && children(p.dialogs).map((c) => <span key={String(c)}>{buildChild(String(c))}</span>);
   // A title the tab of the frame already says is not said again; the lead takes its place.
   const titled = !!p.title && !(root && lead.place === p.title);
   const under = root && lead.under;
   // The window of a dialog asks for its blocks once it is open, a tab once it is shown.
   useEffect(() => {
-    if (p.name) readBlock(context, 'dialog', { dialog: p.name });
-    else if (p.key) readBlock(context, 'tab', { param: inTab ? 'sub' : 'tab', key: p.key, children: children(p.children).map(String) });
-  }, [p.name, p.key, context]);
+    if (p.name) port?.read('dialog', { dialog: p.name });
+    else if (p.key) port?.read('tab', { param: inTab ? 'sub' : 'tab', key: p.key, children: children(p.children).map(String) });
+  }, [p.name, p.key, port]);
   const side = children(p.side);
   const body = (
     <Stack gap="lg" data-screen data-span="full" data-widget-empty={p.empty || undefined}>
@@ -48,9 +49,9 @@ export const screen = createComponentImplementation(api('screen'), ({ props, bui
   );
   return (
     <InTab.Provider value={inTab || !!p.key}>
-    <BlockContext.Provider value={context}>
+    <Port.Provider value={port}>
       {side.length > 0 ? <Side slot={lead.slot} blocks={side.map((c) => <div key={String(c)}>{buildChild(String(c))}</div>)}>{body}</Side> : body}
-    </BlockContext.Provider>
+    </Port.Provider>
     </InTab.Provider>
   );
 });

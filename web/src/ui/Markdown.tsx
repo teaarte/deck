@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { renderMarkdown } from '@a2ui/markdown-it';
+import markdownit from 'markdown-it';
 import { ActionIcon, CopyButton, Tooltip, Typography } from '@mantine/core';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -21,17 +21,15 @@ function CopyCode({ host }: { host: HTMLElement }) {
   );
 }
 
-// Markdown draws markdown text as HTML the renderer has sanitized; a block of code has a copy button, shown on hover
-// or on a tap.
+// md renders markdown with HTML in the text escaped and links of unsafe schemes left as text.
+const md = markdownit({ html: false });
+
+// Markdown draws markdown text as HTML in which the text's own HTML is escaped; a block of code has a copy button,
+// shown on hover or on a tap.
 export function Markdown({ text }: { text: string }) {
-  const [html, setHtml] = useState('');
+  const html = useMemo(() => md.render(text), [text]);
   const [hosts, setHosts] = useState<HTMLElement[]>([]);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let live = true;
-    void renderMarkdown(text).then((h) => { if (live) setHtml(h); });
-    return () => { live = false; };
-  }, [text]);
   useLayoutEffect(() => {
     const made = [...(box.current?.querySelectorAll('pre') ?? [])].map((pre) => {
       pre.tabIndex = -1;

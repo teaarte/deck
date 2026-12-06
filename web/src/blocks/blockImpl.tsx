@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Catalog, type ComponentApi, type ComponentContext } from '@a2ui/web_core/v0_9';
+import { Catalog, type ComponentApi } from '@a2ui/web_core/v0_9';
 import { createComponentImplementation } from '@a2ui/react/v0_9';
 import catalogSchema from '../lib/catalogSchema';
 import type { Data } from '../lib/catalog.gen';
-import { BlockContext } from '../screen/press';
+import { Port, usePort, type BlockPort } from '../screen/port';
 import { Block, type Bare, type Span } from './Block';
 
 const loaded = Catalog.fromSchema(catalogSchema);
@@ -22,16 +22,17 @@ export type BlockProps = { title?: string; icon?: string; span?: Span; descripti
 type Look<P> = { empty?: (p: BlockProps & P, d: Data) => ReactNode; bare?: (p: BlockProps & P, d?: Data) => Bare; own?: boolean };
 
 // blockImpl draws a block of the catalog in its frame: title, icon, span, description, filters and state, in the look
-// it asks for; the buttons inside press through its A2UI context.
-export function blockImpl<P = object>(name: string, body: (p: BlockProps & P, d: Data, context: ComponentContext) => ReactNode, look: Look<P> = {}) {
+// it asks for; the buttons inside press through its port.
+export function blockImpl<P = object>(name: string, body: (p: BlockProps & P, d: Data, port: BlockPort | undefined) => ReactNode, look: Look<P> = {}) {
   return createComponentImplementation(api(name), ({ props, context }) => {
     const p = props as BlockProps & P;
-    if (look.own) return <BlockContext.Provider value={context}>{body(p, p.data!, context)}</BlockContext.Provider>;
+    const port = usePort(context.componentModel.id);
+    if (look.own) return <Port.Provider value={port}>{body(p, p.data!, port)}</Port.Provider>;
     return (
-      <BlockContext.Provider value={context}>
-        <Block title={p.title} icon={p.icon} span={p.span} description={p.description} collapsed={p.collapsed} data={p.data} context={context}
-          empty={look.empty && ((d) => look.empty!(p, d))} bare={look.bare?.(p, p.data)}>{(d) => body(p, d, context)}</Block>
-      </BlockContext.Provider>
+      <Port.Provider value={port}>
+        <Block title={p.title} icon={p.icon} span={p.span} description={p.description} collapsed={p.collapsed} data={p.data} port={port}
+          empty={look.empty && ((d) => look.empty!(p, d))} bare={look.bare?.(p, p.data)}>{(d) => body(p, d, port)}</Block>
+      </Port.Provider>
     );
   });
 }

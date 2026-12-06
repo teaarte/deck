@@ -124,6 +124,12 @@ func (s *Service) manifestKeeps(ctx context.Context, sub registry.Subject, input
 	return docs.Kept(ctx, s.St.Q, sub.Document, sub.Revision, in.Manifest, in.Old, in.New)
 }
 
+// manifestParts says a save edits parts of the current manifest.
+func manifestParts(input json.RawMessage) bool {
+	var in manifestSaveIn
+	return json.Unmarshal(input, &in) == nil && len(in.Old) > 0
+}
+
 // edited puts the whole manifest a save gives in in.Manifest: as it came, or the current one with its old parts
 // replaced by the new, pinned to the revision it was read at.
 func (s *Service) edited(ctx context.Context, p db.Project, in *manifestSaveIn) error {
@@ -161,7 +167,8 @@ func (s *Service) manifestCommands() []*registry.Command {
 			registry.Everyone, s.manifestGet).On(events.Projects),
 		registry.Def("manifest_save", "Save manifest",
 			"Validates a manifest and stores it as a new revision: the whole manifest, or old parts of the current one replaced with new ones.",
-			registry.OwnerSide, s.manifestSave).Brings(registry.FromDeck).Stays().About(s.manifestSubject).Keeping(s.manifestKeeps),
+			registry.OwnerSide, s.manifestSave).Brings(registry.FromDeck).Stays().About(s.manifestSubject).Keeping(s.manifestKeeps).
+			Revising(manifestParts),
 	}
 }
 

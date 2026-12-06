@@ -157,6 +157,9 @@ func (s *Service) recordUpsert(ctx context.Context, act registry.Actor, in recor
 	}
 	var out UpsertResult
 	err = s.writeRecords(ctx, p, func(ctx context.Context, q *db.Queries, m *manifest.Manifest) error {
+		if err := numbered(ctx, m, in.Collection); err != nil {
+			return err
+		}
 		out, err = UpsertJSONL(ctx, q, s.St.Now(), p.ID, act.ProcessID, m, in.Collection, in.Records)
 		return err
 	})
@@ -223,6 +226,9 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 		if errors.Is(err, sql.ErrNoRows) || err == nil && cur.ProjectID != p.ID {
 			return registry.NotFound("record %d no longer exists", rec.ID)
 		}
+		if err == nil {
+			err = numbered(ctx, m, cur.Collection)
+		}
 		if err != nil {
 			return err
 		}
@@ -249,6 +255,9 @@ func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in record
 	err = s.writeRecords(ctx, p, func(ctx context.Context, q *db.Queries, m *manifest.Manifest) error {
 		if m.Collection(in.Collection) == nil {
 			return unknownCollection(m, in.Collection)
+		}
+		if err := numbered(ctx, m, in.Collection); err != nil {
+			return err
 		}
 		all, err := q.ListRecords(ctx, db.ListRecordsParams{ProjectID: p.ID, Collection: in.Collection})
 		if err != nil {
@@ -356,15 +365,48 @@ func matching(recs []db.Record, where string) ([]db.Record, error) {
 	return out, nil
 }
 
+// numbers says a write of records goes into a collection whose schema holds no free text, by the manifest as it is now.
+// spec: GATE-018, DGATE-011
+func (s *Service) numbers(ctx context.Context, act registry.Actor, input json.RawMessage) bool {
+	var in struct {
+		Project    string `json:"project"`
+		Collection string `json:"collection"`
+		Record     int64  `json:"record"`
+	}
+	if json.Unmarshal(input, &in) != nil {
+		return false
+	}
+	project := act.ProjectID
+	switch {
+	case in.Record != 0:
+		r, err := s.St.Q.GetRecord(ctx, in.Record)
+		if err != nil {
+			return false
+		}
+		project, in.Collection = r.ProjectID, r.Collection
+	case in.Project != "":
+		p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
+		if err != nil {
+			return false
+		}
+		project = p.ID
+	}
+	if project == 0 {
+		return false
+	}
+	m, _, err := docs.Rights(ctx, s.St.Q, project)
+	return err == nil && m != nil && numbersOnly(m, in.Collection)
+}
+
 func (s *Service) writeCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("record_upsert", "Write records",
 			"Writes records into a collection; records with an existing key are updated.",
-			registry.Everyone, s.recordUpsert).Brings(registry.FromDeck).Stays().
+			registry.Everyone, s.recordUpsert).Brings(registry.FromDeck).Stays().Writing(s.numbers).
 			Answers(`Answer: {"written", "ids": the ids of the records written, in order, "errors": a line for each record not written}. Example input: {"collection": "notes", "records": "{\"title\": \"A\"}\n{\"title\": \"B\"}"}.`),
 		registry.Def("record_update", "Edit record",
 			"Changes the data of records; key fields cannot change.",
-			registry.Everyone, s.recordUpdate).Brings(registry.FromDeck).Stays().
+			registry.Everyone, s.recordUpdate).Brings(registry.FromDeck).Stays().Writing(s.numbers).
 			Answers(`Answer: {"ok": true, "changed": n}. patch: only the fields given change, a field written meanwhile stays; or data: the whole new data, key fields as they are. if_updated_at: the updated_at read. where (as in records_list) with collection and patch changes every record it names, none when more than max match. Example input: {"record": 7, "patch": {"status": "done"}}.`),
 	}
 }

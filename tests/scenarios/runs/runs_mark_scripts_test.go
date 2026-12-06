@@ -1,10 +1,14 @@
 package runs
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 
+	"deck2/internal/registry"
 	"deck2/tests/harness"
 )
 
@@ -104,5 +108,60 @@ func TestAScriptOfNumbersBringsNoMark(t *testing.T) {
 		WHERE d.name = 'report.md' AND r.untrusted != ''`).Scan(&marked)
 	if marked != 1 {
 		t.Fatalf("the report it saved carries its mark: %d", marked)
+	}
+}
+
+// retryScript writes a record of numbers and calls again once when deck answers that the state changed.
+const retryScript = harness.PythonLib + `
+for _ in range(2):
+    st, out = deck("deck.record_upsert", {"collection": "counts", "records": json.dumps({"day": 1, "n": 3.5, "trend": "up"})})
+    if st != 409:
+        break
+if st != 200 or out.get("written") != 1:
+    print(json.dumps({"error": "the record was not written: %s %s" % (st, out)}))
+    sys.exit(1)
+print(json.dumps({"n": 3.5, "trend": "up"}))
+`
+
+// TestAManifestSavedMidWriteDoesNotLetFreeTextIn: a veiled script's write after its collection got a free-text field,
+// saved between the gateway's read of the schema and the write, is refused, and its retry marks the module. spec: GATE-018
+func TestAManifestSavedMidWriteDoesNotLetFreeTextIn(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	numbers := `{"type": "object", "properties": {"n": {"type": "number"}, "trend": {"type": "string", "enum": ["up", "down"]}}, "additionalProperties": false}`
+	e.Project("prices", numbersManifest(numbers, `{"type": "string", "enum": ["up", "down"]}`))
+	e.SaveScript("prices", "scripts/main.py", retryScript)
+	c, err := e.App.Registry.Lookup(context.Background(), 1, "deck.record_upsert")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked, once, saved := c.Gate.Numbers, sync.Once{}, make(chan int, 1)
+	c.Gate.Numbers = func(ctx context.Context, a registry.Actor, input json.RawMessage) bool {
+		ok := checked(ctx, a, input)
+		once.Do(func() {
+			st, _ := e.Call("deck.manifest_save", map[string]any{"project": "prices", "manifest": numbersManifest(numbers, `{"type": "string"}`)})
+			saved <- st
+		})
+		return ok
+	}
+
+	p := e.Start("prices", "count", nil)
+	if got := e.WaitState(p, "done", "error"); got.State != "done" {
+		t.Fatalf("the script that calls again ends done: %+v", got)
+	}
+	if st := <-saved; st != 200 {
+		t.Fatalf("the owner saves the manifest between the read and the write: %d", st)
+	}
+	var got struct{ Read string }
+	e.Must("deck.process_get", map[string]any{"process": p}, &got)
+	var mods []struct{ Untrusted string }
+	e.Must("deck.projects_list", map[string]any{"project": "prices"}, &mods)
+	if len(mods) != 1 || !strings.Contains(got.Read, "the network of its box: example.com") || !strings.Contains(mods[0].Untrusted, "deck.record_upsert") {
+		t.Fatalf("the refused write's retry marks the script and its module: %q %+v", got.Read, mods)
+	}
+	var recs []struct{ Key string }
+	e.Must("deck.records_list", map[string]any{"project": "prices", "collection": "counts"}, &recs)
+	if len(recs) != 1 {
+		t.Fatalf("the retry alone wrote its record: %+v", recs)
 	}
 }

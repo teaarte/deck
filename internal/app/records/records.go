@@ -132,6 +132,21 @@ func unknownCollection(m *manifest.Manifest, name string) error {
 	return registry.Invalid("unknown collection %q; its collections are %s", name, strings.Join(names, ", "))
 }
 
+// numbersOnly says a collection of the manifest has a schema with no free text (manifest.FreeText).
+func numbersOnly(m *manifest.Manifest, collection string) bool {
+	col := m.Collection(collection)
+	return col != nil && !manifest.FreeText(col.Schema)
+}
+
+// numbered refuses a write the gateway let through as numbers only once its collection's schema holds free text, so
+// the caller's retry is marked as one that brings free text. spec: GATE-018, DGATE-011
+func numbered(ctx context.Context, m *manifest.Manifest, collection string) error {
+	if registry.Numbered(ctx) && m.Collection(collection) != nil && !numbersOnly(m, collection) {
+		return registry.Conflict("the collection %s took a field of free text since the call was checked: call again", collection)
+	}
+	return nil
+}
+
 type collectionDeleteIn struct {
 	Project    string `type:"project" desc:"Project name"`
 	Collection string `desc:"Collection name"`

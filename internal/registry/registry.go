@@ -275,6 +275,10 @@ type Gate struct {
 	Brings From
 	// Keeps is what a save that expired or went stale keeps, given the subject it was asked on; false for nothing.
 	Keeps func(ctx context.Context, s Subject, input json.RawMessage) (Keep, bool)
+	// Revises says a call writes a revision of a document, which carries its writer's mark: true for an edit of parts.
+	Revises func(input json.RawMessage) bool
+	// Numbers says a call writes records whose fields hold no free text (manifest.FreeText), as things stand now.
+	Numbers func(ctx context.Context, a Actor, input json.RawMessage) bool
 }
 
 // Keep is the whole text a save would have written and the revision it was written from; Edits marks that text as the
@@ -314,6 +318,31 @@ func (c *Command) Keeping(keeps func(ctx context.Context, s Subject, input json.
 	c.Gate.Keeps = keeps
 	return c
 }
+
+// Revising declares that a call of the command writes a revision of a document; parts says it edits parts.
+func (c *Command) Revising(parts func(input json.RawMessage) bool) *Command {
+	c.Gate.Revises = parts
+	return c
+}
+
+// Whole is the parts of a command whose calls write a whole text.
+func Whole(json.RawMessage) bool { return false }
+
+// Writing declares which calls of the command write records of numbers, booleans and enumerations.
+func (c *Command) Writing(numbers func(ctx context.Context, a Actor, input json.RawMessage) bool) *Command {
+	c.Gate.Numbers = numbers
+	return c
+}
+
+type numbersKey struct{}
+
+// OnlyNumbers marks ctx as that of a call the gateway let through as a write of numbers (Gate.Numbers).
+func OnlyNumbers(ctx context.Context) context.Context {
+	return context.WithValue(ctx, numbersKey{}, true)
+}
+
+// Numbered says the call of ctx was let through as a write of numbers: its write refuses free text it finds.
+func Numbered(ctx context.Context) bool { b, _ := ctx.Value(numbersKey{}).(bool); return b }
 
 // Turns says an agent's turn or the master may call the command, so it declares what it brings into a turn.
 func (c *Command) Turns() bool {

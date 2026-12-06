@@ -307,6 +307,12 @@ func (s *Service) saveKeeps(ctx context.Context, sub registry.Subject, input jso
 	return docs.Kept(ctx, s.St.Q, sub.Document, sub.Revision, in.Text, in.Old, in.New)
 }
 
+// saveParts says a save edits parts of the current text.
+func saveParts(input json.RawMessage) bool {
+	var in documentSaveIn
+	return json.Unmarshal(input, &in) == nil && len(in.Old) > 0
+}
+
 func (s *Service) documentSave(ctx context.Context, act registry.Actor, in documentSaveIn) (any, error) {
 	if err := ownSave(in.Kind); err != nil {
 		return nil, err
@@ -666,7 +672,7 @@ func (s *Service) documentsCommands() []*registry.Command {
 			Answers(`Answer: {"id", "project", "kind", "name", "revision", "text"}.`),
 		registry.Def("document_save", "Save document",
 			"Writes a new revision of a document, creating it on first save.",
-			registry.Everyone, s.documentSave).Brings(registry.FromDeck).Stays().About(s.saveSubject).Keeping(s.saveKeeps).
+			registry.Everyone, s.documentSave).Brings(registry.FromDeck).Stays().About(s.saveSubject).Keeping(s.saveKeeps).Revising(saveParts).
 			Enum("kind", docs.Kinds...).
 			Answers(`Answer: {"id", "project", "kind", "name", "revision", "warning"}; the text is not in it. Example input: {"name": "notes/plan.md", "old": ["- [ ] call"], "new": ["- [x] call"], "reason": "called"}.`),
 		registry.Def("document_delete", "Delete document",

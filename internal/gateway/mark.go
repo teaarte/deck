@@ -190,18 +190,12 @@ func (g *Gateway) taint(ctx context.Context, act registry.Actor, c *registry.Com
 
 // documented says a call of c writes a revision of a document, which carries the mark of its writer itself.
 // spec: GATE-018, DGATE-011
-func documented(c *registry.Command) bool {
-	return slices.Contains([]string{registry.Deck("document_save"), registry.Deck("document_revert"), registry.Deck("manifest_save")}, c.Name)
-}
+func documented(c *registry.Command) bool { return c.Gate.Revises != nil }
 
 // revision is the mark the documents a call saves carry: that of its taint, and for an edit of parts of a document the
 // mark its current revision has.
 func revision(c *registry.Command, input json.RawMessage, taint string, from untrusted.From) docs.Mark {
-	var in struct {
-		Old []string `json:"old"`
-	}
-	edits := c.Name == registry.Deck("document_save") || c.Name == registry.Deck("manifest_save")
-	parts := edits && json.Unmarshal(input, &in) == nil && len(in.Old) > 0
+	parts := documented(c) && c.Gate.Revises(input)
 	if taint == "" {
 		return docs.Mark{Keep: parts}
 	}
@@ -493,46 +487,10 @@ func (g *Gateway) Target(ctx context.Context, workspace int64, command string, i
 }
 
 // numbers says a call of c gives nothing beyond numbers, booleans and enumerations: a read of deck's, or a write of
-// records of a collection whose schema holds no free text (manifest.FreeText). spec: GATE-018, DGATE-011
+// records its command declares holds no free text (Gate.Numbers). spec: GATE-018, DGATE-011
 func (g *Gateway) numbers(ctx context.Context, act registry.Actor, c *registry.Command, input json.RawMessage) bool {
 	if c.ProjectID == 0 && c.Readable {
 		return true
 	}
-	var in struct {
-		Project    string `json:"project"`
-		Collection string `json:"collection"`
-		Record     int64  `json:"record"`
-	}
-	if json.Unmarshal(input, &in) != nil {
-		return false
-	}
-	var project int64
-	switch c.Name {
-	case registry.Deck("record_upsert"):
-		project = act.ProjectID
-		if in.Project != "" {
-			p, err := g.st.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
-			if err != nil {
-				return false
-			}
-			project = p.ID
-		}
-	case registry.Deck("record_update"):
-		r, err := g.st.Q.GetRecord(ctx, in.Record)
-		if err != nil {
-			return false
-		}
-		project, in.Collection = r.ProjectID, r.Collection
-	default:
-		return false
-	}
-	if project == 0 {
-		return false
-	}
-	m, _, err := docs.Rights(ctx, g.st.Q, project)
-	if err != nil || m == nil {
-		return false
-	}
-	col := m.Collection(in.Collection)
-	return col != nil && !manifest.FreeText(col.Schema)
+	return c.Gate.Numbers != nil && c.Gate.Numbers(ctx, act, input)
 }

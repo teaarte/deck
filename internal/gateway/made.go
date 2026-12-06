@@ -57,6 +57,9 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 	if l.revision != nil {
 		run = docs.Marking(run, *l.revision)
 	}
+	if l.numbers {
+		run = registry.OnlyNumbers(run)
+	}
 	out, sent, err := g.run(run, act, c, input)
 	var change *db.AddFeedParams
 	if err == nil && v.Does == DoShow {
@@ -107,7 +110,9 @@ func (g *Gateway) before(ctx context.Context, call Call, act registry.Actor, c *
 	if call.Inside {
 		return l, nil
 	}
-	if act.ProcessID != 0 && !g.numbers(ctx, act, c, input) {
+	if act.ProcessID != 0 && g.numbers(ctx, act, c, input) {
+		l.numbers = true
+	} else if act.ProcessID != 0 {
 		if err := g.rows.Unveil(ctx, act.ProcessID); err != nil {
 			return nil, fault.Wrap(fmt.Sprintf("%s was not made: its mark could not be written", c.Name), err)
 		}
@@ -252,6 +257,8 @@ type line struct {
 	marks func(ctx context.Context, q *db.Queries) error
 	// revision is the mark of the revisions of documents the call saves.
 	revision *docs.Mark
+	// numbers marks a process's call let through unveiled as a write of numbers, booleans and enumerations.
+	numbers bool
 }
 
 // Making is the outcome of the line of a call deck is making; an intent to act outside deck makes it started.

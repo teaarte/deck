@@ -76,7 +76,7 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 			}
 		}
 	}
-	if runs == nil || fmt.Sprint(runs["params"]) != "map[model:fake tab:Runs]" {
+	if runs == nil || fmt.Sprint(runs["params"]) != "map[model:fake period:7 days tab:Runs]" {
 		t.Fatalf("a model's card opens Runs filtered by that model: %+v", runs)
 	}
 	if rows, _ = history(`{"model": "fake"}`); len(rows) != 3 {

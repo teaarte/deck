@@ -33,8 +33,8 @@ type part struct {
 }
 
 // makeBody reads the body template of a tool: form parts take the input as text, a JSON body the values of json
-// fields; resolve turns a file field into the file it points to.
-func makeBody(t manifest.HTTPTool, in, values map[string]any, resolve func(string) (files.Ref, error)) (*body, error) {
+// fields and secrets; resolve turns a file field into the file it points to.
+func makeBody(t manifest.HTTPTool, in, values map[string]any, resolve func(string) (files.Ref, error), secret func(string) string) (*body, error) {
 	fileOf := func(tmpl string) (*files.Ref, bool, error) {
 		m := field.FindStringSubmatch(tmpl)
 		if m == nil || m[0] != tmpl || !slices.Contains(manifest.FieldsOf(t.Input, "file"), m[1]) {
@@ -89,7 +89,7 @@ func makeBody(t manifest.HTTPTool, in, values map[string]any, resolve func(strin
 	if err := d.Decode(&tmpl); err != nil {
 		return nil, registry.Invalid("body template of %s: %v", t.Name, err)
 	}
-	b, _ := json.Marshal(fill(tmpl, values))
+	b, _ := json.Marshal(fill(tmpl, values, secret))
 	return &body{json: b}, nil
 }
 

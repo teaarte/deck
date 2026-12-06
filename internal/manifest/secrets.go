@@ -2,8 +2,11 @@ package manifest
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 
 	"deck2/schemas"
 )
@@ -13,6 +16,33 @@ const SecretPrefix = schemas.SecretPrefix
 
 // SecretRef finds a reference to a secret; its group is the name.
 var SecretRef = regexp.MustCompile(regexp.QuoteMeta(SecretPrefix) + `(` + schemas.SecretChar + `+)`)
+
+// SecretField splits a reference to a field of a secret, <name>.<field>, at its last dot; deck reads it so when no
+// secret of the whole name is set.
+func SecretField(ref string) (name, field string, ok bool) {
+	i := strings.LastIndexByte(ref, '.')
+	if i <= 0 || i == len(ref)-1 || !schemas.ValidSecret(ref[:i]) {
+		return "", "", false
+	}
+	return ref[:i], ref[i+1:], true
+}
+
+// FieldOf is the field of a secret whose value is a JSON object: a string as it is, another value as its JSON.
+func FieldOf(value, field string) (string, error) {
+	o, err := DecodeObject([]byte(value))
+	if err != nil {
+		return "", errors.New("its value is not a JSON object")
+	}
+	v, ok := o[field]
+	if !ok || v == nil {
+		return "", fmt.Errorf("its JSON object has no field %q", field)
+	}
+	if s, ok := v.(string); ok {
+		return s, nil
+	}
+	b, _ := json.Marshal(v)
+	return string(b), nil
+}
 
 // Secrets are the secrets the tools and MCP servers of a manifest use, sorted.
 func (m *Manifest) Secrets() []string {

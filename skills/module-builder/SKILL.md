@@ -83,7 +83,10 @@ to pick and how they fit.
 - **HTTP tools** (`tools.http`) reach a service's API: `url` with `{field}` from the input (never the host),
   `headers` with `$secret.<name>` (a secret of this module the owner stores with `secret_set`; deck cuts it out of
   answers), `body` template, `input` and `result` schemas, `auth` by a secret or oauth2 (the owner signs in once
-  with `oauth_start`). deck reads the right a tool needs (section 10): GET or HEAD without a key is `network` on its
+  with `oauth_start`). A string value of a JSON `body` may name a secret too, and `$secret.<name>.<field>` names a
+  field of a secret the owner stores as a JSON object, such as `{"login": "…", "password": "…"}` for a service
+  that signs in by a POST of its credentials; a secret of the whole name `<name>.<field>`, when set, wins. deck cuts
+  every secret of a call out of its answer, also escaped or in base64; a binary answer holding one is refused. deck reads the right a tool needs (section 10): GET or HEAD without a key is `network` on its
   host, with a key `data` on the tool, any other method `send` on the tool; `"right"` names another (`data` for a
   POST that only searches). A private link whose token is the URL (a published calendar, a webhook) is a tool with
   `"url": "$secret.<name>"` and `"hosts"`, the hosts it may point to. A binary answer becomes a file in the caller's

@@ -19,6 +19,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/home"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/schemas"
@@ -46,16 +47,31 @@ func (s *Service) path(workspace int64, project, name string) (string, error) {
 	return filepath.Join(s.Home.Secrets(workspace), project, name), nil
 }
 
-// Read is the value of a secret of a project, read when a call needs it; a module reads only its own.
+// Read is the value of a secret of a project, read when a call needs it; a module reads only its own. A name
+// <name>.<field> no secret has is the field of the JSON object the secret <name> holds.
 func (s *Service) Read(workspace int64, project, name string) (string, error) {
+	v, err := s.read(workspace, project, name)
+	if !errors.Is(err, fs.ErrNotExist) {
+		return v, err
+	}
+	if base, field, ok := manifest.SecretField(name); ok {
+		if v, err := s.read(workspace, project, base); err == nil {
+			f, err := manifest.FieldOf(v, field)
+			if err != nil {
+				return "", registry.Invalid("secret %q of %s: the secret %q is set, but %v; the owner sets it again", name, project, base, err)
+			}
+			return f, nil
+		}
+	}
+	return "", registry.Invalid("secret %q of %s is not set; the owner sets it with deck.secret_set", name, project)
+}
+
+func (s *Service) read(workspace int64, project, name string) (string, error) {
 	p, err := s.path(workspace, project, name)
 	if err != nil {
 		return "", err
 	}
 	b, err := s.readFile(p)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "", registry.Invalid("secret %q of %s is not set; the owner sets it with deck.secret_set", name, project)
-	}
 	return strings.TrimRight(string(b), "\r\n"), err
 }
 
@@ -80,13 +96,16 @@ func (s *Service) writeFile(path, value string) error {
 	return home.WriteFile(path, b)
 }
 
-// Has reports whether a secret of a project is set.
+// Has reports whether a secret of a project is set, or the field of a secret Read takes for its name.
 func (s *Service) Has(workspace int64, project, name string) bool {
 	p, err := s.path(workspace, project, name)
 	if err != nil {
 		return false
 	}
-	_, err = os.Stat(p)
+	if _, err = os.Stat(p); err == nil {
+		return true
+	}
+	_, err = s.Read(workspace, project, name)
 	return err == nil
 }
 
@@ -264,12 +283,17 @@ func (s *Service) listed(workspace int64, project string, named []string) []secr
 		}
 	}
 	out := []secretView{}
+	held := map[string]bool{}
 	for _, n := range named {
 		at, set := changed[n]
+		if base, _, ok := manifest.SecretField(n); ok && !set {
+			at, set = changed[base]
+			held[base] = set
+		}
 		out = append(out, secretView{Project: project, Name: n, Set: set, Named: true, ChangedAt: at})
 	}
 	for _, n := range slices.Sorted(maps.Keys(changed)) {
-		if !slices.Contains(named, n) {
+		if !slices.Contains(named, n) && !held[n] {
 			out = append(out, secretView{Project: project, Name: n, Set: true, ChangedAt: changed[n]})
 		}
 	}

@@ -1,8 +1,10 @@
 package tools
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +12,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -125,19 +128,24 @@ func segment(v string) string {
 	return url.PathEscape(v)
 }
 
-// fill puts input fields into a body template: a string that is exactly {field} takes the field as it is and is left
-// out when the input has no such field; other strings get fields as text.
-func fill(v any, in map[string]any) any {
+// fill puts input fields and secrets into a body template: a string that is exactly {field} takes the field as it is
+// and is left out when the input has no such field; other strings get fields as text and $secret.<name> as its value.
+func fill(v any, in map[string]any, secret func(string) string) any {
 	switch x := v.(type) {
 	case string:
 		if m := field.FindStringSubmatch(x); m != nil && m[0] == x {
 			return in[m[1]]
 		}
-		return field.ReplaceAllStringFunc(x, func(m string) string { return fmt.Sprint(in[m[1:len(m)-1]]) })
+		return headerRef.ReplaceAllStringFunc(x, func(m string) string {
+			if name, ok := strings.CutPrefix(m, manifest.SecretPrefix); ok {
+				return secret(name)
+			}
+			return fmt.Sprint(in[m[1:len(m)-1]])
+		})
 	case map[string]any:
 		out := map[string]any{}
 		for k, e := range x {
-			if f := fill(e, in); f != nil {
+			if f := fill(e, in, secret); f != nil {
 				out[k] = f
 			}
 		}
@@ -145,16 +153,17 @@ func fill(v any, in map[string]any) any {
 	case []any:
 		out := make([]any, 0, len(x))
 		for _, e := range x {
-			out = append(out, fill(e, in))
+			out = append(out, fill(e, in, secret))
 		}
 		return out
 	}
 	return v
 }
 
-// response turns an answer into the tool result: JSON by the result schema or text, both without the call's
-// secrets, or a binary body saved as a file in the results folder of the calling process.
+// response turns an answer into the tool result: JSON by the result schema or text, or a body saved as a file in the
+// results folder of the calling process; each without the call's secrets, a binary one that holds one refused.
 func (h *HTTP) response(act registry.Actor, t manifest.HTTPTool, resp *http.Response, secrets []string) (any, string, error) {
+	forms := secretForms(secrets)
 	ct, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	jsonish := ct == "application/json" || strings.HasSuffix(ct, "+json")
 	if resp.StatusCode >= 400 || jsonish || strings.HasPrefix(ct, "text/") || resp.ContentLength == 0 {
@@ -163,7 +172,7 @@ func (h *HTTP) response(act registry.Actor, t manifest.HTTPTool, resp *http.Resp
 			return nil, "", fmt.Errorf("deck: %s: reading the answer: %v", t.Name, err)
 		}
 		big := len(b) > maxJSON
-		b = []byte(untrusted.Redact(string(b[:min(len(b), maxJSON)]), secrets))
+		b = scrubAll(b[:min(len(b), maxJSON)], forms)
 		if resp.StatusCode >= 400 {
 			return nil, "", fmt.Errorf("deck: %s answered HTTP %d: %s", t.Name, resp.StatusCode, untrusted.Cut(string(b), 2000))
 		}
@@ -188,11 +197,133 @@ func (h *HTTP) response(act registry.Actor, t manifest.HTTPTool, resp *http.Resp
 		}
 		return v, ext, nil
 	}
-	name, n, err := files.Save(h.Home, act.ProcessID, t.Name, ct, resp.Body, maxFile)
+	name, n, err := files.Save(h.Home, act.ProcessID, t.Name, ct, newScrubber(resp.Body, forms, !textual(ct)), maxFile)
 	if err != nil {
 		return nil, "", err
 	}
 	return map[string]any{"file": name, "type": ct, "size": n}, "", nil
+}
+
+// textual says an answer of a media type is text, whose secrets deck replaces rather than refusing it.
+func textual(ct string) bool {
+	return strings.HasPrefix(ct, "text/") || ct == "application/json" || strings.HasSuffix(ct, "+json") ||
+		ct == "application/xml" || strings.HasSuffix(ct, "+xml") || ct == "application/x-www-form-urlencoded" ||
+		ct == "application/javascript" || ct == "application/yaml"
+}
+
+// errHolds refuses a binary answer that holds a secret of the call.
+var errHolds = errors.New("the answer holds a secret of the call, and it is not text deck can cut it out of, so deck does not keep it")
+
+// secretForms are the forms an answer may carry a secret in: as it is, escaped for JSON or a URL, and in base64 at
+// each of the three offsets it may start at inside a longer text, without the characters it shares with its neighbours.
+func secretForms(secrets []string) [][]byte {
+	var out []string
+	for _, v := range secrets {
+		for _, w := range []string{v, strings.TrimSpace(v)} {
+			if len(w) < 4 {
+				continue
+			}
+			quoted, _ := json.Marshal(w)
+			out = append(out, w, string(quoted[1:len(quoted)-1]), url.QueryEscape(w), url.PathEscape(w))
+			for _, enc := range []*base64.Encoding{base64.RawStdEncoding, base64.RawURLEncoding} {
+				for k := range 3 {
+					e := enc.EncodeToString(append(make([]byte, k), w...))
+					out = append(out, e[(8*k+5)/6:8*(k+len(w))/6])
+				}
+			}
+		}
+	}
+	slices.Sort(out)
+	var forms [][]byte
+	for _, f := range slices.Compact(out) {
+		if len(f) >= 4 {
+			forms = append(forms, []byte(f))
+		}
+	}
+	return forms
+}
+
+// scrubber reads an answer with each form of a secret replaced by [secret], or fails at the first when it refuses.
+type scrubber struct {
+	r         io.Reader
+	forms     [][]byte
+	refuse    bool
+	keep      int
+	pend, out []byte
+	err       error
+}
+
+func newScrubber(r io.Reader, forms [][]byte, refuse bool) io.Reader {
+	if len(forms) == 0 {
+		return r
+	}
+	s := &scrubber{r: r, forms: forms, refuse: refuse}
+	for _, f := range forms {
+		s.keep = max(s.keep, len(f))
+	}
+	return s
+}
+
+// scrubAll is b with each form of a secret replaced by [secret].
+func scrubAll(b []byte, forms [][]byte) []byte {
+	if len(forms) == 0 {
+		return b
+	}
+	s := &scrubber{forms: forms, pend: b}
+	_ = s.scan(true)
+	return s.out
+}
+
+func (s *scrubber) Read(p []byte) (int, error) {
+	buf := make([]byte, 32<<10)
+	for len(s.out) == 0 {
+		if s.err != nil {
+			return 0, s.err
+		}
+		n, err := s.r.Read(buf)
+		s.pend = append(s.pend, buf[:n]...)
+		if err != nil {
+			s.err = err
+		}
+		if err := s.scan(s.err != nil); err != nil {
+			s.err, s.out = err, nil
+			return 0, err
+		}
+	}
+	n := copy(p, s.out)
+	s.out = s.out[n:]
+	return n, nil
+}
+
+// scan moves what is read past every form into out; a form may still be cut by the next read in the last keep-1
+// bytes, which wait unless the answer has ended.
+func (s *scrubber) scan(final bool) error {
+	for {
+		at, n := -1, 0
+		for _, f := range s.forms {
+			if i := bytes.Index(s.pend, f); i >= 0 && (at < 0 || i < at || i == at && len(f) > n) {
+				at, n = i, len(f)
+			}
+		}
+		if at >= 0 && (final || at+s.keep <= len(s.pend)) {
+			if s.refuse {
+				return errHolds
+			}
+			s.out = append(append(s.out, s.pend[:at]...), "[secret]"...)
+			s.pend = s.pend[at+n:]
+			continue
+		}
+		cut := len(s.pend)
+		if !final {
+			cut = max(0, cut-(s.keep-1))
+		}
+		if at >= 0 {
+			cut = min(cut, at)
+		}
+		s.out = append(s.out, s.pend[:cut]...)
+		s.pend = s.pend[cut:]
+		return nil
+	}
 }
 
 // outside is the gate of a tool: what a call acts on, the one right it needs on that, and text it brings back from

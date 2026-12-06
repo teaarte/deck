@@ -1064,3 +1064,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `marked` (`yes`, `no`) with `answer: always` on the master's network alone, `yes` with a passkey touched within five
   minutes; a row of `rights_list` says `marked` when its always holds on such a turn.
   Modules: nothing.
+- 2026-12-06: a string value of an HTTP tool's JSON `body` may name a secret, `$secret.<name>`, or a field of a
+  secret whose value is a JSON object, `$secret.<name>.<field>` (a secret of the whole name, when set, wins); deck
+  fills it when it sends the call. A URL, a file body and a multipart body still refuse `$secret.`. Every answer is
+  cut of the call's secrets, also escaped for JSON or a URL or in base64, whatever its type; a binary answer that
+  holds one is refused and no file is saved.
+  Modules: a service that signs in by a POST of its login and password needs no token the owner mints: a login tool
+  with `"body": {"login": "$secret.svc.login", "password": "$secret.svc.password"}` and the owner's secret `svc` set
+  to `{"login": "…", "password": "…"}`.

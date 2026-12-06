@@ -31,7 +31,7 @@ func SecretURL(t HTTPTool) (name, query string, ok bool) {
 }
 
 // checkTemplate keeps an HTTP tool on its host: input fields fill the path, query, headers and body, never the host,
-// and $secret.<name> stands only in headers or as the whole URL with its hosts.
+// and $secret.<name> stands only in headers, string values of a JSON body, or as the whole URL with its hosts.
 func checkTemplate(t HTTPTool) []error {
 	var errs []error
 	fail := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
@@ -65,8 +65,11 @@ func checkTemplate(t HTTPTool) []error {
 	case strings.ContainsAny(host, "{}@"):
 		fail("url: input fields cannot fill the host")
 	}
-	if SecretRef.MatchString(t.URL) || SecretRef.Match(t.Body) {
-		fail("$secret is allowed only in headers")
+	if SecretRef.MatchString(t.URL) {
+		fail("$secret is allowed only in headers, the string values of a JSON body, or as the whole url")
+	}
+	if secretOutsideValues(t.Body) {
+		fail("$secret goes into a body only as a string value of a JSON body, never into a file or multipart body or a key")
 	}
 	fields := ObjectOf(t.Input).Fields()
 	if fields == nil {
@@ -103,6 +106,35 @@ func checkTemplate(t HTTPTool) []error {
 		}
 	}
 	return errs
+}
+
+// secretOutsideValues says a body names a secret where deck does not fill it: a file or multipart body, or a key.
+func secretOutsideValues(body json.RawMessage) bool {
+	if !SecretRef.Match(body) {
+		return false
+	}
+	v, err := DecodeValue(body)
+	if err != nil {
+		return true
+	}
+	if o, ok := v.(map[string]any); ok && (o["file"] != nil || o["multipart"] != nil) {
+		return true
+	}
+	var inKey func(any) bool
+	inKey = func(v any) bool {
+		switch x := v.(type) {
+		case map[string]any:
+			for k, e := range x {
+				if SecretRef.MatchString(k) || inKey(e) {
+					return true
+				}
+			}
+		case []any:
+			return slices.ContainsFunc(x, inKey)
+		}
+		return false
+	}
+	return inKey(v)
 }
 
 func loopback(host string) bool {

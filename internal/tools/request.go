@@ -46,9 +46,18 @@ func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t 
 	if err != nil {
 		return nil, err
 	}
+	var serr error
+	secret := func(name string) string {
+		v, err := h.Secrets(p.WorkspaceID, p.Name, name)
+		if err != nil && serr == nil {
+			serr = err
+		}
+		out.secrets = append(out.secrets, v)
+		return v
+	}
 	switch {
 	case len(t.Body) > 0:
-		b, err := makeBody(t, in, values, func(ref string) (files.Ref, error) { return h.Resolve(ctx, p.ID, act.ProcessID, ref) })
+		b, err := makeBody(t, in, values, func(ref string) (files.Ref, error) { return h.Resolve(ctx, p.ID, act.ProcessID, ref) }, secret)
 		if err != nil {
 			return nil, err
 		}
@@ -67,16 +76,10 @@ func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t 
 	if req, err = egress.Pin(req, egress.With(reach, req.URL.String())); err != nil {
 		return nil, fault.Wrap("deck: "+t.Name, err)
 	}
-	var serr error
 	header := func(s string) string {
 		return headerRef.ReplaceAllStringFunc(s, func(m string) string {
 			if name, ok := strings.CutPrefix(m, manifest.SecretPrefix); ok {
-				v, err := h.Secrets(p.WorkspaceID, p.Name, name)
-				if err != nil && serr == nil {
-					serr = err
-				}
-				out.secrets = append(out.secrets, v)
-				return v
+				return secret(name)
 			}
 			return put(m, in, func(s string) string { return s }, &missing)
 		})
@@ -94,12 +97,7 @@ func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t 
 		case "oauth2":
 			out.oauth = &a
 		default:
-			v, err := h.Secrets(p.WorkspaceID, p.Name, a.Secret)
-			if err != nil && serr == nil {
-				serr = err
-			}
-			out.secrets = append(out.secrets, v)
-			req.Header.Set(a.Header, a.Prefix+strings.TrimSpace(v))
+			req.Header.Set(a.Header, a.Prefix+strings.TrimSpace(secret(a.Secret)))
 		}
 	}
 	if serr != nil {

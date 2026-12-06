@@ -591,6 +591,13 @@ func (e *Env) view(msgs []map[string]json.RawMessage) *View {
 	d := decoder{comps: comps, view: v}
 	v.Blocks = d.panel(root, map[string]any{}, 0)
 	v.Side = d.blocks(asList(root["side"]), map[string]any{}, 0)
+	// The span of a block in the screen's grid is said by the screen, the block's own field in the view.
+	spans, _ := root["spans"].(map[string]any)
+	for _, b := range v.All() {
+		if span, ok := spans[b.ID]; ok {
+			b.Fields["span"] = span
+		}
+	}
 	v.link()
 	return v
 }
@@ -667,6 +674,11 @@ func (d decoder) block(id string, in map[string]any, depth int) *Block {
 		return b
 	case "Tabs":
 		b.Kind = "tabs"
+		for k, x := range c {
+			if k != "id" && k != "component" && k != "tabs" {
+				b.Fields[k] = x
+			}
+		}
 		for _, x := range asList(c["tabs"]) {
 			entry, _ := x.(map[string]any)
 			panel := d.comps[fmt.Sprint(entry["child"])]

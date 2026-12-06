@@ -20,20 +20,9 @@ func TestTheSpanOfAModuleBlockReachesTheScreen(t *testing.T) {
 	e.Project("web", strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "stat", "title": "Two", "span": 2, "source": {"collection": "notes"}, "value": "len(rows)"},
       {"type": "stat", "title": "Whole", "span": "full", "source": {"collection": "notes"}, "value": "len(rows)"},`, 1))
-	spans := map[string]any{}
-	for _, m := range e.ScreenMessages("web", "main", nil) {
-		var u struct {
-			Components []map[string]any `json:"components"`
-		}
-		_ = json.Unmarshal(m["updateComponents"], &u)
-		for _, c := range u.Components {
-			if title, ok := c["title"].(string); ok {
-				spans[title] = c["span"]
-			}
-		}
-	}
-	if spans["Two"] != float64(2) || spans["Whole"] != "full" {
-		t.Fatalf("a block takes the span of its manifest: %v", spans)
+	v := e.Read("web", "main", nil)
+	if two, whole := v.Block("Two").Fields["span"], v.Block("Whole").Fields["span"]; two != float64(2) || whole != "full" {
+		t.Fatalf("a block takes the span of its manifest: %v %v", two, whole)
 	}
 }
 
@@ -56,8 +45,7 @@ func TestAParamOfASourceTakesTheTypeOfItsField(t *testing.T) {
 		t.Fatalf("a param left out with no default is an error of the block, not a read without it: %s", drawn)
 	}
 	many := func(params map[string]any) bool {
-		drawn, _ := json.Marshal(e.ScreenMessages("web", "main", params))
-		return strings.Contains(string(drawn), `"title":"Many"`)
+		return e.Read("web", "main", params).Find("Many") != nil
 	}
 	if !many(map[string]any{"params": `{"n": "2"}`}) || many(map[string]any{"params": `{"n": "1"}`}) || many(nil) {
 		t.Fatal("a when reads the parameters of the screen in their type")
@@ -91,7 +79,7 @@ func TestAnEventReadsNoBlockItDoesNotChange(t *testing.T) {
 	e.Project("web", strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "stat", "title": "Some", "when": "len(rows) > 0", "source": {"from": "deck.probe_list"}},`, 1))
 	e.Probes.Store(0)
-	e.ScreenMessages("web", "main", map[string]any{"topic": "asks"})
+	e.Read("web", "main", map[string]any{"topic": "asks"})
 	if n := e.Probes.Load(); n != 0 {
 		t.Fatalf("an event of asks reads no probe: %d", n)
 	}
@@ -119,18 +107,7 @@ func TestAScreenNamesTheTopicsItFollows(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
 	e.Project("web", harness.WebNotes)
 	topics := func(project, screen string) []string {
-		for _, m := range e.ScreenMessages(project, screen, nil) {
-			var u struct {
-				Components []struct {
-					ID     string
-					Topics []string
-				}
-			}
-			if json.Unmarshal(m["updateComponents"], &u) == nil && len(u.Components) > 0 && u.Components[0].ID == "root" {
-				return u.Components[0].Topics
-			}
-		}
-		return nil
+		return e.Read(project, screen, nil).Topics
 	}
 	if got := topics("", "cockpit"); !slices.Contains(got, "asks") || !slices.Contains(got, "feed") || slices.Contains(got, "chat") {
 		t.Fatalf("the cockpit follows what it shows: %v", got)
@@ -166,7 +143,7 @@ func TestAScreenThatDrawsAgainIsHealthy(t *testing.T) {
     {"type": "dialog", "name": "more", "title": "More", "blocks": [{"type": "table", "title": "Broken", "source": {"collection": "tasks"}, "columns": [{"label": "X", "bind": "title + note"}]}]},
     {"type": "list"`, 1))
 	e.Must("deck.record_upsert", map[string]any{"project": "dialogs", "collection": "tasks", "records": `{"title": "a", "status": "doing"}`}, nil)
-	e.ScreenMessages("dialogs", "board", map[string]any{"dialog": "more", "block": "b0-in"})
+	e.Read("dialogs", "board", map[string]any{"dialog": "more", "block": "b0-in"})
 	e.WaitHealth("screen:dialogs.board", "error")
 	e.Screen("dialogs", "board", nil)
 	red := false
@@ -177,7 +154,7 @@ func TestAScreenThatDrawsAgainIsHealthy(t *testing.T) {
 		t.Fatal("a draw that left the dialog unread does not say the screen is healthy")
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "dialogs", "collection": "tasks", "records": `{"title": "a", "status": "doing", "note": "!"}`}, nil)
-	e.ScreenMessages("dialogs", "board", map[string]any{"dialog": "more", "block": "b0-in"})
+	e.Read("dialogs", "board", map[string]any{"dialog": "more", "block": "b0-in"})
 	for _, h := range e.Health() {
 		if h.Subject == "screen:dialogs.board" {
 			t.Fatalf("a read of the dialog that draws its block again is healthy: %+v", h)
@@ -196,9 +173,9 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 		"records": harness.Jsonl(map[string]any{"title": "alpha", "score": 1}, map[string]any{"title": "beta", "score": 7},
 			map[string]any{"title": "gamma", "score": 5})}, nil)
 
-	msgs := e.ScreenMessages("notes", "main", nil)
-	check.Messages(t, msgs)
-	data := e.Screen("notes", "main", nil)
+	main := e.View("notes", "main", nil)
+	check.View(t, main)
+	data := main.Data
 	if string(data["b0-0"]["value"]) != "3" || string(data["b0-1"]["value"]) != "12" {
 		t.Fatalf("a stat counts the rows, or sums them by its expression: %s %s", data["b0-0"]["value"], data["b0-1"]["value"])
 	}
@@ -222,12 +199,12 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 	}
 
 	id := int64(rows[0].ID.(float64))
-	page := e.ScreenMessages("notes", "note", map[string]any{"record": id})
-	check.Messages(t, page)
-	if !strings.Contains(string(page[1]["updateComponents"]), `"title":"Note: beta"`) {
-		t.Fatalf("a record page is titled with the record: %s", page[1]["updateComponents"])
+	page := e.View("notes", "note", map[string]any{"record": id})
+	check.View(t, page)
+	if page.Title != "Note: beta" {
+		t.Fatalf("a record page is titled with the record: %q", page.Title)
 	}
-	pd := e.Screen("notes", "note", map[string]any{"record": id})
+	pd := page.Data
 	card := harness.BlockData[struct {
 		Fields []struct {
 			Label string
@@ -259,7 +236,7 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 		t.Fatalf("the menu has deck's screens, then the project menu with its documents and settings apart: %+v", menu)
 	}
 	for _, name := range []string{"cockpit", "schedule", "files", "settings"} {
-		check.Messages(t, e.ScreenMessages("", name, nil))
+		check.View(t, e.Read("", name, nil))
 	}
 }
 
@@ -313,77 +290,72 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 	e.Project("notes", harness.WebManifest("http://127.0.0.1:1"))
 	// paths are the blocks a topic reads, with the tab and dialog of extra shown, or with each tab shown in turn.
 	paths := func(project, screen, topic string, extra ...string) []string {
-		var out []string
-		var msgs []map[string]json.RawMessage
+		var reads []*harness.View
 		switch {
 		case len(extra) > 1:
-			msgs = e.ScreenMessages(project, screen, map[string]any{"topic": topic, "tab": extra[0], "dialog": extra[1]})
+			reads = append(reads, e.Read(project, screen, map[string]any{"topic": topic, "tab": extra[0], "dialog": extra[1]}))
 		case len(extra) > 0:
-			msgs = e.ScreenMessages(project, screen, map[string]any{"topic": topic, "tab": extra[0]})
+			reads = append(reads, e.Read(project, screen, map[string]any{"topic": topic, "tab": extra[0]}))
 		default:
-			for _, p := range harness.TabPanels(e.ScreenMessages(project, screen, nil)) {
-				msgs = append(msgs, e.ScreenMessages(project, screen, map[string]any{"topic": topic, "tab": p[1]})...)
+			for _, tab := range e.Read(project, screen, nil).Tabs() {
+				reads = append(reads, e.Read(project, screen, map[string]any{"topic": topic, "tab": tab.Key}))
 			}
-			if len(msgs) == 0 {
-				msgs = e.ScreenMessages(project, screen, map[string]any{"topic": topic})
+			if len(reads) == 0 {
+				reads = append(reads, e.Read(project, screen, map[string]any{"topic": topic}))
 			}
 		}
-		for _, m := range msgs {
-			if len(m) != 2 || m["updateDataModel"] == nil {
-				t.Fatalf("a topic gives only data: %v", m)
+		var out []string
+		for _, v := range reads {
+			if v.Whole || v.Title != "" || len(v.Blocks) != 0 {
+				t.Fatalf("a topic gives only data: %+v", v)
 			}
-			var dm struct{ Path string }
-			_ = json.Unmarshal(m["updateDataModel"], &dm)
-			if !slices.Contains(out, dm.Path) {
-				out = append(out, dm.Path)
+			for _, p := range v.Paths() {
+				if !slices.Contains(out, p) {
+					out = append(out, p)
+				}
 			}
 		}
 		slices.Sort(out)
 		return out
 	}
-	if got := paths("notes", "main", "collection", ""); !slices.Equal(got, []string{"/b0-0", "/b0-1", "/b1-0-0", "/b3"}) {
+	if got := paths("notes", "main", "collection", ""); !slices.Equal(got, []string{"b0-0", "b0-1", "b1-0-0", "b3"}) {
 		t.Fatalf("collection reads the blocks of collections, of the tab shown: %v", got)
 	}
-	if got := paths("notes", "main", "collection", "Top"); !slices.Equal(got, []string{"/b0-0", "/b0-1", "/b1-1-0", "/b3"}) {
+	if got := paths("notes", "main", "collection", "Top"); !slices.Equal(got, []string{"b0-0", "b0-1", "b1-1-0", "b3"}) {
 		t.Fatalf("the tab shown is the one asked for: %v", got)
 	}
-	if got := paths("notes", "main", "asks"); !slices.Equal(got, []string{"/b2"}) {
+	if got := paths("notes", "main", "asks"); !slices.Equal(got, []string{"b2"}) {
 		t.Fatalf("asks reads the asks block: %v", got)
 	}
-	for topic, want := range map[string][]string{"feed": {"/b2"}, "asks": {"/b0", "/b1", "/b2"}, "processes": {"/b1", "/b2"}} {
+	for topic, want := range map[string][]string{"feed": {"b2"}, "asks": {"b0", "b1", "b2"}, "processes": {"b1", "b2"}} {
 		if got := paths("", "cockpit", topic); !slices.Equal(got, want) {
 			t.Fatalf("%s reads the lists of Today that show it, which stay on it while empty: %v", topic, got)
 		}
 	}
-	memory := []string{"/b0-4-0", "/b0-4-1", "/b0-4-2", "/b0-4-3", "/b0-4-4", "/b0-4-5"}
-	for topic, signIns := range map[string][]string{"health": {"/b0-0-5"}, "models": nil} {
+	memory := []string{"b0-4-0", "b0-4-1", "b0-4-2", "b0-4-3", "b0-4-4", "b0-4-5"}
+	for topic, signIns := range map[string][]string{"health": {"b0-0-5"}, "models": nil} {
 		mem := memory
 		if topic == "health" {
-			mem = []string{"/b0-4-2"}
+			mem = []string{"b0-4-2"}
 		}
-		want := slices.Concat([]string{"/b0-0-4"}, signIns, []string{"/b0-0-6", "/b0-1-2", "/b0-3-0", "/b0-3-1"}, mem, []string{"/b0-6-0"})
+		want := slices.Concat([]string{"b0-0-4"}, signIns, []string{"b0-0-6", "b0-1-2", "b0-3-0", "b0-3-1"}, mem, []string{"b0-6-0"})
 		if got := paths("", "settings", topic); !slices.Equal(got, want) {
 			t.Fatalf("%s reads what is broken and passes, the work, the sign-ins and the models, the modules, the memory and the version: %v", topic, got)
 		}
-		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, "/b0-3-2-0") {
+		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, "b0-3-2-0") {
 			t.Fatalf("%s reads every check in its open dialog: %v", topic, got)
 		}
-		var open []string
-		for _, m := range e.ScreenMessages("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["b0-0-9"]`}) {
-			var dm struct{ Path string }
-			_ = json.Unmarshal(m["updateDataModel"], &dm)
-			open = append(open, dm.Path)
-		}
-		if !slices.Contains(open, "/b0-0-9") || slices.Contains(open, "/b0-0-7") {
+		open := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["b0-0-9"]`}).Paths()
+		if !slices.Contains(open, "b0-0-9") || slices.Contains(open, "b0-0-7") {
 			t.Fatalf("%s reads the connections once opened, and no collapsed block the owner did not open: %v", topic, open)
 		}
 	}
-	if got := paths("", "settings", "documents"); !slices.Contains(got, "/b0-1-2") {
+	if got := paths("", "settings", "documents"); !slices.Contains(got, "b0-1-2") {
 		t.Fatalf("documents reads the projects, whose descriptions are their prompts: %v", got)
 	}
 	for _, topic := range []string{"projects", "spaceship"} {
-		if n := len(e.ScreenMessages("notes", "main", map[string]any{"topic": topic})); n != 7 || len(e.Screen("notes", "main", map[string]any{"topic": topic})) != 5 {
-			t.Fatalf("a topic no block reads gives the whole screen with its data but of the tab not shown: %s, %d messages", topic, n)
+		if v := e.Read("notes", "main", map[string]any{"topic": topic}); !v.Whole || len(v.Data) != 5 {
+			t.Fatalf("a topic no block reads gives the whole screen with its data but of the tab not shown: %s, %v", topic, v.Paths())
 		}
 	}
 }
@@ -419,7 +391,7 @@ func TestProcessPageShowsItsLogInTheWordsOfACP(t *testing.T) {
 	harness.WaitEvent(t, stream, events.Event{Topic: "log"})
 	e.Until("four lines", func() bool { return len(e.Log(id)) == 4 })
 
-	harness.NewCatalogCheck(t).Messages(t, e.ScreenMessages("", "process", map[string]any{"record": id}))
+	harness.NewCatalogCheck(t).View(t, e.Read("", "process", map[string]any{"record": id}))
 	data := e.Screen("", "process", map[string]any{"record": id})
 	lines := harness.BlockData[[]map[string]string](t, data["b2"]["lines"])
 	if len(lines) != 4 || lines[3]["kind"] != "thought" || lines[2]["kind"] != "tool" || lines[2]["id"] != "t1" || lines[2]["title"] != "Read" ||
@@ -626,8 +598,9 @@ func TestTheMasterSettingsShowWhatItDoesOnSchedule(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	check := harness.NewCatalogCheck(t)
-	check.Messages(t, e.ScreenMessages("master", "settings", nil))
-	data := e.Screen("master", "settings", nil)
+	settings := e.View("master", "settings", nil)
+	check.View(t, settings)
+	data := settings.Data
 	var sched []harness.ScreenRow
 	for id, d := range data {
 		if strings.Contains(string(d["rows"]), `review"`) && strings.Contains(string(d["rows"]), "30 10 * * *") {
@@ -635,11 +608,10 @@ func TestTheMasterSettingsShowWhatItDoesOnSchedule(t *testing.T) {
 		}
 	}
 	if len(sched) == 0 {
-		t.Fatalf("the settings of the master list its runs on schedule: %v", harness.Keys(data))
+		t.Fatalf("the settings of the master list its runs on schedule: %v", settings.Paths())
 	}
-	comps := string(e.ScreenMessages("master", "settings", nil)[1]["updateComponents"])
-	for _, gone := range []string{`"title":"Tools"`, `"title":"Tokens with access"`, `"title":"Secrets"`} {
-		if strings.Contains(comps, gone) {
+	for _, gone := range []string{"Tools", "Tokens with access", "Secrets"} {
+		if settings.Find(gone) != nil {
 			t.Fatalf("an empty block is left out of the settings of the master: %s", gone)
 		}
 	}

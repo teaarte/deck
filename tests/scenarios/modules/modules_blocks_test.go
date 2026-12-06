@@ -38,16 +38,17 @@ func TestBlocksShowValuesByTheirFormat(t *testing.T) {
 	e.Project("coin", harness.EstimateManifest)
 	seedEstimates(e)
 
-	msgs := e.ScreenMessages("coin", "main", nil)
-	check.Messages(t, msgs)
-	comps := string(msgs[1]["updateComponents"])
-	for _, want := range []string{`"component":"stat","currency":"USD","data":{"path":"/b0"},"format":"money"`,
-		`"columns":[{"format":"relative","label":"Made"},{"label":"Horizon"},{"format":"percent","label":"Change"},{"format":"tag","label":"Status"},{"format":"link","label":"Source"}]`} {
-		if !strings.Contains(comps, want) {
-			t.Fatalf("the format goes with the block, not into its values: %s lacks %s", comps, want)
-		}
+	view := e.View("coin", "main", nil)
+	check.View(t, view)
+	stat := view.ByID("b0")
+	if stat == nil || stat.Kind != "stat" || stat.Fields["currency"] != "USD" || stat.Fields["format"] != "money" || stat.Data == nil {
+		t.Fatalf("the format goes with the block, not into its values: %+v", stat)
 	}
-	data := e.Screen("coin", "main", nil)
+	columns, _ := json.Marshal(view.ByID("b1").Fields["columns"])
+	if want := `[{"format":"relative","label":"Made"},{"label":"Horizon"},{"format":"percent","label":"Change"},{"format":"tag","label":"Status"},{"format":"link","label":"Source"}]`; string(columns) != want {
+		t.Fatalf("the format goes with the column, not into its values: %s, want %s", columns, want)
+	}
+	data := view.Data
 	if v := string(data["b0"]["value"]); v != "62340.25" {
 		t.Fatalf("a stat keeps its value raw: %s", v)
 	}
@@ -55,11 +56,11 @@ func TestBlocksShowValuesByTheirFormat(t *testing.T) {
 	if len(rows) != 2 || rows[0].Cells[2] != 0.042 || rows[0].Cells[0] != "2026-10-02T09:00:00Z" {
 		t.Fatalf("cells keep their values raw: %+v", rows)
 	}
-	page := e.ScreenMessages("coin", "estimate", map[string]any{"record": rows[0].ID})
-	check.Messages(t, page)
+	page := e.View("coin", "estimate", map[string]any{"record": rows[0].ID})
+	check.View(t, page)
 	card := harness.BlockData[struct {
 		Fields []map[string]any
-	}](t, e.Screen("coin", "estimate", map[string]any{"record": rows[0].ID})["b0"]["value"])
+	}](t, page.Data["b0"]["value"])
 	if len(card.Fields) != 3 || card.Fields[1]["format"] != "percent" || card.Fields[1]["value"] != 0.042 || card.Fields[0]["format"] != "datetime" {
 		t.Fatalf("a card field carries its format: %+v", card.Fields)
 	}
@@ -99,8 +100,9 @@ func TestBlocksTakeTheToneOfTheirValues(t *testing.T) {
 	check := harness.NewCatalogCheck(t)
 	e.Project("coin", harness.EstimateManifest)
 	seedEstimates(e)
-	check.Messages(t, e.ScreenMessages("coin", "main", nil))
-	data := e.Screen("coin", "main", nil)
+	main := e.View("coin", "main", nil)
+	check.View(t, main)
+	data := main.Data
 	if tone := string(data["b0"]["tone"]); tone != `"ok"` {
 		t.Fatalf("a stat takes its tone over rows: %s", tone)
 	}
@@ -121,9 +123,9 @@ func TestBlocksTakeTheToneOfTheirValues(t *testing.T) {
 	if got := e.Screen("coin", "main", nil)["b1"]; string(got["state"]) != `"ready"` || len(harness.BlockData[[]harness.ScreenRow](t, got["rows"])) != 3 {
 		t.Fatalf("a tone that fails over a row, such as change < 0 without change, is no tone: %s %s", got["state"], got["error"])
 	}
-	page := e.ScreenMessages("coin", "estimate", map[string]any{"record": rows[1].ID})
-	check.Messages(t, page)
-	card := harness.BlockData[struct{ Fields []map[string]any }](t, e.Screen("coin", "estimate", map[string]any{"record": rows[1].ID})["b0"]["value"])
+	page := e.View("coin", "estimate", map[string]any{"record": rows[1].ID})
+	check.View(t, page)
+	card := harness.BlockData[struct{ Fields []map[string]any }](t, page.Data["b0"]["value"])
 	if card.Fields[1]["tone"] != "error" || card.Fields[0]["tone"] != nil {
 		t.Fatalf("a card field takes its tone over the record: %+v", card.Fields)
 	}
@@ -151,8 +153,9 @@ func TestABlockWithoutItemsSaysSoInItsOwnWords(t *testing.T) {
 	e := harness.New(t)
 	check := harness.NewCatalogCheck(t)
 	e.Project("coin", harness.EstimateManifest)
-	check.Messages(t, e.ScreenMessages("coin", "main", nil))
-	data := e.Screen("coin", "main", nil)
+	main := e.View("coin", "main", nil)
+	check.View(t, main)
+	data := main.Data
 	for id, want := range map[string]string{"b0": "No prices yet", "b1": "No estimates yet", "b2": ""} {
 		var got struct{ State, Empty, Error string }
 		raw, _ := json.Marshal(data[id])
@@ -183,25 +186,32 @@ func TestABlockIsOnTheScreenOnlyWhereItsWhenHolds(t *testing.T) {
 	e := harness.New(t)
 	check := harness.NewCatalogCheck(t)
 	e.Project("coin", harness.EstimateManifest)
-	blocks := func(screen string, extra map[string]any) (string, map[string]map[string]json.RawMessage) {
-		msgs := e.ScreenMessages("coin", screen, extra)
-		check.Messages(t, msgs)
-		return string(msgs[1]["updateComponents"]), e.Screen("coin", screen, extra)
+	blocks := func(screen string, extra map[string]any) *harness.View {
+		v := e.View("coin", screen, extra)
+		check.View(t, v)
+		return v
 	}
-	comps, data := blocks("main", nil)
-	if strings.Contains(comps, `"title":"Missed"`) || data["b3"] != nil || !strings.Contains(comps, `"children":["b0","b1","b2","b4"]`) {
-		t.Fatalf("a block whose when does not hold over its rows is not on the screen: %s %v", comps, data["b3"])
+	ids := func(v *harness.View) []string {
+		var out []string
+		for _, b := range v.Blocks {
+			out = append(out, b.ID)
+		}
+		return out
+	}
+	v := blocks("main", nil)
+	if v.Find("Missed") != nil || v.Data["b3"] != nil || !slices.Equal(ids(v), []string{"b0", "b1", "b2", "b4"}) {
+		t.Fatalf("a block whose when does not hold over its rows is not on the screen: %v %v", ids(v), v.Data["b3"])
 	}
 	seedEstimates(e)
-	comps, data = blocks("main", nil)
-	if !strings.Contains(comps, `"title":"Missed"`) || len(harness.BlockData[[]harness.ListItem](t, data["b3"]["items"])) != 1 {
-		t.Fatalf("it is there once its when holds: %s", comps)
+	v = blocks("main", nil)
+	if v.Find("Missed") == nil || len(harness.BlockData[[]harness.ListItem](t, v.Data["b3"]["items"])) != 1 {
+		t.Fatalf("it is there once its when holds: %v", ids(v))
 	}
-	if msgs := e.ScreenMessages("coin", "main", map[string]any{"topic": "collection"}); msgs[0]["createSurface"] == nil {
-		t.Fatalf("an event the when reads resolves the screen whole: %v", msgs[0])
+	if !e.Read("coin", "main", map[string]any{"topic": "collection"}).Whole {
+		t.Fatal("an event the when reads resolves the screen whole")
 	}
-	if msgs := e.ScreenMessages("coin", "main", map[string]any{"topic": "asks"}); len(msgs) > 0 && msgs[0]["createSurface"] != nil {
-		t.Fatalf("an event no when reads resolves only its blocks: %v", msgs[0])
+	if e.Read("coin", "main", map[string]any{"topic": "asks"}).Whole {
+		t.Fatal("an event no when reads resolves only its blocks")
 	}
 	var recs []struct {
 		ID   int64
@@ -212,9 +222,9 @@ func TestABlockIsOnTheScreenOnlyWhereItsWhenHolds(t *testing.T) {
 		t.Fatalf("one estimate is open, one missed: %+v", recs)
 	}
 	for _, rec := range recs {
-		comps, _ := blocks("estimate", map[string]any{"record": rec.ID})
-		if strings.Contains(comps, `"title":"Still open"`) != (rec.Data.Status == "open") {
-			t.Fatalf("a block reads the record of its page in its when (%s): %s", rec.Data.Status, comps)
+		page := blocks("estimate", map[string]any{"record": rec.ID})
+		if (page.Find("Still open") != nil) != (rec.Data.Status == "open") {
+			t.Fatalf("a block reads the record of its page in its when (%s): %v", rec.Data.Status, ids(page))
 		}
 	}
 	for _, tc := range []struct{ from, to, want string }{
@@ -242,10 +252,10 @@ func TestAChartDrawsTheItemsOfItsSourceAsSeries(t *testing.T) {
 		t.Fatalf("a chart without points says so: %s", got["state"])
 	}
 	seedEstimates(e)
-	msgs := e.ScreenMessages("coin", "main", nil)
-	check.Messages(t, msgs)
-	if comps := string(msgs[1]["updateComponents"]); !strings.Contains(comps, `"component":"chart","currency":"USD","data":{"path":"/b4"},"format":"money","id":"b4","kind":"line"`) {
-		t.Fatalf("a chart carries its kind and format: %s", comps)
+	main := e.View("coin", "main", nil)
+	check.View(t, main)
+	if c := main.ByID("b4"); c == nil || c.Kind != "chart" || c.Fields["currency"] != "USD" || c.Fields["format"] != "money" || c.Fields["kind"] != "line" || c.Data == nil {
+		t.Fatalf("a chart carries its kind and format: %+v", c)
 	}
 	type chartV struct {
 		X      []any
@@ -254,7 +264,7 @@ func TestAChartDrawsTheItemsOfItsSourceAsSeries(t *testing.T) {
 			Values []any
 		}
 	}
-	v := harness.BlockData[chartV](t, e.Screen("coin", "main", nil)["b4"]["value"])
+	v := harness.BlockData[chartV](t, main.Data["b4"]["value"])
 	if fmt.Sprint(v.X) != "[2026-10-01T10:00:00Z 2026-10-02T10:00:00Z]" || len(v.Series) != 2 || v.Series[0].Label != "COIN" ||
 		fmt.Sprint(v.Series[0].Values) != "[61000.5 62340.25]" || fmt.Sprint(v.Series[1].Values) != "[<nil> 63000]" {
 		t.Fatalf("a chart gives x and its series in the order of the sort, null for a gap: %+v", v)
@@ -268,9 +278,9 @@ func TestAChartDrawsTheItemsOfItsSourceAsSeries(t *testing.T) {
 	if len(v.X) != 500 || len(v.Series[0].Values) != 500 || v.X[499] != "2026-10-02T10:00:00Z" {
 		t.Fatalf("a chart draws the last 500 points: %d, last %v", len(v.X), v.X[len(v.X)-1])
 	}
-	projects := e.ScreenMessages("coin", "projects", nil)
-	check.Messages(t, projects)
-	v = harness.BlockData[chartV](t, e.Screen("coin", "projects", nil)["b0"]["value"])
+	projects := e.View("coin", "projects", nil)
+	check.View(t, projects)
+	v = harness.BlockData[chartV](t, projects.Data["b0"]["value"])
 	if len(v.X) == 0 || !slices.Contains(v.X, any("coin")) || len(v.Series[0].Values) != len(v.X) || v.Series[0].Values[0] == nil {
 		t.Fatalf("a chart reads a deck command: %+v", v)
 	}
@@ -314,8 +324,9 @@ func TestMediaShowsTheFilesOfItsProjectOnly(t *testing.T) {
 		map[string]any{"title": "a scan", "file": mine}, map[string]any{"title": "b theirs", "file": theirs},
 		map[string]any{"title": "c chart", "file": "charts/today 1.pdf"}, map[string]any{"title": "d escape", "file": "../secret.txt"},
 		map[string]any{"title": "e link", "file": "link.txt"}, map[string]any{"title": "f gone", "file": "nope.pdf"})}, nil)
-	check.Messages(t, e.ScreenMessages("coin", "files", nil))
-	got := e.Screen("coin", "files", nil)["b0"]
+	shown := e.View("coin", "files", nil)
+	check.View(t, shown)
+	got := shown.Data["b0"]
 	var files []map[string]any
 	_ = json.Unmarshal(got["files"], &files)
 	if string(got["state"]) != `"ready"` || len(files) != 6 {

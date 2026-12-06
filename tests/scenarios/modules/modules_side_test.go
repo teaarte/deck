@@ -1,7 +1,6 @@
 package modules
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 
@@ -18,12 +17,15 @@ func TestASideFilterNarrowsTheBlocksOfItsScreen(t *testing.T) {
 		map[string]any{"title": "a", "coin": "COIN", "side": "long"}, map[string]any{"title": "b", "coin": "ETH", "side": "short"},
 		map[string]any{"title": "c", "coin": "COIN", "side": "short"})}, nil)
 
-	msgs := e.ScreenMessages("lab", "lab", map[string]any{"lang": "ru"})
-	raw, _ := json.Marshal(msgs)
-	if !strings.Contains(string(raw), `"side":["s0","s1","s2","s3"]`) || !strings.Contains(string(raw), `"component":"filter"`) {
-		t.Fatalf("the root of the screen names the blocks of its side panel: %s", raw)
+	view := e.View("lab", "lab", map[string]any{"lang": "ru"})
+	var ids []string
+	for _, b := range view.Side {
+		ids = append(ids, b.ID)
 	}
-	all := e.Screen("lab", "lab", map[string]any{"lang": "ru"})
+	if strings.Join(ids, ",") != "s0,s1,s2,s3" || len(view.Kind("filter")) == 0 {
+		t.Fatalf("the screen names the blocks of its side panel: %v", ids)
+	}
+	all := view.Data
 	type filter struct {
 		Field, Label, Value string
 		Options, Labels     []string

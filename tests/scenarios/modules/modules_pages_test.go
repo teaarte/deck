@@ -11,7 +11,6 @@ import (
 	"image/draw"
 	"image/jpeg"
 	gopng "image/png"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -49,16 +48,14 @@ func TestADialogReadsItsBlocksWhenItOpensAPageAtATime(t *testing.T) {
 		t.Fatalf("an open dialog reads its table, its limit a page: %d rows, %s more", len(rows), open["b0-0"]["more"])
 	}
 
-	msgs := e.ScreenMessages("web", "main", map[string]any{"dialog": "all", "block": "b0-in", "pages": `{"b0-0": 2}`})
-	alone := harness.DataOf(t, msgs)
+	read := e.Read("web", "main", map[string]any{"dialog": "all", "block": "b0-in", "pages": `{"b0-0": 2}`})
+	alone := read.Data
 	_ = json.Unmarshal(alone["b0-0"]["rows"], &rows)
-	if len(msgs) != 2 || len(alone) != 2 || len(rows) != 4 || string(alone["b0-0"]["more"]) != "1" {
-		t.Fatalf("a read of the dialog alone gives only its data, its table two pages: %v %d rows", harness.Keys(alone), len(rows))
+	if len(alone) != 2 || len(rows) != 4 || string(alone["b0-0"]["more"]) != "1" {
+		t.Fatalf("a read of the dialog alone gives only its data, its table two pages: %v %d rows", read.Paths(), len(rows))
 	}
-	for _, m := range msgs {
-		if m["updateDataModel"] == nil {
-			t.Fatalf("a read of one block gives only data: %v", m)
-		}
+	if read.Whole || read.Title != "" || len(read.Blocks) != 0 {
+		t.Fatalf("a read of one block gives only data: %+v", read)
 	}
 
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "f"})}, nil)
@@ -77,17 +74,10 @@ func TestASpanOfAContainerInsideColumnsIsItsWeight(t *testing.T) {
 	e.Project("web", strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
       {"type": "columns", "span": 2, "blocks": [{"type": "document", "document": "a.md"},
         {"type": "tabs", "span": 2, "tabs": [{"title": "One", "blocks": [{"type": "document", "document": "a.md"}]}]}]},`, 1))
-	comps := map[string]map[string]any{}
-	for _, m := range e.ScreenMessages("web", "main", nil) {
-		var uc struct{ Components []map[string]any }
-		_ = json.Unmarshal(m["updateComponents"], &uc)
-		for _, c := range uc.Components {
-			comps[c["id"].(string)] = c
-		}
-	}
-	spans, _ := comps["root"]["spans"].(map[string]any)
-	if comps["b0"]["component"] != "Row" || spans["b0"] != float64(2) || comps["b0-1"]["component"] != "Tabs" || comps["b0-1"]["weight"] != float64(2) {
-		t.Fatalf("the span of columns is the screen's, that of tabs inside them their weight: %v %v %v", comps["root"], comps["b0"], comps["b0-1"])
+	v := e.Read("web", "main", nil)
+	cols, tabs := v.ByID("b0"), v.ByID("b0-1")
+	if cols == nil || tabs == nil || cols.Kind != "columns" || cols.Fields["span"] != float64(2) || tabs.Kind != "tabs" || tabs.Fields["weight"] != float64(2) {
+		t.Fatalf("the span of columns is the screen's, that of tabs inside them their weight: %+v %+v", cols, tabs)
 	}
 }
 
@@ -99,7 +89,7 @@ func TestATabNotShownIsReadWhenShown(t *testing.T) {
 	e.Project("notes", harness.WebManifest("http://127.0.0.1:1"))
 	e.Must("deck.record_upsert", map[string]any{"project": "notes", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "alpha", "score": 7})}, nil)
 	read := func(extra map[string]any) []string {
-		return slices.Sorted(maps.Keys(harness.DataOf(t, e.ScreenMessages("notes", "main", extra))))
+		return e.Read("notes", "main", extra).Paths()
 	}
 	if got := read(nil); !slices.Contains(got, "b1-0-0") || slices.Contains(got, "b1-1-0") {
 		t.Fatalf("the first tab is read, the other waits: %v", got)
@@ -111,7 +101,7 @@ func TestATabNotShownIsReadWhenShown(t *testing.T) {
 		t.Fatalf("a read of the block of a tab gives its blocks: %v", got)
 	}
 	var tabs int
-	all := harness.DataOf(t, e.ScreenMessages("", "settings", nil))
+	all := e.Read("", "settings", nil).Data
 	whole := e.Screen("", "settings", nil)
 	for id := range whole {
 		if strings.HasPrefix(id, "b0-") {
@@ -136,7 +126,7 @@ func TestABlockWithoutALimitShowsAPage(t *testing.T) {
 		recs = append(recs, map[string]any{"title": fmt.Sprintf("note %02d", i), "source": "web", "note": "longer"})
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(recs...)}, nil)
-	data := harness.DataOf(t, e.ScreenMessages("web", "main", nil))
+	data := e.Read("web", "main", nil).Data
 	rows := harness.BlockData[[]harness.ScreenRow](t, data["b3"]["rows"])
 	if len(rows) != 50 || string(data["b3"]["more"]) != "10" || len(harness.BlockData[[]map[string]any](t, data["b0"]["items"])) != 50 {
 		t.Fatalf("a table and a list without a limit show a page and say how many more: %d rows, more %s", len(rows), data["b3"]["more"])
@@ -144,7 +134,7 @@ func TestABlockWithoutALimitShowsAPage(t *testing.T) {
 	if d := rows[0].Details; len(d) != 2 || d[0] != nil || d[1] != "longer" {
 		t.Fatalf("details that say what the cell says are left out: %v", d)
 	}
-	more := harness.DataOf(t, e.ScreenMessages("web", "main", map[string]any{"pages": `{"b3": 2}`}))
+	more := e.Read("web", "main", map[string]any{"pages": `{"b3": 2}`}).Data
 	if n := len(harness.BlockData[[]harness.ScreenRow](t, more["b3"]["rows"])); n != 60 {
 		t.Fatalf("the next page shows the rest: %d", n)
 	}
@@ -224,26 +214,18 @@ func TestAChatReadsItsPartsByTheirOwnTopics(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	paths := func(extra map[string]any) []string {
-		var out []string
-		for _, m := range e.ScreenMessages("", "chat", extra) {
-			var dm struct{ Path string }
-			if json.Unmarshal(m["updateDataModel"], &dm) == nil && dm.Path != "" {
-				out = append(out, dm.Path)
-			}
-		}
-		slices.Sort(out)
-		return out
+		return e.Read("", "chat", extra).Paths()
 	}
 	for _, c := range []struct {
 		in   map[string]any
 		want []string
 	}{
-		{nil, []string{"/b0", "/b0-topics", "/b0-turn"}},
-		{map[string]any{"topic": "log", "changed": "master"}, []string{"/b0-turn"}},
+		{nil, []string{"b0", "b0-topics", "b0-turn"}},
+		{map[string]any{"topic": "log", "changed": "master"}, []string{"b0-turn"}},
 		{map[string]any{"topic": "log", "changed": "notes"}, nil},
-		{map[string]any{"topic": "chat"}, []string{"/b0", "/b0-topics"}},
-		{map[string]any{"topic": "asks"}, []string{"/b0-topics", "/b0-turn"}},
-		{map[string]any{"topic": "assignments"}, []string{"/b0-topics"}},
+		{map[string]any{"topic": "chat"}, []string{"b0", "b0-topics"}},
+		{map[string]any{"topic": "asks"}, []string{"b0-topics", "b0-turn"}},
+		{map[string]any{"topic": "assignments"}, []string{"b0-topics"}},
 	} {
 		if got := paths(c.in); !slices.Equal(got, c.want) {
 			t.Errorf("%v reads %v, want %v", c.in, got, c.want)

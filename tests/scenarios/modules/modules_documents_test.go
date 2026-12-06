@@ -71,7 +71,7 @@ func TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage(t 
 	if s, x := menu[1].Screens, menu[1].Extra; menu[1].Project != "other" && menu[2].Project != "web" || len(s) != 1 || len(x) != 2 || x[0].Name != "documents" || x[0].Title != "Files" || x[0].Icon != "folder" || x[1].Name != "settings" {
 		t.Fatalf("each project menu has its own screens, its files and settings apart: %+v", menu)
 	}
-	check.Messages(t, e.ScreenMessages("web", "documents", nil))
+	check.View(t, e.Read("web", "documents", nil))
 	type tileV struct {
 		ID               any
 		Title, Icon, Url string
@@ -98,22 +98,16 @@ func TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage(t 
 
 	page := func(id int64) documentV {
 		t.Helper()
-		msgs := e.ScreenMessages("web", "document", map[string]any{"record": id})
-		check.Messages(t, msgs)
-		return harness.BlockData[documentV](t, e.Screen("web", "document", map[string]any{"record": id})["b0"]["value"])
+		v := e.View("web", "document", map[string]any{"record": id})
+		check.View(t, v)
+		return harness.BlockData[documentV](t, v.Data["b0"]["value"])
 	}
 	d := page(crit.ID)
 	if d.Text != "# Criteria\n\n- **short**" || d.Revision != 2 || !d.Editable || len(d.Revisions) != 2 || d.Revisions[0].Reason != "tighter" {
 		t.Fatalf("a document page shows the current text and the revisions: %+v", d)
 	}
-	var title string
-	for _, m := range e.ScreenMessages("web", "document", map[string]any{"record": crit.ID}) {
-		if raw, ok := m["updateComponents"]; ok && strings.Contains(string(raw), `"Document: notes/criteria.md"`) {
-			title = "ok"
-		}
-	}
-	if title == "" {
-		t.Fatal("the page is titled by the document name")
+	if title := e.Read("web", "document", map[string]any{"record": crit.ID}).Title; title != "Document: notes/criteria.md" {
+		t.Fatalf("the page is titled by the document name: %q", title)
 	}
 	for _, name := range []string{"custom/chart.html", "manifest.json"} {
 		id := int64(0)
@@ -141,10 +135,10 @@ func TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage(t 
 	}
 	harness.WaitEvent(t, stream, events.Event{Topic: "documents"})
 	var got documentV
-	for _, m := range e.ScreenMessages("web", "document", map[string]any{"record": crit.ID, "topic": "documents"}) {
-		var dm struct{ Value struct{ Value documentV } }
-		if json.Unmarshal(m["updateDataModel"], &dm) == nil && dm.Value.Value.Name != "" {
-			got = dm.Value.Value
+	for _, d := range e.Read("web", "document", map[string]any{"record": crit.ID, "topic": "documents"}).Data {
+		var doc documentV
+		if json.Unmarshal(d["value"], &doc) == nil && doc.Name != "" {
+			got = doc
 		}
 	}
 	if got.Text != "# Criteria\n\nfirst" || got.Revision != 3 {
@@ -164,7 +158,7 @@ func TestADocumentBlockOfAManifestShowsTheDocumentItNamesAndMarkdownIsOptIn(t *t
 		"records": harness.Jsonl(map[string]any{"title": "alpha", "note": "**bold** note"})}, &recs)
 	rec := recs.IDs[0]
 
-	check.Messages(t, e.ScreenMessages("web", "main", nil))
+	check.View(t, e.Read("web", "main", nil))
 	main := e.Screen("web", "main", nil)
 	if d := harness.BlockData[documentV](t, main["b1"]["value"]); d.ID != 0 || d.Name != "notes/criteria.md" || !d.Editable {
 		t.Fatalf("a document not written yet shows empty and can be written: %+v", d)
@@ -178,7 +172,7 @@ func TestADocumentBlockOfAManifestShowsTheDocumentItNamesAndMarkdownIsOptIn(t *t
 		t.Fatalf("the text of a list stays text: %+v", items)
 	}
 
-	check.Messages(t, e.ScreenMessages("web", "note", map[string]any{"record": rec}))
+	check.View(t, e.Read("web", "note", map[string]any{"record": rec}))
 	note := e.Screen("web", "note", map[string]any{"record": rec})
 	card := harness.BlockData[struct {
 		Fields []map[string]any

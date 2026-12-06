@@ -128,7 +128,7 @@ func (g *Gateway) Recover(ctx context.Context) error {
 		k := fmt.Sprint(c.ProjectID.Int64, c.Tool, c.Params)
 		made[k] = append(made[k], c.ID)
 	}
-	res, _ := json.Marshal(Outcome{Error: "deck stopped while making this call; it is listed for the owner as an unknown outcome"})
+	stopped := Outcome{Error: "deck stopped while making this call; it is listed for the owner as an unknown outcome"}
 	err = g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		if err := q.FreeSlotKeys(ctx); err != nil {
 			return err
@@ -138,12 +138,15 @@ func (g *Gateway) Recover(ctx context.Context) error {
 		}
 		for _, r := range running {
 			a := r.Ask
-			if err := q.SettleDecision(ctx, db.SettleDecisionParams{Result: string(res), AskID: sql.NullInt64{Int64: a.ID, Valid: true}}); err != nil {
-				return err
-			}
 			f, _ := ask.Decode[Frozen](a.Payload)
 			if lost[fmt.Sprint(a.ProjectID.Int64, f.Call.Command, string(f.Call.Input))] {
+				if err := g.settleRun(ctx, q, a, stopped); err != nil {
+					return err
+				}
 				continue
+			}
+			if err := q.SettleDecision(ctx, sql.NullInt64{Int64: a.ID, Valid: true}); err != nil {
+				return err
 			}
 			if _, err := q.DeliverAsk(ctx, db.DeliverAskParams{ID: a.ID, Now: store.Time(g.st.Now())}); err != nil {
 				return err

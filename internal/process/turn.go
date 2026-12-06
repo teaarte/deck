@@ -306,6 +306,7 @@ func (r *Runner) converse(ctx context.Context, t *turn, a *agentTurn) {
 		if in, ok := o.(takeIn); ok {
 			f.res, f.err = in.res, in.err
 			_ = r.st.Tx(bg, func(ctx context.Context, q *db.Queries) error { return asks.mark(ctx, q, r.now()) })
+			r.gw.Told(asks.Asks)
 			asks = told{}
 			r.providerHealth(bg, pv, f.res, f.err)
 			r.deps.Router.Heard(bg, a.proj.WorkspaceID, pv.Name(), Heard{OK: f.err == nil && f.res.Fault == nil, Windows: f.res.Quota})

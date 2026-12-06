@@ -541,3 +541,55 @@ func TestOneFailedProposalHoldsBackOnlyItsAsk(t *testing.T) {
 		t.Fatalf("no request is held open any more: %v", row)
 	}
 }
+
+// TestACallAfterTheOwnersYesKeepsNoAnswer: a call that waited for the owner's yes hands what it gave to its caller,
+// and the base keeps no answer of it. spec: DATA-012, DDATA-013
+func TestACallAfterTheOwnersYesKeepsNoAnswer(t *testing.T) {
+	t.Parallel()
+	const answer = "answer-of-the-service-5c1e"
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		harness.JsonReply(w, `{"note": "`+answer+`"}`)
+	})
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.N == 1 || c.N == 3 {
+			_, _ = c.Tool(ctx, "notes__post", map[string]any{"id": fmt.Sprint("n", c.N), "text": "hi"})
+		}
+		if c.N == 3 {
+			<-ctx.Done()
+		}
+		return provider.Result{Structured: json.RawMessage(`{"ok": true}`)}
+	}))
+	p := e.Project("notes", harness.Declared(harness.PostManifest(svc.URL, "")))
+	e.Secret("notes", "svc", "k")
+	id := e.Run(p, "work")
+	e.Answer(e.WaitAsk().ID, "allow")
+	e.WaitState(id, "done")
+	if prompts := e.Fake.Calls(); len(prompts) < 2 || !strings.Contains(prompts[1].Prompt, answer) {
+		t.Fatalf("the caller hears what the call it waited on gave: %+v", prompts)
+	}
+
+	// A process stopped before it hears the answer leaves none held.
+	id = e.Run(p, "work")
+	a := e.WaitAsk().ID
+	e.Answer(a, "allow")
+	e.Until("the answer held for the running turn", func() bool { _, ok := e.App.Gateway.Answer(a); return ok })
+	e.Must("deck.process_stop", map[string]any{"process": id}, nil)
+	e.Until("the answer forgotten with its process", func() bool { _, ok := e.App.Gateway.Answer(a); return !ok })
+	if !e.NoRow(`SELECT 1 FROM pragma_table_info('tool_call') WHERE name = 'result'`) {
+		t.Fatal("the journal of calls has no column of answers")
+	}
+	var tables string
+	// Every table of the base, which no command lists.
+	e.SQLRow(`SELECT group_concat(name, ' ') FROM sqlite_master WHERE type = 'table'`).Scan(&tables)
+	for _, n := range strings.Fields(tables) {
+		var cols string
+		// The columns of a table, to look for the answer in each.
+		e.SQLRow(`SELECT group_concat('instr(CAST("' || name || '" AS TEXT), ?1) > 0', ' OR ') FROM pragma_table_info(?)`, n).Scan(&cols)
+		var hits int
+		// The rows of a table that hold the answer anywhere.
+		e.SQLRow(`SELECT count(*) FROM "`+n+`" WHERE `+cols, answer).Scan(&hits)
+		if hits > 0 {
+			t.Fatalf("the base keeps no answer of the call, but %d rows of %s hold it", hits, n)
+		}
+	}
+}

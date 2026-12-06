@@ -109,6 +109,9 @@ type Gateway struct {
 	spend spend
 	// rows writes the marks and the ceiling of the row of a process, set once by the runner of processes.
 	rows Rows
+	// answers are what frozen calls gave, by ask, until their callers are told or end; the journal keeps none, a restart
+	// loses them.
+	answers map[int64]held
 }
 
 // Rows writes the marks and the ceiling of the row of a process, which the runner of processes alone writes: what a
@@ -142,7 +145,8 @@ type entry struct {
 
 func New(cfg Config, deps Deps) *Gateway {
 	g := &Gateway{cfg: cfg, st: deps.Store, asks: deps.Asks, reg: deps.Registry,
-		sessions: map[string]*entry{}, tokens: map[int64]*automationEntry{}, owed: map[int64]int{}}
+		sessions: map[string]*entry{}, tokens: map[int64]*automationEntry{}, owed: map[int64]int{},
+		answers: map[int64]held{}}
 	bus := deps.Bus
 	g.handler = stateful(g.serverFor)
 	bus.Follow(cfg.Go, []string{events.Projects, events.Tools}, func(ctx context.Context, _ int64, _ []string) { g.renew(ctx) })

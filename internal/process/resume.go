@@ -2,7 +2,6 @@ package process
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -318,10 +317,12 @@ func (r *Runner) turnOf(ctx context.Context, p db.Process) (turn, error) {
 	return turn{process: p.ID, project: p.ProjectID, m: m, cmd: cmd, input: p.Input, session: p.SessionID}, nil
 }
 
-// outcomeText tells an agent what a call deck made gave.
-func outcomeText(raw string) string {
-	var o gateway.Outcome
-	_ = json.Unmarshal([]byte(raw), &o)
+// outcome tells an agent what a call deck made gave.
+func (row askRow) outcome() string {
+	o := row.answer
+	if !row.held {
+		return "deck holds no answer of it past its restart; read what the call acts on to see what came of it."
+	}
 	if o.Error != "" {
 		return "It did not succeed.\n" + untrusted.Value("Error", untrusted.Cut(o.Error, 2000), 300)
 	}

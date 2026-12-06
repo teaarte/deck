@@ -140,6 +140,7 @@ func (r *Runner) deliverTool(ctx context.Context, p db.Process, pending untold) 
 		return err
 	}
 	_ = r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return pending.ids().mark(ctx, q, r.now()) })
+	r.gw.Told(pending.ids().Asks)
 	m, err := docs.ManifestAt(ctx, r.st.Q, p.ProjectID, p.ManifestRevision)
 	var cmd *manifest.Command
 	if err == nil {
@@ -150,13 +151,14 @@ func (r *Runner) deliverTool(ctx context.Context, p db.Process, pending untold) 
 		if a.Kind != ask.KindCall {
 			continue
 		}
-		var o gateway.Outcome
-		_ = json.Unmarshal([]byte(row.Result), &o)
+		o := row.answer
 		switch {
 		case a.State == ask.StateExpired || a.State == ask.StateDismissed:
 			r.apply(ctx, p.ID, Fail{F: fault.New(fault.RightsDenied, "deck: the owner did not confirm the call in time; it was not made")})
-		case row.Result == "":
+		case !row.Made:
 			r.apply(ctx, p.ID, Fail{F: fault.New(fault.RightsDenied, gateway.RejectMessage(a.Answer))})
+		case !row.held:
+			r.apply(ctx, p.ID, Fail{F: fault.New(fault.TaskFailed, "deck: the call was made, but deck holds no answer of it past its restart")})
 		case o.Error != "" || cmd == nil:
 			r.apply(ctx, p.ID, Fail{F: fault.New(fault.TaskFailed, o.Error)})
 		default:

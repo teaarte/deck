@@ -506,7 +506,6 @@ type ToolCall struct {
 	Error       string
 	AskID       sql.NullInt64
 	Run         string
-	Result      string
 	CreatedAt   string
 	Subject     string
 	Count       int64

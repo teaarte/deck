@@ -70,14 +70,26 @@ const RemarkByProcess = "process"
 
 // untold is what a process has not been told yet: decisions with what deck made of a call, and remarks.
 type untold struct {
-	asks    []db.ListUndeliveredAsksRow
+	asks    []askRow
 	remarks []db.ProcessRemark
 }
 
+// askRow is an untold ask with what its frozen call gave, held while deck holds it in memory.
+type askRow struct {
+	db.ListUndeliveredAsksRow
+	answer gateway.Outcome
+	held   bool
+}
+
 func (r *Runner) untold(ctx context.Context, processID int64) (untold, error) {
-	asks, err := r.st.Q.ListUndeliveredAsks(ctx, processID)
+	rows, err := r.st.Q.ListUndeliveredAsks(ctx, processID)
 	if err != nil {
 		return untold{}, err
+	}
+	asks := make([]askRow, len(rows))
+	for i, row := range rows {
+		asks[i].ListUndeliveredAsksRow = row
+		asks[i].answer, asks[i].held = r.gw.Answer(row.Ask.ID)
 	}
 	remarks, err := r.st.Q.ListUndeliveredRemarks(ctx, processID)
 	return untold{asks, remarks}, err
@@ -157,14 +169,14 @@ func (u untold) message() string {
 		case a.Kind == ask.KindQuestion && a.State == ask.StateExpired:
 			b.WriteString("- " + NoAnswer + " " + untrusted.Line(a.Text, 1000) + "\nGo on without the answer: decide what you " +
 				"can yourself and finish with what you have, saying in your result what you assumed and what is left for the owner.\n")
-		case a.Kind == ask.KindCall && a.State == ask.StateAnswered && row.Result != "":
-			b.WriteString("- Allowed: " + what + ". deck made this call for you; do not make it again yourself. " + outcomeText(row.Result) + "\n")
+		case a.Kind == ask.KindCall && a.State == ask.StateAnswered && row.Made:
+			b.WriteString("- Allowed: " + what + ". deck made this call for you; do not make it again yourself. " + row.outcome() + "\n")
 		case a.Kind == ask.KindCall && a.State == ask.StateAnswered:
 			b.WriteString("- Rejected: " + what + ". " + gateway.RejectMessage(a.Answer) + "\n")
 		case a.Kind == ask.KindCall:
 			b.WriteString("- Expired: " + what + ". The owner did not answer in time; the call was not made.\n")
 		case a.Kind == ask.KindUnknown && a.Answer == ask.UnknownRetry:
-			b.WriteString("- The owner had deck retry a call of unknown outcome. " + outcomeText(row.Result) + "\n")
+			b.WriteString("- The owner had deck retry a call of unknown outcome. " + row.outcome() + "\n")
 		case a.Kind == ask.KindSignIn && a.State == ask.StateAnswered:
 			b.WriteString("- The owner signed in: " + what + " Go on with the site.\n")
 		case a.Kind == ask.KindUnknown:

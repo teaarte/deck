@@ -387,6 +387,7 @@ func unheardCall(ctx context.Context, q *db.Queries, processID int64) bool {
 // closed announces a process that reached a final state and takes it off the outbox once every hook wrote what
 // follows; a hook that failed leaves it there with one more try, heard again on the next drain.
 func (r *Runner) closed(ctx context.Context, processID int64) {
+	r.gw.Ended(processID)
 	heard := r.hear(ctx, processID, func(h Hook, p db.Process) error { return h.Closed(ctx, p) })
 	r.again(ctx, processID)
 	if ctx.Err() != nil {

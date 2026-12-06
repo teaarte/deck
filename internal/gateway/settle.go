@@ -107,7 +107,7 @@ func (g *Gateway) Refuse(ctx context.Context, a db.Ask) (bool, error) {
 }
 
 // inForce is what a call whose change is so already gives its caller.
-var inForce, _ = json.Marshal(Outcome{Result: json.RawMessage(`{"in_force": true, "note": "what this call would make was so already; deck did not make it again"}`)})
+var inForce = Outcome{Result: json.RawMessage(`{"in_force": true, "note": "what this call would make was so already; deck did not make it again"}`)}
 
 // Done closes a frozen call whose change is in force already as allowed, with nothing made; false when it was no
 // longer open.
@@ -117,11 +117,10 @@ func (g *Gateway) Done(ctx context.Context, a db.Ask) (bool, error) {
 		if err != nil || n == 0 {
 			return n, err
 		}
-		id := sql.NullInt64{Int64: a.ID, Valid: true}
-		if err := q.StartDecision(ctx, id); err != nil {
+		if err := q.StartDecision(ctx, sql.NullInt64{Int64: a.ID, Valid: true}); err != nil {
 			return n, err
 		}
-		return n, q.SettleDecision(ctx, db.SettleDecisionParams{Result: string(inForce), AskID: id})
+		return n, g.settleRun(ctx, q, a, inForce)
 	})
 	if err != nil || n == 0 {
 		return false, err

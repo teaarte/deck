@@ -81,7 +81,7 @@ func (q *Queries) GetCallKey(ctx context.Context, arg GetCallKeyParams) (CallKey
 }
 
 const getToolCall = `-- name: GetToolCall :one
-SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, result, created_at, subject, count FROM tool_call WHERE id = ?
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call WHERE id = ?
 `
 
 func (q *Queries) GetToolCall(ctx context.Context, id int64) (ToolCall, error) {
@@ -102,7 +102,6 @@ func (q *Queries) GetToolCall(ctx context.Context, id int64) (ToolCall, error) {
 		&i.Error,
 		&i.AskID,
 		&i.Run,
-		&i.Result,
 		&i.CreatedAt,
 		&i.Subject,
 		&i.Count,
@@ -111,7 +110,7 @@ func (q *Queries) GetToolCall(ctx context.Context, id int64) (ToolCall, error) {
 }
 
 const listProjectCallsSince = `-- name: ListProjectCallsSince :many
-SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, result, created_at, subject, count FROM tool_call WHERE project_id = ?1 AND created_at >= ?2 ORDER BY id
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call WHERE project_id = ?1 AND created_at >= ?2 ORDER BY id
 `
 
 type ListProjectCallsSinceParams struct {
@@ -143,7 +142,6 @@ func (q *Queries) ListProjectCallsSince(ctx context.Context, arg ListProjectCall
 			&i.Error,
 			&i.AskID,
 			&i.Run,
-			&i.Result,
 			&i.CreatedAt,
 			&i.Subject,
 			&i.Count,
@@ -209,7 +207,7 @@ func (q *Queries) ListRunningDecisions(ctx context.Context) ([]ListRunningDecisi
 }
 
 const listToolCalls = `-- name: ListToolCalls :many
-SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, result, created_at, subject, count FROM tool_call WHERE process_id = ? AND outcome != 'reached' ORDER BY id
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call WHERE process_id = ? AND outcome != 'reached' ORDER BY id
 `
 
 // The calls a process made, without the lines of the hosts its box reached.
@@ -237,7 +235,6 @@ func (q *Queries) ListToolCalls(ctx context.Context, processID sql.NullInt64) ([
 			&i.Error,
 			&i.AskID,
 			&i.Run,
-			&i.Result,
 			&i.CreatedAt,
 			&i.Subject,
 			&i.Count,
@@ -256,7 +253,7 @@ func (q *Queries) ListToolCalls(ctx context.Context, processID sql.NullInt64) ([
 }
 
 const listUnresolvedCalls = `-- name: ListUnresolvedCalls :many
-SELECT t.id, t.workspace_id, t.project_id, t.process_id, t.actor, t.caller, t.tool, t.need, t.outcome, t.params, t.external_id, t.error, t.ask_id, t.run, t.result, t.created_at, t.subject, t.count FROM tool_call t LEFT JOIN ask a ON a.id = t.ask_id
+SELECT t.id, t.workspace_id, t.project_id, t.process_id, t.actor, t.caller, t.tool, t.need, t.outcome, t.params, t.external_id, t.error, t.ask_id, t.run, t.created_at, t.subject, t.count FROM tool_call t LEFT JOIN ask a ON a.id = t.ask_id
 WHERE t.project_id IS ?1 AND t.tool = ?2
   AND (t.outcome = 'started' OR t.outcome = 'unknown' AND a.state = 'open' AND a.id != ?3)
 ORDER BY t.id
@@ -292,7 +289,6 @@ func (q *Queries) ListUnresolvedCalls(ctx context.Context, arg ListUnresolvedCal
 			&i.Error,
 			&i.AskID,
 			&i.Run,
-			&i.Result,
 			&i.CreatedAt,
 			&i.Subject,
 			&i.Count,
@@ -358,7 +354,7 @@ func (q *Queries) ListWorkspaceOtherUses(ctx context.Context, workspaceID int64)
 }
 
 const listWorkspaceToolCalls = `-- name: ListWorkspaceToolCalls :many
-SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, result, created_at, subject, count FROM tool_call
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call
 WHERE workspace_id = ?1
   AND (CAST(?2 AS INTEGER) = 0 OR project_id = CAST(?2 AS INTEGER))
   AND (CAST(?3 AS TEXT) = '' OR outcome = ?3)
@@ -404,7 +400,6 @@ func (q *Queries) ListWorkspaceToolCalls(ctx context.Context, arg ListWorkspaceT
 			&i.Error,
 			&i.AskID,
 			&i.Run,
-			&i.Result,
 			&i.CreatedAt,
 			&i.Subject,
 			&i.Count,
@@ -534,7 +529,7 @@ func (q *Queries) LoseMadeCall(ctx context.Context, arg LoseMadeCallParams) erro
 }
 
 const makingToolCalls = `-- name: MakingToolCalls :many
-SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, result, created_at, subject, count FROM tool_call WHERE outcome = 'making' ORDER BY id
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call WHERE outcome = 'making' ORDER BY id
 `
 
 // The calls deck was making inside itself when it stopped.
@@ -562,7 +557,6 @@ func (q *Queries) MakingToolCalls(ctx context.Context) ([]ToolCall, error) {
 			&i.Error,
 			&i.AskID,
 			&i.Run,
-			&i.Result,
 			&i.CreatedAt,
 			&i.Subject,
 			&i.Count,
@@ -633,16 +627,11 @@ func (q *Queries) SettleCallKey(ctx context.Context, arg SettleCallKeyParams) er
 }
 
 const settleDecision = `-- name: SettleDecision :exec
-UPDATE tool_call SET run = 'settled', result = ? WHERE ask_id = ? AND run = 'running'
+UPDATE tool_call SET run = 'settled' WHERE ask_id = ? AND run = 'running'
 `
 
-type SettleDecisionParams struct {
-	Result string
-	AskID  sql.NullInt64
-}
-
-func (q *Queries) SettleDecision(ctx context.Context, arg SettleDecisionParams) error {
-	_, err := q.db.ExecContext(ctx, settleDecision, arg.Result, arg.AskID)
+func (q *Queries) SettleDecision(ctx context.Context, askID sql.NullInt64) error {
+	_, err := q.db.ExecContext(ctx, settleDecision, askID)
 	return err
 }
 
@@ -656,7 +645,7 @@ func (q *Queries) StartDecision(ctx context.Context, askID sql.NullInt64) error 
 }
 
 const startedToolCalls = `-- name: StartedToolCalls :many
-SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, result, created_at, subject, count FROM tool_call WHERE outcome = 'started' ORDER BY id
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call WHERE outcome = 'started' ORDER BY id
 `
 
 func (q *Queries) StartedToolCalls(ctx context.Context) ([]ToolCall, error) {
@@ -683,7 +672,6 @@ func (q *Queries) StartedToolCalls(ctx context.Context) ([]ToolCall, error) {
 			&i.Error,
 			&i.AskID,
 			&i.Run,
-			&i.Result,
 			&i.CreatedAt,
 			&i.Subject,
 			&i.Count,

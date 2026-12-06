@@ -63,7 +63,7 @@ ORDER BY a.id;
 
 -- name: ListUndeliveredAsks :many
 SELECT sqlc.embed(a),
-    CAST(coalesce((SELECT t.result FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'settled' ORDER BY t.id DESC LIMIT 1), '') AS TEXT) AS result
+    CAST(EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'settled') AS BOOLEAN) AS made
 FROM ask a
 WHERE a.process_id = CAST(sqlc.arg(process_id) AS INTEGER) AND a.state IN ('answered', 'expired', 'dismissed') AND a.delivered_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'running')

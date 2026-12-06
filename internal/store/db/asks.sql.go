@@ -824,7 +824,7 @@ func (q *Queries) ListRemarks(ctx context.Context, processID int64) ([]ProcessRe
 
 const listUndeliveredAsks = `-- name: ListUndeliveredAsks :many
 SELECT a.id, a.workspace_id, a.project_id, a.process_id, a.kind, a.text, a.payload, a.answer, a.state, a.created_at, a.answered_at, a.expires_at, a.delivered_at, a.unheard_at, a.shown_at,
-    CAST(coalesce((SELECT t.result FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'settled' ORDER BY t.id DESC LIMIT 1), '') AS TEXT) AS result
+    CAST(EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'settled') AS BOOLEAN) AS made
 FROM ask a
 WHERE a.process_id = CAST(?1 AS INTEGER) AND a.state IN ('answered', 'expired', 'dismissed') AND a.delivered_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'running')
@@ -832,8 +832,8 @@ ORDER BY a.id
 `
 
 type ListUndeliveredAsksRow struct {
-	Ask    Ask
-	Result string
+	Ask  Ask
+	Made bool
 }
 
 func (q *Queries) ListUndeliveredAsks(ctx context.Context, processID int64) ([]ListUndeliveredAsksRow, error) {
@@ -861,7 +861,7 @@ func (q *Queries) ListUndeliveredAsks(ctx context.Context, processID int64) ([]L
 			&i.Ask.DeliveredAt,
 			&i.Ask.UnheardAt,
 			&i.Ask.ShownAt,
-			&i.Result,
+			&i.Made,
 		); err != nil {
 			return nil, err
 		}

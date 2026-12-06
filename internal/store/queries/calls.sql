@@ -72,7 +72,7 @@ UPDATE tool_call SET run = '' WHERE ask_id = ? AND run = 'running';
 
 
 -- name: SettleDecision :exec
-UPDATE tool_call SET run = 'settled', result = ? WHERE ask_id = ? AND run = 'running';
+UPDATE tool_call SET run = 'settled' WHERE ask_id = ? AND run = 'running';
 
 
 -- name: ListRunningDecisions :many

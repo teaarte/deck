@@ -241,8 +241,8 @@ func (g *Gateway) print(ctx context.Context, workspace, project int64, name stri
 	return c.Gate.Subject(ctx, registry.At{Workspace: workspace, Project: project, Look: true}, input).Print
 }
 
-// Decide keeps the owner's answer to the right of a frozen call, then makes the call once and keeps what it gave; a
-// failing keep or owner's call opens the ask again. A call of the agent's turn gets the answer alone, not the call.
+// Decide keeps the owner's answer to the right of a frozen call, then makes the call once and hands what it gave to its
+// caller; a failing keep or owner's call opens the ask again. A call of the agent's turn gets the answer alone, not the call.
 func (g *Gateway) Decide(ctx context.Context, owner registry.Actor, a db.Ask, answer string) (registry.Result, error) {
 	f, err := ask.Decode[Frozen](a.Payload)
 	if err != nil {
@@ -311,11 +311,59 @@ func (g *Gateway) Decide(ctx context.Context, owner registry.Actor, a db.Ask, an
 	} else {
 		o.Result, _ = json.Marshal(out)
 	}
-	res, _ := json.Marshal(o)
 	_ = g.st.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
-		return q.SettleDecision(ctx, db.SettleDecisionParams{Result: string(res), AskID: sql.NullInt64{Int64: a.ID, Valid: true}})
+		return g.settleRun(ctx, q, a, o)
 	})
 	return out, err
+}
+
+// held is what a frozen call gave, kept for the process that waits on it.
+type held struct {
+	process int64
+	o       Outcome
+}
+
+// settleRun ends the run of a frozen call and keeps what it gave in memory for its caller while it runs; the journal
+// keeps no answer.
+func (g *Gateway) settleRun(ctx context.Context, q *db.Queries, a db.Ask, o Outcome) error {
+	if err := q.SettleDecision(ctx, sql.NullInt64{Int64: a.ID, Valid: true}); err != nil || !a.ProcessID.Valid {
+		return err
+	}
+	if p, err := q.GetProcess(ctx, a.ProcessID.Int64); err != nil || p.FinishedAt.Valid {
+		return err
+	}
+	g.mu.Lock()
+	g.answers[a.ID] = held{a.ProcessID.Int64, o}
+	g.mu.Unlock()
+	return nil
+}
+
+// Answer is what the frozen call of an ask gave, as its caller reads it; false when deck no longer holds it.
+func (g *Gateway) Answer(ask int64) (Outcome, bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	h, ok := g.answers[ask]
+	return h.o, ok
+}
+
+// Ended forgets the answers held for a process that has ended.
+func (g *Gateway) Ended(process int64) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for id, h := range g.answers {
+		if h.process == process {
+			delete(g.answers, id)
+		}
+	}
+}
+
+// Told forgets the answers of the asks whose callers have them.
+func (g *Gateway) Told(asks []int64) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for _, id := range asks {
+		delete(g.answers, id)
+	}
 }
 
 // Record writes to the journal what became of a frozen call that deck did not make.

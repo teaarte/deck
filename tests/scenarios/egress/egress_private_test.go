@@ -11,7 +11,7 @@ import (
 )
 
 // TestAStandInIsPublicOnlyInItsTest: a stand-in of a public service is public only in its test, a private one never;
-// a name AsLocal stands in resolves to its service only in its test, and is not public there.
+// an AsLocal name leads to its service, of the local network not loopback, only in its test, and is not public.
 func TestAStandInIsPublicOnlyInItsTest(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -43,10 +43,14 @@ func TestAStandInIsPublicOnlyInItsTest(t *testing.T) {
 	t.Run("local", func(t *testing.T) {
 		egress.AsLocal(t, "nas.deck-test.invalid", srv.Listener.Addr().String())
 		code, out := fetch(named)
-		if code < 400 || !strings.Contains(out, "resolves to 127.0.0.1, not a public address") {
-			t.Fatalf("a local stand-in resolves to its service and is not public: %d %s", code, out)
+		if code < 400 || !strings.Contains(out, "resolves to 127.0.0.1, not a public address but an address of the local network") {
+			t.Fatalf("a local stand-in resolves to its service, of the local network and not public: %d %s", code, out)
 		}
 	})
+	loop := "http://localhost:" + port + "/"
+	if code, out := fetch(loop); code < 400 || !strings.Contains(out, "an address of deck's own machine") {
+		t.Fatalf("the same address by another name is loopback: %d %s", code, out)
+	}
 	if code, out := fetch(named); code < 400 || strings.Contains(out, "127.0.0.1") {
 		t.Fatalf("after its test the local name resolves no more: %d %s", code, out)
 	}

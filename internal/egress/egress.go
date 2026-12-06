@@ -95,8 +95,8 @@ func destination(ctx context.Context, p Policy, hostport string, lookup func(con
 	out := make([]string, 0, len(ips))
 	for _, ip := range ips {
 		addr := net.JoinHostPort(ip.Unmap().String(), port)
-		if !Public(ip) && !listed(p, addr) {
-			return nil, fmt.Errorf("%s resolves to %s, not a public address; local services are reached by naming their IP, network or IP:port", host, ip.Unmap())
+		if c := classOf(ip, port); c != public && !listed(p, addr) {
+			return nil, fmt.Errorf("%s resolves to %s, not a public address but %s; local services are reached by naming their IP, network or IP:port", host, ip.Unmap(), c)
 		}
 		out = append(out, addr)
 	}
@@ -270,6 +270,42 @@ func AsLocal(c interface{ Cleanup(func()) }, name, hostport string) {
 	key := strings.ToLower(strings.TrimSuffix(name, "."))
 	local.Store(key, ap)
 	c.Cleanup(func() { local.Delete(key) })
+}
+
+// class is where an address leads: the internet, the local network or deck's own machine.
+type class string
+
+const (
+	public   class = "public"
+	lan      class = "an address of the local network"
+	loopback class = "an address of deck's own machine"
+)
+
+// classOf is the class of ip on port; a test's AsLocal service is of the local network while its test runs.
+func classOf(ip netip.Addr, port string) class {
+	ip = ip.Unmap()
+	if v4, ok := embedded(ip); ok {
+		ip = v4
+	}
+	switch {
+	case Public(ip):
+		return public
+	case standsLocal(net.JoinHostPort(ip.String(), port)):
+		return lan
+	case ip.IsLoopback() || ip.IsUnspecified():
+		return loopback
+	}
+	return lan
+}
+
+// standsLocal reports whether host:port is a test's service AsLocal takes for one of the local network.
+func standsLocal(hostport string) bool {
+	found := false
+	local.Range(func(_, v any) bool {
+		found = v.(netip.AddrPort).String() == hostport
+		return !found
+	})
+	return found
 }
 
 func standing(hostport string) bool {

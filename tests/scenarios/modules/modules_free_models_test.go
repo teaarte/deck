@@ -82,3 +82,86 @@ func TestFreeModelsRemovesItsSpareModelBrokenForAWeek(t *testing.T) {
 		t.Fatalf("the week of a fresh one counts from today; a tested, assigned or foreign one is forgotten: %s", b)
 	}
 }
+
+// freeModelsCard is what widget_get gives of the starter's card: its node, skin and the values of its out.
+type freeModelsCard struct {
+	Root  string
+	Nodes map[string]struct {
+		Props  struct{ Topics []string }
+		Widget struct {
+			Sizes   []string
+			Out     []struct{ Name, Type, Title string }
+			Actions []map[string]any
+			Skin    *struct{ Look struct{ Glow float64 } }
+		}
+	}
+	Data map[string]struct {
+		State string
+		Value struct {
+			Strong float64
+			Alert  []string
+			Rated  struct{ Values []float64 }
+		}
+	}
+}
+
+// TestTheFreeModelsCardIsALivingWidget: the starter's card is a widget of what it tracks, read from its own records
+// with the skin it ships, read again after a record, and its button runs its own command.
+func TestTheFreeModelsCardIsALivingWidget(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.project_import", map[string]any{"starter": "free-models"}, nil)
+	e.Must("deck.project_enable", map[string]any{"project": "free-models", "revision": e.ManifestRevision("free-models")}, nil)
+	read := func(lang string) freeModelsCard {
+		var c freeModelsCard
+		e.Must("deck.widget_get", map[string]any{"project": "free-models", "lang": lang}, &c)
+		return c
+	}
+	c := read("ru")
+	node, data := c.Nodes[c.Root], c.Data[c.Root]
+	w := node.Widget
+	types := []string{}
+	for _, o := range w.Out {
+		types = append(types, o.Name+":"+o.Type)
+	}
+	if !slices.Equal(w.Sizes, []string{"1x1", "2x1", "2x2"}) || !slices.Equal(types, []string{"strong:number", "alert:array", "rated:"}) ||
+		w.Out[0].Title != "Сильные бесплатные модели" {
+		t.Fatalf("the card is a socket of typed out, in the owner's language: %+v", w)
+	}
+	if w.Skin == nil || w.Skin.Look.Glow != 0.35 {
+		t.Fatalf("the card wears the skin the starter ships: %+v", w.Skin)
+	}
+	if data.State != "empty" || !slices.Contains(node.Props.Topics, "collection") {
+		t.Fatalf("a module with no records yet gives an empty card that follows its collections: %+v %v", data, node.Props.Topics)
+	}
+
+	put := func(collection string, recs ...map[string]any) {
+		e.Must("deck.record_upsert", map[string]any{"project": "free-models", "collection": collection, "records": harness.Jsonl(recs...)}, nil)
+	}
+	put("models", map[string]any{"source": "openrouter", "model_id": "a", "name": "A", "status": "rated", "score": 8},
+		map[string]any{"source": "openrouter", "model_id": "b", "name": "B", "status": "rated", "score": 4},
+		map[string]any{"source": "openrouter", "model_id": "c", "name": "C", "status": "new"})
+	put("alerts", map[string]any{"model": "openrouter/old", "active": true, "day": "2026-12-01"},
+		map[string]any{"model": "openrouter/newer", "active": true, "day": "2026-12-05"},
+		map[string]any{"model": "openrouter/fixed", "active": false, "day": "2026-12-06"})
+	put("digests", map[string]any{"day": "2026-12-05", "text": "x", "rated": 3}, map[string]any{"day": "2026-12-04", "text": "x", "rated": 5})
+	v := read("").Data[c.Root].Value
+	if v.Strong != 1 || !slices.Equal(v.Alert, []string{"openrouter/newer"}) || !slices.Equal(v.Rated.Values, []float64{5, 3}) {
+		t.Fatalf("the out is what the module tracks: strong models, the newest alert, rated by day: %+v", v)
+	}
+	put("models", map[string]any{"source": "nvidia", "model_id": "d", "name": "D", "status": "rated", "score": 9})
+	if v := read("").Data[c.Root].Value; v.Strong != 2 {
+		t.Fatalf("a record written changes the out: %+v", v)
+	}
+
+	if len(w.Actions) != 1 || w.Actions[0]["command"] != "free-models.collect" {
+		t.Fatalf("one button of its own commands: %+v", w.Actions)
+	}
+	params, _ := w.Actions[0]["params"].(map[string]any)
+	var run struct{ Process int64 }
+	e.Must("free-models.collect", params, &run)
+	if run.Process == 0 {
+		t.Fatalf("the button runs its command")
+	}
+	e.WaitState(run.Process, "done", "error")
+}

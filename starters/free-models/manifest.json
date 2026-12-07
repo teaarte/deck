@@ -1366,6 +1366,58 @@
       ]
     }
   ],
+  "widget": {
+    "name": "models",
+    "sizes": [
+      "1x1",
+      "2x1",
+      "2x2"
+    ],
+    "out": [
+      {
+        "name": "strong",
+        "title": "Strong free models",
+        "type": "number",
+        "source": {
+          "collection": "models",
+          "where": "status == 'rated' && (listed ?? true) && score >= 7"
+        }
+      },
+      {
+        "name": "alert",
+        "title": "Broke in use",
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "source": {
+          "collection": "alerts",
+          "where": "active",
+          "sort": "-day",
+          "limit": 1
+        },
+        "value": "model"
+      },
+      {
+        "name": "rated",
+        "title": "Rated a day",
+        "series": true,
+        "source": {
+          "collection": "digests",
+          "sort": "day"
+        },
+        "value": "rated ?? 0"
+      }
+    ],
+    "actions": [
+      {
+        "label": "Collect now",
+        "command": "collect",
+        "icon": "refresh",
+        "confirm": true
+      }
+    ]
+  },
   "i18n": {
     "ru": {
       "Free models": "Бесплатные модели",
@@ -1444,7 +1496,10 @@
       "already added": "уже добавлена",
       "A module calls the model by its role": "Модуль зовёт модель по роли",
       "When the model is in Settings → Models,": "Когда модель есть в Настройках → Модели,",
-      "assign it to this role": "назначьте её на эту роль"
+      "assign it to this role": "назначьте её на эту роль",
+      "Strong free models": "Сильные бесплатные модели",
+      "Broke in use": "Сломались в работе",
+      "Rated a day": "Оценено за день"
     }
   }
 }

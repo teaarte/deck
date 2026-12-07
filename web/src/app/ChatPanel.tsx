@@ -48,7 +48,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   const full = layout.full;
   return (
     <aside className={`${s.island} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat ? undefined : 'none' }}
-      data-chat-panel={layout.chat || undefined} data-island>
+      data-chat-panel={layout.chat || undefined} data-island data-surface="island">
       <div className={s.grip} {...grip.props} data-dragging={grip.dragging || undefined} role="separator" aria-orientation="vertical" aria-label={t('Width of the chat')} />
       <div className={s.asideHead}>
         {title}

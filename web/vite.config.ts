@@ -15,5 +15,9 @@ const extApps = (): Plugin => ({
 export default defineConfig({
   plugins: [react(), extApps()],
   base: '/',
-  build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1500 },
+  // The engine's Pixi is one chunk, so its size reads in the build's report.
+  build: {
+    outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1500,
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'pixi', test: /node_modules[\\/]pixi\.js[\\/]/ }] } } },
+  },
 });

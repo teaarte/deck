@@ -85,9 +85,9 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
         {count !== undefined && data?.state !== 'error' && <Badge variant="light" color="gray" data-fold-count>{count}{data?.more ? '+' : ''}</Badge>}
       </UnstyledButton>
     );
-    if (!open) return <Card padding="lg" className={s.block} data-block data-collapsed data-span={String(span ?? 1)}>{head}</Card>;
+    if (!open) return <Card padding="lg" className={s.block} data-block data-surface="block" data-collapsed data-span={String(span ?? 1)}>{head}</Card>;
     return (
-      <Card padding="lg" className={s.block} data-block data-collapsed="open" data-span={String(span ?? 1)}>
+      <Card padding="lg" className={s.block} data-block data-surface="block" data-collapsed="open" data-span={String(span ?? 1)}>
         <Stack gap="sm">
           {head}
           {description && <Text size="sm" c="dimmed" lh={1.5} data-description>{description}</Text>}
@@ -98,7 +98,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
     );
   }
   return (
-    <Card padding="lg" className={s.block} data-block data-span={String(span ?? 1)}>
+    <Card padding="lg" className={s.block} data-block data-surface="block" data-span={String(span ?? 1)}>
       <Stack gap="sm">
         {(named || old || !!data?.head?.length) && (
           <Group justify="space-between">

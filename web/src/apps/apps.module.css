@@ -15,17 +15,7 @@
   overflow: hidden;
   color: var(--deck-tile-text);
   text-decoration: none;
-  background: var(--deck-tile, var(--deck-tile-auto));
-  box-shadow: var(--deck-tile-shadow);
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
-}
-
-.card[data-cover] {
-  background: var(--cover-color, var(--deck-tile, var(--deck-tile-auto)));
-}
-
-.card[data-big]:not([data-cover]) {
-  background: var(--deck-cockpit);
+  transition: transform 160ms ease-out;
 }
 
 
@@ -63,7 +53,6 @@
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     transform: var(--deck-tile-lift);
-    box-shadow: var(--deck-tile-shadow), var(--mantine-shadow-lg);
   }
 }
 
@@ -204,7 +193,6 @@
 
 .card[data-plain] {
   color: var(--mantine-color-text);
-  background: var(--deck-widget-card, var(--deck-widget-card-auto));
 }
 
 /* A view over the cover of its module stands on a veil of the island, its head on the picture. */
@@ -222,7 +210,6 @@
   color: var(--mantine-color-text);
   border-radius: var(--mantine-radius-md);
   background: color-mix(in srgb, var(--deck-island-bg, var(--mantine-color-body)) 84%, transparent);
-  backdrop-filter: blur(10px);
 }
 
 .card[data-plain] .body {
@@ -416,7 +403,6 @@
   border-radius: var(--mantine-radius-md);
   background: var(--deck-tile-icon);
   background: var(--deck-tile-veil, var(--deck-tile-veil-auto));
-  backdrop-filter: blur(8px);
 }
 
 /* A view with nothing to show: its card shows the cover of the module, as a card without a view. */

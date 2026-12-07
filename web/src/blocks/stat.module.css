@@ -9,11 +9,10 @@
 
 .stat[data-opens] {
   cursor: pointer;
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  transition: transform 150ms ease;
 
   &:hover {
     transform: translateY(-1px);
-    box-shadow: var(--deck-ring), 0 0 0 2px var(--mantine-primary-color-light), var(--deck-shadow);
   }
 
   &:focus-visible {

@@ -15,6 +15,7 @@ import { PressAsks } from '../ui/actions/PressAsks';
 import s from './shell.module.css';
 import { ModuleMark } from './ModuleHead';
 import { Backdrop } from './Backdrop';
+import { startEngine } from '../engine/engine';
 import { ChatPanel } from './ChatPanel';
 import { MasterButton } from './MasterButton';
 import { ModuleLead } from './ModuleLead';
@@ -26,9 +27,10 @@ import { dropParam, onMove, useMoving, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 
-// Shell is the frame of deck: the tiles or a screen under the tabs of its screens, and the chat with the master beside
-// it; on a phone the tabs of deck at its foot.
+// Shell is the frame of deck over the engine's canvas: the tiles or a screen under the tabs of its screens, and the chat
+// with the master beside it; on a phone the tabs of deck at its foot.
 export function Shell() {
+  useEffect(startEngine, []);
   const { t } = useTranslation();
   const route = useRoute();
   const menu = useMenu();

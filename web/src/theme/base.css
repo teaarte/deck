@@ -37,10 +37,6 @@
   --deck-widget-card-auto: color-mix(in srgb, hsl(var(--hue) 70% 55%) 14%, var(--deck-island-bg, var(--mantine-color-body)));
 }
 
-body {
-  background: var(--deck-canvas);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .mantine-Button-root,
   .mantine-ActionIcon-root {

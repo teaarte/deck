@@ -1,0 +1,64 @@
+/* The materials of the engine: what it draws for a surface, by the theme's tokens. engine/materials.ts reads them. */
+:root {
+  --engine-canvas: var(--deck-canvas);
+  --engine-meadow: var(--deck-meadow, none);
+  --engine-pattern-size: var(--deck-pattern-size, 320px);
+}
+
+[data-surface='island'] {
+  --engine-fill: var(--deck-island-bg);
+  --engine-radius: var(--deck-island-radius);
+  --engine-shadow: var(--deck-ring), var(--deck-shadow);
+}
+
+[data-surface='block'] {
+  --engine-fill: var(--deck-block-bg, var(--mantine-color-body));
+  --engine-radius: var(--deck-block-radius);
+  --engine-shadow: var(--deck-ring), var(--deck-shadow);
+}
+
+[data-surface='block'][data-opens]:hover {
+  --engine-shadow: var(--deck-ring), 0 0 0 2px var(--mantine-primary-color-light), var(--deck-shadow);
+}
+
+[data-surface='card'] {
+  --engine-fill: var(--deck-tile, var(--deck-tile-auto));
+  --engine-radius: var(--deck-block-radius);
+  --engine-shadow: var(--deck-tile-shadow);
+}
+
+[data-surface='card'][data-cover] {
+  --engine-fill: var(--cover-color, var(--deck-tile, var(--deck-tile-auto)));
+}
+
+[data-surface='card'][data-big]:not([data-cover]) {
+  --engine-fill: var(--deck-cockpit);
+}
+
+[data-surface='card'][data-plain] {
+  --engine-fill: var(--deck-widget-card, var(--deck-widget-card-auto));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-surface='card']:hover {
+    --engine-shadow: var(--deck-tile-shadow), var(--mantine-shadow-lg);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --engine-meadow: none;
+  }
+
+  [data-surface='island'],
+  [data-surface='block'] {
+    --engine-shadow: 0 0 0 1px var(--mantine-color-text);
+  }
+}
+
+/* A surface inside another or inside a dialog is part of it: the engine draws nothing for it. */
+[data-surface] [data-surface],
+[role='dialog'] [data-surface] {
+  --engine-fill: none;
+  --engine-shadow: none;
+}

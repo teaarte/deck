@@ -34,7 +34,7 @@ function Tile({ to, title, cover, color, seed, big, plain, art, extra, children,
   const grows = useMoving() === seed;
   const style = { '--hue': hue(seed), ...(cover && color ? { '--cover-color': color } : {}), ...(grows ? { viewTransitionName: 'module' } : {}) } as CSSProperties;
   return (
-    <div className={s.card} data-card data-app-tile data-big={big || undefined} data-plain={plain || undefined} data-cover={cover && !plain ? true : undefined}
+    <div className={s.card} data-card data-surface="card" data-app-tile data-big={big || undefined} data-plain={plain || undefined} data-cover={cover && !plain ? true : undefined}
       style={style} {...data}>
       {src && !plain && <img src={src} alt="" className={s.cover} data-shown={shown || undefined} onLoad={() => setShown(true)} data-cover-img />}
       {cover && !src && !plain && <span hidden data-awaits />}
@@ -363,7 +363,7 @@ function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHid
 function FolderTile({ name, modules, placing, onOut, extra }: { name: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string) => void; extra?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className={s.card} data-card data-app-tile data-folder={name} style={{ '--hue': hue(FOLDER + name) } as CSSProperties}>
+    <div className={s.card} data-card data-surface="card" data-app-tile data-folder={name} style={{ '--hue': hue(FOLDER + name) } as CSSProperties}>
       <div className={s.folder}>
         <span className={s.folderHead}><IconFolder size={16} /><Text size="sm" fw={700} truncate>{name === OFF ? t(OFF) : name}</Text></span>
         <div className={s.folderList}>

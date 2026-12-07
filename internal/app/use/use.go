@@ -166,7 +166,7 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in useIn) (useVi
 	}
 	for _, sc := range m.Screens {
 		v.Screens = append(v.Screens, Used{Name: sc.Name})
-		for _, t := range tabsOf(sc.All()) {
+		for _, t := range manifest.TabTitles(&sc, true) {
 			if !slices.ContainsFunc(v.Tabs, func(u Used) bool { return u.Screen == sc.Name && u.Name == t }) {
 				v.Tabs = append(v.Tabs, Used{Screen: sc.Name, Name: t})
 			}
@@ -210,18 +210,6 @@ func nameOf(kind, name string) string {
 		return ""
 	}
 	return name
-}
-
-// tabsOf are the titles of the tabs of blocks and of the blocks inside them.
-func tabsOf(bs []manifest.Block) []string {
-	var out []string
-	for _, b := range bs {
-		out = append(out, tabsOf(b.Blocks)...)
-		for _, t := range b.Tabs {
-			out = append(append(out, t.Title), tabsOf(t.Blocks)...)
-		}
-	}
-	return out
 }
 
 // Commands are the read of the use of a module.

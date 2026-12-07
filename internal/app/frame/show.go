@@ -59,7 +59,7 @@ func (s *Service) screenShow(ctx context.Context, act registry.Actor, in screenS
 		return nil, registry.Invalid("screen %s shows a record: give its record", sc.Name)
 	case sc.Record == "" && in.Record != 0:
 		return nil, registry.Invalid("screen %s shows no record", sc.Name)
-	case in.Tab != "" && !slices.Contains(manifest.TabTitles(sc), in.Tab):
+	case in.Tab != "" && !slices.Contains(manifest.TabTitles(sc, false), in.Tab):
 		return nil, registry.NotFound("screen %s has no tab %q", sc.Name, in.Tab)
 	}
 	device, err := s.St.Q.LastOwnerDevice(ctx, topic)

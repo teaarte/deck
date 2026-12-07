@@ -31,20 +31,23 @@ func Address(project, screen string, id int64, tab string) string {
 	return a
 }
 
-// TabTitles are the titles of the outer tabs of s, which the tab of its address names; an inner tab is its sub.
-func TabTitles(s *Screen) []string {
+// TabTitles are the titles of the tabs of s, its side panel's too: the outer ones, which the tab of its address names,
+// and with inner the tabs inside a tab as well.
+func TabTitles(s *Screen, inner bool) []string {
 	var out []string
 	var walk func(blocks []Block)
 	walk = func(blocks []Block) {
 		for _, b := range blocks {
 			for _, t := range b.Tabs {
 				out = append(out, t.Title)
+				if inner {
+					walk(t.Blocks)
+				}
 			}
 			walk(b.Blocks)
 		}
 	}
-	walk(s.Blocks)
-	walk(s.Side)
+	walk(s.All())
 	return out
 }
 

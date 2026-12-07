@@ -138,7 +138,7 @@ func TestRealBrowserTheEngineDrawsUnderEveryScreen(t *testing.T) {
 }
 
 // TestRealBrowserReducedMotionStillsTheEngine: under reduced motion the engine draws no frame without a change, and a
-// screen's transition lasts the short QUICK of the engine (100 ms), seen ended at its next frame.
+// screen's transition is a cut (QUICK, 0 ms) with no fade, ended as it starts.
 func TestRealBrowserReducedMotionStillsTheEngine(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -154,10 +154,10 @@ func TestRealBrowserReducedMotionStillsTheEngine(t *testing.T) {
 	before := b.eval(engineCanvas + `.dataset.transitions ?? '0'`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the screen change ended", `(`+engineCanvas+`.dataset.transitions ?? '0') !== '`+before+`' && `+engineSettled)
-	if got := b.eval(engineCanvas + `.dataset.transition`); got != "100" {
-		t.Fatalf("a transition under reduced motion lasts 100 ms: %s", got)
+	if got := b.eval(engineCanvas + `.dataset.transition`); got != "0" {
+		t.Fatalf("a transition under reduced motion is a cut: %s", got)
 	}
-	// One frame of a GPU-less VM may take a few hundred ms; the end is seen at the frame after 100 ms.
+	// A cut waits for no frame: the page's own work after a change may hold the next one for 400 ms on a GPU-less VM.
 	if took, _ := strconv.Atoi(b.eval(engineCanvas + `.dataset.took`)); took > 600 {
 		t.Fatalf("the transition ended within the short bound: %d ms", took)
 	}

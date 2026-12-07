@@ -8,9 +8,9 @@ import 'pixi.js/unsafe-eval';
 import { fillRect, forget, surface, type Rect } from './draw';
 import { cachedFill, material, type Skin } from './materials';
 
-// A screen change lasts FULL ms, or QUICK under reduced motion; surfaces come and go over it.
+// A screen change lasts FULL ms, surfaces coming and going over it; under reduced motion it is a cut of QUICK ms.
 export const FULL = 260;
-export const QUICK = 100;
+export const QUICK = 0;
 
 // A surface with blur has its glass: the page behind it blurred, cut to its shape.
 interface Drawn { g: Graphics; key: string; born: number; alpha: number; skin?: Skin; rect?: Rect; dots?: Graphics; phase: number; glass?: Container;
@@ -219,7 +219,7 @@ function fade(now: number): boolean {
   const span = quiet() ? QUICK : FULL;
   let busy = false;
   for (const d of surfaces.values()) {
-    const a = d.alpha * Math.min(1, (now - d.born) / span);
+    const a = d.alpha * (span ? Math.min(1, (now - d.born) / span) : 1);
     if (d.glass) d.glass.alpha = a;
     if (a !== d.g.alpha) {
       d.g.alpha = a;
@@ -227,7 +227,7 @@ function fade(now: number): boolean {
     }
   }
   leaving = leaving.filter((l) => {
-    const left = 1 - (now - l.from) / span;
+    const left = span ? 1 - (now - l.from) / span : 0;
     if (left > 0) {
       l.g.alpha = l.alpha * left;
       return true;
@@ -266,7 +266,7 @@ function frame() {
 }
 ticker.add(frame);
 
-// move starts a screen change: what leaves fades out, what comes fades in.
+// move starts a screen change: what leaves fades out, what comes fades in; a cut ends as it starts.
 function move() {
   moveFrom = performance.now();
   moveFor = quiet() ? QUICK : FULL;
@@ -274,7 +274,8 @@ function move() {
   if (c) {
     c.dataset.transitions = String(++transitions);
     c.dataset.transition = String(moveFor);
-    c.dataset.moving = '';
+    if (moveFor) c.dataset.moving = '';
+    else c.dataset.took = '0';
   }
   wake();
 }

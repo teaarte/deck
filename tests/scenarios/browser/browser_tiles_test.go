@@ -356,9 +356,6 @@ func TestRealBrowserTileDragAppliesOnDrop(t *testing.T) {
 	if after := shape(); after != before {
 		t.Fatalf("the layout changed its format after the drop:\nbefore %s\nafter  %s", before, after)
 	}
-	// A screenshot waits for the cards to stand still, which they do not while they jiggle.
-	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
-	b.until("the placing done", `!document.querySelector('[data-apps][data-placing]')`)
 	b.shot("tiles-drag")
 }
 

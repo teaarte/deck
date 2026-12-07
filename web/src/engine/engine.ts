@@ -15,13 +15,15 @@ export const QUICK = 0;
 // A surface with blur has its glass: the page behind it blurred, cut to its shape. Its look and its glass are baked:
 // rendered once into a texture, again only when the surface changes; a float moves the texture, dots lie over it.
 interface Drawn { g: Graphics; key: string; born: number; alpha: number; skin?: Skin; rect?: Rect; dots?: Graphics; phase: number; glass?: Container;
-  glassKey?: string }
+  glassKey?: string; lift: number; turn?: Turn }
+// Turn is the rotation of a surface's card about its center, as CSS rotates the HTML over it.
+interface Turn { a: number; x: number; y: number }
 interface Leaving { g: Graphics; from: number; alpha: number }
 
 // The canvas says how the engine runs, for the owner's tools and the browser flows: its renderer, frames drawn,
 // transitions, the theme's pictures, and the surfaces it drew last with their materials.
-type Seen = Rect & { kind: string; fill: string; radius: number; blur: number };
-type Canvas = HTMLCanvasElement & { drawn?: Seen[] };
+type Seen = Rect & { kind: string; fill: string; radius: number; blur: number; turn: number };
+type Canvas = HTMLCanvasElement & { drawn?: Seen[]; built?: number };
 
 let started = false;
 let renderer: Renderer | undefined;
@@ -46,6 +48,8 @@ let leaving: Leaving[] = [];
 let dirty = true;
 let groundKey = '';
 let frames = 0;
+// built counts the surfaces drawn again; a turn, a float or a fade draws none.
+let built = 0;
 let transitions = 0;
 let moveFrom = 0;
 let moveFor = 0;
@@ -74,6 +78,43 @@ const related = (t: unknown) => t instanceof Element && (t.hasAttribute('data-su
 
 // moving is a CSS animation or transition running on a surface or around one.
 const moving = () => document.getAnimations().some((a) => a.playState === 'running' && related((a.effect as KeyframeEffect | null)?.target));
+
+// turns are the rotations CSS animates now on surfaces or around them, by the element turned.
+function turns(): Map<Element, Turn> {
+  const out = new Map<Element, Turn>();
+  for (const an of document.getAnimations()) {
+    const t = (an.effect as KeyframeEffect | null)?.target;
+    if (an.playState !== 'running' || !t || out.has(t) || !related(t)) continue;
+    const m = /^(-?[\d.e]+)deg$/.exec(getComputedStyle(t).rotate);
+    if (!m || +m[1] === 0) continue;
+    const b = t.getBoundingClientRect();
+    out.set(t, { a: (+m[1] * Math.PI) / 180, x: b.left + b.width / 2, y: b.top + b.height / 2 });
+  }
+  return out;
+}
+
+// upright is the rect of a surface before the turn of its card: its laid-out size about its center turned back.
+function upright(el: Element, b: DOMRect, turned: Map<Element, Turn>): [Rect, Turn | undefined] {
+  let t: Turn | undefined;
+  for (let p: Element | null = el; p && !t; p = p.parentElement) t = turned.get(p);
+  if (!t || !(el instanceof HTMLElement)) return [{ x: b.left, y: b.top, w: b.width, h: b.height }, undefined];
+  const [dx, dy] = [b.left + b.width / 2 - t.x, b.top + b.height / 2 - t.y];
+  const [cos, sin] = [Math.cos(-t.a), Math.sin(-t.a)];
+  const near = (v: number) => Math.round(v * 4) / 4;
+  const [w, h] = [el.offsetWidth, el.offsetHeight];
+  return [{ x: near(t.x + dx * cos - dy * sin - w / 2), y: near(t.y + dx * sin + dy * cos - h / 2), w, h }, t];
+}
+
+// place sets a surface's texture, dots and glass where its card stands: turned with it, lifted by its float.
+function place(d: Drawn) {
+  const t = d.turn ?? { a: 0, x: 0, y: 0 };
+  for (const c of [d.g, d.dots, d.glass]) {
+    if (!c) continue;
+    c.pivot.set(t.x, t.y);
+    c.position.set(t.x, t.y + (c === d.glass ? 0 : d.lift));
+    c.rotation = t.a;
+  }
+}
 
 // back draws the theme's background: the canvas, the meadow at the foot, the picture wide and the pattern.
 function drawBack(): boolean {
@@ -114,18 +155,19 @@ function sync(now: number): boolean {
   const drawn: Seen[] = [];
   const { innerWidth: vw, innerHeight: vh } = window;
   const still = quiet();
+  const turned = turns();
   document.querySelectorAll('[data-surface]').forEach((el, i) => {
     const b = el.getBoundingClientRect();
     if (b.width < 1 || b.height < 1 || b.bottom < -64 || b.top > vh + 64 || b.right < -64 || b.left > vw + 64) return;
     const m = material(el);
     if (!m) return;
-    const r = { x: b.left, y: b.top, w: b.width, h: b.height };
+    const [r, turn] = upright(el, b, turned);
     const key = `${r.x},${r.y},${r.w},${r.h}|${m.key}`;
     seen.add(el);
-    drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '', fill: m.key.split('|')[0], radius: m.radius, blur: m.glass });
+    drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '', fill: m.key.split('|')[0], radius: m.radius, blur: m.glass, turn: turn?.a ?? 0 });
     let d = surfaces.get(el);
     if (!d) {
-      d = { g: new Graphics(), key: '', born: now, alpha: m.alpha, phase: Math.random() * Math.PI * 2 };
+      d = { g: new Graphics(), key: '', born: now, alpha: m.alpha, phase: Math.random() * Math.PI * 2, lift: 0 };
       d.g.alpha = 0;
       surfaces.set(el, d);
       layer.addChild(d.g);
@@ -142,12 +184,19 @@ function sync(now: number): boolean {
       d.rect = r;
       skinned(d, still ? 0 : now);
       changed = true;
+      built++;
     }
     const glassKey = m.glass > 0 ? `${key}|${groundKey}` : '';
     if (d.glassKey !== glassKey) {
       unglass(d);
       if (glassKey) d.glass = glass(r, m.radius, m.glass);
       d.glassKey = glassKey;
+      place(d);
+      changed = true;
+    }
+    if (turn?.a !== d.turn?.a || turn?.x !== d.turn?.x || turn?.y !== d.turn?.y) {
+      d.turn = turn;
+      place(d);
       changed = true;
     }
   });
@@ -162,7 +211,10 @@ function sync(now: number): boolean {
     changed = true;
   }
   const c = canvas();
-  if (c) c.drawn = drawn;
+  if (c) {
+    c.drawn = drawn;
+    c.built = built;
+  }
   return changed;
 }
 
@@ -170,16 +222,16 @@ function sync(now: number): boolean {
 function skinned(d: Drawn, now: number) {
   const { skin, rect } = d;
   if (!skin || !rect) return;
-  d.g.y = -3 * skin.float + (now ? Math.sin(now / 900 + d.phase) * 2 * skin.float : 0);
+  d.lift = -3 * skin.float + (now ? Math.sin(now / 900 + d.phase) * 2 * skin.float : 0);
   const n = Math.round(14 * skin.particles);
   if (!n) {
     d.dots?.clear();
-    return;
+    return place(d);
   }
   if (!d.dots) layer.addChild((d.dots = new Graphics()));
   d.dots.zIndex = d.g.zIndex + 0.5;
-  d.dots.y = d.g.y;
   d.dots.alpha = d.g.alpha;
+  place(d);
   d.dots.clear();
   for (let i = 0; i < n; i++) {
     const a = ((i * 0.618034 + d.phase) % 1 + 1) % 1;
@@ -373,6 +425,8 @@ export function startEngine() {
   document.addEventListener('scroll', wake, { capture: true, passive: true });
   document.addEventListener('transitionrun', near, true);
   document.addEventListener('animationstart', near, true);
+  document.addEventListener('animationcancel', near, true);
+  document.addEventListener('animationend', near, true);
   document.addEventListener('pointerover', near, { capture: true, passive: true });
   window.addEventListener('resize', () => {
     renderer?.resize(innerWidth, innerHeight);

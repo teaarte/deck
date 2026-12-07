@@ -47,7 +47,7 @@ func TestExplainOpensATopicHoldingTheAsk(t *testing.T) {
 	first := e.Say(0, "post a note")
 	var c harness.ChatD5
 	e.Until("the call to wait in its topic", func() bool {
-		c = chatBlock(e, fmt.Sprintf(`{"b0": {"topic": "%d"}}`, first))
+		c = chatBlock(e, map[string]any{"topic": first})
 		return len(c.Asks) == 1
 	})
 	a := c.Asks[0]
@@ -116,7 +116,7 @@ func TestExplainOpensATopicHoldingTheAsk(t *testing.T) {
 		} `json:"actions"`
 	}
 	e.Until("the request's card in the new topic", func() bool {
-		c = chatBlock(e, fmt.Sprintf(`{"b0": {"topic": "%d"}}`, sent.Topic))
+		c = chatBlock(e, map[string]any{"topic": sent.Topic})
 		for i := range c.Asks {
 			if c.Asks[i].ID == a.ID {
 				card = &c.Asks[i]

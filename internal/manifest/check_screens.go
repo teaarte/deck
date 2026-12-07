@@ -37,7 +37,7 @@ const (
 
 func (m *Manifest) checkScreens(d *Deck, fail func(string, ...any)) {
 	m.checkScreenList(d, false, fail)
-	m.checkWidget(d, fail)
+	m.checkWidget(d, false, fail)
 	for _, name := range m.Menu {
 		switch s := m.Screen(name); {
 		case s == nil:
@@ -235,11 +235,6 @@ func (c *screenCheck) block(where string, b Block) {
 	case "form":
 		c.form(where, b)
 		return
-	case "chat":
-		if b.Source == nil || b.Source.From != ChatSource {
-			c.fail("%s: a chat reads %s", where, ChatSource)
-		}
-		return
 	case "document":
 		switch {
 		case c.screen.Record == DocumentRecord && b.Document != "":
@@ -422,8 +417,8 @@ func (c *screenCheck) chatOnly(where string, a Action) {
 }
 
 // checkWidget checks the socket of the card of a project: each out typed and read by its source as a block reads
-// one, its in of App Intents types and its buttons as on a screen with no item.
-func (m *Manifest) checkWidget(d *Deck, fail func(string, ...any)) {
+// one, its in of App Intents types and its buttons as on a screen with no item; an object out is deck's alone.
+func (m *Manifest) checkWidget(d *Deck, deck bool, fail func(string, ...any)) {
 	w := m.Widget
 	if w == nil {
 		return
@@ -437,6 +432,10 @@ func (m *Manifest) checkWidget(d *Deck, fail func(string, ...any)) {
 			fail("%s: duplicate", where)
 		}
 		seen[o.Name] = true
+		if o.Type == "object" {
+			m.objectOut(d, deck, where, o, fail)
+			continue
+		}
 		if err := o.OutType.check(true); err != nil {
 			fail("%s: %v", where, err)
 		}
@@ -466,6 +465,22 @@ func (m *Manifest) checkWidget(d *Deck, fail func(string, ...any)) {
 		if err := c.action(Block{Type: "actions"}, a, []string{}); err != nil {
 			fail("widget /actions/%d %q: %v", i, cmp.Or(a.Label, a.Verb), err)
 		}
+	}
+}
+
+// objectOut checks an out of deck's own widget that is the answer of a read of deck whole, such as the chat.
+func (m *Manifest) objectOut(d *Deck, deck bool, where string, o Out, fail func(string, ...any)) {
+	src := o.Source
+	_, read := d.Read(src.From)
+	switch {
+	case !deck:
+		fail("%s: an object is a field of deck's own widgets; type number, string, boolean or array, or series", where)
+	case !read:
+		fail("%s source: %s is not a deck command that only reads", where, src.From)
+	case o.Value != "" || o.Items != nil || o.Format != "" || o.Enum != nil || o.ContentMediaType != "" || o.Series:
+		fail("%s: an object is the answer of its read whole and takes nothing but its source", where)
+	case src.Rows != "" || src.Where != "" || src.Sort != "" || src.Limit != 0 || len(src.Fields) > 0:
+		fail("%s source: an object reads the answer whole, with no rows, where, sort, limit or fields", where)
 	}
 }
 

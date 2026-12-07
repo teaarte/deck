@@ -79,6 +79,8 @@ type Request struct {
 	Pages map[string]int
 	// Open are the collapsed blocks the owner opened, by id: the others are read when opened, by a read of their block.
 	Open map[string]bool
+	// In is what a widget is read with, checked against its in; its sources read it as param.<name>.
+	In map[string]any
 }
 
 // Topics are the event topics after which a client reads blocks again; any other topic means the whole screen.
@@ -283,9 +285,9 @@ func (r *renderer) node(id, kind, title, description string) *protocol.Node {
 
 func (r *renderer) deck() bool { return r.req.Project.ID == 0 }
 
-// withParam is an expression environment with the parameters of the screen as param.
+// withParam is an expression environment with the parameters of the screen, or a widget's in, as param.
 func (r *renderer) withParam(env map[string]any) map[string]any {
-	if len(r.req.Screen.Params) == 0 {
+	if len(r.req.Screen.Params) == 0 && r.req.In == nil {
 		return env
 	}
 	out := make(map[string]any, len(env)+1)

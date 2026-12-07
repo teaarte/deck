@@ -2,20 +2,17 @@ import { ActionIcon, Drawer, Group, Text, Tooltip } from '@mantine/core';
 import { IconActivity, IconArrowsMaximize, IconArrowsMinimize, IconSparkles, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
 import { useResizable } from '../hooks/useResizable';
-import { ScreenView } from '../screen/ScreenView';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
 import s from './shell.module.css';
 import type { useChatLayout } from './useChatLayout';
-import type { Route } from './router';
-
-const CHAT: Route = { screen: 'chat' };
 
 type Layout = ReturnType<typeof useChatLayout>;
 
-// ChatPanel is the chat with the master: a panel beside the screen that its left edge resizes, or on a phone a sheet
-// over it.
+// ChatPanel is the chat with the master, deck's chat widget mounted whole: a panel beside the screen that its left edge
+// resizes, or on a phone a sheet over it.
 export function ChatPanel({ phone, layout, onClose, onDragging }: {
   phone: boolean; layout: Layout; onClose: () => void; onDragging: (on: boolean) => void;
 }) {
@@ -27,7 +24,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   // Once opened the chat stays drawn while closed, so it opens again as it was; closed, it reads what changed on opening.
   const [opened, setOpened] = useState(layout.chat);
   useEffect(() => { if (layout.chat) setOpened(true); }, [layout.chat]);
-  const panel = opened ? <ScreenView route={CHAT} visible={layout.chat} /> : null;
+  const panel = opened ? <ChatWidget visible={layout.chat} /> : null;
   const mark = mascot ? <DekiHead size={30} square /> : <span className={s.mark}><IconSparkles size={15} stroke={2} /></span>;
   const title = (
     <Group gap={8} wrap="nowrap" miw={0} fw={700}>
@@ -40,7 +37,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
       <Drawer opened={layout.chat} onClose={() => layout.setChat(false)} size="100%" position="right" withCloseButton={false} padding="xs" data-chat-phone keepMounted
         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column' } }}>
         <Group justify="space-between" wrap="nowrap" px={6}>{title}<ActionIcon variant="subtle" color="gray" onClick={() => layout.setChat(false)} aria-label={t('Close the chat')} data-chat-close><IconX size={18} /></ActionIcon></Group>
-        <div className={s.fill} style={{ flex: 1, minHeight: 0 }}>{panel}</div>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{panel}</div>
       </Drawer>
     );
   }
@@ -65,7 +62,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
           </Tooltip>
         </Group>
       </div>
-      <div className={`${s.asideBody} ${s.fill}`}>{panel}</div>
+      <div className={s.asideBody}>{panel}</div>
     </aside>
   );
 }

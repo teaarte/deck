@@ -2,10 +2,13 @@ import { invoke } from './api';
 import { events } from './events';
 
 // liveRead reads a command now, again 400 ms after a change of a topic it named (or topicsOf its answer) and on return
-// to the page, one read at a time; a new answer goes to onData, a failed read to onError. It returns its stop.
+// to the page, one at a time, to onData or onError; partial names the changes as input topic. It returns its stop.
 export function liveRead<T>(command: string, input: Record<string, unknown>, onData: (data: T) => void,
-  onError?: (e: unknown) => void, topicsOf?: (data: T) => string[] | undefined): () => void {
+  onError?: (e: unknown) => void, topicsOf?: (data: T) => string[] | undefined, partial = false): () => void {
   let topics: string[] = [];
+  // changed are the topics heard since the last read; none for a whole read.
+  let changed = new Set<string>();
+  let whole = true;
   // early are the topics that changed before the first answer named its own.
   let early: string[] | undefined = [];
   let said = '';
@@ -15,23 +18,30 @@ export function liveRead<T>(command: string, input: Record<string, unknown>, onD
   let reading = false;
   let again = false;
   const later = () => {
-    if (!timer) timer = setTimeout(() => { timer = undefined; read(); }, 400);
+    if (!timer) timer = setTimeout(() => { timer = undefined; read(false); }, 400);
   };
-  const read = () => {
+  const read = (all = true) => {
+    whole ||= all;
     if (reading) {
       again = true;
       return;
     }
     reading = true;
-    invoke<T>(command, input).finally(() => {
+    const some = partial && !whole && changed.size > 0 ? { topic: [...changed].join(' ') } : {};
+    changed = new Set();
+    whole = false;
+    invoke<T>(command, { ...input, ...some }).finally(() => {
       reading = false;
       if (again && !stopped) {
         again = false;
-        read();
+        read(false);
       }
     }).then((a) => {
       topics = a.topics.length ? a.topics : topicsOf?.(a.data) ?? [];
-      if (early?.some((t) => topics.includes(t))) later();
+      if (early?.some((t) => topics.includes(t))) {
+        early.filter((t) => topics.includes(t)).forEach((t) => changed.add(t));
+        later();
+      }
       early = undefined;
       const now = JSON.stringify(a.data);
       if (stopped || now === said) return;
@@ -41,8 +51,11 @@ export function liveRead<T>(command: string, input: Record<string, unknown>, onD
   };
   const off = events((e) => {
     if (early) early.push(e.topic);
-    else if (topics.includes(e.topic)) later();
-  }, read);
+    else if (topics.includes(e.topic)) {
+      changed.add(e.topic);
+      later();
+    }
+  }, () => read());
   read();
   return () => { stopped = true; clearTimeout(timer); off(); };
 }

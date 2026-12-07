@@ -72,7 +72,8 @@ type OutField struct {
 	// The label of the field, in the owner's language.
 	Title *string `json:"title,omitempty,omitzero"`
 
-	// Type corresponds to the JSON schema field "type".
+	// object only in deck's own widgets: the answer of a read whole, such as the
+	// chat's topic, topics and turn
 	Type *OutFieldType `json:"type,omitempty,omitzero"`
 }
 
@@ -81,6 +82,7 @@ type OutFieldType string
 const OutFieldTypeArray OutFieldType = "array"
 const OutFieldTypeBoolean OutFieldType = "boolean"
 const OutFieldTypeNumber OutFieldType = "number"
+const OutFieldTypeObject OutFieldType = "object"
 const OutFieldTypeString OutFieldType = "string"
 
 // A change of one block's data.

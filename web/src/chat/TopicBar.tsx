@@ -9,7 +9,8 @@ import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
 import { bare } from '../ui/OptionLine';
 import { PaidSign } from './Turn';
-import { press, useBlockContext } from '../screen/press';
+import { press } from '../screen/press';
+import type { BlockPort } from '../screen/port';
 import { MORE, type useTopics } from './useTopics';
 import type { Topic } from '../lib/catalog.gen';
 import { clock, formatted, relative, when } from '../lib/format';
@@ -56,8 +57,8 @@ function TopicLine({ topic, label, checked, icon }: { topic?: Topic; label: stri
 
 // TopicBar picks the topic of the chat and the model it answers on, shown as its mark, starts a new one, and holds
 // its buttons; it shrinks to the width it has.
-export function TopicBar({ value, topics, model, setModel }: {
-  value: ChatData; topics: ReturnType<typeof useTopics>; model: string; setModel: (m: string) => void;
+export function TopicBar({ value, topics, model, setModel, port }: {
+  port?: BlockPort; value: ChatData; topics: ReturnType<typeof useTopics>; model: string; setModel: (m: string) => void;
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
@@ -66,7 +67,6 @@ export function TopicBar({ value, topics, model, setModel }: {
   const picked = topic ? topics.topicOf(String(topic.id)) ?? topic : undefined;
   const others = [...value.topics, ...value.archived].filter((x) => x.busy && x.id !== topic?.id);
   const shown = own || value.model || '';
-  const ctx = useBlockContext();
   // line is a model by its name and its note in short, such as its price and speed, which goes under the name where
   // both do not fit; mark is the mark of the model, with its provider's small in the corner when via.
   const line = (m: string, name: string) => (
@@ -85,7 +85,7 @@ export function TopicBar({ value, topics, model, setModel }: {
   }
   const choose = (m: string) => {
     if (!topic) return setModel(m);
-    if (value.choose) void press(ctx, value.choose, { model: m }).then((r) => { if (r.error) notifyError(new Error(r.error), t('The model was not changed')); });
+    if (value.choose) void press(port, value.choose, { model: m }).then((r) => { if (r.error) notifyError(new Error(r.error), t('The model was not changed')); });
   };
   return (
     <Group gap={4} wrap="nowrap" miw={0}>

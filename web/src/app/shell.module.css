@@ -127,41 +127,6 @@
   user-select: none;
 }
 
-/* The chat fills the height of its panel; the screen around it gives up its title and its block frame. */
-.fill {
-  & :global([data-screen-head]) {
-    display: none;
-  }
-
-  & :global([data-block]) {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    animation: none;
-  }
-
-  & *:has(:global([data-chat])) {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    flex-wrap: nowrap;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-  }
-
-  & :global([data-chat]) {
-    flex: 1;
-    height: auto !important;
-    min-height: 0 !important;
-  }
-}
-
-.fill:has(:global([data-chat])) {
-  display: flex;
-  flex-direction: column;
-}
-
 @media (max-width: 48em) {
   .shell {
     display: block;

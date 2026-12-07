@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconArrowUpRight, IconCornerUpLeft, IconPlayerPlay, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { useRoute } from '../app/router';
-import type { ChatData } from './chatData';
-import type { BlockPort } from '../screen/port';
+import { chatData, type ChatData } from './chatData';
+import type { ChatValue } from '../lib/catalog.gen';
+import { liveRead } from '../lib/live';
+import type { Message } from '../lib/protocol.gen';
+import { Port, type BlockPort } from '../screen/port';
+import { run } from '../screen/press';
+import { Pending } from '../ui/Pending';
 import { AskCard } from '../ui/AskCard';
 import { Deki, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import s from './chat.module.css';
-import { setTurnLive } from './chatStore';
+import { setTurnLive, tookTopic, useChatWish } from './chatStore';
 import { Composer, type Quoting } from './Composer';
 import { Feed } from './Feed';
 import { Replying } from './Message';
@@ -103,14 +107,14 @@ function Picked({ onReply }: { onReply: (message: number, picked: string) => voi
   );
 }
 
-// Chat is the chat with the master: topics, the feed of one with what its turn asks and does, and the input.
+// Chat is the chat with the master: topics, the feed of one with what its turn asks and does, and the input; it fills
+// the height of its place, presses and picks its topic through its port.
 export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
   const [text, setText] = useState('');
   // model is the one picked for a new topic before its first message.
   const [model, setModel] = useState('');
   const topics = useTopics(value, port);
   const history = useInputHistory();
-  const route = useRoute();
   const stick = useStickToBottom(value.messages[value.messages.length - 1]?.id, (value.turn?.lines.length ?? 0) + value.asks.length + value.questions.length, value.topic?.id);
   const forget = useRef(() => undefined as void);
   // quote is what of a message of the topic the message being written replies to; a topic of its own drops it.
@@ -125,7 +129,7 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
     setQuote({ message, text: part ?? m.text.trim(), part });
   }, []);
   const files = useAttachments(() => forget.current());
-  const chat = useChatSend(value, {
+  const chat = useChatSend(value, port, {
     before: stick.follow,
     files: files.ids,
     model: () => (value.topic ? '' : model),
@@ -140,39 +144,81 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
     },
   });
   forget.current = chat.forgetKey;
-  const empty = value.messages.length === 0;
-  // An empty topic suggests what the module of the screen the owner is on can be asked.
-  const project = useRef<string>('');
-  useEffect(() => {
-    const p = route.project ?? '';
-    if (!empty || p === project.current) return;
-    project.current = p;
-    port?.read('filter', { field: 'project', value: p });
-  }, [empty, route.project]);
   const live = value.turn?.state === 'running';
   useEffect(() => { setTurnLive(live); return () => setTurnLive(false); }, [live]);
   return (
-    <PaidModels.Provider value={value.paid ?? NOTHING}>
-      <Replying.Provider value={reply}>
-        <Stack gap="sm" h="calc(100dvh - 190px)" mih={360} data-chat>
-          <TopicBar value={value} topics={topics} model={model} setModel={setModel} />
-          <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} />}>
-            {value.questions.map((q) => (
-              <div key={q.ask} className={s.question} data-question={q.ask}>
-                <QuestionPicker questions={q.questions} act={q.answer} />
-              </div>
-            ))}
-            {value.asks.map((d) => <AskCard key={d.id} ask={d} className={s.decision} data-chat-ask={d.id} />)}
-          </Feed>
-          {value.turn && <Turn turn={value.turn} />}
-          <WorkStrip running={value.running ?? []} recent={value.recent ?? []} iconOf={topics.iconOf} />
-          <Picked onReply={reply} />
-          <Composer text={text} setText={setText} files={files} busy={chat.busy} transcribe={value.transcribe}
-            quote={quote} onUnquote={() => setQuote(undefined)} onNewTopic={() => topics.pick('new')}
-            onSend={(detached) => { if (text.trim()) history.push(text.trim()); void chat.send(text, detached); }} onWalk={history.walk}
-            onEdit={(v) => { setText(v); chat.forgetKey(); }} />
-        </Stack>
-      </Replying.Provider>
-    </PaidModels.Provider>
+    <Port.Provider value={port}>
+      <PaidModels.Provider value={value.paid ?? NOTHING}>
+        <Replying.Provider value={reply}>
+          <Stack gap="sm" flex={1} h="100%" mih={0} data-chat>
+            <TopicBar value={value} topics={topics} model={model} setModel={setModel} port={port} />
+            <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} />}>
+              {value.questions.map((q) => (
+                <div key={q.ask} className={s.question} data-question={q.ask}>
+                  <QuestionPicker questions={q.questions} act={q.answer} />
+                </div>
+              ))}
+              {value.asks.map((d) => <AskCard key={d.id} ask={d} className={s.decision} data-chat-ask={d.id} />)}
+            </Feed>
+            {value.turn && <Turn turn={value.turn} />}
+            <WorkStrip running={value.running ?? []} recent={value.recent ?? []} iconOf={topics.iconOf} />
+            <Picked onReply={reply} />
+            <Composer text={text} setText={setText} files={files} busy={chat.busy} transcribe={value.transcribe}
+              quote={quote} onUnquote={() => setQuote(undefined)} onNewTopic={() => topics.pick('new')}
+              onSend={(detached) => { if (text.trim()) history.push(text.trim()); void chat.send(text, detached); }} onWalk={history.walk}
+              onEdit={(v) => { setText(v); chat.forgetKey(); }} />
+          </Stack>
+        </Replying.Provider>
+      </PaidModels.Provider>
+    </Port.Provider>
   );
+}
+
+// Parts are the values of deck's chat widget by the name of its out: the topic picked, the topics and the turn.
+type Parts = { chat?: ChatValue; topics?: ChatValue; turn?: ChatValue };
+
+// partsOf are the values a read of the chat widget gave; a read of changes gives only the parts they change.
+const partsOf = (m: Message): Parts => ('root' in m ? (m.data[m.root]?.value ?? {}) as Parts : {});
+
+// topicsOf are the topics the root of the chat widget names, after which it is read again.
+const topicsOf = (m: Message) => ('root' in m ? (m.nodes[m.root]?.props as { topics?: string[] } | undefined)?.topics : undefined);
+
+// ChatWidget is deck's chat widget, read while visible by its in: the topic picked, else the one the shell asks for,
+// else the newest; while the topic is empty, the module of the owner's screen, whose commands it suggests.
+export function ChatWidget({ visible = true }: { visible?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const wish = useChatWish();
+  // topic is the in picked: 0 a new topic, none the newest until it shows one.
+  const [topic, setTopic] = useState<number>();
+  const [parts, setParts] = useState<Parts>();
+  const [error, setError] = useState('');
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    if (wish.topic === undefined) return;
+    setTopic(wish.topic === 'new' ? 0 : wish.topic);
+    tookTopic();
+  }, [wish.topic]);
+  const shown = parts?.chat?.topic?.id;
+  // The newest topic once shown stays, so a topic started elsewhere does not take its place.
+  useEffect(() => { if (topic === undefined && shown) setTopic(shown); }, [shown]);
+  const empty = !parts?.chat?.messages?.length;
+  const project = empty ? wish.screen.project : undefined;
+  const input = JSON.stringify({ ...(topic !== undefined ? { topic } : {}), ...(project ? { project } : {}) });
+  useEffect(() => {
+    if (!visible) return;
+    return liveRead<Message>('deck.widget_get', { widget: 'chat', in: input }, (m) => {
+      setError('');
+      setParts((was) => ({ ...was, ...partsOf(m) }));
+    }, (e) => setError((e as Error).message), topicsOf, true);
+  }, [visible, input, i18n.language, again]);
+  const port = useMemo<BlockPort>(() => ({
+    press: (a, given, key) => run(given ? { ...a, params: { ...a.params, ...given } } : a, key),
+    read: (kind, c = {}) => { if (kind === 'in' && typeof c.topic === 'number') setTopic(c.topic); },
+  }), []);
+  if (!parts) {
+    return error
+      ? <Alert color="red" title={t('The screen could not be shown')} data-screen-error>{error}<div><Button size="xs" variant="light" mt="xs" onClick={() => setAgain((n) => n + 1)}>{t('Retry')}</Button></div></Alert>
+      : <Pending text={t('Loading…')} lines={6} />;
+  }
+  return <Chat value={chatData(parts.topics, parts.turn, parts.chat)} port={port} />;
 }

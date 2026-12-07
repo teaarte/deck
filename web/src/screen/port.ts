@@ -7,8 +7,8 @@ import type { Action } from '../lib/catalog.gen';
 export interface Reply { error?: string; result?: unknown; effect?: Effect; taken?: boolean; gone?: boolean; lost?: boolean }
 
 // Read is why a block asks the screen for its data again: a filter picked, the next page, a dialog opened, a tab
-// shown, a collapsed block opened.
-export type Read = 'filter' | 'more' | 'dialog' | 'tab' | 'unfold';
+// shown, a collapsed block opened, or a widget's in given, typed as the widget's in declares it.
+export type Read = 'filter' | 'more' | 'dialog' | 'tab' | 'unfold' | 'in';
 
 // BlockPort is all a block does through its screen: press a button with the key of the press, read its data again.
 export interface BlockPort {

@@ -50,7 +50,6 @@ export interface Catalog {
   AppearanceProps?: AppearanceProps;
   DocumentProps?: DocumentProps;
   CustomProps?: CustomProps;
-  ChatProps?: ChatProps;
 }
 /**
  * The read that gives a block whole whose body a read by anyone but the owner left out: the command with block.
@@ -1213,7 +1212,7 @@ export interface CustomValue {
   actions: Action[];
 }
 /**
- * a part of the chat: the topic picked with its messages, the topics, or the turn
+ * a part of the chat widget's value: the topic picked with its messages, the topics, or the turn
  *
  * This interface was referenced by `Catalog`'s JSON-Schema
  * via the `definition` "ChatValue".
@@ -2046,21 +2045,4 @@ export interface CustomProps {
   collapsed?: boolean;
   description?: string;
   data?: Data;
-}
-/**
- * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "ChatProps".
- */
-export interface ChatProps {
-  title?: string;
-  icon?: string;
-  span?: 1 | 2 | "full";
-  /**
-   * The block stands folded under its title, which opens it; for what is seldom needed.
-   */
-  collapsed?: boolean;
-  description?: string;
-  data?: Data;
-  topics?: Data;
-  turn?: Data;
 }

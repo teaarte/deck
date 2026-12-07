@@ -2,6 +2,7 @@ package browser
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -112,4 +113,34 @@ func TestRealBrowserAWorkTellsItsTopic(t *testing.T) {
 	b.shot("chat-told")
 	b.eval(`(` + told + `.querySelector('button').click(), '')`)
 	b.until("the process of the work", `location.hash.includes('/deck/process/')`)
+}
+
+// TestRealBrowserChatFitsItsContainer: the chat beside the screen takes the height of its panel, so its composer is in
+// view on a tall window and on a short one, and a topic with many messages scrolls inside it.
+func TestRealBrowserChatFitsItsContainer(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Result{Text: strings.Repeat("A long line of the reply.\n\n", 30)}
+	}))
+	topic := e.Say(0, "tell me much")
+	e.MasterSaid(topic, 1)
+
+	b := Open(t)
+	fits := `(() => { const c = document.querySelector('[data-chat-panel] [data-composer]'), p = document.querySelector('[data-chat-panel]');
+		if (!c?.offsetParent) return false;
+		const r = c.getBoundingClientRect(), q = p.getBoundingClientRect();
+		return r.top >= 0 && r.bottom <= innerHeight && r.bottom <= q.bottom + 1 })()`
+	for _, height := range []int{900, 560} {
+		b.call("browser_resize", map[string]any{"width": 1280, "height": height})
+		b.Open(e, "#/")
+		b.until("the toggle of the chat", `document.querySelector('[data-chat-toggle], [data-chat-close]')`)
+		b.eval(`(document.querySelector('[data-chat-panel]') || document.querySelector('[data-chat-toggle]').click(), '')`)
+		b.until("the reply in the chat", `[...document.querySelectorAll('[data-chat-panel] [data-message="master"]')].length === 1`)
+		b.until("the composer in view at the height of the window", fits)
+		if got := b.eval(`String(document.querySelector('[data-chat-panel] [data-feed] .mantine-ScrollArea-viewport')?.scrollHeight > document.querySelector('[data-chat-panel] [data-feed]')?.clientHeight)`); got != "true" {
+			t.Fatalf("a long topic scrolls inside the chat at height %d: %s", height, got)
+		}
+		b.shot("chat-fits-" + strconv.Itoa(height))
+	}
 }

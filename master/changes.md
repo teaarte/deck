@@ -1292,3 +1292,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   each, or both, and refuses a frame missing or unlike the others; `reset: true` alone makes it today's Deki again. The
   master's project keeps its name and rights.
   Modules: nothing.
+- 2026-12-07: the chat is deck's widget `chat` (`deck.widget_get {widget: "chat"}`), not a screen: `in` (a JSON
+  object of the widget's typed in: `topic`, 0 for a new one, the newest without one; `project`, the module whose
+  commands an empty topic suggests) picks what it shows, and its value holds the outs `chat` (`chat_get`), `topics`
+  (`chat_topics_list`) and `turn` (`chat_turn_get`). `widget_get` takes `in` for any widget, checked against its
+  `in`, read by its sources as `param.<name>`, and `topic`: only the outs those event topics change are read. An out of
+  type `object`, a read's answer whole, is only deck's own. The screen `chat` and the block type `chat` are gone.
+  Modules: nothing; the master reads its topic by `chat_get` as before.

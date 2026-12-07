@@ -478,6 +478,21 @@ func (k *catalogCheck) View(t *testing.T, v *View) {
 	}
 }
 
+// ChatWidget checks a read of deck's chat widget: the message, and each part of its value as the catalog's chat.
+func (k *catalogCheck) ChatWidget(t *testing.T, m map[string]json.RawMessage) {
+	t.Helper()
+	k.messages(t, []map[string]json.RawMessage{m})
+	s, err := k.c.Compile("https://deck2.test/catalog.json#/$defs/values/chat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, part := range ChatParts(t, m) {
+		if err := s.Validate(roundTrip(part)); err != nil {
+			t.Fatalf("the chat's %s does not match the catalog: %v", name, err)
+		}
+	}
+}
+
 // messages checks each message of one answer, the props of its blocks and the value of each block's data.
 func (k *catalogCheck) messages(t *testing.T, msgs []map[string]json.RawMessage) {
 	t.Helper()

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -23,15 +24,25 @@ const (
 	RoleHide   = "hide"
 )
 
-// Widget resolves a widget into one message of deck's protocol: its node with out typed, in, the actions resolved
-// and signed as a screen's, sizes and roles, and as the root's data the value of each out by name.
+// Widget resolves a widget into one message of deck's protocol: its node with out typed, in, actions signed, sizes and
+// roles, and as the root's data the value of each out by name; with Topics, only of the outs that follow one.
 func Widget(ctx context.Context, src Sources, req Request, w *manifest.Widget) (Drawn, error) {
 	req.Screen = &manifest.Screen{Name: w.Name}
 	r := newRenderer(ctx, src, req, false)
+	if req.In != nil {
+		r.params = req.In
+	}
 	values, failed, empty, topics := map[string]any{}, []string{}, true, []string{}
 	for _, o := range w.Out {
-		topics = union(topics, sourceTopics(req.Deck, o.Source))
+		follows := sourceTopics(req.Deck, o.Source)
+		topics = union(topics, follows)
+		if len(req.Topics) > 0 && !slices.ContainsFunc(req.Topics, func(t string) bool { return slices.Contains(follows, t) }) {
+			continue
+		}
 		v, n, err := r.out(o)
+		if errors.Is(err, OwnerOnly) {
+			continue
+		}
 		if err != nil {
 			failed = append(failed, fmt.Sprintf("%s: %v", o.Name, err))
 			continue
@@ -67,7 +78,7 @@ func Widget(ctx context.Context, src Sources, req Request, w *manifest.Widget) (
 	switch {
 	case len(failed) > 0:
 		data["state"], data["error"] = protocol.StateError, strings.Join(failed, "; ")
-	case empty && len(w.Out) > 0:
+	case empty && len(values) > 0:
 		data["state"] = protocol.StateEmpty
 	}
 	d := Drawn{Data: map[string]protocol.Data{rootID: data}, Whole: true, Errors: failed}
@@ -76,8 +87,16 @@ func Widget(ctx context.Context, src Sources, req Request, w *manifest.Widget) (
 }
 
 // out is the value of a field of a widget and how many items its source gave: a scalar over rows, len(rows) by
-// default; an array or a series over each item, as many as the source's limit.
+// default; an array or a series over each item, as many as the source's limit; an object the answer whole.
 func (r *renderer) out(o manifest.Out) (any, int, error) {
+	if o.Type == "object" {
+		input, err := r.input(o.Source.Input)
+		if err != nil {
+			return nil, 0, err
+		}
+		v, err := r.src.Read(r.ctx, o.Source.From, input, r.scope)
+		return v, 1, err
+	}
 	items, err := r.items(o.Source, nil)
 	if err != nil {
 		return nil, 0, err

@@ -1,6 +1,15 @@
 {
+  "kind": "widget",
   "name": "chat",
-  "icon": "sparkles",
-  "title": "Master",
-  "blocks": [{"type": "chat", "source": {"from": "deck.chat_get"}}]
+  "sizes": ["4x4"],
+  "in": {"type": "object", "additionalProperties": false, "properties": {
+    "topic": {"type": "integer", "minimum": 0, "description": "The topic the chat shows: 0 a new one; the newest without one"},
+    "project": {"type": "string", "description": "The module of the screen the owner is on, whose commands an empty topic suggests"}}},
+  "out": [
+    {"name": "chat", "type": "object", "source": {"from": "deck.chat_get",
+      "input": {"topic": "=param.topic == nil ? '' : param.topic == 0 ? 'new' : string(param.topic)", "project": "=param.project ?? ''"}}},
+    {"name": "topics", "type": "object", "source": {"from": "deck.chat_topics_list"}},
+    {"name": "turn", "type": "object", "source": {"from": "deck.chat_turn_get",
+      "input": {"topic": "=param.topic == nil ? '' : param.topic == 0 ? 'new' : string(param.topic)"}}}
+  ]
 }

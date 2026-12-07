@@ -1,6 +1,6 @@
 import type { Action } from '../lib/catalog.gen';
 import { useEffect, useRef, useState } from 'react';
-import { onVoiceWanted } from './chatStore';
+import { tookVoice, useChatWish } from './chatStore';
 import { ActionIcon, Anchor, Badge, Button, CloseButton, Group, Menu, Modal, Stack, Text, Textarea, Tooltip } from '@mantine/core';
 import { IconArrowUp, IconCornerUpLeft, IconFileMusic, IconMapPin, IconMessagePlus, IconMicrophone, IconMicrophoneFilled, IconPaperclip, IconPlayerStopFilled, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +47,12 @@ export function Composer({ text, setText, files, busy, transcribe, quote, onUnqu
   useEffect(() => setDetached(false), [route.project, route.screen, route.record]);
   const picker = useRef<HTMLInputElement>(null);
   const mic = useRef<HTMLButtonElement>(null);
-  useEffect(() => onVoiceWanted(() => mic.current?.focus()), []);
+  const wished = useChatWish().voice;
+  useEffect(() => {
+    if (!wished) return;
+    tookVoice();
+    mic.current?.focus();
+  }, [wished]);
   const voice = useVoice((heard) => setText((prev) => (prev.trim() ? prev.trimEnd() + ' ' : '') + heard), transcribe);
   const recording = useRef<HTMLInputElement>(null);
   // A reply picked puts the cursor in the field.

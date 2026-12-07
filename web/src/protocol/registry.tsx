@@ -11,7 +11,6 @@ import { actionsPlain } from '../blocks/actions';
 import { appearancePlain } from '../blocks/appearance';
 import { cardPlain } from '../blocks/card';
 import { chartPlain } from '../blocks/chart';
-import { chatPlain } from '../blocks/chat';
 import { customPlain } from '../blocks/custom';
 import { documentPlain } from '../blocks/document';
 import { formPlain } from '../blocks/form';
@@ -70,8 +69,6 @@ const PLAIN: Plain<any>[] = [
 // renderers are the one registry of the adapter: each kind of node, a block or a container, by its renderer.
 export const renderers: Record<string, Renderer> = {
   ...Object.fromEntries(PLAIN.map((b): [string, Renderer] => [b.kind, (p, d, port) => <Framed of={b} p={p} d={d} port={port} />])),
-  // The chat draws its messages' blocks by this registry, so its block is read only when drawn: the imports are a cycle.
-  chat: (p, d, port) => <Framed of={chatPlain} p={p} d={d} port={port} />,
   screen: (p, _, port) => <ScreenBody p={p as NodeProps & ScreenProps} port={port} />,
   columns: (p) => <Columns p={p} />,
   tabs: (p) => <TabsBody p={p} />,

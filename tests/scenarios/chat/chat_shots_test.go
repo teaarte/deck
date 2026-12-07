@@ -228,8 +228,8 @@ func TestTheMasterSeesTheTopicItAnswers(t *testing.T) {
 		read("own", "chat_get", map[string]any{"topic": own})
 		read("foreign", "chat_get", map[string]any{"topic": foreign})
 		read("all", "chat_get", map[string]any{})
-		read("screen", "screen_get", map[string]any{"screen": "chat", "state": map[string]any{"filters": map[string]any{"b0": map[string]any{"topic": own}}}})
-		read("foreign screen", "screen_get", map[string]any{"screen": "chat", "state": map[string]any{"filters": map[string]any{"b0": map[string]any{"topic": foreign}}}})
+		read("screen", "widget_get", map[string]any{"widget": "chat", "in": fmt.Sprintf(`{"topic": %s}`, own)})
+		read("foreign screen", "widget_get", map[string]any{"widget": "chat", "in": fmt.Sprintf(`{"topic": %s}`, foreign)})
 		seen <- got
 		return provider.Result{Text: "I see it."}
 	}))
@@ -246,11 +246,14 @@ func TestTheMasterSeesTheTopicItAnswers(t *testing.T) {
 	if !strings.HasPrefix(got["foreign"], "refused: ") || !strings.Contains(got["foreign"], "reads only the topic") {
 		t.Fatalf("the master reads no other topic: %s", got["foreign"])
 	}
-	chat := e.ViewOf([]byte(got["screen"])).Kind("chat")[0]
-	if !strings.Contains(string(chat.Data["value"]), "look at the strip over the work") || chat.Part("topics").String("state") != "empty" {
-		t.Fatalf("the screen shows the master its topic, not the list of topics: %s", got["screen"])
+	var own map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(got["screen"]), &own); err != nil {
+		t.Fatalf("the chat widget as the master reads it: %v %s", err, got["screen"])
 	}
-	if e.ViewOf([]byte(got["foreign screen"])).Kind("chat")[0].State() != "error" || strings.Contains(got["foreign screen"], "the secret plan") {
-		t.Fatalf("the screen of another topic shows the master nothing of it: %s", got["foreign screen"])
+	if parts := harness.ChatParts(t, own); !strings.Contains(string(parts["chat"]), "look at the strip over the work") || parts["topics"] != nil {
+		t.Fatalf("the chat widget shows the master its topic, not the list of topics: %s", got["screen"])
+	}
+	if !strings.Contains(got["foreign screen"], `"state":"error"`) || strings.Contains(got["foreign screen"], "the secret plan") {
+		t.Fatalf("the chat widget of another topic shows the master nothing of it: %s", got["foreign screen"])
 	}
 }

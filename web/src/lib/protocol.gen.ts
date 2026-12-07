@@ -135,7 +135,10 @@ export interface OutField {
    * The label of the field, in the owner's language.
    */
   title?: string;
-  type?: "number" | "string" | "boolean" | "array";
+  /**
+   * object only in deck's own widgets: the answer of a read whole, such as the chat's topic, topics and turn
+   */
+  type?: "number" | "string" | "boolean" | "array" | "object";
   items?: OutField;
   format?: "date-time";
   enum?: (string | number)[];

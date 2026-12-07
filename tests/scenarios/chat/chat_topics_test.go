@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -419,13 +420,10 @@ func TestTheChatBlockShowsTheTopicItsQuestionsAndTheTurn(t *testing.T) {
 	check := harness.NewCatalogCheck(t)
 	topic := e.Say(0, "hello", map[string]any{"screen": `{"project":"master","screen":"documents"}`})
 	e.MasterSaid(topic, 1)
-	pick := func(v string) map[string]any {
-		return map[string]any{"filter": fmt.Sprintf(`{"b0": {"topic": %q}}`, v)}
-	}
 	chat := func(v string) ChatV {
 		t.Helper()
-		check.View(t, e.Read("", "chat", pick(v)))
-		return harness.BlockData[ChatV](t, harness.ChatData(t, e.Screen("", "chat", pick(v))))
+		check.ChatWidget(t, e.ChatWidget(chatIn(v), nil))
+		return harness.BlockData[ChatV](t, e.Chat(chatIn(v)))
 	}
 	if c := chat(""); c.Topic == nil || c.Topic.ID != topic || len(c.Messages) != 2 || c.Messages[1].Text != "Hello **there**" ||
 		c.Send.Params["topic"] != float64(topic) || len(c.Topics) != 1 {
@@ -488,6 +486,75 @@ func TestTheChatBlockShowsTheTopicItsQuestionsAndTheTurn(t *testing.T) {
 	}
 }
 
+// TestTheChatPicksATopicByItsInput: deck's chat widget shows the topic its typed in names, the newest without one, and a
+// new one with the commands of the module of the owner's screen; a read of changes gives only the parts they change.
+func TestTheChatPicksATopicByItsInput(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result { return provider.Result{Text: "ok"} }))
+	e.Project("jobs", harness.ScriptManifest("run", "", ""))
+	check := harness.NewCatalogCheck(t)
+	read := func(in map[string]any) ChatV {
+		t.Helper()
+		m := e.ChatWidget(in, nil)
+		check.ChatWidget(t, m)
+		return harness.BlockData[ChatV](t, e.Chat(in))
+	}
+	var nodes map[string]struct {
+		Kind   string
+		Widget struct {
+			In struct {
+				Properties map[string]struct{ Type string }
+			}
+		}
+	}
+	if err := json.Unmarshal(e.ChatWidget(nil, nil)["nodes"], &nodes); err != nil {
+		t.Fatal(err)
+	}
+	if root := nodes["root"]; root.Kind != "widget" || root.Widget.In.Properties["topic"].Type != "integer" {
+		t.Fatalf("the chat is a widget of deck whose in types the topic: %+v", nodes)
+	}
+	if c := read(map[string]any{"project": "jobs"}); c.Topic != nil || len(c.Messages) != 0 || len(c.Suggest) != 2 {
+		t.Fatalf("with no topic yet the chat suggests what the module of the screen does: %+v", c)
+	}
+	first := e.Say(0, "the first")
+	e.MasterSaid(first, 1)
+	second := e.Say(0, "the second")
+	e.MasterSaid(second, 1)
+	if c := read(map[string]any{"topic": first}); c.Topic == nil || c.Topic.ID != first || len(c.Messages) != 2 || c.Messages[0].Text != "the first" ||
+		len(c.Topics) != 2 {
+		t.Fatalf("in topic %d gives that topic's messages: %+v", first, c)
+	}
+	if c := read(nil); c.Topic == nil || c.Topic.ID != second || c.Messages[0].Text != "the second" || len(c.Suggest) != 0 {
+		t.Fatalf("with no in the newest topic, which has messages and so no suggestions: %+v", c)
+	}
+	if c := read(map[string]any{"topic": 0, "project": "jobs"}); c.Topic != nil || len(c.Messages) != 0 || len(c.Suggest) != 2 {
+		t.Fatalf("topic 0 is a new topic with the suggestions of the module: %+v", c)
+	}
+	for _, in := range []string{`{"topic": "2"}`, `{"filter": {"topic": 2}}`, `[2]`} {
+		if code, out := e.Call("deck.widget_get", map[string]any{"widget": "chat", "in": in}); code != 422 {
+			t.Fatalf("an in that does not fit the widget's is refused (%s): %d %s", in, code, out)
+		}
+	}
+	for topic, want := range map[string][]string{"log": {"turn"}, "chat": {"chat", "topics"}, "asks": {"topics", "turn"}, "assignments": {"topics"}} {
+		parts := harness.ChatParts(t, e.ChatWidget(map[string]any{"topic": first}, map[string]any{"topic": topic}))
+		if got := slices.Sorted(maps.Keys(parts)); !slices.Equal(got, want) {
+			t.Errorf("a change of %s reads %v of the chat, want %v", topic, got, want)
+		}
+	}
+}
+
+// chatIn is the in of the chat widget that picks a topic: none for the newest, 0 for new, else its id.
+func chatIn(topic string) map[string]any {
+	switch topic {
+	case "":
+		return nil
+	case "new":
+		return map[string]any{"topic": 0}
+	}
+	id, _ := strconv.ParseInt(topic, 10, 64)
+	return map[string]any{"topic": id}
+}
+
 type ChatV struct {
 	Topic    *chatTopicV  `json:"topic"`
 	Topics   []chatTopicV `json:"topics"`
@@ -511,9 +578,10 @@ type ChatV struct {
 		Lines []struct{ Title, Doing, Act string } `json:"lines"`
 		Stop  chatActionV                          `json:"stop"`
 	} `json:"turn"`
-	Send    chatActionV `json:"send"`
-	Archive chatActionV `json:"archive"`
-	Delete  chatActionV `json:"delete"`
+	Send    chatActionV             `json:"send"`
+	Archive chatActionV             `json:"archive"`
+	Delete  chatActionV             `json:"delete"`
+	Suggest []struct{ Text string } `json:"suggest"`
 }
 
 type chatTopicV struct {
@@ -547,8 +615,8 @@ func TestAMessageAnswersTheQuestionOfTheReply(t *testing.T) {
 	if said := e.MasterSaid(topic, 1); said[0].Text != "Picked the market one" {
 		t.Fatalf("a message typed while the master asks is the answer: %+v", said)
 	}
-	out, err := e.App.Gateway.Call(context.Background(), gateway.Call{Who: registry.Actor{Kind: registry.Master, Workspace: 1}, Command: "deck.screen_get", Input: []byte(`{"screen": "chat"}`)})
-	if err != nil || !strings.Contains(fmt.Sprint(out), "only the owner sees this") {
+	out, err := e.App.Gateway.Call(context.Background(), gateway.Call{Who: registry.Actor{Kind: registry.Master, Workspace: 1}, Command: "deck.widget_get", Input: []byte(`{"widget": "chat"}`)})
+	if err != nil || !strings.Contains(fmt.Sprint(out), "reads only the topic of the chat it answers") || strings.Contains(fmt.Sprint(out), "the market one") {
 		t.Fatalf("only the owner reads the chat: %v %v", out, err)
 	}
 }

@@ -27,12 +27,7 @@ type ReadCommand struct {
 var (
 	LogSource      = registry.Deck("process_chat_get")
 	CommandsSource = registry.Deck("commands_list")
-	ChatSource     = registry.Deck("chat_get")
 )
-
-// ChatParts are the reads a chat block makes beside its source, by the prop that names the path of their data: the
-// topics and the turn going on, each read again by its own topics.
-var ChatParts = map[string]string{"topics": registry.Deck("chat_topics_list"), "turn": registry.Deck("chat_turn_get")}
 
 // Deck is what deck declares that manifests and screens are checked against: its builtin reads and the screens it
 // ships, built once with its commands.
@@ -130,7 +125,7 @@ func (d *Deck) LoadScreens(raw []byte) error {
 			errs = append(errs, err)
 			continue
 		}
-		(&Manifest{Widget: &w, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkWidget(d, func(format string, a ...any) {
+		(&Manifest{Widget: &w, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkWidget(d, true, func(format string, a ...any) {
 			errs = append(errs, fmt.Errorf("widget %q: "+format, append([]any{w.Name}, a...)...))
 		})
 		widgets = append(widgets, w)

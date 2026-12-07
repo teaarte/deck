@@ -245,9 +245,9 @@ func TestRealBrowserShell(t *testing.T) {
 		t.Fatalf("a preview changes no theme: %+v", cur)
 	}
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
-	b.until("the chat beside the screen", `document.querySelector('[data-chat-panel] [data-block]')`)
+	b.until("the chat beside the screen", `document.querySelector('[data-chat-panel] [data-chat]')`)
 	b.until("the engine settled", engineSettled)
-	if got := b.eval(`String(` + materialOf("[data-chat-panel] [data-block]") + `)`); got != "null" {
+	if got := b.eval(`String(` + materialOf("[data-chat-panel] [data-chat]") + `)`); got != "null" {
 		t.Fatalf("the chat has one background, none of a block under its text: %s", got)
 	}
 	if got := b.eval(`String(!!` + materialOf("[data-main] [data-block]") + `)`); got != "true" {

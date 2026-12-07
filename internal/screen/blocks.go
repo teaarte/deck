@@ -190,10 +190,6 @@ func (r *renderer) block(id string, b manifest.Block) {
 		!r.wanted(id) || r.folded(id, b) {
 		return
 	}
-	if k.parted {
-		r.chat(id, b)
-		return
-	}
 	value, err := r.resolve(id, b)
 	name := fmt.Sprintf("%s block %q", b.Type, cmp.Or(b.Title, id))
 	if errors.Is(err, OwnerOnly) {

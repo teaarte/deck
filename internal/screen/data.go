@@ -3,18 +3,14 @@ package screen
 import (
 	"cmp"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
 
-	"deck2/internal/events"
 	"deck2/internal/manifest"
 	"deck2/internal/protocol"
 	"deck2/internal/registry"
-	"deck2/master"
 )
 
 // kind is what the server knows of a type of block: its data without a source to read (own, handled false to read
@@ -24,8 +20,8 @@ type kind struct {
 	shape func(r *renderer, b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error)
 	items protocol.List
 	// paged counts the items its limit left out; counts shows a value of no rows too; lined takes a line of a widget
-	// an item; parted reads the parts of a chat each by its topics; inside holds its title in what it takes.
-	paged, counts, lined, parted, inside bool
+	// an item; inside holds its title in what it takes.
+	paged, counts, lined, inside bool
 	// topics are those of the reads it makes, nil for those of its source or of the record of the page.
 	topics func(d *manifest.Deck, b manifest.Block, deck bool) []string
 	// least is what it takes of a widget at the fewest under its title; props adds what its component says.
@@ -110,17 +106,6 @@ func kindOf(t string) kind {
 		}}
 	case "list":
 		return kind{shape: (*renderer).list, items: protocol.ListItems, paged: true, lined: true, least: widget.Line}
-	case "chat":
-		return kind{parted: true, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
-			if b.Source == nil {
-				return pageOrSource(d, b, deck)
-			}
-			out := sourceTopics(d, *b.Source)
-			for _, part := range slices.Sorted(maps.Values(manifest.ChatParts)) {
-				out = union(out, readTopics(d, part))
-			}
-			return out
-		}}
 	}
 	return kind{least: widget.Line}
 }
@@ -649,38 +634,4 @@ func (r *renderer) word(known func(string) bool, v any) any {
 		return out
 	}
 	return one(v)
-}
-
-// chat reads the parts of a chat block, each by its own topics: the topic picked with its messages, the topics, and
-// the turn going on, which a line of a log changes only when it is of the master.
-func (r *renderer) chat(id string, b manifest.Block) {
-	parts := map[string]string{"": b.Source.From}
-	maps.Copy(parts, manifest.ChatParts)
-	for _, part := range slices.Sorted(maps.Keys(parts)) {
-		from := parts[part]
-		if len(r.req.Topics) > 0 && !slices.ContainsFunc(r.req.Topics, func(t string) bool {
-			return slices.Contains(readTopics(r.req.Deck, from), t) && (t != events.Log || r.req.Changed == "" || r.req.Changed == master.Name)
-		}) {
-			continue
-		}
-		path := strings.TrimSuffix(id+"-"+part, "-")
-		scope := r.scope
-		scope.Filter = r.req.Filter[id]
-		input, err := r.input(b.Source.Input)
-		var v any
-		if err == nil {
-			v, err = r.src.Read(r.ctx, from, input, scope)
-		}
-		if errors.Is(err, OwnerOnly) {
-			r.data[path] = protocol.Empty(r.tr(OwnerOnly.Error()))
-			continue
-		}
-		if err != nil {
-			r.data[path] = protocol.Error(err.Error())
-			r.errs = append(r.errs, fmt.Sprintf("chat block %q: %v", id, err))
-			continue
-		}
-		r.data[path] = protocol.Value(v)
-	}
-	r.good = append(r.good, fmt.Sprintf("chat block %q", id))
 }

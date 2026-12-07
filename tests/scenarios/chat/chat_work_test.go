@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -121,11 +122,10 @@ func TestTheChatShowsTheWorkOfATopicAndWhichTopicsWork(t *testing.T) {
 		t.Fatalf("the topics say which work and which wait for the owner: %+v", got)
 	}
 
-	chat := e.Read("", "chat", nil).Kind("chat")[0]
 	for _, topic := range []string{"processes", "asks"} {
-		read := e.Read("", "chat", map[string]any{"topic": topic}).ReadOf(chat)
-		if !slices.Contains(read, "topics") || !slices.Contains(read, "turn") {
-			t.Fatalf("%s reads the topics and the work again: %v", topic, read)
+		read := harness.ChatParts(t, e.ChatWidget(nil, map[string]any{"topic": topic}))
+		if read["topics"] == nil || read["turn"] == nil {
+			t.Fatalf("%s reads the topics and the work again: %v", topic, slices.Collect(maps.Keys(read)))
 		}
 	}
 

@@ -214,27 +214,3 @@ func TestAPictureShowsSmallByItsLightCopy(t *testing.T) {
 		t.Fatalf("the light copy of a picture of a data folder is a JPEG as wide as a light copy: %+v %v", cfg, err)
 	}
 }
-
-// TestAChatReadsItsPartsByTheirOwnTopics: a chat block reads the topic picked with its messages, the topics and the
-// turn apart; a line of a log reads the turn alone, and only a line of the master's.
-func TestAChatReadsItsPartsByTheirOwnTopics(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t)
-	chat := e.Read("", "chat", nil).Kind("chat")[0]
-	for _, c := range []struct {
-		in   map[string]any
-		want []string
-	}{
-		{nil, []string{"", "topics", "turn"}},
-		{map[string]any{"topic": "log", "changed": "master"}, []string{"turn"}},
-		{map[string]any{"topic": "log", "changed": "notes"}, nil},
-		{map[string]any{"topic": "chat"}, []string{"", "topics"}},
-		{map[string]any{"topic": "asks"}, []string{"topics", "turn"}},
-		{map[string]any{"topic": "assignments"}, []string{"topics"}},
-	} {
-		v := e.Read("", "chat", c.in)
-		if got := v.ReadOf(chat); !slices.Equal(got, c.want) || len(v.Data) != len(got) {
-			t.Errorf("%v reads %v of the chat (%v), want %v", c.in, got, v.Paths(), c.want)
-		}
-	}
-}

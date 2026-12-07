@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Button, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconCheck, IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import type { ChatData } from './chatData';
 import { Around, Small } from '../blocks/around';
 import { Still } from '../blocks/form/Form';
 import { renderers, Unknown } from '../protocol/registry';
-import { useBlockContext } from '../screen/press';
+import { Port } from '../screen/port';
 import { ActionButton } from '../ui/actions/ActionButton';
 import s from './chat.module.css';
 
@@ -31,7 +31,7 @@ function Choice({ data, picked }: { data: Data; picked?: string }) {
 // Body is the block a message shows, drawn without its frame by the registry that draws a screen's blocks; a choice is
 // the chat's own, the buttons that answer it.
 function Body({ b }: { b: Block }) {
-  const port = useBlockContext();
+  const port = useContext(Port);
   if (b.type === 'choice') return <Choice data={b.data} picked={b.answered?.choice} />;
   const draw = renderers[b.type];
   if (!draw) return <Unknown kind={b.type} />;

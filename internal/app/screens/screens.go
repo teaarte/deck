@@ -2,7 +2,9 @@ package screens
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
+	"strings"
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
@@ -44,6 +46,8 @@ type widgetGetIn struct {
 	Project string `type:"project" opt:"" desc:"Project name; deck's own widgets without one"`
 	Widget  string `opt:"" desc:"Widget name; a module's one widget without one"`
 	Lang    string `opt:"" desc:"Language of the texts of the widget, such as ru; as written without one"`
+	In      string `type:"json" opt:"" desc:"What the widget is read with, a JSON object of the fields of its in, such as {\"topic\": 2} of deck's chat"`
+	Topic   string `opt:"" desc:"Event topics that changed, separated by spaces: only the out fields they change are read and given"`
 }
 
 // widgetGet resolves a widget of a module, or of deck without a project, into one message of deck's protocol.
@@ -70,6 +74,10 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 	if w == nil {
 		return nil, registry.NotFound("no widget %q", in.Widget)
 	}
+	if err := readWith(&req, w, in.In); err != nil {
+		return nil, err
+	}
+	req.Topics = strings.Fields(in.Topic)
 	req.Words = wordsOf(req.Lang, req.Manifest)
 	drawn, err := screen.Widget(ctx, s.sources(act), req, w)
 	if err != nil {
@@ -89,6 +97,24 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 		return nil, err
 	}
 	return out[0], nil
+}
+
+// readWith puts into req what the widget is read with, refused unless it fits the widget's in.
+func readWith(req *screen.Request, w *manifest.Widget, raw string) error {
+	req.In = map[string]any{}
+	if raw == "" {
+		return nil
+	}
+	if err := json.Unmarshal([]byte(raw), &req.In); err != nil || req.In == nil {
+		return registry.Invalid("in is a JSON object of the fields of the widget's in")
+	}
+	if len(w.In) == 0 {
+		return registry.Invalid("widget %q takes no in", w.Name)
+	}
+	if err := manifest.CheckValue(w.In, req.In); err != nil {
+		return registry.Invalid("in does not fit the widget's in: %v", err)
+	}
+	return nil
 }
 
 func (s *Service) widgetCommands() []*registry.Command {

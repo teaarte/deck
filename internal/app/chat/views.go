@@ -132,7 +132,7 @@ type turnView struct {
 	process.Shown
 }
 
-// chatView is the topic picked of a chat block with its messages and buttons; a topic without messages suggests
+// chatView is the topic picked of the chat widget with its messages and buttons; a topic without messages suggests
 // what to ask.
 type chatView struct {
 	Topic    *topicView      `json:"topic,omitempty"`
@@ -147,7 +147,7 @@ type chatView struct {
 	Suggest []suggestView `json:"suggest"`
 }
 
-// topicsView are the topics of a chat block, and the models the master's replies may go on with its own, which a
+// topicsView are the topics of the chat widget, and the models the master's replies may go on with its own, which a
 // topic without one takes.
 type topicsView struct {
 	Topics   []topicView `json:"topics"`
@@ -321,7 +321,7 @@ func (s *Service) picked(ctx context.Context, workspace int64, topic string, tr 
 	return &ts[0], nil
 }
 
-// chat is the topic picked with its messages as a chat block shows it.
+// chat is the topic picked with its messages as the chat widget shows it.
 func (s *Service) chat(ctx context.Context, act registry.Actor, in chatGetIn) (chatView, error) {
 	v := chatView{Messages: []messageView{}, Suggest: []suggestView{}, Send: manifest.Call("send", registry.Deck("chat_send"), map[string]any{}),
 		Transcribe: &manifest.Press{Label: "Speak", Command: registry.Deck("recording_transcribe"), Input: "file"}}
@@ -590,7 +590,7 @@ func (s *Service) readable(ctx context.Context, act registry.Actor, topic string
 func (s *Service) viewsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("chat_get", "Chat",
-			"Gives the topic picked of the chat with the master as a chat block shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
+			"Gives the topic picked of the chat with the master as deck's chat widget shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
 			registry.OwnerSide, s.chat).On(events.Chat, events.Processes, events.Feed, events.Collection, events.Models),
 		registry.Read("chat_topics_list", "Chat topics",
 			"Gives the topics of the chat with the master, the archived apart, with the models its replies may go on.",

@@ -1,30 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatData } from './chatData';
 import type { Topic } from '../lib/catalog.gen';
 import { useMenuData } from '../hooks/useMenu';
 import type { BlockPort } from '../screen/port';
-import { onTopicOpen } from './chatStore';
 
 // MORE is the option that shows every topic; LAST how many the history shows before it.
 export const MORE = '+';
 const LAST = 10;
 
-// useTopics picks the topic the chat shows and lists the history: the open topic, then the last ones, all after
-// Show all.
+// useTopics lists the history, the open topic and then the last ones, all after Show all; a topic is picked by the
+// chat's in through its port, 0 a new one.
 export function useTopics(value: ChatData, port: BlockPort | undefined) {
   const { t } = useTranslation();
   const menu = useMenuData();
-  const pinned = useRef(false);
   const [all, setAll] = useState(false);
   const pick = (topic: string) => {
     if (topic === MORE) return setAll(true);
-    pinned.current = true;
-    port?.read('filter', { field: 'topic', value: topic });
+    port?.read('in', { topic: topic === 'new' ? 0 : Number(topic) });
   };
   const topic = value.topic;
-  useEffect(() => onTopicOpen((id) => pick(String(id))), []);
-  useEffect(() => { if (topic && !pinned.current) pick(String(topic.id)); }, [topic?.id]);
   // The topic open comes first, then the last ones.
   const open = value.topics.find((x) => x.id === topic?.id) ?? value.archived.find((x) => x.id === topic?.id) ?? topic;
   const rest = value.topics.filter((x) => x.id !== topic?.id);

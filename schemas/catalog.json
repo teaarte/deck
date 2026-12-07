@@ -260,24 +260,6 @@
         "description": {"type": "string"},
         "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: {html, items, record, actions}, head: the buttons of its head"}
       }
-    },
-    "chat": {
-      "description": "The chat with the master: the topics, the messages of one, the master's questions in it and the turn going on, with send, stop, archive and delete.",
-      "deck_only": true,
-      "block": {"description": "Needs source deck.chat_get and no other field; it reads deck.chat_topics_list and deck.chat_turn_get beside it. The client picks the topic as the filter topic of the block: a topic id, new for a new one, empty for the newest.", "required": ["source"], "properties": {"source": {"$ref": "#/$defs/source"}}},
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["data"],
-      "properties": {
-        "title": {"type": "string"},
-        "icon": {"type": "string"},
-        "span": {"enum": [1, 2, "full"], "default": "full"},
-        "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
-        "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: chat; the topic picked with its messages"},
-        "topics": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: chat; the topics and the models, read again by their own topics"},
-        "turn": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: chat; the turn going on with its questions and asks and the work of the topic, read again by the lines of its log"}
-      }
     }
   },
   "$defs": {
@@ -307,7 +289,7 @@
           "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}},
         "skin": {"$ref": "#/$defs/skin"}}},
     "outField": {"type": "object", "additionalProperties": false, "required": ["name"], "description": "A field of a widget's out, typed by a subset of JSON Schema; a field with series holds a $def series.",
-      "properties": {"name": {"type": "string"}, "title": {"type": "string", "description": "The label of the field, in the owner's language."}, "type": {"enum": ["number", "string", "boolean", "array"]}, "items": {"$ref": "#/$defs/outField"},
+      "properties": {"name": {"type": "string"}, "title": {"type": "string", "description": "The label of the field, in the owner's language."}, "type": {"enum": ["number", "string", "boolean", "array", "object"], "description": "object only in deck's own widgets: the answer of a read whole, such as the chat's topic, topics and turn"}, "items": {"$ref": "#/$defs/outField"},
         "format": {"const": "date-time"}, "enum": {"type": "array", "items": {"type": ["string", "number"]}}, "contentMediaType": {"type": "string", "pattern": "^image/", "description": "An image of that type."},
         "series": {"type": "boolean", "description": "The field is a series."}}},
     "series": {"type": "object", "additionalProperties": false, "required": ["label", "values"], "description": "A named line of numbers, as a chart draws it.",
@@ -397,7 +379,7 @@
         "html": {"type": "string", "description": "Left out of a read by anyone but the owner, which gives size and whole"}, "items": {"type": "array", "items": {"type": "object"}}, "record": {"type": "object"}, "params": {"type": "object", "description": "The params of the block, resolved"},
         "project": {"type": "string", "description": "The module whose files the block reads; none on a screen of deck"}, "name": {"type": "string"}, "size": {"type": "integer", "description": "Bytes of the HTML, given in its place to a viewer other than the owner"}, "whole": {"$ref": "#/$defs/whole"},
         "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}}},
-      "chat": {"type": "object", "additionalProperties": false, "description": "a part of the chat: the topic picked with its messages, the topics, or the turn", "properties": {
+      "chat": {"type": "object", "additionalProperties": false, "description": "a part of the chat widget's value: the topic picked with its messages, the topics, or the turn", "properties": {
         "topic": {"$ref": "#/$defs/topic"}, "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}},
         "archived": {"type": "array", "items": {"$ref": "#/$defs/topic"}},
         "messages": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "role", "text", "created_at"], "properties": {

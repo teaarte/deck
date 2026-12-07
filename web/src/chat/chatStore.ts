@@ -6,38 +6,34 @@ export interface ChatScreen {
   record?: number;
 }
 
-// The screen the owner is on goes with each message, so the master knows what "this" is.
-let current: ChatScreen = { screen: 'cockpit' };
-export const setChatScreen = (s: ChatScreen) => { current = s; };
+// ChatWish is what the shell wants of the chat: the owner's screen, which each message carries, the topic asked for
+// until the chat shows it, and the voice wished for a new topic until a composer has the microphone in reach.
+interface ChatWish {
+  screen: ChatScreen;
+  topic?: number | 'new';
+  voice: boolean;
+}
+
+const wish = createStore<ChatWish>({ screen: { screen: 'cockpit' }, voice: false });
+
+// setChatScreen is the screen the owner is on now.
+export const setChatScreen = (screen: ChatScreen) => wish.set({ ...wish.get(), screen });
 
 // chatScreen is the screen of the owner as a message carries it.
 export function chatScreen(): string {
-  const out: Record<string, unknown> = { screen: current.screen };
-  if (current.project) out.project = current.project;
-  if (current.record) out[current.screen === 'process' && !current.project ? 'process' : 'record'] = current.record;
+  const { screen: s } = wish.get();
+  const out: Record<string, unknown> = { screen: s.screen };
+  if (s.project) out.project = s.project;
+  if (s.record) out[s.screen === 'process' && !s.project ? 'process' : 'record'] = s.record;
   return JSON.stringify(out);
 }
 
-// A topic another screen opened waits here until the chat shows it.
-let wanted: number | 'new' | undefined;
-const opens = new Set<(topic: number | 'new') => void>();
-// A new topic opened to dictate into waits here until a composer puts the microphone in reach.
-let voice = false;
-const voices = new Set<() => void>();
-const hear = () => { if (voice && voices.size) { voice = false; voices.forEach((f) => f()); } };
-export function onVoiceWanted(f: () => void): () => void {
-  voices.add(f);
-  setTimeout(hear, 0);
-  return () => { voices.delete(f); };
-}
+// useChatWish is what the shell wants of the chat, drawn again when it changes.
+export const useChatWish = () => useStore(wish);
 
-// onTopicOpen follows the topics asked for, starting with the one waiting.
-export function onTopicOpen(show: (topic: number | 'new') => void): () => void {
-  const take = (topic: number | 'new') => { wanted = undefined; show(topic); };
-  opens.add(take);
-  if (wanted) take(wanted);
-  return () => { opens.delete(take); };
-}
+// tookTopic says the chat shows the topic asked for; tookVoice that a composer has the microphone in reach.
+export const tookTopic = () => wish.set({ ...wish.get(), topic: undefined });
+export const tookVoice = () => wish.set({ ...wish.get(), voice: false });
 
 const OPEN = 'deck-chat-open';
 const read = () => {
@@ -60,11 +56,8 @@ export function setChatOpen(v: boolean) {
 
 // openTopic shows a topic in the chat panel and opens the panel; a new one waits for the owner's voice.
 export function openTopic(topic: number | 'new') {
-  wanted = topic;
-  opens.forEach((f) => f(topic));
+  wish.set({ ...wish.get(), topic, voice: topic === 'new' });
   setChatOpen(true);
-  voice = topic === 'new';
-  setTimeout(hear, 0);
 }
 
 // useChatPanel is whether the chat panel is open, and its switch.

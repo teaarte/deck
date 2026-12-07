@@ -150,7 +150,7 @@ func (e *Env) MenuList(in map[string]any, master bool, out any) {
 	}
 }
 
-// ChatRead reads the chat as its block does, the topic picked with its messages, the topics and the turn, into out.
+// ChatRead reads the chat as its widget does, the topic picked with its messages, the topics and the turn, into out.
 func (e *Env) ChatRead(in map[string]any, out any) {
 	e.T.Helper()
 	all := map[string]json.RawMessage{}
@@ -169,13 +169,39 @@ func (e *Env) ChatRead(in map[string]any, out any) {
 	}
 }
 
-// ChatData is the value of the chat block of the chat screen read with filter, its parts as one.
-func ChatData(t testing.TB, data map[string]map[string]json.RawMessage) json.RawMessage {
+// ChatWidget is deck's chat widget read by deck.widget_get with in and extra input, the message whole.
+func (e *Env) ChatWidget(in map[string]any, extra map[string]any) map[string]json.RawMessage {
+	e.T.Helper()
+	input := Merge(extra, map[string]any{"widget": "chat"})
+	if in != nil {
+		raw, _ := json.Marshal(in)
+		input["in"] = string(raw)
+	}
+	var m map[string]json.RawMessage
+	e.Must("deck.widget_get", input, &m)
+	return m
+}
+
+// ChatParts are the values of the parts of the chat a read of its widget gave, by out name.
+func ChatParts(t testing.TB, m map[string]json.RawMessage) map[string]json.RawMessage {
 	t.Helper()
+	var data map[string]struct {
+		Value map[string]json.RawMessage `json:"value"`
+	}
+	if err := json.Unmarshal(m["data"], &data); err != nil {
+		t.Fatal(err)
+	}
+	return data["root"].Value
+}
+
+// Chat is the value of deck's chat widget read with in, its parts as one, as the client puts them together.
+func (e *Env) Chat(in map[string]any) json.RawMessage {
+	e.T.Helper()
 	all := map[string]json.RawMessage{}
-	for _, id := range []string{"b0-topics", "b0-turn", "b0"} {
+	parts := ChatParts(e.T, e.ChatWidget(in, nil))
+	for _, name := range []string{"topics", "turn", "chat"} {
 		var part map[string]json.RawMessage
-		_ = json.Unmarshal(data[id]["value"], &part)
+		_ = json.Unmarshal(parts[name], &part)
 		maps.Copy(all, part)
 	}
 	raw, _ := json.Marshal(all)

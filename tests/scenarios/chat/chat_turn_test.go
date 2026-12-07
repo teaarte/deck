@@ -2,7 +2,6 @@ package chat
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -18,9 +17,9 @@ import (
 	"deck2/tests/harness"
 )
 
-func chatBlock(e *harness.Env, filter string) harness.ChatD5 {
+func chatBlock(e *harness.Env, in map[string]any) harness.ChatD5 {
 	e.T.Helper()
-	return harness.BlockData[harness.ChatD5](e.T, harness.ChatData(e.T, e.Screen("", "chat", map[string]any{"filter": filter})))
+	return harness.BlockData[harness.ChatD5](e.T, e.Chat(in))
 }
 
 // TestAnEmptyTopicSuggestsWhatTheModuleOfTheScreenDoes: a topic without messages suggests the commands of the module
@@ -29,16 +28,16 @@ func TestAnEmptyTopicSuggestsWhatTheModuleOfTheScreenDoes(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result { return provider.Result{Text: "ok"} }))
 	e.Project("jobs", harness.ScriptManifest("run", "", ""))
-	c := chatBlock(e, `{"b0": {"topic": "new", "project": "jobs"}}`)
+	c := chatBlock(e, map[string]any{"topic": 0, "project": "jobs"})
 	if len(c.Suggest) != 2 || c.Suggest[0].Text != "Publish" || c.Suggest[0].Icon != "sparkles" || c.Suggest[1].Text != "Run" || c.Suggest[1].Icon != "player-play" {
 		t.Fatalf("the commands of the module, its agents first: %+v", c.Suggest)
 	}
-	if c := chatBlock(e, `{"b0": {"topic": "new"}}`); len(c.Suggest) != 0 {
+	if c := chatBlock(e, map[string]any{"topic": 0}); len(c.Suggest) != 0 {
 		t.Fatalf("a screen of deck suggests nothing: %+v", c.Suggest)
 	}
 	topic := e.Say(0, "hello")
 	e.MasterSaid(topic, 1)
-	if c := chatBlock(e, fmt.Sprintf(`{"b0": {"topic": "%d", "project": "jobs"}}`, topic)); len(c.Suggest) != 0 {
+	if c := chatBlock(e, map[string]any{"topic": topic, "project": "jobs"}); len(c.Suggest) != 0 {
 		t.Fatalf("a topic with messages suggests nothing: %+v", c.Suggest)
 	}
 }
@@ -61,9 +60,9 @@ func TestTheTopicShowsWhatItsTurnWaitsToBeAllowed(t *testing.T) {
 	e.Project("notes", harness.PostManifest(svc.URL, ""))
 	e.Secret("notes", "svc", "k")
 	topic := e.Say(0, "post a note")
-	filter := fmt.Sprintf(`{"b0": {"topic": "%d"}}`, topic)
+	in := map[string]any{"topic": topic}
 	var c harness.ChatD5
-	e.Until("the call to wait in the topic", func() bool { c = chatBlock(e, filter); return len(c.Asks) == 1 })
+	e.Until("the call to wait in the topic", func() bool { c = chatBlock(e, in); return len(c.Asks) == 1 })
 	a := c.Asks[0]
 	if a.Kind != "call" || len(a.Actions) < 2 {
 		t.Fatalf("the waiting call with its buttons: %+v", a)
@@ -75,7 +74,7 @@ func TestTheTopicShowsWhatItsTurnWaitsToBeAllowed(t *testing.T) {
 	}
 	e.Must(yes.Command, yes.Params, nil)
 	e.Until("the call made", func() bool { return len(svc.Requests()) == 1 })
-	e.Until("the card gone", func() bool { return len(chatBlock(e, filter).Asks) == 0 })
+	e.Until("the card gone", func() bool { return len(chatBlock(e, in).Asks) == 0 })
 }
 
 // TestAStoppedReplySaysHowFarItGotAndGoesOnOnItsOwnModel: a reply the owner stopped says so with its steps and last
@@ -102,7 +101,7 @@ func TestAStoppedReplySaysHowFarItGotAndGoesOnOnItsOwnModel(t *testing.T) {
 	}))
 
 	topic := e.Say(0, "read the notes")
-	filter := fmt.Sprintf(`{"b0": {"topic": "%d"}}`, topic)
+	in := map[string]any{"topic": topic}
 	var open []struct{ ID int64 }
 	e.Until("the reply to run", func() bool {
 		e.Must("deck.processes_list", map[string]any{"open": true}, &open)
@@ -112,7 +111,7 @@ func TestAStoppedReplySaysHowFarItGotAndGoesOnOnItsOwnModel(t *testing.T) {
 	e.Must("deck.process_stop", map[string]any{"process": open[0].ID}, nil)
 	var c harness.ChatD5
 	e.Until("the stopped reply", func() bool {
-		c = chatBlock(e, filter)
+		c = chatBlock(e, in)
 		return len(c.Messages) > 0 && c.Messages[0].Reply != nil && c.Messages[0].Reply.Cut != nil
 	})
 	cut := c.Messages[0].Reply.Cut
@@ -128,7 +127,7 @@ func TestAStoppedReplySaysHowFarItGotAndGoesOnOnItsOwnModel(t *testing.T) {
 	}
 	e.Say(topic, "and again")
 	e.Until("the broken reply", func() bool {
-		c = chatBlock(e, filter)
+		c = chatBlock(e, in)
 		m := c.Messages[len(c.Messages)-1]
 		if m.Reply != nil && m.Reply.Cut != nil {
 			cut = m.Reply.Cut

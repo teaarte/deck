@@ -1773,8 +1773,8 @@
     {
       "name": "deck.chat_get",
       "title": "Chat",
-      "description": "Gives the topic picked of the chat with the master as a chat block shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
-      "tool": "Gives the topic picked of the chat with the master as a chat block shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
+      "description": "Gives the topic picked of the chat with the master as deck's chat widget shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
+      "tool": "Gives the topic picked of the chat with the master as deck's chat widget shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
       "callers": [
         "owner",
         "master"
@@ -19253,12 +19253,21 @@
           "lang": {
             "description": "Language of the texts of the widget, such as ru; as written without one",
             "type": "string"
+          },
+          "in": {
+            "description": "What the widget is read with, a JSON object of the fields of its in, such as {\"topic\": 2} of deck's chat",
+            "format": "json",
+            "type": "string"
+          },
+          "topic": {
+            "description": "Event topics that changed, separated by spaces: only the out fields they change are read and given",
+            "type": "string"
           }
         },
         "type": "object"
       },
       "traits": [
-        "fields:lang,project,widget",
+        "fields:in,lang,project,topic,widget",
         "page",
         "stays"
       ],

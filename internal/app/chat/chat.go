@@ -110,7 +110,7 @@ func topicTitle(text string) string {
 type chatSendIn struct {
 	Text   string   `type:"text" desc:"The message"`
 	Topic  int64    `opt:"" desc:"Chat topic; a new topic when omitted"`
-	Screen string   `type:"json" opt:"" desc:"The screen the owner is on, as JSON: project, screen, record, process"`
+	Screen string   `type:"json" opt:"" desc:"The screen the owner is on, as JSON: project, screen, record, process, tab"`
 	Files  []string `type:"file[]" opt:"" desc:"Uploads of project master the owner attaches; the turn that takes the message gets copies"`
 	Model  string   `opt:"" desc:"The model the replies of the topic go on from now; the master's model when omitted on a new topic"`
 	Quote  string   `type:"json" opt:"" desc:"The message of the topic this one replies to, as JSON: message, its id, and text, the part of its text quoted, the whole when omitted"`

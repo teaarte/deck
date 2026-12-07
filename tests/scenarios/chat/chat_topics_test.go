@@ -50,7 +50,7 @@ func TestOwnerMessageGetsAMasterReplyInTheTopic(t *testing.T) {
 	}
 	req := e.Fake.Calls()[0]
 	for _, want := range []string{`command "reply" of deck project "master"`, "The master: takes the owner's tasks",
-		"Answer the owner in a chat topic", "Remember to buy milk\nand bread", `(written on project "master", screen "documents", record 7)`,
+		"Answer the owner in a chat topic", "Remember to buy milk\nand bread", `(written on project "master", screen "documents", record 7, its address for screen_capture #/p/master/documents/7)`,
 		fmt.Sprintf("document topics/%d/summary.md of project master", topic)} {
 		if !strings.Contains(req.Prompt, want) {
 			t.Fatalf("the prompt of the reply lacks %q:\n%s", want, req.Prompt)

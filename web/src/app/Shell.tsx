@@ -51,7 +51,7 @@ export function Shell() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const apps = !route.project && route.screen === 'apps';
   const moveFocus = useFocusHandoff([chat]);
-  useEffect(() => setChatScreen(route), [route.project, route.screen, route.record]);
+  useEffect(() => setChatScreen(route), [route.project, route.screen, route.record, route.params?.tab]);
   useEffect(() => {
     if (route.params?.chat !== 'new') return;
     dropParam('chat');

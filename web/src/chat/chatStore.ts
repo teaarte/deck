@@ -4,6 +4,7 @@ export interface ChatScreen {
   project?: string;
   screen: string;
   record?: number;
+  tab?: string;
 }
 
 // ChatWish is what the shell wants of the chat: the owner's screen, which each message carries, the topic asked for
@@ -16,8 +17,9 @@ interface ChatWish {
 
 const wish = createStore<ChatWish>({ screen: { screen: 'cockpit' }, voice: false });
 
-// setChatScreen is the screen the owner is on now.
-export const setChatScreen = (screen: ChatScreen) => wish.set({ ...wish.get(), screen });
+// setChatScreen is the screen the owner is on now, with the tab open on it.
+export const setChatScreen = ({ project, screen, record, params }: Omit<ChatScreen, 'tab'> & { params?: Record<string, string> }) =>
+  wish.set({ ...wish.get(), screen: { project, screen, record, ...(params?.tab ? { tab: params.tab } : {}) } });
 
 // chatScreen is the screen of the owner as a message carries it.
 export function chatScreen(): string {
@@ -25,6 +27,7 @@ export function chatScreen(): string {
   const out: Record<string, unknown> = { screen: s.screen };
   if (s.project) out.project = s.project;
   if (s.record) out[s.screen === 'process' && !s.project ? 'process' : 'record'] = s.record;
+  if (s.tab) out.tab = s.tab;
   return JSON.stringify(out);
 }
 

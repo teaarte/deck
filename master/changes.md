@@ -1303,3 +1303,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.model_call` of kind image, each of the six frames an edit of it (`file`) by the same model, every frame checked
   against it — and sets name and frames in one `deck.mascot_set`; `reset: true` gives Deki back.
   Modules: nothing.
+- 2026-12-07: a message of the owner carries the tab of the screen it was written on (`deck.chat_send`'s `screen`
+  takes `tab`), and the master's brief names it with the screen's address, which `deck.screen_capture` takes to draw
+  what the owner sees.
+  Modules: nothing.

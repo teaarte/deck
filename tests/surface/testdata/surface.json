@@ -4184,7 +4184,7 @@
             "type": "integer"
           },
           "screen": {
-            "description": "The screen the owner is on, as JSON: project, screen, record, process",
+            "description": "The screen the owner is on, as JSON: project, screen, record, process, tab",
             "format": "json",
             "type": "string"
           },

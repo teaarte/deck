@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"deck2/internal/registry"
@@ -20,6 +21,8 @@ type screenContext struct {
 	Screen  string `json:"screen,omitempty"`
 	Record  int64  `json:"record,omitempty"`
 	Process int64  `json:"process,omitempty"`
+	// Tab is the tab of the screen the owner has open. spec: SCR-037
+	Tab string `json:"tab,omitempty"`
 	// Size is the size of the card of the tiles the owner pressed on, columns by rows of cells.
 	Size string `json:"size,omitempty"`
 	// Files are the stored files the owner attached to the message.
@@ -122,6 +125,9 @@ func screenText(raw string) string {
 	if s.Screen != "" {
 		parts = append(parts, "screen "+untrusted.Line(s.Screen, 60))
 	}
+	if s.Tab != "" {
+		parts = append(parts, "tab "+untrusted.Line(s.Tab, 60))
+	}
 	if s.Size != "" {
 		parts = append(parts, "size "+untrusted.Line(s.Size, 12))
 	}
@@ -133,5 +139,30 @@ func screenText(raw string) string {
 			parts = append(parts, fmt.Sprintf("%s %d", f.name, f.id))
 		}
 	}
+	if a := s.address(); a != "" {
+		parts = append(parts, "its address for screen_capture "+a)
+	}
 	return strings.Join(parts, ", ")
+}
+
+// address is the screen in deck's client, as screen_capture takes it; empty when no screen is named.
+func (s screenContext) address() string {
+	var a string
+	switch {
+	case s.Project != "" && s.Screen != "":
+		a = "#/p/" + url.PathEscape(s.Project) + "/" + url.PathEscape(s.Screen)
+	case s.Project != "" || s.Screen == "":
+		return ""
+	case s.Screen == "apps":
+		return "#/"
+	default:
+		a = "#/deck/" + url.PathEscape(s.Screen)
+	}
+	if id := cmp.Or(s.Record, s.Process); id != 0 {
+		a += fmt.Sprintf("/%d", id)
+	}
+	if s.Tab != "" {
+		a += "?" + url.Values{"tab": {s.Tab}}.Encode()
+	}
+	return a
 }

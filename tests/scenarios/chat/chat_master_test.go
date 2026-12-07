@@ -680,14 +680,14 @@ func TestTheMasterNeverRetriesAnUnknownOutcome(t *testing.T) {
 	}
 }
 
-// TestReviewCallsOnlyWhatItsCommandLists: the daily review reads and tells the owner; changing a project is not among
-// its tools, and a call by name is refused.
+// TestReviewCallsOnlyWhatItsCommandLists: the daily review reads, adapts a module's manifest and tells the owner;
+// deleting a project is not among its tools, and a call by name is refused.
 func TestReviewCallsOnlyWhatItsCommandLists(t *testing.T) {
 	t.Parallel()
 	var tools []string
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		tools = c.Req.AllowedTools
-		out, bad := c.Tool(ctx, "manifest_save", map[string]any{"project": "work", "manifest": harness.PlainManifest})
+		out, bad := c.Tool(ctx, "project_delete", map[string]any{"project": "work"})
 		return provider.Result{Text: fmt.Sprintf("%v %s", bad, out)}
 	}))
 
@@ -697,7 +697,8 @@ func TestReviewCallsOnlyWhatItsCommandLists(t *testing.T) {
 	e.Must("master.review", map[string]any{}, &r)
 	got := e.WaitState(r.Process, "done", "error")
 	if !strings.HasPrefix(string(got.Result), `"true`) || !slices.Contains(tools, "mcp__deck__owner_notify") || !slices.Contains(tools, "mcp__deck__health_list") || slices.Contains(tools, "mcp__deck__suggest") ||
-		slices.Contains(tools, "mcp__deck__manifest_save") || slices.Contains(tools, "mcp__deck__record_delete") {
+		!slices.Contains(tools, "mcp__deck__manifest_save") || !slices.Contains(tools, "mcp__deck__module_use_list") ||
+		slices.Contains(tools, "mcp__deck__project_delete") || slices.Contains(tools, "mcp__deck__record_delete") {
 		t.Fatalf("the review gets the tools it lists and no other: %s %v", got.Result, tools)
 	}
 }

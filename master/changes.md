@@ -1280,3 +1280,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `aside`, no call) last. The fields `folded` and `allow` (the label of the yes, now that button's label) of
   `asks_list` and `allow`/`deny` of `process_asks_list`'s asks are gone: press the button of `actions` by its verb.
   Modules: a script or prompt that read `allow` or `deny` of an ask reads the button of that verb in `actions`.
+- 2026-12-07: the master's daily review adapts modules to how the owner uses them, by its skill `adapt-modules`: by
+  `deck.module_use_list` and what the owner said of a module, it shortens the tasks the owner sets it again and again,
+  hides a screen (out of `menu`), a tab or a button unused for 8 weeks of a module deck counted that long, and removes
+  it 4 weeks later; a button of verb stop, delete, remove or revoke, one with `confirm` or `hold` and a command a
+  trigger runs stay. Each change is a `manifest_save` with its reason, a line of the changes with its undo.
+  Modules: nothing.

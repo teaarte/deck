@@ -17,7 +17,7 @@
       "Sleep": "Сон",
       "Once a night goes over what happened since the last sleep: writes, confirms and retires lessons with their source, proposes corrections of the owner's facts and of skills that keep failing the same way, and tidies the indexes.": "Раз в ночь разбирает, что случилось с прошлого сна: пишет, подтверждает и убирает уроки со ссылкой на источник, предлагает правки фактов владельца и навыков, на которых повторяются одни и те же сбои, и прибирает индексы.",
       "Daily review": "Ежедневный обзор",
-      "Looks over the projects of deck and tells the owner in the feed what is worth doing.": "Просматривает модули deck и пишет владельцу в ленту, что стоит сделать.",
+      "Looks over the projects of deck, adapts modules to how the owner uses them and tells the owner in the feed what else is worth doing.": "Просматривает модули deck, подстраивает их под то, как ими пользуется владелец, и пишет владельцу в ленту, что ещё стоит сделать.",
       "Look into an error": "Разобрать ошибку",
       "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.": "Разбирается со сбоем процесса, блока экрана или ответа, который процесс не принял, по навыку incident-recovery: повторяет, чинит или заводит задачу, где может, остальное предлагает и пишет владельцу в ленту.",
       "The process that failed": "Упавший процесс",
@@ -198,7 +198,7 @@
     {
       "name": "review",
       "title": "Daily review",
-      "description": "Looks over the projects of deck and tells the owner in the feed what is worth doing.",
+      "description": "Looks over the projects of deck, adapts modules to how the owner uses them and tells the owner in the feed what else is worth doing.",
       "callers": [
         "owner",
         "trigger"
@@ -208,7 +208,8 @@
         "type": "agent",
         "prompt_file": "prompts/review.md",
         "skills": [
-          "memory"
+          "memory",
+          "adapt-modules"
         ],
         "calls": [
           "deck.projects_list",
@@ -218,11 +219,15 @@
           "deck.documents_list",
           "deck.document_get",
           "deck.document_save",
+          "deck.memory_search",
           "deck.manifest_get",
+          "deck.manifest_save",
+          "deck.module_use_list",
           "deck.asks_list",
           "deck.records_list",
           "deck.record_get",
           "deck.health_list",
+          "deck.chat_get",
           "deck.owner_notify"
         ]
       }

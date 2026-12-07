@@ -1,4 +1,5 @@
-Look over deck once a day and tell the owner what is worth doing; do not do it yourself.
+Look over deck once a day: adapt the modules to how the owner uses them by the adapt-modules skill, and tell the
+owner what else is worth doing; do not do that yourself.
 
 1. `projects_list` (`fields` `["id", "name", "status", "paused"]`), then for each enabled project: its processes of the
    last day (`processes_list` with the project and `fields` `["id", "command", "state", "error", "started_at",
@@ -18,5 +19,8 @@ Look over deck once a day and tell the owner what is worth doing; do not do it y
    Good findings: a command that keeps failing, a module whose summary shows work piling up, what waits for the
    owner for days, a follow-up the owner asked for in a topic and nobody did.
 5. When nothing is worth it, write nothing.
+6. Then adapt each enabled module by the adapt-modules skill: its changes are lines of their own with their undo, not
+   findings of the note.
 
-The result is one short line: how many findings you wrote, or that there was nothing to tell.
+The result is one short line: how many findings you wrote and how many modules you changed, or that there was
+nothing to tell.

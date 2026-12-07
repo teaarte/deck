@@ -20140,8 +20140,8 @@
     {
       "name": "master.review",
       "title": "Daily review",
-      "description": "Looks over the projects of deck and tells the owner in the feed what is worth doing.",
-      "tool": "Looks over the projects of deck and tells the owner in the feed what is worth doing.",
+      "description": "Looks over the projects of deck, adapts modules to how the owner uses them and tells the owner in the feed what else is worth doing.",
+      "tool": "Looks over the projects of deck, adapts modules to how the owner uses them and tells the owner in the feed what else is worth doing.",
       "callers": [
         "owner",
         "trigger"

@@ -342,10 +342,11 @@ func TestTodayTakesTheButtonsOfADecisionFromItsRow(t *testing.T) {
 		}
 		return out
 	}
-	// Today adds only Explain (GATE-039) before them.
+	// Today adds only Explain (GATE-039) before them and keeps its own Later, so the row's later, with no call, is not drawn.
+	row := slices.DeleteFunc(slices.Clone(asks[0].Actions), func(a map[string]any) bool { return a["verb"] == "later" })
 	if len(items) != 1 || len(items[0].Actions) == 0 || items[0].Actions[0]["command"] != "deck.chat_send" ||
-		!slices.Equal(verbs(items[0].Actions[1:]), verbs(asks[0].Actions)) {
-		t.Fatalf("Today shows the buttons of the row: %v, the row %v", verbs(items[0].Actions), verbs(asks[0].Actions))
+		len(row) != len(asks[0].Actions)-1 || !slices.Equal(verbs(items[0].Actions[1:]), verbs(row)) {
+		t.Fatalf("Today shows the buttons of the row: %v, the row %v", verbs(items[0].Actions), verbs(row))
 	}
 	own := harness.Manifest(`{"collections": [{"name": "notes", "description": "Notes.", "key": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],

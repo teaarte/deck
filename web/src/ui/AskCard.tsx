@@ -11,9 +11,8 @@ import { Details } from './Details';
 // Ask is what waits for the owner in deck's one shape of it, as deck.asks_list, deck.process_asks_list and the chat give it.
 export type Ask = NonNullable<ChatValue['asks']>[number];
 
-// AskCard is the one card of an ask, in the chat, at the button that started its run and on the island: what changes and
-// why, its details folded, and its buttons in the server's order; later sets it aside, and it steps aside while an
-// answer that holds may still be taken back.
+// AskCard is the one card of an ask in the chat, the press toast and the island: its words, details folded, buttons in
+// the server's order; later sets it aside, and it steps aside while a held answer may still be taken back.
 export function AskCard({ ask, onLater, className, ...attrs }: { ask: Ask; onLater?: () => void; className?: string } & HTMLAttributes<HTMLDivElement>) {
   const { t } = useTranslation();
   const [held, setHeld] = useState(false);

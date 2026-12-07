@@ -244,9 +244,8 @@ type askShape struct {
 	Actions                                     []struct{ Verb, Label, Role string }
 }
 
-// TestOneAskShapeInEveryPlace: one call of a module that waits for the owner reads the same in what waits for the
-// owner, at the button of its run and in the topic of the chat that explains it: its words, its details with the
-// diff and its buttons in their order, later last, none apart. spec: SCR-036, SCR-023, SCR-034
+// TestOneAskShapeInEveryPlace: one call reads the same in asks_list, at its run's button and in the chat: its words,
+// its diff in its details only, its buttons in their order, later last. spec: SCR-036, SCR-023, SCR-034
 func TestOneAskShapeInEveryPlace(t *testing.T) {
 	t.Parallel()
 	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {

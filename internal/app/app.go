@@ -197,7 +197,8 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Secrets = secrets.Service{St: st, Emit: a.Bus.Emit, Home: h, Sealer: cfg.SecretsKey}
 	a.Files = appfiles.Service{St: st, Home: h, Held: a.Records.Held, Go: a.bg.Go, Call: a.Gateway.Call}
 	a.Journal = journal.Service{St: st, Groups: a.Models.Groups, Explain: a.Gateway.Explain, Lookup: a.Registry.Lookup}
-	a.Settings = settings.Service{St: st, DefaultTTL: cfg.ConfirmTTL, Wake: a.Runner.Wake, Rezone: a.Scheduler.Rezone}
+	a.Settings = settings.Service{St: st, DefaultTTL: cfg.ConfirmTTL, Wake: a.Runner.Wake, Rezone: a.Scheduler.Rezone,
+		Home: h, Pictures: &a.Files}
 	a.Themes = themes.Service{St: st, Home: h, Files: &a.Files,
 		Revised: func(ctx context.Context, ws int64, theme string, n int64) { a.Frame.Reskin(ctx, ws, theme, n) }}
 	a.Triggers = triggers.Service{St: st, Scheduler: a.Scheduler, Gateway: a.Gateway, Works: a.Models.Works, Failures: &a.Processes}

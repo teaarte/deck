@@ -10174,6 +10174,140 @@
       }
     },
     {
+      "name": "deck.mascot_get",
+      "title": "Mascot",
+      "description": "The mascot: the name it and the master are shown by, and the frame of each of its six states (idle, thinking, working, waiting, done, error); no frames while it is today's Deki.",
+      "tool": "The mascot: the name it and the master are shown by, and the frame of each of its six states (idle, thinking, working, waiting, done, error); no frames while it is today's Deki.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "frames": {
+            "properties": {
+              "done": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "idle": {
+                "type": "string"
+              },
+              "thinking": {
+                "type": "string"
+              },
+              "waiting": {
+                "type": "string"
+              },
+              "working": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "done",
+              "error",
+              "idle",
+              "thinking",
+              "waiting",
+              "working"
+            ],
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "topics": [
+        "settings",
+        "files"
+      ],
+      "traits": [
+        "fields:fields",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
+      "name": "deck.mascot_set",
+      "title": "Set mascot",
+      "description": "Names the mascot, gives it six frames, one a state, or both. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
+      "tool": "Names the mascot, gives it six frames, one a state, or both. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The name the mascot and the master are shown by; as it was without one",
+            "type": "string"
+          },
+          "idle": {
+            "description": "The frame of idle: an upload, a stored file of the master, or results/\u003cname\u003e of the calling process",
+            "format": "file",
+            "type": "string"
+          },
+          "thinking": {
+            "description": "The frame of thinking, as idle",
+            "format": "file",
+            "type": "string"
+          },
+          "working": {
+            "description": "The frame of working, as idle",
+            "format": "file",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "The frame of waiting for the owner, as idle",
+            "format": "file",
+            "type": "string"
+          },
+          "done": {
+            "description": "The frame of done, as idle",
+            "format": "file",
+            "type": "string"
+          },
+          "error": {
+            "description": "The frame of error, as idle",
+            "format": "file",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "traits": [
+        "fields:done,error,idle,name,thinking,waiting,working",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
       "name": "deck.memory_map",
       "title": "Memory map",
       "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
@@ -20698,6 +20832,8 @@
       "deck.manifest_format_get",
       "deck.manifest_get",
       "deck.manifest_save",
+      "deck.mascot_get",
+      "deck.mascot_set",
       "deck.memory_map",
       "deck.memory_search",
       "deck.menu_get",
@@ -20859,6 +20995,8 @@
       "deck.manifest_format_get",
       "deck.manifest_get",
       "deck.manifest_save",
+      "deck.mascot_get",
+      "deck.mascot_set",
       "deck.memory_map",
       "deck.memory_search",
       "deck.menu_get",
@@ -21028,6 +21166,8 @@
       "deck.manifest_format_get",
       "deck.manifest_get",
       "deck.manifest_save",
+      "deck.mascot_get",
+      "deck.mascot_set",
       "deck.memory_map",
       "deck.memory_search",
       "deck.menu_get",
@@ -21172,6 +21312,8 @@
       "mcp__deck__manifest_format_get",
       "mcp__deck__manifest_get",
       "mcp__deck__manifest_save",
+      "mcp__deck__mascot_get",
+      "mcp__deck__mascot_set",
       "mcp__deck__master__research",
       "mcp__deck__master__work",
       "mcp__deck__memory_map",
@@ -21343,6 +21485,8 @@
       "manifest_format_get",
       "manifest_get",
       "manifest_save",
+      "mascot_get",
+      "mascot_set",
       "master__research",
       "master__work",
       "memory_map",
@@ -21525,6 +21669,8 @@
       "manifest_format_get",
       "manifest_get",
       "manifest_save",
+      "mascot_get",
+      "mascot_set",
       "memory_map",
       "memory_search",
       "menu_get",

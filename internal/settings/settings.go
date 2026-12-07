@@ -148,6 +148,20 @@ func SetTitle(ctx context.Context, q *db.Queries, workspace int64, account, titl
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: titleKey(account), Value: title})
 }
 
+// mascotKey keeps the name the owner gave the mascot. spec: SCR-038
+const mascotKey = "mascot_name"
+
+// MascotName is the name the mascot and the master are shown by: the owner's, else Deki in lang.
+func MascotName(ctx context.Context, q *db.Queries, workspace int64, lang string) string {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: mascotKey})
+	return cmp.Or(v, words.In(lang)["Deki"], "Deki")
+}
+
+// SetMascotName names the mascot of the workspace.
+func SetMascotName(ctx context.Context, q *db.Queries, workspace int64, name string) error {
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: mascotKey, Value: name})
+}
+
 // Value is the stored text of a setting given as text, checked against its definition.
 func Value(name, text string) (string, error) {
 	i := slices.IndexFunc(defs, func(d def) bool { return d.name == name })

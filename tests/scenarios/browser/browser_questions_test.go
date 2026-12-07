@@ -100,7 +100,7 @@ func TestRealBrowserMasterQuestions(t *testing.T) {
 		say("ask me the long one")
 		b.until("the long question in the feed", `q()?.innerText.includes('three weeks')`)
 		b.until("each option with what it means", `q().querySelectorAll('[data-option] [data-option-description]').length === 4`)
-		b.until("the turn waits for the owner", `document.querySelector('[data-turn] [data-turn-now]')?.innerText === 'waits for you' && document.querySelector('[data-turn] [data-pose]')?.dataset.pose === 'wait'`)
+		b.until("the turn waits for the owner", `document.querySelector('[data-turn] [data-turn-now]')?.innerText === 'waits for you' && document.querySelector('[data-turn] [data-pose]')?.dataset.pose === 'waiting'`)
 		b.until("the question within the chat, above the turn", inside)
 		if look.name == "phone" {
 			b.until("a long question scrolls in its own box", `(() => { const x = q().querySelector('[data-question-body]'); return x.scrollHeight > x.clientHeight })()`)

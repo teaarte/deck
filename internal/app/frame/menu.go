@@ -134,6 +134,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			}
 		}
 		if p.Builtin == 1 {
+			e.Title = settings.MascotName(ctx, s.St.Q, act.Workspace, registry.Lang(ctx))
 			out.Master = &e
 			continue
 		}

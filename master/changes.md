@@ -1285,4 +1285,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   hides a screen (out of `menu`), a tab or a button unused for 8 weeks of a module deck counted that long, and removes
   it 4 weeks later; a button of verb stop, delete, remove or revoke, one with `confirm` or `hold` and a command a
   trigger runs stay. Each change is a `manifest_save` with its reason, a line of the changes with its undo.
+- 2026-12-07: the mascot is a setting of its own: `deck.mascot_get` gives its name (Deki by default, the name the
+  master is shown by in the menu) and, once set, the frame of each of its six states (idle, thinking, working, waiting,
+  done, error); `deck.mascot_set` takes a name, six frames of one picture type and one square size of at most 2 MB
+  each, or both, and refuses a frame missing or unlike the others. The master's project keeps its name and rights.
   Modules: nothing.

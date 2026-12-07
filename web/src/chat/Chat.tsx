@@ -36,7 +36,7 @@ function Empty({ suggest, put }: { suggest: ChatData['suggest']; put: (text: str
   const voice = useVoiceState();
   return (
     <Stack align="center" gap="sm" className={s.empty} data-chat-empty>
-      {mascot && <Deki pose={voice.seconds > 0 ? 'listen' : 'chill'} size={190} still={voice.seconds === 0} />}
+      {mascot && <Deki pose="idle" size={190} still={voice.seconds === 0} />}
       <Text fz={19} fw={700} ta="center">{t('What to do?')}</Text>
       <Text size="sm" c="dimmed" ta="center">{t('A task, a question or something to put into a module. {{name}} sees the screen you are on.', { name })}</Text>
       {suggest.length > 0 && (

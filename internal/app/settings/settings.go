@@ -1,5 +1,5 @@
-// Package settings holds the commands of the settings the owner changes on the General tab; internal/settings reads
-// them.
+// Package settings holds the commands of the settings the owner changes on the General tab and of the mascot;
+// internal/settings reads them.
 package settings
 
 import (
@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"deck2/internal/events"
+	"deck2/internal/home"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -21,6 +22,9 @@ type Service struct {
 	Wake       func(ctx context.Context)
 	// Rezone moves the schedules of a workspace to the zone the owner set.
 	Rezone func(ctx context.Context, workspace int64) error
+	// Home and Pictures read and keep the frames of the mascot.
+	Home     home.Layout
+	Pictures Pictures
 }
 
 type settingSetIn struct {
@@ -60,7 +64,7 @@ func (s *Service) settingsList(ctx context.Context, act registry.Actor, _ settin
 
 // Commands are the commands of settings.
 func (s *Service) Commands() []*registry.Command {
-	return []*registry.Command{
+	return append(s.mascotCommands(),
 		registry.Read("settings_list", "Settings",
 			"Lists the settings of the workspace with their values and defaults.",
 			registry.OwnerSide, s.settingsList).Brief("name", "title", "value").Brings(registry.FromDeck).On(events.Settings),
@@ -68,5 +72,5 @@ func (s *Service) Commands() []*registry.Command {
 			"Sets one setting of the workspace to a value.",
 			registry.OwnerOnly, s.settingsSet).Stays().
 			Enum("name", settings.Names()...),
-	}
+	)
 }

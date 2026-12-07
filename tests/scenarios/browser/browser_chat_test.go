@@ -98,7 +98,7 @@ func TestRealBrowserMasterChat(t *testing.T) {
 	b.until("the running turn says the call it makes in words with a timer and stop, its steps folded", `(() => { const t = document.querySelector('[data-turn="running"]'); return t && t.querySelector('[data-turn-now]')?.innerText === 'runs a command' &&
 		/^\d+:\d\d$/.test(t.querySelector('[data-turn-timer]')?.innerText ?? '') && t.querySelector('[data-verb="stop"]') && !t.querySelector('[data-turn-step]') && !t.querySelector('[data-turn-log]') })()`)
 	b.until("the head of the panel says it works", `document.querySelector('[data-chat-panel] [data-chat-live]')`)
-	b.until("Deki in the turn in the pose of what it does", `document.querySelector('[data-turn="running"] [data-turn-head] [data-pose]')?.dataset.pose === 'work'`)
+	b.until("Deki in the turn in the pose of what it does", `document.querySelector('[data-turn="running"] [data-turn-head] [data-pose]')?.dataset.pose === 'working'`)
 	b.shot("chat-turn")
 	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
 	b.until("the raw calls under Log", `document.querySelector('[data-turn-log] [data-turn-line]')?.innerText.includes('records_list') && document.querySelector('[data-turn-log] [data-verb="open"]')`)
@@ -927,7 +927,7 @@ func TestRealBrowserTheTurnSaysWhatItDoes(t *testing.T) {
 	b.type_(`document.querySelector('[data-chat-input]')`, "find and write it down")
 	b.eval(`(document.querySelector('[data-chat-send]').click(), '')`)
 	for _, want := range []struct{ act, text, pose string }{
-		{"read", "calls «Get document»", "read"}, {"search", "searches the web", "search"}, {"write", "writes a file", "work"},
+		{"read", "calls «Get document»", "working"}, {"search", "searches the web", "working"}, {"write", "writes a file", "working"},
 	} {
 		b.until("the turn says it "+want.act+"s, Deki in its pose", fmt.Sprintf(`(() => { const h = document.querySelector('[data-turn="running"] [data-turn-head]');
 			const n = h?.querySelector('[data-turn-now]'); return n?.dataset.act === %q && n.innerText === %q && h.querySelector('[data-pose]')?.dataset.pose === %q })()`,

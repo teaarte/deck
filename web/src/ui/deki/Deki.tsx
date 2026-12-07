@@ -1,40 +1,60 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { liveRead } from '../../lib/live';
+import { createStore, useStore } from '../../lib/store';
 import { useLook } from '../../theme/look';
 import s from './deki.module.css';
 
-// Pose is what Deki does, one for each state of deck it shows.
-export type Pose = 'chill' | 'think' | 'work' | 'wait' | 'point' | 'worry' | 'done' | 'listen' | 'read' | 'draw' | 'search'
-  | 'sleepy' | 'hello';
+// Pose is the state the mascot shows, one of the six fixed states, a frame each. spec: SCR-038
+export type Pose = 'idle' | 'thinking' | 'working' | 'waiting' | 'done' | 'error';
 
-// POSES are the poses with a picture in /deki.
-const POSES: Pose[] = ['chill', 'think', 'work', 'wait', 'point', 'worry', 'done', 'listen', 'read', 'draw', 'search', 'sleepy', 'hello'];
+// Mascot is what deck.mascot_get gives: its name and its frames, none while it is today's Deki.
+type Mascot = { name: string; frames?: Record<Pose, string> };
 
-// The pictures load once, so a change of pose does not blink.
-for (const p of POSES) new Image().src = `/deki/${p}.webp`;
+// DEKI are today's Deki's pictures of the states, and its face.
+const DEKI: Record<Pose, string> = { idle: '/deki/chill.webp', thinking: '/deki/think.webp', working: '/deki/work.webp',
+  waiting: '/deki/point.webp', done: '/deki/done.webp', error: '/deki/worry.webp' };
+const FACE = '/deki/avatar.webp';
 
-// PULSE are the poses of the states of the pulse of deck; a calm one rests, or sleeps at night.
-const PULSE: Record<string, Pose> = { asks: 'point', errors: 'worry', talking: 'think', running: 'work' };
+// setting is the mascot of the workspace, read once for the page in its language; its pictures load once.
+const setting = createStore<Mascot | undefined>(undefined);
+let reading: { lang: string; stop: () => void } | undefined;
+const load = (frames: Record<Pose, string>) => Object.values(frames).forEach((src) => { new Image().src = src; });
+load(DEKI);
 
-// night is the hours Deki sleeps when nothing goes, by the clock of the device.
-const night = (d = new Date()) => d.getHours() >= 23 || d.getHours() < 7;
+// useSetting is the mascot of the workspace, undefined until it is read.
+function useSetting() {
+  const lang = useTranslation().i18n.language;
+  useEffect(() => {
+    if (reading?.lang === lang) return;
+    reading?.stop();
+    reading = { lang, stop: liveRead<Mascot>('deck.mascot_get', {}, (m) => { if (m.frames) load(m.frames); setting.set(m); }) };
+  }, [lang]);
+  return useStore(setting);
+}
 
-// poseOf is the pose of Deki for a state of the pulse.
-export const poseOf = (state: string): Pose => PULSE[state] ?? (night() ? 'sleepy' : 'chill');
+// STATES are the states of the mascot by the attention's state, or the pulse's word for it.
+const STATES: Record<string, Pose> = { idle: 'idle', calm: 'idle', working: 'working', running: 'working', chat: 'thinking',
+  talking: 'thinking', ask: 'waiting', asks: 'waiting', done: 'done', error: 'error', errors: 'error' };
 
-// ACTS are the poses of what a turn of the chat does now, by its kind the server says; a write works.
-const ACTS: Record<string, Pose> = { think: 'think', read: 'read', search: 'search', draw: 'draw', write: 'work', work: 'work', wait: 'wait' };
+// poseOf is the state of the mascot for a state of the attention or the pulse.
+export const poseOf = (state: string): Pose => STATES[state] ?? 'idle';
 
-// actPose is the pose of a turn of the chat by the kind of what it does now.
-export const actPose = (act: string): Pose => ACTS[act] ?? 'think';
+// ACTS are the states of what a turn of the chat does now, by its kind the server says.
+const ACTS: Record<string, Pose> = { think: 'thinking', read: 'working', search: 'working', draw: 'working', write: 'working',
+  work: 'working', wait: 'waiting' };
 
-// useMascot says whether this device shows Deki.
+// actPose is the state of the mascot in a turn of the chat by the kind of what it does now.
+export const actPose = (act: string): Pose => ACTS[act] ?? 'thinking';
+
+// useMascot says whether this device shows the mascot.
 export const useMascot = () => useLook().mascot;
 
-// useMasterName is what the master is called: Deki while the mascot is on.
+// useMasterName is what the master is called: the mascot's name while the mascot is on.
 export function useMasterName() {
   const { t } = useTranslation();
-  return useMascot() ? t('Deki') : t('Master');
+  const name = useSetting()?.name;
+  return useMascot() ? name || t('Deki') : t('Master');
 }
 
 // still is the motion off: by the owner on this device or by the system.
@@ -42,7 +62,7 @@ const stillAll = (motion: boolean) => !motion || matchMedia('(prefers-reduced-mo
 
 // Picture is one pose drawn, moving the way it moves unless still; one leaving fades out under the next. Its motion
 // plays again at each wake and each new pose, without the picture coming in again.
-function Picture({ pose, size, still, leaving, wake = 0 }: { pose: Pose; size: number; still?: boolean; leaving?: boolean; wake?: number }) {
+function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; src: string; size: number; still?: boolean; leaving?: boolean; wake?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -56,7 +76,6 @@ function Picture({ pose, size, still, leaving, wake = 0 }: { pose: Pose; size: n
     void el.offsetWidth;
     el.style.animation = '';
   }, [wake, pose]);
-  const src = `/deki/${pose}.webp`;
   return (
     <span ref={ref} className={s.pose} data-still={still || undefined}
       data-leaving={leaving || undefined} data-pose={pose} data-deki={leaving ? undefined : pose}>
@@ -65,10 +84,11 @@ function Picture({ pose, size, still, leaving, wake = 0 }: { pose: Pose; size: n
   );
 }
 
-// Deki is the mascot in a pose, size pixels high. A new picture comes in over the one before as it fades; its motion
-// plays a few times and rests, again at each wake.
+// Deki is the mascot in a state, by the frames of its setting or today's Deki's, size pixels high. A new picture comes
+// in over the one before as it fades; its motion plays a few times and rests, again at each wake.
 export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number; still?: boolean; wake?: number }) {
   const mascot = useMascot();
+  const frames = useSetting()?.frames ?? DEKI;
   const { motion } = useLook();
   const last = useRef(pose);
   const [was, setWas] = useState<Pose>();
@@ -89,18 +109,21 @@ export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number
   if (!mascot) return null;
   return (
     <span className={s.deki}>
-      {was && <Picture pose={was} size={size} still leaving />}
-      <Picture key={pose} pose={pose} size={size} still={still} wake={wake} />
+      {was && <Picture pose={was} src={frames[was]} size={size} still leaving />}
+      <Picture key={pose} pose={pose} src={frames[pose]} size={size} still={still} wake={wake} />
     </span>
   );
 }
 
-// DekiHead is the face of Deki in a round or rounded square, size pixels across.
+// DekiHead is the face of the mascot in a round or rounded square, size pixels across: today's Deki's face, else the
+// frame of idle.
 export function DekiHead({ size, square }: { size: number; square?: boolean }) {
+  const own = useSetting()?.frames?.idle;
   if (!useMascot()) return null;
   return (
-    <span className={s.head} style={{ width: size, height: size, borderRadius: `min(${square ? Math.round(size / 3) + 'px' : '50%'}, calc(var(--mantine-radius-default) * 100))` }} data-deki="head">
-      <img src="/deki/avatar.webp" alt="" />
+    <span className={s.head} style={{ width: size, height: size, borderRadius: `min(${square ? Math.round(size / 3) + 'px' : '50%'}, calc(var(--mantine-radius-default) * 100))` }}
+      data-deki="head" data-own={own ? true : undefined}>
+      <img src={own ?? FACE} alt="" />
     </span>
   );
 }

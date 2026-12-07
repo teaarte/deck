@@ -6,16 +6,15 @@ import { useLook } from '../theme/look';
 import { Deki, poseOf, useMascot, useMasterName, type Pose } from '../ui/deki/Deki';
 import s from './apps.module.css';
 
-// MOMENT is how long Deki greets on the first open of a device, or is glad when the work ran out.
+// MOMENT is how long Deki is glad when the work ran out.
 const MOMENT = 5000;
 
-// usePose is the pose of the pulse, but for a calm moment: hello on the first open of the device, done when what ran
-// ended with nothing left to decide or fix; anything else to show ends the moment.
+// usePose is the state of the pulse, but done for a calm moment when what ran ended with nothing left to decide or
+// fix; anything else to show ends the moment.
 function usePose(state: string): Pose {
-  const [moment, setMoment] = useState<Pose | undefined>(() => (localStorage.getItem('deck-deki-hello') ? undefined : 'hello'));
+  const [moment, setMoment] = useState<Pose>();
   const was = useRef(state);
   useEffect(() => {
-    localStorage.setItem('deck-deki-hello', '1');
     const busy = was.current === 'running' || was.current === 'talking';
     was.current = state;
     if (busy && state === 'calm') setMoment('done');

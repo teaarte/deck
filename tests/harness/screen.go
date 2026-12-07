@@ -102,26 +102,19 @@ func (e *Env) SideMenu() ([]string, string) {
 	return names, menu.Master.Project
 }
 
-// WidgetsOfWork is a module whose views mix numbers, lists with buttons, a title too long for one cell and two lists
-// with their titles, as the owner's modules do.
+// WidgetsOfWork is a module whose widget gives a price, a title too long for one cell, the items that need the owner
+// and the new ones, and a button, as the owner's modules do.
 var WidgetsOfWork = Manifest(`{"i18n": {"ru": {"Laboratory of setups": "Лаборатория сетапов", "Price": "Цена COIN", "Open": "Открыть", "Needs you": "Ждёт вас", "New": "Новое"}},
   "title": "Laboratory of setups",
   "collections": [{"name": "items", "description": "An item.", "key": "name", "display": "name",
     "schema": {"type": "object", "properties": {"name": {"type": "string"}, "n": {"type": "integer"}, "at": {"type": "string"}}, "required": ["name"]}}],
-  "screens": [{"name": "item", "title": "Item", "record": "items", "blocks": [{"type": "card", "fields": [{"label": "Name", "bind": "name"}]}]}],
-  "widgets": [
-    {"min": "1x1", "blocks": [{"type": "stat", "title": "Price", "description": "The last price of the hour, as the exchange gave it", "icon": "currency-bitcoin", "source": {"collection": "items", "limit": 1}, "format": "money", "currency": "USD", "value": "80484.37"}]},
-    {"min": "1x2", "blocks": [{"type": "list", "focus": true, "title": "Needs you", "source": {"collection": "items", "where": "n > 100"}, "item": {"title": "name"}},
-      {"type": "stat", "title": "Price", "source": {"collection": "items", "limit": 1}, "format": "money", "currency": "USD", "value": "80484.37"}]},
-    {"min": "2x1", "blocks": [
-      {"type": "stat", "title": "Price", "icon": "currency-bitcoin", "source": {"collection": "items", "limit": 1}, "format": "money", "currency": "USD", "value": "80484.37"},
-      {"type": "list", "source": {"collection": "items", "sort": "-n"}, "item": {"title": "name", "meta": "'step ' + string(n)", "since": "at", "icon": "'sparkles'"},
-        "actions": [{"label": "Open", "screen": "item", "primary": true}]}]},
-    {"min": "2x2", "blocks": [
-      {"type": "list", "title": "Needs you", "source": {"collection": "items", "sort": "-n", "limit": 2}, "item": {"title": "name", "meta": "'step ' + string(n)", "icon": "'hand-finger'"},
-        "actions": [{"label": "Open", "screen": "item", "primary": true}]},
-      {"type": "list", "title": "New", "source": {"collection": "items", "sort": "n"}, "item": {"title": "name", "meta": "'step ' + string(n)", "since": "at", "icon": "'sparkles'"}}]}
-  ]}`)
+  "screens": [{"name": "item", "title": "Item", "record": "items", "blocks": [{"type": "card", "fields": [{"label": "Name", "bind": "name"}]}]},
+    {"name": "all", "title": "All", "blocks": [{"type": "table", "source": {"collection": "items"}, "columns": [{"label": "Name", "bind": "name"}]}]}],
+  "widget": {"name": "card", "sizes": ["1x1", "1x2", "2x1", "2x2"], "out": [
+    {"name": "price", "title": "Price", "type": "number", "source": {"collection": "items", "limit": 1}, "value": "80484.37"},
+    {"name": "needs_you", "title": "Needs you", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "-n", "limit": 2}, "value": "name"},
+    {"name": "new", "title": "New", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "n"}, "value": "name"}],
+    "actions": [{"label": "Open", "screen": "all"}]}}`)
 
 type ScreenRow struct {
 	ID      any              `json:"id"`

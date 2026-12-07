@@ -10,7 +10,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-const FormatVersion = 17
+const FormatVersion = 18
 
 type Manifest struct {
 	Version     int          `json:"version"`
@@ -20,11 +20,11 @@ type Manifest struct {
 	Triggers    []Trigger    `json:"triggers,omitempty"`
 	Tools       Tools        `json:"tools,omitzero"`
 	Screens     []Screen     `json:"screens,omitempty"`
-	// Widgets are the views of the card of the project on the tiles, each from the least size it fits.
-	Widgets []Widget `json:"widgets,omitempty"`
-	Menu    []string `json:"menu,omitempty"`
-	Icon    string   `json:"icon,omitempty"`
-	Title   string   `json:"title,omitempty"`
+	// Widget is the card of the project on the tiles; nil leaves the card the cover of the module.
+	Widget *Widget  `json:"widget,omitempty"`
+	Menu   []string `json:"menu,omitempty"`
+	Icon   string   `json:"icon,omitempty"`
+	Title  string   `json:"title,omitempty"`
 	// I18n translates the texts the owner sees, by language and then by the text as the manifest writes it.
 	I18n map[string]map[string]string `json:"i18n,omitempty"`
 	// Rights are what the module may ask the owner for, each with why; a declaration grants nothing.
@@ -540,10 +540,34 @@ type Allowed struct {
 	Params  map[string]string `json:"params,omitempty"`
 }
 
-// Widget is a view of the card of a project on the tiles: the blocks it shows from the least size it fits.
+// Widget is a socket: the fields deck gives a widget, live, those it takes back and its buttons, for the sizes it fits.
 type Widget struct {
-	Min    string  `json:"min"`
-	Blocks []Block `json:"blocks"`
+	Name  string   `json:"name"`
+	Sizes []string `json:"sizes"`
+	// Out is in the order of its priority: what a card of one cell shows first.
+	Out     []Out           `json:"out"`
+	In      json.RawMessage `json:"in,omitempty"`
+	Actions []Action        `json:"actions,omitempty"`
+}
+
+// Out is a field deck gives a widget, read by its source; Value is an expression over rows, the items of the source,
+// or of an array or a series over each item.
+type Out struct {
+	OutType
+	Name   string `json:"name"`
+	Title  string `json:"title,omitempty"`
+	Source Source `json:"source"`
+	Value  string `json:"value,omitempty"`
+}
+
+// OutType is the type of a field of a widget, deck's subset of JSON Schema; Series is a named line of numbers.
+type OutType struct {
+	Type             string   `json:"type,omitempty"`
+	Items            *OutType `json:"items,omitempty"`
+	Format           string   `json:"format,omitempty"`
+	Enum             []any    `json:"enum,omitempty"`
+	ContentMediaType string   `json:"contentMediaType,omitempty"`
+	Series           bool     `json:"series,omitempty"`
 }
 
 // Size is the columns and rows of cells of a size written as 2x1; false for none.
@@ -552,20 +576,4 @@ func Size(s string) (w, h int, ok bool) {
 		return 0, 0, false
 	}
 	return w, h, true
-}
-
-// WidgetFor is the largest view of the widgets of m a card of a size fits, as a screen; nil when it fits none.
-func (m *Manifest) WidgetFor(w, h int) *Screen {
-	var best *Widget
-	area := 0
-	for i := range m.Widgets {
-		x := &m.Widgets[i]
-		if mw, mh, ok := Size(x.Min); ok && mw <= w && mh <= h && mw*mh > area {
-			best, area = x, mw*mh
-		}
-	}
-	if best == nil {
-		return nil
-	}
-	return &Screen{Name: "widget", Title: "", Blocks: best.Blocks}
 }

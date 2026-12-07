@@ -34,7 +34,7 @@ func bigModule(i int) string {
      "executor": {"type": "model", "kind": "text", "prompt": "Sum the items up."}}],
   "triggers": [{"command": "look", "cron": "%d 9 * * *"}],
   "screens": [{"name": "main", "title": "Items", "blocks": [{"type": "list", "title": "Items", "source": {"collection": "items"}, "item": {"title": "name"}}]}],
-  "widgets": [{"min": "1x1", "blocks": [{"type": "stat", "title": "Items", "source": {"collection": "items"}}]}],
+  "widget": {"name": "card", "sizes": ["1x1"], "out": [{"name": "items", "title": "Items", "type": "number", "source": {"collection": "items"}}]},
   "rights": [{"right": "money", "what": ["@text"], "why": "its summary is a model"}]}`,
 		harness.AgentCommand("look", ""), harness.AgentCommand("tidy", ""), i))
 }

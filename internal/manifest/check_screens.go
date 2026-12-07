@@ -3,6 +3,7 @@ package manifest
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 	xcurrency "golang.org/x/text/currency"
 
 	"deck2/internal/registry"
+	"deck2/schemas"
 )
 
 // RecordUpdate is the command a form on a record page edits its record with.
@@ -35,7 +37,7 @@ const (
 
 func (m *Manifest) checkScreens(d *Deck, fail func(string, ...any)) {
 	m.checkScreenList(d, false, fail)
-	m.checkWidgets(fail)
+	m.checkWidget(d, fail)
 	for _, name := range m.Menu {
 		switch s := m.Screen(name); {
 		case s == nil:
@@ -419,24 +421,87 @@ func (c *screenCheck) chatOnly(where string, a Action) {
 	}
 }
 
-// checkWidgets checks the views of the card of a project: each of its own least size, of stat, list and chart blocks.
-func (m *Manifest) checkWidgets(fail func(string, ...any)) {
+// checkWidget checks the socket of the card of a project: each out typed and read by its source as a block reads
+// one, its in of App Intents types and its buttons as on a screen with no item.
+func (m *Manifest) checkWidget(d *Deck, fail func(string, ...any)) {
+	w := m.Widget
+	if w == nil {
+		return
+	}
+	c := &screenCheck{m: m, catalog: d, screen: &Screen{Name: "widget"}, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
+	c.warn = func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
 	seen := map[string]bool{}
-	for i, w := range m.Widgets {
-		if seen[w.Min] {
-			fail("widgets/%d: a second view from %s", i, w.Min)
+	for i, o := range w.Out {
+		where := fmt.Sprintf("widget out %q", o.Name)
+		if seen[o.Name] {
+			fail("%s: duplicate", where)
 		}
-		seen[w.Min] = true
-		s := &Screen{Name: "widget", Blocks: w.Blocks}
-		c := &screenCheck{m: m, screen: s, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
-		c.warn = func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
-		for j, b := range w.Blocks {
-			where := fmt.Sprintf("widgets/%d/blocks/%d", i, j)
-			if !slices.Contains([]string{"stat", "list", "chart"}, b.Type) {
-				fail("%s: a widget shows stat, list and chart blocks, not %s", where, b.Type)
-				continue
+		seen[o.Name] = true
+		if err := o.OutType.check(true); err != nil {
+			fail("%s: %v", where, err)
+		}
+		fields, ok := c.source(fmt.Sprintf("widget /out/%d", i), "stat", o.Source)
+		switch {
+		case !ok:
+		case o.Series || o.Type == "array":
+			if o.Value == "" {
+				fail("%s: an array or a series needs value, an expression over each item", where)
+			} else if _, err := compileField(o.Value, fields); err != nil {
+				fail("%s value: %v", where, err)
 			}
-			c.block(where, b)
+		case o.Value != "":
+			if _, err := compileExpr(o.Value, []string{"rows"}); err != nil {
+				fail("%s value: %v", where, err)
+			}
 		}
 	}
+	if len(w.In) > 0 {
+		if err := schemas.CheckInput(w.In); err != nil {
+			fail("widget in: fields must use App Intents types: %v", err)
+		} else if _, err := compileSchema("widget-in", w.In); err != nil {
+			fail("widget in: %v", err)
+		}
+	}
+	for i, a := range w.Actions {
+		if err := c.action(Block{Type: "actions"}, a, []string{}); err != nil {
+			fail("widget /actions/%d %q: %v", i, cmp.Or(a.Label, a.Verb), err)
+		}
+	}
+}
+
+// check refuses a type outside deck's subset: a series alone, an array of one plain type, a format or an image only
+// of a string, an enum of its type.
+func (t OutType) check(top bool) error {
+	switch {
+	case t.Series && !top:
+		return errors.New("an item of an array is no series")
+	case t.Series && (t.Type != "" || t.Items != nil || t.Format != "" || t.Enum != nil || t.ContentMediaType != ""):
+		return errors.New("a series is a named line of numbers and takes no type of its own")
+	case t.Series:
+		return nil
+	case t.Type == "":
+		return errors.New("needs a type: number, string, boolean or array, or series")
+	case (t.Type == "array") != (t.Items != nil):
+		return errors.New("items type an array, and only an array")
+	case (t.Format != "" || t.ContentMediaType != "") && t.Type != "string":
+		return fmt.Errorf("format and contentMediaType are of a string, not of a %s", t.Type)
+	case t.Format != "" && t.ContentMediaType != "":
+		return errors.New("a string is a time or an image, not both")
+	}
+	for _, v := range t.Enum {
+		_, num := v.(json.Number)
+		_, str := v.(string)
+		if t.Type == "number" && !num || t.Type == "string" && !str || t.Type != "number" && t.Type != "string" {
+			return fmt.Errorf("enum value %v is no %s", v, t.Type)
+		}
+	}
+	if t.Items != nil {
+		if t.Items.Type == "array" {
+			return errors.New("an array holds numbers, strings or booleans, not arrays")
+		}
+		if err := t.Items.check(false); err != nil {
+			return fmt.Errorf("items: %w", err)
+		}
+	}
+	return nil
 }

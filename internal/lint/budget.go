@@ -11,8 +11,8 @@ import (
 // The format of manifests is frozen: a new field of a module comes only with one taken out, and a new format only by
 // an edit of Frozen the owner decided. The skill of modules keeps to its budget of words the same way.
 const (
-	Frozen      = 17
-	FormatField = 159
+	Frozen      = 18
+	FormatField = 171
 	SkillWords  = 8000
 )
 

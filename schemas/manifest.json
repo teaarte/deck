@@ -7,17 +7,14 @@
   "additionalProperties": false,
   "required": ["version"],
   "properties": {
-    "version": {"const": 17, "description": "Manifest format version."},
+    "version": {"const": 18, "description": "Manifest format version."},
     "collections": {"type": "array", "items": {"$ref": "#/$defs/collection"}},
     "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}},
     "scripts": {"type": "array", "items": {"$ref": "#/$defs/script"}},
     "triggers": {"type": "array", "items": {"$ref": "#/$defs/trigger"}},
     "tools": {"$ref": "#/$defs/tools"},
     "screens": {"type": "array", "items": {"$ref": "#/$defs/screen"}},
-    "widgets": {"type": "array", "maxItems": 8, "description": "Views of the card of the module on the tiles, a small screen each: the card shows the largest view whose min it fits, its blocks from the top while the card has room, a list as many lines as are left, a chart wider; a press on the card opens the module, its buttons press as on a screen. Without one the card is its cover with its title.",
-      "items": {"type": "object", "additionalProperties": false, "required": ["min", "blocks"], "properties": {
-        "min": {"type": "string", "pattern": "^[1-9]x[1-9]$", "description": "The least size of the card it fits, columns x rows of cells, such as 2x1."},
-        "blocks": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"$ref": "#/$defs/block"}, "description": "stat, list and chart blocks, read and drawn as on a screen."}}}},
+    "widget": {"$ref": "#/$defs/widget"},
     "menu": {"type": "array", "items": {"$ref": "#/$defs/name"}, "uniqueItems": true, "description": "Screen names in menu order."},
     "icon": {"$ref": "#/$defs/icon", "description": "Icon of the project in the menu."},
     "title": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Name of the project the owner sees in the menu, such as Weekly reading; the project name by default. i18n translates it."},
@@ -207,7 +204,11 @@
           "properties": {"type": {"const": "oauth2"}, "auth_url": {"type": "string"}, "token_url": {"type": "string"},
             "client_id": {"type": "string", "description": "Secret name."}, "client_secret": {"type": "string", "description": "Secret name."},
             "token": {"type": "string", "description": "Secret name the token is kept under; tools of one service share it."},
-            "scopes": {"type": "array", "items": {"type": "string"}}}}
+            "scopes": {"type": "array", "items": {"type": "string"}}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "tool", "token"],
+          "properties": {"type": {"const": "login"}, "tool": {"type": "string", "description": "The HTTP tool of the module that signs in; it is no command of the module."},
+            "token": {"type": "string", "description": "The field of the JSON answer of tool that holds the token."},
+            "header": {"type": "string", "default": "Authorization"}, "prefix": {"type": "string", "default": "Bearer "}}}
       ]
     },
     "mcp_server": {
@@ -238,6 +239,18 @@
       }
     },
     "block": {"description": "Built from the block forms of the screen catalog (schemas/catalog.json)."},
+    "widget": {"type": "object", "additionalProperties": false, "required": ["name", "sizes", "out"],
+      "description": "The card of the module on the tiles, a socket: the fields deck gives it, live, the fields it takes back and its buttons. Each client lays them by roles for every size; without a widget the card is the module's cover with its title. A press on the card opens the module.",
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "sizes": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[1-9]x[1-9]$"}, "description": "The sizes of the card it fits, columns x rows of cells, such as 1x1 and 2x2."},
+        "out": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/out"}, "description": "The fields deck gives the widget, each read by its source as a block reads one; their order is their priority, what a 1x1 shows first."},
+        "in": {"$ref": "#/$defs/schema", "description": "The fields it takes back: a flat object schema of App Intents types, as a command's input."},
+        "actions": {"$ref": "#/$defs/actions", "description": "Its buttons, as on a screen with no item: a command of the module or a screen to open."}}},
+    "out": {"type": "object", "required": ["name", "source"],
+      "description": "A field of a widget, typed by deck's subset of JSON Schema (type, items, format, enum, contentMediaType, or series for a named line of numbers). value is an expression over rows, the items of the source, len(rows) by default; of an array or a series, over each item.",
+      "properties": {"name": {"$ref": "#/$defs/name"}, "title": {"type": "string", "minLength": 1, "description": "What the owner reads beside the value; i18n translates it."},
+        "source": {"$ref": "#/$defs/source"}, "value": {"type": "string", "minLength": 1}}},
     "source": {
       "type": "object",
       "additionalProperties": false,

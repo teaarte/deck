@@ -2,7 +2,6 @@ package manifest
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -22,16 +21,20 @@ type blockForm struct {
 var catalog = func() (c struct {
 	Components map[string]blockForm
 	Widget     struct{ Row, Head, Title, Line, Stat, Chart int }
+	OutField   map[string]any
 }) {
 	var raw struct {
 		Components map[string]blockForm `json:"components"`
 		Blocks     map[string]blockForm `json:"blocks"`
 		Widget     struct{ Row, Head, Title, Line, Stat, Chart int }
+		Defs       struct {
+			OutField map[string]any `json:"outField"`
+		} `json:"$defs"`
 	}
 	if err := json.Unmarshal(schemas.Catalog, &raw); err != nil {
 		panic(err)
 	}
-	c.Components, c.Widget = raw.Components, raw.Widget
+	c.Components, c.Widget, c.OutField = raw.Components, raw.Widget, raw.Defs.OutField
 	maps.Copy(c.Components, raw.Blocks)
 	return c
 }()
@@ -134,14 +137,25 @@ func format() []byte {
 	}
 	block := defs["block"].(map[string]any)
 	block["type"], block["required"], block["allOf"] = "object", []string{"type"}, branches
-	w := m["properties"].(map[string]any)["widgets"].(map[string]any)
-	n := Thirds
-	w["description"] = fmt.Sprintf("%s A view is laid in thirds of a line: a card of h rows holds %d×h−%d under its head; a stat takes %d, a line of a list %d, the title of a block %d, a chart at least %d.",
-		w["description"], n.Row, n.Head, n.Stat, n.Line, n.Title, n.Chart)
+	outTypes(defs)
 	block["properties"] = map[string]any{"type": map[string]any{"enum": Blocks}}
 	out, err := json.Marshal(m)
 	if err != nil {
 		panic(err)
 	}
 	return out
+}
+
+// outTypes gives the out of a widget the types of the protocol's outField (schemas/catalog.json), their one home: an
+// item of an array is typed alike, with no name.
+func outTypes(defs map[string]any) {
+	types := maps.Clone(catalog.OutField["properties"].(map[string]any))
+	delete(types, "name")
+	types["items"] = map[string]any{"$ref": "#/$defs/outType"}
+	defs["outType"] = map[string]any{"type": "object", "additionalProperties": false, "properties": types,
+		"description": catalog.OutField["description"]}
+	out := defs["out"].(map[string]any)
+	props := maps.Clone(types)
+	maps.Copy(props, out["properties"].(map[string]any))
+	out["properties"], out["additionalProperties"] = props, false
 }

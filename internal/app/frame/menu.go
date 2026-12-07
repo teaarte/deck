@@ -35,7 +35,7 @@ type menuEntry struct {
 	CoverDark      string `json:"cover_dark,omitempty"`
 	CoverColor     string `json:"cover_color,omitempty"`
 	CoverDarkColor string `json:"cover_dark_color,omitempty"`
-	// Widgets are the least sizes of the views of the card of the project, such as 2x1.
+	// Widgets are the sizes a card of the project draws its widget at, such as 2x1; none draws its cover.
 	Widgets []string `json:"widgets,omitempty"`
 	// Doing is the title of the command the newest open process of the project runs; Next the next run of its
 	// schedule.
@@ -136,9 +136,6 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			e.Cover, e.CoverColor, e.CoverDark, e.CoverDarkColor = c.Light, c.Color, c.Dark, c.DarkColor
 		}
 		e.Doing, e.Next = doing(p, m, ws, open, triggers)
-		for _, w := range m.Widgets {
-			e.Widgets = append(e.Widgets, w.Min)
-		}
 		e.Title, e.Icon, e.Screens = manifest.Nav(p.Name, m, ws)
 		for _, sc := range s.Deck.Project {
 			if sc.Record == "" && m.Screen(sc.Name) == nil {

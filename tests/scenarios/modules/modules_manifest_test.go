@@ -659,3 +659,25 @@ func TestTwoDecksDoNotShareTheirCatalog(t *testing.T) {
 		t.Fatalf("a deck that does not declare the read warns of it: %+v", c)
 	}
 }
+
+// TestASocketIsCheckedOnSave: a widget's out of a type outside deck's subset, a source that reads nothing and a button
+// of a command the module lacks are each refused with the reason.
+func TestASocketIsCheckedOnSave(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("shelf", harness.WidgetsManifest)
+	count := `{"name": "items", "title": "Items", "type": "number", "source": {"collection": "items"}}`
+	for _, c := range []struct{ was, now, want string }{
+		{count, `{"name": "items", "type": "money", "source": {"collection": "items"}}`, "/widget/out/0/type"},
+		{count, `{"name": "items", "type": "array", "source": {"collection": "items"}, "value": "name"}`, "items type an array"},
+		{count, `{"name": "items", "type": "number", "source": {"collection": "nothing"}}`, `unknown collection "nothing"`},
+		{count, `{"name": "items", "type": "number", "source": {"from": "deck.nothing_list"}}`, "deck.nothing_list is not a deck command that only reads"},
+		{`"sizes": ["1x1", "2x2"],`, `"sizes": ["1x1", "2x2"], "actions": [{"label": "Go", "command": "nope"}],`, `unknown command "nope"`},
+	} {
+		bad := strings.Replace(harness.WidgetsManifest, c.was, c.now, 1)
+		if bad == harness.WidgetsManifest {
+			t.Fatalf("the case %q changes nothing", c.want)
+		}
+		e.Refused("deck.manifest_save", map[string]any{"project": "shelf", "manifest": bad}, 422, c.want)
+	}
+}

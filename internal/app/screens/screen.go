@@ -101,7 +101,7 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 		}
 		req.Project, req.Manifest, req.Screen = p, m, m.Screen(in.Screen)
 		if sized {
-			req.Screen = m.WidgetFor(w, h)
+			req.Screen = nil
 		}
 		if req.Screen == nil && !sized {
 			req.Screen = s.projectScreen(in.Screen)

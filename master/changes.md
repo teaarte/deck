@@ -1200,3 +1200,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-06: `deck.spend_list` gives each row `title`, what its command does in the owner's words, beside `command`,
   its name.
   Modules: a screen or script that shows the spend of commands shows `title` and keeps `command` for details.
+- 2026-12-07, format 18: `widgets` (views of a card, a small screen each) is gone; a module's card is its `widget`, a
+  socket `{name, sizes, out, in, actions}`: `out` the fields deck gives it, each typed (`type` number, string, boolean,
+  or array with `items`; `format` date-time, `enum`, `contentMediaType`; or `series`) and read by its `source` with
+  `value`, in the order of what a card of one cell shows first; `in` the fields it takes back, of App Intents types;
+  `actions` its buttons with no item. deck rewrote every stored manifest: a view's stat became a number, a list a list,
+  a chart a series each, the buttons that need no item its actions.
+  Modules: a module that had views checks its `widget` reads what its card should show, the most important first.

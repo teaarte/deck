@@ -61,50 +61,6 @@ func TestTheTilesStandWhereEachDevicePutThem(t *testing.T) {
 	}
 }
 
-// TestACardShowsTheLargestViewItFits: a card gets the largest view it fits, its blocks sharing the thirds of a line
-// it holds; the menu names the sizes, and a view is only of stat, list and chart blocks.
-func TestACardShowsTheLargestViewItFits(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.Ok))
-	e.Project("shelf", harness.WidgetsManifest)
-	var recs []map[string]any
-	for i := range 12 {
-		recs = append(recs, map[string]any{"name": fmt.Sprintf("item %d", i), "n": i})
-	}
-	e.Must("deck.record_upsert", map[string]any{"project": "shelf", "collection": "items", "records": harness.Jsonl(recs...)}, nil)
-	var m struct{ Projects []struct{ Widgets []string } }
-	e.Must("deck.menu_get", nil, &m)
-	if len(m.Projects) != 1 || !slices.Equal(m.Projects[0].Widgets, []string{"1x1", "2x2"}) {
-		t.Fatalf("the menu names the views of the card: %+v", m)
-	}
-	one := e.Screen("shelf", "widget", map[string]any{"widget": "1x1"})["b0"]
-	if string(one["value"]) != "12" {
-		t.Fatalf("a card of one cell shows its stat: %s", one["value"])
-	}
-	if wide := e.Screen("shelf", "widget", map[string]any{"widget": "2x1"})["b0"]; string(wide["value"]) != "12" {
-		t.Fatalf("a card too low for the list shows the stat: %v", wide)
-	}
-	big := harness.BlockData[[]harness.ListItem](t, e.Screen("shelf", "widget", map[string]any{"widget": "3x3"})["b0"]["items"])
-	if len(big) != 7 || big[0].Title != "item 11" {
-		t.Fatalf("a large card shows the list as long as it holds, three lines a row less the head and the title: %d %+v", len(big), big)
-	}
-	e.Project("lab", harness.WidgetsOfWork)
-	e.Must("deck.record_upsert", map[string]any{"project": "lab", "collection": "items", "records": harness.Jsonl(recs...)}, nil)
-	low := e.Screen("lab", "widget", map[string]any{"widget": "2x1"})
-	if n := len(harness.BlockData[[]harness.ListItem](t, low["b1"]["items"])); n != 1 || low["b0"] == nil {
-		t.Fatalf("a low card shows its number and one line under it: %d", n)
-	}
-	two := e.Screen("lab", "widget", map[string]any{"widget": "2x2"})
-	needs, fresh := harness.BlockData[[]harness.ListItem](t, two["b0"]["items"]), harness.BlockData[[]harness.ListItem](t, two["b1"]["items"])
-	if len(needs) != 2 || len(fresh) != 2 {
-		t.Fatalf("two lists share the card: the first its limit, the next what is left under its title: %d %d", len(needs), len(fresh))
-	}
-	e.Refused("deck.screen_get", map[string]any{"project": "shelf", "screen": "widget", "widget": "big"}, 422, "size")
-	bad := strings.Replace(harness.WidgetsManifest, `{"type": "stat", "title": "Items", "source": {"collection": "items"}}`,
-		`{"type": "table", "title": "Items", "source": {"collection": "items"}, "columns": [{"label": "Name", "bind": "name"}]}`, 1)
-	e.Refused("deck.manifest_save", map[string]any{"project": "shelf", "manifest": bad}, 422, "stat, list and chart")
-}
-
 // TestTodayInBriefSaysTheMostPressingFirst: the card of Today says what waits first, then what failed and runs, and
 // on a calm day that all is well, with what the day cost and what runs next.
 func TestTodayInBriefSaysTheMostPressingFirst(t *testing.T) {
@@ -232,9 +188,8 @@ func TestModulesStandInFoldersOnTheTiles(t *testing.T) {
 	}
 }
 
-// TestTheLinesOfTodayOpenTheirPagesAndAnEmptyViewGivesWay: each line of Today opens its own page, and a view of a
-// card with nothing in any block says so, so the card shows the cover of its module.
-func TestTheLinesOfTodayOpenTheirPagesAndAnEmptyViewGivesWay(t *testing.T) {
+// TestTheLinesOfTodayOpenTheirPages: each line of Today opens its own page.
+func TestTheLinesOfTodayOpenTheirPages(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	e.Project("lab", harness.WidgetsOfWork)
@@ -247,12 +202,5 @@ func TestTheLinesOfTodayOpenTheirPagesAndAnEmptyViewGivesWay(t *testing.T) {
 	}
 	if !slices.Contains(slices.Collect(maps.Values(opens)), "schedule") {
 		t.Fatalf("a line of Today opens its page, the day the schedule: %v", opens)
-	}
-	if !e.Read("lab", "widget", map[string]any{"widget": "2x2"}).Empty {
-		t.Fatal("a view with nothing in any of its blocks gives way to the cover of its module")
-	}
-	e.Must("deck.record_upsert", map[string]any{"project": "lab", "collection": "items", "records": `{"name": "one", "n": 1}`}, nil)
-	if e.Read("lab", "widget", map[string]any{"widget": "2x2"}).Empty {
-		t.Fatal("a view with something to show stays")
 	}
 }

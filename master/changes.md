@@ -1307,3 +1307,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   takes `tab`), and the master's brief names it with the screen's address, which `deck.screen_capture` takes to draw
   what the owner sees.
   Modules: nothing.
+- 2026-12-07: deck's MCP tools of a turn carry no `title`, only the name, description and input; `commands_list`
+  and `command_describe` still give each command's title.
+  Modules: nothing.

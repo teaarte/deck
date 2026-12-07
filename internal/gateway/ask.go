@@ -22,7 +22,7 @@ var askSchema = map[string]any{"type": "object", "required": []string{"question"
 			"description": map[string]any{"type": "string"}}}}}}
 
 func askTool() *mcp.Tool {
-	return &mcp.Tool{Name: AskTool, Title: "Ask the owner",
+	return &mcp.Tool{Name: AskTool,
 		Description: "Asks the owner a question you cannot go on without and waits for the answer.", InputSchema: askSchema}
 }
 

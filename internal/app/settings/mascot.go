@@ -278,7 +278,7 @@ func (s *Service) mascotCommands() []*registry.Command {
 			"The mascot: the name it and the master are shown by, and the frame of each of its six states (idle, thinking, working, waiting, done, error); no frames while it is today's Deki.",
 			registry.OwnerSide, s.mascotGet).Brings(registry.FromDeck).On(events.Settings, events.Files),
 		registry.Def("mascot_set", "Set mascot",
-			"Names the mascot, gives it six frames, one a state, or both; reset makes it today's Deki again. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
+			"Names the mascot, gives it six frames, one a state, or both; reset makes it today's Deki again. The six frames share one picture type and square size, each at most 2 MB. The master's project keeps its name and rights.",
 			registry.OwnerSide, s.mascotSet).Brings(registry.FromDeck).Stays(),
 	}
 }

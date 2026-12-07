@@ -54,7 +54,7 @@ func (s *Submit) Spend() {
 }
 
 func (s *Submit) tool() *mcp.Tool {
-	return &mcp.Tool{Name: SubmitTool, Title: "Hand in the result",
+	return &mcp.Tool{Name: SubmitTool,
 		Description: "Hands in the final result of the task by its schema, once; where the schema takes null, null means there was nothing to do.",
 		InputSchema: map[string]any{"type": "object", "required": []string{"result"}, "properties": map[string]any{
 			"result": s.Schema}}}

@@ -61,7 +61,7 @@ func TestRealBrowserCockpitHistory(t *testing.T) {
 	}
 }
 
-// TestRealBrowserCards: deck opens on its tiles, Today first, a module with its cover and no icon, one without with
+// TestRealBrowserCards: deck opens on its tiles of the modules, a module with its cover and no icon, one without with
 // its icon, no menu on a tile; a tile opens its module and the way home goes back.
 func TestRealBrowserCards(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -74,9 +74,9 @@ func TestRealBrowserCards(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "")
-	b.until("the tiles, Today first, then the modules, one with its cover faded in", `(() => { const c = [...document.querySelectorAll('[data-app]')].map((a) => a.dataset.app);
+	b.until("the tiles of the modules, one with its cover faded in", `(() => { const c = [...document.querySelectorAll('[data-app]')].map((a) => a.dataset.app);
 		const notes = document.querySelector('[data-app=notes]')?.closest('[data-app-tile]');
-		return c[0] === 'cockpit' && c.includes('notes') && c.includes('plain') && notes.dataset.cover === 'true' && notes.querySelector('[data-cover-img][data-shown]') })()`)
+		return c.includes('notes') && c.includes('plain') && notes.dataset.cover === 'true' && notes.querySelector('[data-cover-img][data-shown]') })()`)
 	if got := b.eval(`(() => { const notes = document.querySelector('[data-module=notes]'), plain = document.querySelector('[data-module=plain]');
 		return [!notes.querySelector('[data-app-tile-icon]'), !!plain.querySelector('[data-app-tile-icon]'), !document.querySelector('[data-card-places], [data-card-more]'),
 			!document.querySelector('[data-new-module]'), !document.querySelector('[data-app=cockpit]')].join(' ') })()`); got != "true true true true true" {

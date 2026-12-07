@@ -48,14 +48,14 @@ func TestRealBrowserTheScreensOfManagement(t *testing.T) {
 			[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.replace(/[0-9]/g, '').trim()).join(',') === 'Models,Modules,Rights,Health,Memory,Devices,Advanced'`)
 		b.open(b.base + "/#/deck/settings?tab=Health")
 		b.until("the failure counted on its tab", `document.querySelector('[role=tab][aria-selected=true]')?.innerText.includes('Health') && document.querySelector('[data-tab-count="failures"]')?.innerText.trim() === '1'`)
-		b.until("what is broken with a way to run it again", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('the model is down') && [...x.querySelectorAll('button')].some((b) => b.innerText.includes('Run again')))`)
+		b.until("what is broken with a way to run it again, its error under the details", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('work') && x.querySelector('[data-details]') && x.textContent.includes('the model is down') && [...x.querySelectorAll('button')].some((b) => b.innerText.includes('Run again')))`)
 		if got := b.eval(untitled); got != "true" {
 			t.Fatal("settings do not repeat their tab as a title")
 		}
 		fits("Health")
 		b.shot("manage-health" + size.name)
 		b.open(b.base + "/#/deck/settings?tab=Models")
-		b.until("who does what, the connections behind a button", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Who does what')) && document.querySelector('[data-dialog-open="connections"]')`)
+		b.until("who does what, adding an account behind a button", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Who does what')) && document.querySelector('[data-dialog-open="account"]')`)
 		b.shot("manage-models" + size.name)
 		b.open(b.base + "/#/deck/settings?tab=Modules")
 		b.until("the modules as cards", `document.querySelector('[data-cards] [data-item]')`)

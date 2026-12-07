@@ -78,7 +78,12 @@ func grows(t *testing.T, b *playwright, folded, grown rect, centre bool) {
 	if got := b.eval(islandHTML); got != "ok" {
 		t.Fatalf("the island's buttons are HTML: %s", got)
 	}
-	if got := b.eval(islandEl + `.innerText`); strings.Contains(got, "127.0.0.1") || strings.Contains(got, "token #") {
+	// The change is what a yes lets happen, its target included, beside the yes as on Today; the rest says nothing internal.
+	change := islandEl + `.querySelector('[data-ask] [data-change]')?.innerText ?? ''`
+	if got := b.eval(change); !strings.Contains(got, "POST") {
+		t.Fatalf("the island shows what a yes changes beside it: %q", got)
+	}
+	if got := b.eval(islandEl + `.innerText.replace(` + change + `, '')`); strings.Contains(got, "127.0.0.1") || strings.Contains(got, "token #") {
 		t.Fatalf("nothing internal shows on the island: %q", got)
 	}
 }

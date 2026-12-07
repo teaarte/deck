@@ -19,6 +19,17 @@ type islandAsk struct {
 	Headline string           `json:"headline"`
 	Topic    int64            `json:"topic"`
 	Actions  []map[string]any `json:"actions"`
+	// Shown are what the ask's card draws beside its yes, as on Today and in the chat; details fold behind a press.
+	Shown askShown `json:"-"`
+}
+
+// askShown are the fields of an ask its card draws: why it waits, what a yes changes, and the folded details.
+type askShown struct {
+	Waits   string `json:"waits"`
+	Change  string `json:"change"`
+	Where   string `json:"where"`
+	Diff    string `json:"diff"`
+	Details string `json:"details"`
 }
 
 // islandRead is what the island's widget gives: the attention's state and count, the first ask, and the raw data.
@@ -26,6 +37,7 @@ type islandRead struct {
 	State string
 	Count int64
 	Ask   []islandAsk
+	// Raw is the island's data without the folded details of its ask.
 	Raw   string
 	Nodes string
 }
@@ -44,15 +56,22 @@ func island(e *harness.Env) islandRead {
 	if err := json.Unmarshal(parts["attention"], &a); err != nil {
 		e.T.Fatalf("the island gives the attention: %v %s", err, m["data"])
 	}
-	if err := json.Unmarshal(parts["ask"], &r.Ask); err != nil {
-		e.T.Fatalf("the island gives the first ask: %v %s", err, m["data"])
+	var shown []askShown
+	if json.Unmarshal(parts["ask"], &r.Ask) != nil || json.Unmarshal(parts["ask"], &shown) != nil {
+		e.T.Fatalf("the island gives the first ask: %s", m["data"])
 	}
-	r.State, r.Count, r.Raw, r.Nodes = a.State, a.Count, string(m["data"]), string(m["nodes"])
+	raw := string(m["data"])
+	for i := range r.Ask {
+		r.Ask[i].Shown = shown[i]
+		folded, _ := json.Marshal(shown[i].Details)
+		raw = strings.ReplaceAll(raw, string(folded), `""`)
+	}
+	r.State, r.Count, r.Raw, r.Nodes = a.State, a.Count, raw, string(m["nodes"])
 	return r
 }
 
 // TestTheIslandShowsWhatNeedsTheOwnerFirst: the island's widget gives the attention's state, its count and the first
-// ask with its own buttons, one at a time, answered by a press; then the failure, the note, the run, calm, a question.
+// ask with what a yes changes and its own buttons, answered by a press; then the failure, the note, the run, a question.
 func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 	t.Parallel()
 	release := make(chan struct{})
@@ -102,10 +121,15 @@ func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 	if r.State != "ask" || r.Count != 2 || len(r.Ask) != 1 || r.Ask[0].ID != first[0].ID || r.Ask[0].Kind != "call" || r.Ask[0].Headline == "" {
 		t.Fatalf("what waits comes first, counted, with the first ask alone: %+v", r)
 	}
-	for _, leak := range []string{`"process"`, `"by"`, `"command":"deck.assignment_set"`, `"open"`, `"record"`, `"payload"`, `"details"`, `"change"`, `"who"`,
+	var asks []askShown
+	e.Must("deck.asks_list", nil, &asks)
+	if len(asks) != 2 || r.Ask[0].Shown != asks[0] || asks[0].Change == "" || asks[0].Details == "" {
+		t.Fatalf("the island's ask shows what a yes changes, its details folded, as Today does: %+v %+v", r.Ask[0].Shown, asks)
+	}
+	for _, leak := range []string{`"process"`, `"by"`, `"command":"deck.assignment_set"`, `"open"`, `"record"`, `"payload"`, `"who"`,
 		"assignment_set", "model_set", "openrouter.ai", "127.0.0.1", "localhost"} {
 		if strings.Contains(r.Raw, leak) {
-			t.Fatalf("the island holds nothing internal, %s: %s", leak, r.Raw)
+			t.Fatalf("the island holds nothing internal outside its folded details, %s: %s", leak, r.Raw)
 		}
 	}
 	if !strings.Contains(r.Nodes, `"asks"`) || !strings.Contains(r.Nodes, `"processes"`) || !strings.Contains(r.Nodes, `"feed"`) {

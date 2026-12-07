@@ -83,7 +83,7 @@ func TestRealBrowserTheEngineDrawsUnderEveryScreen(t *testing.T) {
 	b.shot("engine-today")
 
 	before := b.eval(engineCanvas + `.dataset.transitions ?? '0'`)
-	b.eval(`(location.hash = '#/web/main', '')`)
+	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
 	b.until("the screen change drawn as a transition", `(`+engineCanvas+`.dataset.transitions ?? '0') !== '`+before+`' && `+engineSettled)
 	for _, check := range []struct{ what, js string }{{"a surface under each block of the module", underEverySurface}, {"the module's text and buttons are HTML", allHTML}} {
@@ -152,7 +152,7 @@ func TestRealBrowserReducedMotionStillsTheEngine(t *testing.T) {
 		t.Fatalf("no frame drawn for 2 s without a change: %d, then %d", still, got)
 	}
 	before := b.eval(engineCanvas + `.dataset.transitions ?? '0'`)
-	b.eval(`(location.hash = '#/web/main', '')`)
+	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the screen change ended", `(`+engineCanvas+`.dataset.transitions ?? '0') !== '`+before+`' && `+engineSettled)
 	if got := b.eval(engineCanvas + `.dataset.transition`); got != "100" {
 		t.Fatalf("a transition under reduced motion lasts 100 ms: %s", got)

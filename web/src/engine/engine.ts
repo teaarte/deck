@@ -1,6 +1,8 @@
 import { autoDetectRenderer, Container, Graphics, Sprite, Texture, Ticker, TilingSprite, type Renderer, type WebGPURenderer } from 'pixi.js';
 import 'pixi.js/graphics';
 import 'pixi.js/sprite-tiling';
+// deck's CSP has no unsafe-eval: Pixi's renderers need their eval-free shader sync.
+import 'pixi.js/unsafe-eval';
 import { fillRect, forget, surface, type Rect } from './draw';
 import { cachedFill, material, type Skin } from './materials';
 

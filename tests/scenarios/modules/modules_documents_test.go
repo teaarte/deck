@@ -351,11 +351,10 @@ var commandWord = regexp.MustCompile("deck\\.([a-z]+(?:_[a-z]+)+)|`([a-z]+_(?:li
 func TestSkillsAndPromptsNameOnlyCommandsDeckHas(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	var cmds []struct{ Name string }
-	e.Must("deck.commands_list", nil, &cmds)
-	have := map[string]bool{}
-	for _, c := range cmds {
-		have[strings.TrimPrefix(c.Name, "deck.")] = true
+	// A command deck has is one its registry finds, the master's own too, which the owner's commands_list leaves out.
+	have := func(name string) bool {
+		_, err := e.App.Registry.Lookup(context.Background(), 1, "deck."+name)
+		return err == nil
 	}
 	for _, root := range []string{filepath.Join(harness.Root, "skills"), filepath.Join(harness.Root, "master")} {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -367,7 +366,7 @@ func TestSkillsAndPromptsNameOnlyCommandsDeckHas(t *testing.T) {
 				return err
 			}
 			for _, m := range commandWord.FindAllStringSubmatch(string(b), -1) {
-				if name := m[1] + m[2]; !have[name] {
+				if name := m[1] + m[2]; !have(name) {
 					t.Errorf("%s names %s, which deck does not have", path, name)
 				}
 			}

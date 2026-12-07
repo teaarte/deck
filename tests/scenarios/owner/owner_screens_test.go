@@ -8,7 +8,7 @@ import (
 
 // lightScreens are the most a whole read of each screen of deck may weigh on lightEnv, in bytes; schedule's carries
 // the 10 KB of the HTML of its timeline and the 2 KB of its frame's signed buttons.
-var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 10_000, "schedule": 18_000, "cockpit": 10_000, "chat": 10_000}
+var lightScreens = map[string]int{"settings": 38_500, "files": 25_000, "spend": 10_000, "schedule": 18_000, "cockpit": 10_000}
 
 // TestTheScreensOfDeckStayLight: a whole read of each screen of deck stays within its weight on a working week, the
 // tabs not shown, the collapsed blocks, the pages and the light copies left out.
@@ -38,6 +38,10 @@ func TestTheScreensOfDeckStayLight(t *testing.T) {
 		if size > most {
 			t.Errorf("a whole read of %s weighs %d bytes, more than %d", screen, size, most)
 		}
+	}
+	code, out := e.Call("deck.widget_get", map[string]any{"widget": "chat", "lang": "ru"})
+	if t.Logf("chat: %d bytes", len(out)); code != 200 || len(out) > 10_000 {
+		t.Errorf("a read of deck's chat widget answers %d with %d bytes, at most 10000", code, len(out))
 	}
 	size := weight(map[string]any{"project": "notes", "screen": "main"}, e.Read("notes", "main", nil))
 	if t.Logf("notes main: %d bytes", size); size > 15_000 {

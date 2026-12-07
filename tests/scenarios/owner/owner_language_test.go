@@ -196,7 +196,7 @@ func TestFormsAndFiltersSpeakTheLanguageOfTheOwner(t *testing.T) {
 }
 
 // TestEveryParamADeckScreenReadsIsDeclared: a param a screen of deck reads is in its params, or the button that
-// passes it hands the screen nothing.
+// passes it hands the screen nothing; a widget's params are the properties of its in.
 func TestEveryParamADeckScreenReadsIsDeclared(t *testing.T) {
 	t.Parallel()
 	files, _ := filepath.Glob(filepath.Join(harness.Root, "internal/app/screens/shipped/*.json"))
@@ -208,12 +208,17 @@ func TestEveryParamADeckScreenReadsIsDeclared(t *testing.T) {
 		}
 		var s struct {
 			Params map[string]string `json:"params"`
+			In     struct {
+				Properties map[string]any `json:"properties"`
+			} `json:"in"`
 		}
 		if json.Unmarshal(raw, &s) != nil {
 			continue
 		}
 		for _, m := range used.FindAllStringSubmatch(string(raw), -1) {
-			if _, ok := s.Params[m[1]]; !ok && m[1] != "tab" && m[1] != "dialog" {
+			_, param := s.Params[m[1]]
+			_, in := s.In.Properties[m[1]]
+			if !param && !in && m[1] != "tab" && m[1] != "dialog" {
 				t.Errorf("%s reads param.%s, which its params do not declare", filepath.Base(f), m[1])
 			}
 		}

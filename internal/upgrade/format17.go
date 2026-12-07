@@ -516,21 +516,8 @@ func toFormat17(ctx context.Context, tx *sql.Tx) error {
 	if _, err := tx.ExecContext(ctx, `UPDATE ask SET state = 'expired' WHERE kind = 'grant' AND state = 'open'`); err != nil {
 		return err
 	}
-	byDoc := map[int64]int64{}
-	rows, err = tx.QueryContext(ctx, `SELECT r.id, d.project_id FROM document_revision r JOIN "document" d ON d.id = r.document_id
-		WHERE d.kind = 'manifest' AND d.project_id IS NOT NULL`)
+	byDoc, err := manifestRevisions(ctx, tx)
 	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var id, p int64
-		if err := rows.Scan(&id, &p); err != nil {
-			_ = rows.Close()
-			return err
-		}
-		byDoc[id] = p
-	}
-	if err := rows.Close(); err != nil {
 		return err
 	}
 	err = renameColumn(ctx, tx, "document_revision", "text", func(id int64, v string) string {
@@ -543,6 +530,30 @@ func toFormat17(ctx context.Context, tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
+	return raiseAsks(ctx, tx, func(m string) string { return manifest17(m, nil) })
+}
+
+// manifestRevisions are the projects of the stored revisions of manifests, by revision.
+func manifestRevisions(ctx context.Context, tx *sql.Tx) (map[int64]int64, error) {
+	byDoc := map[int64]int64{}
+	rows, err := tx.QueryContext(ctx, `SELECT r.id, d.project_id FROM document_revision r JOIN "document" d ON d.id = r.document_id
+		WHERE d.kind = 'manifest' AND d.project_id IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id, p int64
+		if err := rows.Scan(&id, &p); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		byDoc[id] = p
+	}
+	return byDoc, rows.Close()
+}
+
+// raiseAsks raises the manifest an ask keeps in the input of its call.
+func raiseAsks(ctx context.Context, tx *sql.Tx, raise func(string) string) error {
 	return renameColumn(ctx, tx, "ask", "payload", func(_ int64, v string) string {
 		var p struct {
 			Call struct {
@@ -554,7 +565,7 @@ func toFormat17(ctx context.Context, tx *sql.Tx) error {
 		if json.Unmarshal([]byte(v), &p) != nil || p.Call.Input.Manifest == "" {
 			return v
 		}
-		raised := manifest17(p.Call.Input.Manifest, nil)
+		raised := raise(p.Call.Input.Manifest)
 		if raised == p.Call.Input.Manifest {
 			return v
 		}
@@ -581,9 +592,9 @@ func lostNetwork(text string) []string {
 	return m.Domains.Read
 }
 
-// Manifest raises a manifest of format 16 an import brings from outside to the current one;
+// Manifest raises a manifest of format 16 or 17 an import brings from outside to the current one;
 // any other text as it is. It grants nothing.
-func Manifest(text string) string { return manifest17(text, nil) }
+func Manifest(text string) string { return manifest18(manifest17(text, nil)) }
 
 // kindOf is a right as the note of format 17 names it: the network of agents apart from that of programs.
 func kindOf(d decl17) string {

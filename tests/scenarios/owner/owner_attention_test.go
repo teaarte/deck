@@ -15,8 +15,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestAttentionIsOneRead: what waits, fails and runs is one read; the menu's pulse and Today's first line say the same
-// state and counts, each changes once as a thing is cleared, and the read names the topics that change it.
+// TestAttentionIsOneRead: what waits, fails and runs is one read; the menu's pulse counts the same and Today's lines
+// follow it, each changes once as a thing is cleared, and the read names the topics that change it.
 func TestAttentionIsOneRead(t *testing.T) {
 	t.Parallel()
 	release := make(chan struct{})
@@ -63,12 +63,7 @@ func TestAttentionIsOneRead(t *testing.T) {
 		Count, Asks, Errors, Chat, Working int64
 		Items                              []item
 	}
-	type pulse struct {
-		Asks, Running, Errors, Failed int64
-		State, Line, Mark             string
-	}
-	words := map[string]string{"asks": "ask", "errors": "error", "talking": "chat", "running": "working", "calm": "idle"}
-	marks := map[string]string{"ask": "hand-finger", "error": "alert-circle", "working": "check", "idle": "check"}
+	type pulse struct{ Asks, Errors, Failed int64 }
 	read := func() attention {
 		var a, after attention
 		var m struct{ Pulse pulse }
@@ -84,8 +79,8 @@ func TestAttentionIsOneRead(t *testing.T) {
 			}
 		}
 		p := m.Pulse
-		if words[p.State] != a.State || p.Asks != a.Asks || p.Errors+p.Failed != a.Errors || p.Running != a.Chat+a.Working || p.Mark != marks[a.State] {
-			t.Fatalf("the pulse and the first line of Today say the attention: %+v; %+v", a, p)
+		if p.Asks != a.Asks || p.Errors+p.Failed != a.Errors {
+			t.Fatalf("the pulse counts what the attention counts: %+v; %+v", a, p)
 		}
 		asks := slices.IndexFunc(lines, func(l struct{ Kind, Title string }) bool { return l.Kind == "asks" })
 		fails := slices.IndexFunc(lines, func(l struct{ Kind, Title string }) bool { return l.Kind == "failures" })

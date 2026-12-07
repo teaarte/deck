@@ -33,11 +33,10 @@ function useSetting() {
   return useStore(setting);
 }
 
-// STATES are the states of the mascot by the attention's state, or the pulse's word for it.
-const STATES: Record<string, Pose> = { idle: 'idle', calm: 'idle', working: 'working', running: 'working', chat: 'thinking',
-  talking: 'thinking', ask: 'waiting', asks: 'waiting', done: 'done', error: 'error', errors: 'error' };
+// STATES are the states of the mascot by the attention's state.
+const STATES: Record<string, Pose> = { idle: 'idle', working: 'working', chat: 'thinking', ask: 'waiting', done: 'done', error: 'error' };
 
-// poseOf is the state of the mascot for a state of the attention or the pulse.
+// poseOf is the state of the mascot for a state of the attention.
 export const poseOf = (state: string): Pose => STATES[state] ?? 'idle';
 
 // ACTS are the states of what a turn of the chat does now, by its kind the server says.

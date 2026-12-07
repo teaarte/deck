@@ -86,7 +86,7 @@ func TestMenuShowsIconsAndWhatEachProjectIsBusyWith(t *testing.T) {
 	}
 }
 
-// TestTheCockpitTheHeroAndTheMenuCountAlike: what waits, runs and fails is one count for the line and the feed of
+// TestTheCockpitTheHeroAndTheMenuCountAlike: what waits, runs and fails is one count for the pulse and the feed of
 // Today and the badges of the tiles, a check deck works out and a run that waits included.
 func TestTheCockpitTheHeroAndTheMenuCountAlike(t *testing.T) {
 	t.Parallel()
@@ -104,47 +104,15 @@ func TestTheCockpitTheHeroAndTheMenuCountAlike(t *testing.T) {
     {"name": "photos", "description": "d", "method": "GET", "url": "https://example.com/p", "headers": {"X-Key": "$secret.pexels"}}]},`), 1)))
 	e.WaitState(e.Start("clips", "cut", map[string]any{"clip": "a"}), "running")
 	var m struct {
-		Pulse struct {
-			Asks, Running, Errors int64
-			State                 string
-		}
+		Pulse    harness.TodayPulse
 		Projects []harness.MenuView
 	}
 	e.Must("deck.menu_get", nil, &m)
-	h := today(e, "")
 	var feed []struct{ Kind, Check string }
 	e.Must("deck.feed_list", map[string]any{"failures": true}, &feed)
-	if m.Pulse.Running != 1 || m.Pulse.Errors != 1 || m.Pulse.Asks != 0 || m.Pulse.State != "errors" || h.Line != "Nothing to decide. One failure is in the feed below." ||
+	if m.Pulse.Errors != 1 || m.Pulse.Asks != 0 ||
 		len(feed) != 1 || feed[0].Kind != "failure" || feed[0].Check == "" || len(m.Projects) != 1 || m.Projects[0].Running != 1 || m.Projects[0].Errors != 1 {
-		t.Fatalf("the pulse, the line and the feed of Today and the menu count one run and one unset secret: %+v; %+v; %+v", m, h, feed)
-	}
-}
-
-// TestThePulseSaysTalkingWhileOnlyTheMasterWorks: a reply of the master alone is talking, Deki's dots; a run of a
-// module beside it is running.
-func TestThePulseSaysTalkingWhileOnlyTheMasterWorks(t *testing.T) {
-	t.Parallel()
-	release := make(chan struct{})
-	defer close(release)
-	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		select {
-		case <-release:
-		case <-ctx.Done():
-		}
-		return provider.Result{Text: "done"}
-	}))
-
-	state := func() string {
-		var m struct{ Pulse struct{ State string } }
-		e.Must("deck.menu_get", nil, &m)
-		return m.Pulse.State
-	}
-	e.Say(0, "plan my week")
-	e.Until("the master at work", func() bool { return state() == "talking" })
-	e.Project("clips", harness.Declared(cutModule))
-	e.WaitState(e.Start("clips", "cut", map[string]any{"clip": "a"}), "running")
-	if got := state(); got != "running" {
-		t.Fatalf("a run of a module beside the master is running: %s", got)
+		t.Fatalf("the pulse and the feed of Today and the menu count one run and one unset secret: %+v; %+v", m, feed)
 	}
 }
 

@@ -97,13 +97,10 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	if err != nil {
 		return out, err
 	}
-	out.Pulse = s.pulse(att, registry.Lang(ctx))
+	out.Pulse = s.pulse(att)
 	asks, running, failing := att.of(stateAsk), att.running(), map[string]int64{}
 	for _, f := range att.failing(true) {
 		failing[f.Project]++
-	}
-	if out.Pulse.State == "calm" && !slices.ContainsFunc(ps, func(p db.Project) bool { return p.Builtin == 0 }) {
-		out.Pulse.Line = manifest.Tr(deckWords, "Tell Deki what to do: say a task in the chat and Deki builds a module for it, or start with a module below.")
 	}
 	order := s.order(ctx, s.St.Q, act.Workspace)
 	slices.SortStableFunc(ps, func(x, y db.Project) int { return rank(order, x.ID) - rank(order, y.ID) })

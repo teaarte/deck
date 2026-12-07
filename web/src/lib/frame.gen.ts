@@ -209,13 +209,7 @@ export interface MenuGet {
     asks: number;
     errors: number;
     failed: number;
-    hosts?: string;
-    line: string;
-    mark: string;
     notes: number;
-    opens?: string;
-    running: number;
-    state: string;
   };
   system: {
     key: string;

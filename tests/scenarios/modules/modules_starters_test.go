@@ -21,16 +21,11 @@ type needView struct {
 	Done, Optional     bool
 }
 
-// TestAnEmptyDeckStartsWithAModule: an empty deck tells the owner to speak to Deki and offers the starter module;
-// it comes as a draft that says what it needs and what it may do, the owner enables it, and the offer is gone.
+// TestAnEmptyDeckStartsWithAModule: an empty deck offers the starter module; it comes as a draft that says what it
+// needs and what it may do, the owner enables it, and the offer is gone.
 func TestAnEmptyDeckStartsWithAModule(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	var menu struct{ Pulse struct{ Line string } }
-	e.Must("deck.menu_get", map[string]any{"lang": "ru"}, &menu)
-	if !strings.HasPrefix(menu.Pulse.Line, "Скажи Деки, что делать") || !strings.Contains(menu.Pulse.Line, "модуля ниже") {
-		t.Fatalf("an empty deck says what to do: %+v", menu.Pulse)
-	}
 	ss := e.Starters("ru")
 	if len(ss) != 1 || ss[0].Name != "free-models" || ss[0].Status != "" || ss[0].Title == "free-models" || ss[0].Description == "" {
 		t.Fatalf("the one starter module is offered with its title: %+v", ss)
@@ -75,10 +70,6 @@ func TestAnEmptyDeckStartsWithAModule(t *testing.T) {
 	e.Must("deck.project_readiness_get", map[string]any{"project": "free-models"}, &needs)
 	if slices.ContainsFunc(needs, func(n needView) bool { return n.What == "nvidia" }) {
 		t.Fatalf("a connection deck has is no need: %+v", needs)
-	}
-	e.Must("deck.menu_get", map[string]any{"lang": "ru"}, &menu)
-	if strings.HasPrefix(menu.Pulse.Line, "Скажи Деки, что делать") {
-		t.Fatal("a deck with a module is no empty deck")
 	}
 	data := e.Screen("", "draft", map[string]any{"params": fmt.Sprintf(`{"project": "free-models", "revision": "%d"}`, ss[0].Revision)})
 	if len(data) < 2 {

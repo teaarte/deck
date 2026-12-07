@@ -380,38 +380,32 @@ func today(e *harness.Env, lang string) harness.TodayPulse {
 	return m.Pulse
 }
 
-// TestTodaySaysWhatIsNotSeenBelow: the first line of Today says only what the blocks under it do not: what to do in
-// an empty deck, that all is well, the failures in the feed, the rest beside the decisions, in the owner's language.
-func TestTodaySaysWhatIsNotSeenBelow(t *testing.T) {
+// TestThePulseCountsWhatWaitsAndFails: the pulse of the menu counts the failed runs, the unread notes and what waits
+// for the owner; the yes of a decision says what it lets happen, in the owner's language.
+func TestThePulseCountsWhatWaitsAndFails(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		return provider.Fail(fault.TaskFailed, "the voice server is down")
 	}))
 
-	if h := today(e, ""); h.State != "calm" || !strings.HasPrefix(h.Line, "Tell Deki what to do") {
-		t.Fatalf("a quiet empty deck says what to do: %+v", h)
-	}
 	e.Project("films", jobsModule)
-	if h := today(e, ""); h.Line != "All is well: nothing to decide, no failures." || h.Mark != "check" {
-		t.Fatalf("a quiet deck with a module says all is well: %+v", h)
+	if h := today(e, ""); h != (harness.TodayPulse{}) {
+		t.Fatalf("a quiet deck counts nothing: %+v", h)
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "films", "collection": "videos", "records": harness.Jsonl(map[string]any{"slug": "knights", "title": "Knights"})}, nil)
 	var recs []struct{ ID int64 }
 	e.Must("deck.records_list", map[string]any{"project": "films", "collection": "videos"}, &recs)
 	e.WaitState(e.Start("films", "voice", map[string]any{"record": recs[0].ID}), "error")
 	e.Must("deck.owner_notify", map[string]any{"project": "films", "text": "a new video is ready"}, nil)
-	if h := today(e, ""); h.State != "errors" || h.Failed != 1 || h.Notes != 1 || h.Line != "Nothing to decide. One failure is in the feed below." || h.Mark != "alert-circle" {
-		t.Fatalf("a failure alone is said to be in the feed: %+v", h)
-	}
-	if ru := today(e, "ru"); ru.Line != "Решать нечего. Один сбой — в ленте ниже." {
-		t.Fatalf("the line speaks the language of the owner: %+v", ru)
+	if h := today(e, ""); h != (harness.TodayPulse{Failed: 1, Notes: 1}) {
+		t.Fatalf("a failure and a note are counted: %+v", h)
 	}
 	_, tok := e.Token("asker", "deck.model_set")
 	if code, out := e.As(tok).Call("deck.model_set", map[string]any{"connection": "none", "model": "x"}); code != 200 || !strings.Contains(string(out), `"waiting"`) {
 		t.Fatalf("a token's call waits for the owner: %d %s", code, out)
 	}
-	if h := today(e, "ru"); h.Line != "Остальное идёт само, кроме одного сбоя в ленте." || h.Mark != "hand-finger" {
-		t.Fatalf("beside a decision the line says the rest, but for the failure: %+v", h)
+	if h := today(e, ""); h != (harness.TodayPulse{Asks: 1, Failed: 1, Notes: 1}) {
+		t.Fatalf("a decision is counted beside the failure: %+v", h)
 	}
 	var asks []struct{ Actions []struct{ Label string } }
 	e.Must("deck.asks_list", map[string]any{"lang": "ru"}, &asks)
@@ -464,7 +458,7 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	for _, f := range failed {
 		e.Must("deck.process_dismiss", map[string]any{"process": f.ID}, nil)
 	}
-	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 || h.State != "calm" {
+	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 {
 		t.Fatalf("the feed is read and its failure closed: %+v", h)
 	}
 	if feed := e.Screen("", "cockpit", nil)["b2"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 3 {

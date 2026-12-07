@@ -11,7 +11,7 @@ export type Pulse = Menu['pulse'];
 export type MenuGroup = Menu['system'][number];
 export type ScreenLink = MenuEntry['screens'][number];
 
-const EMPTY: Menu = { pulse: { asks: 0, running: 0, errors: 0, failed: 0, notes: 0, state: 'calm', line: '', mark: '' }, deck: { title: 'deck', screens: [] }, projects: [], system: [], language: '' };
+const EMPTY: Menu = { pulse: { asks: 0, errors: 0, failed: 0, notes: 0 }, deck: { title: 'deck', screens: [] }, projects: [], system: [], language: '' };
 
 // entryOf is the entry of a project in the menu, deck's own without one.
 export const entryOf = (m: Menu, project?: string) =>

@@ -1452,37 +1452,15 @@
             "failed": {
               "type": "integer"
             },
-            "hosts": {
-              "type": "string"
-            },
-            "line": {
-              "type": "string"
-            },
-            "mark": {
-              "type": "string"
-            },
             "notes": {
               "type": "integer"
-            },
-            "opens": {
-              "type": "string"
-            },
-            "running": {
-              "type": "integer"
-            },
-            "state": {
-              "type": "string"
             }
           },
           "required": [
             "asks",
             "errors",
             "failed",
-            "line",
-            "mark",
-            "notes",
-            "running",
-            "state"
+            "notes"
           ],
           "type": "object"
         },

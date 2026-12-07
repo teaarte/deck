@@ -42,8 +42,7 @@ func LightEnv(t *testing.T, opts ...Option) *Env {
 }
 
 type TodayPulse struct {
-	State, Line, Mark string
-	Failed, Notes     int64
+	Asks, Errors, Failed, Notes int64
 }
 
 type DeskCard struct {

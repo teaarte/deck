@@ -1326,3 +1326,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   topic; it changes no data. A chat message keeps the device it was sent from; `deck.shown_get` gives a device the
   newest show, under the topic `shown`.
   Modules: nothing.
+- 2026-12-07: `deck.menu_get`'s `pulse` holds only the counts the frame shows: `asks`, `errors`, `failed` and `notes`;
+  `state`, `line`, `mark`, `running`, `opens` and `hosts` are gone (`deck.attention_get` says the state, `today_get`
+  the runs that hold the network).
+  Modules: nothing.

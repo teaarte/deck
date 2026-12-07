@@ -155,11 +155,6 @@ func TestTodaySaysHowManyRequestsTheDayBroughtAndWhatRunsWithTheNetwork(t *testi
 	if len(open) != 1 || open[0].Opens == nil || len(open[0].Opens.Hosts) != 1 || open[0].Opens.Hosts[0] != host {
 		t.Fatalf("an open run says the hosts its box reaches: %+v", open)
 	}
-	var menu struct{ Pulse struct{ Opens, Hosts string } }
-	e.Must("deck.menu_get", nil, &menu)
-	if menu.Pulse.Opens != "Now with the network: 1 · with a login: 0" || !strings.Contains(menu.Pulse.Hosts, host) {
-		t.Fatalf("the head of Today says it too: %+v", menu.Pulse)
-	}
 	var items []struct {
 		Title string
 		Marks []struct{ Text, Icon string }
@@ -173,11 +168,6 @@ func TestTodaySaysHowManyRequestsTheDayBroughtAndWhatRunsWithTheNetwork(t *testi
 	if got, ok := today()["opens"]; ok {
 		t.Fatalf("the line goes with the run: %+v", got)
 	}
-	e.Until("the head of Today without it", func() bool {
-		menu.Pulse.Opens = ""
-		e.Must("deck.menu_get", nil, &menu)
-		return menu.Pulse.Opens == ""
-	})
 }
 
 // TestRightsGroupByModuleOrByRight: a module's rights stand under it, and a card of a right opens its modules; a row of

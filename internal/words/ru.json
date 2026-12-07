@@ -1503,5 +1503,6 @@
   "The account: a login of a CLI or a connection by its name, or an ACP agent": "Аккаунт: вход CLI или подключение по имени, или агент ACP",
   "The name the owner reads it by, one line; empty shows its name again": "Название для владельца, одной строкой; пустое снова показывает имя",
   "What to add": "Что добавить",
-  "The account": "Этот аккаунт"
+  "The account": "Этот аккаунт",
+  "Module use": "Использование модуля"
 }

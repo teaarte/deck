@@ -12507,6 +12507,149 @@
       }
     },
     {
+      "name": "deck.module_use_list",
+      "title": "Module use",
+      "description": "How the owner used a module in the last 13 weeks: each screen, tab and command of its current manifest with the last day used and the uses by week, this week first; a script's or an agent's calls count nothing.",
+      "tool": "How the owner used a module in the last 13 weeks: each screen, tab and command of its current manifest with the last day used and the uses by week, this week first; a script's or an agent's calls count nothing.",
+      "callers": [
+        "owner",
+        "master",
+        "agent"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name",
+            "format": "project",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "commands": {
+            "items": {
+              "properties": {
+                "last_used": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "screen": {
+                  "type": "string"
+                },
+                "weeks": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "weeks"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "project": {
+            "type": "string"
+          },
+          "screens": {
+            "items": {
+              "properties": {
+                "last_used": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "screen": {
+                  "type": "string"
+                },
+                "weeks": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "weeks"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "since": {
+            "type": "string"
+          },
+          "tabs": {
+            "items": {
+              "properties": {
+                "last_used": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "screen": {
+                  "type": "string"
+                },
+                "weeks": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "name",
+                "weeks"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "commands",
+          "project",
+          "screens",
+          "since",
+          "tabs"
+        ],
+        "type": "object"
+      },
+      "topics": [
+        "static"
+      ],
+      "traits": [
+        "brief:screens.name,screens.last_used,tabs.screen,tabs.name,tabs.last_used,commands.name,commands.last_used",
+        "fields:fields,project",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
       "name": "deck.oauth_start",
       "title": "Sign in to a service",
       "description": "Starts the owner's oauth2 sign-in for a tool in a window of deck's browser; it must finish within ten minutes.",
@@ -20218,6 +20361,7 @@
       "deck.model_delete",
       "deck.model_set",
       "deck.models_list",
+      "deck.module_use_list",
       "deck.owner_notify",
       "deck.process_get",
       "deck.process_left_list",
@@ -20268,6 +20412,7 @@
       "deck.model_call",
       "deck.model_set",
       "deck.models_list",
+      "deck.module_use_list",
       "deck.owner_notify",
       "deck.process_get",
       "deck.process_left_list",
@@ -20341,6 +20486,7 @@
       "deck.model_delete",
       "deck.model_set",
       "deck.models_list",
+      "deck.module_use_list",
       "deck.owner_notify",
       "deck.probe_list",
       "deck.process_chat_get",
@@ -20502,6 +20648,7 @@
       "deck.model_replace",
       "deck.model_set",
       "deck.models_list",
+      "deck.module_use_list",
       "deck.oauth_start",
       "deck.owner_notify",
       "deck.pair_link",
@@ -20668,6 +20815,7 @@
       "deck.model_delete",
       "deck.model_set",
       "deck.models_list",
+      "deck.module_use_list",
       "deck.owner_notify",
       "deck.probe_list",
       "deck.process_chat_get",
@@ -20813,6 +20961,7 @@
       "mcp__deck__model_delete",
       "mcp__deck__model_set",
       "mcp__deck__models_list",
+      "mcp__deck__module_use_list",
       "mcp__deck__notes__mark",
       "mcp__deck__notes__publish",
       "mcp__deck__notes__score",
@@ -20898,6 +21047,7 @@
       "mcp__deck__model_delete",
       "mcp__deck__model_set",
       "mcp__deck__models_list",
+      "mcp__deck__module_use_list",
       "mcp__deck__notes__ingest",
       "mcp__deck__notes__mark",
       "mcp__deck__notes__publish",
@@ -20982,6 +21132,7 @@
       "model_delete",
       "model_set",
       "models_list",
+      "module_use_list",
       "notes__mark",
       "notes__publish",
       "notes__score",
@@ -21068,6 +21219,7 @@
       "model_delete",
       "model_set",
       "models_list",
+      "module_use_list",
       "notes__ingest",
       "notes__mark",
       "notes__publish",
@@ -21160,6 +21312,7 @@
       "model_delete",
       "model_set",
       "models_list",
+      "module_use_list",
       "notes__mark",
       "notes__publish",
       "notes__score",

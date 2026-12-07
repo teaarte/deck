@@ -1257,3 +1257,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `act` may be `write`. The buttons of a turn come final: a retry of a broken reply is labelled "Answer on <provider>",
   the first of the topic's last message `primary`; a told work's open button is "Open the process", its go-on `primary`.
   Modules: nothing.
+- 2026-12-07: `deck.module_use_list {project}` gives how the owner used a module in the last 13 weeks: each screen,
+  tab and command of its current manifest with `last_used` (a day) and `weeks`, the uses by week, this week first.
+  Deck counts the screens and tabs the owner's devices read and the module's commands the owner called, a count a
+  day; a script's or an agent's reads and calls count nothing. It reads under the right by which a module reads
+  another's manifest; a process's call gets each row's name and `last_used` unless it asks for `weeks`.
+  Modules: nothing.

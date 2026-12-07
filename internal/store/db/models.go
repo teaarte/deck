@@ -313,6 +313,15 @@ type Model struct {
 	Tools        int64
 }
 
+type ModuleUse struct {
+	ProjectID int64
+	Kind      string
+	Screen    string
+	Name      string
+	Day       string
+	Count     int64
+}
+
 type Outbox struct {
 	ID        int64
 	Kind      string

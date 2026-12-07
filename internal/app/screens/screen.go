@@ -120,6 +120,11 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 	if err != nil {
 		return nil, err
 	}
+	if req.Manifest != nil && in.Topic == "" && !sized {
+		if sc := req.Manifest.Screen(in.Screen); sc != nil {
+			s.Used(act, req.Project.ID, in.Screen, in.Block == "", tabsShown(*sc, in.Block, text(st.Tab), text(st.Sub)))
+		}
+	}
 	// A block that fails is told by a whole read or a read of a block; a read of every block, or one that drew the
 	// block health names, says the screen drew.
 	switch own := req.Manifest != nil && req.Manifest.Screen(in.Screen) != nil && (drawn.Whole || in.Block != ""); {
@@ -129,6 +134,33 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 		s.ScreenDrawn(ctx, req.Project, in.Screen, drawn.Good)
 	}
 	return out, nil
+}
+
+// tabsShown are the tabs of a screen a read showed by the owner's pick: those of a whole read, or the one whose panel
+// a read of a block opened.
+func tabsShown(sc manifest.Screen, block string, picked ...string) []string {
+	var out []string
+	for prefix, bs := range map[string][]manifest.Block{"b": sc.Blocks, "s": sc.Side} {
+		eachTab(bs, prefix, func(panel, title string) {
+			if (block == "" || block == panel) && slices.Contains(picked, title) && !slices.Contains(out, title) {
+				out = append(out, title)
+			}
+		})
+	}
+	return out
+}
+
+// eachTab visits the tabs of blocks and of those inside them with the ids of their panels in deck's protocol, as
+// screen.Render names them.
+func eachTab(bs []manifest.Block, prefix string, f func(panel, title string)) {
+	for i, b := range bs {
+		id := fmt.Sprintf("%s%d", prefix, i)
+		eachTab(b.Blocks, id+"-", f)
+		for j, t := range b.Tabs {
+			f(fmt.Sprintf("%s-%d", id, j), t.Title)
+			eachTab(t.Blocks, fmt.Sprintf("%s-%d-", id, j), f)
+		}
+	}
 }
 
 // CheckScreens resolves each screen of a manifest as act on the data there is now, a record page on the newest

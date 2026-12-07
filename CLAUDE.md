@@ -59,6 +59,8 @@ hold; look inside a package for the rest.
   rights of modules, the owner's answers and their report; `app/modules` — a module as a folder, a .zip, a starter, its
   data; `app/frame` — the reads of the frame: the menu with its pulse, Today, the layout of the tiles,
   `commands_list` and `command_describe`; `app/screens` — `screen_get`, the check of screens, forms, the shipped screens.
+  `app/use` — how the owner uses each module: the screens and tabs the owner's devices read and the commands the
+  owner called, counted a day in memory, written at the tick, kept 13 weeks; `module_use_list`.
 - `internal/words` — `ru.json`, the one dictionary of deck's words — of screens, of commands, of the client and of the
   sentences deck writes, phrases with verbs too (`manifest.TrText`); `words.In(lang)`. One phrase a meaning (`lint.Words`).
 - `internal/registry` — every input (API, MCP, triggers) calls commands through it; input schemas are limited to

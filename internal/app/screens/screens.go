@@ -31,6 +31,8 @@ type Service struct {
 	File         func(ctx context.Context, p db.Project, ref any) (map[string]any, error)
 	// Skin is the skin of a module's widget in the theme deck wears, nil for the theme's plain one.
 	Skin func(ctx context.Context, p db.Project, w *manifest.Widget) *protocol.Skin
+	// Used hears a read of a module's screen, whole or not, with the tabs it showed.
+	Used func(act registry.Actor, project int64, screen string, whole bool, tabs []string)
 }
 
 // Commands are the commands of screens.

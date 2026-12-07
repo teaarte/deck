@@ -35,6 +35,7 @@ import (
 	"deck2/internal/app/themes"
 	"deck2/internal/app/triggers"
 	"deck2/internal/app/updates"
+	"deck2/internal/app/use"
 	"deck2/internal/app/web"
 	"deck2/internal/ask"
 	"deck2/internal/auth"
@@ -104,8 +105,10 @@ type App struct {
 	MCP       *tools.MCP
 	Browser   *tools.Browser
 	Shots     shots.Service
-	Updates   updates.Service
-	Host      *mcphost.Host
+	// Use counts how the owner uses the modules.
+	Use     use.Service
+	Updates updates.Service
+	Host    *mcphost.Host
 
 	ctx      context.Context
 	cancel   context.CancelFunc
@@ -164,6 +167,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.bg.ctx = a.ctx
 	st.Changed = a.Bus.Emit
 	a.Asks = ask.NewBroker(st, a.bg.Go)
+	a.Use.St = st
 	a.mods.a = a
 	key, err := home.Key(h.PressKey())
 	if err != nil {
@@ -171,7 +175,8 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	}
 	a.Registry, a.Deck = registry.New(a.mods.commands, key, st.Now), &manifest.Deck{}
 	a.Gateway = gateway.New(gateway.Config{QuestionWait: cfg.QuestionWait, ConfirmWait: cfg.ConfirmWait, ConfirmTTL: cfg.ConfirmTTL, Token: owners.TokenOf,
-		Models: func(act registry.Actor) http.Handler { return a.Models.Proxy(act, a.Gateway.Permit) }, Progress: cfg.Progress, Go: a.bg.Go},
+		Models: func(act registry.Actor) http.Handler { return a.Models.Proxy(act, a.Gateway.Permit) }, Progress: cfg.Progress, Go: a.bg.Go,
+		Used: a.Use.Called},
 		gateway.Deps{Store: st, Asks: a.Asks, Bus: a.Bus, Registry: a.Registry})
 	oauth := &tools.OAuth{Secrets: a.Secrets.Read, Swap: a.Secrets.Swap}
 	a.Tools = &tools.HTTP{Secrets: a.Secrets.Read, Home: h, OAuth: oauth, Health: a.Signins.ToolHealth, SignIn: a.Signins.ToolSignIn,
@@ -243,7 +248,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Health = apphealth.Service{St: st, Image: cfg.Image != "", Providers: a.Providers.All, Secret: a.Secrets.Has, Unassigned: a.Models.Unassigned, NoSearch: a.Models.NoSearch, Missing: a.Models.Missing,
 		Works: a.Models.Works, Places: a.Models.Places, Box: a.Documents.Box, Go: a.bg.Go}
 	a.Screens = screens.Service{St: st, Registry: a.Registry, Deck: a.Deck, Call: a.Gateway.Call,
-		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File, Skin: a.Themes.Skin}
+		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File, Skin: a.Themes.Skin, Used: a.Use.Read}
 	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
 		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup,
 		Start: a.Runner.Start}
@@ -401,7 +406,7 @@ func (a *App) nodeTransport(ctx context.Context, device int64) http.RoundTripper
 }
 
 // deadlines are what is due by now: confirmations, what the tick redoes, results handed in by processes that still
-// run, files whose rows are gone, the disk.
+// run, files whose rows are gone, the disk, the use of modules.
 func (a *App) deadlines(ctx context.Context, now time.Time) {
 	a.Answers.ExpireAsks(ctx, now)
 	a.Answers.Settle(ctx)
@@ -410,6 +415,7 @@ func (a *App) deadlines(ctx context.Context, now time.Time) {
 	a.Processes.Due(ctx, now)
 	a.Files.Drain(ctx)
 	a.Snapshots.CheckDisk(ctx, now)
+	a.Use.Write(ctx, now)
 }
 
 // slow is the work of the loop that waits on the network or the disk: pushes, within pushTimeout, and the light

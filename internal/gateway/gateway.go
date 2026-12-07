@@ -78,6 +78,8 @@ type Config struct {
 	Go func(func(context.Context)) bool
 	// Token is the actor of an automation token now, by its id; a revoked token fails.
 	Token func(ctx context.Context, q *db.Queries, id int64) (registry.Actor, error)
+	// Used hears each call deck makes for its caller, none made inside another call's run.
+	Used func(act registry.Actor, c *registry.Command)
 }
 
 // Deps are what the gateway works with.

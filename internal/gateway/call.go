@@ -115,6 +115,9 @@ func (g *Gateway) stages(ctx context.Context, call Call) (any, error) {
 		give()
 		return g.request(ctx, act, c, project, input, v)
 	}
+	if !call.Inside && g.cfg.Used != nil {
+		g.cfg.Used(act, c)
+	}
 	return g.made(ctx, call, act, c, project, input, v, params)
 }
 

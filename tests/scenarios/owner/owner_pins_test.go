@@ -7,6 +7,7 @@ import (
 
 	"deck2/internal/gateway"
 	"deck2/internal/registry"
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -68,7 +69,7 @@ func TestTheDockKeepsItsPins(t *testing.T) {
 	}
 	var ru pinMenu
 	e.In("ru").Must("deck.menu_get", nil, &ru)
-	if label, _ := press(ru, "gamma"); label != "Открепить от дока" {
+	if label, _ := press(ru, "gamma"); label != words.In("ru")["Unpin from dock"] || label == "Unpin from dock" {
 		t.Fatalf("the press speaks the owner's language: %q", label)
 	}
 

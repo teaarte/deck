@@ -44,22 +44,24 @@ func FieldOf(value, field string) (string, error) {
 	return string(b), nil
 }
 
-// Secrets are the secrets the tools and MCP servers of a manifest use, sorted.
+// Secrets are the secrets the tools and MCP servers of a manifest use, sorted; not the tokens login tools get, which
+// deck alone keeps.
 func (m *Manifest) Secrets() []string {
 	all := serverSecrets(m)
 	for _, t := range m.Tools.HTTP {
-		all = append(all, toolSecrets(t)...)
+		a := t.AuthOf()
+		all = append(all, slices.DeleteFunc(toolSecrets(t), func(n string) bool { return a.Type == "login" && n == a.Kept() })...)
 	}
 	slices.Sort(all)
 	return slices.Compact(all)
 }
 
-// Keys are the secrets of Secrets the owner sets: all but the tokens an oauth2 sign-in keeps.
+// Keys are the secrets of Secrets the owner sets: all but the tokens an oauth2 sign-in or a login tool keeps.
 func (m *Manifest) Keys() []string {
 	var signed []string
 	for _, t := range m.Tools.HTTP {
-		if a := t.AuthOf(); a.Type == "oauth2" {
-			signed = append(signed, a.Token)
+		if k := t.AuthOf().Kept(); k != "" {
+			signed = append(signed, k)
 		}
 	}
 	return slices.DeleteFunc(m.Secrets(), func(n string) bool { return slices.Contains(signed, n) })
@@ -83,7 +85,7 @@ func toolSecrets(t HTTPTool) []string {
 		out = append(out, string(s[1]))
 	}
 	a := t.AuthOf()
-	for _, n := range []string{a.Secret, a.ClientID, a.ClientSecret, a.Token} {
+	for _, n := range []string{a.Secret, a.ClientID, a.ClientSecret, a.Kept()} {
 		if n != "" {
 			out = append(out, n)
 		}

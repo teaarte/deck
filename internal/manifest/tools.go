@@ -176,18 +176,87 @@ func FileFields(input json.RawMessage) []string {
 // FieldsOf are the input fields of a format, such as json: text with JSON a tool sends on as the value itself.
 func FieldsOf(input json.RawMessage, format string) []string { return ObjectOf(input).Format(format) }
 
-// Auth is how an HTTP tool signs its calls: a secret in a header, or an oauth2 sign-in.
+// Auth is how an HTTP tool signs its calls: a secret in a header, an oauth2 sign-in, or the token a login tool gets.
 type Auth struct {
-	Type         string   `json:"type"`
-	Secret       string   `json:"secret"`
-	Header       string   `json:"header"`
-	Prefix       string   `json:"prefix"`
-	AuthURL      string   `json:"auth_url"`
-	TokenURL     string   `json:"token_url"`
-	ClientID     string   `json:"client_id"`
-	ClientSecret string   `json:"client_secret"`
-	Token        string   `json:"token"`
-	Scopes       []string `json:"scopes"`
+	Type         string `json:"type"`
+	Secret       string `json:"secret"`
+	Header       string `json:"header"`
+	Prefix       string `json:"prefix"`
+	AuthURL      string `json:"auth_url"`
+	TokenURL     string `json:"token_url"`
+	ClientID     string `json:"client_id"`
+	ClientSecret string `json:"client_secret"`
+	// Token is the secret an oauth2 token is kept under, or the field of a login tool's answer that holds the token.
+	Token  string   `json:"token"`
+	Scopes []string `json:"scopes"`
+	Tool   string   `json:"tool"`
+}
+
+// Kept is the secret deck keeps the token of a sign-in under: of oauth2 the secret it names, of a login its tool's.
+func (a Auth) Kept() string {
+	switch a.Type {
+	case "oauth2":
+		return a.Token
+	case "login":
+		return a.Tool + "_token"
+	}
+	return ""
+}
+
+// Login is the login tool that signs the calls of t, nil when t signs in no such way or names no tool of m.
+func (m *Manifest) Login(t HTTPTool) *HTTPTool {
+	a := t.AuthOf()
+	if a.Type != "login" {
+		return nil
+	}
+	i := slices.IndexFunc(m.Tools.HTTP, func(l HTTPTool) bool { return l.Name == a.Tool })
+	if i < 0 {
+		return nil
+	}
+	return &m.Tools.HTTP[i]
+}
+
+// SignsIn says the HTTP tool name is a login tool of m: deck calls it itself, so it is no command.
+func (m *Manifest) SignsIn(name string) bool {
+	return slices.ContainsFunc(m.Tools.HTTP, func(t HTTPTool) bool { a := t.AuthOf(); return a.Type == "login" && a.Tool == name })
+}
+
+// checkLogins checks each login auth: its tool is another HTTP tool of m that takes no input and signs in by no
+// login itself, it names the field of the token, and its token's secret is no secret the module names.
+func (m *Manifest) checkLogins() []error {
+	var errs []error
+	named := serverSecrets(m)
+	for _, t := range m.Tools.HTTP {
+		kept := t.AuthOf().Kept()
+		named = append(named, slices.DeleteFunc(toolSecrets(t), func(n string) bool { return n == kept })...)
+	}
+	for _, t := range m.Tools.HTTP {
+		a := t.AuthOf()
+		if a.Type != "login" {
+			continue
+		}
+		fail := func(format string, args ...any) {
+			errs = append(errs, fmt.Errorf("http tool %q: auth login: "+format, append([]any{t.Name}, args...)...))
+		}
+		l := m.Login(t)
+		switch {
+		case l == nil:
+			fail("%q is not an HTTP tool of this module", a.Tool)
+		case l.Name == t.Name:
+			fail("a tool does not sign itself in")
+		case l.AuthOf().Type == "login" || l.AuthOf().Type == "oauth2":
+			fail("the login tool %q signs in by no sign-in of its own", a.Tool)
+		case len(ObjectOf(l.Input).Fields()) > 0 || placeholder.MatchString(l.URL+string(l.Body)):
+			fail("the login tool %q takes no input: deck calls it with none", a.Tool)
+		}
+		if strings.TrimSpace(a.Token) == "" {
+			fail("name in token the field of the login tool's JSON answer that holds the token")
+		}
+		if slices.Contains(named, a.Kept()) {
+			fail("the token is kept as the secret %q, which the module names for another use", a.Kept())
+		}
+	}
+	return errs
 }
 
 // AuthOf is the auth of the tool; a secret goes as Authorization: Bearer unless it names its header and prefix.

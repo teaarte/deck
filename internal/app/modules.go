@@ -118,7 +118,10 @@ func (s *modules) compiled(p db.Project, m *manifest.Manifest, granted manifest.
 		cmds = append(cmds, cmd)
 	}
 	for _, t := range m.Tools.HTTP {
-		cmd := s.a.Tools.Command(p, t, reach)
+		if m.SignsIn(t.Name) {
+			continue
+		}
+		cmd := s.a.Tools.Command(p, t, m.Login(t), reach)
 		if err := registry.Prepare(cmd); err != nil {
 			slog.Error("project tool", "tool", cmd.Name, "err", err)
 			continue

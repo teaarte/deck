@@ -117,7 +117,9 @@ func (m *Manifest) compileCommands(fail func(string, ...any)) {
 		case "model":
 			checkModel(c, fail, func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) })
 		case "tool":
-			if !m.knownTool(e.Tool) {
+			if m.SignsIn(e.Tool) {
+				fail("command %q: tool %q signs in for other tools; deck calls it itself, no command does", c.Name, e.Tool)
+			} else if !m.knownTool(e.Tool) {
 				fail("command %q: unknown tool %q", c.Name, e.Tool)
 			}
 			for _, t := range m.Tools.HTTP {
@@ -163,10 +165,16 @@ func (m *Manifest) checkTools(fail func(string, ...any)) {
 			}
 		}
 	}
+	for _, err := range m.checkLogins() {
+		fail("%v", err)
+	}
 }
 
 // knownTool reports whether a tool reference resolves: an http tool, "<mcp server>.<tool>" or a builtin "deck.<tool>".
 func (m *Manifest) knownTool(name string) bool {
+	if m.SignsIn(name) {
+		return false
+	}
 	if slices.ContainsFunc(m.Tools.HTTP, func(t HTTPTool) bool { return t.Name == name }) {
 		return true
 	}

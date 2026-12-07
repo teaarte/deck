@@ -1214,3 +1214,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   A list gives at most its source's `limit` items. The menu gives a module's card the `widgets` sizes of its socket,
   and its button asks the master for the widget's look, a skin, in place of a view for a size.
   Modules: nothing.
+- 2026-12-07, format 18: an HTTP tool may sign in by the token another tool of its module gets: `"auth": {"type":
+  "login", "tool": "<login tool>", "token": "<field of its JSON answer>"}`, with `header` and `prefix` (by default
+  `Authorization` and `Bearer `). deck calls the login tool itself, with no input, before a call with no token and
+  once more after a 401; a second 401 fails the call as a sign-in for the owner to redo. The token is kept as the
+  module's secret `<login tool>_token` and cut out of answers like a secret; the login tool is no command of the
+  module. A login auth naming a tool the module lacks, a login tool with input, or no `token` field is refused on save.
+  Modules: a module whose script calls a login tool and passes its token on makes the other tools sign in by it.

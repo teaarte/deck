@@ -380,7 +380,7 @@ func (m *Manifest) checkRights() {
 	}
 	for _, t := range m.Tools.HTTP {
 		right, subject := ToolRight(t)
-		if subject != "" && !m.Declares(registry.Need{Right: right, Subject: subject}) {
+		if subject != "" && !m.SignsIn(t.Name) && !m.Declares(registry.Need{Right: right, Subject: subject}) {
 			warn("http tool %q: it needs the right %s on %s; declare it in rights with why", t.Name, right, subject)
 		}
 		if t.Undo != "" && !m.knownAction(t.Undo) {

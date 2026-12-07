@@ -44,16 +44,16 @@ type HTTP struct {
 	SignIn func(ctx context.Context, p db.Project, tool, why string)
 }
 
-// Command is the registry command of an HTTP tool of p: it reaches its host when public and the hosts p holds the
-// network of; a call needs the right the tool needs, and one that sends is the gateway's to keep an intent of.
-func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, reach egress.Policy) *registry.Command {
+// Command is the registry command of an HTTP tool of p signed by the login tool signs, if any: it reaches its host when
+// public and the hosts p holds the network of; a call needs the tool's right, and one that sends is the gateway's.
+func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, signs *manifest.HTTPTool, reach egress.Policy) *registry.Command {
 	print := manifest.ToolPrint(t)
 	right, subject := manifest.ToolRight(t)
 	need := registry.Need{Right: right, Subject: subject, Print: print}
 	if right == manifest.Network {
 		need.Print = ""
 	}
-	send := h.handler(p, t, reach)
+	send := h.handler(p, t, signs, reach)
 	c := registry.Loose(p.Name+"."+t.Name, cmp.Or(t.Title, t.Name), t.Description, registry.Everyone, t.Input, registry.Unsent(send))
 	if right == manifest.Send {
 		c.Sends(send)
@@ -66,7 +66,7 @@ func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, reach egress.Policy) *
 	return c
 }
 
-func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, reach egress.Policy) registry.Sender {
+func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, signs *manifest.HTTPTool, reach egress.Policy) registry.Sender {
 	name := p.Name + "." + t.Name
 	return func(ctx context.Context, act registry.Actor, raw json.RawMessage) (any, registry.Sent, error) {
 		var out registry.Sent
@@ -81,12 +81,21 @@ func (h *HTTP) handler(p db.Project, t manifest.HTTPTool, reach egress.Policy) r
 		if err != nil {
 			return nil, out, err
 		}
+		if a := t.AuthOf(); a.Type == "login" {
+			if signs == nil {
+				return nil, out, registry.Invalid("%s signs in by the tool %s, which its module lacks", name, a.Tool)
+			}
+			req.login = &login{tool: *signs, auth: a, act: act}
+		}
 		resp, reached, err := h.send(ctx, p, reach, req)
 		if err != nil {
 			var signIn *ErrSignIn
-			if errors.As(err, &signIn) {
+			switch {
+			case errors.As(err, &signIn) && signIn.Login != "":
+				h.health(ctx, p, name, "needs_login", err.Error())
+			case errors.As(err, &signIn):
 				h.signIn(ctx, p, name, signIn.Why)
-			} else {
+			default:
 				err = unreached(name, err, req.secrets)
 				h.health(ctx, p, name, "error", err.Error())
 			}

@@ -21,10 +21,14 @@ import (
 	"deck2/internal/store/db"
 )
 
-// ErrSignIn is an access that ran out or was revoked: only the owner's sign-in brings it back.
-type ErrSignIn struct{ Why string }
+// ErrSignIn is an access that ran out or was revoked: only the owner's sign-in brings it back; of a login tool, the
+// owner's secrets it sends.
+type ErrSignIn struct{ Why, Login string }
 
 func (e *ErrSignIn) Error() string {
+	if e.Login != "" {
+		return "deck: the service refused the sign-in of the login tool " + e.Login + "; the owner checks the secrets it sends: " + e.Why
+	}
 	return "deck: the service needs the owner to sign in again (deck.oauth_start): " + e.Why
 }
 

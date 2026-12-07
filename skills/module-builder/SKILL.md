@@ -88,7 +88,12 @@ to pick and how they fit.
   with `oauth_start`). A string value of a JSON `body` may name a secret too, and `$secret.<name>.<field>` names a
   field of a secret the owner stores as a JSON object, such as `{"login": "…", "password": "…"}` for a service
   that signs in by a POST of its credentials; a secret of the whole name `<name>.<field>`, when set, wins. deck cuts
-  every secret of a call out of its answer, also escaped or in base64; a binary answer holding one is refused. A
+  every secret of a call out of its answer, also escaped or in base64; a binary answer holding one is refused. When
+  such a login answers a token the service's other calls need, write the login as a tool with no input and give
+  those tools `"auth": {"type": "login", "tool": "<login tool>", "token": "<field of its JSON answer>"}` (`header`
+  and `prefix` default to `Authorization` and `Bearer `): deck calls the login itself before the first call and once
+  more after a 401, keeps the token as a secret only deck reads, and cuts it out of answers. The login tool is no
+  command: no script, agent or command calls it, and its right needs no line in `rights`. A
   secret or field shorter than 4 bytes, such as a PIN, is not cut out: a tool must not echo it. deck reads the right a tool needs (section 10): GET or HEAD without a key is `network` on its
   host, with a key `data` on the tool, any other method `send` on the tool; `"right"` names another (`data` for a
   POST that only searches). A private link whose token is the URL (a published calendar, a webhook) is a tool with

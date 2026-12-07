@@ -31,6 +31,7 @@ type outgoing struct {
 	req   *http.Request
 	body  *body
 	oauth *manifest.Auth
+	login *login
 	// secrets are the values the call carries; the answer reaches the caller without them.
 	secrets []string
 }
@@ -96,6 +97,8 @@ func (h *HTTP) request(ctx context.Context, act registry.Actor, p db.Project, t 
 		switch a.Type {
 		case "oauth2":
 			out.oauth = &a
+		case "login":
+			// The handler gives the login tool; send gets its token.
 		default:
 			req.Header.Set(a.Header, a.Prefix+strings.TrimSpace(secret(a.Secret)))
 		}
@@ -157,36 +160,47 @@ func linkParts(v string, u *url.URL) []string {
 	return slices.DeleteFunc(parts, func(p string) bool { return len(p) < 8 })
 }
 
-// send makes a call; an oauth2 tool refused with 401 gets its token refreshed and the call once more.
+// send makes a call; an oauth2 or login tool refused with 401 gets a fresh token and the call once more.
 // reached says a request may have done something: a 401 refusal did not.
 func (h *HTTP) send(ctx context.Context, p db.Project, reach egress.Policy, o *outgoing) (*http.Response, bool, error) {
+	sent := ""
 	for attempt := 0; ; attempt++ {
-		token := ""
+		token, header, prefix := "", "Authorization", "Bearer "
 		var err error
-		if o.oauth != nil {
-			if token, err = h.OAuth.Access(ctx, p, reach, *o.oauth, attempt > 0); err != nil {
-				return nil, false, err
-			}
+		switch {
+		case o.oauth != nil:
+			token, err = h.OAuth.Access(ctx, p, reach, *o.oauth, attempt > 0)
+		case o.login != nil:
+			token, err = h.loginToken(ctx, p, reach, *o.login, sent)
+			header, prefix = o.login.auth.Header, o.login.auth.Prefix
+		}
+		if err != nil {
+			return nil, false, err
 		}
 		r, err := o.body.attach(o.req.Clone(o.req.Context()))
 		if err != nil {
 			return nil, false, err
 		}
 		if token != "" {
-			r.Header.Set("Authorization", "Bearer "+token)
+			r.Header.Set(header, prefix+token)
 			o.secrets = append(o.secrets, token)
 		}
 		resp, err := egress.Pinned.Do(r)
 		if err != nil {
 			return nil, !egress.Unsent(err), err
 		}
-		if resp.StatusCode != http.StatusUnauthorized || o.oauth == nil {
+		if resp.StatusCode != http.StatusUnauthorized || o.oauth == nil && o.login == nil {
 			return resp, true, nil
 		}
 		_ = resp.Body.Close()
 		if attempt > 0 {
-			return nil, false, &ErrSignIn{Why: "the service refused a fresh token"}
+			e := &ErrSignIn{Why: "the service refused a fresh token"}
+			if o.login != nil {
+				e.Login = p.Name + "." + o.login.tool.Name
+			}
+			return nil, false, e
 		}
+		sent = token
 	}
 }
 

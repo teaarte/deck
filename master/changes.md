@@ -1345,3 +1345,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   {project, pinned}` adds a module at the end of the dock or takes it out, one list for every device; `deck.menu_get`
   gives `dock`, the pinned modules in order, and on each module's entry `pin`, the press that pins or unpins it.
   Modules: nothing.
+- 2026-12-07: deck's widget `strip` is gone (`deck.widget_get {widget: "strip"}` answers 404): the dock at the foot of
+  every screen replaces it, and reads `deck.menu_get` (each module's `running` and `asks`, the pinned `dock`) and
+  `deck.attention_get`. A phone has no tabs at its foot any more: the same dock stands there, and a theme's `.nav` is
+  the dock, `.nav-item` an icon in it and `.phone-bar` the dock of a phone.
+  Modules: nothing.

@@ -158,5 +158,9 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	if n := len(e.Asks()); n != 2 {
 		t.Fatalf("later leaves both asks waiting: %d", n)
 	}
+	if got := b.eval(`(() => { const d = document.querySelector('[data-dock][data-phone]')?.getBoundingClientRect(), i = ` + islandEl + `.getBoundingClientRect();
+		return String(!!d && d.bottom <= innerHeight && i.bottom <= d.top) })()`); got != "true" {
+		t.Fatalf("the dock at the foot of a phone, the island over it at the top: %s", got)
+	}
 	b.shot("island-phone-folded")
 }

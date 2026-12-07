@@ -38,7 +38,7 @@ asks, as a theme of its own name.
    catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,
    backdrop-filter, box-shadow or border-radius on a surface (`catalog.surfaces`): that is its material. A card of a module is `.tile` (`[data-cover]` one with a
    picture), a card of a board `.board-card`; `.card` names both and stays for older themes. `.places` and
-   `.place` are the tabs of the screens under the head, `.nav` the tabs at the foot of a phone, `.nav-item` one.
+   `.place` are the tabs of the screens under the head, `.nav` the dock at the foot of every screen, `.nav-item` an icon in it.
    The chat: `.message` (`.bubble` the owner's, `.chat-link` a link of a reply), `.turn` with `.turn-head`,
    `.turn-step` and `.turn-log`, `.suggest`, `.chat-ask` (a yes it waits for), `.question`, `.cut` (a reply that
    broke off), `.told` (deck's line of how a work from the topic went), `.composer` with `.attached` (a file put

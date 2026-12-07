@@ -1,0 +1,119 @@
+/* The dock floats at the foot of the screen's column, centred, and wears the panel's material. */
+.dock {
+  position: sticky;
+  bottom: var(--deck-gap);
+  z-index: var(--deck-layer-float);
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 56px;
+  margin-top: auto;
+  padding: 0 6px;
+  overflow: clip;
+}
+
+.dock[hidden] {
+  display: none;
+}
+
+.item {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: calc(var(--deck-panel-radius) - 6px);
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+}
+
+.item:hover {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-default-hover);
+}
+
+.item[data-active] {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-default-hover);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-default-border);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.slot {
+  display: contents;
+}
+
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.line {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 2px;
+  background: var(--deck-line, var(--mantine-color-default-border));
+}
+
+.dot,
+.dotInline {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-green-filled);
+}
+
+.dot {
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 3px);
+}
+
+.dotInline {
+  display: inline-block;
+}
+
+.badge,
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--mantine-radius-xl);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mantine-color-orange-contrast);
+  background: var(--mantine-color-orange-filled);
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+}
+
+/* On a phone the dock stands over the safe area at the foot of the window. */
+.dock[data-phone] {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: var(--deck-layer-bar);
+  max-width: calc(100vw - 20px);
+  transform: translateX(-50%);
+}

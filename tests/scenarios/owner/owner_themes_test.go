@@ -144,7 +144,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 		t.Fatalf("the clouds of juce are its pictures, shipped with deck: %+v %d", l.Images, code)
 	}
 	if l.Name != "juce" || l.Accent != "coral" || !strings.Contains(l.CSS, "--deck-canvas: linear-gradient(180deg, #cfe6fa") ||
-		!strings.Contains(l.CSS, "--deck-panel-radius: 24px") || !strings.Contains(l.CSS, "[data-phone-tabs] [data-asks]") || l.Mood == "" {
+		!strings.Contains(l.CSS, "--deck-panel-radius: 24px") || !strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
 		t.Fatalf("juce as the client wears it: %+v", l)
 	}
 
@@ -215,7 +215,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 	// A theme a deck before today's check stored.
 	e.PlantRevision("", "themes/night.json", old)
 	e.Must("deck.theme_get", map[string]any{}, &l)
-	if l.Name != "night" || len(l.Problems) != 2 || strings.Contains(l.CSS, "url(") || !strings.Contains(l.CSS, "[data-phone-tabs] [data-asks]") {
+	if l.Name != "night" || len(l.Problems) != 2 || strings.Contains(l.CSS, "url(") || !strings.Contains(l.CSS, "[data-dock] [data-asks]") {
 		t.Fatalf("an old theme is worn without what a check refuses: %+v", l)
 	}
 	var c struct{ OK bool }

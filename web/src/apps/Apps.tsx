@@ -45,8 +45,8 @@ function Tile({ to, title, cover, color, seed, plain, living, extra, children, d
   );
 }
 
-// open is the page a card of a module opens: its first screen, or the card that enables a draft.
-const open = (e: MenuEntry) => (e.draft ? href({ screen: 'draft', params: { project: e.project ?? '' } })
+// entryHref is the page a card of a module opens: its first screen, or the card that enables a draft.
+export const entryHref = (e: MenuEntry) => (e.draft ? href({ screen: 'draft', params: { project: e.project ?? '' } })
   : href({ project: e.project, screen: (e.open ?? e.screens[0] ?? e.extra?.[0])?.name ?? 'settings' }));
 
 // fits is the largest size of a module's widget a card of a size holds; none when it holds none, and the widget
@@ -255,7 +255,7 @@ export function Apps() {
     if (p.widgets?.length) {
       // A module with a widget is its living widget: its head over the surface its skin wears.
       return (
-        <Tile to={open(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
+        <Tile to={entryHref(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
           <Living project={id} size={fits(p.widgets, w, h)} />
           <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={1} lh={1.25}>{p.title}</Text></span>
           {waitsLine}
@@ -263,7 +263,7 @@ export function Apps() {
       );
     }
     return (
-      <Tile to={open(p)} title={p.title} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
+      <Tile to={entryHref(p)} title={p.title} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
         seed={id} data={{ 'data-module': id, ...waits }} extra={extra}>
         {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
@@ -451,7 +451,7 @@ function FolderOpen({ name, modules, placing, onOut, onClose }: {
             const id = m.project ?? '';
             const moving = drag?.id === id;
             const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={24} /></span><Text size="sm" fw={600} lineClamp={2} ta="center">{m.title}</Text></>;
-            if (!placing) return <a key={id} href={open(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
+            if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
             return (
               <div key={id} className={s.openedItem} data-folder-item={id} data-moving={moving || undefined}
                 style={moving ? { translate: `${drag.dx}px ${drag.dy}px` } : undefined}

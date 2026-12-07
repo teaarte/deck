@@ -37,7 +37,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: calc(var(--deck-gap) * -1) 0;
-  /* The strip is the foot of every screen: it keeps the gap of the shell under it. */
+  /* The dock is the foot of every screen: it keeps the gap of the shell under it. */
   padding: var(--deck-gap) 6px;
 }
 
@@ -137,7 +137,7 @@
   .main {
     overflow: visible;
     margin: 0;
-    padding: 0 0 calc(var(--tabs-height) + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2 + 52px);
+    padding: 0 0 calc(56px + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2);
   }
 
   .main[data-main-apps] {
@@ -211,91 +211,6 @@
   font-weight: 750;
   line-height: 1.2;
   overflow-wrap: anywhere;
-}
-
-.tabs {
-  --tabs-height: 56px;
-
-  position: fixed;
-  left: max(10px, env(safe-area-inset-left));
-  right: max(10px, env(safe-area-inset-right));
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  z-index: var(--deck-layer-bar);
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  /* The bar floats over the page: it wears the material of the tabs, with no blur. */
-  border-radius: var(--deck-tabs-radius, var(--deck-panel-radius));
-  background: var(--deck-tabs, var(--deck-panel-bg));
-  box-shadow: var(--deck-tabs-shadow, var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow)));
-}
-
-.shell[data-phone] {
-  --tabs-height: 56px;
-}
-
-.tab,
-.tabWrap {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.tabWrap {
-  display: flex;
-}
-
-.tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: var(--tabs-height);
-  border-radius: calc(var(--deck-panel-radius) - 4px);
-  color: var(--mantine-color-dimmed);
-  text-decoration: none;
-}
-
-.tab[data-active] {
-  color: var(--mantine-color-text);
-  background: var(--mantine-color-default-hover);
-}
-
-.tab:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: -2px;
-}
-
-.tabIcon {
-  position: relative;
-  display: inline-flex;
-  line-height: 0;
-}
-
-.tabCount {
-  position: absolute;
-  top: -6px;
-  left: 60%;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: var(--mantine-radius-xl);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 17px;
-  text-align: center;
-  color: var(--mantine-primary-color-contrast);
-  background: var(--mantine-primary-color-filled);
-}
-
-.tabLabel {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .placesRow {

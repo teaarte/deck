@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconHome, IconSettings, IconSparkles } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import { entryHref } from '../apps/Apps';
+import { useLiveRead } from '../hooks/useLiveRead';
+import { useMenuData, type MenuEntry } from '../hooks/useMenu';
+import { useLook } from '../theme/look';
+import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
+import { ModuleMark } from './ModuleHead';
+import { href, useRoute } from './router';
+import s from './dock.module.css';
+
+// ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
+const ITEM = 48;
+const LINE = 9;
+const PAD = 12;
+
+// Attention is what the dock reads of deck's one attention: its state, for Deki's pose.
+interface Attention { state: string; count: number }
+
+// waitsFirst orders the modules that wait for the owner before those that only run.
+const waitsFirst = (a: MenuEntry, b: MenuEntry) => Number(!!b.asks) - Number(!!a.asks);
+
+// useKeyboard says a text field has the focus, so a phone's keyboard is up.
+function useKeyboard(on: boolean) {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const check = () => setUp(!!(document.activeElement as HTMLElement | null)?.matches?.('input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, [contenteditable="true"]'));
+    document.addEventListener('focusin', check);
+    document.addEventListener('focusout', check);
+    return () => { document.removeEventListener('focusin', check); document.removeEventListener('focusout', check); };
+  }, [on]);
+  return on && up;
+}
+
+// useRoom is how wide the column the dock stands in is.
+function useRoom(at: RefObject<HTMLElement | null>) {
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const parent = at.current?.parentElement;
+    if (!parent) return;
+    const o = new ResizeObserver(() => setRoom(parent.clientWidth));
+    o.observe(parent);
+    return () => o.disconnect();
+  }, [at]);
+  return room;
+}
+
+// Item is one icon of the dock: a link or a button, with a dot while its module runs and a badge of what waits.
+function Item({ label, to, current, running, asks, onClick, children, data }: {
+  label: string; to?: string; current?: boolean; running?: number; asks?: number; onClick?: () => void; children: ReactNode;
+  data?: Record<string, string | boolean | undefined>;
+}) {
+  const { t } = useTranslation();
+  const said = [label, asks ? t('Waiting for you: {{n}}', { n: asks }) : undefined].filter(Boolean).join(' · ');
+  const body = (
+    <>
+      {children}
+      {!!running && !asks && <span className={s.dot} data-running aria-hidden />}
+      {!!asks && <span className={s.badge} data-asks={asks} aria-hidden>{asks > 99 ? '99+' : asks}</span>}
+    </>
+  );
+  return (
+    <Tooltip label={label} openDelay={300}>
+      {to
+        ? <a href={to} className={s.item} aria-label={said} aria-current={current ? 'page' : undefined} data-active={current || undefined} data-dock-item {...data}>{body}</a>
+        : <UnstyledButton className={s.item} aria-label={said} onClick={onClick} data-dock-item {...data}>{body}</UnstyledButton>}
+    </Tooltip>
+  );
+}
+
+// Dock is deck's navigation at the foot of the screen's column: the desktop, the pinned and the active modules, those
+// past what fits in one "+N", Deki and the gear. spec: SCR-039, DSCR-035
+export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: boolean; hidden?: boolean; onChat: () => void }) {
+  const { t } = useTranslation();
+  const menu = useMenuData();
+  const route = useRoute();
+  const name = useMasterName();
+  const mascot = useMascot();
+  const { motion } = useLook();
+  const attention = useLiveRead<Attention>('deck.attention_get', {}, { state: 'idle', count: 0 });
+  const at = useRef<HTMLElement>(null);
+  const room = useRoom(at);
+  const keyboard = useKeyboard(!!phone);
+  // wake plays the mascot's motion again as the pointer comes.
+  const [wake, setWake] = useState(0);
+  const byName = new Map(menu.projects.map((p) => [p.project ?? '', p]));
+  const pinned = menu.dock.map((n) => byName.get(n)).filter((p): p is MenuEntry => !!p);
+  const here = route.project && route.project !== menu.master?.project ? route.project : undefined;
+  const active = menu.projects.filter((p) => !menu.dock.includes(p.project ?? '') && (p.running || p.asks || p.project === here));
+  const fixed = 3 + pinned.length;
+  const slots = room ? Math.max(0, Math.floor((room - PAD - LINE * 2 + 4) / ITEM) - fixed) : active.length;
+  const fits = active.length <= slots;
+  const kept = fits ? active : active.filter((p) => p.project === here).concat(active.filter((p) => p.project !== here)).slice(0, Math.max(0, slots - 1));
+  const shown = active.filter((p) => kept.includes(p));
+  const folded = active.filter((p) => !kept.includes(p)).sort(waitsFirst);
+  const desktop = !route.project && route.screen === 'apps';
+  const mark = (p: MenuEntry, data: Record<string, string>) => (
+    <Item key={p.project} label={p.title} to={entryHref(p)} current={p.project === here} running={p.running} asks={p.asks} data={data}>
+      <ModuleMark entry={p} />
+    </Item>
+  );
+  return (
+    <nav ref={at} className={s.dock} aria-label={t('Dock')} data-dock data-phone={phone || undefined} data-surface="panel"
+      hidden={hidden || keyboard || undefined}>
+      <Item label={t('Desktop')} to={href({ screen: 'apps' })} current={desktop} data={{ 'data-dock-home': true }}>
+        <span className={s.glyph}><IconHome size={20} /></span>
+      </Item>
+      {pinned.map((p) => mark(p, { 'data-dock-pinned': p.project ?? '' }))}
+      {(shown.length > 0 || folded.length > 0) && <span className={s.line} data-dock-line aria-hidden />}
+      {shown.map((p) => mark(p, { 'data-dock-active': p.project ?? '' }))}
+      {folded.length > 0 && (
+        <Menu position="top" withinPortal shadow="md">
+          <Menu.Target>
+            <UnstyledButton className={s.item} aria-label={t('More modules: {{n}}', { n: folded.length })} data-dock-item data-dock-more={folded.length}>
+              <span className={s.glyph}>+{folded.length}</span>
+              {folded.some((p) => p.asks) && <span className={s.badge} data-asks aria-hidden>{folded.reduce((n, p) => n + (p.asks ?? 0), 0)}</span>}
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown p={4} miw={200} data-dock-more-menu>
+            {folded.map((p) => (
+              <Menu.Item key={p.project} component="a" href={entryHref(p)} leftSection={<ModuleMark entry={p} />} data-dock-folded={p.project}
+                rightSection={p.asks ? <span className={s.count}>{p.asks}</span> : p.running ? <span className={s.dotInline} aria-hidden /> : undefined}>
+                {p.title}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+      )}
+      <span className={s.line} data-dock-line aria-hidden />
+      <span onPointerEnter={(e) => { if (e.pointerType === 'mouse') setWake((n) => n + 1); }} className={s.slot}>
+        <Item label={t('Talk to {{name}}', { name })} onClick={onChat} data={{ 'data-dock-deki': true, 'data-chat-toggle': true, 'aria-expanded': String(open) }}>
+          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention.state)} size={36} still={!motion} wake={wake} /> : <IconSparkles size={20} />}</span>
+        </Item>
+      </span>
+      <Item label={t('Settings')} to={href({ screen: 'settings' })} current={(!route.project && !desktop) || (!!route.project && route.project === menu.master?.project)} data={{ 'data-dock-gear': true }}>
+        <span className={s.glyph}><IconSettings size={20} /></span>
+      </Item>
+    </nav>
+  );
+}

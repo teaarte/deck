@@ -53,7 +53,7 @@ func TestRealBrowserARequestInWords(t *testing.T) {
 			strings.Contains(today, "assignment_set") {
 			t.Fatalf("Today on a %s says what changes and why in words, the call only under its details: %s", size.name, today)
 		}
-		if menu := b.eval(visibleText + `('[data-places], [data-phone-tabs]')`); !strings.Contains(menu, "Today") {
+		if menu := b.eval(visibleText + `('[data-places]')`); !strings.Contains(menu, "Today") {
 			t.Fatalf("the client on a %s stays in the English of the settings: %s", size.name, menu)
 		}
 		b.shot("request-today-" + size.name)

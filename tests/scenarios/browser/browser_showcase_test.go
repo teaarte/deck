@@ -126,7 +126,7 @@ func TestRealBrowserShowcase(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/")
-	b.until("the tiles", `document.querySelector('[data-strip]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
+	b.until("the tiles", `document.querySelector('[data-dock]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
 	place(b, colsOf(b), harness.DeskCard{ID: "reading", X: 0, Y: 0, W: 2, H: 2},
 		harness.DeskCard{ID: "prices", X: 2, Y: 0, W: 2, H: 1}, harness.DeskCard{ID: "digest", X: 2, Y: 1, W: 1, H: 1})
 	b.open(b.base + "/?reload=1#/")
@@ -137,7 +137,7 @@ func TestRealBrowserShowcase(t *testing.T) {
 
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.open(b.base + "/?reload=2#/")
-	b.until("the tiles on a phone", `document.querySelector('[data-phone-tabs]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
+	b.until("the tiles on a phone", `document.querySelector('[data-dock][data-phone]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
 	if got := b.eval(`String(document.documentElement.scrollWidth <= innerWidth + 1)`); got != "true" {
 		t.Fatalf("the tiles fit the phone: %s", got)
 	}

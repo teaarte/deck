@@ -16,12 +16,11 @@ import s from './shell.module.css';
 import { ModuleMark } from './ModuleHead';
 import { Backdrop } from './Backdrop';
 import { ChatPanel } from './ChatPanel';
+import { Dock } from './Dock';
 import { Island } from './Island';
 import { ModuleLead } from './ModuleLead';
-import { PhoneTabs } from './PhoneTabs';
 import { TodayDate } from './TodayLead';
 import { Places } from './Places';
-import { Strip } from './Strip';
 import { BackButton, Toolbar } from './Toolbar';
 import { dropParam, followShows, onMove, still, useMoving, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
@@ -30,8 +29,8 @@ import { useChatLayout } from './useChatLayout';
 // A screen change fades the new screen in over CHANGE ms; under reduced motion or with the motion off it is a cut.
 const CHANGE = 260;
 
-// Shell is the frame of deck: the tiles or a screen under the tabs of its screens, the island
-// at the top, the strip at the foot, and the chat with the master beside it; on a phone the tabs of deck at its foot.
+// Shell is the frame of deck: the tiles or a screen under the tabs of its screens, the island at the top, the dock at
+// the foot, and the chat with the master beside it, on a phone a sheet over it.
 export function Shell() {
   useEffect(followShows, []);
   const { t } = useTranslation();
@@ -109,12 +108,11 @@ export function Shell() {
               </div>
             </ScreenLead.Provider>
           )}
-          <Strip phone={phone} open={chat} onChat={toggle} />
+          <Dock phone={phone} open={chat} hidden={phone && chat} onChat={toggle} />
         </main>
         <ChatPanel phone={phone} layout={layout} onDragging={setDragging}
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
       </div>
-      {phone && <PhoneTabs />}
       <PressAsks />
     </MenuContext.Provider>
   );

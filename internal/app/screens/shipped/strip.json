@@ -1,9 +1,0 @@
-{
-  "kind": "widget",
-  "name": "strip",
-  "sizes": ["4x1"],
-  "out": [
-    {"name": "attention", "type": "object", "source": {"from": "deck.attention_get", "input": {"fields": ["state", "line", "count"]}}},
-    {"name": "today", "type": "object", "source": {"from": "deck.today_get", "limit": 1, "input": {"fields": ["kind", "title", "text", "icon", "tone"]}}}
-  ]
-}

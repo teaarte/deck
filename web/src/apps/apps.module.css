@@ -281,8 +281,8 @@
   user-select: none;
 }
 
-/* The pencil that arranges the cards keeps to the bottom right of the screen's own column, over the strip, so it never
-   lies over the chat beside it; a phone keeps it above its tabs and the strip. */
+/* The pencil that arranges the cards keeps to the bottom right of the screen's own column, over the dock, so it never
+   lies over the chat beside it; a phone keeps it above the dock. */
 .arrangeDock {
   position: sticky;
   bottom: calc(var(--mantine-spacing-xl) + 56px);
@@ -304,7 +304,7 @@
 
 @media (max-width: 48em) {
   .arrangeDock {
-    bottom: calc(var(--tabs-height, 56px) + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2 + 52px);
+    bottom: calc(56px + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2);
   }
 
   .arrange {

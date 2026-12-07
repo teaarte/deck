@@ -47,8 +47,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "")
 	b.until("the tiles are the home of deck", `document.querySelector('[data-apps]') && document.querySelector('[data-module="web"]') && ![...document.querySelectorAll('[data-block]')].some((x) => !x.closest('[data-widget]'))`)
-	if got := b.eval(`[!document.querySelector('header'), !document.querySelector('[data-nav]'), !document.querySelector('[data-apps-home]'), !document.querySelector('[data-toolbar] [data-chat-toggle]') && !!document.querySelector('[data-strip][data-chat-toggle]'), !document.querySelector('[data-phone-tabs]')].join(' ')`); got != "true true true true true" {
-		t.Fatalf("the desktop has no header bar and no side menu, no button of the master at the top, Deki's strip at the foot: %s", got)
+	if got := b.eval(`[!document.querySelector('header'), !document.querySelector('[data-nav]'), !document.querySelector('[data-toolbar] a, [data-toolbar] [data-chat-toggle]'), !!document.querySelector('[data-dock] [data-dock-deki][data-chat-toggle]')].join(' ')`); got != "true true true true" {
+		t.Fatalf("the desktop has no header bar and no side menu, nothing of the way or the master at the top, Deki in the dock at the foot: %s", got)
 	}
 	if got := b.eval(`[...document.querySelectorAll('[data-module]')].map((x) => x.dataset.module).sort().join(' ')`); got != "solo web" {
 		t.Fatalf("the tiles of the modules without deck and the master: %s", got)
@@ -61,14 +61,14 @@ func TestRealBrowserShell(t *testing.T) {
 	b.open(b.base + "/#/deck/schedule")
 	b.until("the schedule", `location.hash === '#/deck/schedule'`)
 	b.until("the tab named after its screen, with Deki for its icon", `/^(\(\d+\) )?Schedule · deck$/.test(document.title) && document.querySelector('link[rel=icon]').getAttribute('href') === '/favicon.png'`)
-	if got := b.eval(`(() => { const home = document.querySelector('[data-apps-home]').getBoundingClientRect(), deki = document.querySelector('[data-island]').getBoundingClientRect();
+	if got := b.eval(`(() => { const home = document.querySelector('[data-dock-home]').getBoundingClientRect(), deki = document.querySelector('[data-island]').getBoundingClientRect();
 		const tabs = [...document.querySelectorAll('[data-places] a')].map((a) => a.getAttribute('href'));
-		return [home.left < 100, deki.right > innerWidth - 100, tabs[0] === '#/deck/cockpit', document.querySelector('[data-places] a[aria-current=page]').getAttribute('href')].join(' ') })()`); got != "true true true #/deck/schedule" {
-		t.Fatalf("the way to the tiles on the left, the island on the right, deck's screens as tabs under them, Today first: %s", got)
+		return [home.bottom > innerHeight - 100, deki.right > innerWidth - 100, tabs[0] === '#/deck/cockpit', document.querySelector('[data-places] a[aria-current=page]').getAttribute('href')].join(' ') })()`); got != "true true true #/deck/schedule" {
+		t.Fatalf("the way to the tiles in the dock at the foot, the island on the right, deck's screens as tabs under them, Today first: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-places] a[href="#/deck/cockpit"]').click(), '')`)
 	b.until("Today from its tab", `location.hash === '#/deck/cockpit'`)
-	b.until("what runs as a row of Today, its first line on Deki's strip and its date", `[...document.querySelectorAll('[data-main] [data-item]')].some((x) => x.innerText.includes('Score')) && document.querySelector('[data-strip] [data-today-line]') && document.querySelector('[data-today-date]')`)
+	b.until("what runs as a row of Today and its date", `[...document.querySelectorAll('[data-main] [data-item]')].some((x) => x.innerText.includes('Score')) && document.querySelector('[data-today-date]')`)
 	if got := b.eval(`String(document.querySelectorAll('[data-stat]').length)`); got != "0" {
 		t.Fatalf("the cockpit counts once, in its top, with no tiles that say it again: %s", got)
 	}
@@ -81,7 +81,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.shot("shell-cockpit")
 	b.until("the count of new notifications ahead of the tab's name", `/^\(1\) .+ · deck$/.test(document.title)`)
 
-	b.eval(`(document.querySelector('[data-apps-home]').click(), '')`)
+	b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
 	b.until("the tiles again", `document.querySelector('[data-module="web"]')`)
 	b.eval(`(document.querySelector('[data-app="web"]').click(), '')`)
 	b.until("a tile opens its module with its screens as tabs", `location.hash === '#/p/web/main' && document.querySelector('[data-places] a[href="#/p/web/more"]') && document.querySelector('[data-places] a[aria-current=page]')?.getAttribute('href') === '#/p/web/main'`)
@@ -191,7 +191,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.shot("shell-glass-dark")
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.open(b.base + "/#/deck/cockpit")
-	b.until("the dark cockpit", `document.querySelector('[data-today-line]') && document.querySelector('[data-grid] [data-block]')`)
+	b.until("the dark cockpit", `document.querySelector('[data-today-date]') && document.querySelector('[data-grid] [data-block]')`)
 	b.shot("shell-glass-dark-cockpit")
 	b.open(b.base + "/#/deck/look")
 	b.until("the appearance tab", `document.querySelector('[data-look="scheme"]')`)
@@ -203,27 +203,26 @@ func TestRealBrowserShell(t *testing.T) {
 
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.open(b.base + "/#/p/web/main")
-	b.until("the tabs of the phone", `document.querySelector('[data-phone-tabs]') && document.querySelector('[data-block] table')`)
+	b.until("the dock of the phone", `document.querySelector('[data-dock][data-phone]') && document.querySelector('[data-block] table')`)
 	if got := b.eval(`String(document.documentElement.scrollWidth <= innerWidth + 1)`); got != "true" {
 		t.Fatalf("the screen fits the width of a phone: %s", got)
 	}
-	if got := b.eval(`(() => { const t = document.querySelector('[data-phone-tabs]').getBoundingClientRect(), last = [...document.querySelectorAll('[data-block]')].at(-1);
-		const labels = [...document.querySelectorAll('[data-phone-tabs] [data-tab]')].map((x) => x.querySelector('span:last-child'));
-		return [document.querySelectorAll('[data-phone-tabs] [data-tab]').length, innerHeight - t.bottom >= 14, labels.every((l) => l.scrollWidth <= l.clientWidth),
-			document.querySelector('[data-tab="apps"]').hasAttribute('data-active'), !document.querySelector('[data-toolbar]'), document.querySelector('[data-phone-title]')?.innerText].join(' ') })()`); got != "4 true true true true web" {
-		t.Fatalf("four tabs at the foot of a phone, whole words, Modules active in a module, the title of the module on top: %s", got)
+	if got := b.eval(`(() => { const d = document.querySelector('[data-dock]').getBoundingClientRect();
+		return [innerHeight - d.bottom >= 14, d.left >= 0 && d.right <= innerWidth, [...document.querySelectorAll('[data-dock] [data-dock-active]')].map((x) => x.dataset.dockActive).join(','),
+			!!document.querySelector('[data-dock-active="web"][aria-current=page]'), !document.querySelector('[data-toolbar]'), document.querySelector('[data-phone-title]')?.innerText].join(' ') })()`); got != "true true web true true web" {
+		t.Fatalf("the dock at the foot of a phone, the module the owner is in marked there, the title of the module on top: %s", got)
 	}
 	b.shot("shell-phone")
-	b.eval(`(document.querySelector('[data-tab="more"]').click(), '')`)
-	b.until("the rest of deck behind More", `['#/deck/spend', '#/deck/files', '#/deck/settings'].every((h) => document.querySelector('[data-more] a[href="' + h + '"]')) && !document.querySelector('[data-more] a[href="#/deck/schedule"]')`)
-	b.shot("shell-phone-more")
-	b.eval(`(document.querySelector('[data-more] a[href="#/deck/spend"]').click(), '')`)
-	b.until("Spend from More, More active", `location.hash.startsWith('#/deck/spend') && document.querySelector('[data-tab="more"]').hasAttribute('data-active')`)
-	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
-	b.until("Deki's strip opens the chat as a sheet", `document.querySelector('[data-chat-phone] [data-chat-input]')`)
+	b.eval(`(document.querySelector('[data-dock-gear]').click(), '')`)
+	b.until("the rest of deck behind the gear", `location.hash.startsWith('#/deck/settings') && ['#/deck/spend', '#/deck/files', '#/deck/schedule'].every((h) => document.querySelector('[data-places] a[href="' + h + '"]'))`)
+	b.shot("shell-phone-gear")
+	b.eval(`(document.querySelector('[data-places] a[href="#/deck/spend"]').click(), '')`)
+	b.until("Spend from the gear's tabs, the gear marked", `location.hash.startsWith('#/deck/spend') && document.querySelector('[data-dock-gear][aria-current=page]')`)
+	b.eval(`(document.querySelector('[data-dock-deki]').click(), '')`)
+	b.until("Deki opens the chat as a sheet over the dock", `document.querySelector('[data-chat-phone] [data-chat-input]') && !document.querySelector('[data-dock]')?.getClientRects().length`)
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.open(b.base + "/#/deck/cockpit")
-	b.until("the cockpit on a phone", `document.querySelector('[data-today-line]') && document.querySelector('[data-grid] [data-block]')`)
+	b.until("the cockpit on a phone", `document.querySelector('[data-today-date]') && document.querySelector('[data-grid] [data-block]')`)
 	if got := b.eval(`String(document.documentElement.scrollWidth <= innerWidth + 1)`); got != "true" {
 		t.Fatalf("the cockpit fits the width of a phone: %s", got)
 	}

@@ -33,8 +33,8 @@ func TestRealBrowserDekiAndMotion(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/")
-	deki := `document.querySelector('[data-strip] [data-pose]:not([data-leaving])')`
-	b.until("no button of the master at the top, Deki on the strip of the tiles", `!document.querySelector('[data-toolbar] [data-chat-toggle]') && document.querySelector('[data-strip]')`)
+	deki := `document.querySelector('[data-dock-deki] [data-pose]:not([data-leaving])')`
+	b.until("no button of the master at the top, Deki in the dock of the desktop", `!document.querySelector('[data-toolbar] [data-chat-toggle]') && document.querySelector('[data-dock] [data-dock-deki]')`)
 	b.until("Deki at rest", deki+`?.dataset.pose === 'idle' && `+deki+`.querySelector('img').src.endsWith('/deki/chill.webp')`)
 
 	e.ScriptCall("picker", "deck.assignment_set", map[string]any{"role": "text", "project": "films", "models": []string{"openrouter/qwen"}})
@@ -42,14 +42,14 @@ func TestRealBrowserDekiAndMotion(t *testing.T) {
 	b.shot("deki-waiting")
 	b.until("the motion of the pose playing", deki+`.getAnimations().some((a) => a.playState === 'running')`)
 	b.until("the motion of the pose played a few times and rests", deki+`.getAnimations().length === 0`)
-	b.eval(`(window.img = ` + deki + `.querySelector('img'), document.querySelector('[data-strip]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), '')`)
+	b.eval(`(window.img = ` + deki + `.querySelector('img'), document.querySelector('[data-dock-deki]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), '')`)
 	b.until("Deki wakes as the pointer comes, the picture staying as it was", deki+`.getAnimations().some((a) => a.playState === 'running') && `+deki+`.querySelector('img') === window.img`)
 
 	b.eval(`(() => { window.moves = []; const go = document.startViewTransition.bind(document);
 		document.startViewTransition = (f) => { window.moves.push(document.querySelector('[data-module=picker]')?.style.viewTransitionName
 			|| document.querySelector('[data-module-view]')?.style.viewTransitionName || ''); return go(f) }; return '' })()`)
 	b.eval(`(document.querySelector('[data-app=picker]').click(), '')`)
-	b.until("the module open, Deki's strip under its screen", `location.hash.startsWith('#/p/picker/') && document.querySelector('[data-module-view]') && document.querySelector('[data-strip] [data-pose]')`)
+	b.until("the module open, Deki in the dock under its screen", `location.hash.startsWith('#/p/picker/') && document.querySelector('[data-module-view]') && document.querySelector('[data-dock-deki] [data-pose]')`)
 	b.until("the move over, the screen no longer named for it", `!document.querySelector('[data-module-view]').style.viewTransitionName`)
 	b.eval(`(history.back(), '')`)
 	b.until("the tiles again", `document.querySelector('[data-app=picker]')`)
@@ -64,7 +64,7 @@ func TestRealBrowserDekiAndMotion(t *testing.T) {
 		document.startViewTransition = (f) => { window.moves.push('move'); return go(f) }; return '' })()`)
 	b.eval(`(document.querySelector('[data-app=picker]').click(), '')`)
 	b.until("the module open", `location.hash.startsWith('#/p/picker/') && document.querySelector('[data-module-view]')`)
-	if got := b.eval(`String(window.moves.length) + ' ' + String(!!document.querySelector('[data-strip] [data-still]'))`); got != "0 true" {
+	if got := b.eval(`String(window.moves.length) + ' ' + String(!!document.querySelector('[data-dock-deki] [data-still]'))`); got != "0 true" {
 		t.Fatalf("no move once the owner turned the motion off: %s", got)
 	}
 }
@@ -94,14 +94,14 @@ func TestRealBrowserMascotPlaysItsStates(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/")
-	deki := `document.querySelector('[data-strip] [data-pose]:not([data-leaving])')`
+	deki := `document.querySelector('[data-dock-deki] [data-pose]:not([data-leaving])')`
 	b.until("the mascot at rest in its own frame, by its name", fmt.Sprintf(deki+`?.dataset.pose === 'idle' && `+deki+`.querySelector('img').src.endsWith(%q)
-		&& document.querySelector('[data-strip]').getAttribute('aria-label').includes('Bat')`, m.Frames["idle"]))
+		&& document.querySelector('[data-dock-deki]').getAttribute('aria-label').includes('Bat')`, m.Frames["idle"]))
 	b.shot("mascot-idle")
 	e.ScriptCall("picker", "deck.assignment_set", map[string]any{"role": "text", "project": "films", "models": []string{"openrouter/qwen"}})
 	b.until("the mascot waiting for the decision in its frame", fmt.Sprintf(deki+`?.dataset.pose === 'waiting' && `+deki+`.querySelector('img').src.endsWith(%q)`, m.Frames["waiting"]))
 	b.shot("mascot-waiting")
-	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
+	b.eval(`(document.querySelector('[data-dock-deki]').click(), '')`)
 	b.until("the chat names the master by the mascot's name, its face the frame of idle", fmt.Sprintf(`document.querySelector('[data-chat-panel]')?.innerText.includes('Bat')
 		&& document.querySelector('[data-chat-panel] [data-deki=head][data-own] img')?.src.endsWith(%q)`, m.Frames["idle"]))
 }

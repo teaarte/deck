@@ -25,8 +25,7 @@ const worstContrast = `(() => {
     return f && f !== 'none' ? f : getComputedStyle(el).backgroundColor; };
   const spots = [[canvas]];
   let worst = 99;
-  for (const [sel, text] of [['[data-phone-tabs]', '[data-phone-tabs] [data-tab]'], ['[data-phone-tabs]', '[data-phone-tabs] [data-tab][data-active]'],
-    ['.mantine-Tabs-list', '[role=tab]'], ['.mantine-Tabs-list', '[role=tab][data-active]']]) {
+  for (const [sel, text] of [['[data-dock]', '[data-dock] [data-active]'], ['.mantine-Tabs-list', '[role=tab]'], ['.mantine-Tabs-list', '[role=tab][data-active]']]) {
     const surface = document.querySelector(sel), el = document.querySelector(text);
     if (!surface || !el) continue;
     const fills = [];
@@ -145,16 +144,14 @@ func TestRealBrowserGlass(t *testing.T) {
 	if got := b.eval(`getComputedStyle(document.querySelector('input[data-field="title"]')).fontSize`); got == "16px" {
 		t.Fatalf("a field larger than 16px keeps its size on a touch screen: %s", got)
 	}
-	if got := style("[data-phone-tabs]", "backgroundColor") + " " + style("[data-phone-tabs]", "backdropFilter"); got != "rgba(34, 34, 40, 0.78) none" {
-		t.Fatalf("the tab bar of a phone floats in the tabs' material, with no blur: %s", got)
+	if got := b.eval(`(() => { const d = ` + materialOf("[data-dock]") + `, i = ` + materialOf("[data-island]") + `;
+		return d && i ? [d.kind, d.fill === i.fill, d.blur === i.blur].join(' ') : 'none' })()`); got != "panel true true" {
+		t.Fatalf("the dock of a phone wears the panel's material, as the island: %s", got)
 	}
 	if got, _ := strconv.ParseFloat(b.eval(worstContrast), 64); got < 4.5 {
-		t.Fatalf("the text of the tabs of a phone on the glass is AA: %.2f", got)
+		t.Fatalf("the dock of a phone on the glass is AA: %.2f", got)
 	}
-	b.eval(`(document.querySelector('[data-tab="more"]').click(), '')`)
-	b.until("the menu of More on a phone in the dialog's material", `(() => { const m = document.querySelector('.mantine-Menu-dropdown, .mantine-Popover-dropdown, .mantine-Drawer-content');
-		return !!m && getComputedStyle(m).backgroundColor === 'rgba(40, 40, 46, 0.86)' && getComputedStyle(m).backdropFilter === 'none' })()`)
-	b.shot("glass-phone-menu")
+	b.shot("glass-phone-dock")
 
 	media := func(name, value string) {
 		feature, _ := json.Marshal(map[string]any{"features": []map[string]string{{"name": name, "value": value}}})

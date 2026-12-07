@@ -12,7 +12,7 @@ const filledShown = `String([...document.querySelectorAll('.mantine-Button-root[
 	if (x.closest('[data-island]')) return false;
 	return x.checkVisibility() && r.width > 0 && r.bottom > 0 && r.top < innerHeight }).length)`
 
-// TestRealBrowserOneAccent: one filled button at most on the cockpit and the chat, decisions in words on Deki's strip,
+// TestRealBrowserOneAccent: one filled button at most on the cockpit and the chat, Deki in the dock waits for decisions,
 // clouds only in moments: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserOneAccent -v.
 func TestRealBrowserOneAccent(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -52,13 +52,13 @@ func TestRealBrowserOneAccent(t *testing.T) {
 	}
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.open(b.base + "/?theme=juce&scheme=light#/deck/apps")
-	b.until("the decisions in words on Deki's strip", `document.querySelector('[data-strip]')?.innerText.includes('Decisions wait: 2')`)
+	b.until("Deki in the dock waits for the decisions", `document.querySelector('[data-dock-deki] [data-pose]:not([data-leaving])')?.dataset.pose === 'waiting'`)
 	b.shot("accent-cards")
 	b.open(b.base + "/?theme=juce&scheme=light#/p/web/main")
-	b.until("Deki's strip", `document.querySelector('[data-strip]')`)
+	b.until("Deki in the dock", `document.querySelector('[data-dock-deki]')`)
 	if got := b.eval(filledShown); got != "0" && got != "1" {
 		t.Fatalf("a module's screen fills one button at most: %s", got)
 	}
-	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
+	b.eval(`(document.querySelector('[data-dock-deki]').click(), '')`)
 	b.until("the clouds with the chat open", `document.querySelector('[data-chat-input]') && `+backdropPictures+` === 'wide'`)
 }

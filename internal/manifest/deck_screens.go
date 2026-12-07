@@ -36,7 +36,7 @@ type Deck struct {
 	// Screens are deck's own, Menu the names of those in its menu, Project those it adds to every project.
 	Screens, Project []Screen
 	Menu             []string
-	// Widgets are deck's own, such as the island and the strip.
+	// Widgets are deck's own, such as the island and the chat.
 	Widgets []Widget
 }
 

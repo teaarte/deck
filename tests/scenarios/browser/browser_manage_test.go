@@ -69,7 +69,7 @@ func TestRealBrowserTheScreensOfManagement(t *testing.T) {
 		b.until("the two numbers of the spend", `[...document.querySelectorAll('[data-stat]')].filter((x) => x.offsetParent).length === 2`)
 		b.shot("manage-spend" + size.name)
 		b.open(b.base + "/#/deck/cockpit")
-		b.until("Today begins with the date, its first line in the strip", `document.querySelector('[data-strip] [data-today-line]') && document.querySelector('[data-screen-head] [data-today-date]')`)
+		b.until("Today begins with the date", `document.querySelector('[data-screen-head] [data-today-date]')`)
 		if got := b.eval(untitled); got != "true" {
 			t.Fatal("Today does not repeat its tab as a title")
 		}

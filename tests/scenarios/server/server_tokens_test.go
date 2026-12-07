@@ -143,19 +143,42 @@ func TestMasterManifestEditIsUndoneFromTheFeed(t *testing.T) {
 		t.Fatalf("an undone change is not undone twice: %d %s", code, out)
 	}
 
-	harness.Use(s, "manifest_save", map[string]any{"project": "notes", "manifest": edited})
-	harness.Use(s, "manifest_save", map[string]any{"project": "notes", "manifest": harness.PlainManifest})
-	e.Must("deck.feed_list", map[string]any{"kind": "change"}, &feed)
-	if len(feed) != 3 {
-		t.Fatalf("each change is a line: %+v", feed)
+	// A change by the token, found in the feed by its reason.
+	change := func(m, reason string) int64 {
+		t.Helper()
+		if out, failed := harness.Use(s, "manifest_save", map[string]any{"project": "notes", "manifest": m, "reason": reason}); failed {
+			t.Fatalf("manifest_save: %s", out)
+		}
+		e.Must("deck.feed_list", map[string]any{"kind": "change"}, &feed)
+		for _, f := range feed {
+			if strings.Contains(f.Text, ": "+reason) {
+				return f.ID
+			}
+		}
+		t.Fatalf("the change %q is a line: %+v", reason, feed)
+		return 0
 	}
-	if code, out := e.Call("deck.feed_undo", map[string]any{"entry": feed[1].ID}); code != 409 || !strings.Contains(string(out), "changed after") {
-		t.Fatalf("undo of a change the document moved on from is refused: %d %s", code, out)
+	well := strings.Replace(harness.PlainManifest, `"Does work"`, `"Does work well"`, 1)
+	described := strings.Replace(well, `"title": "Work"`, `"title": "Work hard"`, 1)
+	title := change(edited, "title again")
+	change(described, "better description")
+	e.Must("deck.feed_undo", map[string]any{"entry": title}, nil)
+	e.Must("deck.manifest_get", map[string]any{"project": "notes"}, &cur)
+	if strings.Contains(cur.Manifest, "Work hard") || !strings.Contains(cur.Manifest, "Does work well") {
+		t.Fatalf("undo of a change a later change of another part followed takes back only its own part: %s", cur.Manifest)
 	}
 
+	harder := strings.Replace(well, `"title": "Work"`, `"title": "Work harder"`, 1)
+	title = change(described, "title once more")
+	change(harder, "title harder")
+	if code, out := e.Call("deck.feed_undo", map[string]any{"entry": title}); code != 409 || !strings.Contains(string(out), "changed after") {
+		t.Fatalf("undo of a change whose part changed after is refused: %d %s", code, out)
+	}
+
+	n := len(feed)
 	e.Must("deck.manifest_save", map[string]any{"project": "notes", "manifest": edited}, nil)
 	e.Must("deck.feed_list", map[string]any{"kind": "change"}, &feed)
-	if len(feed) != 3 {
+	if len(feed) != n {
 		t.Fatalf("the owner's own changes are not listed: %+v", feed)
 	}
 }

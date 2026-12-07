@@ -14,7 +14,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "text": {
@@ -50,11 +50,11 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -89,7 +89,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "scan": {
@@ -142,7 +142,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "tag": {
@@ -178,7 +178,7 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -214,7 +214,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -365,7 +365,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -533,7 +533,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -964,7 +964,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -997,7 +997,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -1232,7 +1232,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -1265,7 +1265,7 @@
             "type": "array"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -1479,7 +1479,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -1526,7 +1526,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -1657,7 +1657,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -1795,7 +1795,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -4357,7 +4357,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -5413,7 +5413,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -6360,7 +6360,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -6395,7 +6395,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -6591,7 +6591,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -6855,7 +6855,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -7024,7 +7024,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -7334,7 +7334,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace's (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7373,7 +7373,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace's (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7395,7 +7395,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -7543,7 +7543,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -7694,7 +7694,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace's (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7736,7 +7736,7 @@
         "additionalProperties": false,
         "properties": {
           "project": {
-            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace's (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7769,7 +7769,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -7910,7 +7910,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -8132,7 +8132,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -8794,7 +8794,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -8955,7 +8955,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -9094,7 +9094,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -9269,7 +9269,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -9349,7 +9349,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -9597,7 +9597,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -9832,7 +9832,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -9926,7 +9926,7 @@
             "type": "array"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -10017,7 +10017,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -10058,7 +10058,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -10155,7 +10155,7 @@
             "type": "integer"
           },
           "undo": {
-            "description": "A revision of the manifest whose change from the revision before it is taken back from the current one by parts, keeping the changes made after it; give no manifest or parts with it",
+            "description": "A revision whose change from the one before it is taken back from the current manifest, later changes kept; alone, without manifest or parts",
             "type": "integer"
           }
         },
@@ -10186,7 +10186,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -10328,7 +10328,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -10578,7 +10578,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -10664,7 +10664,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -11588,7 +11588,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -11635,7 +11635,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -11723,7 +11723,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -11881,7 +11881,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -11932,7 +11932,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -12866,8 +12866,8 @@
     {
       "name": "deck.module_use_list",
       "title": "Module use",
-      "description": "How the owner used a module in the last 13 weeks: each screen, tab and command of its current manifest with the last day used and the uses by week, this week first; a script's or an agent's calls count nothing.",
-      "tool": "How the owner used a module in the last 13 weeks: each screen, tab and command of its current manifest with the last day used and the uses by week, this week first; a script's or an agent's calls count nothing.",
+      "description": "How the owner used a module in 13 weeks: each screen, tab and command of its manifest with the last day used and uses by week, this week first; calls of scripts and agents count nothing.",
+      "tool": "How the owner used a module in 13 weeks: each screen, tab and command of its manifest with the last day used and uses by week, this week first; calls of scripts and agents count nothing.",
       "callers": [
         "owner",
         "master",
@@ -12882,7 +12882,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -13225,7 +13225,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -13300,7 +13300,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -13388,7 +13388,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -13600,7 +13600,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -14024,7 +14024,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -14117,7 +14117,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -14450,7 +14450,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -14963,7 +14963,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -15079,7 +15079,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -15114,7 +15114,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -15367,7 +15367,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -15452,7 +15452,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -15644,7 +15644,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -15906,7 +15906,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -16072,7 +16072,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -16145,7 +16145,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -16357,7 +16357,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -16546,7 +16546,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17034,7 +17034,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17098,7 +17098,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17185,7 +17185,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17249,7 +17249,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17301,7 +17301,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17379,7 +17379,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17511,7 +17511,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17616,7 +17616,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17749,7 +17749,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -17793,7 +17793,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -18152,7 +18152,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -18351,7 +18351,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -18698,7 +18698,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -18860,7 +18860,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -19107,7 +19107,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
             "items": {
               "type": "string"
             },
@@ -19177,7 +19177,7 @@
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -19342,7 +19342,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19380,7 +19380,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19415,7 +19415,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19454,7 +19454,7 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "work": {
@@ -19497,7 +19497,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19532,7 +19532,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "status": {
@@ -19580,7 +19580,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19649,7 +19649,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19685,7 +19685,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19797,7 +19797,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19839,7 +19839,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19877,7 +19877,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -19909,7 +19909,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "text": {
@@ -19945,11 +19945,11 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -19984,7 +19984,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "scan": {
@@ -20037,7 +20037,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "tag": {
@@ -20073,7 +20073,7 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -20109,7 +20109,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -20161,7 +20161,7 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "screen": {
@@ -20220,7 +20220,7 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "screen": {
@@ -20262,11 +20262,11 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -20297,7 +20297,7 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -20334,7 +20334,7 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "revision": {
@@ -20374,7 +20374,7 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -20410,7 +20410,7 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "task": {
@@ -20451,7 +20451,7 @@
             "type": "string"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -20483,7 +20483,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "text": {
@@ -20519,11 +20519,11 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "why": {
-            "description": "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it",
+            "description": "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes",
             "type": "string"
           }
         },
@@ -20558,7 +20558,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "scan": {
@@ -20611,7 +20611,7 @@
       "input": {
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           },
           "tag": {
@@ -20647,7 +20647,7 @@
         "additionalProperties": false,
         "properties": {
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },
@@ -20683,7 +20683,7 @@
             "type": "integer"
           },
           "retry_key": {
-            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
             "type": "string"
           }
         },

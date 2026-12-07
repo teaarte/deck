@@ -466,7 +466,7 @@ func Prepare(c *Command) error {
 		return fmt.Errorf("command %q input: %w", c.Name, err)
 	}
 	if c.retries && !c.keyed {
-		in, err := withField(c.Input, RetryKey, "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another")
+		in, err := withField(c.Input, RetryKey, "While a process of this command with the same key still runs, the call returns it instead of starting another")
 		if err != nil {
 			return fmt.Errorf("command %q input: %w", c.Name, err)
 		}
@@ -525,7 +525,7 @@ func (c *Command) Same(input json.RawMessage) string {
 // WhyKey is the field of the input of a call that may wait for the owner's yes: why the caller asks, in its words.
 const WhyKey = "why"
 
-const whyField = "Why you call it: one short sentence for the owner, in the language deck gives; a call that waits for the owner's yes is refused without it"
+const whyField = "Why you call it, one short sentence for the owner in the language deck gives; required when the call waits for the owner's yes"
 
 // hasField says an input schema has a property of the name.
 func hasField(in json.RawMessage, name string) bool {

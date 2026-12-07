@@ -216,7 +216,7 @@ func tabsOf(bs []manifest.Block) []string {
 // Commands are the read of the use of a module.
 func (s *Service) Commands() []*registry.Command {
 	return []*registry.Command{registry.Read("module_use_list", "Module use",
-		"How the owner used a module in the last 13 weeks: each screen, tab and command of its current manifest with the last day used and the uses by week, this week first; a script's or an agent's calls count nothing.",
+		"How the owner used a module in 13 weeks: each screen, tab and command of its manifest with the last day used and uses by week, this week first; calls of scripts and agents count nothing.",
 		registry.Everyone, s.list).Brief("screens.name", "screens.last_used", "tabs.screen", "tabs.name", "tabs.last_used",
 		"commands.name", "commands.last_used").Brings(registry.FromDeck).On(registry.Static)}
 }

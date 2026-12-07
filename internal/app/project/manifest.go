@@ -67,7 +67,7 @@ type manifestSaveIn struct {
 	New        []string `type:"text[]" opt:"" desc:"The text that replaces each old part, in the same order"`
 	Reason     string   `opt:"" desc:"Why it changed"`
 	IfRevision int64    `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
-	Undo       int64    `opt:"" desc:"A revision of the manifest whose change from the revision before it is taken back from the current one by parts, keeping the changes made after it; give no manifest or parts with it"`
+	Undo       int64    `opt:"" desc:"A revision whose change from the one before it is taken back from the current manifest, later changes kept; alone, without manifest or parts"`
 }
 
 func (s *Service) manifestSave(ctx context.Context, act registry.Actor, in manifestSaveIn) (any, error) {

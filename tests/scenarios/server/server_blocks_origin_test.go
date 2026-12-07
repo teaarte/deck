@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"deck2/internal/app"
+	"deck2/internal/auth"
 	deckhome "deck2/internal/home"
 	"deck2/tests/harness"
 )
@@ -101,5 +103,29 @@ func TestAShaderFrameHasNoWayOut(t *testing.T) {
 	}
 	if r, body := get(e.URL, "/shader.html"); r.StatusCode != http.StatusNotFound || strings.Contains(body, "u_accent") {
 		t.Fatalf("the main origin refuses the shader page: %d", r.StatusCode)
+	}
+}
+
+// TestAFrameWithoutTheSecondOriginSaysWhichFrame: a deck with no second origin refuses a custom block's frame and a
+// shader's, each in its own words. spec: SCR-008, OPS-019
+func TestAFrameWithoutTheSecondOriginSaysWhichFrame(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
+		var mains []auth.Origin
+		for _, o := range c.Origins.List() {
+			mains = append(mains, auth.Origin{Main: o.Main})
+		}
+		c.Origins = auth.NewOrigins(mains...)
+	}))
+	for path, says := range map[string]string{"/custom": "deck: custom blocks need the second port", "/shader": "deck: shaders need the second port"} {
+		r, err := http.Get(e.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		if r.StatusCode != http.StatusNotFound || strings.TrimSpace(string(b)) != says {
+			t.Fatalf("%s without the second origin: %d %q, want %q", path, r.StatusCode, b, says)
+		}
 	}
 }

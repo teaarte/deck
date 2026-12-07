@@ -104,16 +104,16 @@ func (s *Server) framesOnly(next http.Handler) http.Handler {
 }
 
 // toSide sends a frame of the client, a custom block's or a shader's, to its page on the second origin of the origin
-// the client came to.
-func (s *Server) toSide(page string) http.HandlerFunc {
+// the client came to; noSide and unnamed are its refusals without that origin or without a name a CSP can hold.
+func (s *Server) toSide(page, noSide, unnamed string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		o := originOf(r)
 		if o.Side == "" {
-			refuse(w, r, "deck: custom blocks need the second port", http.StatusNotFound)
+			refuse(w, r, noSide, http.StatusNotFound)
 			return
 		}
 		if !named(o.RPID()) {
-			refuse(w, r, "deck: custom blocks need an address a CSP names, such as localhost or an IPv4 one", http.StatusNotFound)
+			refuse(w, r, unnamed, http.StatusNotFound)
 			return
 		}
 		http.Redirect(w, r, o.Side+page, http.StatusFound)

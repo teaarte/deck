@@ -53,8 +53,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/mcp/", loopbackOnly(s.app.Gateway))
 	mux.HandleFunc("/mcp", s.automation)
 	mux.Handle("/", s.framesOnly(http.FileServerFS(s.web)))
-	mux.HandleFunc("GET /custom", s.toSide("/sandbox.html"))
-	mux.HandleFunc("GET /shader", s.toSide("/shader.html"))
+	mux.HandleFunc("GET /custom", s.toSide("/sandbox.html", "deck: custom blocks need the second port",
+		"deck: custom blocks need an address a CSP names, such as localhost or an IPv4 one"))
+	mux.HandleFunc("GET /shader", s.toSide("/shader.html", "deck: shaders need the second port",
+		"deck: shaders need an address a CSP names, such as localhost or an IPv4 one"))
 	s.rites(mux)
 
 	api := http.NewServeMux()

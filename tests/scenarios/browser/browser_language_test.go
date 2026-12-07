@@ -60,10 +60,10 @@ func TestRealBrowserRussianTodayAndChat(t *testing.T) {
 			t.Errorf("the dock on a %s has English words: %s", look, got)
 		}
 		b.open(b.base + "/#/deck/cockpit")
-		b.until("Today with what runs", `document.querySelector('[data-block] [data-since]')`)
+		b.until("Today with what runs", `document.querySelector('[data-today-panel] [data-block] [data-since]')`)
 		time.Sleep(500 * time.Millisecond)
 		b.shot("russian-today-" + look)
-		if got := b.eval(english + `(document.querySelector('main') ?? document.body, ` + names + `)`); got != "" {
+		if got := b.eval(english + `(document.querySelector('[data-island]'), ` + names + `)`); got != "" {
 			t.Errorf("Today on a %s has English words: %s", look, got)
 		}
 	}

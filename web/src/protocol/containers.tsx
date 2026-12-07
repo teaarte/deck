@@ -22,8 +22,8 @@ const InTab = createContext(false);
 // Inside is set inside columns: columns there are one column of blocks.
 const Inside = createContext(false);
 
-// ScreenBody is the root of a screen or a tab: its title with what the frame puts beside it and its dialogs' buttons,
-// the frame's lead under it, and a grid of its blocks; a tab asks for its blocks once it is shown.
+// ScreenBody is the root of a screen or a tab: its title with its dialogs' buttons, the frame's lead under it, and a
+// grid of its blocks; a tab asks for its blocks once it is shown.
 export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: BlockPort }) {
   const dialogs = ids(p.dialogs);
   const root = !p.name && !!p.title;
@@ -38,10 +38,10 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const side = ids(p.side);
   const body = (
     <Stack gap="lg" data-screen data-span="full">
-      {(titled || dialogs.length > 0 || under || (root && lead.beside)) && (
+      {(titled || dialogs.length > 0 || under) && (
         <Group justify="space-between" align="center" gap="sm" data-screen-head>
           {titled ? <IconTitle order={2} className={s.screenTitle} title={String(p.title)} icon={p.icon} size={24} /> : under || <span />}
-          {(dialogs.length > 0 || (root && lead.beside)) && <Group gap="sm">{root && lead.beside}{dialogs.map((id) => <span key={id}><Drawn id={id} /></span>)}</Group>}
+          {dialogs.length > 0 && <Group gap="sm">{dialogs.map((id) => <span key={id}><Drawn id={id} /></span>)}</Group>}
         </Group>
       )}
       {titled && under}

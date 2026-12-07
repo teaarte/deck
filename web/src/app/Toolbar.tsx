@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { ActionIcon, Group, Tooltip } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -30,14 +29,13 @@ export function BackButton() {
   );
 }
 
-// Toolbar is the head of a screen on a wide screen: the way back from a record, and the island.
-export function Toolbar({ master }: { master: ReactNode }) {
+// Toolbar is the head of a screen on a wide screen: the way back from a record, under the band the island floats in.
+export function Toolbar() {
   return (
     <div className={s.toolbar} data-toolbar>
       <Group gap="xs" wrap="nowrap" miw={0}>
         <BackButton />
       </Group>
-      {master}
     </div>
   );
 }

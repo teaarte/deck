@@ -7,12 +7,12 @@ import (
 	"deck2/tests/harness"
 )
 
-// filledShown counts the filled buttons a person sees in the window, those of the island apart.
+// filledShown counts the filled buttons a person sees in the window, those of the island's ask card apart.
 const filledShown = `String([...document.querySelectorAll('.mantine-Button-root[data-variant="filled"]')].filter((x) => { const r = x.getBoundingClientRect();
-	if (x.closest('[data-island]')) return false;
+	if (x.closest('[data-island]') && !x.closest('[data-today-panel]')) return false;
 	return x.checkVisibility() && r.width > 0 && r.bottom > 0 && r.top < innerHeight }).length)`
 
-// TestRealBrowserOneAccent: one filled button at most on the cockpit and the chat, Deki in the dock waits for decisions,
+// TestRealBrowserOneAccent: one filled button at most on Today and the chat, Deki in the dock waits for decisions,
 // clouds only in moments: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserOneAccent -v.
 func TestRealBrowserOneAccent(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")

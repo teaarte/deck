@@ -41,7 +41,7 @@ func (b *playwright) islandAt() rect {
 	return r
 }
 
-// islandEnv is a deck with a module whose posts through a token wait for the owner, and the browser on Today.
+// islandEnv is a deck with a module whose posts through a token wait for the owner, and the browser on the desktop.
 func islandEnv(t *testing.T, w, h int) (*harness.Env, *playwright, func(id string), func() int) {
 	t.Helper()
 	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
@@ -56,13 +56,13 @@ func islandEnv(t *testing.T, w, h int) (*harness.Env, *playwright, func(id strin
 	}
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": w, "height": h})
-	b.Open(e, "#/deck/cockpit")
+	b.Open(e, "#/")
 	b.until("a calm island in the panel's material", islandEl+`?.dataset.island === 'idle' && `+islandStill+` && `+materialOf("[data-island]")+`?.kind === 'panel'`)
 	return e, b, post, func() int { return len(svc.Requests()) }
 }
 
-// grows checks the island grew from its anchor, the right corner or the top centre, wearing its material as it stands.
-func grows(t *testing.T, b *playwright, folded, grown rect, centre bool) {
+// grows checks the island grew from the top centre, wearing its material as it stands.
+func grows(t *testing.T, b *playwright, folded, grown rect) {
 	t.Helper()
 	near := func(a, b float64) bool { return math.Abs(a-b) < 2 }
 	switch {
@@ -70,10 +70,8 @@ func grows(t *testing.T, b *playwright, folded, grown rect, centre bool) {
 		t.Fatalf("the island grows into the ask's card: %+v then %+v", folded, grown)
 	case !near(grown.Y, folded.Y):
 		t.Fatalf("the island keeps its top: %+v then %+v", folded, grown)
-	case centre && !near(grown.X+grown.W/2, folded.X+folded.W/2):
-		t.Fatalf("on a phone the island grows from the top centre: %+v then %+v", folded, grown)
-	case !centre && !near(grown.X+grown.W, folded.X+folded.W):
-		t.Fatalf("on a computer the island grows from its right corner: %+v then %+v", folded, grown)
+	case !near(grown.X+grown.W/2, folded.X+folded.W/2):
+		t.Fatalf("the island grows from the top centre: %+v then %+v", folded, grown)
 	}
 	if got := b.eval(everyWorn); got != "ok" {
 		t.Fatalf("the grown island wears its material where it stands: %s", got)
@@ -91,15 +89,15 @@ func grows(t *testing.T, b *playwright, folded, grown rect, centre bool) {
 	}
 }
 
-// TestRealBrowserIslandGrowsForAnAsk: on a computer the calm island at the top right grows from its corner into the
-// ask's card, its buttons the ask's own; folded it keeps the count; with reduced motion it grows at once, still there.
+// TestRealBrowserIslandGrowsForAnAsk: on a computer the calm island at the top centre grows from it into the ask's
+// card, its buttons the ask's own; folded it keeps the count; with reduced motion it grows at once, still there.
 func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
 	e, b, post, sent := islandEnv(t, 1440, 900)
 	folded := b.islandAt()
-	if folded.X+folded.W < folded.VW-420 || folded.Y > 80 {
-		t.Fatalf("the island sits at the top right: %+v", folded)
+	if math.Abs(folded.X+folded.W/2-folded.VW/2) > 2 || folded.Y > 80 {
+		t.Fatalf("the island sits at the top centre: %+v", folded)
 	}
 	if got := b.eval(`getComputedStyle(` + islandEl + `).transitionDuration`); got == "0s" || got == "" {
 		t.Fatalf("the island grows in motion: %q", got)
@@ -109,7 +107,7 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	post("a")
 	b.until("the island grown into the ask's card", islandEl+`?.dataset.island === 'ask' && 'grown' in `+islandEl+`.dataset && `+
 		islandEl+`.querySelector('[data-ask] [data-verb="allow"]') && `+islandStill)
-	grows(t, b, folded, b.islandAt(), false)
+	grows(t, b, folded, b.islandAt())
 	b.shot("island-ask")
 
 	b.press(`[data-island-pill]`)
@@ -133,7 +131,7 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	if got := b.eval(`[getComputedStyle(` + islandEl + `).transitionDuration, getComputedStyle(` + islandEl + `.lastElementChild).transitionDuration].join(' ')`); got != "0s 0s" {
 		t.Fatalf("with reduced motion the island grows without motion: %q", got)
 	}
-	grows(t, b, still, b.islandAt(), false)
+	grows(t, b, still, b.islandAt())
 	b.shot("island-reduced")
 }
 
@@ -151,7 +149,7 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	post("a")
 	post("b")
 	b.until("the island grown into the first ask", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]') && `+islandStill)
-	grows(t, b, folded, b.islandAt(), true)
+	grows(t, b, folded, b.islandAt())
 	b.shot("island-phone-ask")
 	b.press(`[data-island] [data-verb="later"]`)
 	b.until("the island folded, both asks counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)

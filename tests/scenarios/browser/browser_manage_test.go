@@ -68,12 +68,6 @@ func TestRealBrowserTheScreensOfManagement(t *testing.T) {
 		b.open(b.base + "/#/deck/spend")
 		b.until("the two numbers of the spend", `[...document.querySelectorAll('[data-stat]')].filter((x) => x.offsetParent).length === 2`)
 		b.shot("manage-spend" + size.name)
-		b.open(b.base + "/#/deck/cockpit")
-		b.until("Today begins with the date", `document.querySelector('[data-screen-head] [data-today-date]')`)
-		if got := b.eval(untitled); got != "true" {
-			t.Fatal("Today does not repeat its tab as a title")
-		}
-		b.shot("manage-today" + size.name)
 		b.open(b.base + "/#/deck/files")
 		folder := `[...document.querySelectorAll('[data-place]')].find((x) => x.offsetParent && x.innerText.includes('inbox'))`
 		b.until("the folders of the modules with what they hold", folder+`?.querySelector('[data-place-meta]')`)

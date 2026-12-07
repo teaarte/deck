@@ -1,33 +1,49 @@
-/* The island lies in the flow of the page and wears the panel's material. */
+/* The island floats at the top centre of the window in a layer of its own, out of the page's flow, over the screen,
+   the chat and the dock; it wears the panel's material. */
 .place {
+  position: fixed;
+  top: max(var(--deck-gap), env(safe-area-inset-top));
+  left: 50%;
+  z-index: var(--deck-layer-island);
   display: flex;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-.place[data-phone] {
   justify-content: center;
-  margin-bottom: 8px;
+  width: max-content;
+  max-width: calc(100vw - var(--deck-gap) * 2);
+  transform: translateX(-50%);
 }
 
 .island {
-  --island-width: 240px;
   --island-grow: 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  width: var(--island-width);
+  display: flex;
+  flex-direction: column;
+  width: var(--island-width, auto);
   max-width: 100%;
   border-radius: var(--deck-panel-radius);
+  interpolate-size: allow-keywords;
   transition: width var(--island-grow);
 }
 
 .island[data-grown] {
-  --island-width: min(420px, 100%);
+  --island-width: min(420px, calc(100vw - var(--deck-gap) * 2));
+}
+
+.island[data-today] {
+  --island-width: min(430px, calc(100vw - var(--deck-gap) * 2));
+  max-height: calc(100dvh - var(--deck-gap) * 2);
+}
+
+.place[data-phone] .island[data-today] {
+  --island-width: calc(100vw - var(--deck-gap) * 2);
+  height: calc(100dvh - max(var(--deck-gap), env(safe-area-inset-top)) - var(--deck-gap));
 }
 
 .pill {
   display: flex;
+  flex: none;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 0 14px;
   border: 0;
@@ -35,25 +51,50 @@
   color: inherit;
   font: inherit;
   font-size: var(--mantine-font-size-sm);
-  text-align: start;
-}
-
-button.pill {
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.mark {
-  display: inline-flex;
+.dot {
   flex: none;
-  color: var(--mantine-primary-color-light-color);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-dimmed);
+}
+
+.dot[data-state='working'],
+.dot[data-state='chat'] {
+  background: var(--mantine-primary-color-filled);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.dot[data-state='done'] {
+  background: var(--mantine-color-green-filled);
+}
+
+.dot[data-state='error'] {
+  background: var(--mantine-color-red-filled);
+}
+
+.dot[data-state='ask'] {
+  background: var(--mantine-color-orange-filled);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .line {
-  flex: 1;
+  max-width: 220px;
   min-width: 0;
   overflow: hidden;
+  font-weight: 400;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
 }
 
 .count {
@@ -74,15 +115,19 @@ button.pill {
 
 .body {
   display: grid;
+  flex: 1;
+  min-height: 0;
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--island-grow);
 }
 
-.island[data-grown] .body {
+.island:is([data-grown], [data-today]) .body {
   grid-template-rows: 1fr;
 }
 
 .inner {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
@@ -91,14 +136,45 @@ button.pill {
   padding: 0 14px 14px;
 }
 
-:root[data-deck-motion='off'] .island,
-:root[data-deck-motion='off'] .body {
+.today {
+  flex: 1;
+  min-height: 0;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.grip {
+  position: sticky;
+  bottom: 0;
+  height: 24px;
+  margin: 0 auto;
+  width: 60px;
+  cursor: grab;
+  touch-action: none;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 12px auto 0;
+    border-radius: var(--mantine-radius-xl);
+    background: var(--mantine-color-default-border);
+  }
+}
+
+:root[data-deck-motion='off'] :is(.island, .body),
+:root[data-deck-motion='off'] .dot {
   transition: none;
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .island,
-  .body {
+  .body,
+  .dot {
     transition: none;
+    animation: none;
   }
 }

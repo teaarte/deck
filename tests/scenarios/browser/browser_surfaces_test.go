@@ -83,7 +83,7 @@ func TestRealBrowserSurfacesWearTheirMaterials(t *testing.T) {
 	b.shot("surfaces-tiles")
 
 	b.eval(`(location.hash = '#/deck/cockpit', '')`)
-	b.until("Today", `document.querySelector('[data-block][data-surface]')`)
+	b.until("Today", `document.querySelector('[data-today-panel] [data-block][data-surface]')`)
 	for _, check := range []struct{ what, js string }{{"each surface of Today wears its material", everyWorn}, {"Today's buttons press", allHTML}} {
 		if got := b.eval(check.js); got != "ok" {
 			t.Fatalf("%s: %s", check.what, got)
@@ -91,6 +91,9 @@ func TestRealBrowserSurfacesWearTheirMaterials(t *testing.T) {
 	}
 	b.shot("surfaces-today")
 
+	// Today stands over the desktop, whose card grows into its module's screen; a screen of deck fades into it.
+	b.eval(`(location.hash = '#/deck/settings', '')`)
+	b.until("the settings", `document.querySelector('[data-places] a[aria-current=page]')`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
 	if got := b.eval(screenChange); got != "260" {
@@ -126,7 +129,7 @@ func TestRealBrowserReducedMotionCutsAScreenChange(t *testing.T) {
 	e, b := surfacesEnv(t)
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); }`})
 	b.Open(e, "#/deck/cockpit")
-	b.until("Today", `document.querySelector('[data-block][data-surface]')`)
+	b.until("Today", `document.querySelector('[data-today-panel] [data-block][data-surface]')`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
 	if got := b.eval(screenChange + ` + ' ' + document.querySelector('[data-module-view]').getAnimations().length`); got != "0 0" {

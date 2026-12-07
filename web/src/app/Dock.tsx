@@ -8,7 +8,7 @@ import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useLook } from '../theme/look';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { ModuleMark } from './ModuleHead';
-import { href, useRoute } from './router';
+import { href, onDesktop, useRoute } from './router';
 import s from './dock.module.css';
 
 // ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
@@ -96,7 +96,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const kept = fits ? active : active.filter((p) => p.project === here).concat(active.filter((p) => p.project !== here)).slice(0, Math.max(0, slots - 1));
   const shown = active.filter((p) => kept.includes(p));
   const folded = active.filter((p) => !kept.includes(p)).sort(waitsFirst);
-  const desktop = !route.project && route.screen === 'apps';
+  const desktop = onDesktop(route);
   const mark = (p: MenuEntry, data: Record<string, string>) => (
     <Item key={p.project} label={p.title} to={entryHref(p)} current={p.project === here} running={p.running} asks={p.asks} data={data}>
       <ModuleMark entry={p} />

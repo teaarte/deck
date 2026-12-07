@@ -159,8 +159,8 @@ func TestRealBrowserFallbacksOpenAtOnce(t *testing.T) {
 	}
 }
 
-// TestRealBrowserANewAskComesToTodayLive: a call that waits for the owner shows on the card of Today by the event of
-// it, with no reload.
+// TestRealBrowserANewAskComesToTodayLive: a call that waits for the owner grows the island, Today's handle, by the
+// event of it, with no reload.
 func TestRealBrowserANewAskComesToTodayLive(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -173,13 +173,13 @@ func TestRealBrowserANewAskComesToTodayLive(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/")
-	b.until("the card of Today, calm", `document.body.innerText.includes('All is well')`)
-	b.eval(`(window.seen = 0, (function wait() { if (document.body.innerText.includes('One decision waits')) window.seen = performance.now(); else requestAnimationFrame(wait) })(), '')`)
+	b.until("the island, calm", islandEl+`?.dataset.island === 'idle'`)
+	b.eval(`(window.seen = 0, (function wait() { if (` + islandEl + `?.dataset.island === 'ask') window.seen = performance.now(); else requestAnimationFrame(wait) })(), '')`)
 	e.ScriptCall("picker", "deck.assignment_set", map[string]any{"role": "text", "project": "films", "models": []string{"openrouter/qwen"}})
 	asked := time.Now()
-	b.until("the decision on Today", `window.seen > 0`)
+	b.until("the decision on the island", `window.seen > 0`)
 	if d := time.Since(asked); d > 3*time.Second {
-		t.Fatalf("the decision came to Today %v after it was asked", d)
+		t.Fatalf("the decision came to the island %v after it was asked", d)
 	}
 	b.shot("today-live-ask")
 	if got := b.eval(`String(performance.getEntriesByType('navigation').length)`); !strings.HasPrefix(got, "1") {

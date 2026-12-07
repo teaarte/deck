@@ -1,6 +1,5 @@
 import type { MenuGet } from '../lib/frame.gen';
 import { createContext, useContext } from 'react';
-import i18n from '../lib/i18n';
 import { useLiveRead } from './useLiveRead';
 
 // Menu is what deck.menu_get gives: the pulse, deck's screens, the projects of the side, the master and the foot.
@@ -27,15 +26,14 @@ export const useMenu = () => useLiveRead<Menu>('deck.menu_get', {}, EMPTY);
 // Place is a screen to open, of a project or of deck.
 export type Place = ScreenLink & { project?: string };
 
-// placesOf are the module's own screens, its files and settings left to its menu; deck's and the master's are one row:
-// Today, then menu_get's system groups.
+// placesOf are the module's own screens, its files and settings left to its menu; deck's and the master's are one row,
+// menu_get's system groups.
 export function placesOf(m: Menu, project?: string): Place[] {
   if (!project || project === m.master?.project) {
     const deck = new Set(m.system.flatMap((g) => g.links).filter((l) => !l.project).map((l) => l.title));
     // A master's tab named as one of deck's takes the master's name.
-    const own: Place[] = m.system.flatMap((g) => g.links.map((l) => !l.project || !deck.has(l.title) ? l
+    return m.system.flatMap((g) => g.links.map((l) => !l.project || !deck.has(l.title) ? l
       : { ...l, title: g.links.length === 1 ? g.title ?? l.title : `${g.title} · ${l.title}` }));
-    return [{ name: 'cockpit', title: i18n.t('Today'), icon: 'sun' }, ...own];
   }
   const e = entryOf(m, project);
   return e ? e.screens.map((l) => ({ ...l, project })) : [];

@@ -34,6 +34,37 @@ type checks struct {
 	broke bool
 	last  time.Time
 	retry time.Time
+	// done closes when the running check ends.
+	done chan struct{}
+}
+
+// end marks the check stopped; s.mu is held.
+func (c *checks) end() {
+	c.running = false
+	if c.done != nil {
+		close(c.done)
+		c.done = nil
+	}
+}
+
+// checkEnded waits until no self-check of the provider runs, as one writes into the homes of its login.
+func (s *Service) checkEnded(ctx context.Context, name string) error {
+	for {
+		s.mu.Lock()
+		var done chan struct{}
+		if c := s.check[name]; c != nil && c.running {
+			done = c.done
+		}
+		s.mu.Unlock()
+		if done == nil {
+			return nil
+		}
+		select {
+		case <-done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
 
 func (s *Service) checksOf(name string) *checks {
@@ -172,6 +203,7 @@ func (s *Service) startCheck(name string, force bool) bool {
 		return false
 	}
 	c.running, c.started, c.last, c.retry, c.broke = true, true, s.St.Now(), time.Time{}, false
+	c.done = make(chan struct{})
 	s.mu.Unlock()
 	subject := health.Provider(name)
 	ws := s.workspaceOf(s.Ctx, name)
@@ -184,7 +216,7 @@ func (s *Service) startCheck(name string, force bool) bool {
 			defer func() { <-lane }()
 		case <-ctx.Done():
 			s.mu.Lock()
-			c.running = false
+			c.end()
 			s.mu.Unlock()
 			return
 		}
@@ -254,7 +286,7 @@ func (s *Service) startCheck(name string, force bool) bool {
 		stale := c.broke && ctx.Err() == nil && (status == health.OK || status == health.Warning)
 		c.again = false
 		if again || stale {
-			c.running = false
+			c.end()
 			s.mu.Unlock()
 			s.startCheck(name, again)
 			return
@@ -268,7 +300,7 @@ func (s *Service) startCheck(name string, force bool) bool {
 			s.agentRow(ctx, a.AgentName(), res.Version, versionErr(res))
 		}
 		s.mu.Lock()
-		c.running = false
+		c.end()
 		switch {
 		case status == health.Paused && !until.IsZero():
 			c.retry = until
@@ -282,7 +314,7 @@ func (s *Service) startCheck(name string, force bool) bool {
 	})
 	if !started {
 		s.mu.Lock()
-		c.running = false
+		c.end()
 		s.mu.Unlock()
 	}
 	return started

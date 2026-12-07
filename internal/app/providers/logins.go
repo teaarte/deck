@@ -84,8 +84,11 @@ func (s *Service) loginSet(ctx context.Context, act registry.Actor, in connectio
 }
 
 // loginDelete removes another login of a CLI with its own model, its sign-in and homes; the models the owner added
-// on it go first, and no process may run on it.
+// on it go first, and no process may run on it. Its self-check ends before and after, as it writes into its homes.
 func (s *Service) loginDelete(ctx context.Context, act registry.Actor, c db.Connection) (any, error) {
+	if err := s.checkEnded(ctx, c.Name); err != nil {
+		return nil, err
+	}
 	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		rows, err := q.ListModels(ctx, act.Workspace)
 		if err != nil {
@@ -126,6 +129,10 @@ func (s *Service) loginDelete(ctx context.Context, act registry.Actor, c db.Conn
 		return err
 	})
 	if err != nil {
+		return nil, err
+	}
+	// A check started before the removal committed; none starts after it.
+	if err := s.checkEnded(ctx, c.Name); err != nil {
 		return nil, err
 	}
 	s.mu.Lock()

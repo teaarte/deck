@@ -124,9 +124,11 @@ type turnView struct {
 	Logo      string           `json:"logo,omitempty"`
 	StartedAt string           `json:"started_at,omitempty"`
 	Lines     []map[string]any `json:"lines"`
-	Processes []procView       `json:"processes"`
-	Stop      *manifest.Press  `json:"stop"`
-	Open      *manifest.Press  `json:"open"`
+	// Now is what the turn does now, written from its lines.
+	Now       nowView         `json:"now"`
+	Processes []procView      `json:"processes"`
+	Stop      *manifest.Press `json:"stop"`
+	Open      *manifest.Press `json:"open"`
 	process.Shown
 }
 
@@ -267,7 +269,24 @@ func (s *Service) messages(ctx context.Context, workspace, topic int64, rows []d
 		}
 		out = append(out, m)
 	}
+	if n := len(out); n > 0 {
+		out[n-1].Reply = goesOn(out[n-1].Reply)
+	}
 	return out
+}
+
+// goesOn is the reply of the topic's last message with its first way to answer again the main one, unless the owner
+// stopped it.
+func goesOn(r *replyView) *replyView {
+	if r == nil || r.Cut == nil || r.Cut.Stopped || len(r.Cut.Retry) == 0 {
+		return r
+	}
+	cut, first := *r.Cut, *r.Cut.Retry[0]
+	first.Primary = true
+	cut.Retry = append([]*manifest.Press{&first}, r.Cut.Retry[1:]...)
+	last := *r
+	last.Cut = &cut
+	return &last
 }
 
 type chatGetIn struct {
@@ -443,6 +462,14 @@ func (s *Service) chatTurn(ctx context.Context, act registry.Actor, in chatGetIn
 	}
 	if len(v.Questions) > 0 {
 		v.Turn.Waits, v.Turn.Word, v.Turn.Tone = true, tr("waits for you"), "warn"
+	}
+	switch {
+	case v.Turn.Waits:
+		v.Turn.Now = nowView{Text: v.Turn.Word, Act: "wait"}
+	case v.Turn.State != process.StateRunning:
+		v.Turn.Now = nowView{Text: v.Turn.Word, Act: "think"}
+	default:
+		v.Turn.Now = nowOf(v.Turn.Lines, tr)
 	}
 	return v, nil
 }

@@ -1252,3 +1252,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-07: the client draws a widget's picture layer: the one made for the card's size, else one without a size,
   laid over the skin's fill, and the text over it keeps the page's backing as over a shader.
   Modules: nothing.
+- 2026-12-07: `deck.chat_turn_get` gives the turn's `now` `{text, act}`: what it does now in the owner's words,
+  naming no command or tool, and its kind (`think`, `read`, `search`, `draw`, `write`, `work`, `wait`); a call's
+  `act` may be `write`. The buttons of a turn come final: a retry of a broken reply is labelled "Answer on <provider>",
+  the first of the topic's last message `primary`; a told work's open button is "Open the process", its go-on `primary`.
+  Modules: nothing.

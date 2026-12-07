@@ -890,3 +890,51 @@ func TestRealBrowserChatRepliesWithAQuote(t *testing.T) {
 	b.until("the original scrolled to and marked", fmt.Sprintf(`document.querySelector('[data-message-id="%d"]').hasAttribute('data-marked') && `, original.ID)+inView)
 	b.shot("quote-original")
 }
+
+// TestRealBrowserTheTurnSaysWhatItDoes: the running turn shows the server's words of what it does now, Deki in the
+// pose of its kind, and a broken one's retry names the other provider as the main button.
+func TestRealBrowserTheTurnSaysWhatItDoes(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	next := make(chan struct{})
+	main := &harness.Fake{Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		calls := []struct{ id, title string }{{"t1", "document_get"}, {"t2", "web_search"}, {"t3", "Write"}}
+		for i, call := range calls {
+			if i > 0 {
+				c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: calls[i-1].id, Status: "completed"})
+			}
+			c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: call.id, Title: call.title, Text: "{}"})
+			select {
+			case <-next:
+			case <-ctx.Done():
+				return provider.Fail(fault.TaskFailed, "stopped")
+			}
+		}
+		return provider.Fail(fault.TaskFailed, "it broke")
+	}}
+	other := &harness.Fake{ProviderName: "other", Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Result{Text: "Done on other."}
+	}}
+	e := harness.New(t, harness.WithProvider(main, other))
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "master", "command": "reply", "models": []string{"fake", "other"}}, nil)
+
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
+	b.Open(e, "#/deck/cockpit")
+	b.until("the cockpit or its chat", `document.querySelector('[data-chat-toggle], [data-chat-input]')`)
+	b.eval(`(document.querySelector('[data-chat-input]')?.offsetParent || document.querySelector('[data-chat-toggle]').click(), '')`)
+	b.until("the chat input", `document.querySelector('[data-chat-input]')?.offsetParent`)
+	b.type_(`document.querySelector('[data-chat-input]')`, "find and write it down")
+	b.eval(`(document.querySelector('[data-chat-send]').click(), '')`)
+	for _, want := range []struct{ act, text, pose string }{
+		{"read", "calls «Get document»", "read"}, {"search", "searches the web", "search"}, {"write", "writes a file", "work"},
+	} {
+		b.until("the turn says it "+want.act+"s, Deki in its pose", fmt.Sprintf(`(() => { const h = document.querySelector('[data-turn="running"] [data-turn-head]');
+			const n = h?.querySelector('[data-turn-now]'); return n?.dataset.act === %q && n.innerText === %q && h.querySelector('[data-pose]')?.dataset.pose === %q })()`,
+			want.act, want.text, want.pose))
+		b.shot("turn-" + want.act)
+		next <- struct{}{}
+	}
+	b.until("the broken turn's retry names the other provider, the main button", `[...document.querySelectorAll('[data-reply-cut] [data-verb="retry"]')].some((x) => x.innerText.trim() === 'Answer on other' && x.dataset.variant === 'filled')`)
+	b.shot("turn-broken")
+}

@@ -55,7 +55,7 @@ function Told({ m, told }: { m: ChatMessage; told: Told }) {
   const { t } = useTranslation();
   const mascot = useMascot();
   const onReply = useContext(Replying);
-  const open = <ActionButton act={{ ...told.open, label: t('Open the process'), verb: undefined }} />;
+  const open = <ActionButton act={told.open} />;
   if (told.state === 'done' && m.text) {
     return (
       <div className={`${s.masterLine} ${s.toldDone}`} data-message="deck" data-message-id={m.id} data-told={told.state} data-tone={told.tone} data-avatar={mascot || undefined}>
@@ -91,7 +91,7 @@ function Told({ m, told }: { m: ChatMessage; told: Told }) {
       {told.reason && <Text size="sm">{told.reason}</Text>}
       {told.error && <Details text={told.error} />}
       {!!told.left?.length && <Left undo={told.left} />}
-      {told.go && <Group gap={6}><ActionButton act={{ ...told.go, primary: true }} /></Group>}
+      {told.go && <Group gap={6}><ActionButton act={told.go} /></Group>}
     </Stack>
   );
 }
@@ -153,8 +153,8 @@ type Reply = NonNullable<ChatMessage['reply']>;
 type Cut = NonNullable<Reply['cut']>;
 
 // Broken is a reply that broke off or the owner stopped: why in words, how far it got, what it left with its undo,
-// and the providers it can go again on, the first the main action of the latest one.
-function Broken({ cut, reply, latest }: { cut: Cut; reply: Reply; latest: boolean }) {
+// and the providers it can go again on.
+function Broken({ cut, reply }: { cut: Cut; reply: Reply }) {
   const { t } = useTranslation();
   const head = cut.stopped ? t('Stopped by your button') : t('The reply on {{provider}} broke off', { provider: reply.provider || '?' }) + (cut.reason ? ': ' + cut.reason : '');
   return (
@@ -172,9 +172,7 @@ function Broken({ cut, reply, latest }: { cut: Cut; reply: Reply; latest: boolea
       {cut.undo.length > 0 && <Left undo={cut.undo} />}
       {cut.retry.length > 0 && (
         <Group gap={6}>
-          {cut.retry.map((r, i) => (
-            <ActionButton key={r.label ?? r.verb} act={{ ...r, primary: latest && i === 0 && !cut.stopped, label: r.verb === 'retry' ? t('Answer on {{provider}}', { provider: r.label }) : r.label }} />
-          ))}
+          {cut.retry.map((r) => <ActionButton key={r.label ?? r.verb} act={r} />)}
         </Group>
       )}
     </Stack>
@@ -182,8 +180,8 @@ function Broken({ cut, reply, latest }: { cut: Cut; reply: Reply; latest: boolea
 }
 
 // ReplyState tells that the reply to a message of the owner failed, and why, or what a broken one left.
-function ReplyState({ reply, latest }: { reply: Reply; latest: boolean }) {
-  if (reply.cut) return <Broken cut={reply.cut} reply={reply} latest={latest} />;
+function ReplyState({ reply }: { reply: Reply }) {
+  if (reply.cut) return <Broken cut={reply.cut} reply={reply} />;
   return (
     <Group gap={4} justify="flex-end">
       <Badge size="xs" color={reply.tone === 'error' ? 'red' : 'gray'} variant="light" data-reply-state={reply.state}>{reply.word}</Badge>
@@ -193,8 +191,8 @@ function ReplyState({ reply, latest }: { reply: Reply; latest: boolean }) {
 }
 
 // Message is a message of the owner as a bubble with its files, or a line of the master in markdown with its tools and
-// the face of Deki; latest marks the last one of the topic.
-export const Message = memo(function Message({ m, latest }: { m: ChatMessage; latest: boolean }) {
+// the face of Deki.
+export const Message = memo(function Message({ m }: { m: ChatMessage }) {
   const { t } = useTranslation();
   const onReply = useContext(Replying);
   const mascot = useMascot();
@@ -223,7 +221,7 @@ export const Message = memo(function Message({ m, latest }: { m: ChatMessage; la
             <Text size="sm" className="deck-pre">{m.text}</Text>
           </div>
           <Group gap={4} wrap="nowrap" className={s.lineTools} data-line-tools><ReplyTo onReply={() => onReply(m.id)} /><Meta at={m.created_at} /></Group>
-          {(m.reply?.tone === 'error' || m.reply?.tone === 'muted') && <ReplyState reply={m.reply} latest={latest} />}
+          {(m.reply?.tone === 'error' || m.reply?.tone === 'muted') && <ReplyState reply={m.reply} />}
           {m.delete && (
             <Group gap={2} data-not-taken>
               <Text size="xs" c="dimmed">{t('not taken yet')}</Text>

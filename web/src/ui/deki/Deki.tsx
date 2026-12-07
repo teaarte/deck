@@ -22,13 +22,11 @@ const night = (d = new Date()) => d.getHours() >= 23 || d.getHours() < 7;
 // poseOf is the pose of Deki for a state of the pulse.
 export const poseOf = (state: string): Pose => PULSE[state] ?? (night() ? 'sleepy' : 'chill');
 
-// turnPose is the pose of a turn of the chat: thinking before its first call, then by the kind of work of the call it
-// makes, waiting while the owner owes it an answer.
-export function turnPose(waiting: boolean, act?: string): Pose {
-  if (waiting) return 'wait';
-  if (!act) return 'think';
-  return act === 'read' || act === 'search' || act === 'draw' ? act : 'work';
-}
+// ACTS are the poses of what a turn of the chat does now, by its kind the server says; a write works.
+const ACTS: Record<string, Pose> = { think: 'think', read: 'read', search: 'search', draw: 'draw', write: 'work', work: 'work', wait: 'wait' };
+
+// actPose is the pose of a turn of the chat by the kind of what it does now.
+export const actPose = (act: string): Pose => ACTS[act] ?? 'think';
 
 // useMascot says whether this device shows Deki.
 export const useMascot = () => useLook().mascot;

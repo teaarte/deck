@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -69,7 +70,7 @@ func (s *Service) cut(ctx context.Context, p db.Process, message int64, tr func(
 	}
 	for _, name := range s.others(ctx, p) {
 		a := manifest.Call("retry", registry.Deck("chat_retry"), map[string]any{"message": message, "provider": name})
-		a.Label = name
+		a.Label = fmt.Sprintf(tr("Answer on %s"), name)
 		v.Retry = append(v.Retry, a)
 	}
 	return v

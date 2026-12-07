@@ -1408,8 +1408,21 @@ export interface ChatValue {
       /**
        * of a call: the kind of work it is
        */
-      act?: "read" | "search" | "draw" | "work";
+      act?: "read" | "search" | "draw" | "write" | "work";
     }[];
+    /**
+     * what the turn does now, written by the server from its lines
+     */
+    now: {
+      /**
+       * in the owner's words, naming no command or tool
+       */
+      text: string;
+      /**
+       * the kind of work it is, which the mascot's pose shows
+       */
+      act: "think" | "read" | "search" | "draw" | "write" | "work" | "wait";
+    };
     stop?: Action;
     open?: Action;
   };

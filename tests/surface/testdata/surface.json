@@ -5867,6 +5867,21 @@
               "logo": {
                 "type": "string"
               },
+              "now": {
+                "properties": {
+                  "act": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "act",
+                  "text"
+                ],
+                "type": "object"
+              },
               "open": {
                 "properties": {
                   "chat": {
@@ -6261,6 +6276,7 @@
             },
             "required": [
               "lines",
+              "now",
               "open",
               "process",
               "processes",

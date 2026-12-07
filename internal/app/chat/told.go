@@ -188,7 +188,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 			// The end is told only with its text, by the hook of the end.
 			at.State, at.FinishedAt = process.StateRunning, sql.NullString{}
 		}
-		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: manifest.Open("process", p.ID),
+		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: openProcess(p.ID, tr),
 			Shown: process.Show(at, "", false, tr)}}
 	}
 	run := toldRun(m, it)
@@ -208,7 +208,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 	} else {
 		at.FinishedAt = sql.NullString{String: cmp.Or(p.FinishedAt.String, m.CreatedAt), Valid: true}
 	}
-	v := &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: manifest.Open("process", p.ID),
+	v := &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: openProcess(p.ID, tr),
 		Shown: process.Show(at, question, false, tr)}}
 	if at.State == process.StateError || at.State == process.StateInterrupted {
 		why := it.ErrorType
@@ -229,8 +229,16 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 			if p.Kind == process.KindAgent && p.SessionID != "" {
 				v.Go = manifest.Call("continue", registry.Deck("process_rework"), map[string]any{"process": p.ID,
 					registry.AllowsKey: s.Sign(registry.Deck("process_rework"), registry.NoCalls)})
+				v.Go.Primary = true
 			}
 		}
 	}
 	return v
+}
+
+// openProcess is the button of a told work that opens its process, named so beside the work's own words.
+func openProcess(id int64, tr func(string) string) *manifest.Press {
+	b := manifest.Open("process", id)
+	b.Label = tr("Open the process")
+	return b
 }

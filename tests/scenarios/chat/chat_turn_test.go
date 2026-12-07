@@ -243,3 +243,89 @@ func TestTheChatMarksAPaidModelAndShowsOneLineACall(t *testing.T) {
 		t.Fatalf("the reply's work names its model with its logo and counts the agent's calls only: %+v", work)
 	}
 }
+
+// TestATurnSaysWhatItDoesNow: a turn says what it does now in the owner's words, naming no command or tool, with its
+// kind; its retry after it broke names the other provider, the main button. spec: SCR-016, DMST-008
+func TestATurnSaysWhatItDoesNow(t *testing.T) {
+	t.Parallel()
+	next := make(chan struct{})
+	var turns atomic.Int32
+	main := &harness.Fake{Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		if turns.Add(1) > 1 {
+			return provider.Result{Text: "again"}
+		}
+		step := func() bool {
+			select {
+			case <-next:
+				return true
+			case <-ctx.Done():
+				return false
+			}
+		}
+		calls := []struct{ id, title string }{{"t1", "document_get"}, {"t2", "web_search"}, {"t3", "Write"}}
+		if !step() {
+			return provider.Fail(fault.TaskFailed, "stopped")
+		}
+		for i, call := range calls {
+			if i > 0 {
+				c.Req.OnEvent(provider.Event{Kind: provider.EventToolUpdate, ID: calls[i-1].id, Status: "completed"})
+			}
+			c.Req.OnEvent(provider.Event{Kind: provider.EventTool, ID: call.id, Title: call.title, Text: "{}"})
+			if !step() {
+				return provider.Fail(fault.TaskFailed, "stopped")
+			}
+		}
+		return provider.Fail(fault.TaskFailed, "it broke")
+	}}
+	other := &harness.Fake{ProviderName: "other", Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Result{Text: "Done on other."}
+	}}
+	e := harness.New(t, harness.WithProvider(main, other))
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "master", "command": "reply", "models": []string{"fake", "other"}}, nil)
+	topic := e.Say(0, "find and write it down")
+	in := map[string]any{"topic": strconv.FormatInt(topic, 10)}
+	var turn struct {
+		Turn *struct {
+			State string `json:"state"`
+			Now   struct {
+				Text string `json:"text"`
+				Act  string `json:"act"`
+			} `json:"now"`
+		} `json:"turn"`
+	}
+	for _, want := range []struct{ act, text, tool string }{
+		{"think", "thinks", ""}, {"read", "calls «Get document»", "document_get"},
+		{"search", "searches the web", "web_search"}, {"write", "writes a file", "Write"},
+	} {
+		e.Until("the turn to "+want.act, func() bool {
+			e.Must("deck.chat_turn_get", in, &turn)
+			return turn.Turn != nil && turn.Turn.State == "running" && turn.Turn.Now.Act == want.act
+		})
+		now := turn.Turn.Now
+		if now.Text != want.text || want.tool != "" && strings.Contains(now.Text, want.tool) || strings.ContainsAny(now.Text, "_.") {
+			t.Fatalf("what the turn does now in the owner's words, naming no command or tool: %+v, want %+v", now, want)
+		}
+		next <- struct{}{}
+	}
+	var chat struct {
+		Messages []struct {
+			Reply *struct {
+				Cut *struct {
+					Retry []struct {
+						Label, Verb string
+						Primary     bool
+						Params      map[string]any
+					} `json:"retry"`
+				} `json:"cut"`
+			} `json:"reply"`
+		} `json:"messages"`
+	}
+	e.Until("the broken turn", func() bool {
+		e.Must("deck.chat_get", in, &chat)
+		return len(chat.Messages) == 1 && chat.Messages[0].Reply != nil && chat.Messages[0].Reply.Cut != nil
+	})
+	retry := chat.Messages[0].Reply.Cut.Retry
+	if len(retry) != 1 || retry[0].Label != "Answer on other" || retry[0].Verb != "retry" || !retry[0].Primary || retry[0].Params["provider"] != "other" {
+		t.Fatalf("the retry names the other provider and is the main button: %+v", retry)
+	}
+}

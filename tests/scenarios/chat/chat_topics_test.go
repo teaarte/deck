@@ -653,7 +653,7 @@ func TestAReplyTheProviderBrokeOffListsWhatItLeftAndGoesAgainElsewhere(t *testin
 	})
 	cut := m.Reply.Cut
 	if len(cut.Did) != 1 || !strings.Contains(cut.Did[0], "record_upsert") || len(cut.Undo) != 1 || cut.Undo[0].Action.Command != "deck.record_delete" ||
-		len(cut.Retry) != 1 || cut.Retry[0].Label != "other" {
+		len(cut.Retry) != 1 || cut.Retry[0].Label != "Answer on other" {
 		t.Fatalf("a broken reply lists its calls, the record it left and the other provider: %+v", cut)
 	}
 	e.Must(cut.Undo[0].Action.Command, cut.Undo[0].Action.Params, nil)

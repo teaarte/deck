@@ -7,7 +7,7 @@ import type { ChatData } from './chatData';
 import { useClock } from '../hooks/useClock';
 import { clock, toneColor } from '../lib/format';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
-import { Deki, DekiHead, turnPose, useMascot } from '../ui/deki/Deki';
+import { actPose, Deki, DekiHead, useMascot } from '../ui/deki/Deki';
 import { Glyph } from '../ui/Glyph';
 import { Logo } from '../ui/logo/Logo';
 import { usePress } from '../ui/actions/usePress';
@@ -38,8 +38,6 @@ export function ModelMark({ name, logo, size = 14 }: { name: string; logo?: stri
   );
 }
 
-const firstLine = (text?: string) => (text ?? '').split('\n').find((x) => x.trim())?.trim() ?? '';
-
 type Call = { key: string; mark: string; doing?: string; title: string; failed?: boolean };
 
 // calls are the calls of the log, one line each: what it does and how it ended.
@@ -50,16 +48,6 @@ function calls(lines: TurnValue['lines']): Call[] {
     return { key: String(i), mark: status === 'failed' ? '✗' : status ? '✓' : '›', doing: l.doing, title: l.title ?? '', failed: status === 'failed' };
   });
 }
-
-// calling is the call of the log still going, which says what the turn does now; none while it thinks or speaks.
-function calling(lines: TurnValue['lines']): TurnValue['lines'][number] | undefined {
-  const ended = new Set(lines.filter((l) => l.kind === 'tool_update' && l.id && l.status).map((l) => l.id));
-  const last = [...lines].reverse().find((l) => l.kind === 'tool' || l.kind === 'message');
-  return last?.kind === 'tool' && !(last.id && ended.has(last.id)) ? last : undefined;
-}
-
-// lastSaid is the first line of what the agent said last on the way.
-const lastSaid = (lines: TurnValue['lines']) => lines.filter((l) => l.kind === 'message').map((l) => firstLine(l.text)).filter(Boolean).pop();
 
 // dot is the color of a process's dot by its tone, grey without one.
 const dot = (tone?: string | null) => {
@@ -96,9 +84,8 @@ export function Processes({ list }: { list: Proc[] }) {
 
 // Stop is the red word that stops the reply.
 function Stop({ act }: { act: Action }) {
-  const { t } = useTranslation();
-  const { busy, send } = usePress(act);
-  return <Button size="compact-xs" color="red" variant="light" loading={busy} onClick={() => void send()} data-verb="stop">{t('Stop')}</Button>;
+  const { busy, label, send } = usePress(act);
+  return <Button size="compact-xs" color="red" variant="light" loading={busy} onClick={() => void send()} data-verb={act.verb}>{label}</Button>;
 }
 
 // Turn is the reply going on in one line: what it does now with a timer, the mark of its model and Stop; a press on
@@ -113,18 +100,16 @@ export function Turn({ turn }: { turn: TurnValue }) {
   const procs = turn.processes ?? [];
   const tick = useClock(1000, running);
   const started = turn.started_at ? Date.parse(turn.started_at) : NaN;
-  const now = calling(turn.lines);
-  const head = turn.waits || !running ? turn.word : now?.doing ?? lastSaid(turn.lines) ?? t(mascot ? 'Deki is working' : 'The master is working');
   const more = lines.length > 0 || procs.length > 0;
   return (
     <div className={s.turn} data-turn={turn.state}>
       <div className={s.turnHead} data-turn-head data-live={running || undefined} data-open={open || undefined}>
         <UnstyledButton className={s.turnFold} disabled={!more} onClick={() => setOpen(!open)} aria-expanded={more ? open : undefined} data-turn-fold={more || undefined}>
           <span className={s.turnMark}>
-            {!mascot ? <Glyph busy={running} /> : running || turn.waits ? <Deki pose={turnPose(!!turn.waits, now?.act)} size={26} />
+            {!mascot ? <Glyph busy={running} /> : running || turn.waits ? <Deki pose={actPose(turn.now.act)} size={26} />
               : <DekiHead size={24} />}
           </span>
-          <Text size="sm" fw={600} truncate className="deck-grow" c={running && !turn.waits ? undefined : toneColor(turn.tone)} data-turn-now>{head}</Text>
+          <Text size="sm" fw={600} truncate className="deck-grow" c={running && !turn.waits ? undefined : toneColor(turn.tone)} data-turn-now data-act={turn.now.act}>{turn.now.text}</Text>
           {running && !Number.isNaN(started) && <Text size="xs" c="dimmed" className={s.turnFact} data-turn-timer>{clock(Math.max(0, (tick - started) / 1000))}</Text>}
           {turn.provider && <span className={s.turnModel} data-turn-model={turn.provider}><ModelMark name={turn.provider} logo={turn.logo} /></span>}
           {more && <span className={s.turnChevron} aria-hidden>{open ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}</span>}

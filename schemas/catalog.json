@@ -292,7 +292,7 @@
         "series": {"type": "boolean", "description": "The field is a series."}}},
     "series": {"type": "object", "additionalProperties": false, "required": ["label", "values"], "description": "A named line of numbers, as a chart draws it.",
       "properties": {"label": {"type": "string"}, "values": {"type": "array", "items": {"type": "number"}}}},
-    "skin": {"type": "object", "additionalProperties": false, "description": "A widget's look: parameters the engine layer draws, with no CSS level; a missing or broken skin is the theme's plain skin.",
+    "skin": {"type": "object", "additionalProperties": false, "description": "A widget's look: parameters the client draws, with no CSS of its own; a missing or broken skin is the theme's plain skin.",
       "properties": {"look": {"$ref": "#/$defs/skinLook"}, "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/skinLook"}, "description": "The look by the widget's state, over look."},
         "layers": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["picture"], "properties": {"picture": {"type": "string", "description": "A picture file of the skin."}, "size": {"type": "string", "pattern": "^[1-9][0-9]*x[1-9][0-9]*$", "description": "The size of the card the picture is drawn for; for every size without one."}}}, "description": "Picture layers an adapter may skip."},
         "shader": {"type": "string", "maxLength": 8192, "description": "The main of a GLSL ES 3.0 fragment shader, run only in a sandboxed frame of the second origin; an adapter may skip it."}}},

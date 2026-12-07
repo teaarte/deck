@@ -121,8 +121,10 @@
   color: var(--mantine-color-text);
 }
 
-/* A module's living widget fills its card; the module's head stands over its top, the widget's text under it. */
+/* A module's living widget fills its card; the module's head stands over its top, the widget's text under it. The
+   card clips nothing, so the widget's shadow and glow show. */
 .card[data-living] {
+  overflow: visible;
   color: var(--mantine-color-text);
 }
 
@@ -204,7 +206,7 @@
   animation-delay: -160ms;
 }
 
-/* While a card is dragged or grown the cards stand still, as on iOS: the engine then draws only what moves. */
+/* While a card is dragged or grown the cards stand still, as on iOS. */
 .apps[data-placing]:has(:global(.react-draggable-dragging), :global(.resizing)) .card {
   animation: none;
 }

@@ -30,7 +30,7 @@
   --deck-toast: #2b2d33;
 }
 
-/* What floats over the page wears the material of a dialog here, with no blur: the engine's one canvas lies under it. */
+/* What floats over the page wears the material of a dialog, with no blur. */
 :root :is(.mantine-Modal-content, .mantine-Drawer-content, .mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-HoverCard-dropdown,
   .mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-TagsInput-dropdown,
   .mantine-Autocomplete-dropdown) {
@@ -45,6 +45,10 @@
   --deck-tile-auto: linear-gradient(135deg, hsl(var(--hue) 70% 55%), hsl(calc(var(--hue) + 50) 75% 40%));
   --deck-tile-veil-auto: rgb(from var(--deck-tile-text) calc(255 - r) calc(255 - g) calc(255 - b) / 0.6);
   --deck-widget-card-auto: color-mix(in srgb, hsl(var(--hue) 70% 55%) 14%, var(--deck-panel-bg, var(--mantine-color-body)));
+}
+
+body {
+  background: var(--deck-canvas);
 }
 
 @media (prefers-reduced-motion: no-preference) {

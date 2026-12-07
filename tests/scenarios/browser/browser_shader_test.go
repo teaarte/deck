@@ -33,13 +33,13 @@ func TestRealBrowserABrokenShaderFallsBack(t *testing.T) {
 		if err != nil || ms > 1000 {
 			t.Fatalf("the %s shader is dropped %d ms after it was handed over, past the frame timeout of 1000 ms: %v", skin, ms, err)
 		}
-		b.until("the card of the "+skin+" shader at level 1, drawn by the engine", `!document.querySelector('[data-widget-view] iframe') && `+
-			`document.querySelector('[data-widget-view]').dataset.skin === 'own' && `+widgetDrawn)
+		b.until("the card of the "+skin+" shader at level 1, in its look", `!document.querySelector('[data-widget-view] iframe') && `+
+			`document.querySelector('[data-widget-view]').dataset.skin === 'own' && `+widgetWorn)
 		if got := b.eval(widgetShown); got != shown {
 			t.Fatalf("the card of the %s shader shows other text or buttons:\n%s\nwant\n%s", skin, got, shown)
 		}
-		if n := b.eval(`document.querySelectorAll('canvas').length + ''`); n != "1" {
-			t.Fatalf("the page of the %s shader has %s canvases, want the engine's one", skin, n)
+		if n := b.eval(`document.querySelectorAll('canvas').length + ''`); n != "0" {
+			t.Fatalf("the page of the %s shader keeps %s canvases out of its frame", skin, n)
 		}
 		b.shot("widget-shader-" + skin)
 	}

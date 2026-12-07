@@ -1,4 +1,4 @@
-/* The HTML layer of a widget: its text, inputs and buttons over the surface the engine draws. */
+/* A widget: its text, inputs and buttons on the surface its skin wears (theme/surfaces.css). */
 .widget {
   position: relative;
   isolation: isolate;

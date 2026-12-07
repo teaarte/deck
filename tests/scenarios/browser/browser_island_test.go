@@ -16,7 +16,10 @@ const islandEl = `document.querySelector('[data-island]')`
 // islandRect is the island's rect and the page's width as JSON.
 const islandRect = `JSON.stringify((() => { const r = ` + islandEl + `.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth } })())`
 
-// islandHTML is "ok" when each button of the island answers a press at its middle as HTML, over the canvas.
+// islandStill holds once the island's growth ended: no transition of it runs.
+const islandStill = `(` + islandEl + `.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))`
+
+// islandHTML is "ok" when each button of the island answers a press at its middle.
 const islandHTML = `(() => {
   const bad = [...` + islandEl + `.querySelectorAll('button')].filter((el) => {
     const r = el.getBoundingClientRect();
@@ -54,11 +57,11 @@ func islandEnv(t *testing.T, w, h int) (*harness.Env, *playwright, func(id strin
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": w, "height": h})
 	b.Open(e, "#/deck/cockpit")
-	b.until("a calm island drawn by the engine", islandEl+`?.dataset.island === 'idle' && `+engineSettled+` && `+engineCanvas+`.drawn.some((d) => d.kind === 'panel')`)
+	b.until("a calm island in the panel's material", islandEl+`?.dataset.island === 'idle' && `+islandStill+` && `+materialOf("[data-island]")+`?.kind === 'panel'`)
 	return e, b, post, func() int { return len(svc.Requests()) }
 }
 
-// grows checks the island grew from its anchor, the right corner or the top centre, drawn by the engine where it stands.
+// grows checks the island grew from its anchor, the right corner or the top centre, wearing its material as it stands.
 func grows(t *testing.T, b *playwright, folded, grown rect, centre bool) {
 	t.Helper()
 	near := func(a, b float64) bool { return math.Abs(a-b) < 2 }
@@ -72,8 +75,8 @@ func grows(t *testing.T, b *playwright, folded, grown rect, centre bool) {
 	case !centre && !near(grown.X+grown.W, folded.X+folded.W):
 		t.Fatalf("on a computer the island grows from its right corner: %+v then %+v", folded, grown)
 	}
-	if got := b.eval(underEverySurface); got != "ok" {
-		t.Fatalf("the engine draws the grown island where it stands: %s", got)
+	if got := b.eval(everyWorn); got != "ok" {
+		t.Fatalf("the grown island wears its material where it stands: %s", got)
 	}
 	if got := b.eval(islandHTML); got != "ok" {
 		t.Fatalf("the island's buttons are HTML: %s", got)
@@ -105,12 +108,12 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 
 	post("a")
 	b.until("the island grown into the ask's card", islandEl+`?.dataset.island === 'ask' && 'grown' in `+islandEl+`.dataset && `+
-		islandEl+`.querySelector('[data-ask] [data-verb="allow"]') && `+engineSettled)
+		islandEl+`.querySelector('[data-ask] [data-verb="allow"]') && `+islandStill)
 	grows(t, b, folded, b.islandAt(), false)
 	b.shot("island-ask")
 
 	b.press(`[data-island-pill]`)
-	b.until("the island folded, the ask counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '1' && `+engineSettled)
+	b.until("the island folded, the ask counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '1' && `+islandStill)
 	if len(e.Asks()) != 1 {
 		t.Fatal("folding leaves the ask waiting")
 	}
@@ -123,10 +126,10 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	b.until("the island calm again", islandEl+`?.dataset.island !== 'ask' && !('grown' in `+islandEl+`.dataset)`)
 
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); }`})
-	b.until("reduced motion", `matchMedia('(prefers-reduced-motion: reduce)').matches && `+engineSettled)
+	b.until("reduced motion", `matchMedia('(prefers-reduced-motion: reduce)').matches`)
 	still := b.islandAt()
 	post("b")
-	b.until("the island grown at once with reduced motion", `'grown' in `+islandEl+`.dataset && `+engineSettled)
+	b.until("the island grown at once with reduced motion", `'grown' in `+islandEl+`.dataset && `+islandStill)
 	if got := b.eval(`[getComputedStyle(` + islandEl + `).transitionDuration, getComputedStyle(` + islandEl + `.lastElementChild).transitionDuration].join(' ')`); got != "0s 0s" {
 		t.Fatalf("with reduced motion the island grows without motion: %q", got)
 	}
@@ -147,11 +150,11 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	b.shot("island-phone-calm")
 	post("a")
 	post("b")
-	b.until("the island grown into the first ask", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]') && `+engineSettled)
+	b.until("the island grown into the first ask", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]') && `+islandStill)
 	grows(t, b, folded, b.islandAt(), true)
 	b.shot("island-phone-ask")
 	b.press(`[data-island] [data-verb="later"]`)
-	b.until("the island folded, both asks counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+engineSettled)
+	b.until("the island folded, both asks counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
 	if n := len(e.Asks()); n != 2 {
 		t.Fatalf("later leaves both asks waiting: %d", n)
 	}

@@ -1,4 +1,4 @@
-/* The island lies in the flow of the page, so the engine draws its pill and its growth under nothing. */
+/* The island lies in the flow of the page and wears the panel's material. */
 .place {
   display: flex;
   justify-content: flex-end;

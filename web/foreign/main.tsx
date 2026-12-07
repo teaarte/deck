@@ -1,10 +1,10 @@
 import '@mantine/core/styles.css';
 import '../src/lib/i18n';
+import '../src/theme/surfaces.css';
 import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import { call } from '../src/lib/api';
 import type { Message } from '../src/lib/protocol.gen';
-import { startEngine } from '../src/engine/engine';
 import { ProtocolView } from '../src/protocol/ProtocolView';
 import { Store } from '../src/protocol/store';
 import type { ScreenHost } from '../src/screen/port';
@@ -12,7 +12,7 @@ import { run } from '../src/screen/press';
 import { WidgetSize } from '../src/widgets/WidgetView';
 import { fixture } from './widget';
 
-// A screen of deck drawn by the protocol's adapter alone, with deck's registry and engine and none of deck's shell;
+// A screen of deck drawn by the protocol's adapter alone, with deck's registry and surfaces and none of deck's shell;
 // widget=own|none|broken draws the fixture widget in that skin instead.
 const q = new URLSearchParams(location.search);
 const heard: unknown[] = [];
@@ -48,7 +48,6 @@ const host: ScreenHost = {
 const widget = q.get('widget');
 if (widget) store.apply([fixture(widget)], store.ticket());
 else await read();
-startEngine();
 createRoot(document.getElementById('root')!).render(
   <MantineProvider>
     <WidgetSize.Provider value={q.get('size') ?? undefined}>

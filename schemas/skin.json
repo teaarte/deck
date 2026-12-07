@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "deck skin",
-  "description": "The look of a module's widget in one theme, the document skins/<widget>.json of the module: the parameters the engine layer draws, with no CSS level. It is made for the theme and the revision of the theme it names; deck wears it while that theme is worn, a revision before too, until a new one is saved. A skin never changes what the widget shows or does: a missing or broken skin is the theme's plain one. Its parts are those of the catalog's skin.",
+  "description": "The look of a module's widget in one theme, the document skins/<widget>.json of the module: the parameters the client draws, with no CSS of its own. It is made for the theme and the revision of the theme it names; deck wears it while that theme is worn, a revision before too, until a new one is saved. A skin never changes what the widget shows or does: a missing or broken skin is the theme's plain one. Its parts are those of the catalog's skin.",
   "type": "object",
   "additionalProperties": false,
   "required": ["theme", "revision"],

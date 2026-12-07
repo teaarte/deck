@@ -33,7 +33,7 @@ type Theme struct {
 	Dark    map[string]string            `json:"dark,omitempty"`
 	Parts   map[string]map[string]string `json:"parts,omitempty"`
 	CSS     string                       `json:"css,omitempty"`
-	// Retired are the names of a theme before the engine that Parse left out, each with what stands for it now.
+	// Retired are the names of a theme before format 18 that Parse left out, each with what stands for it now.
 	Retired []string `json:"-"`
 }
 
@@ -73,7 +73,7 @@ type partDef struct {
 }
 
 // Catalog is what a theme may name: tokens, variables, classes and parts; and the standard tokens it gives. Surfaces
-// are the classes the engine draws, whose look is their material in the tokens; corners their radii by the theme's.
+// are the classes the client draws, whose look is their material in the tokens; corners their radii by the theme's.
 var Catalog struct {
 	Standard map[string]tokenDef          `json:"standard"`
 	Radii    map[string]string            `json:"radii"`
@@ -176,7 +176,7 @@ func Builtins() []string {
 	return out
 }
 
-// Parse reads a theme by its schema; a theme that fails it cannot be worn. The names of a theme before the engine are
+// Parse reads a theme by its schema; a theme that fails it cannot be worn. The names of a theme before format 18 are
 // left out and said in Retired.
 func Parse(raw []byte) (*Theme, error) {
 	raw, retired := lift(raw)
@@ -198,7 +198,7 @@ func Parse(raw []byte) (*Theme, error) {
 	return &t, nil
 }
 
-// surfaceParts are the parts that became surfaces the engine draws, each with the tokens of its material.
+// surfaceParts are the parts that became surfaces the client draws, each with the tokens of its material.
 var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow", "island": "panel, panel-radius, panel-shadow, panel-blur",
 	"tile": "tile, tile-radius, tile-shadow", "widget": "widget-card", "dialog": "dialog, dialog-radius, dialog-shadow"}
 
@@ -233,7 +233,7 @@ func lift(raw []byte) ([]byte, []string) {
 		for _, p := range slices.Sorted(maps.Keys(surfaceParts)) {
 			if _, ok := m[p]; ok {
 				delete(m, p)
-				out = append(out, fmt.Sprintf("parts: %s is a surface the engine draws: set its material in tokens (%s)", p, surfaceParts[p]))
+				out = append(out, fmt.Sprintf("parts: %s is a surface the client draws: set its material in tokens (%s)", p, surfaceParts[p]))
 			}
 		}
 		var tabs map[string]json.RawMessage

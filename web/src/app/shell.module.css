@@ -224,7 +224,7 @@
   display: flex;
   gap: 2px;
   padding: 4px;
-  /* The bar floats over the page: it wears the material of the tabs here, with no blur, as the canvas lies under it. */
+  /* The bar floats over the page: it wears the material of the tabs, with no blur. */
   border-radius: var(--deck-tabs-radius, var(--deck-panel-radius));
   background: var(--deck-tabs, var(--deck-panel-bg));
   box-shadow: var(--deck-tabs-shadow, var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow)));

@@ -10,7 +10,7 @@ import (
 )
 
 // worstContrast is the lowest contrast of the text on the tabs of a phone and of a screen over the canvas under the
-// glass: the fill of a surface the engine draws is its material, of one that floats its background.
+// glass: the fill of a surface is its material, of one that floats its background.
 const worstContrast = `(() => {
   const c = document.createElement('canvas'); c.width = c.height = 1;
   const x = c.getContext('2d', { willReadFrequently: true });
@@ -20,8 +20,8 @@ const worstContrast = `(() => {
   const lum = (p) => { const [r, g, b] = p.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((p, q) => q - p); return (h + 0.05) / (l + 0.05); };
-  const canvas = getComputedStyle(document.documentElement).getPropertyValue('--engine-canvas').trim();
-  const fillOf = (el) => { const f = getComputedStyle(el).getPropertyValue('--engine-fill').trim();
+  const canvas = getComputedStyle(document.documentElement).getPropertyValue('--deck-canvas').trim();
+  const fillOf = (el) => { const f = getComputedStyle(el).getPropertyValue('--surface-fill').trim();
     return f && f !== 'none' ? f : getComputedStyle(el).backgroundColor; };
   const spots = [[canvas]];
   let worst = 99;
@@ -39,7 +39,7 @@ const worstContrast = `(() => {
   return worst.toFixed(2);
 })()`
 
-// TestRealBrowserGlass: the engine blurs the page behind the tabs of glass by their material, what floats wears its
+// TestRealBrowserGlass: CSS blurs the page behind the tabs of glass by their material, what floats wears its
 // material without blur, and a block stays solid: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserGlass -v.
 func TestRealBrowserGlass(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -59,12 +59,12 @@ func TestRealBrowserGlass(t *testing.T) {
 	style := func(sel, prop string) string {
 		return b.eval(`getComputedStyle(document.querySelector('` + sel + `')).` + prop)
 	}
-	// tabs is the blur and fill of the material the engine drew for the tabs of a screen, "none" when it drew none.
+	// tabs is the blur and fill of the material the tabs of a screen wear, "none" when they wear none.
 	tabs := func() string {
 		return b.eval(`(() => { const m = ` + materialOf(".mantine-Tabs-list") + `; return m ? m.blur + ' ' + m.fill : 'none' })()`)
 	}
 	b.open(b.base + "/#/deck/settings")
-	b.until("the tabs of settings", `document.querySelector('.mantine-Tabs-list') && `+engineSettled)
+	b.until("the tabs of settings", `document.querySelector('.mantine-Tabs-list')`)
 	if got := tabs(); got != "none" {
 		t.Fatalf("juce has no glass: %s", got)
 	}
@@ -76,10 +76,10 @@ func TestRealBrowserGlass(t *testing.T) {
 	b.until("the interface tab", `document.querySelector('[data-appearance]').offsetParent`)
 	b.shot("glass-look")
 	b.open(b.base + "/#/deck/settings")
-	b.until("the tabs of settings", `document.querySelector('.mantine-Tabs-list') && `+engineSettled)
+	b.until("the tabs of settings", `document.querySelector('.mantine-Tabs-list')`)
 	b.shot("glass-settings")
 	if got := tabs(); !strings.HasPrefix(got, "18 rgba(255, 255, 255, 0.78)") {
-		t.Fatalf("the engine draws the tabs as glass: %s", got)
+		t.Fatalf("the tabs wear glass: %s", got)
 	}
 	if got, _ := strconv.ParseFloat(b.eval(worstContrast), 64); got < 4.5 {
 		t.Fatalf("the text of the tabs on the glass is AA: %.2f", got)
@@ -90,9 +90,7 @@ func TestRealBrowserGlass(t *testing.T) {
 	if got := b.eval(`document.documentElement.dataset.deckTheme + ' ' + JSON.parse(localStorage.getItem('deck-theme')).name`); got != "glass glass" {
 		t.Fatalf("the device keeps the last theme for the next load: %s", got)
 	}
-	table := `(() => { const el = [...document.querySelectorAll('[data-block]')].find((x) => x.querySelector('table')), c = ` + engineCanvas + `, b = el.getBoundingClientRect();
-		const m = c.drawn.find((d) => Math.abs(d.x - b.left) < 1 && Math.abs(d.y - b.top) < 1); return m ? m.blur + ' ' + m.fill : 'none' })()`
-	b.until("the engine settled", engineSettled)
+	table := `(() => { const m = ` + materialOf("[data-block]:has(table)") + `; return m ? m.blur + ' ' + m.fill : 'none' })()`
 	if got := b.eval(table); got != "0 rgb(255, 255, 255)" {
 		t.Fatalf("a block with a table stays solid: %s", got)
 	}
@@ -118,7 +116,7 @@ func TestRealBrowserGlass(t *testing.T) {
 	b.look("scheme", "dark")
 	b.until("the dark scheme", `document.documentElement.dataset.mantineColorScheme === 'dark'`)
 	b.open(b.base + "/#/p/web/main")
-	b.until("the table", `document.querySelector('[data-block] table') && `+engineSettled)
+	b.until("the table", `document.querySelector('[data-block] table')`)
 	if got := b.eval(`(() => { const m = ` + table + `; return m.split(' ')[0] + ' ' + /rgba|\/ 0?\./.test(m) })()`); got != "0 false" {
 		t.Fatalf("a dark block with a table stays solid: %s", got)
 	}
@@ -166,17 +164,17 @@ func TestRealBrowserGlass(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	media("prefers-reduced-transparency", "reduce")
 	b.open(b.base + "/#/deck/settings")
-	b.until("no glass with reduced transparency", `matchMedia('(prefers-reduced-transparency: reduce)').matches && document.querySelector('.mantine-Tabs-list') && `+engineSettled)
+	b.until("no glass with reduced transparency", `matchMedia('(prefers-reduced-transparency: reduce)').matches && document.querySelector('.mantine-Tabs-list')`)
 	if got := tabs(); !strings.HasPrefix(got, "0 ") {
-		t.Fatalf("the engine blurs nothing behind the tabs with reduced transparency: %s", got)
+		t.Fatalf("nothing blurs behind the tabs with reduced transparency: %s", got)
 	}
 	if got, _ := strconv.ParseFloat(b.eval(worstContrast), 64); got < 4.5 {
 		t.Fatalf("the text of the tabs reads without the blur: %.2f", got)
 	}
 	b.shot("glass-reduced")
 	media("prefers-contrast", "more")
-	b.until("more contrast", `matchMedia('(prefers-contrast: more)').matches && `+engineSettled)
-	if got := tabs() + " " + b.eval(`getComputedStyle(document.querySelector('.mantine-Tabs-list')).getPropertyValue('--engine-shadow').trim()`); !strings.HasPrefix(got, "0 ") || !strings.Contains(got, "0 0 0 1px") {
+	b.until("more contrast", `matchMedia('(prefers-contrast: more)').matches`)
+	if got := tabs() + " " + b.eval(`getComputedStyle(document.querySelector('.mantine-Tabs-list')).getPropertyValue('--surface-shadow').trim()`); !strings.HasPrefix(got, "0 ") || !strings.Contains(got, "0 0 0 1px") {
 		t.Fatalf("the tabs have no blur and a plain edge for more contrast: %s", got)
 	}
 	media("prefers-contrast", "no-preference")
@@ -186,5 +184,5 @@ func TestRealBrowserGlass(t *testing.T) {
 	b.look("theme", "default")
 	b.until("the default theme back", `document.documentElement.dataset.deckTheme === 'default'`)
 	b.open(b.base + "/#/deck/settings")
-	b.until("the tabs without glass", `document.documentElement.dataset.deckTheme === 'default' && `+engineSettled+` && !`+materialOf(".mantine-Tabs-list"))
+	b.until("the tabs without glass", `document.documentElement.dataset.deckTheme === 'default' && !`+materialOf(".mantine-Tabs-list"))
 }

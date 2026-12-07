@@ -77,7 +77,7 @@ func TestRealBrowserShell(t *testing.T) {
 		return String(!!history && history.bottom <= grid.top) })()`); got != "true" {
 		t.Fatalf("the history of Today is in its head: %s", got)
 	}
-	b.until("the sky of juce drawn behind the shell", `document.documentElement.dataset.deckTheme === 'juce' && `+engineCanvas+`?.dataset.pictures === 'wide'`)
+	b.until("the sky of juce drawn behind the shell", `document.documentElement.dataset.deckTheme === 'juce' && `+backdropPictures+` === 'wide'`)
 	b.shot("shell-cockpit")
 	b.until("the count of new notifications ahead of the tab's name", `/^\(1\) .+ · deck$/.test(document.title)`)
 
@@ -236,7 +236,7 @@ func TestRealBrowserShell(t *testing.T) {
 		b.until("the preview of "+look, `document.documentElement.dataset.deckTheme === '`+parts[0]+`' && document.documentElement.dataset.mantineColorScheme === '`+parts[1]+`' && document.querySelector('[data-block] table')`)
 		b.shot("theme-" + parts[0] + "-" + parts[1])
 	}
-	if got := b.eval(`String(` + engineCanvas + `?.dataset.pictures === 'wide')`); got != "true" {
+	if got := b.eval(`String(` + backdropPictures + ` === 'wide')`); got != "true" {
 		t.Fatalf("the clouds of juce are its picture behind the page: %s", got)
 	}
 	var cur struct{ Name string }
@@ -246,7 +246,6 @@ func TestRealBrowserShell(t *testing.T) {
 	}
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
 	b.until("the chat beside the screen", `document.querySelector('[data-chat-panel] [data-chat]')`)
-	b.until("the engine settled", engineSettled)
 	if got := b.eval(`String(` + materialOf("[data-chat-panel] [data-chat]") + `)`); got != "null" {
 		t.Fatalf("the chat has one background, none of a block under its text: %s", got)
 	}

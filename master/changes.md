@@ -1337,3 +1337,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-07: `deck.module_use_list` counts a day of the workspace's `time_zone` setting, not of UTC: `since`,
   `last_used` and the weeks follow the owner's days.
   Modules: nothing.
+- 2026-12-07: the web client draws a widget's skin by CSS: its `look` wears `fill`, `border`, `float` (a shadow below it,
+  as of a lift, no longer moving), `glow` and `blur` (a frost over the fill); `reflection` and `particles` are no longer
+  drawn, a level an adapter may skip. A skin's `layers` and `shader` are worn as before.
+  Modules: a skin that showed its card by reflection or particles alone gives it a `glow`, `border` or `fill`.

@@ -322,7 +322,7 @@ type Series struct {
 // one of the catalog's, its data in place.
 type Shown map[string]interface{}
 
-// A widget's look: parameters the engine layer draws, with no CSS level; a missing
+// A widget's look: parameters the client draws, with no CSS of its own; a missing
 // or broken skin is the theme's plain skin.
 type Skin struct {
 	// Picture layers an adapter may skip.

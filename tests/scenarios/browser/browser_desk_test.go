@@ -10,10 +10,6 @@ import (
 	"deck2/tests/harness"
 )
 
-// jiggle is how many surfaces the engine drew again over a second of the placing's jiggle, and how many it turns.
-const jiggle = `new Promise((done) => setTimeout(() => { const c = ` + engineCanvas + `, b0 = c.built ?? 0;
-  setTimeout(() => done(JSON.stringify({ built: (c.built ?? 0) - b0, turned: (c.drawn ?? []).filter((d) => d.turn).length })), 1000) }, 500))`
-
 // TestRealBrowserTheDesk: a long press opens the placing, a card moves and grows by its corner and stays so after a
 // reload; the open chat narrows the grid unsaved; a card of a widget offers Deki's look; the phone fits its own.
 func TestRealBrowserTheDesk(t *testing.T) {
@@ -36,10 +32,7 @@ func TestRealBrowserTheDesk(t *testing.T) {
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const r = await page.locator('[data-cell="alpha"]').boundingBox();
 		await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); }`})
 	b.until("the placing open by a long press", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-placing-done]')`)
-	var jiggled struct{ Built, Turned int }
-	if err := json.Unmarshal([]byte(b.eval(jiggle)), &jiggled); err != nil || jiggled.Built != 0 || jiggled.Turned == 0 {
-		t.Fatalf("the jiggle draws surfaces again or does not turn them: %+v %v", jiggled, err)
-	}
+	b.until("the cards jiggle as they wait to be placed", `[...document.querySelectorAll('[data-app-tile]')].some((c) => !['none', '0deg'].includes(getComputedStyle(c).rotate))`)
 	b.shot("desk-placing")
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const r = await page.locator('[data-cell="beta"]').boundingBox();
 		const room = await page.locator('[data-cols]').boundingBox();

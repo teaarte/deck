@@ -253,7 +253,7 @@ export function Apps() {
     const waits: Record<string, string> = p.waits ? { 'data-waits': p.waits } : {};
     const waitsLine = p.waits && <Text size="xs" fw={600} data-waits-for={p.waits}>{t('Waits for {{node}}', { node: p.waits })}</Text>;
     if (p.widgets?.length) {
-      // A module with a widget is its living widget: its head over the surface the engine draws from its skin.
+      // A module with a widget is its living widget: its head over the surface its skin wears.
       return (
         <Tile to={open(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
           <Living project={id} size={fits(p.widgets, w, h)} />

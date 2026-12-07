@@ -152,7 +152,7 @@ export interface OutField {
   series?: boolean;
 }
 /**
- * A widget's look: parameters the engine layer draws, with no CSS level; a missing or broken skin is the theme's plain skin.
+ * A widget's look: parameters the client draws, with no CSS of its own; a missing or broken skin is the theme's plain skin.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "skin".

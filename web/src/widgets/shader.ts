@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { paint } from '../engine/materials';
+import { paint } from './paint';
 
 // limits of the shader frames a page holds: how many draw at once (16 measured before the context limit), and how
 // long a frame may stay silent while it loads, compiles or draws before it is dropped for the skin's level 1.
@@ -41,7 +41,7 @@ export function useShader(host: RefObject<HTMLElement | null>, source: string | 
     f.setAttribute('aria-hidden', 'true');
     f.tabIndex = -1;
     f.dataset.shader = '';
-    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:-1;pointer-events:none;border-radius:var(--engine-radius)';
+    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:-1;pointer-events:none;border-radius:var(--surface-radius)';
     frame.current = f;
     let stage: 'loading' | 'compiling' | 'drawing' | 'off' = 'loading';
     let seen = performance.now();

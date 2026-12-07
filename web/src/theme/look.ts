@@ -62,7 +62,7 @@ const SYSTEM = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const SPACE = { compact: 0.75, default: 1, comfortable: 1.25 };
 // SQUARE are the parts Mantine rounds by its own pill radius, squared in a theme of radius 0.
-// SURFACES mark the surfaces of Mantine the engine draws: the list of tabs.
+// SURFACES mark the surfaces of Mantine that wear a material: the list of tabs.
 const SURFACES = { Tabs: Tabs.extend({ defaultProps: { attributes: { list: { 'data-surface': 'tabs' } } } }) };
 const SQUARE = {
   Avatar: Avatar.extend({ defaultProps: { radius: 0 } }),

@@ -27,9 +27,9 @@ var (
 	property     = regexp.MustCompile(`^-?[a-z][a-z-]*$`)
 	attrValue    = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 	banned       = []string{"behavior", "-moz-binding", "-ms-behavior"}
-	// drawn are the functions only a material in the tokens takes: the engine draws gradients and blur.
+	// drawn are the functions only a material in the tokens takes: the client draws gradients and blur.
 	drawn = []string{"blur", "linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient"}
-	// material are the properties of a surface the engine draws by its material.
+	// material are the properties of a surface the client draws by its material.
 	material = regexp.MustCompile(`^(background(-color|-image)?|box-shadow|border(-[a-z]+)*-radius)$`)
 )
 
@@ -81,7 +81,7 @@ func Value(v string) (string, error) {
 	return value(lex(v), false)
 }
 
-// value checks a value; one of the CSS takes no function the engine draws.
+// value checks a value; one of the CSS takes no function the client draws by a material.
 func value(ts []css.Token, inCSS bool) (string, error) {
 	var b strings.Builder
 	var last css.Token
@@ -108,7 +108,7 @@ func value(ts []css.Token, inCSS bool) (string, error) {
 				return "", fmt.Errorf("no %s() in a theme", name)
 			}
 			if inCSS && slices.Contains(drawn, name) {
-				return "", fmt.Errorf("no %s() in the CSS of a theme: the engine draws it as a material of the tokens", name)
+				return "", fmt.Errorf("no %s() in the CSS of a theme: the client draws it as a material of the tokens", name)
 			}
 			if name == "var" {
 				j := i + 1
@@ -398,11 +398,11 @@ func Compile(src string) (string, []string) {
 					continue
 				}
 				if strings.HasSuffix(name, "backdrop-filter") {
-					bad(sel, fmt.Errorf("no %s in a theme: the engine blurs a surface by its material in the tokens (<surface>-blur)", name))
+					bad(sel, fmt.Errorf("no %s in a theme: the client blurs a surface by its material in the tokens (<surface>-blur)", name))
 					continue
 				}
 				if surface != "" && material.MatchString(name) {
-					bad(sel, fmt.Errorf("no %s on .%s: the engine draws a surface by its material in the tokens", name, surface))
+					bad(sel, fmt.Errorf("no %s on .%s: the client draws a surface by its material in the tokens", name, surface))
 					continue
 				}
 				ts = p.Values()

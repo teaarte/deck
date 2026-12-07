@@ -38,13 +38,16 @@ export const useMoving = () => useStore(moving);
 type Transitions = Document & { startViewTransition?: (f: () => void) => { finished?: Promise<void> } };
 const tiles = (r: Route) => !r.project && r.screen === 'apps';
 
+// still says the owner keeps no motion: the look's motion is off or the device asks for less.
+export const still = () => document.documentElement.dataset.deckMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // show draws a new address; between the tiles and a module the card and the screen pass into each other, where the
 // browser can and the owner keeps the motion.
 function show(r: Route) {
   const was = route.get();
   const card = tiles(was) && r.project && !r.record ? r.project : tiles(r) && was.project ? was.project : undefined;
   const doc = document as Transitions;
-  if (!card || !doc.startViewTransition || document.documentElement.dataset.deckMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!card || !doc.startViewTransition || still()) {
     route.set(r);
     return;
   }

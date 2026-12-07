@@ -30,7 +30,7 @@ export function Strip({ phone, open, onChat }: { phone?: boolean; open: boolean;
   const count = state === 'idle' ? 0 : parts.attention?.count ?? 0;
   const said = [t('Talk to {{name}}', { name }), line?.title, count > 0 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
-    <button type="button" className={s.strip} data-strip={state} data-phone={phone || undefined} onClick={onChat}
+    <button type="button" className={s.strip} data-strip={state} data-surface="panel" data-phone={phone || undefined} onClick={onChat}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setWake((n) => n + 1); }}
       aria-label={said} aria-expanded={open} data-chat-toggle>
       <span className={s.mascot} aria-hidden>

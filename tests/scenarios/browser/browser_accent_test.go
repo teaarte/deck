@@ -35,7 +35,7 @@ func TestRealBrowserOneAccent(t *testing.T) {
 		if got := b.eval(filledShown); got != "1" {
 			t.Fatalf("the cockpit fills its first decision alone on a %s: %s", size.name, got)
 		}
-		b.until("the clouds of juce on the cockpit", engineCanvas+`?.dataset.pictures === 'wide'`)
+		b.until("the clouds of juce on the cockpit", backdropPictures+` === 'wide'`)
 		b.shot("accent-cockpit-" + size.name)
 		b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
 		b.until("the chat open", `document.querySelector('[data-chat-input]')?.checkVisibility()`)
@@ -59,5 +59,5 @@ func TestRealBrowserOneAccent(t *testing.T) {
 		t.Fatalf("a module's screen fills one button at most: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
-	b.until("the clouds with the chat open", `document.querySelector('[data-chat-input]') && `+engineCanvas+`?.dataset.pictures === 'wide'`)
+	b.until("the clouds with the chat open", `document.querySelector('[data-chat-input]') && `+backdropPictures+` === 'wide'`)
 }

@@ -1,5 +1,4 @@
-/* The strip floats over the page at its foot: it wears the panel's material here, with no blur, as the canvas lies
-   under it. */
+/* The strip floats over the page at its foot and wears the panel's material. */
 .strip {
   position: sticky;
   bottom: var(--deck-gap);
@@ -13,9 +12,6 @@
   margin-top: auto;
   padding: 0 14px 0 8px;
   border: 0;
-  border-radius: var(--deck-panel-radius);
-  background: var(--deck-panel-bg, var(--mantine-color-body));
-  box-shadow: var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow));
   color: inherit;
   font: inherit;
   font-size: var(--mantine-font-size-sm);

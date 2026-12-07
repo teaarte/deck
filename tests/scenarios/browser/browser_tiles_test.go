@@ -81,7 +81,7 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/deck/apps")
-	b.until("the cards drawn", `document.querySelector('[data-app-tile]') && `+engineSettled)
+	b.until("the cards drawn", `document.querySelector('[data-app-tile]')`)
 	b.shot("tiles-juce")
 
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
@@ -97,10 +97,10 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.width, "height": size.height})
 		b.open(b.base + "/#/deck/apps")
-		b.until("the cards theme worn", `document.documentElement.dataset.deckTheme === 'cards' && document.querySelector('[data-app-tile]') && `+engineSettled)
+		b.until("the cards theme worn", `document.documentElement.dataset.deckTheme === 'cards' && document.querySelector('[data-app-tile]')`)
 		got := b.eval(`(() => { const c = document.querySelector('[data-app-tile]'), s = getComputedStyle(c);
 			const card = ` + materialOf("[data-app-tile]") + `;
-			const meadow = getComputedStyle(document.documentElement).getPropertyValue('--engine-meadow');
+			const meadow = getComputedStyle(document.documentElement).getPropertyValue('--deck-meadow');
 			const cells = [...document.querySelectorAll('[data-cell]')].map((x) => x.getBoundingClientRect());
 			const gaps = cells.flatMap((a) => cells.flatMap((b) => Math.abs(b.left - a.left) < 1 && b.top > a.bottom ? [b.top - a.bottom]
 				: Math.abs(b.top - a.top) < 1 && b.left > a.right ? [b.left - a.right] : [])).map(Math.round);
@@ -217,11 +217,11 @@ func TestRealBrowserTilesAndCharts(t *testing.T) {
 		if laid != "lead:price,line:week,line:trades lead:price,line:week" {
 			t.Fatalf("on a %s, the cards lay the widget by their size: %s", look, laid)
 		}
-		// A card of a widget is the widget's surface: the engine draws it there, the card none of its own nor the cover.
-		b.until("each card of a widget drawn by the engine as its widget", `['lab', 'lab2'].every((m) => { const card = document.querySelector('[data-module="' + m + '"]');
-			const w = card.querySelector('[data-widget-view]'), r = w.getBoundingClientRect(), c = r && `+engineCanvas+`;
+		// A card of a widget is the widget's surface: the widget wears its material, the card none of its own nor the cover.
+		b.until("each card of a widget worn as its widget", `['lab', 'lab2'].every((m) => { const card = document.querySelector('[data-module="' + m + '"]');
+			const w = card.querySelector('[data-widget-view]'), s = w && getComputedStyle(w);
 			return !card.hasAttribute('data-surface') && w.dataset.surface === 'widget' && !card.querySelector('[data-cover-img]') &&
-				(c?.drawn ?? []).some((d) => d.kind === 'widget' && Math.abs(d.x - r.left) < 1.5 && Math.abs(d.y - r.top) < 1.5 && Math.abs(d.w - r.width) < 1.5) })`)
+				(s.backgroundImage !== 'none' || !/,\s*0\)$/.test(s.backgroundColor)) })`)
 		b.shot("tiles-" + look)
 		b.open(b.base + "/?reload=" + look + "#/p/lab/main")
 		b.until("the charts", `document.querySelectorAll('[data-chart-block] svg .recharts-yAxis').length >= 2`)

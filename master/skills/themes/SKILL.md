@@ -1,6 +1,6 @@
 ---
 name: themes
-description: Makes, changes, checks and deletes the themes of deck — colors of both schemes, fonts, radii, the materials of the surfaces the engine draws (panels, blocks, the cards of modules, dialogs, tabs), the look of buttons, fields, badges, notifications, menus and chat bubbles, a little CSS of text, the mood of pictures and the pictures of the theme, and draws the covers of modules and the pictures of a theme. Use when the owner asks for a new look of deck, a theme, colors, fonts, a background, a style for covers, or to draw covers or the pictures of a theme.
+description: Makes, changes, checks and deletes the themes of deck — colors of both schemes, fonts, radii, the materials of the surfaces deck draws (panels, blocks, the cards of modules, dialogs, tabs), the look of buttons, fields, badges, notifications, menus and chat bubbles, a little CSS of text, the mood of pictures and the pictures of the theme, and draws the covers of modules and the pictures of a theme. Use when the owner asks for a new look of deck, a theme, colors, fonts, a background, a style for covers, or to draw covers or the pictures of a theme.
 ---
 
 # Themes of deck
@@ -18,7 +18,7 @@ asks, as a theme of its own name.
    put the owner's over juce, under a new name for a new one.
 2. Write the tokens of both schemes (`tokens` for both, `light`, `dark` over them). Text and dimmed need 4.5:1
    on canvas, body, panel, block, dialog and tabs with every accent: give those tokens as #hex, rgb() or color-mix().
-   The engine draws every surface by its material in the tokens: the page behind (`canvas`, `meadow`, the
+   deck draws every surface by its material in the tokens: the page behind (`canvas`, `meadow`, the
    pictures), a panel of the menu, the screen and the chat (`panel`), a block (`block`), a card of a module (`tile`),
    a dialog, sheet or menu (`dialog`) and the tabs (`tabs`). A material is its fill (a color or a gradient),
    `<surface>-radius` (0, xs..xl or a length), `<surface>-shadow` (a box-shadow) and, for a panel and the tabs of a

@@ -1,5 +1,4 @@
-import type { CSSProperties } from 'react';
-import { fill, paint, type Paint } from '../engine/materials';
+import { colors, paint, type Paint } from './paint';
 import type { Skin, SkinLook } from '../lib/protocol.gen';
 
 const AMOUNTS = ['float', 'glow', 'blur', 'reflection', 'particles'] as const;
@@ -35,23 +34,22 @@ export function worn(skin: unknown, state?: string): SkinLook | undefined {
   return Object.keys(look).length ? look : undefined;
 }
 
-// materialOf is a look as the engine reads it from the widget's element: its fill, its glow and border as shadows,
-// and the amounts of the rest; what the look leaves out stays the plain skin's.
-export function materialOf(look: SkinLook): CSSProperties {
+// materialOf is a look worn by CSS on the widget's element: its fill, its glow and border as shadows, its float a shadow
+// below as of a lift, its blur a frost over the fill; reflection and particles are a level this client skips.
+export function materialOf(look: SkinLook): Record<string, string> {
   const v: Record<string, string> = {};
-  if (look.fill) v['--engine-fill'] = look.fill;
+  if (look.fill) v['--surface-fill'] = look.fill;
   const glow = look.glow ?? 0;
+  const float = look.float ?? 0;
   const lit = look.border ?? look.fill ?? 'var(--mantine-primary-color-filled)';
   const shadows = [
+    float > 0 && `0 ${Math.round(12 * float)}px ${Math.round(24 * float)}px ${-Math.round(4 * float)}px rgb(0 0 0 / ${(0.3 * float).toFixed(2)})`,
     glow > 0 && `0 0 ${Math.round(28 * glow)}px ${Math.round(6 * glow)}px color-mix(in srgb, ${lit} ${Math.round(70 * glow)}%, transparent)`,
     look.border && `inset 0 0 0 1px ${look.border}`,
   ].filter(Boolean);
-  if (shadows.length) v['--engine-shadow'] = shadows.join(', ');
-  if (look.float) v['--engine-float'] = String(look.float);
-  if (look.blur) v['--engine-blur'] = String(look.blur);
-  if (look.reflection) v['--engine-reflection'] = String(look.reflection);
-  if (look.particles) v['--engine-particles'] = String(look.particles);
-  return v as CSSProperties;
+  if (shadows.length) v['--surface-shadow'] = shadows.join(', ');
+  if (look.blur) v['--surface-over'] = `linear-gradient(rgb(255 255 255 / ${(0.16 * look.blur).toFixed(2)}) 0 0)`;
+  return v;
 }
 
 // luminance is the relative luminance of a color by WCAG 2.
@@ -74,11 +72,11 @@ export function contrast(el: HTMLElement): number {
   const cs = getComputedStyle(el);
   const page = paint(getComputedStyle(document.body).backgroundColor);
   const ground = page && page.alpha > 0 ? over(page, { color: 0xffffff, alpha: 1 }) : { color: 0xffffff, alpha: 1 };
-  const f = fill(cs.getPropertyValue('--engine-fill').trim());
+  const fill = colors(cs.getPropertyValue('--surface-fill').trim());
   const text = paint(cs.color);
-  if (!text || !f) return 21;
+  if (!text || !fill.length) return 21;
   const fore = luminance(over(text, ground));
-  return Math.min(...('stops' in f ? f.stops : [f]).map((c) => {
+  return Math.min(...fill.map((c) => {
     const back = luminance(over(c, ground));
     return (Math.max(fore, back) + 0.05) / (Math.min(fore, back) + 0.05);
   }));

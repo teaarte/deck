@@ -30,7 +30,8 @@ and buttons.
 3. `deck.skin_format_get`, then write the skin:
    - `theme` and `revision`: those of step 1, or of the input of `skin`.
    - `look`: `fill` and `border`, CSS colors from the theme's tokens or the module's own hue, the fill translucent so
-     the text stays readable; `float`, `glow`, `blur`, `reflection` and `particles`, each from 0 to 1.
+     the text stays readable; `float`, `glow` and `blur`, each from 0 to 1;
+     `reflection` and `particles` are a level an adapter may skip, and the web client draws neither.
    - `states`: a look by the value of the widget's `out` named `state` (its `enum`), over `look`; the card wears the
      one of the value it shows. Leave it out when the widget has no such `out`.
    - Leave `layers` and `shader` out: deck gives the layers it keeps (below), an adapter may skip both, and the
@@ -49,8 +50,7 @@ and buttons.
 
 ## The look
 
-- One idea per card, in the theme's mood: calm by default, a glow or particles only where the card asks for the
+- One idea per card, in the theme's mood: calm by default, a glow only where the card asks for the
   owner's eye (what waits, what failed).
-- Blur is the dearest to draw: keep it low. Motion (`float`, `particles`) stays still under the system's reduced
-  motion by itself.
+- Blur frosts the fill: keep it low, so the hue still reads.
 - No text, names of commands or ids in a skin: it is parameters only.

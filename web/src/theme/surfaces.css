@@ -1,0 +1,97 @@
+/* The surfaces of the client: each wears its material by the theme's tokens, set by its kind below. */
+@property --surface-fill {
+  syntax: '<color> | <image> | none';
+  inherits: false;
+  initial-value: none;
+}
+
+:root [data-surface] {
+  --surface-over: none;
+  background: var(--surface-over), var(--surface-fill, none);
+  border-radius: var(--surface-radius, 0);
+  box-shadow: var(--surface-shadow, none);
+}
+
+/* Only what floats or stands apart blurs the page behind it: a block or a card of a long list never does. */
+:root :is([data-surface='panel'], [data-surface='tabs']) {
+  -webkit-backdrop-filter: blur(var(--surface-glass, 0px));
+  backdrop-filter: blur(var(--surface-glass, 0px));
+}
+
+[data-surface='panel'] {
+  --surface-fill: var(--deck-panel-bg, var(--mantine-color-body));
+  --surface-radius: var(--deck-panel-radius);
+  --surface-shadow: var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow));
+  --surface-glass: var(--deck-panel-blur, 0px);
+}
+
+[data-surface='block'] {
+  --surface-fill: var(--deck-block-bg, var(--mantine-color-body));
+  --surface-radius: var(--deck-block-radius);
+  --surface-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow));
+  transition: box-shadow 150ms ease;
+}
+
+[data-surface='block'][data-opens]:hover {
+  --surface-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow)), 0 0 0 2px var(--mantine-primary-color-light);
+}
+
+[data-surface='tabs'] {
+  --surface-fill: var(--deck-tabs, none);
+  --surface-radius: var(--deck-tabs-radius, var(--mantine-radius-default));
+  --surface-shadow: var(--deck-tabs-shadow, none);
+  --surface-glass: var(--deck-tabs-blur, 0px);
+}
+
+[data-surface='card'] {
+  --surface-fill: var(--deck-tile, var(--deck-tile-auto));
+  --surface-radius: var(--deck-tile-radius, var(--deck-block-radius));
+  --surface-shadow: var(--deck-tile-shadow);
+}
+
+[data-surface='card'][data-cover] {
+  --surface-fill: var(--cover-color, var(--deck-tile, var(--deck-tile-auto)));
+}
+
+[data-surface='card'][data-big]:not([data-cover]) {
+  --surface-fill: var(--deck-cockpit);
+}
+
+[data-surface='card'][data-plain] {
+  --surface-fill: var(--deck-widget-card, var(--deck-widget-card-auto));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-surface='card']:hover {
+    --surface-shadow: var(--deck-tile-shadow), var(--mantine-shadow-lg);
+  }
+}
+
+@media (prefers-contrast: more) {
+  [data-surface='panel'],
+  [data-surface='block'],
+  [data-surface='tabs'] {
+    --surface-shadow: 0 0 0 1px var(--mantine-color-text);
+  }
+}
+
+/* What is behind a surface stays sharp when the owner asks for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-surface] {
+    --surface-glass: 0px;
+  }
+}
+
+/* A surface inside another or inside a dialog is part of it and wears nothing of its own. */
+[data-surface] [data-surface],
+[role='dialog'] [data-surface] {
+  --surface-fill: none;
+  --surface-shadow: none;
+}
+
+/* A widget without its skin wears the theme's plain one; a skin sets these on the widget itself. */
+[data-surface='widget'] {
+  --surface-fill: var(--deck-widget-card, var(--deck-block-bg, var(--mantine-color-body)));
+  --surface-radius: var(--deck-block-radius, 16px);
+  --surface-shadow: var(--deck-tile-shadow, var(--mantine-shadow-md));
+}

@@ -4,6 +4,7 @@ import { Notifications } from '@mantine/notifications';
 import { useSignedOut } from '../lib/signin';
 import { theme, useLook } from '../theme/look';
 import '../theme/base.css';
+import '../theme/surfaces.css';
 import { resolver } from '../theme/palette';
 import { PreviewBar } from '../theme/PreviewBar';
 import { forced, usePreview, useWear, useWorn } from '../theme/worn';

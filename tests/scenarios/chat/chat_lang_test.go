@@ -80,6 +80,17 @@ func askIn(e *harness.Env, process int64, lang string) map[string]any {
 	return nil
 }
 
+// allowLabel is the label of an ask's yes, which says what it allows.
+func allowLabel(r map[string]any) string {
+	acts, _ := r["actions"].([]any)
+	for _, a := range acts {
+		if b, _ := a.(map[string]any); b["verb"] == "allow" {
+			return fmt.Sprint(b["label"])
+		}
+	}
+	return ""
+}
+
 func cyrillic(s string) bool {
 	return strings.ContainsAny(s, "абвгдеёжзиклмнопрстуфхцчшщыэюяАБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ")
 }
@@ -118,7 +129,7 @@ func TestATopicSpeaksTheLanguageTheOwnerWritesIn(t *testing.T) {
 		t.Fatalf("deck's words of the work in the topic are Russian for an English client: %+v", waits.Told)
 	}
 	r := askIn(e, waits.Process, "en")
-	if r == nil || !cyrillic(fmt.Sprint(r["allow"])) || !cyrillic(fmt.Sprint(r["what"])) || !cyrillic(fmt.Sprint(r["where"])) ||
+	if r == nil || !cyrillic(allowLabel(r)) || !cyrillic(fmt.Sprint(r["what"])) || !cyrillic(fmt.Sprint(r["where"])) ||
 		!cyrillic(fmt.Sprint(r["actions"])) || strings.Contains(fmt.Sprint(r["actions"]), "Deny") {
 		t.Fatalf("the request of the work and its buttons are Russian for an English client: %+v", r)
 	}
@@ -159,7 +170,7 @@ func TestATopicInEnglishUnderRussianSettings(t *testing.T) {
 		t.Fatalf("deck's words of the work in the topic are English for a Russian client: %+v", waits.Told)
 	}
 	r := askIn(e, waits.Process, "ru")
-	if r == nil || cyrillic(fmt.Sprint(r["allow"])) || cyrillic(fmt.Sprint(r["what"])) || cyrillic(fmt.Sprint(r["actions"])) {
+	if r == nil || !strings.HasPrefix(allowLabel(r), "Allow once") || cyrillic(fmt.Sprint(r["what"])) || cyrillic(fmt.Sprint(r["actions"])) {
 		t.Fatalf("the request of the work is English for a Russian client: %+v", r)
 	}
 
@@ -170,7 +181,7 @@ func TestATopicInEnglishUnderRussianSettings(t *testing.T) {
 		defer said.mu.Unlock()
 		return len(said.marked) == 2
 	})
-	if r := askIn(e, waits.Process, "en"); r == nil || !cyrillic(fmt.Sprint(r["allow"])) {
+	if r := askIn(e, waits.Process, "en"); r == nil || !cyrillic(allowLabel(r)) {
 		t.Fatalf("the last message decides: the request is Russian now: %+v", r)
 	}
 }

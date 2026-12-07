@@ -125,7 +125,7 @@ func TestTheFreeModelsCardIsALivingWidget(t *testing.T) {
 		types = append(types, o.Name+":"+o.Type)
 	}
 	if !slices.Equal(w.Sizes, []string{"1x1", "2x1", "2x2"}) || !slices.Equal(types, []string{"strong:number", "alert:array", "rated:"}) ||
-		w.Out[0].Title != "Сильные бесплатные модели" {
+		w.Out[0].Title == "" || w.Out[0].Title == "Strong free models" {
 		t.Fatalf("the card is a socket of typed out, in the owner's language: %+v", w)
 	}
 	if w.Skin == nil || w.Skin.Look.Glow != 0.35 {

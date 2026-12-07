@@ -43,6 +43,10 @@ func TestRealBrowserPressAnswersItsAsk(t *testing.T) {
 		b.until("the call of the run over the screen", `document.querySelector('[data-press-ask] [data-change]')?.innerText.includes('text of films:') && document.querySelector('[data-press-ask] [data-change]').innerText.includes('→ openrouter/qwen')`)
 		b.eval(`(document.querySelector('[data-press-ask] [data-details]').click(), '')`)
 		b.until("the call whole under its details", `document.querySelector('[data-press-ask]')?.innerText.includes('"role": "text"')`)
+		b.until("the island knows the ask", `document.querySelector('[data-island="ask"]')`)
+		b.until("one card of the ask: the island does not grow for the ask the press window shows", `(() => {
+			const id = document.querySelector('[data-press-ask]').dataset.pressAsk;
+			return document.querySelectorAll('[data-ask="' + id + '"]').length === 1 && !document.querySelector('[data-island][data-grown]') })()`)
 		b.shot("press-ask-" + size.name)
 		b.eval(`(document.querySelector('[data-press-ask] [data-verb="allow"]').click(), '')`)
 		b.until("the window gone after yes", `!document.querySelector('[data-press-ask]')`)

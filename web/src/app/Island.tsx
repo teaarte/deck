@@ -4,6 +4,7 @@ import { openTopic } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
 import { useDeckWidget } from '../lib/widget';
 import { AskCard, type Ask } from '../ui/AskCard';
+import { usePressAsks } from '../ui/actions/pressStore';
 import s from './island.module.css';
 import { go, onMove, onToday, useRoute } from './router';
 import { TodayDate } from './TodayLead';
@@ -33,8 +34,10 @@ export function Island() {
   const state = a?.state ?? 'idle';
   const ask = state === 'ask' ? parts.ask?.[0] : undefined;
   const words = ask?.topic ? ask : undefined;
+  // An ask the press window shows has its one card there. spec: SCR-036, DSCR-032
+  const pressed = usePressAsks().some((p) => p.id === ask?.id);
   // Today unfolded holds the asks too, so an ask grows the island only while Today is folded.
-  const grown = !!ask && !words && !folded.includes(ask.id) && !open;
+  const grown = !!ask && !words && !pressed && !folded.includes(ask.id) && !open;
   const at = onToday(route);
   // An address of Today unfolds it over the desktop; a move to another screen folds it.
   useEffect(() => { if (at) setOpen(true); }, [at, route.params]);
@@ -77,7 +80,7 @@ export function Island() {
         </button>
         <div className={s.body} inert={!grown && !open}>
           <div className={s.inner}>
-            {ask && !words && !open && <AskCard key={ask.id} ask={ask} onLater={() => setFolded((f) => [...f, ask.id])} className={s.card} />}
+            {ask && !words && !pressed && !open && <AskCard key={ask.id} ask={ask} onLater={() => setFolded((f) => [...f, ask.id])} className={s.card} />}
             {open && <TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={fold} />}
           </div>
         </div>

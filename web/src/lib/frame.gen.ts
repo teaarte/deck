@@ -121,6 +121,7 @@ export interface MenuGet {
       name: string;
       title: string;
     };
+    pin?: Action;
     project?: string;
     running?: number;
     screens: {
@@ -132,6 +133,7 @@ export interface MenuGet {
     waits?: string;
     widgets?: string[];
   };
+  dock: string[];
   language: string;
   master?: {
     asks?: number;
@@ -158,6 +160,7 @@ export interface MenuGet {
       name: string;
       title: string;
     };
+    pin?: Action;
     project?: string;
     running?: number;
     screens: {
@@ -194,6 +197,7 @@ export interface MenuGet {
       name: string;
       title: string;
     };
+    pin?: Action;
     project?: string;
     running?: number;
     screens: {

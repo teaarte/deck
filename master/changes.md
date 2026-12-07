@@ -1341,3 +1341,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   as of a lift, no longer moving), `glow` and `blur` (a frost over the fill); `reflection` and `particles` are no longer
   drawn, a level an adapter may skip. A skin's `layers` and `shader` are worn as before.
   Modules: a skin that showed its card by reflection or particles alone gives it a `glow`, `border` or `fill`.
+- 2026-12-07: the owner pins modules to the dock at the foot of every screen from a card's menu: `deck.dock_pin
+  {project, pinned}` adds a module at the end of the dock or takes it out, one list for every device; `deck.menu_get`
+  gives `dock`, the pinned modules in order, and on each module's entry `pin`, the press that pins or unpins it.
+  Modules: nothing.

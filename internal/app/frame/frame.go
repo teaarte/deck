@@ -46,5 +46,5 @@ type Service struct {
 // Commands are the commands of the frame.
 func (s *Service) Commands() []*registry.Command {
 	return slices.Concat(s.attentionCommands(), s.menuCommands(), s.todayCommands(), s.layoutCommands(), s.commandsListCommands(),
-		s.showCommands())
+		s.showCommands(), s.dockCommands())
 }

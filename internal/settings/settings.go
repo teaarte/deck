@@ -5,6 +5,7 @@ package settings
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"slices"
@@ -160,6 +161,25 @@ func MascotName(ctx context.Context, q *db.Queries, workspace int64, lang string
 // SetMascotName names the mascot of the workspace.
 func SetMascotName(ctx context.Context, q *db.Queries, workspace int64, name string) error {
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: mascotKey, Value: name})
+}
+
+// dockKey keeps the ids of the projects pinned to the dock, in the order pinned. spec: SCR-039
+const dockKey = "dock"
+
+// Dock are the ids of the projects of the workspace pinned to the dock, in the order pinned; none on a new deck.
+func Dock(ctx context.Context, q *db.Queries, workspace int64) []int64 {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: dockKey})
+	var ids []int64
+	if v != "" {
+		_ = json.Unmarshal([]byte(v), &ids)
+	}
+	return ids
+}
+
+// SetDock keeps the projects pinned to the dock of the workspace, in order.
+func SetDock(ctx context.Context, q *db.Queries, workspace int64, ids []int64) error {
+	raw, _ := json.Marshal(append([]int64{}, ids...))
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: dockKey, Value: string(raw)})
 }
 
 // Value is the stored text of a setting given as text, checked against its definition.

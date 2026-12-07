@@ -46,6 +46,8 @@ type menuEntry struct {
 	Draft bool `json:"draft,omitempty"`
 	// Waits is the node, off now, that alone has what the module needs: its card is dimmed as waiting for it.
 	Waits string `json:"waits,omitempty"`
+	// Pin is the press of the card's menu that pins the module to the dock or unpins it.
+	Pin *manifest.Press `json:"pin,omitempty"`
 }
 
 // nextRun is the command a trigger of the schedule runs next, by its title, and when.
@@ -75,6 +77,8 @@ type menuOut struct {
 	Projects []menuEntry `json:"projects"`
 	Master   *menuEntry  `json:"master,omitempty"`
 	System   []menuGroup `json:"system"`
+	// Dock are the modules pinned to the dock in the order pinned, but those the desktop does not show: removed, paused.
+	Dock []string `json:"dock"`
 }
 
 type menuGetIn struct {
@@ -82,7 +86,7 @@ type menuGetIn struct {
 }
 
 func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (menuOut, error) {
-	out := menuOut{Deck: menuEntry{Title: "deck"}, Projects: []menuEntry{}, System: []menuGroup{},
+	out := menuOut{Deck: menuEntry{Title: "deck"}, Projects: []menuEntry{}, System: []menuGroup{}, Dock: []string{},
 		Language: settings.Language(ctx, s.St.Q, act.Workspace)}
 	deckWords := words.In(registry.Lang(ctx))
 	for _, name := range s.Deck.Menu {
@@ -110,6 +114,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	triggers, _ := s.St.Q.ListWorkspaceTriggers(ctx, db.ListWorkspaceTriggersParams{WorkspaceID: act.Workspace})
 	theme := s.Theme(ctx, act.Workspace)
 	look := s.lookOf(ctx, act.Workspace, deckWords)
+	pinned, shown := settings.Dock(ctx, s.St.Q, act.Workspace), map[int64]string{}
 	for _, p := range ps {
 		m := ms[p.ID]
 		if m == nil {
@@ -147,7 +152,13 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		if len(e.Screens) == 1 {
 			e.Open = &e.Screens[0]
 		}
+		e.Pin, shown[p.ID] = pinPress(deckWords, p.Name, slices.Contains(pinned, p.ID)), p.Name
 		out.Projects = append(out.Projects, e)
+	}
+	for _, id := range pinned {
+		if name, ok := shown[id]; ok {
+			out.Dock = append(out.Dock, name)
+		}
 	}
 	out.System = s.foot(out, registry.Lang(ctx))
 	return out, nil

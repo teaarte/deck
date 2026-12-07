@@ -320,6 +320,22 @@
   box-shadow: var(--deck-shadow);
 }
 
+/* Outside the placing a card's menu shows under the pointer; a touch opens it by a long press. */
+.apps:not([data-placing]) .cardMenu:not([data-expanded]) {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.apps:not([data-placing]) .card:is(:hover, :focus-within) .cardMenu {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .apps:not([data-placing]) .cardMenu:not([data-expanded]) {
+    pointer-events: none;
+  }
+}
+
 .sizes {
   display: flex;
   flex-wrap: wrap;

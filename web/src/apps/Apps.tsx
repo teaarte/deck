@@ -12,6 +12,7 @@ import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
 import { nameHash } from '../lib/format';
 import { notifyError } from '../lib/notify';
+import type { Action } from '../lib/catalog.gen';
 import { press } from '../screen/press';
 import { NamedIcon } from '../ui/NamedIcon';
 import s from './apps.module.css';
@@ -212,11 +213,15 @@ export function Apps() {
     at?.setAttribute('data-drop', '');
     over.current = at;
   };
-  // A press held still opens the placing; a press beside the cards or Escape closes it.
+  // A press held still opens the placing, and a touch held on a card its menu too; a press beside the cards or
+  // Escape closes it.
   const hold = useRef<number>(undefined);
   const start = useRef<{ x: number; y: number }>(undefined);
+  const [menuOf, setMenuOf] = useState<string>();
+  const touched = useRef<string>(undefined);
   const down = (e: React.PointerEvent) => {
-    const onCard = (e.target as HTMLElement).closest('[data-cell]');
+    const onCard = (e.target as HTMLElement).closest<HTMLElement>('[data-cell]');
+    touched.current = e.pointerType === 'touch' ? onCard?.dataset.cell : undefined;
     if (placing) {
       // A press in the menu of a card, drawn apart from the cards, keeps the placing.
       if (!shown && !onCard && !(e.target as HTMLElement).closest('[data-placing-done], [data-card-menu-list]')) setPlacing(false);
@@ -225,12 +230,13 @@ export function Apps() {
     // A module held in an opened folder opens the placing too.
     if (!onCard && !(e.target as HTMLElement).closest('[data-folder-item]')) return;
     start.current = { x: e.clientX, y: e.clientY };
-    hold.current = window.setTimeout(() => { setPlacing(true); navigator.vibrate?.(10); }, 550);
+    hold.current = window.setTimeout(() => { setPlacing(true); setMenuOf(touched.current); navigator.vibrate?.(10); }, 550);
   };
   const stop = () => window.clearTimeout(hold.current);
   const drift = (e: React.PointerEvent) => {
     if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) stop();
   };
+  useEffect(() => { if (!placing) setMenuOf(undefined); }, [placing]);
   useEffect(() => {
     if (!placing) return;
     // Escape in an opened folder closes the folder alone.
@@ -280,6 +286,7 @@ export function Apps() {
         e.preventDefault();
         stop();
         setPlacing(true);
+        setMenuOf(touched.current);
       }}>
       {saved === EMPTY && <span hidden data-awaits />}
       {placing && (
@@ -309,15 +316,17 @@ export function Apps() {
                   <div key={c.i} data-cell={c.i}>
                     <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)}
                       onOpen={() => { if (Date.now() - dragged.current > 400) setShown(name); }}
-                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize}
+                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize} opened={menuOf === c.i} onOpened={setMenuOf}
                         folder={name} onRename={(to) => rename(name, to)} onDelete={() => unfold(name)} />} />
                   </div>
                 );
               }
               return (
                 <div key={c.i} data-cell={c.i}>
-                  {p && draw(c.i, p, c.w, c.h, placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize}
-                    folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />)}
+                  {p && draw(c.i, p, c.w, c.h, placing
+                    ? <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize} pin={p.pin} opened={menuOf === c.i} onOpened={setMenuOf}
+                      folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />
+                    : p.pin && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} pin={p.pin} opened={menuOf === c.i} onOpened={setMenuOf} />)}
                 </div>
               );
             })}
@@ -342,10 +351,11 @@ const OFF = 'More';
 // SIZES are the sizes a card takes from its menu, in cells.
 const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2]];
 
-// CardMenu is the pencil of a card while the owner arranges them: its size, its folder, or off the home; of a folder,
-// its name and its delete.
-function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHide, folder, onRename, onDelete }: {
-  id: string; w: number; h: number; cols: number; least: { w: number; h: number }; onSize: (id: string, w: number, h: number) => void;
+// CardMenu is the menu of a card: its pin to the dock, and while the owner arranges the cards its size, its folder, or
+// off the home; of a folder, its name and its delete. No drag pins.
+function CardMenu({ id, w, h, cols, least: min, onSize, pin, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
+  id: string; w: number; h: number; cols: number; least: { w: number; h: number }; onSize?: (id: string, w: number, h: number) => void;
+  pin?: Action; opened: boolean; onOpened: (id: string | undefined) => void;
   folders?: string[]; onFolder?: (folder: string) => void; onHide?: () => void;
   folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
 }) {
@@ -354,19 +364,26 @@ function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHid
   const [title, setTitle] = useState(folder ?? '');
   const sizes = SIZES.filter(([sw, sh]) => sw <= cols && sw >= min.w && sh >= min.h);
   return (
-    <Menu position="bottom-end" withinPortal shadow="md" closeOnItemClick>
+    <Menu position="bottom-end" withinPortal shadow="md" closeOnItemClick opened={opened} onChange={(o) => onOpened(o ? id : undefined)}>
       <Menu.Target>
         <ActionIcon className={s.cardMenu} size={32} variant="default" aria-label={t('Card')} data-card-menu={id}
           onPointerDown={(e) => e.stopPropagation()}><IconDots size={16} /></ActionIcon>
       </Menu.Target>
       <Menu.Dropdown miw={200} data-card-menu-list={id}>
-        <Menu.Label>{t('Size')}</Menu.Label>
-        <div className={s.sizes}>
-          {sizes.map(([sw, sh]) => (
-            <Button key={`${sw}x${sh}`} size="compact-xs" variant={sw === w && sh === h ? 'filled' : 'default'} onClick={() => onSize(id, sw, sh)} data-size={`${sw}x${sh}`}
-              aria-pressed={sw === w && sh === h} aria-label={t('{{w}} by {{h}} cells', { w: sw, h: sh })}>{sw}×{sh}</Button>
-          ))}
-        </div>
+        {pin && (
+          <Menu.Item leftSection={<NamedIcon name={pin.icon} fallback="" size={15} />} data-card-pin={id} data-pinned={(pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined}
+            onClick={() => void press(undefined, pin).then((r) => { if (r.error) notifyError(r.error, pin.label); })}>{pin.label}</Menu.Item>
+        )}
+        {pin && onSize && <Menu.Divider />}
+        {onSize && <Menu.Label>{t('Size')}</Menu.Label>}
+        {onSize && (
+          <div className={s.sizes}>
+            {sizes.map(([sw, sh]) => (
+              <Button key={`${sw}x${sh}`} size="compact-xs" variant={sw === w && sh === h ? 'filled' : 'default'} onClick={() => onSize(id, sw, sh)} data-size={`${sw}x${sh}`}
+                aria-pressed={sw === w && sh === h} aria-label={t('{{w}} by {{h}} cells', { w: sw, h: sh })}>{sw}×{sh}</Button>
+            ))}
+          </div>
+        )}
         {onFolder && (
           <>
             <Menu.Divider />

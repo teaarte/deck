@@ -1221,3 +1221,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   module's secret `<login tool>_token` and cut out of answers like a secret; the login tool is no command of the
   module. A login auth naming a tool the module lacks, a login tool with input, or no `token` field is refused on save.
   Modules: a module whose script calls a login tool and passes its token on makes the other tools sign in by it.
+- 2026-12-07, themes: deck draws every surface by its material in a theme's tokens: the page behind, a panel
+  (the menu, the screen and the chat; the token `island` is `panel` now), a block, a card of a module, a dialog and
+  the tabs, each by its fill, `<surface>-radius`, `<surface>-shadow` and, for a panel and the tabs of a screen,
+  `<surface>-blur`; a dialog, a menu and the tab bar of a phone float over the page and blur nothing. The parts `card`, `island`, `tile`, `widget` and `dialog` are gone and `tabs` keeps only its text;
+  a theme's CSS keeps text and controls: no gradient, no blur, no `backdrop-filter`, and no background, box-shadow or
+  border-radius on a surface (`catalog.surfaces` of `deck.theme_format_get`); the class `.island` is `.panel`,
+  `.backdrop` and `.meadow` are gone. deck rewrote every stored theme so.
+  Modules: a module or skill that writes a theme gives its surfaces as these tokens, not as parts or CSS.

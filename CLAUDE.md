@@ -157,7 +157,7 @@ hold; look inside a package for the rest.
   `Store` of nodes and block data that applies a patch, one `registry` of renderers, the host `ProtocolView`), its
   types generated into `src/lib/protocol.gen.ts` and `catalog.gen.ts` by `scripts/catalog-types.mjs`, no outside renderer;
   folders by owner in `src/` (`app` the frame, `engine` the one PixiJS v8 canvas under the whole frame that draws the theme's
-  background, the surface of every card, block and island (a mark `data-surface`, its material by the theme's tokens in
+  background, the surface of every card, block and panel (a mark `data-surface`, its material by the theme's tokens in
   `materials.css`) and the transitions between screens, text and inputs staying HTML over it, `protocol`, `screen` the host of a screen, `apps` the cards that stand for the side menu in that look, `blocks` a folder or file per block,
   `widgets` (`WidgetView` lays a widget node's `out`, `in` and buttons by the roles of its size as HTML over the surface
   `data-surface="widget"` the engine draws from its skin, or the theme's plain skin when it has none or a broken one),

@@ -8,6 +8,13 @@ import (
 	"deck2/tests/harness"
 )
 
+// materialOf is the material the engine drew for the element of a selector last, null when it drew none for it.
+func materialOf(sel string) string {
+	return `(() => { const el = document.querySelector(` + "`" + sel + "`" + `), c = ` + engineCanvas + `;
+		if (!el || !c || !c.drawn) return null; const b = el.getBoundingClientRect();
+		return c.drawn.find((d) => Math.abs(d.x - b.left) < 1 && Math.abs(d.y - b.top) < 1 && Math.abs(d.w - b.width) < 1) ?? null })()`
+}
+
 // TestRealBrowserThemePictures: juce wears its clouds behind the page; a theme with a scene of Today and a pattern
 // shows the scene on the card of Today and repeats the tile behind the page, in both schemes.
 func TestRealBrowserThemePictures(t *testing.T) {
@@ -17,8 +24,7 @@ func TestRealBrowserThemePictures(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
 	b.Open(e, "#/")
-	b.until("the clouds of juce behind the tiles", `(() => { const p = document.querySelector('[data-backdrop-picture]');
-		return !!p && getComputedStyle(p).backgroundImage.startsWith('url("blob:') })()`)
+	b.until("the clouds of juce drawn behind the tiles", engineCanvas+`?.dataset.pictures === 'wide'`)
 	b.shot("pictures-juce")
 
 	e.Example("paper")
@@ -32,15 +38,14 @@ func TestRealBrowserThemePictures(t *testing.T) {
 	e.Must("deck.theme_use", map[string]any{"name": "paper"}, nil)
 	for _, scheme := range []string{"light", "dark"} {
 		b.open(b.base + "/?theme=paper&scheme=" + scheme + "#/")
-		b.until("the scene of Today and the pattern behind in "+scheme, `(() => { const p = document.querySelector('[data-backdrop-pattern]');
-			const scene = document.querySelector('[data-app-tile][data-big] [data-cover-img]');
-			return !!p && getComputedStyle(p).backgroundRepeat.startsWith('repeat') && !!scene && scene.complete && !document.querySelector('[data-backdrop-picture]') })()`)
+		b.until("the scene of Today and the pattern drawn behind in "+scheme, `(() => { const scene = document.querySelector('[data-app-tile][data-big] [data-cover-img]');
+			return `+engineCanvas+`?.dataset.pictures === 'tile' && !!scene && scene.complete })()`)
 		b.shot("pictures-paper-" + scheme)
 	}
 }
 
-// TestRealBrowserThemeCorners: on Today juce rounds a card of the tiles by its part card (20px) and the island of the
-// chat by its part island (24px) (SCR-028).
+// TestRealBrowserThemeCorners: on Today the engine rounds a card of the tiles by juce's block-radius (20px) and the
+// panel of the chat by its panel-radius (24px) (SCR-028).
 func TestRealBrowserThemeCorners(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -48,11 +53,11 @@ func TestRealBrowserThemeCorners(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
 	b.Open(e, "#/")
-	b.until("the cards of Today and the master's button", `document.querySelector('[data-app-tile]') && document.querySelector('[data-chat-toggle], [data-island]')`)
-	b.eval(`(document.querySelector('[data-island]') || document.querySelector('[data-chat-toggle]').click(), '')`)
-	b.until("the island of the chat", `document.querySelector('[data-island]')`)
-	corners := `(() => { const r = (s) => getComputedStyle(document.querySelector(s)).borderTopLeftRadius;
-		return r('[data-app-tile]') + ' ' + r('[data-island]') })()`
-	b.until("a card of 20px and an island of 24px", corners+` === '20px 24px'`)
+	b.until("the cards of Today and the master's button", `document.querySelector('[data-app-tile]') && document.querySelector('[data-chat-toggle], [data-panel]')`)
+	b.eval(`(document.querySelector('[data-panel]') || document.querySelector('[data-chat-toggle]').click(), '')`)
+	b.until("the panel of the chat", `document.querySelector('[data-panel]') && `+engineSettled)
+	corners := `(() => { const card = ` + materialOf("[data-app-tile]") + `, panel = ` + materialOf("[data-panel]") + `;
+		return card && panel ? card.radius + ' ' + panel.radius : '' })()`
+	b.until("the engine draws a card of 20px and a panel of 24px", corners+` === '20 24'`)
 	b.shot("corners-juce")
 }

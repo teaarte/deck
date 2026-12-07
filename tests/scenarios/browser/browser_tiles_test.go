@@ -80,14 +80,14 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/deck/apps")
-	b.until("the cockpit's card in the accent", `(() => { const c = document.querySelector('[data-app-tile][data-big]'); return c && getComputedStyle(c).backgroundImage.includes('gradient') })()`)
+	b.until("the cockpit's card drawn in the accent", `(() => { const m = `+materialOf("[data-app-tile][data-big]")+`; return !!m && m.fill.includes('gradient') })()`)
 	b.shot("tiles-juce")
 
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
   "tokens": {"cockpit": "linear-gradient(180deg, #ffffff, #f2f6ee)", "tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
     "tile-icon": "#faece7", "tile-min": "240px", "tile-height": "200px", "tile-gap": "24px",
-    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)"},
-  "parts": {"tile": {"radius": "24px", "shadow": "var(--ring), var(--shadow)", "background": "#ffffff"}}}`
+    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)",
+    "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)"}}`
 	e.Must("deck.theme_save", map[string]any{"name": "cards", "text": cards}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "cards"}, nil)
 	for _, size := range []struct {
@@ -96,13 +96,15 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.width, "height": size.height})
 		b.open(b.base + "/#/deck/apps")
-		b.until("the cards theme worn", `document.documentElement.dataset.deckTheme === 'cards' && document.querySelector('[data-app-tile]:not([data-big])')`)
-		got := b.eval(`(() => { const c = document.querySelector('[data-app-tile]:not([data-big])'), big = document.querySelector('[data-app-tile][data-big]'), s = getComputedStyle(c);
-			const cells = [...document.querySelectorAll('[data-cell]')].map((x) => x.getBoundingClientRect()), meadow = document.querySelector('[data-meadow]');
+		b.until("the cards theme worn", `document.documentElement.dataset.deckTheme === 'cards' && document.querySelector('[data-app-tile]:not([data-big])') && `+engineSettled)
+		got := b.eval(`(() => { const c = document.querySelector('[data-app-tile]:not([data-big])'), s = getComputedStyle(c);
+			const card = ` + materialOf("[data-app-tile]:not([data-big])") + `, big = ` + materialOf("[data-app-tile][data-big]") + `;
+			const meadow = getComputedStyle(document.documentElement).getPropertyValue('--engine-meadow');
+			const cells = [...document.querySelectorAll('[data-cell]')].map((x) => x.getBoundingClientRect());
 			const gaps = cells.flatMap((a) => cells.flatMap((b) => Math.abs(b.left - a.left) < 1 && b.top > a.bottom ? [b.top - a.bottom]
 				: Math.abs(b.top - a.top) < 1 && b.left > a.right ? [b.left - a.right] : [])).map(Math.round);
-			return [s.backgroundColor, s.color, s.borderTopLeftRadius, getComputedStyle(big).backgroundImage.includes('rgb(242, 246, 238)'), Math.min(...gaps) + 'px',
-				getComputedStyle(c.querySelector('[data-app-tile-icon]')).backgroundColor, !!meadow && getComputedStyle(meadow).backgroundImage.includes('radial-gradient')].join(' ') })()`)
+			return [card?.fill, s.color, card?.radius + 'px', !!big && big.fill.includes('rgb(242, 246, 238)'), Math.min(...gaps) + 'px',
+				getComputedStyle(c.querySelector('[data-app-tile-icon]')).backgroundColor, meadow.includes('radial-gradient')].join(' ') })()`)
 		gap := map[string]string{"desktop": "24px", "phone": "12px"}[size.name]
 		if want := "rgb(255, 255, 255) rgb(14, 17, 22) 24px true " + gap + " rgb(250, 236, 231) true"; got != want {
 			t.Fatalf("the cards wear their theme on a %s: %s, want %s", size.name, got, want)

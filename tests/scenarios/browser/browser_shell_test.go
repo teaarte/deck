@@ -77,7 +77,7 @@ func TestRealBrowserShell(t *testing.T) {
 		return String(!!history && history.bottom <= grid.top) })()`); got != "true" {
 		t.Fatalf("the history of Today is in its head: %s", got)
 	}
-	b.until("the sky of juce behind the shell", `document.documentElement.dataset.deckTheme === 'juce' && document.querySelector('[data-backdrop] [data-backdrop-picture]')`)
+	b.until("the sky of juce drawn behind the shell", `document.documentElement.dataset.deckTheme === 'juce' && `+engineCanvas+`?.dataset.pictures === 'wide'`)
 	b.shot("shell-cockpit")
 	b.until("the count of new notifications ahead of the tab's name", `/^\(1\) .+ · deck$/.test(document.title)`)
 
@@ -139,7 +139,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.open(b.base + "/#/p/web/main")
 	b.until("the project screen", `document.querySelector('[data-block] table')`)
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
-	b.until("the chat island", `document.querySelector('[data-chat-panel] [data-chat-input]')`)
+	b.until("the chat panel", `document.querySelector('[data-chat-panel] [data-chat-input]')`)
 	b.call("browser_resize", map[string]any{"width": 1100, "height": 900})
 	if got := b.eval(`String(document.querySelector('[data-main]').getBoundingClientRect().width >= 380)`); got != "true" {
 		t.Fatalf("a narrow window keeps room for the screen beside the chat: %s", got)
@@ -148,7 +148,7 @@ func TestRealBrowserShell(t *testing.T) {
 	fill := `(() => { const p = document.querySelector('[data-chat-panel]').getBoundingClientRect(); const i = document.querySelector('[data-chat-panel] [data-chat-send]').getBoundingClientRect();
 		return String(p.bottom - i.bottom < 40 && p.height > innerHeight - 60) })()`
 	if got := b.eval(fill); got != "true" {
-		t.Fatalf("the chat takes the full height of its island: %s", got)
+		t.Fatalf("the chat takes the full height of its panel: %s", got)
 	}
 	before, _ := strconv.Atoi(b.eval(`String(Math.round(document.querySelector('[data-chat-panel]').getBoundingClientRect().width))`))
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const g = await page.locator('[data-chat-panel] [role=separator]').boundingBox();
@@ -174,7 +174,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.until("the dark glass", `document.documentElement.dataset.deckTheme === 'glass' && document.documentElement.dataset.mantineColorScheme === 'dark'`)
 	b.until("the language of the interface on the interface tab", `document.querySelector('[data-look="language"]')`)
 	b.open(b.base + "/#/deck/settings")
-	b.until("the glass of the theme document on the tabs", `getComputedStyle(document.querySelector('.mantine-Tabs-list')).backdropFilter.includes('blur') && document.getElementById('deck-theme').textContent.includes('--theme-blur')`)
+	b.until("the glass of the theme document on the tabs", `(() => { const m = `+materialOf(".mantine-Tabs-list")+`;
+		return !!m && m.blur === 18 && document.getElementById('deck-theme').textContent.includes('--deck-tabs-blur: 18px') })()`)
 	var worn struct{ Name string }
 	e.Must("deck.theme_get", map[string]any{}, &worn)
 	if worn.Name != "glass" {
@@ -235,7 +236,7 @@ func TestRealBrowserShell(t *testing.T) {
 		b.until("the preview of "+look, `document.documentElement.dataset.deckTheme === '`+parts[0]+`' && document.documentElement.dataset.mantineColorScheme === '`+parts[1]+`' && document.querySelector('[data-block] table')`)
 		b.shot("theme-" + parts[0] + "-" + parts[1])
 	}
-	if got := b.eval(`String(!!document.querySelector('[data-backdrop] [data-backdrop-picture]'))`); got != "true" {
+	if got := b.eval(`String(` + engineCanvas + `?.dataset.pictures === 'wide')`); got != "true" {
 		t.Fatalf("the clouds of juce are its picture behind the page: %s", got)
 	}
 	var cur struct{ Name string }
@@ -245,10 +246,11 @@ func TestRealBrowserShell(t *testing.T) {
 	}
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
 	b.until("the chat beside the screen", `document.querySelector('[data-chat-panel] [data-block]')`)
-	if got := b.eval(`getComputedStyle(document.querySelector('[data-chat-panel] [data-block]')).backgroundColor`); got != "rgba(0, 0, 0, 0)" {
+	b.until("the engine settled", engineSettled)
+	if got := b.eval(`String(` + materialOf("[data-chat-panel] [data-block]") + `)`); got != "null" {
 		t.Fatalf("the chat has one background, none of a block under its text: %s", got)
 	}
-	if got := b.eval(`getComputedStyle([...document.querySelectorAll('[data-block]')].find((x) => !x.closest('[data-chat-panel]'))).backgroundColor`); got == "rgba(0, 0, 0, 0)" {
+	if got := b.eval(`String(!!` + materialOf("[data-main] [data-block]") + `)`); got != "true" {
 		t.Fatalf("a block on the screen keeps its own background: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)

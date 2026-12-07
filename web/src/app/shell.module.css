@@ -8,12 +8,12 @@
   padding-right: max(var(--deck-gap), env(safe-area-inset-right));
 }
 
-.island {
+.panel {
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-radius: var(--deck-island-radius);
+  border-radius: var(--deck-panel-radius);
   overflow: hidden;
 }
 
@@ -183,7 +183,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .island {
+  .panel {
     animation: fade 240ms ease both;
   }
 }
@@ -261,9 +261,10 @@
   display: flex;
   gap: 2px;
   padding: 4px;
-  border-radius: var(--deck-island-radius);
-  background: var(--deck-island-bg);
-  box-shadow: var(--deck-ring), var(--deck-shadow);
+  /* The bar floats over the page: it wears the material of the tabs here, with no blur, as the canvas lies under it. */
+  border-radius: var(--deck-tabs-radius, var(--deck-panel-radius));
+  background: var(--deck-tabs, var(--deck-panel-bg));
+  box-shadow: var(--deck-tabs-shadow, var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow)));
 }
 
 .shell[data-phone] {
@@ -287,7 +288,7 @@
   justify-content: center;
   gap: 2px;
   height: var(--tabs-height);
-  border-radius: calc(var(--deck-island-radius) - 4px);
+  border-radius: calc(var(--deck-panel-radius) - 4px);
   color: var(--mantine-color-dimmed);
   text-decoration: none;
 }

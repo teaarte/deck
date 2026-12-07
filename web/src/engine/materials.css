@@ -5,25 +5,33 @@
   --engine-pattern-size: var(--deck-pattern-size, 320px);
 }
 
-[data-surface='island'] {
-  --engine-fill: var(--deck-island-bg);
-  --engine-radius: var(--deck-island-radius);
-  --engine-shadow: var(--deck-ring), var(--deck-shadow);
+[data-surface='panel'] {
+  --engine-fill: var(--deck-panel-bg);
+  --engine-radius: var(--deck-panel-radius);
+  --engine-shadow: var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow));
+  --engine-glass: var(--deck-panel-blur, 0px);
 }
 
 [data-surface='block'] {
   --engine-fill: var(--deck-block-bg, var(--mantine-color-body));
   --engine-radius: var(--deck-block-radius);
-  --engine-shadow: var(--deck-ring), var(--deck-shadow);
+  --engine-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow));
 }
 
 [data-surface='block'][data-opens]:hover {
-  --engine-shadow: var(--deck-ring), 0 0 0 2px var(--mantine-primary-color-light), var(--deck-shadow);
+  --engine-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow)), 0 0 0 2px var(--mantine-primary-color-light);
+}
+
+[data-surface='tabs'] {
+  --engine-fill: var(--deck-tabs, none);
+  --engine-radius: var(--deck-tabs-radius, var(--mantine-radius-default));
+  --engine-shadow: var(--deck-tabs-shadow, none);
+  --engine-glass: var(--deck-tabs-blur, 0px);
 }
 
 [data-surface='card'] {
   --engine-fill: var(--deck-tile, var(--deck-tile-auto));
-  --engine-radius: var(--deck-block-radius);
+  --engine-radius: var(--deck-tile-radius, var(--deck-block-radius));
   --engine-shadow: var(--deck-tile-shadow);
 }
 
@@ -50,9 +58,17 @@
     --engine-meadow: none;
   }
 
-  [data-surface='island'],
-  [data-surface='block'] {
+  [data-surface='panel'],
+  [data-surface='block'],
+  [data-surface='tabs'] {
     --engine-shadow: 0 0 0 1px var(--mantine-color-text);
+  }
+}
+
+/* What is behind a surface stays sharp when the owner asks for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-surface] {
+    --engine-glass: 0px;
   }
 }
 

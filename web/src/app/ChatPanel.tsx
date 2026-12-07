@@ -14,7 +14,7 @@ const CHAT: Route = { screen: 'chat' };
 
 type Layout = ReturnType<typeof useChatLayout>;
 
-// ChatPanel is the chat with the master: an island beside the screen that its left edge resizes, or on a phone a sheet
+// ChatPanel is the chat with the master: a panel beside the screen that its left edge resizes, or on a phone a sheet
 // over it.
 export function ChatPanel({ phone, layout, onClose, onDragging }: {
   phone: boolean; layout: Layout; onClose: () => void; onDragging: (on: boolean) => void;
@@ -47,8 +47,8 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   if (!opened) return null;
   const full = layout.full;
   return (
-    <aside className={`${s.island} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat ? undefined : 'none' }}
-      data-chat-panel={layout.chat || undefined} data-island data-surface="island">
+    <aside className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat ? undefined : 'none' }}
+      data-chat-panel={layout.chat || undefined} data-panel data-surface="panel">
       <div className={s.grip} {...grip.props} data-dragging={grip.dragging || undefined} role="separator" aria-orientation="vertical" aria-label={t('Width of the chat')} />
       <div className={s.asideHead}>
         {title}

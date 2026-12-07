@@ -214,7 +214,7 @@
 }
 
 .dialogWindow {
-  border-radius: var(--deck-island-radius);
+  border-radius: var(--deck-panel-radius);
 }
 
 .small {
@@ -246,8 +246,8 @@
 .sideSheet {
   height: auto;
   max-height: 85dvh;
-  border-top-left-radius: var(--deck-island-radius);
-  border-top-right-radius: var(--deck-island-radius);
+  border-top-left-radius: var(--deck-panel-radius);
+  border-top-right-radius: var(--deck-panel-radius);
 }
 
 .sideButton {

@@ -27,6 +27,10 @@ var (
 	property     = regexp.MustCompile(`^-?[a-z][a-z-]*$`)
 	attrValue    = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 	banned       = []string{"behavior", "-moz-binding", "-ms-behavior"}
+	// drawn are the functions only a material in the tokens takes: the engine draws gradients and blur.
+	drawn = []string{"blur", "linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient"}
+	// material are the properties of a surface the engine draws by its material.
+	material = regexp.MustCompile(`^(background(-color|-image)?|box-shadow|border(-[a-z]+)*-radius)$`)
 )
 
 // variable is the CSS variable a theme name of one stands for: a token, the accent, a palette color, a radius or the
@@ -69,15 +73,16 @@ func lex(v string) []css.Token {
 	}
 }
 
-// Value checks a CSS value and writes it with the variables of deck.
+// Value checks a CSS value of a token and writes it with the variables of deck.
 func Value(v string) (string, error) {
 	if strings.Contains(v, `\`) {
 		return "", errors.New("no backslashes in a theme")
 	}
-	return value(lex(v))
+	return value(lex(v), false)
 }
 
-func value(ts []css.Token) (string, error) {
+// value checks a value; one of the CSS takes no function the engine draws.
+func value(ts []css.Token, inCSS bool) (string, error) {
 	var b strings.Builder
 	var last css.Token
 	for i := 0; i < len(ts); i++ {
@@ -101,6 +106,9 @@ func value(ts []css.Token) (string, error) {
 			name := strings.ToLower(strings.TrimSuffix(string(t.Data), "("))
 			if !slices.Contains(functions, name) {
 				return "", fmt.Errorf("no %s() in a theme", name)
+			}
+			if inCSS && slices.Contains(drawn, name) {
+				return "", fmt.Errorf("no %s() in the CSS of a theme: the engine draws it as a material of the tokens", name)
 			}
 			if name == "var" {
 				j := i + 1
@@ -131,20 +139,28 @@ func value(ts []css.Token) (string, error) {
 }
 
 // selector writes a selector of the classes of the catalog as the selector of the page it stands for; page says one of
-// its selectors is a root class alone, the page itself.
-func selector(ts []css.Token) (sel string, page bool, err error) {
+// its selectors is a root class alone, the page itself, and surface names the surface one of them ends on.
+func selector(ts []css.Token) (sel string, page bool, surface string, err error) {
 	var out []string
 	var cur strings.Builder
 	start, class, alone := true, false, false
+	last := ""
+	end := func() {
+		if surface == "" && slices.Contains(Catalog.Surfaces, last) {
+			surface = last
+		}
+	}
 	for i := 0; i < len(ts); i++ {
 		t := ts[i]
 		switch t.TokenType {
 		case css.CommaToken:
 			if !class {
-				return "", false, errors.New("a selector names a class of the catalog")
+				return "", false, "", errors.New("a selector names a class of the catalog")
 			}
 			out = append(out, finish(cur.String()))
 			cur.Reset()
+			end()
+			last = ""
 			page = page || alone
 			start, class, alone = true, false, false
 		case css.WhitespaceToken:
@@ -155,13 +171,13 @@ func selector(ts []css.Token) (sel string, page bool, err error) {
 			switch d := string(t.Data); d {
 			case ".":
 				if i+1 == len(ts) || ts[i+1].TokenType != css.IdentToken {
-					return "", false, errors.New("a class has a name")
+					return "", false, "", errors.New("a class has a name")
 				}
 				i++
 				name := string(ts[i].Data)
 				if r, ok := roots[name]; ok {
 					if !start || i+1 < len(ts) && ts[i+1].TokenType != css.WhitespaceToken && ts[i+1].TokenType != css.CommaToken {
-						return "", false, fmt.Errorf(".%s only starts a selector", name)
+						return "", false, "", fmt.Errorf(".%s only starts a selector", name)
 					}
 					cur.WriteString(r)
 					start, class, alone = false, true, true
@@ -169,43 +185,45 @@ func selector(ts []css.Token) (sel string, page bool, err error) {
 				}
 				sel, ok := Catalog.Classes[name]
 				if !ok {
-					return "", false, fmt.Errorf("no class .%s in the catalog", name)
+					return "", false, "", fmt.Errorf("no class .%s in the catalog", name)
 				}
 				if !start && !strings.HasSuffix(cur.String(), " ") {
-					return "", false, fmt.Errorf(".%s starts a step: join classes with a space or >", name)
+					return "", false, "", fmt.Errorf(".%s starts a step: join classes with a space or >", name)
 				}
 				if start {
 					cur.WriteString(Root + " ")
 				}
 				cur.WriteString(sel)
+				last = name
 				start, class, alone = false, true, false
 			case ">", "+", "~":
 				if !class {
-					return "", false, fmt.Errorf("%s comes between classes", d)
+					return "", false, "", fmt.Errorf("%s comes between classes", d)
 				}
 				cur.WriteString(" " + d + " ")
 			default:
-				return "", false, fmt.Errorf("%q has no place in a selector", d)
+				return "", false, "", fmt.Errorf("%q has no place in a selector", d)
 			}
 		case css.LeftBracketToken, css.ColonToken, css.FunctionToken:
 			if !class || strings.HasSuffix(cur.String(), " ") {
-				return "", false, errors.New("a state follows a class")
+				return "", false, "", errors.New("a state follows a class")
 			}
 			n, s, err := state(ts[i:])
 			if err != nil {
-				return "", false, err
+				return "", false, "", err
 			}
 			cur.WriteString(s)
 			alone = false
 			i += n - 1
 		default:
-			return "", false, fmt.Errorf("%q has no place in a selector: name classes of the catalog", t.Data)
+			return "", false, "", fmt.Errorf("%q has no place in a selector: name classes of the catalog", t.Data)
 		}
 	}
 	if !class {
-		return "", false, errors.New("a selector names a class of the catalog")
+		return "", false, "", errors.New("a selector names a class of the catalog")
 	}
-	return strings.Join(append(out, finish(cur.String())), ", "), page || alone, nil
+	end()
+	return strings.Join(append(out, finish(cur.String())), ", "), page || alone, surface, nil
 }
 
 func finish(s string) string {
@@ -304,7 +322,7 @@ func Compile(src string) (string, []string) {
 	bad := func(where string, err error) { problems = append(problems, fmt.Sprintf("css: %s: %v", where, err)) }
 	p := css.NewParser(parse.NewInputString(src), false)
 	skip, open := 0, 0
-	sel, root := "", false
+	sel, root, surface := "", false, ""
 	for {
 		g, _, data := p.Next()
 		if skip > 0 {
@@ -347,14 +365,14 @@ func Compile(src string) (string, []string) {
 			out.WriteString("}\n")
 			open--
 		case css.BeginRulesetGrammar:
-			s, page, err := selector(p.Values())
+			s, page, on, err := selector(p.Values())
 			if err != nil {
 				bad(text(p.Values()), err)
 				skip = 1
 				continue
 			}
 			sel = text(p.Values())
-			root = page
+			root, surface = page, on
 			out.WriteString(s + " {\n")
 			open++
 		case css.DeclarationGrammar, css.CustomPropertyGrammar:
@@ -379,9 +397,17 @@ func Compile(src string) (string, []string) {
 					bad(sel, fmt.Errorf("no property %s in a theme", name))
 					continue
 				}
+				if strings.HasSuffix(name, "backdrop-filter") {
+					bad(sel, fmt.Errorf("no %s in a theme: the engine blurs a surface by its material in the tokens (<surface>-blur)", name))
+					continue
+				}
+				if surface != "" && material.MatchString(name) {
+					bad(sel, fmt.Errorf("no %s on .%s: the engine draws a surface by its material in the tokens", name, surface))
+					continue
+				}
 				ts = p.Values()
 			}
-			v, err := value(ts)
+			v, err := value(ts, true)
 			if err != nil {
 				bad(sel+" "+name, err)
 				continue

@@ -1,14 +1,14 @@
 ---
 name: themes
-description: Makes, changes, checks and deletes the themes of deck — colors of both schemes, fonts, radii, the look of buttons, cards, the cards of modules, islands, fields, badges, notifications, menus, dialogs, tabs and chat bubbles, a little CSS, the mood of pictures and the pictures of the theme, and draws the covers of modules and the pictures of a theme. Use when the owner asks for a new look of deck, a theme, colors, fonts, a background, a style for covers, or to draw covers or the pictures of a theme.
+description: Makes, changes, checks and deletes the themes of deck — colors of both schemes, fonts, radii, the materials of the surfaces the engine draws (panels, blocks, the cards of modules, dialogs, tabs), the look of buttons, fields, badges, notifications, menus and chat bubbles, a little CSS of text, the mood of pictures and the pictures of the theme, and draws the covers of modules and the pictures of a theme. Use when the owner asks for a new look of deck, a theme, colors, fonts, a background, a style for covers, or to draw covers or the pictures of a theme.
 ---
 
 # Themes of deck
 
 A theme is the look of the whole deck: a JSON document checked before it is saved. `deck.theme_format_get` gives its
-schema with the catalog — the tokens (canvas, island, block, text, dimmed, …), the variables a value may read and
+schema with the catalog — the tokens (canvas, panel, block, text, dimmed, …), the variables a value may read and
 the classes CSS may name. deck ships juce alone; `deck.themes_list` names it and the owner's. Other looks are
-examples in this skill's folder `examples/` — default, glass (frosted islands), neon (dark only), paper and pixel:
+examples in this skill's folder `examples/` — default, glass (frosted dialogs and tabs), neon (dark only), paper and pixel:
 read one with `document_get` (`skills/themes/examples/<name>.json` of the master) and save it, changed as the owner
 asks, as a theme of its own name.
 
@@ -17,7 +17,13 @@ asks, as a theme of its own name.
 1. Start from the closest theme or example: `deck.theme_get` with its name gives its `text`. Save under its name to
    put the owner's over juce, under a new name for a new one.
 2. Write the tokens of both schemes (`tokens` for both, `light`, `dark` over them). Text and dimmed need 4.5:1
-   on canvas, body, island and block with every accent: give those tokens as #hex, rgb() or color-mix().
+   on canvas, body, panel, block, dialog and tabs with every accent: give those tokens as #hex, rgb() or color-mix().
+   The engine draws every surface by its material in the tokens: the page behind (`canvas`, `meadow`, the
+   pictures), a panel of the menu, the screen and the chat (`panel`), a block (`block`), a card of a module (`tile`),
+   a dialog, sheet or menu (`dialog`) and the tabs (`tabs`). A material is its fill (a color or a gradient),
+   `<surface>-radius` (0, xs..xl or a length), `<surface>-shadow` (a box-shadow) and, for a panel and the tabs of a
+   screen, `<surface>-blur` (how much it blurs the page behind it, a length). A dialog, a menu and the tab bar of a
+   phone float over the page and blur nothing: give them a fill that reads on its own.
 3. `mood` is the style of pictures in this theme in one or two sentences — the covers of modules are drawn by it,
    each kept for its theme (Covers below).
 4. The cards of modules have their own tokens: `cockpit` (the cockpit's card; the accent by default), `tile` (a
@@ -29,8 +35,9 @@ asks, as a theme of its own name.
    module in its card), `.left-out` (the mark of the blocks a card has no room for) and `.placing` (a card while the
    owner places the tiles); `meadow` is the ground at the foot of the page, `toast` and `toast-text` the note with
    Undo. Text on the cockpit and on a card without a cover needs 4.5:1 under the last stop of its shade.
-5. CSS only when tokens and parts are not enough, and only by the classes of the catalog: no url(), no
-   @import, no selectors of the page. A card of a module is `.tile` (`.today` the cockpit's, `[data-cover]` one
+5. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
+   catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,
+   backdrop-filter, box-shadow or border-radius on a surface (`catalog.surfaces`): that is its material. A card of a module is `.tile` (`.today` the cockpit's, `[data-cover]` one
    with a picture), a card of a board `.board-card`; `.card` names both and stays for older themes. `.places` and
    `.place` are the tabs of the screens under the head, `.nav` the tabs at the foot of a phone, `.nav-item` one.
    The chat: `.message` (`.bubble` the owner's, `.chat-link` a link of a reply), `.turn` with `.turn-head`,
@@ -38,7 +45,7 @@ asks, as a theme of its own name.
    broke off), `.told` (deck's line of how a work from the topic went), `.composer` with `.attached` (a file put
    in before sending) and `.hearing` (the voice being recorded). The side panel of a module's screen is `.side` (`.side-sheet` on a phone, `side` and
    `side-width` its tokens); `.empty` the words of a block with nothing, `.pending` what loads, `.sheet` a sheet
-   from the edge; parts `widget`, `empty` and `pending` style them without CSS, and `placing` is the color of the
+   from the edge; parts `empty` and `pending` style them without CSS, and `placing` is the color of the
    free cells while the owner places the tiles. Radius `0` squares all of them already.
 6. `deck.theme_check` with the text names every problem; fix them all, then `deck.theme_save`. Its answer
    gives two preview addresses, light and dark: give them to the owner as links. Look at it before the owner

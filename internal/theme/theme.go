@@ -33,6 +33,8 @@ type Theme struct {
 	Dark    map[string]string            `json:"dark,omitempty"`
 	Parts   map[string]map[string]string `json:"parts,omitempty"`
 	CSS     string                       `json:"css,omitempty"`
+	// Retired are the names of a theme before the engine that Parse left out, each with what stands for it now.
+	Retired []string `json:"-"`
 }
 
 type Font struct {
@@ -67,19 +69,20 @@ type tokenDef struct {
 }
 
 type partDef struct {
-	Selector string            `json:"selector"`
-	Radius   string            `json:"radius"`
-	Default  map[string]string `json:"default"`
+	Selector string `json:"selector"`
 }
 
-// Catalog is what a theme may name: tokens, variables, classes and parts; and the standard tokens it gives.
+// Catalog is what a theme may name: tokens, variables, classes and parts; and the standard tokens it gives. Surfaces
+// are the classes the engine draws, whose look is their material in the tokens; corners their radii by the theme's.
 var Catalog struct {
-	Standard map[string]tokenDef `json:"standard"`
-	Radii    map[string]string   `json:"radii"`
-	Tokens   map[string]tokenDef `json:"tokens"`
-	Vars     map[string]string   `json:"vars"`
-	Classes  map[string]string   `json:"classes"`
-	Parts    map[string]partDef  `json:"parts"`
+	Standard map[string]tokenDef          `json:"standard"`
+	Radii    map[string]string            `json:"radii"`
+	Corners  map[string]map[string]string `json:"corners"`
+	Tokens   map[string]tokenDef          `json:"tokens"`
+	Vars     map[string]string            `json:"vars"`
+	Classes  map[string]string            `json:"classes"`
+	Surfaces []string                     `json:"surfaces"`
+	Parts    map[string]partDef           `json:"parts"`
 }
 
 // Palette is deck's colors and the accents a device picks from.
@@ -173,8 +176,10 @@ func Builtins() []string {
 	return out
 }
 
-// Parse reads a theme by its schema; a theme that fails it cannot be worn.
+// Parse reads a theme by its schema; a theme that fails it cannot be worn. The names of a theme before the engine are
+// left out and said in Retired.
 func Parse(raw []byte) (*Theme, error) {
+	raw, retired := lift(raw)
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 	if err != nil {
 		return nil, fmt.Errorf("theme: %w", err)
@@ -189,7 +194,71 @@ func Parse(raw []byte) (*Theme, error) {
 	if len(t.Schemes) == 0 {
 		t.Schemes = []string{"light", "dark"}
 	}
+	t.Retired = retired
 	return &t, nil
+}
+
+// surfaceParts are the parts that became surfaces the engine draws, each with the tokens of its material.
+var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow", "island": "panel, panel-radius, panel-shadow, panel-blur",
+	"tile": "tile, tile-radius, tile-shadow", "widget": "widget-card", "dialog": "dialog, dialog-radius, dialog-shadow"}
+
+// lift takes out of a theme the token island and the parts that are surfaces now, and names each; any other text
+// as it is.
+func lift(raw []byte) ([]byte, []string) {
+	var doc map[string]json.RawMessage
+	if json.Unmarshal(raw, &doc) != nil {
+		return raw, nil
+	}
+	var out []string
+	edit := func(key string, f func(map[string]json.RawMessage)) {
+		var m map[string]json.RawMessage
+		if doc[key] == nil || json.Unmarshal(doc[key], &m) != nil {
+			return
+		}
+		n := len(out)
+		f(m)
+		if len(out) > n {
+			doc[key], _ = json.Marshal(m)
+		}
+	}
+	for _, k := range []string{"tokens", "light", "dark"} {
+		edit(k, func(m map[string]json.RawMessage) {
+			if _, ok := m["island"]; ok {
+				delete(m, "island")
+				out = append(out, k+": island is the token panel now")
+			}
+		})
+	}
+	edit("parts", func(m map[string]json.RawMessage) {
+		for _, p := range slices.Sorted(maps.Keys(surfaceParts)) {
+			if _, ok := m[p]; ok {
+				delete(m, p)
+				out = append(out, fmt.Sprintf("parts: %s is a surface the engine draws: set its material in tokens (%s)", p, surfaceParts[p]))
+			}
+		}
+		var tabs map[string]json.RawMessage
+		if m["tabs"] == nil || json.Unmarshal(m["tabs"], &tabs) != nil {
+			return
+		}
+		n := len(out)
+		for _, k := range []string{"background", "radius", "shadow"} {
+			if _, ok := tabs[k]; ok {
+				delete(tabs, k)
+				out = append(out, fmt.Sprintf("parts: tabs.%s is the material of the tabs: set it in tokens (tabs, tabs-radius, tabs-shadow)", k))
+			}
+		}
+		if len(out) > n {
+			m["tabs"], _ = json.Marshal(tabs)
+		}
+	})
+	if len(out) == 0 {
+		return raw, nil
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		return raw, nil
+	}
+	return b, out
 }
 
 // tokens are the tokens of a scheme: the defaults, then the theme's for both, then its own for the scheme.
@@ -259,12 +328,15 @@ func (t *Theme) Wear(name, lang string) Look {
 				toks[n] = Catalog.Tokens[n].of(scheme)
 				continue
 			}
+			if strings.HasSuffix(n, "-radius") {
+				v = radius(v)
+			}
 			fmt.Fprintf(&b, "  %s: %s;\n", Catalog.Tokens[n].Var, v)
 		}
 		b.WriteString("}\n")
 		worn[scheme] = toks
 	}
-	own := map[string]string{"font-text": l.Font.Text}
+	l.Problems = append(l.Problems, t.Retired...)
 	for _, p := range slices.Sorted(maps.Keys(t.Parts)) {
 		def := Catalog.Parts[p]
 		var rules []string
@@ -274,13 +346,9 @@ func (t *Theme) Wear(name, lang string) Look {
 				l.Problems = append(l.Problems, fmt.Sprintf("parts: %s.%s: %v", p, k, err))
 				continue
 			}
-			switch {
-			case k == "radius" && def.Radius != "":
-				own[p+"-radius"] = v
-				fmt.Fprintf(&b, "%s { %s: %s; }\n", Root, def.Radius, radius(v))
-			case k == "radius":
+			if k == "radius" {
 				rules = append(rules, "border-radius: "+radius(v))
-			default:
+			} else {
 				rules = append(rules, partProps[k]+": "+v)
 			}
 		}
@@ -288,7 +356,7 @@ func (t *Theme) Wear(name, lang string) Look {
 			fmt.Fprintf(&b, "%s %s { %s; }\n", Root, def.Selector, strings.Join(rules, "; "))
 		}
 	}
-	l.Tokens = l.resolve(worn, own)
+	l.Tokens = l.resolve(worn)
 	rules, problems := Compile(t.CSS)
 	b.WriteString(rules)
 	l.CSS = b.String()
@@ -306,25 +374,16 @@ func (d tokenDef) of(scheme string) string {
 
 // resolve gives the standard tokens of each scheme as values: deck's tokens, the accent, the palette and the radii in
 // them resolved, a color reduced to its hex. A scheme the theme lacks takes the other's.
-func (l *Look) resolve(worn map[string]map[string]string, own map[string]string) map[string]map[string]string {
+func (l *Look) resolve(worn map[string]map[string]string) map[string]map[string]string {
 	scale := func(k string) string {
 		if l.Radius == "0" {
 			return Catalog.Radii["0"]
 		}
 		return Catalog.Radii[k]
 	}
-	vars := map[string]string{"radius": scale(l.Radius), "font-text": own["font-text"]}
+	vars := map[string]string{"radius": scale(l.Radius), "font-text": l.Font.Text}
 	for _, k := range []string{"xs", "sm", "md", "lg", "xl"} {
 		vars["radius-"+k] = scale(k)
-	}
-	for _, p := range []string{"card", "island"} {
-		v := Catalog.Parts[p].Default[l.Radius]
-		if r := own[p+"-radius"]; Catalog.Radii[r] != "" {
-			v = scale(r)
-		} else if r != "" {
-			v = r
-		}
-		vars[p+"-radius"] = v
 	}
 	accent := cmp.Or(l.Accent, Palette.Accents[0])
 	out := map[string]map[string]string{}
@@ -335,6 +394,16 @@ func (l *Look) resolve(worn map[string]map[string]string, own map[string]string)
 		}
 		r := &resolver{cs: colors{tokens: maps.Clone(toks), accent: accent}}
 		maps.Copy(r.cs.tokens, vars)
+		for s, corners := range Catalog.Corners {
+			v := toks[s+"-radius"]
+			switch {
+			case v == "":
+				v = corners[l.Radius]
+			case Catalog.Radii[v] != "":
+				v = scale(v)
+			}
+			r.cs.tokens[s+"-radius"] = v
+		}
 		out[scheme] = map[string]string{}
 		for n, d := range Catalog.Standard {
 			out[scheme][n] = r.value(d.of(scheme), 0)
@@ -469,7 +538,10 @@ func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 		canvas[i] = canvas[i].over(base)
 	}
 	surfaces["canvas"] = canvas
-	for _, n := range []string{"body", "island", "block"} {
+	for _, n := range []string{"body", "panel", "block", "dialog", "tabs"} {
+		if cs.tokens[n] == "" {
+			continue
+		}
 		cs, err := get(n)
 		if err != nil {
 			return nil, err

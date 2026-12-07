@@ -1,4 +1,6 @@
-import { autoDetectRenderer, Container, Graphics, Sprite, Texture, Ticker, TilingSprite, type Renderer, type WebGPURenderer } from 'pixi.js';
+import { autoDetectRenderer, BlurFilter, Container, Graphics, Rectangle, RenderTexture, Sprite, Texture, Ticker, TilingSprite, type Renderer,
+  type WebGPURenderer } from 'pixi.js';
+import 'pixi.js/filters';
 import 'pixi.js/graphics';
 import 'pixi.js/sprite-tiling';
 // deck's CSP has no unsafe-eval: Pixi's renderers need their eval-free shader sync.
@@ -10,12 +12,15 @@ import { cachedFill, material, type Skin } from './materials';
 export const FULL = 260;
 export const QUICK = 100;
 
-interface Drawn { g: Graphics; key: string; born: number; alpha: number; skin?: Skin; rect?: Rect; dots?: Graphics; phase: number }
+// A surface with blur has its glass: the page behind it blurred, cut to its shape.
+interface Drawn { g: Graphics; key: string; born: number; alpha: number; skin?: Skin; rect?: Rect; dots?: Graphics; phase: number; glass?: Container;
+  glassKey?: string }
 interface Leaving { g: Graphics; from: number; alpha: number }
 
 // The canvas says how the engine runs, for the owner's tools and the browser flows: its renderer, frames drawn,
-// transitions, and the rects of the surfaces it drew last.
-type Canvas = HTMLCanvasElement & { drawn?: (Rect & { kind: string })[] };
+// transitions, the theme's pictures, and the surfaces it drew last with their materials.
+type Seen = Rect & { kind: string; fill: string; radius: number; blur: number };
+type Canvas = HTMLCanvasElement & { drawn?: Seen[] };
 
 let started = false;
 let renderer: Renderer | undefined;
@@ -24,9 +29,15 @@ const stage = new Container();
 const ground = new Graphics();
 const meadow = new Graphics();
 const art = new Container();
+const back = new Container();
+back.addChild(ground, meadow, art);
+const glasses = new Container();
 const layer = new Container({ sortableChildren: true });
 const fading = new Container();
-stage.addChild(ground, meadow, art, layer, fading);
+stage.addChild(back, glasses, layer, fading);
+// behind is the page behind the surfaces drawn once, which the glass of a surface blurs.
+let behind: RenderTexture | undefined;
+let behindDirty = true;
 const ticker = new Ticker();
 ticker.autoStart = false;
 const surfaces = new Map<Element, Drawn>();
@@ -64,7 +75,7 @@ const related = (t: unknown) => t instanceof Element && (t.hasAttribute('data-su
 const moving = () => document.getAnimations().some((a) => a.playState === 'running' && related((a.effect as KeyframeEffect | null)?.target));
 
 // back draws the theme's background: the canvas, the meadow at the foot, the picture wide and the pattern.
-function back(): boolean {
+function drawBack(): boolean {
   const root = getComputedStyle(document.documentElement);
   const fill = root.getPropertyValue('--engine-canvas').trim();
   const foot = root.getPropertyValue('--engine-meadow').trim();
@@ -73,6 +84,7 @@ function back(): boolean {
   const key = [fill, foot, size, w, h, pictures.wide?.uid, pictures.tile?.uid, contrast.matches].join('|');
   if (key === groundKey) return false;
   groundKey = key;
+  behindDirty = true;
   ground.clear();
   fillRect(ground, { x: 0, y: 0, w, h }, cachedFill(fill));
   meadow.clear();
@@ -96,9 +108,9 @@ function back(): boolean {
 
 // sync follows the surfaces of the page: new ones come in, gone ones fade out, moved or changed ones are drawn again.
 function sync(now: number): boolean {
-  let changed = back();
+  let changed = drawBack();
   const seen = new Set<Element>();
-  const drawn: (Rect & { kind: string })[] = [];
+  const drawn: Seen[] = [];
   const { innerWidth: vw, innerHeight: vh } = window;
   document.querySelectorAll('[data-surface]').forEach((el, i) => {
     const b = el.getBoundingClientRect();
@@ -108,7 +120,7 @@ function sync(now: number): boolean {
     const r = { x: b.left, y: b.top, w: b.width, h: b.height };
     const key = `${r.x},${r.y},${r.w},${r.h}|${m.key}`;
     seen.add(el);
-    drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '' });
+    drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '', fill: m.key.split('|')[0], radius: m.radius, blur: m.glass });
     let d = surfaces.get(el);
     if (!d) {
       d = { g: new Graphics(), key: '', born: now, alpha: m.alpha, phase: Math.random() * Math.PI * 2 };
@@ -126,9 +138,17 @@ function sync(now: number): boolean {
       skinned(d, quiet() ? 0 : now);
       changed = true;
     }
+    const glassKey = m.glass > 0 ? `${key}|${groundKey}` : '';
+    if (d.glassKey !== glassKey) {
+      unglass(d);
+      if (glassKey) d.glass = glass(r, m.radius, m.glass);
+      d.glassKey = glassKey;
+      changed = true;
+    }
   });
   for (const [el, d] of surfaces) {
     if (seen.has(el)) continue;
+    unglass(d);
     surfaces.delete(el);
     layer.removeChild(d.g);
     fading.addChild(d.g);
@@ -165,12 +185,42 @@ function skinned(d: Drawn, now: number) {
 // living are the surfaces a skin moves: none under reduced motion, where frames stand still.
 const living = () => !quiet() && [...surfaces.values()].some((d) => d.skin && (d.skin.float > 0 || d.skin.particles > 0));
 
+// glass is the page behind a rect blurred, cut to the rect's shape; it reads behind as the next frame draws it.
+function glass(r: Rect, radius: number, blur: number): Container {
+  if (!behind) behind = RenderTexture.create({ width: innerWidth, height: innerHeight, resolution: 1 });
+  const pad = blur * 2;
+  const x = Math.max(0, r.x - pad);
+  const y = Math.max(0, r.y - pad);
+  const w = Math.max(1, Math.min(behind.width, r.x + r.w + pad) - x);
+  const h = Math.max(1, Math.min(behind.height, r.y + r.h + pad) - y);
+  const c = new Container();
+  const picture = new Sprite(new Texture({ source: behind.source, frame: new Rectangle(Math.min(x, behind.width - 1), Math.min(y, behind.height - 1), w, h) }));
+  picture.position.set(x, y);
+  picture.filters = [new BlurFilter({ strength: blur, quality: 3 })];
+  const shape = new Graphics().roundRect(r.x, r.y, r.w, r.h, Math.min(radius, r.w / 2, r.h / 2)).fill(0xffffff);
+  picture.mask = shape;
+  c.addChild(picture, shape);
+  c.alpha = 0;
+  glasses.addChild(c);
+  return c;
+}
+
+function unglass(d: Drawn) {
+  if (!d.glass) return;
+  const picture = d.glass.children[0] as Sprite | undefined;
+  picture?.texture.destroy(false);
+  d.glass.destroy({ children: true });
+  d.glass = undefined;
+  d.glassKey = undefined;
+}
+
 // fade moves the alpha of surfaces coming and going over the length of a screen change; true while any moves.
 function fade(now: number): boolean {
   const span = quiet() ? QUICK : FULL;
   let busy = false;
   for (const d of surfaces.values()) {
     const a = d.alpha * Math.min(1, (now - d.born) / span);
+    if (d.glass) d.glass.alpha = a;
     if (a !== d.g.alpha) {
       d.g.alpha = a;
       busy = true;
@@ -200,6 +250,10 @@ function frame() {
   const turning = moveFor > 0 && now - moveFrom < moveFor;
   const c = canvas()!;
   if ((changed || busy || turning || alive) && !lost) {
+    if (behind && behindDirty) {
+      renderer.render({ container: back, target: behind, clear: true });
+      behindDirty = false;
+    }
     renderer.render(stage);
     c.dataset.frames = String(++frames);
   }
@@ -233,6 +287,7 @@ async function begin() {
   renderer = r;
   const c = r.canvas as Canvas;
   c.dataset.engine = r.name === 'webgpu' ? 'webgpu' : 'webgl2';
+  c.dataset.pictures = [pictures.wide && 'wide', pictures.tile && 'tile'].filter(Boolean).join(' ');
   c.setAttribute('aria-hidden', 'true');
   Object.assign(c.style, { position: 'fixed', inset: '0', zIndex: '-1', pointerEvents: 'none' });
   document.querySelectorAll('canvas[data-engine]').forEach((old) => old.remove());
@@ -241,6 +296,7 @@ async function begin() {
   c.addEventListener('webglcontextrestored', () => {
     lost = false;
     groundKey = '';
+    behindDirty = true;
     surfaces.forEach((d) => { d.key = ''; });
     wake();
   });
@@ -257,8 +313,13 @@ async function begin() {
 function restart() {
   const was = renderer;
   renderer = undefined;
-  surfaces.forEach((d) => d.g.destroy({ children: true }));
+  surfaces.forEach((d) => {
+    unglass(d);
+    d.g.destroy({ children: true });
+  });
   surfaces.clear();
+  behind?.destroy(true);
+  behind = undefined;
   forget();
   was?.destroy({ removeView: true });
   void begin().catch((e) => console.warn('deck engine:', e));
@@ -294,6 +355,8 @@ export function startEngine() {
   document.addEventListener('pointerover', near, { capture: true, passive: true });
   window.addEventListener('resize', () => {
     renderer?.resize(innerWidth, innerHeight);
+    behind?.resize(innerWidth, innerHeight);
+    behindDirty = true;
     wake();
   });
   window.addEventListener('hashchange', move);
@@ -319,6 +382,8 @@ export async function setPictures(wide?: string, tile?: string) {
   if (n !== asked) return;
   const old = pictures;
   pictures = { wide: w, tile: t };
+  const c = canvas();
+  if (c) c.dataset.pictures = [w && 'wide', t && 'tile'].filter(Boolean).join(' ');
   groundKey = '';
   art.removeChildren().forEach((c) => c.destroy());
   old.wide?.destroy(true);

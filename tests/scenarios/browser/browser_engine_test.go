@@ -97,7 +97,7 @@ func TestRealBrowserTheEngineDrawsUnderEveryScreen(t *testing.T) {
 	b.shot("engine-module")
 
 	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
-	b.until("the chat drawn as an island", `document.querySelector('[data-chat-panel][data-surface=island]') && `+engineSettled+` && `+engineCanvas+`.drawn.some((d) => d.kind === 'island')`)
+	b.until("the chat drawn as a panel", `document.querySelector('[data-chat-panel][data-surface=panel]') && `+engineSettled+` && `+engineCanvas+`.drawn.some((d) => d.kind === 'panel')`)
 	for _, check := range []struct{ what, js string }{{"a surface under the chat and the blocks", underEverySurface}, {"the chat's buttons are HTML", allHTML}} {
 		if got := b.eval(check.js); got != "ok" {
 			t.Fatalf("%s: %s", check.what, got)

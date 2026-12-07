@@ -14,6 +14,7 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/skills"
 	"deck2/tests/harness"
 )
 
@@ -679,5 +680,27 @@ func TestASocketIsCheckedOnSave(t *testing.T) {
 			t.Fatalf("the case %q changes nothing", c.want)
 		}
 		e.Refused("deck.manifest_save", map[string]any{"project": "shelf", "manifest": bad}, 422, c.want)
+	}
+	// The example of the module-builder skill is a socket deck saves with no warning.
+	text, err := skills.FS.ReadFile("module-builder/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, example, ok := strings.Cut(string(text), "`\"widget\": ")
+	example, _, _ = strings.Cut(example, "`")
+	var m map[string]any
+	if err := json.Unmarshal([]byte(harness.WidgetsManifest), &m); err != nil || !ok {
+		t.Fatalf("the skill gives no widget example: %v", err)
+	}
+	m["widget"] = json.RawMessage(example)
+	good, err := json.Marshal(m)
+	if err != nil {
+		t.Fatalf("the skill's widget example is no JSON: %v", err)
+	}
+	e.Must("deck.manifest_save", map[string]any{"project": "shelf", "manifest": string(good)}, nil)
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "shelf"}, &read)
+	if len(read.Warnings) > 0 {
+		t.Fatalf("the skill's widget example warns: %v", read.Warnings)
 	}
 }

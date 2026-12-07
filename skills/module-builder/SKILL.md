@@ -152,9 +152,16 @@ to pick and how they fit.
   unless a command's work is to change them: then `"writes"` names them (`"personas/style.md"`, a folder `"remotion/"`),
   never the manifest; each change shows to the owner with an undo, and a command that changes documents without
   `writes` is refused at its first save.
-- **Widgets** are the views of the module's card on the tiles: `"widgets": [{"min": "2x1", "blocks": [...]}]`, one
-  to four `stat`, `list` and `chart` blocks. Give a `1x1` or `2x1` view with what needs the owner. The master's
-  skill `widgets` says what to show on what size.
+- **The widget** is the module's card on the tiles, a socket: deck gives it the fields of `out`, live, and each
+  client lays them out for every size of `sizes`, so you write no layout. Each `out` is typed (`type` `number`,
+  `string`, `boolean`, or `array` with `items`; a string takes `format` `date-time`, `enum` or an image's
+  `contentMediaType`; `"series": true` alone is a line of numbers) and read by its `source` as a block reads one:
+  `value` is an expression over `rows`, `len(rows)` by default, and of an array or a series over each item, whose
+  count is the source's `limit`. The order of `out` is its priority: a card of one cell shows the first, so put first
+  what needs the owner. `in` takes fields back, a flat input of App Intents types; `actions` are its buttons, as a
+  screen's with no item. A press on the card opens the module:
+  `"widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [{"name": "waiting", "title": "Waiting", "type": "number", "source": {"collection": "items", "where": "n > 0"}}, {"name": "newest", "title": "Newest", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "-n", "limit": 3}, "value": "name"}]}`.
+  The master's skill `widgets` says what to give for what size.
 - **Screens** are lists of blocks from the catalog (`schemas/catalog.json`; in `manifest_format_get` each block
   type has its fields and its rules in `description`, and a refusal names the JSON path and the
   schema rule, such as `missing property 'item'` or `additional properties 'source' not allowed`): `table`, `list`, `card` (the

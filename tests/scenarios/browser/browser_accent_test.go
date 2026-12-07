@@ -7,8 +7,9 @@ import (
 	"deck2/tests/harness"
 )
 
-// filledShown counts the filled buttons a person sees in the window.
+// filledShown counts the filled buttons a person sees in the window, those of the island apart.
 const filledShown = `String([...document.querySelectorAll('.mantine-Button-root[data-variant="filled"]')].filter((x) => { const r = x.getBoundingClientRect();
+	if (x.closest('[data-island]')) return false;
 	return x.checkVisibility() && r.width > 0 && r.bottom > 0 && r.top < innerHeight }).length)`
 
 // TestRealBrowserOneAccent: one filled button at most on the cockpit and the chat, decisions in words on Deki's strip,

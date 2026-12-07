@@ -68,7 +68,7 @@ func TestRealBrowserShell(t *testing.T) {
 	}
 	b.eval(`(document.querySelector('[data-places] a[href="#/deck/cockpit"]').click(), '')`)
 	b.until("Today from its tab", `location.hash === '#/deck/cockpit'`)
-	b.until("what runs as a chip and the first line of Today", `document.querySelector('[data-chips] [data-chip]')?.innerText.includes('Score') && document.querySelector('[data-today-line]') && document.querySelector('[data-today-date]')`)
+	b.until("what runs as a row of Today, its first line on Deki's strip and its date", `[...document.querySelectorAll('[data-main] [data-item]')].some((x) => x.innerText.includes('Score')) && document.querySelector('[data-strip] [data-today-line]') && document.querySelector('[data-today-date]')`)
 	if got := b.eval(`String(document.querySelectorAll('[data-stat]').length)`); got != "0" {
 		t.Fatalf("the cockpit counts once, in its top, with no tiles that say it again: %s", got)
 	}

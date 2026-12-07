@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Group, Title } from '@mantine/core';
+import { Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { tally } from '../lib/tally';
 import { openTopic, setChatScreen } from '../chat/chatStore';
@@ -18,18 +18,18 @@ import { Backdrop } from './Backdrop';
 import { startEngine } from '../engine/engine';
 import { ChatPanel } from './ChatPanel';
 import { Island } from './Island';
-import { MasterButton } from './MasterButton';
 import { ModuleLead } from './ModuleLead';
 import { PhoneTabs } from './PhoneTabs';
-import { TodayDate, TodayLine } from './TodayLead';
+import { TodayDate } from './TodayLead';
 import { Places } from './Places';
+import { Strip } from './Strip';
 import { BackButton, Toolbar } from './Toolbar';
 import { dropParam, onMove, useMoving, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 
 // Shell is the frame of deck over the engine's canvas: the tiles or a screen under the tabs of its screens, the island
-// at the top, and the chat with the master beside it; on a phone the tabs of deck at its foot.
+// at the top, the strip at the foot, and the chat with the master beside it; on a phone the tabs of deck at its foot.
 export function Shell() {
   useEffect(startEngine, []);
   const { t } = useTranslation();
@@ -71,7 +71,7 @@ export function Shell() {
   const heading = apps ? t('deck') : route.project ? entry?.title : undefined;
   const place = route.record ? undefined : screen;
   const lead = { slot, ...(route.project && entry && !route.record ? { under: <ModuleLead entry={entry} />, place }
-    : !route.project && route.screen === 'cockpit' ? { beside: <TodayDate />, under: <TodayLine />, place } : { place }) };
+    : !route.project && route.screen === 'cockpit' ? { beside: <TodayDate />, place } : { place }) };
   return (
     <MenuContext.Provider value={menu}>
       <Backdrop />
@@ -87,12 +87,7 @@ export function Shell() {
                 {heading && <Title order={1} className={s.phoneTitle} data-phone-title>{heading}</Title>}
               </header>
             )
-          ) : <Toolbar master={(
-            <Group gap="xs" wrap="nowrap" align="flex-start" miw={0}>
-              {!chat && <Group h={40}><MasterButton m={menu.master} open={chat} onClick={toggle} /></Group>}
-              <Island />
-            </Group>
-          )} />}
+          ) : <Toolbar master={<Island />} />}
           {!apps && <Places slot={setSlot} />}
           {apps ? <Apps /> : (
             <ScreenLead.Provider value={lead}>
@@ -101,11 +96,12 @@ export function Shell() {
               </div>
             </ScreenLead.Provider>
           )}
+          <Strip phone={phone} open={chat} onChat={toggle} />
         </main>
         <ChatPanel phone={phone} layout={layout} onDragging={setDragging}
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
       </div>
-      {phone && <PhoneTabs onChat={toggle} />}
+      {phone && <PhoneTabs />}
       <PressAsks />
     </MenuContext.Provider>
   );

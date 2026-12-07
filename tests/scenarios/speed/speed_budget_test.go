@@ -17,7 +17,7 @@ import (
 // budget is the statements of the base a read of the owner's pages may take on a large deck; its time goes to the log,
 // as a machine other work loads makes it ten times as long.
 var budget = map[string]int64{
-	"today":          950,
+	"strip":          950,
 	"cockpit":        470,
 	"apps":           100,
 	"health_list":    450,
@@ -106,7 +106,7 @@ func call(e *harness.Env, name string, in map[string]any) error {
 func TestTheOwnersPagesReadWithinTheirBudgetOnALargeDeck(t *testing.T) {
 	e := bigDeck(t)
 	reads := map[string]func() error{
-		"today":   func() error { return call(e, "deck.screen_get", map[string]any{"screen": "today", "widget": "4x3"}) },
+		"strip":   func() error { return call(e, "deck.widget_get", map[string]any{"widget": "strip"}) },
 		"cockpit": func() error { return call(e, "deck.screen_get", map[string]any{"screen": "cockpit"}) },
 		"apps": func() error {
 			if err := call(e, "deck.menu_get", nil); err != nil {
@@ -141,7 +141,7 @@ func TestTheOwnersPagesReadWithinTheirBudgetOnALargeDeck(t *testing.T) {
 	}
 }
 
-// pressToFresh answers n asks of a button as the owner and gives what it costs from the press until Today and the
+// pressToFresh answers n asks of a button as the owner and gives what it costs from the press until the strip and the
 // cockpit are read again with what changed: the client waits 200 ms for the events and reads each screen once.
 func pressToFresh(t *testing.T, e *harness.Env, n int) (int64, time.Duration) {
 	t.Helper()
@@ -178,8 +178,8 @@ func pressToFresh(t *testing.T, e *harness.Env, n int) (int64, time.Duration) {
 		changed := strings.Join(slices.Sorted(maps.Keys(topics)), " ")
 		var wg sync.WaitGroup
 		errs := make(chan error, 2)
-		for _, in := range []map[string]any{{"screen": "today", "widget": "4x3", "topic": changed}, {"screen": "cockpit", "topic": changed}} {
-			wg.Go(func() { errs <- call(e, "deck.screen_get", in) })
+		for cmd, in := range map[string]map[string]any{"deck.widget_get": {"widget": "strip", "topic": changed}, "deck.screen_get": {"screen": "cockpit", "topic": changed}} {
+			wg.Go(func() { errs <- call(e, cmd, in) })
 		}
 		wg.Wait()
 		close(errs)

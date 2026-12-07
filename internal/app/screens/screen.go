@@ -28,7 +28,6 @@ type screenGetIn struct {
 	Lang    string             `opt:"" desc:"Language of the texts of the screen, such as ru; as written without one"`
 	State   protocol.ReadState `type:"json" opt:"" desc:"What the owner has opened: filters picked, pages shown, collapsed blocks opened, the dialog and the tabs; the blocks of the rest are read when they open"`
 	Block   string             `opt:"" desc:"Id of a block: only the data of it and of the blocks inside it"`
-	Widget  string             `opt:"" desc:"Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card"`
 }
 
 // stateInput is the input of screen_get with state of the protocol's readState, in place of the JSON text Def makes.
@@ -74,22 +73,9 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 			req.Params[k] = fmt.Sprint(v)
 		}
 	}
-	w, h, sized := manifest.Size(in.Widget)
-	if in.Widget != "" && !sized {
-		return nil, registry.Invalid("widget: a size of cells such as 2x1, not %q", in.Widget)
-	}
-	if sized {
-		req.Size = [2]int{w, h}
-	}
 	if in.Project == "" {
 		req.Screen = s.Deck.Screen(in.Screen)
 		req.Project.WorkspaceID = act.Workspace
-		// A screen of deck in a card says no title: the card says it.
-		if sized && req.Screen != nil {
-			untitled := *req.Screen
-			untitled.Title = ""
-			req.Screen = &untitled
-		}
 	} else {
 		p, err := access.Project(ctx, s.St.Q, act, in.Project)
 		if err != nil {
@@ -100,10 +86,7 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 			return nil, err
 		}
 		req.Project, req.Manifest, req.Screen = p, m, m.Screen(in.Screen)
-		if sized {
-			req.Screen = nil
-		}
-		if req.Screen == nil && !sized {
+		if req.Screen == nil {
 			req.Screen = s.projectScreen(in.Screen)
 		}
 	}
@@ -120,7 +103,7 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 	if err != nil {
 		return nil, err
 	}
-	if req.Manifest != nil && in.Topic == "" && !sized {
+	if req.Manifest != nil && in.Topic == "" {
 		if sc := req.Manifest.Screen(in.Screen); sc != nil {
 			s.Used(act, req.Project.ID, in.Screen, in.Block == "", tabsShown(*sc, in.Block, text(st.Tab), text(st.Sub)))
 		}

@@ -77,7 +77,7 @@ func TestRealBrowserTheWorkOfATopic(t *testing.T) {
 	}{{"desktop", 1440, 900}, {"390", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/cockpit")
-		toggle := map[string]string{"desktop": "[data-chat-toggle]", "390": `[data-tab="deki"]`}[size.name]
+		toggle := map[string]string{"desktop": "[data-chat-toggle]", "390": "[data-chat-toggle]"}[size.name]
 		b.until(size.name+": the chat button", `document.querySelector('`+toggle+`')`)
 		b.eval(`([...document.querySelectorAll('[data-chat-close]')].some((x) => x.offsetParent) || document.querySelector('` + toggle + `').click(), '')`)
 		b.until(size.name+": the history", in+`.querySelector('[data-topics]')`)

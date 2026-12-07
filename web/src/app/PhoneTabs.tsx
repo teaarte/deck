@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { Menu, UnstyledButton } from '@mantine/core';
-import { IconDots, IconLayoutGrid, IconSparkles, IconSun } from '@tabler/icons-react';
+import { IconDots, IconLayoutGrid, IconSun } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useMenuData, type Place } from '../hooks/useMenu';
-import { useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { href, useRoute } from './router';
 import s from './shell.module.css';
@@ -27,13 +26,12 @@ function Tab({ to, icon, label, active, count, onClick, data }: {
     : <UnstyledButton className={s.tab} data-active={active || undefined} aria-label={said} onClick={onClick} {...data}>{body}</UnstyledButton>;
 }
 
-// PhoneTabs are the tabs at the foot of a phone: Today with its decisions, the modules, Deki who opens the chat, the
-// schedule, and the rest of deck's screens and the master's behind More.
-export function PhoneTabs({ onChat }: { onChat: () => void }) {
+// PhoneTabs are the tabs at the foot of a phone: Today with its decisions, the modules, the schedule, and the rest of
+// deck's screens and the master's behind More; the strip over them opens the chat.
+export function PhoneTabs() {
   const { t } = useTranslation();
   const menu = useMenuData();
   const route = useRoute();
-  const name = useMasterName();
   const links: Place[] = menu.system.flatMap((g) => g.links).filter((l) => !(l.project && l.project === menu.master?.project && l.name === 'settings'));
   const schedule = links.find((l) => !l.project && l.name === 'schedule');
   const more = links.filter((l) => l !== schedule);
@@ -46,7 +44,6 @@ export function PhoneTabs({ onChat }: { onChat: () => void }) {
         active={deck && route.screen === 'cockpit'} data={{ 'data-tab': 'cockpit' }} />
       <Tab to={href({ screen: 'apps' })} icon={<IconLayoutGrid size={21} />} label={t('Modules')}
         active={(deck && route.screen === 'apps') || (!!route.project && route.project !== menu.master?.project)} data={{ 'data-tab': 'apps' }} />
-      <Tab icon={<IconSparkles size={21} />} label={name} onClick={onChat} data={{ 'data-tab': 'deki', 'data-chat-toggle': true, 'data-deki': true }} />
       {schedule && (
         <Tab to={href({ screen: schedule.name })} icon={<NamedIcon name={schedule.icon} fallback={schedule.title} size={21} />} label={schedule.title}
           active={here(schedule)} data={{ 'data-tab': 'schedule' }} />

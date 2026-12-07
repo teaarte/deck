@@ -9803,7 +9803,7 @@
             "type": "integer"
           },
           "cards": {
-            "description": "The cards as a JSON list of {id, x, y, w, h} in cells: today, the name of a project, or folder:\u003cname\u003e a folder of cards; a card of a project with in, the name of a folder, stands in that folder",
+            "description": "The cards as a JSON list of {id, x, y, w, h} in cells: the name of a project, or folder:\u003cname\u003e a folder of cards; a card of a project with in, the name of a folder, stands in that folder",
             "format": "json",
             "type": "string"
           }
@@ -16926,10 +16926,6 @@
           "topic": {
             "description": "Event topics that changed, separated by spaces: only the blocks they change are read",
             "type": "string"
-          },
-          "widget": {
-            "description": "Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card",
-            "type": "string"
           }
         },
         "required": [
@@ -16938,7 +16934,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:block,changed,lang,params,project,record,screen,state,topic,widget",
+        "fields:block,changed,lang,params,project,record,screen,state,topic",
         "foreign",
         "page",
         "stays"

@@ -43,7 +43,6 @@ func TestRealBrowserTheHomeIsArrangedLikeAPhone(t *testing.T) {
 		b.until(size.name+": the module back on the grid, the empty folder gone", `document.querySelector('[data-cell="beta"]') && !document.querySelector('[data-folder]') && !document.querySelector('[data-folder-open]')`)
 		b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
 		b.until(size.name+": the placing done", `!document.querySelector('[data-apps][data-placing]')`)
-		b.until(size.name+": Today opens the settings", `document.querySelector('[data-today-settings]')?.getAttribute('href')?.includes('settings')`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("home-" + size.name)
 	}

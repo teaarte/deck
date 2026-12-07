@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import { Badge, Button, Group, Modal, Stack, Tabs, Text } from '@mantine/core';
 import s from '../blocks/blocks.module.css';
-import { Around, Fit } from '../blocks/around';
+import { Around } from '../blocks/around';
 import { Side } from '../blocks/side';
 import { dropParam, setParam, useRoute } from '../app/router';
 import { drawDialog } from '../screen/place';
@@ -29,7 +29,6 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const root = !p.name && !!p.title;
   const lead = useContext(ScreenLead);
   const inTab = useContext(InTab);
-  const fit = useContext(Fit);
   // A title the tab of the frame already says is not said again; the lead takes its place.
   const titled = !!p.title && !(root && lead.place === p.title);
   const under = root && lead.under;
@@ -38,7 +37,7 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   }, [p.key, port]);
   const side = ids(p.side);
   const body = (
-    <Stack gap="lg" data-screen data-span="full" data-widget-empty={p.empty || undefined}>
+    <Stack gap="lg" data-screen data-span="full">
       {(titled || dialogs.length > 0 || under || (root && lead.beside)) && (
         <Group justify="space-between" align="center" gap="sm" data-screen-head>
           {titled ? <IconTitle order={2} className={s.screenTitle} title={String(p.title)} icon={p.icon} size={24} /> : under || <span />}
@@ -46,7 +45,7 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
         </Group>
       )}
       {titled && under}
-      <div className={s.grid} data-grid data-fit={fit || undefined}>
+      <div className={s.grid} data-grid>
         {p.children.map((id) => <div key={id} className={s.cell} data-span={p.spans?.[id]}><Drawn id={id} /></div>)}
       </div>
     </Stack>

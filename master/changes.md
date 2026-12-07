@@ -1316,3 +1316,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   question of the master's chat gives `topic`, the topic it waits in. An object out of deck's own widgets takes a
   `limit` that cuts a list.
   Modules: nothing.
+- 2026-12-07: Deki's strip is deck's widget `strip` (`deck.widget_get {widget: "strip"}`) at the foot of every
+  screen: its outs are `attention`, as the island's, and `today`, the first line of `today_get`; a press opens the
+  chat. Today is no card of the tiles any more: `screen_get` has no `widget` field (a screen is never sized to a
+  card), `layout_get` and `layout_set` have no card `today`, and `widget` is no longer a param only the client reads.
+  Modules: nothing.

@@ -811,8 +811,8 @@ func TestRealBrowserTopicMarkExplainsOnTap(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.Open(e, "#/deck/cockpit")
-	b.until("the tab of Deki", `document.querySelector('[data-tab="deki"]')`)
-	b.eval(`(document.querySelector('[data-tab="deki"]').click(), '')`)
+	b.until("Deki's strip", `document.querySelector('[data-strip]')`)
+	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
 	b.until("the mark of the topic", `document.querySelector('[data-topic-read]')?.getBoundingClientRect().width > 0`)
 	b.eval(`(() => { const m = document.querySelector('[data-topic-read]'); const at = { bubbles: true, pointerType: 'touch', isPrimary: true };
 		for (const k of ['pointerover', 'pointerenter', 'pointerdown']) m.dispatchEvent(new PointerEvent(k, at));

@@ -281,8 +281,8 @@ func (p Param) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]any{"type": p.Type, "default": p.Default})
 }
 
-// ClientParams are the params of an address only the client reads: tabs, a dialog, the chat, a widget, placing.
-var ClientParams = []string{"tab", "sub", "dialog", "chat", "widget", "edit"}
+// ClientParams are the params of an address only the client reads: tabs, a dialog, the chat, placing.
+var ClientParams = []string{"tab", "sub", "dialog", "chat", "edit"}
 
 // SideBlocks are the types of blocks the side panel of a screen holds.
 var SideBlocks = []string{"filter", "actions", "stat", "list"}

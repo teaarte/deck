@@ -14,7 +14,7 @@ import (
 // english are the words in Latin letters of a part of the page, but for the names of modules, models and commands.
 const english = `((el, names) => (el?.innerText ?? '').split(/[^A-Za-z]+/).filter((w) => w.length > 2 && !names.some((n) => n.toLowerCase().split(/[^a-z]+/).includes(w.toLowerCase()))).join(' '))`
 
-// TestRealBrowserRussianTodayAndChat: in Russian, Today, its card and the chat have no English word of deck; the turn
+// TestRealBrowserRussianTodayAndChat: in Russian, Today, the strip and the chat have no English word of deck; the turn
 // stands over the input, the input has no ring in focus, a button reached by the keyboard has one.
 func TestRealBrowserRussianTodayAndChat(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -53,10 +53,10 @@ func TestRealBrowserRussianTodayAndChat(t *testing.T) {
 			b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 		}
 		b.Open(e, "&tab="+look+"#/")
-		b.until("Today's card in Russian, with how long ago", `document.querySelector('[data-cell="today"] [data-since]') && document.querySelector('[data-cell="today"]').innerText.includes('Сегодня')`)
+		b.until("Deki's strip with Today's line", `document.querySelector('[data-strip] [data-today-line]')`)
 		time.Sleep(500 * time.Millisecond)
-		if got := b.eval(english + `(document.querySelector('[data-cell="today"]'), ` + names + `)`); got != "" {
-			t.Errorf("Today's card on a %s has English words: %s", look, got)
+		if got := b.eval(english + `(document.querySelector('[data-strip]'), ` + names + `)`); got != "" {
+			t.Errorf("the strip on a %s has English words: %s", look, got)
 		}
 		b.open(b.base + "/#/deck/cockpit")
 		b.until("Today with what runs", `document.querySelector('[data-block] [data-since]')`)

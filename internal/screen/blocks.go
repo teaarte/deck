@@ -29,13 +29,10 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 		// A block with nothing in it that is not the first of its place stands out of sight: an empty one is of no
 		// use but to say why a screen is empty.
 		if b.Type != "dialog" {
-			if d, ok := r.data[id]; ok && before && !r.fitting && d.State() == protocol.StateEmpty && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
+			if d, ok := r.data[id]; ok && before && d.State() == protocol.StateEmpty && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
 				d.Quiet()
 			}
 			before = true
-		}
-		if r.fitting {
-			r.left -= r.took(id, b)
 		}
 	}
 	return ids
@@ -72,16 +69,10 @@ const maxPages = 100
 // and how many its limit left out.
 func (r *renderer) rows(id string, b manifest.Block, picked map[string]string) ([]map[string]any, []protocol.Filter, int, error) {
 	src := *b.Source
-	switch {
-	case r.fitting && kindOf(b.Type).lined:
-		// A list of a widget shows the lines its card has room left for, at most its limit.
-		if n := max(1, (r.left-titled(b))/widget.Line); src.Limit == 0 || src.Limit > n {
-			src.Limit = n
-		}
-	case src.Limit == 0 && b.Paged():
+	if src.Limit == 0 && b.Paged() {
 		src.Limit = manifest.Page
 	}
-	if n := min(r.req.Pages[id], maxPages); n > 1 && src.Limit > 0 && !r.fitting {
+	if n := min(r.req.Pages[id], maxPages); n > 1 && src.Limit > 0 {
 		src.Limit *= n
 	}
 	if len(picked) > 0 {

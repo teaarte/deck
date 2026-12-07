@@ -6,6 +6,7 @@ import { chatData, type ChatData } from './chatData';
 import type { ChatValue } from '../lib/catalog.gen';
 import { liveRead } from '../lib/live';
 import type { Message } from '../lib/protocol.gen';
+import { widgetParts, widgetTopics } from '../lib/widget';
 import { Port, type BlockPort } from '../screen/port';
 import { run } from '../screen/press';
 import { Pending } from '../ui/Pending';
@@ -177,12 +178,6 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
 // Parts are the values of deck's chat widget by the name of its out: the topic picked, the topics and the turn.
 type Parts = { chat?: ChatValue; topics?: ChatValue; turn?: ChatValue };
 
-// partsOf are the values a read of the chat widget gave; a read of changes gives only the parts they change.
-const partsOf = (m: Message): Parts => ('root' in m ? (m.data[m.root]?.value ?? {}) as Parts : {});
-
-// topicsOf are the topics the root of the chat widget names, after which it is read again.
-const topicsOf = (m: Message) => ('root' in m ? (m.nodes[m.root]?.props as { topics?: string[] } | undefined)?.topics : undefined);
-
 // ChatWidget is deck's chat widget, read while visible by its in: the topic picked, else the one the shell asks for,
 // else the newest; while the topic is empty, the module of the owner's screen, whose commands it suggests.
 export function ChatWidget({ visible = true }: { visible?: boolean }) {
@@ -208,8 +203,8 @@ export function ChatWidget({ visible = true }: { visible?: boolean }) {
     if (!visible) return;
     return liveRead<Message>('deck.widget_get', { widget: 'chat', in: input }, (m) => {
       setError('');
-      setParts((was) => ({ ...was, ...partsOf(m) }));
-    }, (e) => setError((e as Error).message), topicsOf, true);
+      setParts((was) => ({ ...was, ...widgetParts<Parts>(m) }));
+    }, (e) => setError((e as Error).message), widgetTopics, true);
   }, [visible, input, i18n.language, again]);
   const port = useMemo<BlockPort>(() => ({
     press: (a, given, key) => run(given ? { ...a, params: { ...a.params, ...given } } : a, key),

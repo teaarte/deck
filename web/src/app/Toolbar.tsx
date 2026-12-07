@@ -44,7 +44,7 @@ function Home() {
   );
 }
 
-// Toolbar is the head of a screen on a wide screen: the way to the tiles and back from a record, and the master.
+// Toolbar is the head of a screen on a wide screen: the way to the tiles and back from a record, and the island.
 export function Toolbar({ master }: { master: ReactNode }) {
   return (
     <div className={s.toolbar} data-toolbar>

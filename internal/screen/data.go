@@ -19,13 +19,11 @@ type kind struct {
 	own   func(r *renderer, id string, b manifest.Block) (protocol.Data, bool, error)
 	shape func(r *renderer, b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error)
 	items protocol.List
-	// paged counts the items its limit left out; counts shows a value of no rows too; lined takes a line of a widget
-	// an item; inside holds its title in what it takes.
-	paged, counts, lined, inside bool
+	// paged counts the items its limit left out; counts shows a value of no rows too.
+	paged, counts bool
 	// topics are those of the reads it makes, nil for those of its source or of the record of the page.
 	topics func(d *manifest.Deck, b manifest.Block, deck bool) []string
-	// least is what it takes of a widget at the fewest under its title; props adds what its component says.
-	least int
+	// props adds what its component says.
 	props func(b manifest.Block, comp map[string]any)
 }
 
@@ -33,13 +31,13 @@ type kind struct {
 func kindOf(t string) kind {
 	switch t {
 	case "form":
-		return kind{own: ownOf((*renderer).form), least: widget.Line,
+		return kind{own: ownOf((*renderer).form),
 			topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string { return pageOrSource(d, b, false) }}
 	case "custom":
 		return kind{own: func(r *renderer, id string, b manifest.Block) (protocol.Data, bool, error) {
 			out, err := r.custom(id, b)
 			return r.briefed(id, out), true, err
-		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string {
+		}, topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string {
 			if b.Source != nil {
 				return union(readTopics(d, documentRead), sourceTopics(d, *b.Source))
 			}
@@ -52,7 +50,7 @@ func kindOf(t string) kind {
 				return nil, true, err
 			}
 			return protocol.Value(acts), true, nil
-		}, least: widget.Line, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
+		}, topics: func(d *manifest.Deck, b manifest.Block, deck bool) []string {
 			if deck {
 				return nil
 			}
@@ -65,25 +63,25 @@ func kindOf(t string) kind {
 				return nil, true, err
 			}
 			return protocol.Ready().Actions(acts), true, nil
-		}, least: widget.Line, topics: func(*manifest.Deck, manifest.Block, bool) []string { return nil }}
+		}, topics: func(*manifest.Deck, manifest.Block, bool) []string { return nil }}
 	case "filter":
-		return kind{own: ownOf((*renderer).filter), least: widget.Line}
+		return kind{own: ownOf((*renderer).filter)}
 	case "log":
-		return kind{own: (*renderer).log, items: protocol.ListLines, least: widget.Line}
+		return kind{own: (*renderer).log, items: protocol.ListLines}
 	case "document":
-		return kind{own: (*renderer).documentData, least: widget.Line,
+		return kind{own: (*renderer).documentData,
 			topics: func(d *manifest.Deck, _ manifest.Block, _ bool) []string { return readTopics(d, documentRead) }}
 	case "card":
-		return kind{own: (*renderer).card, least: widget.Line}
+		return kind{own: (*renderer).card}
 	case "media":
 		return kind{own: func(r *renderer, _ string, b manifest.Block) (protocol.Data, bool, error) {
 			if b.Source != nil {
 				return nil, false, nil
 			}
 			return protocol.Ready().Files([]protocol.File{r.file(b, r.record)}), true, nil
-		}, shape: (*renderer).media, items: protocol.ListFiles, least: widget.Line}
+		}, shape: (*renderer).media, items: protocol.ListFiles}
 	case "stat":
-		return kind{shape: (*renderer).stat, counts: true, inside: true, least: widget.Stat,
+		return kind{shape: (*renderer).stat, counts: true,
 			props: func(b manifest.Block, comp map[string]any) { shown(comp, b.Format, b.Currency) }}
 	case "chart":
 		return kind{shape: func(r *renderer, b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
@@ -92,12 +90,12 @@ func kindOf(t string) kind {
 				return nil, err
 			}
 			return out.Value(v), nil
-		}, least: widget.Chart, props: func(b manifest.Block, comp map[string]any) {
+		}, props: func(b manifest.Block, comp map[string]any) {
 			shown(comp, b.Format, b.Currency)
 			comp["kind"] = cmp.Or(b.Kind, "line")
 		}}
 	case "table":
-		return kind{shape: (*renderer).table, items: protocol.ListRows, paged: true, least: widget.Line, props: func(b manifest.Block, comp map[string]any) {
+		return kind{shape: (*renderer).table, items: protocol.ListRows, paged: true, props: func(b manifest.Block, comp map[string]any) {
 			cols := make([]protocol.Column, 0, len(b.Columns))
 			for _, c := range b.Columns {
 				cols = append(cols, protocol.Column{Label: c.Label, Format: c.Format, Currency: c.Currency, Pick: c.Pick})
@@ -105,9 +103,9 @@ func kindOf(t string) kind {
 			comp["columns"] = cols
 		}}
 	case "list":
-		return kind{shape: (*renderer).list, items: protocol.ListItems, paged: true, lined: true, least: widget.Line}
+		return kind{shape: (*renderer).list, items: protocol.ListItems, paged: true}
 	}
-	return kind{least: widget.Line}
+	return kind{}
 }
 
 // ownOf is the data of a block made by one function of it alone.

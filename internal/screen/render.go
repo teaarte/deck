@@ -67,9 +67,6 @@ type Request struct {
 	Brief bool
 	// Dialog is the dialog open on the screen: the blocks of any other dialog are read only when it opens.
 	Dialog string
-	// Size is the cells of the card of the tiles a widget fills, columns and rows; its blocks show what fits in it
-	// (fit.go), and it is read whole.
-	Size [2]int
 	// Tab and Sub are the keys of the tabs shown, of the screen and inside a tab; the first without one. The blocks
 	// of another tab are read when it is shown, by a read of its block.
 	Tab, Sub string
@@ -134,10 +131,6 @@ func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	}) {
 		req.Topics = nil
 	}
-	// What a widget shows depends on all its blocks, so it is read whole.
-	if req.Size[1] > 0 {
-		req.Topics, req.Block = nil, ""
-	}
 	// A read of the window of a dialog, its id with -in, is a read of the dialog.
 	req.Block = strings.TrimSuffix(req.Block, "-in")
 	if req.Block != "" && (whenUnder(req.Screen.Blocks, "b", req.Block) || whenUnder(req.Screen.Side, "s", req.Block)) {
@@ -151,12 +144,6 @@ func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	if r.recordTitle != "" {
 		title := r.tr(req.Screen.Title) + ": " + r.recordTitle
 		root.Title = &title
-	}
-	// A widget with nothing in any of its blocks is of no use: its card shows the cover of its module instead.
-	if req.Size[1] > 0 && len(r.data) > 0 && !slices.ContainsFunc(slices.Collect(maps.Values(r.data)), func(d protocol.Data) bool {
-		return d == nil || d.State() != protocol.StateEmpty
-	}) {
-		root.Props["empty"] = true
 	}
 	d := Drawn{Data: r.data, Whole: len(req.Topics) == 0 && req.Block == "", Errors: r.errs, Good: r.good}
 	if d.Whole {
@@ -187,9 +174,6 @@ func Check(ctx context.Context, src Sources, req Request) ([]string, error) {
 func newRenderer(ctx context.Context, src Sources, req Request, every bool) *renderer {
 	r := &renderer{ctx: ctx, src: src, req: req, data: map[string]protocol.Data{}, nodes: map[string]*protocol.Node{}, read: map[string]readOf{}, fetched: map[string]fetchOf{}, spans: map[string]any{}}
 	r.every = every
-	if h := req.Size[1]; h > 0 {
-		r.fitting, r.left = true, Thirds(h)
-	}
 	r.scope = Scope{Workspace: req.Project.WorkspaceID, Project: req.Project.Name}
 	r.params = map[string]any{}
 	return r
@@ -257,9 +241,6 @@ type renderer struct {
 	// tabs counts the tabs a block is inside, hidden those of them not shown.
 	tabs, hidden int
 	every        bool
-	// fitting is set for a widget, left the thirds of a line its card has room for still.
-	fitting bool
-	left    int
 	// skipped is set once a block of a closed dialog was left unread; good names the blocks that drew.
 	skipped bool
 	good    []string

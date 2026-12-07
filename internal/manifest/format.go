@@ -20,13 +20,11 @@ type blockForm struct {
 // a standard component draws.
 var catalog = func() (c struct {
 	Components map[string]blockForm
-	Widget     struct{ Row, Head, Title, Line, Stat, Chart int }
 	OutField   map[string]any
 }) {
 	var raw struct {
 		Components map[string]blockForm `json:"components"`
 		Blocks     map[string]blockForm `json:"blocks"`
-		Widget     struct{ Row, Head, Title, Line, Stat, Chart int }
 		Defs       struct {
 			OutField map[string]any `json:"outField"`
 		} `json:"$defs"`
@@ -34,13 +32,10 @@ var catalog = func() (c struct {
 	if err := json.Unmarshal(schemas.Catalog, &raw); err != nil {
 		panic(err)
 	}
-	c.Components, c.Widget, c.OutField = raw.Components, raw.Widget, raw.Defs.OutField
+	c.Components, c.OutField = raw.Components, raw.Defs.OutField
 	maps.Copy(c.Components, raw.Blocks)
 	return c
 }()
-
-// Thirds are the thirds of a line a widget is laid in, the server and the client alike (catalog.json widget).
-var Thirds = catalog.Widget
 
 // Blocks are the block types of the screen catalog.
 var Blocks = func() []string {

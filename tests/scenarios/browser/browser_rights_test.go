@@ -99,8 +99,7 @@ func TestRealBrowserARunWithTheNetworkWearsItsHost(t *testing.T) {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		p := e.Start("slow", "go", nil)
 		b.Open(e, "#/deck/cockpit")
-		b.until(size.name+": the run wears its sign of the internet, and the head of Today says it", `document.querySelector('[data-pill="Goes to the internet"]') &&
-			document.querySelector('[data-today-opens]')?.innerText.includes('Now with the network: 1 · with a login: 0')`)
+		b.until(size.name+": the run wears its sign of the internet", `document.querySelector('[data-pill="Goes to the internet"]')`)
 		b.shot("t9-indicator-" + size.name)
 		b.Open(e, "#/deck/today")
 		b.until(size.name+": Today says what runs with the network", `document.body.innerText.includes('Now with the network: 1')`)

@@ -30,17 +30,15 @@
 
 .main {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: calc(var(--deck-gap) * -1) 0;
-  padding: var(--deck-gap) 6px calc(var(--deck-gap) * 3);
-}
-
-.main[data-main-apps] {
-  display: flex;
-  flex-direction: column;
+  /* The strip is the foot of every screen: it keeps the gap of the shell under it. */
+  padding: var(--deck-gap) 6px;
 }
 
 .toolbar {
@@ -139,7 +137,7 @@
   .main {
     overflow: visible;
     margin: 0;
-    padding: 0 0 calc(var(--tabs-height) + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2);
+    padding: 0 0 calc(var(--tabs-height) + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2 + 52px);
   }
 
   .main[data-main-apps] {
@@ -263,11 +261,6 @@
   background: var(--mantine-color-default-hover);
 }
 
-.tab[data-deki] {
-  color: var(--mantine-primary-color-light-color);
-  background: var(--mantine-primary-color-light);
-}
-
 .tab:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: -2px;
@@ -303,27 +296,6 @@
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.todayMark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--mantine-radius-xl);
-  color: var(--mantine-primary-color-light-color);
-  background: var(--mantine-primary-color-light);
-}
-
-.todayMark[data-mark='alert-circle'] {
-  color: var(--mantine-color-red-6);
-  background: var(--mantine-color-red-light);
-}
-
-.todayMark[data-mark='check'] {
-  color: var(--mantine-color-green-7);
-  background: var(--mantine-color-green-light);
 }
 
 .placesRow {

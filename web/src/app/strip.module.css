@@ -1,0 +1,98 @@
+/* The strip floats over the page at its foot: it wears the panel's material here, with no blur, as the canvas lies
+   under it. */
+.strip {
+  position: sticky;
+  bottom: var(--deck-gap);
+  z-index: var(--deck-layer-float);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  margin-top: auto;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: var(--deck-panel-radius);
+  background: var(--deck-panel-bg, var(--mantine-color-body));
+  box-shadow: var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow));
+  color: inherit;
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.strip:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.mascot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--mantine-primary-color-light-color);
+}
+
+.line {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.line[data-tone='warn'] {
+  color: var(--mantine-color-orange-text);
+}
+
+.line[data-tone='error'] {
+  color: var(--mantine-color-red-text);
+}
+
+.title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  color: var(--deck-text-2);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--mantine-radius-xl);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mantine-color-orange-contrast);
+  background: var(--mantine-color-orange-filled);
+}
+
+/* On a phone the strip stands over the tabs at the foot, one line over the keyboard too. */
+.strip[data-phone] {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(var(--tabs-height, 56px) + 14px + env(safe-area-inset-bottom) + 8px);
+  z-index: var(--deck-layer-bar);
+  width: auto;
+  height: 44px;
+}

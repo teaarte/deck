@@ -6,7 +6,7 @@ import type { Picture } from '../lib/catalog.gen';
 import { usePreview, useWorn } from '../theme/worn';
 
 // of is the address of a picture in a scheme: its own, else the other's.
-export const of = (p: Picture | undefined, dark: boolean) => (dark ? p?.dark || p?.light : p?.light || p?.dark);
+const of = (p: Picture | undefined, dark: boolean) => (dark ? p?.dark || p?.light : p?.light || p?.dark);
 
 // Backdrop gives the engine the theme's pictures behind the shell, wide or as a tile repeated; the engine draws them
 // with the canvas and the meadow.

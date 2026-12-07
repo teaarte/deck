@@ -75,7 +75,6 @@ export function useScreen(route: Route, shownNow = true) {
       return {
         project: route.project, screen: route.screen, record: route.record,
         ...(params ? { params: JSON.stringify(params) } : {}),
-        ...(r.params?.widget ? { widget: r.params.widget } : {}),
         ...(Object.keys(state).length ? { state } : {}),
         ...extra,
       };

@@ -11,7 +11,7 @@ import (
 const filledShown = `String([...document.querySelectorAll('.mantine-Button-root[data-variant="filled"]')].filter((x) => { const r = x.getBoundingClientRect();
 	return x.checkVisibility() && r.width > 0 && r.bottom > 0 && r.top < innerHeight }).length)`
 
-// TestRealBrowserOneAccent: one filled button at most on the cockpit and the chat, decisions in words on Today's tile,
+// TestRealBrowserOneAccent: one filled button at most on the cockpit and the chat, decisions in words on Deki's strip,
 // clouds only in moments: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserOneAccent -v.
 func TestRealBrowserOneAccent(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -51,16 +51,13 @@ func TestRealBrowserOneAccent(t *testing.T) {
 	}
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.open(b.base + "/?theme=juce&scheme=light#/deck/apps")
-	b.until("the decisions in words on the tile of Today", `document.querySelector('[data-app-tile][data-big] [data-widget]')?.innerText.includes('Decisions wait: 2')`)
+	b.until("the decisions in words on Deki's strip", `document.querySelector('[data-strip]')?.innerText.includes('Decisions wait: 2')`)
 	b.shot("accent-cards")
 	b.open(b.base + "/?theme=juce&scheme=light#/p/web/main")
-	b.until("the master's button", `document.querySelector('[data-chat-toggle]')`)
-	if got := b.eval(`(() => { const m = document.querySelector('[data-chat-toggle]'); return String((m.dataset.variant === 'filled') === !!m.querySelector('[data-master-asks]')) })()`); got != "true" {
-		t.Fatalf("the master's button is filled only while its asks wait for the owner: %s", b.eval(`document.querySelector('[data-chat-toggle]').outerHTML`))
+	b.until("Deki's strip", `document.querySelector('[data-strip]')`)
+	if got := b.eval(filledShown); got != "0" && got != "1" {
+		t.Fatalf("a module's screen fills one button at most: %s", got)
 	}
-	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
+	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
 	b.until("the clouds with the chat open", `document.querySelector('[data-chat-input]') && `+engineCanvas+`?.dataset.pictures === 'wide'`)
-	if got := b.eval(`document.querySelector('[data-chat-toggle]')?.dataset.variant ?? 'light'`); got != "light" {
-		t.Fatalf("the master's button is light with the chat open: %s", got)
-	}
 }

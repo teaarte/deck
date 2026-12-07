@@ -1,7 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "final_states": ["done", "error", "interrupted", "stopped"],
-  "widget": {"description": "A widget is laid in thirds of a line, the server and the client alike: a card of h rows of cells holds row × h − head under its head; a line of a list takes line, the title of a block title, a stat stat, a chart at least chart.", "row": 9, "head": 3, "title": 1, "line": 3, "stat": 3, "chart": 3},
   "topics": ["collection", "asks", "processes", "feed", "health", "log", "triggers", "secrets", "devices", "settings", "documents", "files", "snapshots", "chat", "calls", "usage", "projects", "models", "folders", "assignments", "tools"],
   "description": "The schema of deck's protocol (its messages in $defs: screen and patch) and the catalog of deck screens: its nodes: the containers and the blocks of deck. A block's data is at the path of its data property: {state, error?, filters?, rows | items | value | lines}. block is the form a manifest stores the block in; its refs are the $defs of the manifest schema.",
   "blocks": {
@@ -33,7 +32,6 @@
         "description": {"type": "string"},
         "children": {"$ref": "common_types.json#/$defs/ChildList"},
         "dialogs": {"$ref": "common_types.json#/$defs/ChildList", "description": "The dialog nodes of the screen, whose buttons stand beside its title."},
-        "empty": {"type": "boolean", "description": "Of a widget: none of its blocks has anything to show, so its card shows the cover of its module instead."},
         "key": {"type": "string", "description": "Of a tab of Tabs: its title as written, its name in the address in every language."}, "count": {"enum": ["failures"], "description": "Of a tab of Tabs: a count of deck the client shows beside its title, kept fresh, such as the open failures."},
         "name": {"type": "string", "description": "Of the window of a dialog: the name of its dialog, ?dialog=<name> in the address opens it."},
         "spans": {"type": "object", "additionalProperties": {"enum": [1, 2]}, "description": "The cells of the grid a standard child narrower than the screen takes, by its id."},

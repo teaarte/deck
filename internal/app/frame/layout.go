@@ -18,10 +18,7 @@ import (
 	"deck2/internal/store/db"
 )
 
-// Today is the id of the card of Today in a layout.
-const Today = "today"
-
-// card is where a card of the tiles stands, in cells: Today or a project by its name.
+// card is where a card of the tiles stands, in cells: a project by its name or a folder.
 type card struct {
 	ID string `json:"id"`
 	X  int64  `json:"x"`
@@ -43,7 +40,7 @@ func folderOf(id string) string {
 
 const folderPrefix = "folder:"
 
-// storedCard is a card as the base keeps it: a project id, 0 for Today, or a folder by its name with the projects
+// storedCard is a card as the base keeps it: a project id, or a folder by its name with the projects
 // whose cards stand in it.
 type storedCard struct {
 	ID     int64  `json:"id"`
@@ -149,7 +146,7 @@ func (s *Service) layout(ctx context.Context, act registry.Actor, in layoutGetIn
 
 type layoutSetIn struct {
 	Columns int64  `desc:"How many columns of cells the grid has"`
-	Cards   string `type:"json" desc:"The cards as a JSON list of {id, x, y, w, h} in cells: today, the name of a project, or folder:<name> a folder of cards; a card of a project with in, the name of a folder, stands in that folder"`
+	Cards   string `type:"json" desc:"The cards as a JSON list of {id, x, y, w, h} in cells: the name of a project, or folder:<name> a folder of cards; a card of a project with in, the name of a folder, stands in that folder"`
 }
 
 // layoutSet keeps where the cards of a device stand for its columns; a card of no project is dropped.
@@ -219,8 +216,6 @@ func (s *Service) layoutSet(ctx context.Context, act registry.Actor, in layoutSe
 			return nil, registry.Invalid("card %s stands in folder %q, which the cards do not have", c.ID, c.In)
 		case c.In == "" && (c.W < 1 || c.H < 1 || c.X < 0 || c.Y < 0 || c.X+c.W > in.Columns):
 			return nil, registry.Invalid("card %s does not fit %d columns", c.ID, in.Columns)
-		case c.ID == Today && c.W < min(2, in.Columns):
-			return nil, registry.Invalid("Today takes two cells of a row at least")
 		}
 		seen[c.ID] = true
 		switch {
@@ -251,10 +246,10 @@ func (s *Service) layoutSet(ctx context.Context, act registry.Actor, in layoutSe
 	return map[string]any{"ok": true, "cards": len(keep)}, nil
 }
 
-// projectNames are the names of the projects of a workspace a card stands for by id, Today under 0.
+// projectNames are the names of the projects of a workspace a card stands for by id.
 func (s *Service) projectNames(ctx context.Context, workspace int64) (map[int64]string, error) {
 	ps, err := s.St.Q.ListWorkspaceProjects(ctx, workspace)
-	out := map[int64]string{0: Today}
+	out := map[int64]string{}
 	for _, p := range ps {
 		if p.Builtin == 0 {
 			out[p.ID] = p.Name

@@ -53,15 +53,14 @@ func TestRealBrowserTheTilesStandOnTheWayBack(t *testing.T) {
 	for _, size := range []struct{ w, h int }{{1400, 1000}, {390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/")
-		b.until("the cards", `document.querySelector('[data-cell="today"] [data-widget]') && document.querySelector('[data-cols]')`)
+		b.until("the cards", `document.querySelector('[data-cell] [data-widget-view]') && document.querySelector('[data-cols]')`)
 		cols := int64(colsOf(b))
-		// The owner's own layout: the modules first, Today after them.
+		// The owner's own layout: the modules in the order the owner gave.
 		place(b, int(cols), harness.DeskCard{ID: "lab2", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "lab1", X: 0, Y: 1, W: 1, H: 1},
-			harness.DeskCard{ID: "lab0", X: 0, Y: 2, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 3, W: min(2, cols), H: 2})
+			harness.DeskCard{ID: "lab0", X: 0, Y: 2, W: min(2, cols), H: 2})
 		b.open(b.base + "/?reload=" + fmt.Sprint(size.w) + "#/")
 		b.until("the cards with their widgets where the owner put them", `document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= 3 &&
-			document.querySelector('[data-cell="today"] [data-widget] [data-screen]') &&
-			document.querySelector('[data-cell="lab2"]').getBoundingClientRect().y < document.querySelector('[data-cell="today"]').getBoundingClientRect().y`)
+			document.querySelector('[data-cell="lab2"]').getBoundingClientRect().y < document.querySelector('[data-cell="lab0"]').getBoundingClientRect().y`)
 		b.eval(`(location.hash = '#/p/lab1/main', '')`)
 		b.until("the screen of the module", `location.hash.includes('lab1') && document.querySelector('[data-screen-view] [data-screen]') && !document.querySelector('[data-apps]')`)
 		if got := b.eval(back); got != "true" {
@@ -78,10 +77,11 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	e.Project("web", harness.WebNotes)
+	e.Project("plain", harness.PlainManifest)
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/deck/apps")
-	b.until("the cockpit's card drawn in the accent", `(() => { const m = `+materialOf("[data-app-tile][data-big]")+`; return !!m && m.fill.includes('gradient') })()`)
+	b.until("the cards drawn", `document.querySelector('[data-app-tile]') && `+engineSettled)
 	b.shot("tiles-juce")
 
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
@@ -97,21 +97,21 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.width, "height": size.height})
 		b.open(b.base + "/#/deck/apps")
-		b.until("the cards theme worn", `document.documentElement.dataset.deckTheme === 'cards' && document.querySelector('[data-app-tile]:not([data-big])') && `+engineSettled)
-		got := b.eval(`(() => { const c = document.querySelector('[data-app-tile]:not([data-big])'), s = getComputedStyle(c);
-			const card = ` + materialOf("[data-app-tile]:not([data-big])") + `, big = ` + materialOf("[data-app-tile][data-big]") + `;
+		b.until("the cards theme worn", `document.documentElement.dataset.deckTheme === 'cards' && document.querySelector('[data-app-tile]') && `+engineSettled)
+		got := b.eval(`(() => { const c = document.querySelector('[data-app-tile]'), s = getComputedStyle(c);
+			const card = ` + materialOf("[data-app-tile]") + `;
 			const meadow = getComputedStyle(document.documentElement).getPropertyValue('--engine-meadow');
 			const cells = [...document.querySelectorAll('[data-cell]')].map((x) => x.getBoundingClientRect());
 			const gaps = cells.flatMap((a) => cells.flatMap((b) => Math.abs(b.left - a.left) < 1 && b.top > a.bottom ? [b.top - a.bottom]
 				: Math.abs(b.top - a.top) < 1 && b.left > a.right ? [b.left - a.right] : [])).map(Math.round);
-			return [card?.fill, s.color, card?.radius + 'px', !!big && big.fill.includes('rgb(242, 246, 238)'), Math.min(...gaps) + 'px',
+			return [card?.fill, s.color, card?.radius + 'px', Math.min(...gaps) + 'px',
 				getComputedStyle(c.querySelector('[data-app-tile-icon]')).backgroundColor, meadow.includes('radial-gradient')].join(' ') })()`)
 		gap := map[string]string{"desktop": "24px", "phone": "12px"}[size.name]
-		if want := "rgb(255, 255, 255) rgb(14, 17, 22) 24px true " + gap + " rgb(250, 236, 231) true"; got != want {
+		if want := "rgb(255, 255, 255) rgb(14, 17, 22) 24px " + gap + " rgb(250, 236, 231) true"; got != want {
 			t.Fatalf("the cards wear their theme on a %s: %s, want %s", size.name, got, want)
 		}
 		if size.name == "desktop" {
-			if h := b.eval(`String(Math.round(document.querySelector('[data-app-tile]:not([data-big])').getBoundingClientRect().height))`); h != "200" {
+			if h := b.eval(`String(Math.round(document.querySelector('[data-app-tile]').getBoundingClientRect().height))`); h != "200" {
 				t.Fatalf("a card is as high as its theme says: %s", h)
 			}
 		}
@@ -168,8 +168,7 @@ func console() string {
 	return b.String()
 }
 
-// TestRealBrowserTilesAndCharts: cards lay their widget by their size, each the widget's surface alone; Today reads
-// over its picture; the screen's axes cut and repeat no label; the board's accent is at work; a table has a head.
+// TestRealBrowserTilesAndCharts: cards lay their widget by their size, each the widget's surface alone; the screen's axes cut and repeat no label; the board's accent is at work; a table has a head.
 func TestRealBrowserTilesAndCharts(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -204,16 +203,16 @@ func TestRealBrowserTilesAndCharts(t *testing.T) {
 		}
 		b.call("browser_resize", map[string]any{"width": width, "height": height})
 		b.Open(e, "#/")
-		b.until("the cards", `document.querySelector('[data-cell="today"] [data-widget]') && document.querySelector('[data-cols]')`)
+		b.until("the cards", `document.querySelector('[data-cell] [data-widget-view]') && document.querySelector('[data-cols]')`)
 		cols := colsOf(b)
 		if phone {
 			if cols != 2 {
 				t.Fatalf("a phone has two columns of cells: %d", cols)
 			}
 			// The phone placed its cards when its grid had one column: they go across both now.
-			place(b, 1, harness.DeskCard{ID: "today", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "lab", X: 0, Y: 1, W: 1, H: 2}, harness.DeskCard{ID: "lab2", X: 0, Y: 3, W: 1, H: 1})
+			place(b, 1, harness.DeskCard{ID: "lab", X: 0, Y: 0, W: 1, H: 2}, harness.DeskCard{ID: "lab2", X: 0, Y: 2, W: 1, H: 1})
 		} else {
-			place(b, cols, harness.DeskCard{ID: "today", X: 0, Y: 0, W: 2, H: 1}, harness.DeskCard{ID: "lab", X: 2, Y: 0, W: 2, H: 2}, harness.DeskCard{ID: "lab2", X: 0, Y: 1, W: 2, H: 1})
+			place(b, cols, harness.DeskCard{ID: "lab", X: 2, Y: 0, W: 2, H: 2}, harness.DeskCard{ID: "lab2", X: 0, Y: 1, W: 2, H: 1})
 		}
 		b.open(b.base + "/?reload=" + look + "#/")
 		b.until("the widget of each size", `document.querySelector('[data-cell="lab"] [data-widget-view][data-size="2x2"] svg[data-series]') &&
@@ -227,8 +226,6 @@ func TestRealBrowserTilesAndCharts(t *testing.T) {
 			const w = card.querySelector('[data-widget-view]'), r = w.getBoundingClientRect(), c = r && `+engineCanvas+`;
 			return !card.hasAttribute('data-surface') && w.dataset.surface === 'widget' && !card.querySelector('[data-cover-img]') &&
 				(c?.drawn ?? []).some((d) => d.kind === 'widget' && Math.abs(d.x - r.left) < 1.5 && Math.abs(d.y - r.top) < 1.5 && Math.abs(d.w - r.width) < 1.5) })`)
-		b.until("Today's lines on a veil over the picture", `(() => { const ls = [...document.querySelectorAll('[data-cell="today"] [data-item]')];
-			return ls.length > 0 && ls.every((l) => /^(rgba\(0, 0, 0, 0.6\)|color\(srgb 0 0 0 \/ 0.6\))$/.test(getComputedStyle(l).backgroundColor)) })()`)
 		b.shot("tiles-" + look)
 		b.open(b.base + "/?reload=" + look + "#/p/lab/main")
 		b.until("the charts", `document.querySelectorAll('[data-chart-block] svg .recharts-yAxis').length >= 2`)
@@ -279,7 +276,7 @@ func TestRealBrowserTileDragAppliesOnDrop(t *testing.T) {
 		t.Fatalf("the tiles have %d columns, the drag needs 4", cols)
 	}
 	place(b, cols, harness.DeskCard{ID: "alpha", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "beta", X: 1, Y: 0, W: 1, H: 1},
-		harness.DeskCard{ID: "gamma", X: 2, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 1, W: 2, H: 2})
+		harness.DeskCard{ID: "gamma", X: 2, Y: 0, W: 1, H: 1})
 	b.open(b.base + "/?reload=drag#/")
 	b.until("the cards where they were put", `document.querySelector('[data-cell="gamma"]') &&
 		document.querySelector('[data-cell="alpha"]').getBoundingClientRect().x < document.querySelector('[data-cell="beta"]').getBoundingClientRect().x`)
@@ -377,7 +374,7 @@ func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 		t.Fatalf("the tiles have %d columns, the folder needs 4", cols)
 	}
 	place(b, cols, harness.DeskCard{ID: "alpha", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "beta", X: 1, Y: 0, W: 1, H: 1},
-		harness.DeskCard{ID: "gamma", X: 2, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 1, W: 2, H: 2})
+		harness.DeskCard{ID: "gamma", X: 2, Y: 0, W: 1, H: 1})
 	b.open(b.base + "/?reload=folder#/")
 	b.until("the cards where they were put", `document.querySelector('[data-cell="gamma"]') &&
 		document.querySelector('[data-cell="alpha"]').getBoundingClientRect().x < document.querySelector('[data-cell="beta"]').getBoundingClientRect().x`)
@@ -449,7 +446,7 @@ func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 		_, folder := left["folder:Seldom"]
 		return !folder && left["alpha"].In == "" && left["beta"].In == "" && left["gamma"].X == int64(cols-1)
 	})
-	rects := `['alpha', 'beta', 'gamma', 'today'].map((id) => { const r = document.querySelector('[data-cell="' + id + '"]').getBoundingClientRect(); return id + ' ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); }).join('; ')`
+	rects := `['alpha', 'beta', 'gamma'].map((id) => { const r = document.querySelector('[data-cell="' + id + '"]').getBoundingClientRect(); return id + ' ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); }).join('; ')`
 	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
 	b.until("the placing done", `!document.querySelector('[data-apps][data-placing]')`)
 	before := b.eval(rects)

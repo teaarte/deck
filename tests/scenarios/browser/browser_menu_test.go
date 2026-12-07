@@ -79,12 +79,12 @@ func TestRealBrowserCards(t *testing.T) {
 		return c[0] === 'cockpit' && c.includes('notes') && c.includes('plain') && notes.dataset.cover === 'true' && notes.querySelector('[data-cover-img][data-shown]') })()`)
 	if got := b.eval(`(() => { const notes = document.querySelector('[data-module=notes]'), plain = document.querySelector('[data-module=plain]');
 		return [!notes.querySelector('[data-app-tile-icon]'), !!plain.querySelector('[data-app-tile-icon]'), !document.querySelector('[data-card-places], [data-card-more]'),
-			!document.querySelector('[data-new-module]'), document.querySelector('[data-app-tile][data-big]').getBoundingClientRect().width > 1.9 * plain.getBoundingClientRect().width].join(' ') })()`); got != "true true true true true" {
-		t.Fatalf("a tile with a cover has no icon, one without has, no menu on a tile, no tile that only opens the chat, Today on two columns: %s", got)
+			!document.querySelector('[data-new-module]'), !document.querySelector('[data-app=cockpit]')].join(' ') })()`); got != "true true true true true" {
+		t.Fatalf("a tile with a cover has no icon, one without has, no menu on a tile, no tile that only opens the chat, no card of Today: %s", got)
 	}
 	b.shot("cards")
-	b.until("Deki on Today's tile in the pose of the pulse", `document.querySelector('[data-app=cockpit] ~ [data-card-deki] [data-deki]')`)
-	b.eval(`(document.querySelector('[data-card-deki]').click(), '')`)
+	b.until("Deki on the strip in the attention's state", `document.querySelector('[data-strip] [data-deki]')`)
+	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
 	b.until("Deki opens the chat with the master", `document.querySelector('[data-chat-close]') && (location.hash === '' || location.hash === '#/')`)
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.eval(`(document.querySelector('[data-app=plain]').click(), '')`)

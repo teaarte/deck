@@ -27,7 +27,7 @@ const fitsItsCard = `(() => {
   };
   for (const card of document.querySelectorAll('[data-cell]')) {
     const c = card.getBoundingClientRect();
-    for (const el of card.querySelectorAll('[data-widget] *, [data-widget-view] *, [data-widget-of] ~ *')) {
+    for (const el of card.querySelectorAll('[data-widget-view] *, [data-widget-of] ~ *')) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden' || el.closest('[hidden]')) continue;
       const v = seen(el, card);
@@ -89,14 +89,10 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		}
 		b.call("browser_resize", map[string]any{"width": width, "height": height})
 		b.Open(e, "")
-		b.until("the cards", `document.querySelector('[data-cell="today"] [data-widget]') && document.querySelector('[data-cols]')`)
+		b.until("the cards", `document.querySelector('[data-cell] [data-widget-view]') && document.querySelector('[data-cols]')`)
 		cols := colsOf(b)
-		today := int64(2)
-		if phone {
-			today = 1
-		}
-		cards := []harness.DeskCard{{ID: "today", X: 0, Y: 0, W: int64(min(2, cols)), H: today}}
-		x, y, row := int64(min(2, cols)), int64(0), today
+		var cards []harness.DeskCard
+		x, y, row := int64(0), int64(0), int64(0)
 		for i, s := range sizes {
 			w, h := int64(min(s[0], cols)), int64(s[1])
 			if x+w > int64(cols) {
@@ -108,20 +104,11 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		}
 		place(b, cols, cards...)
 		b.open(b.base + "/?reload=" + look)
-		b.until("every card with its widget", fmt.Sprintf(`document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= %d &&
-			document.querySelector('[data-cell="today"] [data-widget] [data-block]')`, len(sizes)))
+		b.until("every card with its widget", fmt.Sprintf(`document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= %d`, len(sizes)))
 		time.Sleep(time.Second)
 		b.shot("widgets-" + look)
 		if got := b.eval(fitsItsCard); got != "" {
 			t.Errorf("on a %s, cards hold what they show: %s", look, got)
-		}
-		if got := b.eval(`(() => { const d = document.querySelector('[data-card-deki] img')?.getBoundingClientRect(); if (!d) return 'no Deki';
-			return [...document.querySelectorAll('[data-cell="today"] [data-item]')].filter((l) => { const r = l.getBoundingClientRect();
-				return r.right > d.left && r.left < d.right && r.bottom > d.top && r.top < d.bottom }).map((l) => l.innerText).join('; ') })()`); got != "" {
-			t.Errorf("on a %s, Deki stands clear of Today's lines: %s", look, got)
-		}
-		if text := b.eval(`document.querySelector('[data-cell="today"]').innerText`); !strings.Contains(text, "Сегодня") {
-			t.Errorf("Today in Russian on a %s: %q", look, text)
 		}
 	}
 
@@ -130,7 +117,7 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 	b.open(b.base + "/?reload=roles")
 	b.until("the cards", `document.querySelector('[data-cell="lab0"] [data-widget-view] [data-role="lead"]') && document.querySelector('[data-cols]')`)
 	cols := colsOf(b)
-	place(b, cols, harness.DeskCard{ID: "lab0", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 3, W: 2, H: 2})
+	place(b, cols, harness.DeskCard{ID: "lab0", X: 0, Y: 0, W: 1, H: 1})
 	b.open(b.base + "/?reload=one")
 	b.until("the socket at 1x1", `document.querySelector('[data-cell="lab0"] [data-widget-view][data-size="1x1"][data-skin="own"] [data-role="lead"]')`)
 	b.eval(widgetReads)
@@ -295,7 +282,6 @@ func TestRealBrowserThirtyLivingCards(t *testing.T) {
 		cards = append(cards, harness.DeskCard{ID: fmt.Sprintf("fm%d", i), X: x, Y: y, W: w, H: 1})
 		x += w
 	}
-	cards = append(cards, harness.DeskCard{ID: "today", X: 0, Y: y + 1, W: int64(min(2, cols)), H: 2})
 	place(b, cols, cards...)
 	all := fmt.Sprintf(`document.querySelectorAll('[data-cell^="fm"] [data-widget-view][data-skin="own"] [data-role="lead"]').length >= %d`, n)
 	b.open(b.base + "/?reload=thirty")

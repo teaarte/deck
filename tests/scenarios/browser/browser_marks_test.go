@@ -75,7 +75,7 @@ func TestRealBrowserModelsWearTheirMakersMarkUnderTheirProvider(t *testing.T) {
 		b.shot("f4-fallbacks-" + size.name)
 
 		b.Open(e, "#/deck/cockpit")
-		toggle := map[string]string{"desktop": "[data-chat-toggle]", "390": `[data-tab="deki"]`}[size.name]
+		toggle := map[string]string{"desktop": "[data-chat-toggle]", "390": "[data-chat-toggle]"}[size.name]
 		in := `(document.querySelector('[data-chat-phone]') || document)`
 		b.until(size.name+": the chat button", `document.querySelector('`+toggle+`')`)
 		b.eval(`([...document.querySelectorAll('[data-chat-close]')].some((x) => x.offsetParent) || document.querySelector('` + toggle + `').click(), '')`)

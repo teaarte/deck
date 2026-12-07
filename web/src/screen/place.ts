@@ -1,8 +1,8 @@
 import type { Route } from '../app/router';
 
-// LOCAL are the parameters only the client reads: tab, inner tab, dialog, a new topic of the chat, the size of a card
-// a widget fills, the tiles opened to be placed and the item a focus list shows first.
-const LOCAL = ['tab', 'sub', 'dialog', 'chat', 'widget', 'edit', 'focus'];
+// LOCAL are the parameters only the client reads: tab, inner tab, dialog, a new topic of the chat, the tiles opened to
+// be placed and the item a focus list shows first.
+const LOCAL = ['tab', 'sub', 'dialog', 'chat', 'edit', 'focus'];
 
 // screenOf names a screen without its params.
 const screenOf = (r: Route) => [r.project ?? '', r.screen, r.record ?? ''].join('/');
@@ -40,10 +40,9 @@ export function serverParams(r: Route): Record<string, string> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-// screenKey names the screen as the server draws it: a change of a tab or a dialog does not draw it again, a card of
-// another size does.
+// screenKey names the screen as the server draws it: a change of a tab or a dialog does not draw it again.
 const screenKey = (r: Route) => {
-  const params = { ...serverParams(r), ...(r.params?.widget ? { widget: r.params.widget } : {}) };
+  const params = serverParams(r) ?? {};
   return screenOf(r) + '?' + new URLSearchParams(Object.entries(params).filter(([k, v]) => v !== '' || picked(r, k))).toString();
 };
 

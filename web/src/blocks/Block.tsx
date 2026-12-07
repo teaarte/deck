@@ -10,7 +10,7 @@ import { useLive } from '../lib/events';
 import { tally } from '../lib/tally';
 import type { BlockPort } from '../screen/port';
 import { Actions } from '../ui/actions/Actions';
-import { Around, Fit, Small } from './around';
+import { Around, Small } from './around';
 import { Filters } from './Filters';
 
 export type Span = 1 | 2 | 'full';
@@ -32,31 +32,27 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   // A title the tab or the dialog around says already is not said again.
   const named = title !== useContext(Around) ? title : undefined;
   const small = useContext(Small);
-  const fit = useContext(Fit);
   tally('block');
   let body: ReactNode;
-  const own = data?.state === 'empty' && !fit ? empty?.(data) : undefined;
+  const own = data?.state === 'empty' ? empty?.(data) : undefined;
   // An empty block the server says is of no use stands out of sight.
-  if (data?.state === 'empty' && data.quiet && !fit) return null;
+  if (data?.state === 'empty' && data.quiet) return null;
   if (!data) body = <Pending text={t('Loading…')} />;
-  else if (data.state === 'error' && fit) {
-    body = <Group gap={8} wrap="nowrap" c="red" className={s.fitLine} title={data.error}><IconAlertTriangle size={18} /><Text size="sm" truncate>{t('The source failed')}</Text></Group>;
-  }
   else if (data.state === 'error') body = <Alert color="red" icon={<IconAlertTriangle size={18} />} title={t('The source failed')}>{data.error}</Alert>;
   else if (own) body = own;
   else if (data.state === 'empty') {
     body = (
-      <Group gap={8} c="dimmed" wrap="nowrap" className={fit ? s.fitLine : undefined}>
+      <Group gap={8} c="dimmed" wrap="nowrap">
         <IconInbox size={18} stroke={1.5} />
-        <Text size="sm" c="dimmed" truncate={fit} data-empty>{data.empty || t('Nothing here')}</Text>
+        <Text size="sm" c="dimmed" data-empty>{data.empty || t('Nothing here')}</Text>
       </Group>
     );
   }
   else body = children(data);
   if (small) {
     return (
-      <section className={s.small} aria-label={title} data-block data-small data-fit={fit || undefined} data-span={String(span ?? 1)}>
-        {named && <Text size="xs" fw={700} c="dimmed" className={s.bareTitle} truncate={fit}>{named}</Text>}
+      <section className={s.small} aria-label={title} data-block data-small data-span={String(span ?? 1)}>
+        {named && <Text size="xs" fw={700} c="dimmed" className={s.bareTitle}>{named}</Text>}
         {body}
       </section>
     );

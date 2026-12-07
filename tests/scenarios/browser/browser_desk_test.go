@@ -31,7 +31,7 @@ func TestRealBrowserTheDesk(t *testing.T) {
 	}
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 1000})
 	b.Open(e, "")
-	b.until("the cards in cells, Today first", `document.querySelector('[data-cell="today"]') && document.querySelector('[data-cell="beta"]') && document.querySelector('[data-cell="shelf"] [data-widget-view] [data-out]')`)
+	b.until("the cards in cells, Deki's strip under them", `document.querySelector('[data-strip] [data-today-line]') && document.querySelector('[data-cell="beta"]') && document.querySelector('[data-cell="shelf"] [data-widget-view] [data-out]')`)
 	before := b.eval(cell("beta"))
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const r = await page.locator('[data-cell="alpha"]').boundingBox();
 		await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); }`})
@@ -105,16 +105,14 @@ func TestRealBrowserTheDesk(t *testing.T) {
 	b.until("the pencil in sight above the tabs while the home scrolls", `(() => { const p = document.querySelector('[data-placing-toggle]').getBoundingClientRect(), tabs = document.querySelector('[data-phone-tabs]').getBoundingClientRect();
 		return scrollY > 0 && p.top >= 0 && p.bottom <= tabs.top })()`)
 	b.eval(`(scrollTo(0, 0), '')`)
-	b.eval(`(document.querySelector('[data-phone-tabs] [data-chat-toggle]').click(), '')`)
+	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
 	b.until("the chat open on the phone", `Math.abs(document.querySelector('[data-chat-phone] [data-chat-close]')?.closest('.mantine-Drawer-content')?.getBoundingClientRect().left ?? 99) < 1`)
 	b.shot("desk-chat-390")
 	if got := b.eval(pencilOverChat); got != "" {
 		t.Fatalf("the pencil of the placing lies over the open chat on a phone: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
-	if !strings.Contains(b.eval(`document.querySelector('[data-cell="today"]').innerText`), "Today") {
-		t.Fatal("Today stays on the phone")
-	}
+	b.until("Deki's strip stays on the phone", `document.querySelector('[data-strip] [data-today-line]')`)
 }
 
 // pencilOverChat is empty unless the pencil of the placing lies over the open chat: where they meet, the chat is on top.
@@ -182,8 +180,8 @@ func TestRealBrowserTenWidgetsStayQuick(t *testing.T) {
 	b.Open(e, "#/deck/schedule")
 	b.until("deck open", `document.querySelector('[data-block]')`)
 	b.eval(`(window.t1 = 0, window.t0 = performance.now(), location.hash = '#/',
-		(function wait() { if (document.querySelectorAll('[data-widget-view] [data-role="lead"]').length >= 10 && document.querySelector('[data-cell="today"] [data-widget] [data-block]')) window.t1 = performance.now(); else requestAnimationFrame(wait) })(), '')`)
-	b.until("ten widgets and Today drawn", `window.t1 > 0`)
+		(function wait() { if (document.querySelectorAll('[data-widget-view] [data-role="lead"]').length >= 10 && document.querySelector('[data-strip] [data-today-line]')) window.t1 = performance.now(); else requestAnimationFrame(wait) })(), '')`)
+	b.until("ten widgets and the strip drawn", `window.t1 > 0`)
 	ms := b.eval(`String(Math.round(window.t1 - window.t0))`)
 	t.Logf("ten widgets drawn in %s ms", ms)
 	var n int

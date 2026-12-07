@@ -3,9 +3,8 @@ import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutIt
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconPencil, IconSettings, IconSparkles, IconSun } from '@tabler/icons-react';
+import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconPencil, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { of } from '../app/Backdrop';
 import { NavStatus } from '../app/NavStatus';
 import { dropParam, href, useMoving, useRoute } from '../app/router';
 import { useLiveRead } from '../hooks/useLiveRead';
@@ -14,20 +13,18 @@ import { useCover } from '../lib/covers';
 import { nameHash } from '../lib/format';
 import { notifyError } from '../lib/notify';
 import { press } from '../screen/press';
-import { useWorn } from '../theme/worn';
 import { NamedIcon } from '../ui/NamedIcon';
 import s from './apps.module.css';
-import { CardDeki } from './CardDeki';
-import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, TODAY, type Cell, type Saved } from './layout';
-import { Living, Widget } from './Widget';
+import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, type Cell, type Saved } from './layout';
+import { Living } from './Widget';
 
 // hue is a color of a tile without a picture, the same for a name on every device.
 const hue = (name: string) => nameHash(name, 360);
 
 // Tile is one card of the tiles: a link over it all, its picture fading in over its main color, and its words; a card
 // of a living widget is the widget's surface, so it draws none of its own.
-function Tile({ to, title, cover, color, seed, big, plain, living, art, extra, children, data }: {
-  to: string; title: string; cover?: string; color?: string; seed: string; big?: boolean; plain?: boolean; living?: boolean; art?: ReactNode;
+function Tile({ to, title, cover, color, seed, plain, living, extra, children, data }: {
+  to: string; title: string; cover?: string; color?: string; seed: string; plain?: boolean; living?: boolean;
   extra?: ReactNode; children: ReactNode; data?: Record<string, string>;
 }) {
   const src = useCover(cover);
@@ -35,7 +32,7 @@ function Tile({ to, title, cover, color, seed, big, plain, living, art, extra, c
   const grows = useMoving() === seed;
   const style = { '--hue': hue(seed), ...(cover && color ? { '--cover-color': color } : {}), ...(grows ? { viewTransitionName: 'module' } : {}) } as CSSProperties;
   return (
-    <div className={s.card} data-card data-surface={living ? undefined : 'card'} data-app-tile data-big={big || undefined} data-plain={plain || undefined}
+    <div className={s.card} data-card data-surface={living ? undefined : 'card'} data-app-tile data-plain={plain || undefined}
       data-living={living || undefined} data-cover={cover && !plain ? true : undefined}
       style={style} {...data}>
       {src && !plain && <img src={src} alt="" className={s.cover} data-shown={shown || undefined} onLoad={() => setShown(true)} data-cover-img />}
@@ -43,7 +40,6 @@ function Tile({ to, title, cover, color, seed, big, plain, living, art, extra, c
       <a href={to} className={s.open} aria-label={title} data-app={seed} />
       {!plain && !living && <span className={s.shade} />}
       <span className={s.body}>{children}</span>
-      {art}
       {extra}
     </div>
   );
@@ -63,19 +59,6 @@ function fits(sizes: string[] | undefined, w: number, h: number): string | undef
     if (mw <= w && mh <= h && mw * mh > area) [best, area] = [m, mw * mh];
   }
   return best;
-}
-
-// Room is the room the lines of Today leave under them, told by its height.
-function Room({ onHeight }: { onHeight: (px: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const seen = new ResizeObserver(() => onHeight(el.clientHeight));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [onHeight]);
-  return <div ref={ref} className={s.todayRoom} data-today-room />;
 }
 
 // seen are the cell and the width of the tiles last measured in this tab: the tiles drawn again stand at once.
@@ -118,7 +101,7 @@ const pointOf = (e: Event) => {
   return { x: p.clientX, y: p.clientY };
 };
 
-// Apps is the home of deck: cards in cells where the owner put them, Today with Deki first by default; a long press
+// Apps is the home of deck: cards in cells where the owner put them; a long press
 // opens the placing, where a card moves to any cell, grows or shrinks, or goes onto another to make a folder.
 export function Apps() {
   const { t } = useTranslation();
@@ -127,7 +110,6 @@ export function Apps() {
   // Known from the first draw, so the cells do not shift once the query answers.
   const phone = useMediaQuery(NARROW, matchMedia(NARROW).matches, { getInitialValueInEffect: false });
   const dark = useComputedColorScheme('light') === 'dark';
-  const scene = useWorn().images?.cockpit;
   const { width, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
   if (mounted) seen.width = width;
   const measured = useCell(containerRef);
@@ -141,9 +123,8 @@ export function Apps() {
   const inFolder = held ?? foldersOf(saved);
   const named = (p: MenuEntry) => p.project ?? '';
   const folders = [...new Set(menu.projects.map(named).filter((id) => inFolder[id]).map((id) => inFolder[id]))];
-  const ids = [TODAY, ...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
+  const ids = [...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
   const [placing, setPlacing] = useState(route.params?.edit === '1');
-  const [room, setRoom] = useState(0);
   const [moved, setMoved] = useState<Cell[]>();
   useEffect(() => { if (route.params?.edit) dropParam('edit'); }, [route.params?.edit]);
   // Saves go one after another; what was moved stays drawn until deck gives the layout of the last of them.
@@ -214,14 +195,14 @@ export function Apps() {
   const over = useRef<HTMLElement>(undefined);
   // target is the card a dragged module is over, near its middle, that takes it in: a module or a folder.
   const target = (id: string, e: Event) => {
-    if (id === TODAY || id.startsWith(FOLDER)) return undefined;
+    if (id.startsWith(FOLDER)) return undefined;
     const { x, y } = pointOf(e);
     for (const el of document.elementsFromPoint(x, y)) {
       const at = el.closest<HTMLElement>('[data-cell]');
       if (!at || at.dataset.cell === id) continue;
       const r = at.getBoundingClientRect();
       const middle = x > r.left + r.width / 5 && x < r.right - r.width / 5 && y > r.top + r.height / 5 && y < r.bottom - r.height / 5;
-      return at.dataset.cell !== TODAY && middle ? at : undefined;
+      return middle ? at : undefined;
     }
   };
   // hover marks the card a drag would drop into, on the page alone: the grid does not draw again mid-drag.
@@ -308,7 +289,7 @@ export function Apps() {
       )}
       <div ref={containerRef} className={s.room} data-cols={cols}>
         {mounted && (
-          <GridLayout width={width} layout={cells.map((c) => ({ ...c, minW: least(c.i, cols).w, minH: 1, maxW: cols }))} compactor={OVER}
+          <GridLayout width={width} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
             gridConfig={{ cols, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
             dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out], [data-widget-draw]' }}
             resizeConfig={{ enabled: placing, handles: ['se'] }}
@@ -322,32 +303,20 @@ export function Apps() {
             onResizeStop={(layout, _, item) => place(layout, item)}>
             {cells.map((c) => {
               const p = menu.projects.find((x) => x.project === c.i);
-              if (c.i === TODAY) {
-                return (
-                  <div key={c.i} data-cell={c.i}>
-                    <Tile to={href({ screen: 'cockpit' })} title={t('Today')} seed="cockpit" big cover={of(scene, dark)}
-                      color={(dark ? scene?.dark_color : undefined) || scene?.color} art={<CardDeki size={Math.min(phone ? 96 : 150, cell.height * 0.8)} room={room} />}>
-                      <span className={s.today}><IconSun size={15} aria-hidden />{t('Today')}
-                        <a href={href({ screen: 'settings' })} className={s.todaySettings} aria-label={t('Settings')} title={t('Settings')} data-today-settings><IconSettings size={16} /></a></span>
-                      <Widget screen="today" size={`${c.w}x${c.h}`} rest={<Room onHeight={setRoom} />} />
-                    </Tile>
-                  </div>
-                );
-              }
               if (c.i.startsWith(FOLDER)) {
                 const name = c.i.slice(FOLDER.length);
                 return (
                   <div key={c.i} data-cell={c.i}>
                     <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)}
                       onOpen={() => { if (Date.now() - dragged.current > 400) setShown(name); }}
-                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize}
+                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize}
                         folder={name} onRename={(to) => rename(name, to)} onDelete={() => unfold(name)} />} />
                   </div>
                 );
               }
               return (
                 <div key={c.i} data-cell={c.i}>
-                  {p && draw(c.i, p, c.w, c.h, placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize}
+                  {p && draw(c.i, p, c.w, c.h, placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize}
                     folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />)}
                 </div>
               );

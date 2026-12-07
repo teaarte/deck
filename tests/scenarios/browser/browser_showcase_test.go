@@ -126,9 +126,9 @@ func TestRealBrowserShowcase(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/")
-	b.until("the tiles", `document.querySelector('[data-cell="today"]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
-	place(b, colsOf(b), harness.DeskCard{ID: "today", X: 0, Y: 0, W: 2, H: 2}, harness.DeskCard{ID: "reading", X: 2, Y: 0, W: 2, H: 2},
-		harness.DeskCard{ID: "prices", X: 4, Y: 0, W: 2, H: 1}, harness.DeskCard{ID: "digest", X: 4, Y: 1, W: 1, H: 1})
+	b.until("the tiles", `document.querySelector('[data-strip]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
+	place(b, colsOf(b), harness.DeskCard{ID: "reading", X: 0, Y: 0, W: 2, H: 2},
+		harness.DeskCard{ID: "prices", X: 2, Y: 0, W: 2, H: 1}, harness.DeskCard{ID: "digest", X: 2, Y: 1, W: 1, H: 1})
 	b.open(b.base + "/?reload=1#/")
 	b.until("the widgets in their places", `document.querySelector('[data-cell="reading"] [data-widget-view][data-size="2x2"] li') && document.querySelector('[data-cell="prices"] [data-widget-view][data-size="2x1"] svg[data-series]')`)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 540})

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useState, type DragEvent } from 'react';
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconAlertTriangle, IconArrowRight, IconCheck, IconChevronRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -19,10 +19,9 @@ import { Details } from '../ui/Details';
 import { NamedIcon } from '../ui/NamedIcon';
 import { Logo } from '../ui/logo/Logo';
 import { QuestionPicker } from '../ui/QuestionPicker';
-import { opener, opens as isOpener, rowOpen } from '../ui/rowOpen';
+import { opens as isOpener, rowOpen } from '../ui/rowOpen';
 import type { Action, Data } from '../lib/catalog.gen';
 import { press, useBlockContext } from '../screen/press';
-import { Fit } from './around';
 import { plain } from '../protocol/plain';
 import { Virtual } from '../ui/Virtual';
 import { locale } from '../lib/i18n';
@@ -38,9 +37,7 @@ export const listPlain = plain<{ cards?: boolean; focus?: boolean }>('list', (p,
 });
 
 function Listed({ cards, focus, d }: { cards?: boolean; focus?: boolean; d: Data }) {
-  const fit = useContext(Fit);
   const items = d.items ?? [];
-  if (fit) return <div data-fit-lines>{items.map((it, i) => <FitLine key={show(it.id) || i} it={it} />)}</div>;
   if (d.board) return <Board board={d.board} items={items} />;
   if (focus) return <Focus items={items} empty={d.empty} />;
   if (!cards && items.every(chip)) return <Chips items={items} />;
@@ -204,44 +201,6 @@ function mark(it: Item) {
   if (it.logo) return <span className={s.itemIcon} data-logo-of={it.logo}><Logo names={it.logo} size={18} /></span>;
   return it.icon ? <span className={s.itemIcon}><NamedIcon name={it.icon} fallback={it.title} size={17} /></span>
     : Tone ? <span className={s.itemIcon} data-tone-icon><Tone size={17} /></span> : null;
-}
-
-// lineOpen is the press of a line of a card, which is no stop of the keyboard: the card is the link.
-const lineOpen = (actions: Item['actions'], ctx: ReturnType<typeof useBlockContext>) => {
-  const { tabIndex: _, role: __, onKeyDown: ___, ...click } = rowOpen(actions, ctx) as Record<string, unknown>;
-  return click;
-};
-
-// FitLine is an item in a widget: one line of its title and one of its time, text and meta, its first button beside
-// them, words cut at the end rather than wrapped; a narrow line shows the button as its icon.
-function FitLine({ it }: { it: Item }) {
-  const ctx = useBlockContext();
-  const open = opener(it.actions);
-  // A plain open button goes, as on a screen; a line of a card is no button of its own, so the opener stays.
-  // A yes needs what it allows in sight: a line that cuts its text, one of many lines or long, offers none.
-  const cut = !!it.text && (it.text.includes('\n') || it.text.length > 80);
-  const [act] = useVisibleActions((it.actions ?? []).filter((a) => (!a.input || a.primary) && !(a === open && a.role === 'opens' && !a.primary)
-    && !(cut && a.verb?.startsWith('allow'))));
-  const under = [it.text, it.meta].filter(Boolean).join(' · ');
-  return (
-    <div className={s.fitLine} data-item data-tone={it.tone} {...lineOpen(it.actions, ctx)}>
-      {it.cover ? <Cover cover={it.cover} className={s.fitCover} /> : mark(it)}
-      <div className={s.fitWords}>
-        <Text fw={600} size="sm" truncate className={s.fitTitle}>{it.title}</Text>
-        {(it.since || under) && (
-          <Text size="xs" truncate className={`${s.meta} ${s.fitUnder}`}>
-            {it.since && <Since at={it.since} inline />}{it.since && under ? ' · ' : ''}{under}
-          </Text>
-        )}
-      </div>
-      {act && (
-        <span className={s.fitAct}>
-          <span className={s.fitWide}><ActionButton act={act} quiet /></span>
-          <span className={s.fitNarrow}><ActionIconButton act={act} icon={actionIcon(act)} variant="default" /></span>
-        </span>
-      )}
-    </div>
-  );
 }
 
 // Line is one item of a list; later is the way to put it last, in a focus list.

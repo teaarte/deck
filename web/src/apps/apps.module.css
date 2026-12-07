@@ -6,7 +6,6 @@
   padding: var(--mantine-spacing-md) 0 var(--mantine-spacing-xs);
 }
 
-
 .card {
   position: relative;
   display: block;
@@ -17,7 +16,6 @@
   text-decoration: none;
   transition: transform 160ms ease-out;
 }
-
 
 .card[data-waits] {
   opacity: 0.55;
@@ -70,7 +68,6 @@
   }
 }
 
-
 .shade {
   position: absolute;
   inset: 0;
@@ -87,30 +84,6 @@
   justify-content: flex-end;
   gap: var(--mantine-spacing-xs);
   padding: var(--mantine-spacing-md);
-}
-
-.card[data-big] .body {
-  justify-content: flex-start;
-  z-index: 1;
-}
-
-/* Today's lines go the whole width; Deki stands in the room they leave, or small in the head without one. */
-.card[data-big] .today {
-  min-height: 28px;
-}
-
-.todayRoom {
-  flex: 1;
-  min-height: 0;
-}
-
-.today {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 700;
-  opacity: 0.85;
 }
 
 .icon {
@@ -133,49 +106,6 @@
 .card[data-cover] .title {
   text-shadow: var(--deck-tile-text-shadow);
 }
-
-
-
-
-
-.deki {
-  position: absolute;
-  right: var(--mantine-spacing-lg);
-  bottom: 0;
-  z-index: 2;
-  padding: 0;
-  border: 0;
-  line-height: 0;
-  background: none;
-  cursor: pointer;
-  transform: translate(var(--look-x, 0), var(--look-y, 0)) rotate(var(--look-r, 0));
-  transform-origin: 50% 100%;
-  transition: transform 200ms ease-out, scale 160ms ease-out;
-}
-
-.deki[data-head] {
-  top: calc(var(--mantine-spacing-md) - 6px);
-  /* Beside the settings, which keep the corner. */
-  right: calc(var(--mantine-spacing-md) + 30px);
-  bottom: auto;
-}
-
-.card:hover .deki {
-  scale: 1.04;
-}
-
-.deki:focus-visible {
-  outline: 3px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-  border-radius: var(--mantine-radius-default);
-}
-
-:root[data-deck-motion='off'] .deki {
-  transform: none;
-  transition: none;
-  scale: none;
-}
-
 
 .room {
   position: relative;
@@ -234,54 +164,6 @@
   min-width: 0;
 }
 
-/* A widget fills the card under its head in thirds of a line (Fit); only its buttons take a press, the rest opens
-   the card. */
-.widget {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  container-type: size;
-  --third: calc(100cqh / var(--thirds));
-}
-
-.widget :global([data-screen]) {
-  gap: 0;
-}
-
-/* A view without Today's room fills its card, so its chart can grow to the bottom. */
-.widget[data-fills] :global([data-screen-view]),
-.widget[data-fills] :global([data-screen-view]) :global(*):has(> [data-screen]),
-.widget[data-fills] :global([data-screen]) {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.leftOut {
-  position: absolute;
-  top: var(--mantine-spacing-md);
-  right: var(--mantine-spacing-md);
-  z-index: 2;
-  padding: 0 6px;
-  border-radius: var(--mantine-radius-xl);
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 700;
-  line-height: 20px;
-  color: var(--mantine-color-dimmed);
-  background: var(--mantine-color-default-hover);
-}
-
-
-/* The view of a new size comes in softly as the card settles to it. */
-@media (prefers-reduced-motion: no-preference) {
-  .widget[data-resized] [data-screen-view] > * {
-    animation: settle 220ms ease-out;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   :global(.react-grid-layout),
   :global(.react-grid-item) {
@@ -289,19 +171,8 @@
   }
 }
 
-@keyframes settle {
-  from {
-    opacity: 0;
-  }
-}
-
-.widget :is(button, a, input, [role='button']),
 .living :is(button, a, input, textarea, [role='button'], [role='combobox']) {
   pointer-events: auto;
-}
-
-.card[data-big] .widget {
-  color: inherit;
 }
 
 .draw {
@@ -319,7 +190,6 @@
 }
 
 .apps[data-placing] .open,
-.apps[data-placing] .widget :is(button, a, input, [role='button']),
 .apps[data-placing] .living :is(button, a, input, textarea, [role='button'], [role='combobox']) {
   pointer-events: none;
 }
@@ -409,25 +279,11 @@
   user-select: none;
 }
 
-/* Lines on veils stand at least 6px apart, so the veils never touch. */
-.card[data-big][data-cover] .widget :global([data-fit-lines]) {
-  --row-gap: max(var(--deck-widget-row-gap, 0px), 6px);
-}
-
-/* Today's words read over any picture of the theme: each line on a veil, the color opposite to its text by default. */
-.card[data-big][data-cover] .widget :global([data-item]) {
-  padding-inline: 8px;
-  border-top: 0;
-  border-radius: var(--mantine-radius-md);
-  background: var(--deck-tile-icon);
-  background: var(--deck-tile-veil, var(--deck-tile-veil-auto));
-}
-
-/* The pencil that arranges the cards keeps to the bottom right of the screen's own column, so it never lies over the
-   chat beside it; a phone keeps it above its tabs. */
+/* The pencil that arranges the cards keeps to the bottom right of the screen's own column, over the strip, so it never
+   lies over the chat beside it; a phone keeps it above its tabs and the strip. */
 .arrangeDock {
   position: sticky;
-  bottom: var(--mantine-spacing-xl);
+  bottom: calc(var(--mantine-spacing-xl) + 56px);
   z-index: var(--deck-layer-float);
   display: flex;
   justify-content: flex-end;
@@ -446,7 +302,7 @@
 
 @media (max-width: 48em) {
   .arrangeDock {
-    bottom: calc(var(--tabs-height, 56px) + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2);
+    bottom: calc(var(--tabs-height, 56px) + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2 + 52px);
   }
 
   .arrange {
@@ -471,41 +327,6 @@
 
 .newFolder {
   padding: 4px 8px 6px;
-}
-
-.todaySettings {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  /* The press area is 32px; the icon keeps to the corner of the card's text. */
-  margin: -8px -8px -8px auto;
-  border-radius: var(--mantine-radius-xl);
-  color: inherit;
-  opacity: 0.75;
-  pointer-events: auto;
-}
-
-.todaySettings:hover {
-  opacity: 1;
-  background: var(--deck-tile-veil, var(--deck-tile-veil-auto));
-}
-
-.card[data-big] .today {
-  width: 100%;
-}
-
-/* A line of Today with a page of its own opens it; the rest of the card opens Today. */
-.card[data-big] .widget :global([data-opens]) {
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.apps[data-placing] .card[data-big] .widget :global([data-opens]),
-.apps[data-placing] .todaySettings {
-  pointer-events: none;
 }
 
 .folder {

@@ -47,8 +47,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "")
 	b.until("the tiles are the home of deck", `document.querySelector('[data-apps]') && document.querySelector('[data-module="web"]') && ![...document.querySelectorAll('[data-block]')].some((x) => !x.closest('[data-widget]'))`)
-	if got := b.eval(`[!document.querySelector('header'), !document.querySelector('[data-nav]'), !document.querySelector('[data-apps-home]'), !!document.querySelector('[data-toolbar] [data-chat-toggle]'), !document.querySelector('[data-phone-tabs]')].join(' ')`); got != "true true true true true" {
-		t.Fatalf("the desktop has no header bar and no side menu, only Deki over the tiles: %s", got)
+	if got := b.eval(`[!document.querySelector('header'), !document.querySelector('[data-nav]'), !document.querySelector('[data-apps-home]'), !document.querySelector('[data-toolbar] [data-chat-toggle]') && !!document.querySelector('[data-strip][data-chat-toggle]'), !document.querySelector('[data-phone-tabs]')].join(' ')`); got != "true true true true true" {
+		t.Fatalf("the desktop has no header bar and no side menu, no button of the master at the top, Deki's strip at the foot: %s", got)
 	}
 	if got := b.eval(`[...document.querySelectorAll('[data-module]')].map((x) => x.dataset.module).sort().join(' ')`); got != "solo web" {
 		t.Fatalf("the tiles of the modules without deck and the master: %s", got)
@@ -61,10 +61,10 @@ func TestRealBrowserShell(t *testing.T) {
 	b.open(b.base + "/#/deck/schedule")
 	b.until("the schedule", `location.hash === '#/deck/schedule'`)
 	b.until("the tab named after its screen, with Deki for its icon", `/^(\(\d+\) )?Schedule · deck$/.test(document.title) && document.querySelector('link[rel=icon]').getAttribute('href') === '/favicon.png'`)
-	if got := b.eval(`(() => { const home = document.querySelector('[data-apps-home]').getBoundingClientRect(), deki = document.querySelector('[data-chat-toggle]').getBoundingClientRect();
+	if got := b.eval(`(() => { const home = document.querySelector('[data-apps-home]').getBoundingClientRect(), deki = document.querySelector('[data-island]').getBoundingClientRect();
 		const tabs = [...document.querySelectorAll('[data-places] a')].map((a) => a.getAttribute('href'));
 		return [home.left < 100, deki.right > innerWidth - 100, tabs[0] === '#/deck/cockpit', document.querySelector('[data-places] a[aria-current=page]').getAttribute('href')].join(' ') })()`); got != "true true true #/deck/schedule" {
-		t.Fatalf("the way to the tiles on the left, Deki on the right, deck's screens as tabs under them, Today first: %s", got)
+		t.Fatalf("the way to the tiles on the left, the island on the right, deck's screens as tabs under them, Today first: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-places] a[href="#/deck/cockpit"]').click(), '')`)
 	b.until("Today from its tab", `location.hash === '#/deck/cockpit'`)
@@ -210,8 +210,8 @@ func TestRealBrowserShell(t *testing.T) {
 	if got := b.eval(`(() => { const t = document.querySelector('[data-phone-tabs]').getBoundingClientRect(), last = [...document.querySelectorAll('[data-block]')].at(-1);
 		const labels = [...document.querySelectorAll('[data-phone-tabs] [data-tab]')].map((x) => x.querySelector('span:last-child'));
 		return [document.querySelectorAll('[data-phone-tabs] [data-tab]').length, innerHeight - t.bottom >= 14, labels.every((l) => l.scrollWidth <= l.clientWidth),
-			document.querySelector('[data-tab="apps"]').hasAttribute('data-active'), !document.querySelector('[data-toolbar]'), document.querySelector('[data-phone-title]')?.innerText].join(' ') })()`); got != "5 true true true true web" {
-		t.Fatalf("five tabs at the foot of a phone, whole words, Modules active in a module, the title of the module on top: %s", got)
+			document.querySelector('[data-tab="apps"]').hasAttribute('data-active'), !document.querySelector('[data-toolbar]'), document.querySelector('[data-phone-title]')?.innerText].join(' ') })()`); got != "4 true true true true web" {
+		t.Fatalf("four tabs at the foot of a phone, whole words, Modules active in a module, the title of the module on top: %s", got)
 	}
 	b.shot("shell-phone")
 	b.eval(`(document.querySelector('[data-tab="more"]').click(), '')`)
@@ -219,8 +219,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.shot("shell-phone-more")
 	b.eval(`(document.querySelector('[data-more] a[href="#/deck/spend"]').click(), '')`)
 	b.until("Spend from More, More active", `location.hash.startsWith('#/deck/spend') && document.querySelector('[data-tab="more"]').hasAttribute('data-active')`)
-	b.eval(`(document.querySelector('[data-tab="deki"]').click(), '')`)
-	b.until("Deki opens the chat as a sheet", `document.querySelector('[data-chat-phone] [data-chat-input]')`)
+	b.eval(`(document.querySelector('[data-strip]').click(), '')`)
+	b.until("Deki's strip opens the chat as a sheet", `document.querySelector('[data-chat-phone] [data-chat-input]')`)
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.open(b.base + "/#/deck/cockpit")
 	b.until("the cockpit on a phone", `document.querySelector('[data-today-line]') && document.querySelector('[data-grid] [data-block]')`)
@@ -268,7 +268,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.look("theme", "juce")
 	b.until("juce gives the device its accent", `JSON.parse(localStorage.getItem('deck-look')).accent === 'coral'`)
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
-	b.until("the interface in the language the owner picked", `document.querySelector('[data-places]')?.innerText.includes('Настройки') && document.querySelector('[data-places]')?.innerText.includes('Сегодня') && document.querySelector('[data-chat-toggle]')?.innerText.includes('Деки')`)
+	b.until("the interface in the language the owner picked", `document.querySelector('[data-places]')?.innerText.includes('Настройки') && document.querySelector('[data-places]')?.innerText.includes('Сегодня') && document.querySelector('[data-chat-toggle]')?.getAttribute('aria-label').includes('Деки')`)
 	b.shot("shell-ru")
 	b.open(b.base + "/#/deck/settings?tab=Health")
 	b.until("a link to a tab opens it in any language", `document.querySelector('[role="tab"][aria-selected="true"]')?.innerText.includes('Здоровье')`)

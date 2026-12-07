@@ -49,34 +49,6 @@
   flex: 1 1 100%;
 }
 
-/* A widget stacks its blocks in their thirds of a line; a chart grows over the room left, and a block the card has
-   no room for wraps out of sight. */
-.grid[data-fit] {
-  flex: 1;
-  flex-direction: column;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  min-height: 0;
-  overflow: hidden;
-  gap: 0;
-}
-
-.grid[data-fit] > .cell {
-  flex: none;
-  width: 100%;
-  height: auto;
-}
-
-.grid[data-fit] > .cell:has([data-chart-block]) {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.grid[data-fit] > .cell:has([data-chart-block]) > * {
-  flex: 1;
-}
-
 .cols {
   display: flex;
   flex-wrap: wrap;
@@ -144,9 +116,9 @@
   height: 100%;
 }
 
-/* A screen rises in; a widget in a card of the tiles stands as it is. */
+/* A screen rises in. */
 @media (prefers-reduced-motion: no-preference) {
-  .grid:not([data-fit]) > .cell {
+  .grid > .cell {
     animation: rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
@@ -196,21 +168,6 @@
 
 .bareTitle {
   flex: none;
-}
-
-/* In a widget a block takes its thirds of a line, as many as the catalog says (Widget.tsx). */
-.small[data-fit] {
-  gap: 0;
-}
-
-.small[data-fit] > .bareTitle {
-  height: calc(var(--title-thirds) * var(--third));
-  line-height: calc(var(--title-thirds) * var(--third));
-}
-
-.fitLine {
-  height: calc(var(--line-thirds) * var(--third));
-  min-width: 0;
 }
 
 .dialogWindow {

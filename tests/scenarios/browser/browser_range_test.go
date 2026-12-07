@@ -85,33 +85,3 @@ func TestRealBrowserRangeSlides(t *testing.T) {
 		t.Fatalf("the call took price %d, not the 210 left on the slider", got.Price)
 	}
 }
-
-// TestRealBrowserTodaySettingsInTheCorner: the settings of Today stand in the corner of its card with a press area of
-// 32 px beside Deki in the head, on a desktop and a phone, and take no press while the cards are arranged.
-func TestRealBrowserTodaySettingsInTheCorner(t *testing.T) {
-	harness.Needs(t, "DECK_REAL_BROWSER")
-	t.Parallel()
-	e := harness.New(t)
-	b := Open(t)
-	for _, size := range []struct {
-		name string
-		w, h int
-	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
-		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
-		b.Open(e, "#/")
-		b.until(size.name+": the settings of Today", `document.querySelector('[data-today-settings]')`)
-		b.until(size.name+": a press area of 32 px in line with the title, its icon at the edge of the title's line, nothing over it", `(() => {
-			const a = document.querySelector('[data-today-settings]').getBoundingClientRect();
-			const line = document.querySelector('[data-today-settings]').parentElement.getBoundingClientRect();
-			const icon = document.querySelector('[data-today-settings] svg').getBoundingClientRect();
-			const top = document.elementFromPoint((icon.left + icon.right) / 2, (icon.top + icon.bottom) / 2);
-			return a.width >= 32 && a.height >= 32 && Math.abs(icon.right - line.right) < 2 && top?.closest('[data-today-settings]') })()`)
-		b.until(size.name+": Deki in the head stands beside the settings", `(() => { const d = document.querySelector('[data-card-deki][data-head]');
-			if (!d) return false;
-			const a = d.getBoundingClientRect(), g = document.querySelector('[data-today-settings]').getBoundingClientRect();
-			return a.right <= g.left + 1 })()`)
-		b.shot("today-" + size.name)
-	}
-	b.press(`[data-placing-toggle]`)
-	b.until("the settings take no press while the cards are arranged", `getComputedStyle(document.querySelector('[data-today-settings]')).pointerEvents === 'none'`)
-}

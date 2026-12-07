@@ -405,7 +405,9 @@
           "deck.theme_get",
           "deck.skin_format_get",
           "deck.document_get",
-          "deck.document_save"
+          "deck.document_save",
+          "deck.model_call",
+          "deck.widget_layer_set"
         ]
       }
     }

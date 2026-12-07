@@ -2,10 +2,12 @@ package modules
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"image/color"
 	"strings"
+	"sync"
 	"testing"
 
 	"deck2/internal/provider"
@@ -42,6 +44,8 @@ type skinnedMsg struct {
 // carries with the same out and actions; reads start no work; a revision of the worn theme starts one run of the master.
 func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	t.Parallel()
+	var mu sync.Mutex
+	var layerRefused []string
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		switch c.Command() {
 		case "reply":
@@ -67,6 +71,18 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 			if in.Revision > 1 {
 				return provider.Result{Text: "not yet"}
 			}
+			// A run of skin draws the layer of a size with deck's image model and sets it, as the widgets skill says.
+			pic, bad := c.Tool(ctx, "model_call", map[string]any{"kind": "image", "prompt": "calm water at dusk, no text"})
+			var drawn struct{ File string }
+			if !bad {
+				_ = json.Unmarshal([]byte(pic), &drawn)
+				pic, bad = c.Tool(ctx, "widget_layer_set", map[string]any{"project": in.Project, "size": "2x2", "file": "results/" + drawn.File})
+			}
+			if bad {
+				mu.Lock()
+				layerRefused = append(layerRefused, pic)
+				mu.Unlock()
+			}
 			if out, bad := c.Tool(ctx, "document_save", map[string]any{"project": in.Project, "name": "skins/" + in.Widget + ".json", "kind": "doc",
 				"text": skinOf(in.Theme, in.Revision, 0.8), "reason": "the theme changed"}); bad {
 				return provider.Result{Text: "refused: " + out}
@@ -75,6 +91,15 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 		}
 		return harness.Ok(ctx, c)
 	}))
+	painter := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/v1/images/generations": func(int, map[string]any) (int, string, string) {
+			pic := base64.StdEncoding.EncodeToString([]byte(harness.Solid(color.RGBA{R: 40, G: 90, B: 200, A: 255})))
+			return 200, "application/json", `{"data": [{"b64_json": "` + pic + `"}]}`
+		},
+	})
+	e.Must("deck.connection_set", map[string]any{"name": "painter", "api": "openai", "url": painter.URL + "/v1", "key": "k1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "painter", "model": "i1", "name": "painter-image", "kind": "image", "free": true}, nil)
+	e.Must("deck.assignment_set", map[string]any{"role": "image", "models": []string{"painter-image"}}, nil)
 	e.MasterAwake()
 	e.Project("tasks", harness.Manifest(`{"collections": [{"name": "tasks", "description": "A task.", "key": "title", "display": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],
@@ -200,6 +225,21 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	}
 	if sk := read().Nodes["root"].Widget.Skin; sk == nil || sk.Look.Glow != 0.8 {
 		t.Fatalf("the skin of the revision is worn: %+v", sk)
+	}
+	var layered struct {
+		Root  string
+		Nodes map[string]struct {
+			Widget struct {
+				Skin *struct{ Layers []map[string]string }
+			}
+		}
+	}
+	e.Must("deck.widget_get", map[string]any{"project": "tasks"}, &layered)
+	mu.Lock()
+	refused := layerRefused
+	mu.Unlock()
+	if sk := layered.Nodes[layered.Root].Widget.Skin; len(refused) > 0 || sk == nil || len(sk.Layers) != 1 || sk.Layers[0]["size"] != "2x2" {
+		t.Fatalf("a run of skin draws a layer with deck's image model and sets it: refused %v, skin %+v", refused, sk)
 	}
 
 	// A skin of the revision before is worn until a new one is saved.

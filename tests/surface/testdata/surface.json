@@ -921,7 +921,7 @@
             "type": "string"
           },
           "role": {
-            "description": "The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that draws views of the cards of modules",
+            "description": "The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that makes the skins and layers of modules' widgets",
             "enum": [
               "agent",
               "text",

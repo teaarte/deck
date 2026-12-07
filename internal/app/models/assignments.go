@@ -90,7 +90,7 @@ type assignmentView struct {
 }
 
 type assignmentSetIn struct {
-	Role    string   `enum:"agent|text|image|tts|stt|music|video|search|widget" opt:"" desc:"The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that draws views of the cards of modules"`
+	Role    string   `enum:"agent|text|image|tts|stt|music|video|search|widget" opt:"" desc:"The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that makes the skins and layers of modules' widgets"`
 	Project string   `type:"project" opt:"" desc:"Project the assignment is for; the whole workspace without it"`
 	Command string   `opt:"" desc:"Command of the project the assignment is for; the whole project without it"`
 	Models  []string `opt:"" desc:"Names of models or built-in providers in order: the first, then the fallbacks; empty removes the assignment"`

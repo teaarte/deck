@@ -157,6 +157,13 @@ func TestRealBrowserMasterChat(t *testing.T) {
 	}
 	b.open(b.base + fmt.Sprintf("/#/?chat=%d", ts[1].ID))
 	b.until("the address of a topic opens that topic", `!location.hash.includes('chat=') && [...document.querySelectorAll('[data-message="owner"]')].some((m) => m.innerText.includes('we are out of milk'))`)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
+	for _, at := range []struct{ address, place, title string }{{"#/deck/settings", "Settings", "Settings · deck"},
+		{"#/p/master/settings", "Deki · Settings", "Settings · Deki · deck"}, {"#/deck/cockpit", "Desktop", "Desktop · deck"}} {
+		b.open(b.base + "/" + at.address)
+		b.until("the composer and the title name "+at.address+" as its tab and the dock do", fmt.Sprintf(`document.querySelector('[data-context]')?.innerText.trim() === %q && document.title === %q
+			&& document.querySelector('[data-dock-home]')?.getAttribute('aria-label') === 'Desktop'`, at.place, at.title))
+	}
 }
 
 // TestRealBrowserVoice records the microphone in the chat of the real browser: the recording goes to the whisper

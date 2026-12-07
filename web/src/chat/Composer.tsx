@@ -5,8 +5,8 @@ import { ActionIcon, Anchor, Badge, Button, CloseButton, Group, Menu, Modal, Sta
 import { IconArrowUp, IconCornerUpLeft, IconFileMusic, IconMapPin, IconMessagePlus, IconMicrophone, IconMicrophoneFilled, IconPaperclip, IconPlayerStopFilled, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../lib/i18n';
-import { useRoute } from '../app/router';
-import { entryOf, placesOf, useMenuData } from '../hooks/useMenu';
+import { onDesktop, useRoute } from '../app/router';
+import { entryOf, screenOf, useMenuData } from '../hooks/useMenu';
 import s from './chat.module.css';
 import type { useAttachments } from './useAttachments';
 import { useVoice } from './useVoice';
@@ -40,7 +40,7 @@ export function Composer({ text, setText, files, busy, transcribe, quote, onUnqu
   const menu = useMenuData();
   // The screen the message goes with, by the titles the owner sees.
   const place = [route.project && (entryOf(menu, route.project)?.title ?? route.project),
-    !route.project && route.screen === 'apps' ? t('Modules') : placesOf(menu, route.project).find((x) => x.name === route.screen)?.title ?? screenWord(route.screen)]
+    onDesktop(route) ? t('Desktop') : screenOf(menu, route.project, route.screen)?.title ?? screenWord(route.screen)]
     .filter(Boolean).join(' · ') + (route.record ? ` #${route.record}` : '');
   // detached sends the message without the screen the owner is on, so a new topic belongs to no module.
   const [detached, setDetached] = useState(false);

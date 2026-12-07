@@ -16,6 +16,12 @@ const EMPTY: Menu = { pulse: { asks: 0, errors: 0, failed: 0, notes: 0 }, deck: 
 export const entryOf = (m: Menu, project?: string) =>
   !project ? m.deck : m.projects.find((x) => x.project === project) ?? (m.master?.project === project ? m.master : undefined);
 
+// screenOf is a screen of the project's own entry, deck's without one, so deck's and the master's of one name differ.
+export const screenOf = (m: Menu, project: string | undefined, screen: string) => {
+  const e = entryOf(m, project);
+  return [...(e?.screens ?? []), ...(e?.extra ?? [])].find((x) => x.name === screen);
+};
+
 // MenuContext is the menu the shell read, for the parts of a screen that count what it shows.
 export const MenuContext = createContext<Menu>(EMPTY);
 export const useMenuData = () => useContext(MenuContext);

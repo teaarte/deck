@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { tally } from '../lib/tally';
 import { openTopic, setChatScreen } from '../chat/chatStore';
 import { useFocusHandoff } from '../hooks/useFocusHandoff';
-import { entryOf, MenuContext, useMenu } from '../hooks/useMenu';
+import { entryOf, MenuContext, screenOf, useMenu } from '../hooks/useMenu';
 import { usePhone } from '../hooks/usePhone';
 import { setLanguage } from '../lib/i18n';
 import { Apps } from '../apps/Apps';
@@ -78,7 +78,7 @@ export function Shell() {
     else if (chat && full) layout.setFull(false);
   }), [chat, phone, full]);
   const entry = entryOf(menu, route.project);
-  const screen = apps ? t('Modules') : [...(entry?.screens ?? []), ...(entry?.extra ?? [])].find((x) => x.name === route.screen)?.title;
+  const screen = apps ? t('Desktop') : screenOf(menu, route.project, route.screen)?.title;
   useEffect(() => titlePlace([screen, route.project && entry?.title].filter(Boolean).join(' · ')), [screen, route.project, entry?.title]);
   const toggle = () => { moveFocus(chat ? '[data-chat-toggle]' : '[data-chat-close]'); setChat(!chat); };
   const side = !phone && (chat || layout.leaving);

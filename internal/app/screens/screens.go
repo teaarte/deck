@@ -2,10 +2,14 @@ package screens
 
 import (
 	"context"
+	"slices"
 
+	"deck2/internal/access"
+	"deck2/internal/docs"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/screen"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -27,5 +31,53 @@ type Service struct {
 
 // Commands are the commands of screens.
 func (s *Service) Commands() []*registry.Command {
-	return s.screenCommands()
+	return slices.Concat(s.screenCommands(), s.widgetCommands())
+}
+
+type widgetGetIn struct {
+	Project string `type:"project" opt:"" desc:"Project name; deck's own widgets without one"`
+	Widget  string `opt:"" desc:"Widget name; a module's one widget without one"`
+	Lang    string `opt:"" desc:"Language of the texts of the widget, such as ru; as written without one"`
+}
+
+// widgetGet resolves a widget of a module, or of deck without a project, into one message of deck's protocol.
+func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGetIn) (any, error) {
+	req := screen.Request{Deck: s.Deck, Lang: registry.Lang(ctx)}
+	var w *manifest.Widget
+	if in.Project == "" {
+		req.Project.WorkspaceID = act.Workspace
+		w = s.Deck.DeckWidget(in.Widget)
+	} else {
+		p, err := access.Project(ctx, s.St.Q, act, in.Project)
+		if err != nil {
+			return nil, err
+		}
+		m, err := docs.Manifest(ctx, s.St.Q, p)
+		if err != nil {
+			return nil, err
+		}
+		req.Project, req.Manifest = p, m
+		if m.Widget != nil && (in.Widget == "" || in.Widget == m.Widget.Name) {
+			w = m.Widget
+		}
+	}
+	if w == nil {
+		return nil, registry.NotFound("no widget %q", in.Widget)
+	}
+	req.Words = wordsOf(req.Lang, req.Manifest)
+	drawn, err := screen.Widget(ctx, s.sources(act), req, w)
+	if err != nil {
+		return nil, registry.NotFound("%v", err)
+	}
+	out, err := drawn.Messages()
+	if err != nil {
+		return nil, err
+	}
+	return out[0], nil
+}
+
+func (s *Service) widgetCommands() []*registry.Command {
+	return []*registry.Command{registry.Def("widget_get", "Widget",
+		"A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+		registry.OwnerSide, s.widgetGet).Brings(registry.FromData).Stays().Page()}
 }

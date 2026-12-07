@@ -96,8 +96,8 @@ func TestTodayInBriefSaysTheMostPressingFirst(t *testing.T) {
 	}
 }
 
-// TestDekiDrawsAViewForTheSizeOfACard: the button of a roomy card asks the master in a new topic of the chat, the
-// size of the card in the screen of the message, on the model of the role widget once the owner picked one.
+// TestDekiDrawsAViewForTheSizeOfACard: the button of a card with a widget asks the master for its look in a new topic of
+// the chat, the size of the card in the screen of the message, on the model of the role widget once the owner picked one.
 func TestDekiDrawsAViewForTheSizeOfACard(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
@@ -125,7 +125,7 @@ func TestDekiDrawsAViewForTheSizeOfACard(t *testing.T) {
 	}
 	topic := press(a)
 	msgs := e.ChatMessages(topic)
-	if len(msgs) == 0 || !strings.Contains(msgs[0].Text, "view of the card") || !strings.Contains(string(msgs[0].Screen), `"size":"4x2"`) ||
+	if len(msgs) == 0 || !strings.Contains(msgs[0].Text, "look of the widget") || !strings.Contains(string(msgs[0].Screen), `"size":"4x2"`) ||
 		!strings.Contains(string(msgs[0].Screen), `"project":"shelf"`) {
 		t.Fatalf("the master is told the module and the size: %+v", msgs)
 	}

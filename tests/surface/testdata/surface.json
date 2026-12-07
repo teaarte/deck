@@ -18733,6 +18733,44 @@
       }
     },
     {
+      "name": "deck.widget_get",
+      "title": "Widget",
+      "description": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+      "tool": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name; deck's own widgets without one",
+            "format": "project",
+            "type": "string"
+          },
+          "widget": {
+            "description": "Widget name; a module's one widget without one",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language of the texts of the widget, such as ru; as written without one",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "traits": [
+        "fields:lang,project,widget",
+        "page",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "free-models.add",
       "title": "Add a model to deck",
       "description": "Asks the owner to add a model of the list to deck: a call of deck.model_set that waits for the owner's yes.",
@@ -20257,6 +20295,7 @@
       "deck.version_get",
       "deck.web_fetch",
       "deck.web_search",
+      "deck.widget_get",
       "free-models.add",
       "free-models.apply",
       "free-models.collect",
@@ -20450,6 +20489,7 @@
       "deck.version_get",
       "deck.web_fetch",
       "deck.web_search",
+      "deck.widget_get",
       "free-models.add",
       "free-models.apply",
       "free-models.collect",
@@ -20575,6 +20615,7 @@
       "deck.version_get",
       "deck.web_fetch",
       "deck.web_search",
+      "deck.widget_get",
       "free-models.add",
       "free-models.apply",
       "free-models.collect",
@@ -20724,7 +20765,8 @@
       "mcp__deck__triggers_list",
       "mcp__deck__version_get",
       "mcp__deck__web_fetch",
-      "mcp__deck__web_search"
+      "mcp__deck__web_search",
+      "mcp__deck__widget_get"
     ],
     "allowed in a turn of notes": [
       "mcp__deck__assignment_set",
@@ -20889,7 +20931,8 @@
       "triggers_list",
       "version_get",
       "web_fetch",
-      "web_search"
+      "web_search",
+      "widget_get"
     ],
     "listed in a turn of notes": [
       "approve",
@@ -21061,7 +21104,8 @@
       "triggers_list",
       "version_get",
       "web_fetch",
-      "web_search"
+      "web_search",
+      "widget_get"
     ]
   },
   "rights": {

@@ -13,18 +13,19 @@ import (
 	"deck2/internal/words"
 )
 
-// shippedFiles are deck's screens (project-<name> for every project) and the menu.
+// shippedFiles are deck's screens (project-<name> for every project), its widgets (of kind widget) and the menu.
 //
 //go:embed shipped/*.json
 var shippedFiles embed.FS
 
-// Ship loads into d the screens deck ships: the cockpit, the schedule, settings and the page of a process, checked
-// against the reads of d.
+// Ship loads into d the screens and widgets deck ships: the cockpit, the schedule, settings and the page of a process,
+// checked against the reads of d.
 func Ship(d *manifest.Deck) error {
 	var all struct {
 		Menu    json.RawMessage   `json:"menu"`
 		Screens []json.RawMessage `json:"screens"`
 		Project []json.RawMessage `json:"project"`
+		Widgets []json.RawMessage `json:"widgets"`
 	}
 	files, err := fs.Glob(shippedFiles, "shipped/*.json")
 	if err != nil {
@@ -40,13 +41,16 @@ func Ship(d *manifest.Deck) error {
 		case name == "menu":
 			all.Menu = raw
 		default:
-			var sc struct{ Name string }
+			var sc struct{ Name, Kind string }
 			if json.Unmarshal(raw, &sc) != nil || sc.Name != strings.TrimPrefix(name, "project-") {
 				return fmt.Errorf("%s: a screen file is named by its screen, not %q", f, sc.Name)
 			}
-			if strings.HasPrefix(name, "project-") {
+			switch {
+			case sc.Kind == "widget":
+				all.Widgets = append(all.Widgets, raw)
+			case strings.HasPrefix(name, "project-"):
 				all.Project = append(all.Project, raw)
-			} else {
+			default:
 				all.Screens = append(all.Screens, raw)
 			}
 		}

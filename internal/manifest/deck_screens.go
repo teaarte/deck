@@ -41,6 +41,8 @@ type Deck struct {
 	// Screens are deck's own, Menu the names of those in its menu, Project those it adds to every project.
 	Screens, Project []Screen
 	Menu             []string
+	// Widgets are deck's own, such as the island and the strip.
+	Widgets []Widget
 }
 
 // DeckOf is the deck of the reads given, before its screens are loaded.
@@ -87,6 +89,7 @@ func (d *Deck) LoadScreens(raw []byte) error {
 		Menu    []string          `json:"menu"`
 		Screens []json.RawMessage `json:"screens"`
 		Project []json.RawMessage `json:"project"`
+		Widgets []json.RawMessage `json:"widgets"`
 	}
 	if err := json.Unmarshal(raw, &all); err != nil {
 		return err
@@ -120,8 +123,31 @@ func (d *Deck) LoadScreens(raw []byte) error {
 			errs = append(errs, fmt.Errorf("menu: unknown screen %q", name))
 		}
 	}
-	d.Menu, d.Screens, d.Project = all.Menu, screens, project
+	widgets := make([]Widget, 0, len(all.Widgets))
+	for _, raw := range all.Widgets {
+		var w Widget
+		if err := json.Unmarshal(raw, &w); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		(&Manifest{Widget: &w, collections: map[string]*Collection{}, commands: map[string]*Command{}}).checkWidget(d, func(format string, a ...any) {
+			errs = append(errs, fmt.Errorf("widget %q: "+format, append([]any{w.Name}, a...)...))
+		})
+		widgets = append(widgets, w)
+	}
+	d.Menu, d.Screens, d.Project, d.Widgets = all.Menu, screens, project, widgets
 	return errors.Join(errs...)
+}
+
+// DeckWidget is the widget of deck by its name, nil when deck has none.
+func (d *Deck) DeckWidget(name string) *Widget {
+	if d == nil {
+		return nil
+	}
+	if i := slices.IndexFunc(d.Widgets, func(w Widget) bool { return w.Name == name }); i >= 0 {
+		return &d.Widgets[i]
+	}
+	return nil
 }
 
 // Screen is the screen of deck by its name, nil when deck has none.

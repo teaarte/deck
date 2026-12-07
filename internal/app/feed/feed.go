@@ -69,8 +69,8 @@ func (s *Service) Told(ctx context.Context, q *db.Queries, workspace int64, text
 	return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: m.ID, Text: text})
 }
 
-// Noted lists a change of a document by someone other than the owner in an enabled project, with its undo; what is
-// the text without who made it, as a line of the changes of a run counts it.
+// Noted lists a change of a document by someone other than the owner in an enabled project, with its undo; a manifest's
+// change goes back alone, later ones kept. what is the text without who made it, as a line of a run counts it.
 func (s *Service) Noted(ctx context.Context, q *db.Queries, act registry.Actor, projectID int64, prev db.Document, n int64, text, what, reason string) error {
 	if act.Kind == registry.Owner {
 		return nil
@@ -84,7 +84,12 @@ func (s *Service) Noted(ctx context.Context, q *db.Queries, act registry.Actor, 
 	}
 	row := db.AddFeedParams{CreatedAt: store.Time(s.St.Now()), WorkspaceID: p.WorkspaceID, ProjectID: p.ID, Author: act.Author(), Text: text, Actions: "[]",
 		Params: "{}", DocumentID: store.ID(prev.ID), Revision: n, ProcessID: store.ID(act.ProcessID), What: what}
-	if prev.Current != 0 {
+	switch {
+	case prev.Current != 0 && prev.Kind == docs.KindManifest:
+		// spec: GATE-008
+		params, _ := json.Marshal(map[string]any{"project": p.Name, "undo": n, "reason": "undo a change made without the owner"})
+		row.DocumentID, row.Command, row.Params = sql.NullInt64{}, registry.Deck("manifest_save"), string(params)
+	case prev.Current != 0:
 		params, _ := json.Marshal(map[string]any{"document": prev.ID, "revision": prev.Current, "if_revision": n,
 			"reason": "undo a change made without the owner"})
 		row.Command, row.Params = registry.Deck("document_revert"), string(params)

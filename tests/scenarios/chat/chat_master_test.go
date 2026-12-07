@@ -191,7 +191,7 @@ func TestNoSchemaAnAgentSeesHasAllows(t *testing.T) {
 }
 
 // TestAManifestTheMasterChangedTwiceInARunGoesBackOnce: two saves of a manifest in one reply of the master are one
-// line, undone to the manifest before the first; one the owner changed between them is not undone over their change.
+// line, undone to the manifest before the first; the owner's change between them stays.
 func TestAManifestTheMasterChangedTwiceInARunGoesBackOnce(t *testing.T) {
 	t.Parallel()
 	plans, mid, on := make(chan bool, 1), make(chan bool), make(chan bool)
@@ -243,7 +243,12 @@ func TestAManifestTheMasterChangedTwiceInARunGoesBackOnce(t *testing.T) {
 	on <- true
 	e.MasterSaid(topic, 1)
 	e.Must("deck.feed_list", map[string]any{"kind": "change"}, &feed)
-	e.Refused("deck.feed_undo", map[string]any{"entry": feed[0].ID}, 409, "changed after")
+	e.Must("deck.feed_undo", map[string]any{"entry": feed[0].ID}, nil)
+	var cur struct{ Manifest string }
+	e.Must("deck.manifest_get", map[string]any{"project": "notes"}, &cur)
+	if got := title(); got != "Work" || !strings.Contains(cur.Manifest, "Does the owner's work") {
+		t.Fatalf("the undo takes back the master's saves and keeps the owner's: %q %s", got, cur.Manifest)
+	}
 }
 
 func TestReviewRunsOnItsSchedule(t *testing.T) {

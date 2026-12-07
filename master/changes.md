@@ -1263,3 +1263,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   day; a script's or an agent's reads and calls count nothing. It reads under the right by which a module reads
   another's manifest; a process's call gets each row's name and `last_used` unless it asks for `weeks`.
   Modules: nothing.
+- 2026-12-07: `deck.manifest_save` takes `undo`, a revision of the manifest whose change is taken back from the current
+  one by parts, the changes after it kept; a part changed since is refused. The undo of a manifest change made without
+  the owner is this call, so it no longer refuses when the owner changed something else of the manifest since.
+  Modules: nothing.

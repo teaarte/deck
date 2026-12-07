@@ -16,6 +16,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/upgrade"
 	"deck2/internal/words"
 	"deck2/master"
 )
@@ -66,6 +67,7 @@ type manifestSaveIn struct {
 	New        []string `type:"text[]" opt:"" desc:"The text that replaces each old part, in the same order"`
 	Reason     string   `opt:"" desc:"Why it changed"`
 	IfRevision int64    `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
+	Undo       int64    `opt:"" desc:"A revision of the manifest whose change from the revision before it is taken back from the current one by parts, keeping the changes made after it; give no manifest or parts with it"`
 }
 
 func (s *Service) manifestSave(ctx context.Context, act registry.Actor, in manifestSaveIn) (any, error) {
@@ -76,7 +78,7 @@ func (s *Service) manifestSave(ctx context.Context, act registry.Actor, in manif
 	if err != nil {
 		return nil, err
 	}
-	whole := len(in.Old) == 0 && in.IfRevision == 0
+	whole := len(in.Old) == 0 && in.IfRevision == 0 && in.Undo == 0
 	if err := s.edited(ctx, p, &in); err != nil {
 		return nil, err
 	}
@@ -130,9 +132,15 @@ func manifestParts(input json.RawMessage) bool {
 	return json.Unmarshal(input, &in) == nil && len(in.Old) > 0
 }
 
-// edited puts the whole manifest a save gives in in.Manifest: as it came, or the current one with its old parts
-// replaced by the new, pinned to the revision it was read at.
+// edited puts the whole manifest a save gives in in.Manifest: as it came, the current one with its old parts replaced
+// by the new or with the change of a revision taken back, pinned to the revision it was read at.
 func (s *Service) edited(ctx context.Context, p db.Project, in *manifestSaveIn) error {
+	if in.Undo != 0 {
+		if in.Manifest != "" || len(in.Old) > 0 || len(in.New) > 0 {
+			return registry.Invalid("give the revision to undo alone, without a manifest or parts")
+		}
+		return s.undone(ctx, p, in)
+	}
 	if len(in.Old) > 0 || len(in.New) > 0 {
 		if in.Manifest != "" {
 			return registry.Invalid("give the whole manifest or old and new parts, not both")
@@ -156,6 +164,40 @@ func (s *Service) edited(ctx context.Context, p db.Project, in *manifestSaveIn) 
 	if strings.TrimSpace(in.Manifest) == "" {
 		return registry.Invalid("give the whole manifest JSON, or old and new parts of the current one")
 	}
+	return nil
+}
+
+// undone puts in in.Manifest the current manifest with the change of revision in.Undo from the one before it taken
+// back by the structural merge of an update, so later changes stay; a part changed since is a conflict. spec: GATE-008
+func (s *Service) undone(ctx context.Context, p db.Project, in *manifestSaveIn) error {
+	d, err := docs.Find(ctx, s.St.Q, docs.Ref{Scope: docs.ProjectScope(p), Name: docs.ManifestName})
+	if err != nil {
+		return err
+	}
+	if in.IfRevision != 0 && d.Current != in.IfRevision {
+		return registry.Conflict("the manifest of %s is at revision %d now, not %d", p.Name, d.Current, in.IfRevision)
+	}
+	var texts [3]string
+	for i, n := range []int64{in.Undo - 1, in.Undo, d.Current} {
+		r, err := docs.Revision(ctx, s.St.Q, d, n)
+		if err != nil {
+			return err
+		}
+		texts[i] = upgrade.Manifest(r.Text)
+	}
+	m, cs, err := manifest.Merge3([]byte(texts[0]), []byte(texts[1]), []byte(texts[2]))
+	if err != nil {
+		return registry.Invalid("the manifest does not merge: %v", err)
+	}
+	if len(cs) > 0 {
+		paths := make([]string, len(cs))
+		for i, c := range cs {
+			paths[i] = c.Path
+		}
+		return registry.Conflict("the manifest of %s changed after this where it would go back (%s); return to an earlier version from its history",
+			p.Name, strings.Join(paths, ", "))
+	}
+	in.Manifest, in.IfRevision = manifest.Canonical(string(m)), d.Current
 	return nil
 }
 

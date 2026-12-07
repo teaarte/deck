@@ -10125,6 +10125,10 @@
           "if_revision": {
             "description": "Only while the current revision is still this one",
             "type": "integer"
+          },
+          "undo": {
+            "description": "A revision of the manifest whose change from the revision before it is taken back from the current one by parts, keeping the changes made after it; give no manifest or parts with it",
+            "type": "integer"
           }
         },
         "required": [
@@ -10133,7 +10137,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:if_revision,manifest,new,old,project,reason",
+        "fields:if_revision,manifest,new,old,project,reason,undo",
         "stays"
       ],
       "gate": {

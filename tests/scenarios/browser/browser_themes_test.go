@@ -53,10 +53,10 @@ func TestRealBrowserThemeCorners(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
 	b.Open(e, "#/")
-	b.until("the card of a module and Deki's strip", `document.querySelector('[data-app-tile][data-surface="card"]') && document.querySelector('[data-chat-toggle], [data-panel]')`)
+	b.until("the card of a module and Deki's strip", `document.querySelector('[data-app-tile]') && document.querySelector('[data-chat-toggle], [data-panel]')`)
 	b.eval(`(document.querySelector('[data-panel]') || document.querySelector('[data-chat-toggle]').click(), '')`)
 	b.until("the panel of the chat", `document.querySelector('[data-panel]') && `+engineSettled)
-	corners := `(() => { const card = ` + materialOf(`[data-app-tile][data-surface="card"]`) + `, panel = ` + materialOf("[data-panel]") + `;
+	corners := `(() => { const card = ` + materialOf("[data-app-tile]") + `, panel = ` + materialOf("[data-panel]") + `;
 		return card && panel ? card.radius + ' ' + panel.radius : '' })()`
 	b.until("the engine draws a card of 20px and a panel of 24px", corners+` === '20 24'`)
 	b.shot("corners-juce")

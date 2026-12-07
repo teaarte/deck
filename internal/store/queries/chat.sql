@@ -25,7 +25,11 @@ UPDATE chat_topic SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL;
 
 
 -- name: AddMessage :one
-INSERT INTO chat_message (topic_id, role, text, context, process_id, retry_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *;
+INSERT INTO chat_message (topic_id, role, text, context, process_id, retry_key, created_at, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *;
+
+
+-- name: LastOwnerDevice :one
+SELECT device FROM chat_message WHERE topic_id = ? AND role = 'owner' ORDER BY id DESC LIMIT 1;
 
 
 -- name: FindMessageByKey :one

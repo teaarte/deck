@@ -6,6 +6,7 @@ import (
 	"context"
 	"slices"
 
+	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
@@ -35,9 +36,15 @@ type Service struct {
 	Lookup func(ctx context.Context, workspace int64, name string) (*registry.Command, *manifest.Command, error)
 	// Start starts a command of a project, as a trigger does.
 	Start func(ctx context.Context, projectID int64, m *manifest.Manifest, command string, input map[string]any, o process.Origin) (int64, error)
+	// Topic is the chat topic a process of the master came from, 0 for none; Emit tells the clients of a show.
+	Topic func(ctx context.Context, process int64) int64
+	Emit  func(events.Event)
+
+	shows shows
 }
 
 // Commands are the commands of the frame.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.attentionCommands(), s.menuCommands(), s.todayCommands(), s.layoutCommands(), s.commandsListCommands())
+	return slices.Concat(s.attentionCommands(), s.menuCommands(), s.todayCommands(), s.layoutCommands(), s.commandsListCommands(),
+		s.showCommands())
 }

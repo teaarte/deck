@@ -16944,6 +16944,48 @@
       }
     },
     {
+      "name": "deck.screen_show",
+      "title": "Show a screen",
+      "description": "Opens a module's screen on the owner's device now.",
+      "tool": "Opens a module's screen on the owner's device now.",
+      "callers": [
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "The module",
+            "type": "string"
+          },
+          "screen": {
+            "description": "Its screen",
+            "type": "string"
+          },
+          "record": {
+            "description": "The record of a record's screen",
+            "type": "integer"
+          },
+          "tab": {
+            "description": "The tab's title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "screen"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:project,record,screen,tab",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
       "name": "deck.secret_delete",
       "title": "Delete secret",
       "description": "Deletes a stored secret of a module; the tools that name it fail until it is set again.",
@@ -17227,6 +17269,54 @@
       "traits": [
         "brief:name,title,value",
         "fields:fields,lang",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
+      "name": "deck.shown_get",
+      "title": "Screen shown",
+      "description": "Gives the newest screen the master showed on this device.",
+      "tool": "Gives the newest screen the master showed on this device.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "id"
+        ],
+        "type": "object"
+      },
+      "topics": [
+        "shown"
+      ],
+      "traits": [
+        "fields:fields",
         "read",
         "stays"
       ],
@@ -20885,6 +20975,7 @@
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",
+      "deck.screen_show",
       "deck.secrets_list",
       "deck.settings_list",
       "deck.skin_format_get",
@@ -21078,6 +21169,7 @@
       "deck.secure_address_get",
       "deck.setting_set",
       "deck.settings_list",
+      "deck.shown_get",
       "deck.skin_format_get",
       "deck.snapshot_create",
       "deck.snapshots_list",
@@ -21219,6 +21311,7 @@
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",
+      "deck.screen_show",
       "deck.settings_list",
       "deck.skin_format_get",
       "deck.spend_days_list",
@@ -21373,6 +21466,7 @@
       "mcp__deck__rights_list",
       "mcp__deck__screen_capture",
       "mcp__deck__screen_get",
+      "mcp__deck__screen_show",
       "mcp__deck__secrets_list",
       "mcp__deck__settings_list",
       "mcp__deck__skin_format_get",
@@ -21546,6 +21640,7 @@
       "rights_list",
       "screen_capture",
       "screen_get",
+      "screen_show",
       "secrets_list",
       "settings_list",
       "skin_format_get",
@@ -21728,6 +21823,7 @@
       "rights_list",
       "screen_capture",
       "screen_get",
+      "screen_show",
       "settings_list",
       "skin_format_get",
       "spend_days_list",

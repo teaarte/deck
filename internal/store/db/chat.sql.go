@@ -11,7 +11,7 @@ import (
 )
 
 const addBlockMessage = `-- name: AddBlockMessage :one
-INSERT INTO chat_message (topic_id, role, text, process_id, block, created_at) VALUES (?, 'master', '', ?, ?, ?) RETURNING id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at
+INSERT INTO chat_message (topic_id, role, text, process_id, block, created_at) VALUES (?, 'master', '', ?, ?, ?) RETURNING id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device
 `
 
 type AddBlockMessageParams struct {
@@ -42,12 +42,13 @@ func (q *Queries) AddBlockMessage(ctx context.Context, arg AddBlockMessageParams
 		&i.Block,
 		&i.Answer,
 		&i.AnsweredAt,
+		&i.Device,
 	)
 	return i, err
 }
 
 const addMessage = `-- name: AddMessage :one
-INSERT INTO chat_message (topic_id, role, text, context, process_id, retry_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at
+INSERT INTO chat_message (topic_id, role, text, context, process_id, retry_key, created_at, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device
 `
 
 type AddMessageParams struct {
@@ -58,6 +59,7 @@ type AddMessageParams struct {
 	ProcessID int64
 	RetryKey  string
 	CreatedAt string
+	Device    int64
 }
 
 func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (ChatMessage, error) {
@@ -69,6 +71,7 @@ func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (ChatMes
 		arg.ProcessID,
 		arg.RetryKey,
 		arg.CreatedAt,
+		arg.Device,
 	)
 	var i ChatMessage
 	err := row.Scan(
@@ -83,6 +86,7 @@ func (q *Queries) AddMessage(ctx context.Context, arg AddMessageParams) (ChatMes
 		&i.Block,
 		&i.Answer,
 		&i.AnsweredAt,
+		&i.Device,
 	)
 	return i, err
 }
@@ -253,7 +257,7 @@ func (q *Queries) FillShownText(ctx context.Context, arg FillShownTextParams) (s
 }
 
 const findMessageByKey = `-- name: FindMessageByKey :one
-SELECT m.id, m.topic_id, m.role, m.text, m.context, m.process_id, m.retry_key, m.created_at, m.block, m.answer, m.answered_at FROM chat_message m JOIN chat_topic t ON t.id = m.topic_id
+SELECT m.id, m.topic_id, m.role, m.text, m.context, m.process_id, m.retry_key, m.created_at, m.block, m.answer, m.answered_at, m.device FROM chat_message m JOIN chat_topic t ON t.id = m.topic_id
 WHERE t.workspace_id = ? AND m.retry_key = ? AND m.retry_key != ''
 LIMIT 1
 `
@@ -278,6 +282,7 @@ func (q *Queries) FindMessageByKey(ctx context.Context, arg FindMessageByKeyPara
 		&i.Block,
 		&i.Answer,
 		&i.AnsweredAt,
+		&i.Device,
 	)
 	return i, err
 }
@@ -305,7 +310,7 @@ func (q *Queries) GetChatSession(ctx context.Context, arg GetChatSessionParams) 
 }
 
 const getMessage = `-- name: GetMessage :one
-SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message WHERE id = ?
+SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device FROM chat_message WHERE id = ?
 `
 
 func (q *Queries) GetMessage(ctx context.Context, id int64) (ChatMessage, error) {
@@ -323,6 +328,7 @@ func (q *Queries) GetMessage(ctx context.Context, id int64) (ChatMessage, error)
 		&i.Block,
 		&i.Answer,
 		&i.AnsweredAt,
+		&i.Device,
 	)
 	return i, err
 }
@@ -352,7 +358,7 @@ func (q *Queries) GetTopic(ctx context.Context, id int64) (ChatTopic, error) {
 }
 
 const lastMessages = `-- name: LastMessages :many
-SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM (SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message m WHERE m.topic_id = ?1 AND m.id < ?2
+SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device FROM (SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device FROM chat_message m WHERE m.topic_id = ?1 AND m.id < ?2
   AND NOT (m.role = 'deck' AND EXISTS (SELECT 1 FROM chat_message n WHERE n.process_id = m.process_id AND n.role = 'deck' AND n.topic_id = m.topic_id AND n.id > m.id))
   ORDER BY m.id DESC LIMIT ?3)
 ORDER BY id
@@ -385,6 +391,7 @@ func (q *Queries) LastMessages(ctx context.Context, arg LastMessagesParams) ([]C
 			&i.Block,
 			&i.Answer,
 			&i.AnsweredAt,
+			&i.Device,
 		); err != nil {
 			return nil, err
 		}
@@ -399,8 +406,19 @@ func (q *Queries) LastMessages(ctx context.Context, arg LastMessagesParams) ([]C
 	return items, nil
 }
 
+const lastOwnerDevice = `-- name: LastOwnerDevice :one
+SELECT device FROM chat_message WHERE topic_id = ? AND role = 'owner' ORDER BY id DESC LIMIT 1
+`
+
+func (q *Queries) LastOwnerDevice(ctx context.Context, topicID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, lastOwnerDevice, topicID)
+	var device int64
+	err := row.Scan(&device)
+	return device, err
+}
+
 const listMessages = `-- name: ListMessages :many
-SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message m WHERE m.topic_id = ?1 AND m.id > ?2
+SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device FROM chat_message m WHERE m.topic_id = ?1 AND m.id > ?2
   AND NOT (m.role = 'deck' AND EXISTS (SELECT 1 FROM chat_message n WHERE n.process_id = m.process_id AND n.role = 'deck' AND n.topic_id = m.topic_id AND n.id > m.id))
 ORDER BY m.id
 `
@@ -432,6 +450,7 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]C
 			&i.Block,
 			&i.Answer,
 			&i.AnsweredAt,
+			&i.Device,
 		); err != nil {
 			return nil, err
 		}
@@ -503,7 +522,7 @@ func (q *Queries) ListOwnerMessagesIn(ctx context.Context, arg ListOwnerMessages
 }
 
 const listPendingMessages = `-- name: ListPendingMessages :many
-SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at FROM chat_message WHERE topic_id = ? AND role = 'owner' AND process_id = 0 ORDER BY id
+SELECT id, topic_id, role, text, context, process_id, retry_key, created_at, block, answer, answered_at, device FROM chat_message WHERE topic_id = ? AND role = 'owner' AND process_id = 0 ORDER BY id
 `
 
 func (q *Queries) ListPendingMessages(ctx context.Context, topicID int64) ([]ChatMessage, error) {
@@ -527,6 +546,7 @@ func (q *Queries) ListPendingMessages(ctx context.Context, topicID int64) ([]Cha
 			&i.Block,
 			&i.Answer,
 			&i.AnsweredAt,
+			&i.Device,
 		); err != nil {
 			return nil, err
 		}

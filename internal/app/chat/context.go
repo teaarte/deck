@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -147,22 +147,5 @@ func screenText(raw string) string {
 
 // address is the screen in deck's client, as screen_capture takes it; empty when no screen is named.
 func (s screenContext) address() string {
-	var a string
-	switch {
-	case s.Project != "" && s.Screen != "":
-		a = "#/p/" + url.PathEscape(s.Project) + "/" + url.PathEscape(s.Screen)
-	case s.Project != "" || s.Screen == "":
-		return ""
-	case s.Screen == "apps":
-		return "#/"
-	default:
-		a = "#/deck/" + url.PathEscape(s.Screen)
-	}
-	if id := cmp.Or(s.Record, s.Process); id != 0 {
-		a += fmt.Sprintf("/%d", id)
-	}
-	if s.Tab != "" {
-		a += "?" + url.Values{"tab": {s.Tab}}.Encode()
-	}
-	return a
+	return manifest.Address(s.Project, s.Screen, cmp.Or(s.Record, s.Process), s.Tab)
 }

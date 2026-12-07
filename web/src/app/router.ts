@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { liveRead } from '../lib/live';
 import { createStore, useStore } from '../lib/store';
 import { closed, holdFor, picked, shown } from '../screen/place';
 
@@ -74,6 +75,16 @@ export function go(r: Route) {
   holdFor(r, route.get());
   location.hash = href(r);
   moved();
+}
+
+// followShows moves this device to the screen the master shows on it: a show after the first read. spec: MST-035
+export function followShows(): () => void {
+  let seen: number | undefined;
+  return liveRead<{ id: number; address: string }>('deck.shown_get', {}, (s) => {
+    const first = seen === undefined;
+    seen = s.id;
+    if (!first && s.id && s.address) go(parse(s.address));
+  });
 }
 
 export function back() {

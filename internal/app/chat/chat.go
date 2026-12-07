@@ -188,7 +188,7 @@ func (s *Service) chatSend(ctx context.Context, act registry.Actor, in chatSendI
 				return err
 			}
 		}
-		if msg, err = q.AddMessage(ctx, db.AddMessageParams{CreatedAt: store.Time(s.St.Now()), TopicID: t.ID, Role: roleOwner, Text: text, Context: screen}); err != nil {
+		if msg, err = q.AddMessage(ctx, db.AddMessageParams{CreatedAt: store.Time(s.St.Now()), TopicID: t.ID, Role: roleOwner, Text: text, Context: screen, Device: act.Device}); err != nil {
 			return err
 		}
 		// The owner answered in words: the options and forms of the topic wait for them no more.

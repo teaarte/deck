@@ -252,7 +252,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File, Skin: a.Themes.Skin, Used: a.Use.Read}
 	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
 		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup,
-		Start: a.Runner.Start}
+		Start: a.Runner.Start, Topic: a.Chats.TopicOf, Emit: a.Bus.Emit}
 	a.Records = records.Service{St: st, Stop: a.Runner.Cancel}
 	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st, Told: a.Feed.Told})
 	a.Owners = owners.Service{St: st, MCPBase: cfg.MCPBase, Auth: a.Auth,

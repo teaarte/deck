@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "final_states": ["done", "error", "interrupted", "stopped"],
-  "topics": ["collection", "asks", "processes", "feed", "health", "log", "triggers", "secrets", "devices", "settings", "documents", "files", "snapshots", "chat", "calls", "usage", "projects", "models", "folders", "assignments", "tools"],
+  "topics": ["collection", "asks", "processes", "feed", "health", "log", "triggers", "secrets", "devices", "settings", "documents", "files", "snapshots", "chat", "calls", "usage", "projects", "models", "folders", "assignments", "tools", "shown"],
   "description": "The schema of deck's protocol (its messages in $defs: screen and patch) and the catalog of deck screens: its nodes: the containers and the blocks of deck. A block's data is at the path of its data property: {state, error?, filters?, rows | items | value | lines}. block is the form a manifest stores the block in; its refs are the $defs of the manifest schema.",
   "blocks": {
     "columns": {

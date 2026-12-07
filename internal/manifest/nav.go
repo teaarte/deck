@@ -1,10 +1,52 @@
 package manifest
 
 import (
+	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
 )
+
+// Address is a screen in deck's client: #/p/<project>/<screen>, deck's own #/deck/<screen>, the tiles #/; then the
+// record or process id and the tab. Empty when no screen is named.
+func Address(project, screen string, id int64, tab string) string {
+	var a string
+	switch {
+	case project != "" && screen != "":
+		a = "#/p/" + url.PathEscape(project) + "/" + url.PathEscape(screen)
+	case project != "" || screen == "":
+		return ""
+	case screen == "apps":
+		return "#/"
+	default:
+		a = "#/deck/" + url.PathEscape(screen)
+	}
+	if id != 0 {
+		a += fmt.Sprintf("/%d", id)
+	}
+	if tab != "" {
+		a += "?" + url.Values{"tab": {tab}}.Encode()
+	}
+	return a
+}
+
+// TabTitles are the titles of the outer tabs of s, which the tab of its address names; an inner tab is its sub.
+func TabTitles(s *Screen) []string {
+	var out []string
+	var walk func(blocks []Block)
+	walk = func(blocks []Block) {
+		for _, b := range blocks {
+			for _, t := range b.Tabs {
+				out = append(out, t.Title)
+			}
+			walk(b.Blocks)
+		}
+	}
+	walk(s.Blocks)
+	walk(s.Side)
+	return out
+}
 
 // Nav is how a project of name with manifest m shows in the menu and in the list of projects: its title, its icon
 // and the screens of its menu, in the owner's words.

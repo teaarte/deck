@@ -81,6 +81,7 @@ type ChatMessage struct {
 	Block      string
 	Answer     string
 	AnsweredAt sql.NullString
+	Device     int64
 }
 
 type ChatSession struct {

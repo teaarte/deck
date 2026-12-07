@@ -1321,3 +1321,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   chat. Today is no card of the tiles any more: `screen_get` has no `widget` field (a screen is never sized to a
   card), `layout_get` and `layout_set` have no card `today`, and `widget` is no longer a param only the client reads.
   Modules: nothing.
+- 2026-12-07: `deck.screen_show {project, screen, record, tab}` opens a module's screen on the owner's device: a turn of
+  the master's chat topic calls it, and the screen opens at once on the device of the owner's last message of the
+  topic; it changes no data. A chat message keeps the device it was sent from; `deck.shown_get` gives a device the
+  newest show, under the topic `shown`.
+  Modules: nothing.

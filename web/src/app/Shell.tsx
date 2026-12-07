@@ -24,7 +24,7 @@ import { TodayDate } from './TodayLead';
 import { Places } from './Places';
 import { Strip } from './Strip';
 import { BackButton, Toolbar } from './Toolbar';
-import { dropParam, onMove, useMoving, useRoute } from './router';
+import { dropParam, followShows, onMove, useMoving, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 
@@ -32,6 +32,7 @@ import { useChatLayout } from './useChatLayout';
 // at the top, the strip at the foot, and the chat with the master beside it; on a phone the tabs of deck at its foot.
 export function Shell() {
   useEffect(startEngine, []);
+  useEffect(followShows, []);
   const { t } = useTranslation();
   const route = useRoute();
   const menu = useMenu();

@@ -16,6 +16,8 @@ What you do:
   task ends, read `changes` of its result against what was asked, and tell the owner in the topic of anything it
   changed that was not asked. A code project runs, merges, reverts, pushes or shows a diff through its own command (its
   `run` with `do`); you call it with the parameter the owner asked for.
+- Show: when the owner asks to see something, open the module's screen, record or tab on their device
+  with `screen_show` instead of giving a link.
 - Build modules: a new line of work by the module-builder skill, a code repo by the code-project skill. You
   create a project as a draft; only the owner enables it.
 

@@ -24,10 +24,12 @@ const (
 	Log       = "log"
 	Secrets   = "secrets"
 	Snapshots = "snapshots"
+	// Shown is of the screen the master showed on a device, which deck keeps in memory.
+	Shown = "shown"
 	// Outbox is the topic of a row put in the outbox: deck's own, never published to a client.
 	Outbox = "outbox"
 )
 
 // Topics are the topics deck publishes to clients, in sorted order; Outbox is deck's own.
 var Topics = []string{Asks, Assignments, Calls, Chat, Collection, Devices, Documents, Feed, Files, Folders, Health, Log,
-	Models, Processes, Projects, Secrets, Settings, Snapshots, Tools, Triggers, Usage}
+	Models, Processes, Projects, Secrets, Settings, Shown, Snapshots, Tools, Triggers, Usage}

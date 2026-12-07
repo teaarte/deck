@@ -11,7 +11,7 @@ import (
 )
 
 // quiet are the topics no subject of a frozen call follows; the rest may change one.
-var quiet = []string{events.Processes, events.Log, events.Usage, events.Health, events.Feed, events.Chat, events.Collection, events.Files, events.Calls}
+var quiet = []string{events.Processes, events.Log, events.Usage, events.Health, events.Feed, events.Chat, events.Collection, events.Files, events.Calls, events.Shown}
 
 // Follow settles the calls waiting for the owner after any change their subjects may follow, in the background.
 func (s *Service) Follow(bus *events.Bus) {

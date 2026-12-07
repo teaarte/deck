@@ -659,9 +659,6 @@
               },
               "type": "array"
             },
-            "allow": {
-              "type": "string"
-            },
             "always": {
               "type": "string"
             },
@@ -677,6 +674,9 @@
             "created_at": {
               "type": "string"
             },
+            "details": {
+              "type": "string"
+            },
             "diff": {
               "type": "string"
             },
@@ -685,9 +685,6 @@
             },
             "expires_at": {
               "type": "string"
-            },
-            "folded": {
-              "type": "boolean"
             },
             "headline": {
               "type": "string"

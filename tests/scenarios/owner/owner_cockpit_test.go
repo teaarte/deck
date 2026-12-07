@@ -607,8 +607,8 @@ func TestAllowAfterTheTermIsRefusedBeforeTheSweep(t *testing.T) {
 	if made := svc.To("/items/"); len(made) != 0 {
 		t.Fatalf("no call was made: %+v", made)
 	}
-	if items := e.CockpitItems(); len(items) != 1 || len(items[0].Actions) != 2 || items[0].Actions[0]["verb"] != "deny" || items[0].Actions[1]["verb"] != "later" {
-		t.Fatalf("the confirmation shows as expired with deny and later only: %+v", items)
+	if items := e.CockpitItems(); len(items) != 1 || len(items[0].Actions) != 1 || items[0].Actions[0]["verb"] != "deny" {
+		t.Fatalf("the confirmation shows as expired with deny only: Today draws its own later: %+v", items)
 	}
 }
 

@@ -7,16 +7,15 @@ import type {Action} from "./catalog.gen";
  */
 export type AsksList = {
   actions: Action[];
-  allow?: string;
   always?: string;
   by?: string;
   change?: string;
   command?: string;
   created_at: string;
+  details?: string;
   diff?: string;
   expired: boolean;
   expires_at: string;
-  folded?: boolean;
   headline?: string;
   id: number;
   kept?: boolean;

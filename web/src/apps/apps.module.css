@@ -535,26 +535,107 @@
 .folderRow {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.folderLink {
-  display: flex;
-  flex: 1;
-  align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 4px 8px;
+}
+
+/* A folder opens by a press while the owner arranges the cards too. */
+.apps[data-placing] .card[data-folder] .open {
+  pointer-events: auto;
+}
+
+/* The card a dragged module would drop into, to make a folder or join one. */
+.room [data-cell][data-drop] .card {
+  outline: 3px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+}
+
+/* The cards behind an opened folder stand still. */
+.apps[data-placing][data-folder-shown] .card {
+  animation: none;
+}
+
+.opened {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-lg);
+}
+
+.openedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.openedItems {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+
+.openedItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--mantine-spacing-sm) 6px;
   border-radius: var(--mantine-radius-md);
   color: inherit;
   text-decoration: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.folderLink:hover {
+a.openedItem:hover {
   background: var(--mantine-color-default-hover);
 }
 
-.apps[data-placing] .folderLink {
-  pointer-events: none;
+.openedIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--mantine-radius-default);
+  background: var(--deck-tile-icon);
+}
+
+.opened[data-placing] .openedItem {
+  cursor: grab;
+  touch-action: none;
+  animation: wiggle 320ms ease-in-out infinite alternate;
+}
+
+.opened[data-placing] .openedItem:nth-child(2n) {
+  animation-delay: -160ms;
+}
+
+/* While a module is dragged out the others stand still; the dragged one rides over the folder's edge. */
+.opened[data-dragging] .openedItem {
+  animation: none;
+}
+
+.openedItem[data-moving] {
+  z-index: 10;
+  cursor: grabbing;
+  opacity: 0.85;
+}
+
+.openedOut {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+:root[data-deck-motion='off'] .opened[data-placing] .openedItem {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opened[data-placing] .openedItem {
+    animation: none;
+  }
 }

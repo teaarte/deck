@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
-import { ActionIcon, Button, Menu, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
+import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconPencil, IconSettings, IconSparkles, IconSun } from '@tabler/icons-react';
+import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconPencil, IconSettings, IconSparkles, IconSun } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { of } from '../app/Backdrop';
 import { NavStatus } from '../app/NavStatus';
@@ -18,7 +18,7 @@ import { useWorn } from '../theme/worn';
 import { NamedIcon } from '../ui/NamedIcon';
 import s from './apps.module.css';
 import { CardDeki } from './CardDeki';
-import { derive, FOLDER, foldersOf, least, TODAY, type Cell, type Saved } from './layout';
+import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, TODAY, type Cell, type Saved } from './layout';
 import { Living, Widget } from './Widget';
 
 // hue is a color of a tile without a picture, the same for a name on every device.
@@ -112,8 +112,14 @@ const EMPTY: Saved = { columns: 0, own: false, cards: [] };
 const OVER = getCompactor(null, true);
 const NARROW = '(max-width: 36em)';
 
+// pointOf is where on the screen a press of the mouse or a touch ended.
+const pointOf = (e: Event) => {
+  const p = 'changedTouches' in e ? (e as TouchEvent).changedTouches[0] : (e as MouseEvent);
+  return { x: p.clientX, y: p.clientY };
+};
+
 // Apps is the home of deck: cards in cells where the owner put them, Today with Deki first by default; a long press
-// opens the placing, where a card moves to any cell and grows or shrinks by its corner.
+// opens the placing, where a card moves to any cell, grows or shrinks, or goes onto another to make a folder.
 export function Apps() {
   const { t } = useTranslation();
   const menu = useMenuData();
@@ -171,10 +177,59 @@ export function Apps() {
     const grid = folders.includes(folder) || !at ? rest : settle([...rest, { ...at, i: FOLDER + folder }], FOLDER + folder, cols);
     keep(grid, { ...inFolder, [id]: folder });
   };
-  // out takes a module out of its folder to the first free cells; a folder left empty goes.
-  const out = (id: string) => {
+  // The folder opened over the home, by its name.
+  const [shown, setShown] = useState<string>();
+  // gather drops a module on a card: into the folder it is, or with the module it is into a new folder in its cell.
+  const gather = (id: string, onto: string) => {
+    const rest = cells.filter((c) => c.i !== id);
+    if (onto.startsWith(FOLDER)) return keep(rest, { ...inFolder, [id]: onto.slice(FOLDER.length) });
+    const name = fresh(t('Folder'), folders);
+    keep(rest.map((c) => (c.i === onto ? { ...c, i: FOLDER + name } : c)), { ...inFolder, [id]: name, [onto]: name });
+  };
+  // out takes a module out of its folder to the cell it was dropped on, else the first free cells; a folder left
+  // empty goes.
+  const out = (id: string, at?: { x: number; y: number }) => {
     const { [id]: _, ...rest } = inFolder;
-    keep(cells, rest);
+    const left = Object.values(rest).includes(inFolder[id]);
+    const grid = left ? cells : cells.filter((c) => c.i !== FOLDER + inFolder[id]);
+    if (!left) setShown(undefined);
+    const box = containerRef.current?.getBoundingClientRect();
+    const spot = at && box && cellAt(at.x, at.y, box, cols, cell);
+    keep(spot ? settle([...grid, { i: id, ...spot, w: 1, h: 1 }], id, cols) : returned(grid, [id], cols), rest);
+  };
+  // rename names a folder anew; a name another folder has is not taken.
+  const rename = (from: string, to: string) => {
+    if (!to || to === from || folders.includes(to)) return;
+    keep(cells.map((c) => (c.i === FOLDER + from ? { ...c, i: FOLDER + to } : c)),
+      Object.fromEntries(Object.entries(inFolder).map(([id, f]) => [id, f === from ? to : f])));
+  };
+  // unfold deletes a folder: its modules go back to the first free cells, none lost.
+  const unfold = (name: string) => {
+    const freed = menu.projects.map(named).filter((id) => inFolder[id] === name);
+    keep(returned(cells.filter((c) => c.i !== FOLDER + name), freed, cols),
+      Object.fromEntries(Object.entries(inFolder).filter(([, f]) => f !== name)));
+  };
+  // dragged is when a card last moved by a drag: the press that ends a drag does not open a folder.
+  const dragged = useRef(0);
+  const over = useRef<HTMLElement>(undefined);
+  // target is the card a dragged module is over, near its middle, that takes it in: a module or a folder.
+  const target = (id: string, e: Event) => {
+    if (id === TODAY || id.startsWith(FOLDER)) return undefined;
+    const { x, y } = pointOf(e);
+    for (const el of document.elementsFromPoint(x, y)) {
+      const at = el.closest<HTMLElement>('[data-cell]');
+      if (!at || at.dataset.cell === id) continue;
+      const r = at.getBoundingClientRect();
+      const middle = x > r.left + r.width / 5 && x < r.right - r.width / 5 && y > r.top + r.height / 5 && y < r.bottom - r.height / 5;
+      return at.dataset.cell !== TODAY && middle ? at : undefined;
+    }
+  };
+  // hover marks the card a drag would drop into, on the page alone: the grid does not draw again mid-drag.
+  const hover = (at?: HTMLElement) => {
+    if (over.current === at) return;
+    over.current?.removeAttribute('data-drop');
+    at?.setAttribute('data-drop', '');
+    over.current = at;
   };
   // A press held still opens the placing; a press beside the cards or Escape closes it.
   const hold = useRef<number>(undefined);
@@ -183,10 +238,11 @@ export function Apps() {
     const onCard = (e.target as HTMLElement).closest('[data-cell]');
     if (placing) {
       // A press in the menu of a card, drawn apart from the cards, keeps the placing.
-      if (!onCard && !(e.target as HTMLElement).closest('[data-placing-done], [data-card-menu-list]')) setPlacing(false);
+      if (!shown && !onCard && !(e.target as HTMLElement).closest('[data-placing-done], [data-card-menu-list]')) setPlacing(false);
       return;
     }
-    if (!onCard) return;
+    // A module held in an opened folder opens the placing too.
+    if (!onCard && !(e.target as HTMLElement).closest('[data-folder-item]')) return;
     start.current = { x: e.clientX, y: e.clientY };
     hold.current = window.setTimeout(() => { setPlacing(true); navigator.vibrate?.(10); }, 550);
   };
@@ -196,10 +252,11 @@ export function Apps() {
   };
   useEffect(() => {
     if (!placing) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setPlacing(false);
+    // Escape in an opened folder closes the folder alone.
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !shown && setPlacing(false);
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [placing]);
+  }, [placing, shown]);
   const draw = (id: string, p: MenuEntry, w: number, h: number, corner: ReactNode) => {
     const cover = dark ? p.cover_dark || p.cover : p.cover || p.cover_dark;
     const asks = p.draw;
@@ -235,10 +292,10 @@ export function Apps() {
     );
   };
   return (
-    <div className={s.apps} data-apps data-placing={placing || undefined} onPointerDown={down} onPointerUp={stop} onPointerCancel={stop} onPointerMove={drift}
+    <div className={s.apps} data-apps data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} onPointerUp={stop} onPointerCancel={stop} onPointerMove={drift}
       onContextMenu={(e) => {
         // A long touch is the menu of a link on a phone: here it opens the placing instead.
-        if (!(e.target as HTMLElement).closest('[data-cell]')) return;
+        if (!(e.target as HTMLElement).closest('[data-cell], [data-folder-item]')) return;
         e.preventDefault();
         stop();
         setPlacing(true);
@@ -246,7 +303,7 @@ export function Apps() {
       {saved === EMPTY && <span hidden data-awaits />}
       {placing && (
         <div className={s.placingBar}>
-          <Text size="sm" c="dimmed">{t('Drag a card to any cell or pull its corner; its menu sets its size or puts it in a folder')}</Text>
+          <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its corner and its menu set its size')}</Text>
         </div>
       )}
       <div ref={containerRef} className={s.room} data-cols={cols}>
@@ -255,7 +312,14 @@ export function Apps() {
             gridConfig={{ cols, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
             dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out], [data-widget-draw]' }}
             resizeConfig={{ enabled: placing, handles: ['se'] }}
-            onDragStop={(layout, _, item) => place(layout, item)} onResizeStop={(layout, _, item) => place(layout, item)}>
+            onDrag={(_l, _o, item, _p, e) => { dragged.current = Date.now(); hover(item ? target(item.i, e) : undefined); }}
+            onDragStop={(layout, _, item, _p, e) => {
+              const at = item && target(item.i, e);
+              hover(undefined);
+              if (item && at?.dataset.cell) gather(item.i, at.dataset.cell);
+              else place(layout, item);
+            }}
+            onResizeStop={(layout, _, item) => place(layout, item)}>
             {cells.map((c) => {
               const p = menu.projects.find((x) => x.project === c.i);
               if (c.i === TODAY) {
@@ -274,8 +338,10 @@ export function Apps() {
                 const name = c.i.slice(FOLDER.length);
                 return (
                   <div key={c.i} data-cell={c.i}>
-                    <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)} placing={placing} onOut={out}
-                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize} />} />
+                    <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)}
+                      onOpen={() => { if (Date.now() - dragged.current > 400) setShown(name); }}
+                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least(c.i, cols)} onSize={resize}
+                        folder={name} onRename={(to) => rename(name, to)} onDelete={() => unfold(name)} />} />
                   </div>
                 );
               }
@@ -289,6 +355,8 @@ export function Apps() {
           </GridLayout>
         )}
       </div>
+      <FolderOpen name={shown} placing={placing} modules={menu.projects.filter((m) => shown && inFolder[named(m)] === shown)}
+        onOut={out} onClose={() => setShown(undefined)} />
       <div className={s.arrangeDock}>
         <ActionIcon className={s.arrange} size={48} variant={placing ? 'filled' : 'default'} onClick={() => setPlacing(!placing)}
           aria-label={t('Arrange the cards')} aria-pressed={placing} title={t(placing ? 'Done' : 'Arrange the cards')} data-placing-toggle data-placing-done={placing || undefined}>
@@ -305,13 +373,16 @@ const OFF = 'More';
 // SIZES are the sizes a card takes from its menu, in cells.
 const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2]];
 
-// CardMenu is the pencil of a card while the owner arranges them: its size, its folder, or off the home.
-function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHide }: {
+// CardMenu is the pencil of a card while the owner arranges them: its size, its folder, or off the home; of a folder,
+// its name and its delete.
+function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHide, folder, onRename, onDelete }: {
   id: string; w: number; h: number; cols: number; least: { w: number; h: number }; onSize: (id: string, w: number, h: number) => void;
   folders?: string[]; onFolder?: (folder: string) => void; onHide?: () => void;
+  folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
+  const [title, setTitle] = useState(folder ?? '');
   const sizes = SIZES.filter(([sw, sh]) => sw <= cols && sw >= min.w && sh >= min.h);
   return (
     <Menu position="bottom-end" withinPortal shadow="md" closeOnItemClick>
@@ -340,33 +411,93 @@ function CardMenu({ id, w, h, cols, least: min, onSize, folders, onFolder, onHid
           </>
         )}
         {onHide && <><Menu.Divider /><Menu.Item leftSection={<IconEyeOff size={15} />} onClick={onHide} data-hide>{t('Off the home')}</Menu.Item></>}
+        {onRename && (
+          <>
+            <Menu.Divider />
+            <Menu.Label>{t('Rename')}</Menu.Label>
+            <div className={s.newFolder}>
+              <TextInput size="xs" aria-label={t('Rename')} value={title} onChange={(e) => setTitle(e.currentTarget.value)} maxLength={40}
+                onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) onRename(title.trim()); }} data-rename-folder={folder}
+                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!title.trim()} onClick={() => onRename(title.trim())} aria-label={t('Rename')}><IconCheck size={14} /></ActionIcon>} />
+            </div>
+          </>
+        )}
+        {onDelete && <><Menu.Divider /><Menu.Item leftSection={<IconFolderX size={15} />} onClick={onDelete} data-delete-folder={folder}>{t('Delete the folder')}</Menu.Item></>}
       </Menu.Dropdown>
     </Menu>
   );
 }
 
-// FolderTile is a folder of modules on the home: its name over a list of them, each a link; while the owner arranges
-// the cards each comes out of it by its button.
-function FolderTile({ name, modules, placing, onOut, extra }: { name: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string) => void; extra?: ReactNode }) {
+// FolderTile is a folder of modules on the home: its name over the modules it holds; a press opens it.
+function FolderTile({ name, modules, onOpen, extra }: { name: string; modules: MenuEntry[]; onOpen: () => void; extra?: ReactNode }) {
   const { t } = useTranslation();
+  const title = name === OFF ? t(OFF) : name;
   return (
     <div className={s.card} data-card data-surface="card" data-app-tile data-folder={name} style={{ '--hue': hue(FOLDER + name) } as CSSProperties}>
+      <button type="button" className={s.open} aria-label={title} onClick={onOpen} data-folder-opens={name} />
       <div className={s.folder}>
-        <span className={s.folderHead}><IconFolder size={16} /><Text size="sm" fw={700} truncate>{name === OFF ? t(OFF) : name}</Text></span>
+        <span className={s.folderHead}><IconFolder size={16} /><Text size="sm" fw={700} truncate>{title}</Text></span>
         <div className={s.folderList}>
           {modules.map((m) => (
-            <div key={m.project} className={s.folderRow}>
-              <a href={open(m)} className={s.folderLink} data-folder-module={m.project}>
-                <NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={16} /><Text size="sm" truncate>{m.title}</Text>
-              </a>
-              {placing && <ActionIcon size="sm" variant="subtle" onClick={() => onOut(m.project ?? '')} aria-label={t('Out of the folder')} title={t('Out of the folder')}
-                onPointerDown={(e) => e.stopPropagation()} data-out={m.project}><IconFolderUp size={14} /></ActionIcon>}
-            </div>
+            <span key={m.project} className={s.folderRow} data-folder-module={m.project}>
+              <NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={16} /><Text size="sm" truncate>{m.title}</Text>
+            </span>
           ))}
         </div>
       </div>
       {extra}
     </div>
+  );
+}
+
+// FolderOpen is a folder opened over the home, its modules each a link; while the owner arranges the cards a module
+// comes out to the cell it is dragged to past the folder's edge, or by its button.
+function FolderOpen({ name, modules, placing, onOut, onClose }: {
+  name?: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string, at?: { x: number; y: number }) => void; onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const panel = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number; dx: number; dy: number }>();
+  const up = (e: React.PointerEvent) => {
+    if (!drag) return;
+    setDrag(undefined);
+    const r = panel.current?.getBoundingClientRect();
+    if (r && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) {
+      onClose();
+      onOut(drag.id, { x: e.clientX, y: e.clientY });
+    }
+  };
+  const title = name === OFF ? t(OFF) : name;
+  return (
+    <Modal opened={!!name && modules.length > 0} onClose={onClose} withCloseButton={false} centered size="lg" padding={0}
+      styles={{ content: { overflow: 'visible' }, body: { overflow: 'visible' } }}>
+      <div ref={panel} className={s.opened} data-folder-open={name} data-placing={placing || undefined} data-dragging={drag ? true : undefined}>
+        <div className={s.openedHead}>
+          <Title order={3} size="h4">{title}</Title>
+          <CloseButton onClick={onClose} aria-label={t('Close')} />
+        </div>
+        {placing && <Text size="sm" c="dimmed">{t('Drag a card out of the folder to put it on the home')}</Text>}
+        <div className={s.openedItems}>
+          {modules.map((m) => {
+            const id = m.project ?? '';
+            const moving = drag?.id === id;
+            const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={24} /></span><Text size="sm" fw={600} lineClamp={2} ta="center">{m.title}</Text></>;
+            if (!placing) return <a key={id} href={open(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
+            return (
+              <div key={id} className={s.openedItem} data-folder-item={id} data-moving={moving || undefined}
+                style={moving ? { translate: `${drag.dx}px ${drag.dy}px` } : undefined}
+                onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ id, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); }}
+                onPointerMove={(e) => { if (moving) setDrag({ ...drag, dx: e.clientX - drag.x, dy: e.clientY - drag.y }); }}
+                onPointerUp={up} onPointerCancel={() => setDrag(undefined)}>
+                {body}
+                <ActionIcon size="sm" variant="default" className={s.openedOut} onClick={() => onOut(id)} aria-label={t('Out of the folder')} title={t('Out of the folder')}
+                  onPointerDown={(e) => e.stopPropagation()} data-out={id}><IconFolderUp size={14} /></ActionIcon>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Modal>
   );
 }
 

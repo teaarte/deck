@@ -59,3 +59,23 @@ export function derive(saved: Saved, ids: string[], cols: number): Cell[] {
   }
   return out;
 }
+
+// returned lays modules back on the tiles at the first free cells, the cards of grid staying where they stand.
+export const returned = (grid: Cell[], ids: string[], cols: number) =>
+  derive({ columns: cols, own: true, cards: grid.map(({ i, ...c }) => ({ id: i, ...c })) }, [...grid.map((c) => c.i), ...ids], cols);
+
+// cellAt is the cell of the tiles under a point of the screen, the first row for a point above them.
+export function cellAt(x: number, y: number, box: DOMRect, cols: number, cell: { height: number; gap: number }) {
+  const w = (box.width - cell.gap * (cols - 1)) / cols;
+  return {
+    x: Math.min(cols - 1, Math.max(0, Math.floor((x - box.left) / (w + cell.gap)))),
+    y: Math.max(0, Math.floor((y - box.top) / (cell.height + cell.gap))),
+  };
+}
+
+// fresh is a name of a new folder the folders do not have: the word, then the word with a number.
+export function fresh(word: string, taken: string[]) {
+  let name = word;
+  for (let n = 2; taken.includes(name); n++) name = `${word} ${n}`;
+  return name;
+}

@@ -356,5 +356,112 @@ func TestRealBrowserTileDragAppliesOnDrop(t *testing.T) {
 	if after := shape(); after != before {
 		t.Fatalf("the layout changed its format after the drop:\nbefore %s\nafter  %s", before, after)
 	}
+	// A screenshot waits for the cards to stand still, which they do not while they jiggle.
+	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.until("the placing done", `!document.querySelector('[data-apps][data-placing]')`)
 	b.shot("tiles-drag")
+}
+
+// TestRealBrowserAFolderGivesBackItsItems: a card dropped on a card makes a folder, the opened one gives a card back by a
+// drag, renamed and deleted it leaves its cards on the desktop, a reload keeps it all. spec: SCR-026, DSCR-022
+func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		e.Project(name, harness.PlainManifest)
+	}
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1600, "height": 1000})
+	b.Open(e, "#/")
+	b.until("the cards", `document.querySelector('[data-cell="gamma"]') && document.querySelector('[data-cols]')`)
+	cols := colsOf(b)
+	if cols < 4 {
+		t.Fatalf("the tiles have %d columns, the folder needs 4", cols)
+	}
+	place(b, cols, harness.DeskCard{ID: "alpha", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "beta", X: 1, Y: 0, W: 1, H: 1},
+		harness.DeskCard{ID: "gamma", X: 2, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 1, W: 2, H: 2})
+	b.open(b.base + "/?reload=folder#/")
+	b.until("the cards where they were put", `document.querySelector('[data-cell="gamma"]') &&
+		document.querySelector('[data-cell="alpha"]').getBoundingClientRect().x < document.querySelector('[data-cell="beta"]').getBoundingClientRect().x`)
+	held := func() map[string]harness.DeskCard {
+		at := map[string]harness.DeskCard{}
+		for _, c := range desk(b, cols).Cards {
+			at[c.ID] = c
+		}
+		return at
+	}
+	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.until("the placing", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-card-menu="alpha"]')`)
+	// drop drags the card of one cell onto the middle of another and notes whether the other was marked to take it.
+	drop := func(from, onto string) {
+		b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+			const box = (sel) => page.locator(sel).boundingBox();
+			const a = await box('[data-cell="` + from + `"]'), o = await box('[data-cell="` + onto + `"]');
+			await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+			await page.mouse.move(o.x + o.width / 2, o.y + o.height / 2, { steps: 12 });
+			await page.waitForTimeout(200);
+			const marked = await page.locator('[data-cell="` + onto + `"][data-drop]').count();
+			await page.mouse.up();
+			await page.evaluate((n) => { window.__marked = String(n); }, marked);
+		}`})
+		if got := b.eval(`window.__marked`); got != "1" {
+			t.Fatalf("the card %s was not marked to take %s: %s", onto, from, got)
+		}
+	}
+	drop("alpha", "beta")
+	b.until("a folder of alpha and beta in beta's cell", `document.querySelector('[data-folder="Folder"] [data-folder-module="alpha"]') &&
+		document.querySelector('[data-folder="Folder"] [data-folder-module="beta"]') && !document.querySelector('[data-cell="alpha"]') && !document.querySelector('[data-cell="beta"]')`)
+	drop("gamma", "folder:Folder")
+	b.until("gamma in the folder too", `document.querySelector('[data-folder="Folder"] [data-folder-module="gamma"]') && !document.querySelector('[data-cell="gamma"]')`)
+	e.Until("the folder of three kept in beta's cell", func() bool {
+		at := held()
+		f := at["folder:Folder"]
+		return f.X == 1 && f.Y == 0 && at["alpha"].In == "Folder" && at["beta"].In == "Folder" && at["gamma"].In == "Folder"
+	})
+	// The last column's top cell, beside the opened folder.
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+		const f = await page.locator('[data-folder-opens="Folder"]').boundingBox();
+		await page.mouse.click(f.x + f.width / 2, f.y + f.height / 2);
+		await page.locator('[data-folder-open="Folder"] [data-folder-item="gamma"]').waitFor();
+		await page.waitForTimeout(400);
+		const g = await page.locator('[data-folder-open="Folder"] [data-folder-item="gamma"]').boundingBox();
+		const room = await page.locator('[data-cols]').boundingBox();
+		await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down();
+		await page.mouse.move(room.x + room.width - 40, room.y + 60, { steps: 12 });
+		await page.mouse.up();
+	}`})
+	b.until("gamma back on the desktop, the folder closed", `document.querySelector('[data-cell="gamma"]') && !document.querySelector('[data-folder-open]') &&
+		!document.querySelector('[data-folder="Folder"] [data-folder-module="gamma"]') && document.querySelector('[data-apps][data-placing]')`)
+	e.Until("gamma kept in the cell it was dragged to", func() bool {
+		at := held()
+		return at["gamma"].In == "" && at["gamma"].X == int64(cols-1) && at["gamma"].Y == 0 && at["alpha"].In == "Folder"
+	})
+	b.eval(`(document.querySelector('[data-card-menu="folder:Folder"]').click(), '')`)
+	b.until("the folder's menu", `document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`)
+	b.type_(`document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`, "Seldom")
+	b.eval(`(document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), '')`)
+	b.until("the folder renamed", `document.querySelector('[data-folder="Seldom"] [data-folder-module="alpha"]') && !document.querySelector('[data-folder="Folder"]')`)
+	b.eval(`(document.querySelector('[data-card-menu="folder:Seldom"]').click(), '')`)
+	b.until("the renamed folder's menu", `document.querySelector('[data-card-menu-list="folder:Seldom"] [data-delete-folder]')`)
+	b.eval(`(document.querySelector('[data-card-menu-list="folder:Seldom"] [data-delete-folder]').click(), '')`)
+	b.until("both cards back on the desktop, the folder gone", `document.querySelector('[data-cell="alpha"]') && document.querySelector('[data-cell="beta"]') && !document.querySelector('[data-folder]')`)
+	var left map[string]harness.DeskCard
+	e.Until("the layout kept without a folder", func() bool {
+		left = held()
+		_, folder := left["folder:Seldom"]
+		return !folder && left["alpha"].In == "" && left["beta"].In == "" && left["gamma"].X == int64(cols-1)
+	})
+	rects := `['alpha', 'beta', 'gamma', 'today'].map((id) => { const r = document.querySelector('[data-cell="' + id + '"]').getBoundingClientRect(); return id + ' ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); }).join('; ')`
+	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.until("the placing done", `!document.querySelector('[data-apps][data-placing]')`)
+	before := b.eval(rects)
+	b.open(b.base + "/?reload=after#/")
+	b.until("the cards after the reload", `document.querySelector('[data-cell="alpha"]') && document.querySelector('[data-cell="gamma"]')`)
+	want, _ := json.Marshal(before)
+	b.until("the layout after the reload as left: "+before, `(() => { try { return (`+rects+`) === `+string(want)+` } catch { return false } })()`)
+	if got := held(); !maps.Equal(got, left) {
+		t.Fatalf("the stored layout changed on a reload:\nbefore %+v\nafter  %+v", left, got)
+	}
+	b.shot("tiles-folder")
 }

@@ -91,6 +91,7 @@ type mascotSetIn struct {
 	Waiting  string `type:"file" opt:"" desc:"The frame of waiting for the owner, as idle"`
 	Done     string `type:"file" opt:"" desc:"The frame of done, as idle"`
 	Error    string `type:"file" opt:"" desc:"The frame of error, as idle"`
+	Reset    bool   `opt:"" desc:"Back to today's Deki: drops the name and the frames, given alone"`
 }
 
 // frame is a checked frame of a state, its picture's format and side.
@@ -100,7 +101,7 @@ type frame struct {
 	ref           files.Ref
 }
 
-// mascotSet names the mascot, gives it six frames, or both; a frame is refused unless all six are one picture type of
+// mascotSet names the mascot, gives it six frames, or both, or resets it; a frame is refused unless all six are one picture type of
 // one square size within frameBytes. spec: SCR-038
 func (s *Service) mascotSet(ctx context.Context, act registry.Actor, in mascotSetIn) (any, error) {
 	name := strings.TrimSpace(in.Name)
@@ -116,6 +117,12 @@ func (s *Service) mascotSet(ctx context.Context, act registry.Actor, in mascotSe
 		} else {
 			given = append(given, st)
 		}
+	}
+	if in.Reset {
+		if name != "" || len(given) > 0 {
+			return nil, registry.Invalid("reset goes alone, without a name or frames")
+		}
+		return s.mascotReset(ctx, act)
 	}
 	if name == "" && len(given) == 0 {
 		return nil, registry.Invalid("give the mascot a name, its six frames, or both")
@@ -159,6 +166,29 @@ func (s *Service) mascotSet(ctx context.Context, act registry.Actor, in mascotSe
 	})
 	if err != nil {
 		s.Pictures.Drop(ctx, kept...)
+		return nil, err
+	}
+	return s.mascotGet(ctx, act, mascotGetIn{})
+}
+
+// mascotReset makes the mascot today's Deki again; its frames go to the trash.
+func (s *Service) mascotReset(ctx context.Context, act registry.Actor) (any, error) {
+	m, err := access.Master(ctx, s.St.Q, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		if err := settings.SetMascotName(ctx, q, act.Workspace, ""); err != nil {
+			return err
+		}
+		for _, st := range States {
+			if err := s.dropFrame(ctx, q, m.ID, st); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, err
 	}
 	return s.mascotGet(ctx, act, mascotGetIn{})
@@ -209,23 +239,29 @@ func (s *Service) keepFrames(ctx context.Context, act registry.Actor, m db.Proje
 	return kept, nil
 }
 
-// putFrame makes a stored file the master's picture of a state of the mascot; the one before goes to the trash.
-func (s *Service) putFrame(ctx context.Context, q *db.Queries, master int64, state string, file int64) error {
+// dropFrame sends the master's picture of a state of the mascot to the trash, if it has one.
+func (s *Service) dropFrame(ctx context.Context, q *db.Queries, master int64, state string) error {
 	slot := frameSlot(state)
 	old, err := q.GetPicture(ctx, db.GetPictureParams{ProjectID: master, Slot: slot, Scheme: "light"})
-	switch {
-	case err == nil:
-		if _, err := q.BindFile(ctx, db.BindFileParams{OwnerKind: files.TrashKind, OwnerID: s.St.Now().Unix(), ID: old.FileID,
-			ProjectID: master, FromKind: files.PictureKind, FromID: old.ID}); err != nil {
-			return err
-		}
-		if err := q.DeletePicture(ctx, db.DeletePictureParams{ProjectID: master, Slot: slot, Scheme: "light"}); err != nil {
-			return err
-		}
-	case !errors.Is(err, sql.ErrNoRows):
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
-	pic, err := q.PutPicture(ctx, db.PutPictureParams{ProjectID: master, Slot: slot, Scheme: "light", FileID: file,
+	if _, err := q.BindFile(ctx, db.BindFileParams{OwnerKind: files.TrashKind, OwnerID: s.St.Now().Unix(), ID: old.FileID,
+		ProjectID: master, FromKind: files.PictureKind, FromID: old.ID}); err != nil {
+		return err
+	}
+	return q.DeletePicture(ctx, db.DeletePictureParams{ProjectID: master, Slot: slot, Scheme: "light"})
+}
+
+// putFrame makes a stored file the master's picture of a state of the mascot; the one before goes to the trash.
+func (s *Service) putFrame(ctx context.Context, q *db.Queries, master int64, state string, file int64) error {
+	if err := s.dropFrame(ctx, q, master, state); err != nil {
+		return err
+	}
+	pic, err := q.PutPicture(ctx, db.PutPictureParams{ProjectID: master, Slot: frameSlot(state), Scheme: "light", FileID: file,
 		Now: store.Time(s.St.Now())})
 	if err != nil {
 		return err
@@ -242,7 +278,7 @@ func (s *Service) mascotCommands() []*registry.Command {
 			"The mascot: the name it and the master are shown by, and the frame of each of its six states (idle, thinking, working, waiting, done, error); no frames while it is today's Deki.",
 			registry.OwnerSide, s.mascotGet).Brings(registry.FromDeck).On(events.Settings, events.Files),
 		registry.Def("mascot_set", "Set mascot",
-			"Names the mascot, gives it six frames, one a state, or both. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
+			"Names the mascot, gives it six frames, one a state, or both; reset makes it today's Deki again. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
 			registry.OwnerSide, s.mascotSet).Brings(registry.FromDeck).Stays(),
 	}
 }

@@ -10253,8 +10253,8 @@
     {
       "name": "deck.mascot_set",
       "title": "Set mascot",
-      "description": "Names the mascot, gives it six frames, one a state, or both. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
-      "tool": "Names the mascot, gives it six frames, one a state, or both. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
+      "description": "Names the mascot, gives it six frames, one a state, or both; reset makes it today's Deki again. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
+      "tool": "Names the mascot, gives it six frames, one a state, or both; reset makes it today's Deki again. The frames are one picture type of one square size, each at most 2 MB; a frame missing or unlike the others is refused. The master's project keeps its name and rights.",
       "callers": [
         "owner",
         "master"
@@ -10295,12 +10295,16 @@
             "description": "The frame of error, as idle",
             "format": "file",
             "type": "string"
+          },
+          "reset": {
+            "description": "Back to today's Deki: drops the name and the frames, given alone",
+            "type": "boolean"
           }
         },
         "type": "object"
       },
       "traits": [
-        "fields:done,error,idle,name,thinking,waiting,working",
+        "fields:done,error,idle,name,reset,thinking,waiting,working",
         "stays"
       ],
       "gate": {

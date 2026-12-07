@@ -89,4 +89,15 @@ func TestTheMascotIsASettingOfItsOwn(t *testing.T) {
 	if _, rightsAfter := e.Call("deck.rights_list", map[string]any{"project": "master"}); !bytes.Equal(rightsBefore, rightsAfter) {
 		t.Fatalf("the master's rights stay as they were:\n%s\n%s", rightsBefore, rightsAfter)
 	}
+
+	e.Refused("deck.mascot_set", map[string]any{"reset": true, "name": "Owl"}, 422, "reset goes alone")
+	m = mascot{}
+	e.Must("deck.mascot_set", map[string]any{"reset": true}, &m)
+	if m.Name != "Deki" || m.Frames != nil {
+		t.Fatalf("reset makes the mascot today's Deki again: %+v", m)
+	}
+	e.Must("deck.menu_get", map[string]any{}, &menu)
+	if menu.Master.Title != "Deki" {
+		t.Fatalf("after reset the menu names the master Deki: %+v", menu.Master)
+	}
 }

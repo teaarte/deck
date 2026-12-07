@@ -1,13 +1,13 @@
 import { Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { entryOf, placesOf, useMenuData } from '../hooks/useMenu';
+import { entryOf, isPlace, placesOf, useMenuData } from '../hooks/useMenu';
 import { usePhone } from '../hooks/usePhone';
 import { ModuleHead, ModuleMore } from './ModuleHead';
 import { NamedIcon } from '../ui/NamedIcon';
 import { href, useRoute } from './router';
 import s from './shell.module.css';
 
-// Places are the tabs of the screens of the project or of deck the owner is in, when the cards stand for the menu.
+// Places are the tabs of the screens of the module the owner is in, or one row of deck's and the master's.
 // slot is where a screen puts the button of its side panel on a phone, at the end of the row.
 export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
   const { t } = useTranslation();
@@ -27,8 +27,8 @@ export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
     {head}
     <nav className={s.places} aria-label={t('Screens')} data-places>
       {places.map((p) => (
-        <a key={p.name} href={href({ project: p.project, screen: p.name })} className={s.place}
-          aria-current={p.name === route.screen ? 'page' : undefined} data-active={p.name === route.screen || undefined}>
+        <a key={(p.project ?? '') + '/' + p.name} href={href({ project: p.project, screen: p.name })} className={s.place}
+          aria-current={isPlace(p, route.project, route.screen) ? 'page' : undefined} data-active={isPlace(p, route.project, route.screen) || undefined}>
           <NamedIcon name={p.icon} fallback={p.title} size={16} />
           <span>{p.title}</span>
         </a>

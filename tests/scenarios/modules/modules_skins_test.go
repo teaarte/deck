@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"image/color"
 	"strings"
 	"testing"
 
@@ -188,5 +189,60 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	e.WaitState(e.RunsOf("master", "skin")[1].ID, "done")
 	if sk := read().Nodes["root"].Widget.Skin; sk == nil || sk.Look.Glow != 0.8 {
 		t.Fatalf("the skin of the revision before is still worn: %+v", sk)
+	}
+}
+
+// TestAWidgetLayerIsKeptByThemeAndSize: a picture layer set for a theme and a size of the card is given at that size
+// in that theme only, set again it replaces the one before, and a file that is not a picture is refused.
+func TestAWidgetLayerIsKeptByThemeAndSize(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("tasks", harness.Manifest(`{"collections": [{"name": "tasks", "description": "A task.", "key": "title", "display": "title",
+    "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],
+  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [{"name": "open", "title": "Open", "type": "number", "source": {"collection": "tasks"}}]}}`))
+	var a struct{ Name string }
+	e.Must("deck.theme_get", nil, &a)
+	layers := func() []map[string]string {
+		var m struct {
+			Root  string
+			Nodes map[string]struct {
+				Widget struct {
+					Skin *struct{ Layers []map[string]string }
+				}
+			}
+		}
+		e.Must("deck.widget_get", map[string]any{"project": "tasks"}, &m)
+		if sk := m.Nodes[m.Root].Widget.Skin; sk != nil {
+			return sk.Layers
+		}
+		return nil
+	}
+	set := func(size string) int64 {
+		id := e.Upload("tasks", "layer.png", "image/png", harness.Solid(color.RGBA{R: 40, G: 90, B: 200, A: 255}))
+		var out struct{ File int64 }
+		e.Must("deck.widget_layer_set", map[string]any{"project": "tasks", "size": size, "file": fmt.Sprint(id)}, &out)
+		return out.File
+	}
+
+	first := set("2x2")
+	if got := layers(); len(got) != 1 || got[0]["size"] != "2x2" || got[0]["picture"] != fmt.Sprintf("/api/files/%d", first) {
+		t.Fatalf("the layer of theme %s is given at 2x2 and not at 1x1: %+v", a.Name, got)
+	}
+	second := set("2x2")
+	if got := layers(); len(got) != 1 || got[0]["picture"] != fmt.Sprintf("/api/files/%d", second) || second == first {
+		t.Fatalf("a layer set twice keeps one picture, the second: %+v (first %d, second %d)", got, first, second)
+	}
+
+	text := e.Upload("tasks", "notes.txt", "text/plain", "not a picture")
+	e.Refused("deck.widget_layer_set", map[string]any{"project": "tasks", "size": "1x1", "file": fmt.Sprint(text)}, 422, "not a picture")
+	e.Refused("deck.widget_layer_set", map[string]any{"project": "tasks", "size": "3x3", "file": fmt.Sprint(second)}, 422, "3x3")
+	if got := layers(); len(got) != 1 || got[0]["size"] != "2x2" {
+		t.Fatalf("a refused layer changes nothing: %+v", got)
+	}
+
+	e.Must("deck.theme_save", map[string]any{"name": "paper", "text": `{"version": 1, "title": {"en": "Paper"}, "mood": "m"}`}, nil)
+	e.Must("deck.theme_use", map[string]any{"name": "paper"}, nil)
+	if got := layers(); len(got) != 0 {
+		t.Fatalf("a layer of theme %s is not given under paper: %+v", a.Name, got)
 	}
 }

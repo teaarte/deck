@@ -1238,3 +1238,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   revision of the worn theme for each widget that has one by its trigger `on: theme` (command `skin`, input project,
   widget, theme, revision and the model of the role widget).
   Modules: nothing; the master's own widgets skill says how to make one.
+- 2026-12-07: a widget's skin may have picture layers, kept by deck by theme and size of the card: the command
+  `deck.widget_layer_set` (project, widget, size, theme, file) sets the picture of one, in place of the one before, and
+  refuses a file that is not a picture or a size the widget has not. `deck.widget_get` gives in `skin.layers` the
+  layers of the worn theme, each with its `size`, and none of another theme; the `layers` of a skin document are not
+  given. The master draws them by the image model once a theme and size.
+  Modules: nothing; a module's skin document leaves `layers` out.

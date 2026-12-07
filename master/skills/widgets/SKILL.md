@@ -33,10 +33,19 @@ and buttons.
      the text stays readable; `float`, `glow`, `blur`, `reflection` and `particles`, each from 0 to 1.
    - `states`: a look by the value of the widget's `out` named `state` (its `enum`), over `look`; the card wears the
      one of the value it shows. Leave it out when the widget has no such `out`.
-   - Leave `layers` and `shader` out: an adapter may skip them, and the parameters above carry the look.
+   - Leave `layers` and `shader` out: deck gives the layers it keeps (below), an adapter may skip both, and the
+     parameters above carry the look.
 4. `deck.document_save` with the project, `name` `skins/<widget>.json`, `kind` `doc` and a `reason`. A skin the schema
    refuses is not saved: the answer says why; fix it and save again.
-5. Tell the owner in one sentence how the card looks now.
+5. Layers, only on the owner's word or in a run of `skin`: `deck.widget_get` gives in `skin.layers` the pictures deck
+   keeps for the worn theme, a `size` each. For each size of the widget without one, draw one picture with
+   `deck.model_call` of kind `image`, the model left out (deck's image model, the models assigned to `image`): the
+   card's mood and hue in the theme's mood, its proportions those of the size (2x1 twice as wide as high), quiet
+   behind the card's words, with no text, letters, numbers or logos. Set it with `deck.widget_layer_set` (project,
+   size, the file as `results/<the name the call gave>`; the theme deck wears by default). A layer is drawn once a
+   theme and size: a size that has one is not drawn again, a new revision of the theme included; a call that fails is
+   not repeated.
+6. Tell the owner in one sentence how the card looks now.
 
 ## The look
 

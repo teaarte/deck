@@ -18811,6 +18811,56 @@
       }
     },
     {
+      "name": "deck.widget_layer_set",
+      "title": "Set widget layer",
+      "description": "Sets the picture layer of a module's widget for a theme, the one deck wears by default, and a size of its card; deck keeps one a theme and size, the one it replaces goes to the trash. widget_get gives the layers of the theme deck wears in the widget's skin.",
+      "tool": "Sets the picture layer of a module's widget for a theme, the one deck wears by default, and a size of its card; deck keeps one a theme and size, the one it replaces goes to the trash. widget_get gives the layers of the theme deck wears in the widget's skin.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name",
+            "format": "project",
+            "type": "string"
+          },
+          "widget": {
+            "description": "Widget name; the module's one widget without one",
+            "type": "string"
+          },
+          "size": {
+            "description": "The size of the card the picture is drawn for, one of the widget's sizes, such as 2x2",
+            "type": "string"
+          },
+          "theme": {
+            "description": "The theme the picture is drawn for, by name; the theme deck wears without one",
+            "type": "string"
+          },
+          "file": {
+            "description": "The picture, with no text: an upload, a stored file of the project or the master, or results/\u003cname\u003e of the calling process",
+            "format": "file",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "size",
+          "file"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:file,project,size,theme,widget",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
       "name": "free-models.add",
       "title": "Add a model to deck",
       "description": "Asks the owner to add a model of the list to deck: a call of deck.model_set that waits for the owner's yes.",
@@ -20388,6 +20438,7 @@
       "deck.web_fetch",
       "deck.web_search",
       "deck.widget_get",
+      "deck.widget_layer_set",
       "free-models.add",
       "free-models.apply",
       "free-models.collect",
@@ -20583,6 +20634,7 @@
       "deck.web_fetch",
       "deck.web_search",
       "deck.widget_get",
+      "deck.widget_layer_set",
       "free-models.add",
       "free-models.apply",
       "free-models.collect",
@@ -20711,6 +20763,7 @@
       "deck.web_fetch",
       "deck.web_search",
       "deck.widget_get",
+      "deck.widget_layer_set",
       "free-models.add",
       "free-models.apply",
       "free-models.collect",
@@ -20862,7 +20915,8 @@
       "mcp__deck__version_get",
       "mcp__deck__web_fetch",
       "mcp__deck__web_search",
-      "mcp__deck__widget_get"
+      "mcp__deck__widget_get",
+      "mcp__deck__widget_layer_set"
     ],
     "allowed in a turn of notes": [
       "mcp__deck__assignment_set",
@@ -21030,7 +21084,8 @@
       "version_get",
       "web_fetch",
       "web_search",
-      "widget_get"
+      "widget_get",
+      "widget_layer_set"
     ],
     "listed in a turn of notes": [
       "approve",
@@ -21205,7 +21260,8 @@
       "version_get",
       "web_fetch",
       "web_search",
-      "widget_get"
+      "widget_get",
+      "widget_layer_set"
     ]
   },
   "rights": {

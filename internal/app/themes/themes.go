@@ -382,18 +382,21 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeNameIn) (
 	return out, nil
 }
 
-// Skin is the skin of a module's widget in the theme the workspace wears, made in any revision of it; none when it is
-// missing, broken or made in another theme, so the widget wears the theme's plain skin.
-func (s *Service) Skin(ctx context.Context, p db.Project, widget string) *protocol.Skin {
-	text, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindDoc, docs.SkinName(widget))
-	if err != nil || text == "" || docs.CheckSkin(text) != nil {
-		return nil
-	}
+// Skin is the skin of a module's widget in the theme the workspace wears, made in any revision of it, with the picture
+// layers of that theme; nil without either, so the widget wears the theme's plain skin.
+func (s *Service) Skin(ctx context.Context, p db.Project, w *manifest.Widget) *protocol.Skin {
+	theme := s.Current(ctx, p.WorkspaceID)
 	var sk struct {
 		Theme string `json:"theme"`
 		protocol.Skin
 	}
-	if json.Unmarshal([]byte(text), &sk) != nil || sk.Theme != s.Current(ctx, p.WorkspaceID) {
+	text, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindDoc, docs.SkinName(w.Name))
+	worn := err == nil && text != "" && docs.CheckSkin(text) == nil && json.Unmarshal([]byte(text), &sk) == nil && sk.Theme == theme
+	if !worn {
+		sk.Skin = protocol.Skin{}
+	}
+	sk.Layers = s.layers(ctx, p, w, theme)
+	if !worn && len(sk.Layers) == 0 {
 		return nil
 	}
 	return &sk.Skin

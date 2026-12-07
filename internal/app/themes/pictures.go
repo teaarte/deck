@@ -10,9 +10,11 @@ import (
 	"strings"
 
 	"deck2/internal/access"
+	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/files"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -76,7 +78,7 @@ func (s *Service) putPicture(ctx context.Context, act registry.Actor, p db.Proje
 		return 0, err
 	}
 	if !strings.HasPrefix(ref.Type, "image/") {
-		return 0, registry.Invalid("a %s is a picture, not %s", slot, ref.Type)
+		return 0, registry.Invalid("%s is %s, not a picture", ref.Name, ref.Type)
 	}
 	owner := registry.OwnerIn(act.Workspace)
 	f, _, err := ref.Open()
@@ -158,6 +160,59 @@ func (s *Service) themeImage(ctx context.Context, act registry.Actor, in themeIm
 		return nil, err
 	}
 	return map[string]any{"theme": in.Theme, "slot": in.Slot, "scheme": scheme, "file": id}, nil
+}
+
+type widgetLayerSetIn struct {
+	Project string `type:"project" desc:"Project name"`
+	Widget  string `opt:"" desc:"Widget name; the module's one widget without one"`
+	Size    string `desc:"The size of the card the picture is drawn for, one of the widget's sizes, such as 2x2"`
+	Theme   string `opt:"" desc:"The theme the picture is drawn for, by name; the theme deck wears without one"`
+	File    string `type:"file" desc:"The picture, with no text: an upload, a stored file of the project or the master, or results/<name> of the calling process"`
+}
+
+// layerSlot is the slot of the picture layer of a widget's card of a size.
+func layerSlot(widget, size string) string { return "layer:" + widget + ":" + size }
+
+// widgetLayer sets the picture layer of a module's widget for a theme and a size of its card, in place of the one
+// before, which goes to the trash. spec: SCR-035
+func (s *Service) widgetLayer(ctx context.Context, act registry.Actor, in widgetLayerSetIn) (any, error) {
+	p, err := access.Project(ctx, s.St.Q, registry.OwnerIn(act.Workspace), in.Project)
+	if err != nil {
+		return nil, err
+	}
+	m, err := docs.Manifest(ctx, s.St.Q, p)
+	if err != nil {
+		return nil, err
+	}
+	w := m.Widget
+	if w == nil || (in.Widget != "" && in.Widget != w.Name) {
+		return nil, registry.NotFound("no widget %q in %s", in.Widget, p.Name)
+	}
+	if !slices.Contains(w.Sizes, in.Size) {
+		return nil, registry.Invalid("the widget %s has no size %q: %s", w.Name, in.Size, strings.Join(w.Sizes, ", "))
+	}
+	theme := cmp.Or(in.Theme, s.Current(ctx, act.Workspace))
+	if !s.Exists(ctx, act.Workspace, theme) {
+		return nil, registry.NotFound("no theme %q", theme)
+	}
+	id, err := s.putPicture(ctx, act, p, layerSlot(w.Name, in.Size), theme, "light", in.File)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"project": p.Name, "widget": w.Name, "size": in.Size, "theme": theme, "file": id}, nil
+}
+
+// layers are the picture layers of a widget in a theme, one for each size of its card that has one.
+func (s *Service) layers(ctx context.Context, p db.Project, w *manifest.Widget, theme string) []protocol.SkinLayersElem {
+	var out []protocol.SkinLayersElem
+	for _, size := range w.Sizes {
+		pic, err := s.St.Q.GetPicture(ctx, db.GetPictureParams{ProjectID: p.ID, Slot: layerSlot(w.Name, size), Theme: theme, Scheme: "light"})
+		if err != nil {
+			continue
+		}
+		out = append(out, protocol.SkinLayersElem{Picture: files.At(pic.FileID), Size: &size})
+	}
+	return out
 }
 
 // keep moves the picture a new one replaces out of its place: a cover for every theme becomes the cover of the theme in
@@ -279,6 +334,9 @@ func (s *Service) pictureCommands() []*registry.Command {
 		registry.Def("theme_image_set", "Set theme picture",
 			"Sets a picture of a theme for the light or the dark scheme, or takes it off: cockpit, the scene of the card of Today, backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy and checks the words of Today over the cockpit.",
 			registry.OwnerSide, s.themeImage).Brings(registry.FromDeck).Stays(),
+		registry.Def("widget_layer_set", "Set widget layer",
+			"Sets the picture layer of a module's widget for a theme, the one deck wears by default, and a size of its card; deck keeps one a theme and size, the one it replaces goes to the trash. widget_get gives the layers of the theme deck wears in the widget's skin.",
+			registry.OwnerSide, s.widgetLayer).Brings(registry.FromDeck).Stays(),
 		registry.Read("project_covers_list", "Covers",
 			"Lists the covers of a module's card: the theme each is for, empty for every theme, its scheme and picture, and which ones the card shows in the theme in use.",
 			registry.Everyone, s.covers).Brief("project", "theme", "shown").On(events.Files, events.Documents, events.Settings),

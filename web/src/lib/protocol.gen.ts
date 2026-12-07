@@ -170,6 +170,10 @@ export interface Skin {
      * A picture file of the skin.
      */
     picture: string;
+    /**
+     * The size of the card the picture is drawn for; for every size without one.
+     */
+    size?: string;
   }[];
   /**
    * The main of a GLSL ES 3.0 fragment shader, run only in a sandboxed frame of the second origin; an adapter may skip it.

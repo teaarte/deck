@@ -340,6 +340,9 @@ type Skin struct {
 type SkinLayersElem struct {
 	// A picture file of the skin.
 	Picture string `json:"picture"`
+
+	// The size of the card the picture is drawn for; for every size without one.
+	Size *string `json:"size,omitempty,omitzero"`
 }
 
 // The parameters of a skin, each from 0 to 1 but the material's colors.

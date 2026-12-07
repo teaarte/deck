@@ -49,7 +49,9 @@ func format17(v string) bool { return v >= "v0.3.2" }
 // secret and an external one the owner never allowed; in format 17 as this tree raises the one of format 16.
 func keptManifest(v string) string {
 	if format17(v) {
-		return upgrade.Manifest(keptManifest16())
+		// The module has no views, so format 18 changed only its number.
+		current := fmt.Sprintf(`"version": %d`, manifest.FormatVersion)
+		return strings.Replace(upgrade.Manifest(keptManifest16()), current, `"version": 17`, 1)
 	}
 	return keptManifest16()
 }

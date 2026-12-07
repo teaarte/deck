@@ -34,6 +34,7 @@ export type AsksList = {
   project: string;
   read?: string;
   text: string;
+  topic?: number;
   turn?: boolean;
   waits?: string;
   what: string;

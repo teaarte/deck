@@ -64,6 +64,8 @@ type askView struct {
 	Kept bool `json:"kept,omitempty"`
 	// Turn marks a call of a tool of the agent's provider, which its turn makes itself once allowed.
 	Turn bool `json:"turn,omitempty"`
+	// Topic is the topic of the master's chat a question waits in, where the owner answers it in words.
+	Topic int64 `json:"topic,omitempty"`
 	// Waits is why a request waits for the owner, in the owner's words: the row of the table of decisions it takes.
 	Waits string `json:"waits,omitempty"`
 	// Parts are the requests of one process an item of by_work holds, each with its own buttons.
@@ -290,6 +292,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		if pl, err := ask.Decode[ask.Question](q.Payload); err == nil && len(pl.Questions) > 0 {
 			r.What = questionTitle(pl)
 		}
+		r.Topic = s.topicOf(ctx, q)
 	case ask.KindCall, ask.KindUnknown:
 		f, _ := ask.Decode[gateway.Frozen](q.Payload)
 		if s.Gateway != nil && q.State == ask.StateOpen {
@@ -383,6 +386,29 @@ func shortRead(tr func(string) string, from *untrusted.From, read string) string
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
 	return line
+}
+
+// topicOf is the topic of the master's chat a question waits in: of the message that shows it, else of the turn that
+// asks it; 0 for a question of a module.
+func (s *Service) topicOf(ctx context.Context, q db.Ask) int64 {
+	if pl, err := ask.Decode[ask.Shown](q.Payload); err == nil && pl.Message != 0 {
+		if m, err := s.St.Q.GetMessage(ctx, pl.Message); err == nil {
+			return m.TopicID
+		}
+	}
+	if !q.ProcessID.Valid {
+		return 0
+	}
+	p, err := s.St.Q.GetProcess(ctx, q.ProcessID.Int64)
+	if err != nil {
+		return 0
+	}
+	if proj, err := s.St.Q.GetProject(ctx, p.ProjectID); err != nil || proj.Builtin != 1 {
+		return 0
+	}
+	var in struct{ Topic int64 }
+	_ = json.Unmarshal([]byte(p.Input), &in)
+	return in.Topic
 }
 
 func (s *Service) processName(ctx context.Context, id int64) string {

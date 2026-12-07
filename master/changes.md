@@ -1310,3 +1310,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-07: deck's MCP tools of a turn carry no `title`, only the name, description and input; `commands_list`
   and `command_describe` still give each command's title.
   Modules: nothing.
+- 2026-12-07: the island is deck's widget `island` (`deck.widget_get {widget: "island"}`) at the top of every screen:
+  its outs are `attention` (`attention_get` cut to `state`, `line` and `count`) and `ask`, the first item of
+  `asks_list` cut to what and why (`headline`, `what`, `why`) and its buttons. A request of `asks_list` that is a
+  question of the master's chat gives `topic`, the topic it waits in. An object out of deck's own widgets takes a
+  `limit` that cuts a list.
+  Modules: nothing.

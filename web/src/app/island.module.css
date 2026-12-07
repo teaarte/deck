@@ -1,0 +1,104 @@
+/* The island lies in the flow of the page, so the engine draws its pill and its growth under nothing. */
+.place {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.place[data-phone] {
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.island {
+  --island-width: 240px;
+  --island-grow: 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: var(--island-width);
+  max-width: 100%;
+  border-radius: var(--deck-panel-radius);
+  transition: width var(--island-grow);
+}
+
+.island[data-grown] {
+  --island-width: min(420px, 100%);
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  text-align: start;
+}
+
+button.pill {
+  cursor: pointer;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--mantine-primary-color-light-color);
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+  padding: 0 6px;
+  border-radius: var(--mantine-radius-xl);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mantine-color-orange-contrast);
+  background: var(--mantine-color-orange-filled);
+}
+
+.body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--island-grow);
+}
+
+.island[data-grown] .body {
+  grid-template-rows: 1fr;
+}
+
+.inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card {
+  padding: 0 14px 14px;
+}
+
+:root[data-deck-motion='off'] .island,
+:root[data-deck-motion='off'] .body {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island,
+  .body {
+    transition: none;
+  }
+}

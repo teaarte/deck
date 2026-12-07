@@ -479,8 +479,8 @@ func (m *Manifest) objectOut(d *Deck, deck bool, where string, o Out, fail func(
 		fail("%s source: %s is not a deck command that only reads", where, src.From)
 	case o.Value != "" || o.Items != nil || o.Format != "" || o.Enum != nil || o.ContentMediaType != "" || o.Series:
 		fail("%s: an object is the answer of its read whole and takes nothing but its source", where)
-	case src.Rows != "" || src.Where != "" || src.Sort != "" || src.Limit != 0 || len(src.Fields) > 0:
-		fail("%s source: an object reads the answer whole, with no rows, where, sort, limit or fields", where)
+	case src.Rows != "" || src.Where != "" || src.Sort != "" || src.Limit < 0 || len(src.Fields) > 0:
+		fail("%s source: an object reads the answer whole, with no rows, where, sort or fields; a limit cuts a list", where)
 	}
 }
 

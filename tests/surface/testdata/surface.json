@@ -856,6 +856,9 @@
             "text": {
               "type": "string"
             },
+            "topic": {
+              "type": "integer"
+            },
             "turn": {
               "type": "boolean"
             },

@@ -86,8 +86,8 @@ func Widget(ctx context.Context, src Sources, req Request, w *manifest.Widget) (
 	return d, nil
 }
 
-// out is the value of a field of a widget and how many items its source gave: a scalar over rows, len(rows) by
-// default; an array or a series over each item, as many as the source's limit; an object the answer whole.
+// out is a field's value and how many items its source gave: a scalar over rows, len(rows) by default; an array or a
+// series over each item, as many as the source's limit; an object the answer whole, a list of it cut to the limit.
 func (r *renderer) out(o manifest.Out) (any, int, error) {
 	if o.Type == "object" {
 		input, err := r.input(o.Source.Input)
@@ -95,6 +95,9 @@ func (r *renderer) out(o manifest.Out) (any, int, error) {
 			return nil, 0, err
 		}
 		v, err := r.src.Read(r.ctx, o.Source.From, input, r.scope)
+		if l, ok := v.([]any); ok && o.Source.Limit > 0 && len(l) > o.Source.Limit {
+			v = l[:o.Source.Limit]
+		}
 		return v, 1, err
 	}
 	items, err := r.items(o.Source, nil)

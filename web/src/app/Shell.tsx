@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Title } from '@mantine/core';
+import { Group, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { tally } from '../lib/tally';
 import { openTopic, setChatScreen } from '../chat/chatStore';
@@ -17,6 +17,7 @@ import { ModuleMark } from './ModuleHead';
 import { Backdrop } from './Backdrop';
 import { startEngine } from '../engine/engine';
 import { ChatPanel } from './ChatPanel';
+import { Island } from './Island';
 import { MasterButton } from './MasterButton';
 import { ModuleLead } from './ModuleLead';
 import { PhoneTabs } from './PhoneTabs';
@@ -27,8 +28,8 @@ import { dropParam, onMove, useMoving, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 
-// Shell is the frame of deck over the engine's canvas: the tiles or a screen under the tabs of its screens, and the chat
-// with the master beside it; on a phone the tabs of deck at its foot.
+// Shell is the frame of deck over the engine's canvas: the tiles or a screen under the tabs of its screens, the island
+// at the top, and the chat with the master beside it; on a phone the tabs of deck at its foot.
 export function Shell() {
   useEffect(startEngine, []);
   const { t } = useTranslation();
@@ -77,6 +78,7 @@ export function Shell() {
       <div className={s.shell} data-full={(side && full) || undefined} data-phone={phone || undefined} data-dragging={dragging || undefined}
         style={!phone ? { gridTemplateColumns: [!(side && full) && 'minmax(0, 1fr)', side && (full ? 'minmax(0, 1fr)' : 'auto')].filter(Boolean).join(' ') } : undefined}>
         <main className={s.main} data-main data-main-apps={apps || undefined}>
+          {phone && <Island phone />}
           {phone ? (
             (heading || route.record) && (
               <header className={s.phoneHead} data-phone-head>
@@ -85,7 +87,12 @@ export function Shell() {
                 {heading && <Title order={1} className={s.phoneTitle} data-phone-title>{heading}</Title>}
               </header>
             )
-          ) : <Toolbar master={!chat && <MasterButton m={menu.master} open={chat} onClick={toggle} />} />}
+          ) : <Toolbar master={(
+            <Group gap="xs" wrap="nowrap" align="flex-start" miw={0}>
+              {!chat && <Group h={40}><MasterButton m={menu.master} open={chat} onClick={toggle} /></Group>}
+              <Island />
+            </Group>
+          )} />}
           {!apps && <Places slot={setSlot} />}
           {apps ? <Apps /> : (
             <ScreenLead.Provider value={lead}>

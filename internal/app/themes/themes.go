@@ -271,9 +271,6 @@ func (s *Service) check(ctx context.Context, act registry.Actor, in themeCheckIn
 		}
 	}
 	out := checkOut{Problems: check(in.Name, raw)}
-	if in.Name != "" {
-		out.Problems = append(out.Problems, s.overPictures(ctx, act.Workspace, in.Name, raw)...)
-	}
 	out.OK = len(out.Problems) == 0
 	if in.Text == "" {
 		out.Preview = preview(in.Name)
@@ -454,20 +451,6 @@ func (s *Service) themeCommands() []*registry.Command {
 			"Puts a theme on the whole deck.",
 			registry.OwnerOnly, s.use).Stays(),
 	}
-}
-
-// overPictures are the problems of the text of the cockpit over its picture, by its main color under the shade.
-func (s *Service) overPictures(ctx context.Context, ws int64, name string, raw []byte) []string {
-	pics, err := s.St.Q.ListThemePictures(ctx, db.ListThemePicturesParams{WorkspaceID: ws, Theme: name})
-	if err != nil {
-		return nil
-	}
-	c := files.ThemeImage(pics, "cockpit", name)
-	t, err := theme.Parse(raw)
-	if c == nil || err != nil {
-		return nil
-	}
-	return t.ContrastOver("cockpit", map[string]string{"light": c.Color, "dark": cmp.Or(c.DarkColor, c.Color)})
 }
 
 // Exists reports whether a theme of the name is there, shipped or the owner's.

@@ -53,7 +53,7 @@ type Look struct {
 	Radius  string   `json:"radius"`
 	Density string   `json:"density"`
 	CSS     string   `json:"css"`
-	// Images are the pictures of the theme by slot, as covers are: the cockpit, the backdrop and the pattern.
+	// Images are the pictures of the theme by slot, as covers are: the backdrop and the pattern.
 	Images map[string]any `json:"images"`
 	// Tokens are its design tokens by scheme, named by MCP Apps' style variables, each value resolved.
 	Tokens map[string]map[string]string `json:"tokens"`
@@ -142,8 +142,8 @@ func NameOf(doc string) string {
 //go:embed shipped
 var shipped embed.FS
 
-// Slots are the pictures a theme may have: the cockpit's card, the page behind and a tile repeated over it.
-var Slots = []string{"cockpit", "backdrop", "pattern"}
+// Slots are the pictures a theme may have: the page behind and a tile repeated over it.
+var Slots = []string{"backdrop", "pattern"}
 
 // Shipped is a picture deck ships with a theme, <slot>-<scheme>.webp, nil for none.
 func Shipped(name, file string) []byte {
@@ -611,34 +611,4 @@ func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 		}
 	}
 	return out, nil
-}
-
-// ContrastOver names the pairs that read under Least when the token of a card is the main color of its picture, by
-// scheme; a scheme without a color is left as it is.
-func (t *Theme) ContrastOver(token string, colors map[string]string) []string {
-	over := *t
-	over.Light, over.Dark = maps.Clone(t.Light), maps.Clone(t.Dark)
-	if over.Light == nil {
-		over.Light = map[string]string{}
-	}
-	if over.Dark == nil {
-		over.Dark = map[string]string{}
-	}
-	for scheme, c := range colors {
-		if c == "" {
-			continue
-		}
-		if scheme == "dark" {
-			over.Dark[token] = c
-		} else {
-			over.Light[token] = c
-		}
-	}
-	var out []string
-	for _, p := range over.Contrast() {
-		if strings.Contains(p, "on "+token) {
-			out = append(out, "over its picture: "+p)
-		}
-	}
-	return out
 }

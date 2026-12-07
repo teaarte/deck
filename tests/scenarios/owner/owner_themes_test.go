@@ -12,8 +12,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// A theme has its pictures apart from its text: the scene of Today and the backdrop by scheme, which the client gets
-// with the theme; the words of Today are checked over the scene, and a deleted theme takes its pictures along.
+// A theme has its pictures apart from its text: the pattern and the backdrop by scheme, which the client gets with the
+// theme; there is no scene of Today, and a deleted theme takes its pictures along.
 func TestAThemeHasItsPictures(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
@@ -22,30 +22,24 @@ func TestAThemeHasItsPictures(t *testing.T) {
 		id := e.Upload("master", slot+".png", "image/png", harness.Solid(c))
 		e.Must("deck.theme_image_set", map[string]any{"theme": "paper", "slot": slot, "scheme": scheme, "file": fmt.Sprint(id)}, nil)
 	}
-	put("cockpit", "light", color.RGBA{250, 250, 245, 255})
+	put("pattern", "light", color.RGBA{250, 250, 245, 255})
 	put("backdrop", "dark", color.RGBA{20, 22, 30, 255})
 	var l themeLook
 	e.Must("deck.theme_get", map[string]any{"name": "paper"}, &l)
-	scene, back := l.Images["cockpit"], l.Images["backdrop"]
-	if !strings.HasPrefix(scene.Light, "/api/files/") || scene.Dark != scene.Light || !strings.HasPrefix(scene.Color, "#f") || back.Light != back.Dark || back.Light == "" {
+	tile, back := l.Images["pattern"], l.Images["backdrop"]
+	if !strings.HasPrefix(tile.Light, "/api/files/") || tile.Dark != tile.Light || !strings.HasPrefix(tile.Color, "#f") || back.Light != back.Dark || back.Light == "" {
 		t.Fatalf("the pictures of the theme by slot, a scheme without its own taking the other: %+v", l.Images)
 	}
 	if code, _ := e.Do("GET", back.Light, nil); code != 200 {
 		t.Fatalf("the client reads the backdrop: %d", code)
 	}
-	var c struct {
-		OK       bool
-		Problems []string
-	}
-	e.Must("deck.theme_check", map[string]any{"name": "paper"}, &c)
-	if c.OK || !strings.Contains(strings.Join(c.Problems, "\n"), "over its picture: light: tile-text on cockpit") {
-		t.Fatalf("white words of Today do not read over a white scene: %+v", c)
-	}
-	e.Refused("deck.theme_image_set", map[string]any{"theme": "nope", "slot": "cockpit", "remove": true}, 404, `no theme "nope"`)
-	e.Must("deck.theme_image_set", map[string]any{"theme": "paper", "slot": "cockpit", "remove": true}, nil)
+	id := e.Upload("master", "today.png", "image/png", harness.Solid(color.RGBA{250, 250, 245, 255}))
+	e.Refused("deck.theme_image_set", map[string]any{"theme": "paper", "slot": "cockpit", "file": fmt.Sprint(id)}, 422, "slot: value must be one of 'backdrop', 'pattern'")
+	e.Refused("deck.theme_image_set", map[string]any{"theme": "nope", "slot": "pattern", "remove": true}, 404, `no theme "nope"`)
+	e.Must("deck.theme_image_set", map[string]any{"theme": "paper", "slot": "pattern", "remove": true}, nil)
 	l = themeLook{}
 	e.Must("deck.theme_get", map[string]any{"name": "paper"}, &l)
-	if _, ok := l.Images["cockpit"]; ok {
+	if _, ok := l.Images["pattern"]; ok {
 		t.Fatalf("a picture taken off is gone: %+v", l.Images)
 	}
 	e.Must("deck.theme_delete", map[string]any{"name": "paper"}, nil)

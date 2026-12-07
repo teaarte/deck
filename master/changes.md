@@ -1330,3 +1330,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `state`, `line`, `mark`, `running`, `opens` and `hosts` are gone (`deck.attention_get` says the state, `today_get`
   the runs that hold the network).
   Modules: nothing.
+- 2026-12-07: a theme has no picture `cockpit` any more: `deck.theme_image_set` takes the slots `backdrop` and
+  `pattern`, `theme_get`'s `images` has no `cockpit`, and `theme_check` no longer checks Today's words over a picture.
+  A stored `cockpit` picture stays with its theme and goes when the theme is deleted.
+  Modules: nothing.

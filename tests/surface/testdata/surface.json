@@ -18076,8 +18076,8 @@
     {
       "name": "deck.theme_image_set",
       "title": "Set theme picture",
-      "description": "Sets a picture of a theme for the light or the dark scheme, or takes it off: cockpit, the scene of the card of Today, backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy and checks the words of Today over the cockpit.",
-      "tool": "Sets a picture of a theme for the light or the dark scheme, or takes it off: cockpit, the scene of the card of Today, backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy and checks the words of Today over the cockpit.",
+      "description": "Sets a picture of a theme for the light or the dark scheme, or takes it off: backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy.",
+      "tool": "Sets a picture of a theme for the light or the dark scheme, or takes it off: backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy.",
       "callers": [
         "owner",
         "master"
@@ -18090,9 +18090,8 @@
             "type": "string"
           },
           "slot": {
-            "description": "cockpit: the scene of the card of Today under its words; backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind",
+            "description": "backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind",
             "enum": [
-              "cockpit",
               "backdrop",
               "pattern"
             ],

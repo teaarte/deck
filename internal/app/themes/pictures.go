@@ -120,7 +120,7 @@ func (s *Service) putPicture(ctx context.Context, act registry.Actor, p db.Proje
 
 type themeImageSetIn struct {
 	Theme  string `desc:"The theme, by name"`
-	Slot   string `enum:"cockpit|backdrop|pattern" desc:"cockpit: the scene of the card of Today under its words; backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind"`
+	Slot   string `enum:"backdrop|pattern" desc:"backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind"`
 	File   string `type:"file" opt:"" desc:"The picture: an upload, a stored file of the master, or results/<name> of the calling process"`
 	Scheme string `opt:"" enum:"light|dark" desc:"The color scheme the picture is for: light by default; a scheme without its own shows the other"`
 	Remove bool   `opt:"" desc:"Take the picture of the slot off instead; without a scheme both"`
@@ -332,7 +332,7 @@ func (s *Service) pictureCommands() []*registry.Command {
 			"Sets the picture of the card of a project for a theme, or for every theme, and the light or the dark scheme, or takes it off; deck keeps a light copy for the cards. A cover for every theme it replaces stays the cover of the theme it was set in; one with no place left goes to the trash.",
 			registry.OwnerSide, s.projectCover).Brings(registry.FromDeck).Stays(),
 		registry.Def("theme_image_set", "Set theme picture",
-			"Sets a picture of a theme for the light or the dark scheme, or takes it off: cockpit, the scene of the card of Today, backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy and checks the words of Today over the cockpit.",
+			"Sets a picture of a theme for the light or the dark scheme, or takes it off: backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy.",
 			registry.OwnerSide, s.themeImage).Brings(registry.FromDeck).Stays(),
 		registry.Def("widget_layer_set", "Set widget layer",
 			"Sets the picture layer of a module's widget for a size of its card and a theme, by default the one deck wears; the one it replaces goes to the trash. widget_get gives the worn theme's layers in the skin.",

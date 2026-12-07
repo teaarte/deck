@@ -190,10 +190,6 @@ func TestRealBrowserTilesAndCharts(t *testing.T) {
 	cover := e.Upload("lab", "cover.png", "image/png", console())
 	e.Must("deck.project_cover_set", map[string]any{"project": "lab", "file": fmt.Sprint(cover)}, nil)
 	e.Must("deck.theme_save", map[string]any{"name": "pult", "text": `{"version": 1, "title": {"en": "Pult"}, "mood": "m", "accent": "orange"}`}, nil)
-	for _, scheme := range []string{"light", "dark"} {
-		id := e.Upload("master", "cockpit.png", "image/png", console())
-		e.Must("deck.theme_image_set", map[string]any{"theme": "pult", "slot": "cockpit", "scheme": scheme, "file": fmt.Sprint(id)}, nil)
-	}
 	e.Must("deck.theme_use", map[string]any{"name": "pult"}, nil)
 	b := Open(t)
 	for _, phone := range []bool{false, true} {

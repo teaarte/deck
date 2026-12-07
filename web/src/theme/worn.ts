@@ -7,7 +7,7 @@ import { createStore, useStore } from '../lib/store';
 
 // Worn is the theme the whole deck wears, as deck.theme_get gives it: the server checks and writes its CSS, the client
 // only puts it on the page. Its images by slot are pictures as covers are; the read's schema says only an object.
-export type Worn = Omit<ThemeGet, 'images'> & { images: Partial<Record<'cockpit' | 'backdrop' | 'pattern', Picture>> };
+export type Worn = Omit<ThemeGet, 'images'> & { images: Partial<Record<'backdrop' | 'pattern', Picture>> };
 
 const KEY = 'deck-theme';
 const BARE: Worn = { name: '', title: '', text: '', mood: '', current: true, schemes: ['light', 'dark'], font: {}, radius: 'md', density: 'default', css: '', images: {}, tokens: {} };

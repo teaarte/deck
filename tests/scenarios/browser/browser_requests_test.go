@@ -37,7 +37,7 @@ func TestRealBrowserARequestInWords(t *testing.T) {
 	e.Must("deck.model_set", map[string]any{"connection": "openrouter", "model": "qwen", "kind": "text", "call_usd": 0.01}, nil)
 	e.Project("films", harness.TestManifest([]string{harness.AgentCommand("r1", ""), harness.AgentCommand("r2", ""),
 		harness.AgentCommand("r3", ""), harness.AgentCommand("r4", "")}, nil))
-	topic := e.Say(0, "назначь модели для четырёх команд films")
+	e.Say(0, "назначь модели для четырёх команд films")
 	e.WaitAsk()
 
 	b := Open(t)
@@ -58,7 +58,7 @@ func TestRealBrowserARequestInWords(t *testing.T) {
 		}
 		b.shot("request-today-" + size.name)
 
-		b.open(b.base + fmt.Sprintf("/#/deck/chat?topic=%d", topic))
+		b.eval(`(document.querySelector('[data-chat-toggle][aria-expanded="true"]') || document.querySelector('[data-chat-toggle]').click(), '')`)
 		b.until("the request in the topic", `document.querySelector('[data-chat-ask] [data-change]')?.innerText.includes('→ openrouter/qwen')`)
 		card := b.eval(visibleText + `('[data-chat-ask]')`)
 		if strings.Count(card, "→ openrouter/qwen") != 4 || !strings.Contains(card, "Нужно для 4-го захода опыта.") || strings.ContainsAny(card, "{}") ||

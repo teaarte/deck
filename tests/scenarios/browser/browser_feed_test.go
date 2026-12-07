@@ -47,7 +47,7 @@ func TestRealBrowserAPressAsksAndTheAnswerComesToTheFeed(t *testing.T) {
 	e.WaitAsk()
 	b.open(b.base + "/#/deck/cockpit")
 	card := `document.querySelector('[data-focus-card]')`
-	b.until("the question of the run on Today", `document.querySelector('[data-kind]')?.innerText === 'Question' && `+card+`.innerText.includes('Which shelf?')`)
+	b.until("the question of the run on Today", card+`?.querySelector('[data-kind]')?.innerText === 'Question' && `+card+`.innerText.includes('Which shelf?')`)
 	b.shot("feed-question")
 	b.eval(`(` + card + `.querySelector('[data-option="bottom"]').click(), '')`)
 	b.until("Answer to unlock", `!([...`+card+`.querySelectorAll('button')].find((x) => x.innerText === 'Answer')?.disabled ?? true)`)

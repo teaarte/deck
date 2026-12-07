@@ -155,6 +155,8 @@ func TestRealBrowserMasterChat(t *testing.T) {
 	if len(ts) != 2 || ts[0].Title != "from the phone" {
 		t.Fatalf("the phone opened a topic of its own: %+v", ts)
 	}
+	b.open(b.base + fmt.Sprintf("/#/?chat=%d", ts[1].ID))
+	b.until("the address of a topic opens that topic", `!location.hash.includes('chat=') && [...document.querySelectorAll('[data-message="owner"]')].some((m) => m.innerText.includes('we are out of milk'))`)
 }
 
 // TestRealBrowserVoice records the microphone in the chat of the real browser: the recording goes to the whisper

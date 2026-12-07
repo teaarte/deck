@@ -1354,3 +1354,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Settings, `#/deck/settings?tab=Look`, and `deck.menu_get` names no `look`; the old address `#/deck/look` still
   opens that tab, `screen_capture` too. Tell the owner a theme is put on in Settings → Look.
   Modules: a prompt or skill that sends the owner to the screen Look says Settings → Look instead.
+- 2026-12-07: there is no chat screen; the line of 2026-11-11 that names `#/deck/chat` is out of date. A topic's
+  address is `#/?chat=<topic>`: the desktop with the chat open on that topic, so `screen_capture` of it draws the
+  topic a reply answers. The memory map's summaries of topics open the master's documents, where they are kept.
+  Modules: a prompt or skill that captures or links `#/deck/chat`: use `#/?chat=<topic>`.

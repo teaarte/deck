@@ -153,14 +153,24 @@ func TestMemoryMapIsALiveCustomBlock(t *testing.T) {
 	nodes := map[string]map[string]any{}
 	for _, n := range v.Items {
 		nodes[fmt.Sprint(n["id"])] = n
-		if open, _ := n["open"].(string); !strings.HasPrefix(open, "#/") {
+		open, _ := n["open"].(string)
+		if !strings.HasPrefix(open, "#/") {
 			t.Fatalf("every node opens its facts on a screen of deck: %+v", n)
+		}
+		if screen, ok := strings.CutPrefix(open, "#/deck/"); ok {
+			screen, _, _ = strings.Cut(screen, "?")
+			if code, body := e.Call("deck.screen_get", map[string]any{"screen": screen}); code != 200 {
+				t.Fatalf("node %v opens a screen deck has: %s %d %s", n["id"], open, code, body)
+			}
 		}
 	}
 	var index struct{ ID int64 }
 	e.Must("deck.document_get", map[string]any{"name": "memory/MEMORY.md"}, &index)
 	if got := nodes["owner"]["open"]; got != fmt.Sprintf("#/p/master/document/%d", index.ID) {
 		t.Fatalf("the owner's memory opens its index of facts: %v", got)
+	}
+	if got := nodes["summaries"]["open"]; got != "#/deck/files?path=master%2Fdocuments" {
+		t.Fatalf("the summaries of topics open the master's documents, where they are kept: %v", got)
 	}
 	if nodes["sleep"]["feeds"] != nil || nodes["sleep"]["trigger"] == nil || !strings.HasPrefix(fmt.Sprint(nodes["sleep"]["open"]), "#/deck/schedule?") {
 		t.Fatalf("sleep runs on its schedule and opens its runs; what it feeds is the master's HTML: %+v", nodes["sleep"])

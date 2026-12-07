@@ -177,7 +177,7 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 			Text: say("%d facts, %d lessons", owner.Facts, owner.Lessons), Meta: say("%d of %d index lines", owner.IndexLines, docs.IndexLimit)},
 		nodeRow{ID: "projects", Title: manifest.Tr(ws, "Memory of modules"), Icon: "apps", Open: "#/deck/files",
 			Text: say("%d facts, %d lessons", facts, lessons), Meta: say("%d modules", len(out.Projects)-1)},
-		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest, Open: "#/deck/chat",
+		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest, Open: files,
 			Text: say("%d topics summed up", sums.N)},
 		nodeRow{ID: "skills", Title: manifest.Tr(ws, "Skills"), Icon: "school", Open: files,
 			Text: say("%d skills, %d changed by you", len(skills), edited)},

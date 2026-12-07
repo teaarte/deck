@@ -64,10 +64,13 @@ export function Shell() {
     if (!cut) view?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CHANGE, easing: 'ease-out' });
   }, [at]);
   useEffect(() => setChatScreen(route), [route.project, route.screen, route.record, route.params?.tab]);
+  // ?chat=new opens a new topic, ?chat=<id> that topic: the address of a topic. spec: SCR-007, DSCR-033
   useEffect(() => {
-    if (route.params?.chat !== 'new') return;
+    const want = route.params?.chat;
+    const id = Number(want);
+    if (want !== 'new' && !(Number.isInteger(id) && id > 0)) return;
     dropParam('chat');
-    openTopic('new');
+    openTopic(want === 'new' ? 'new' : id);
   }, [route.params?.chat]);
   // A screen the owner picks shows: the chat over it, the phone's sheet or the full width, steps aside.
   useEffect(() => onMove(() => {

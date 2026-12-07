@@ -74,7 +74,7 @@ func TestRealBrowserTheMasterSeesItsTopic(t *testing.T) {
 		if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
 			_ = json.Unmarshal([]byte(m[1]), &in)
 		}
-		out, bad := c.Tool(ctx, "screen_capture", map[string]any{"address": fmt.Sprintf("#/deck/chat?topic=%d", in.Topic)})
+		out, bad := c.Tool(ctx, "screen_capture", map[string]any{"address": fmt.Sprintf("#/?chat=%d", in.Topic)})
 		if bad {
 			out = "refused: " + out
 		}
@@ -86,8 +86,13 @@ func TestRealBrowserTheMasterSeesItsTopic(t *testing.T) {
 
 	e.Say(0, "look at this topic")
 	var shot struct{ Path, Error string }
-	if raw := <-shots; json.Unmarshal([]byte(raw), &shot) != nil || shot.Error != "" {
+	raw := <-shots
+	if json.Unmarshal([]byte(raw), &shot) != nil || shot.Path == "" {
 		t.Fatalf("the shot of the topic: %s", raw)
+	}
+	// A page of no screen or no topic shows its error, which the shot says.
+	if shot.Error != "" {
+		t.Fatalf("the shot draws the topic, not the page of an error: %q", shot.Error)
 	}
 	b, err := os.ReadFile(shot.Path)
 	if err != nil {

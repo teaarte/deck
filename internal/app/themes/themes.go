@@ -439,7 +439,7 @@ func (s *Service) themeCommands() []*registry.Command {
 			"Returns the JSON Schema of a theme with the catalog of its tokens, variables and classes.",
 			registry.Everyone, func(context.Context, registry.Actor, struct{}) (json.RawMessage, error) { return Format(), nil }).Brings(registry.FromDeck).On(registry.Static),
 		registry.Read("skin_format_get", "Skin format",
-			"Returns the JSON Schema of the skin of a module's widget, the document skins/<widget>.json of the module.",
+			"Returns the JSON Schema of a widget's skin, the module's document skins/<widget>.json.",
 			registry.Everyone, skinFormat).Brings(registry.FromDeck).On(registry.Static),
 		registry.Def("theme_check", "Check theme",
 			"Checks a theme without saving it: its schema, its CSS and the contrast of its text in both schemes with every accent; for a saved theme also the addresses of deck in it, light and dark.",

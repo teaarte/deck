@@ -84,7 +84,7 @@ func Read[In, Out any](name, title, desc string, callers []string, h func(ctx co
 		return c
 	}
 	c.params = append(c.params, Param{Name: "fields", Type: "string[]", Optional: true,
-		Desc: "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.<name> is a list's item by name"})
+		Desc: "Only these fields of the result or each row: a.b, also in a's JSON text; a.<name>, a list item by name"})
 	c.Input = Params(c.params...)
 	whole := c.Handler
 	sh := shapeOf(reflect.TypeFor[Out]())

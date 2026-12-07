@@ -26,7 +26,7 @@ type screenGetIn struct {
 	Changed string             `opt:"" desc:"Project the topics changed in; blocks that read no part of it are left out"`
 	Params  string             `type:"json" opt:"" desc:"Parameters of the screen from its address, as a JSON object of names to text: param.<name> in the screen, typed as it declares them"`
 	Lang    string             `opt:"" desc:"Language of the texts of the screen, such as ru; as written without one"`
-	State   protocol.ReadState `type:"json" opt:"" desc:"What the owner has opened: the filters picked, the pages shown, the collapsed blocks opened, the dialog open and the tabs shown; the blocks of the rest are read when they open"`
+	State   protocol.ReadState `type:"json" opt:"" desc:"What the owner has opened: filters picked, pages shown, collapsed blocks opened, the dialog and the tabs; the blocks of the rest are read when they open"`
 	Block   string             `opt:"" desc:"Id of a block: only the data of it and of the blocks inside it"`
 	Widget  string             `opt:"" desc:"Size of a tiles card, such as 2x1: a project's largest widget view that fits it, or deck's screen, filling the card"`
 }

@@ -90,7 +90,7 @@ func view(d db.Document, project string) documentView {
 }
 
 type documentsListIn struct {
-	Project     string `type:"project" opt:"" desc:"Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)"`
+	Project     string `type:"project" opt:"" desc:"Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)"`
 	Kind        string `opt:"" desc:"Only this kind"`
 	Deleted     bool   `opt:"" desc:"The deleted documents instead, which the owner can bring back"`
 	WithDeleted bool   `json:"with_deleted" opt:"" desc:"The deleted documents after the others when the owner reads; others get the rest alone"`
@@ -210,7 +210,7 @@ func (s *Service) mayChange(ctx context.Context, q *db.Queries, act registry.Act
 
 type documentGetIn struct {
 	Document int64  `type:"document" opt:"" desc:"Document id"`
-	Project  string `type:"project" opt:"" desc:"Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)"`
+	Project  string `type:"project" opt:"" desc:"Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)"`
 	Name     string `opt:"" desc:"Document name (path)"`
 	Revision int64  `opt:"" desc:"Revision number"`
 	Record   int64  `type:"record" opt:"" desc:"Record the named document belongs to"`
@@ -293,7 +293,7 @@ type documentSaveIn struct {
 	Old        []string `type:"text[]" opt:"" desc:"Parts of the current text to replace, each occurring in it exactly once, as it is or, in md documents, with runs of spaces and line breaks taken as one"`
 	New        []string `type:"text[]" opt:"" desc:"The text that replaces each old part, in the same order"`
 	IfRevision int64    `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
-	Project    string   `type:"project" opt:"" desc:"Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)"`
+	Project    string   `type:"project" opt:"" desc:"Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)"`
 	Record     int64    `type:"record" opt:"" desc:"Record the document belongs to"`
 	Reason     string   `opt:"" desc:"Why it changed"`
 }
@@ -568,7 +568,7 @@ func (s *Service) memoryScope(ctx context.Context, act registry.Actor, project, 
 
 type documentDeleteIn struct {
 	Document int64  `type:"document" opt:"" desc:"Document id"`
-	Project  string `type:"project" opt:"" desc:"Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)"`
+	Project  string `type:"project" opt:"" desc:"Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)"`
 	Name     string `opt:"" desc:"Document name (path)"`
 }
 

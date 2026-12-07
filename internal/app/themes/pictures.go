@@ -165,8 +165,8 @@ func (s *Service) themeImage(ctx context.Context, act registry.Actor, in themeIm
 type widgetLayerSetIn struct {
 	Project string `type:"project" desc:"Project name"`
 	Widget  string `opt:"" desc:"Widget name; the module's one widget without one"`
-	Size    string `desc:"The size of the card the picture is drawn for, one of the widget's sizes, such as 2x2"`
-	Theme   string `opt:"" desc:"The theme the picture is drawn for, by name; the theme deck wears without one"`
+	Size    string `desc:"A size of the widget, such as 2x2"`
+	Theme   string `opt:"" desc:"Theme name; the one deck wears without one"`
 	File    string `type:"file" desc:"The picture, with no text: an upload, a stored file of the project or the master, or results/<name> of the calling process"`
 }
 
@@ -335,7 +335,7 @@ func (s *Service) pictureCommands() []*registry.Command {
 			"Sets a picture of a theme for the light or the dark scheme, or takes it off: cockpit, the scene of the card of Today, backdrop, the page behind, or pattern, a tile repeated behind it. The pictures are not in the theme's text; deck keeps them with a light copy and checks the words of Today over the cockpit.",
 			registry.OwnerSide, s.themeImage).Brings(registry.FromDeck).Stays(),
 		registry.Def("widget_layer_set", "Set widget layer",
-			"Sets the picture layer of a module's widget for a theme, the one deck wears by default, and a size of its card; deck keeps one a theme and size, the one it replaces goes to the trash. widget_get gives the layers of the theme deck wears in the widget's skin.",
+			"Sets the picture layer of a module's widget for a size of its card and a theme, by default the one deck wears; the one it replaces goes to the trash. widget_get gives the worn theme's layers in the skin.",
 			registry.OwnerSide, s.widgetLayer).Brings(registry.FromDeck).Stays(),
 		registry.Read("project_covers_list", "Covers",
 			"Lists the covers of a module's card: the theme each is for, empty for every theme, its scheme and picture, and which ones the card shows in the theme in use.",

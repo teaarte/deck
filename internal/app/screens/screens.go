@@ -91,6 +91,6 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 
 func (s *Service) widgetCommands() []*registry.Command {
 	return []*registry.Command{registry.Def("widget_get", "Widget",
-		"A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size, and a module's skin in the theme deck wears) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+		"A widget in deck's protocol: a screen message whose root is the widget node, with the module's skin in the theme deck wears, and whose root data holds the value of each out by name.",
 		registry.OwnerSide, s.widgetGet).Brings(registry.FromData).Stays().Page()}
 }

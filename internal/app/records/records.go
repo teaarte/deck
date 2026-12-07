@@ -59,7 +59,7 @@ type recordsListIn struct {
 	Project    string `type:"project" opt:"" desc:"Project name; defaults to the caller's own project"`
 	Collection string `desc:"Collection name"`
 	Limit      int    `opt:"" desc:"At most this many, the newest; every record when omitted"`
-	Where      string `type:"json" opt:"" desc:"Only the records this expression over their fields is true for, as the where of a source of a screen, such as status == 'new' && score > 2; a JSON object of field to value means each field equals its value"`
+	Where      string `type:"json" opt:"" desc:"Only the records this expression over their fields holds for, as a screen source's where, such as status == 'new' && score > 2; or a JSON object of field to value, each equal"`
 }
 
 func (s *Service) recordsList(ctx context.Context, act registry.Actor, in recordsListIn) ([]View, error) {

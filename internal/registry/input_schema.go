@@ -23,7 +23,7 @@ type Param struct {
 // Params builds a closed object schema from parameters; its properties keep their order, so a form asks in it.
 func Params(ps ...Param) json.RawMessage {
 	props := []byte{'{'}
-	required := []string{}
+	var required []string
 	for i, p := range ps {
 		if i > 0 {
 			props = append(props, ',')
@@ -35,7 +35,11 @@ func Params(ps ...Param) json.RawMessage {
 			required = append(required, p.Name)
 		}
 	}
-	b, _ := json.Marshal(map[string]any{"type": "object", "properties": json.RawMessage(append(props, '}')), "required": required, "additionalProperties": false})
+	schema := map[string]any{"type": "object", "properties": json.RawMessage(append(props, '}')), "additionalProperties": false}
+	if len(required) > 0 {
+		schema["required"] = required
+	}
+	b, _ := json.Marshal(schema)
 	return b
 }
 

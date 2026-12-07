@@ -334,14 +334,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -503,14 +502,13 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -942,7 +940,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -972,14 +969,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -1502,7 +1498,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -1633,14 +1629,13 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -1772,14 +1767,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -4335,14 +4329,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -5392,14 +5385,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -6359,7 +6351,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -6555,14 +6547,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -6820,7 +6811,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -6989,14 +6980,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -7300,7 +7290,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7309,7 +7299,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -7340,7 +7329,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7362,14 +7351,13 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -7662,7 +7650,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7704,7 +7692,7 @@
         "additionalProperties": false,
         "properties": {
           "project": {
-            "description": "Project name; without it an agent of a project works in its own, the owner and the master in the workspace documents (memory/ names: the owner's memory, in project master)",
+            "description": "Project name; an agent's own without it, else the workspace documents (memory/ is the owner's memory, in project master)",
             "format": "project",
             "type": "string"
           },
@@ -7737,14 +7725,13 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -7879,7 +7866,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -8101,14 +8088,13 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -8638,7 +8624,6 @@
             "type": "boolean"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -8733,7 +8718,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -8766,7 +8750,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -8927,14 +8911,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -9067,14 +9050,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -9243,7 +9225,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -9323,14 +9305,13 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -9572,7 +9553,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -9807,14 +9788,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -9902,14 +9882,13 @@
             "type": "array"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -9994,14 +9973,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {},
@@ -10036,14 +10014,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -10165,14 +10142,13 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -10416,7 +10392,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -10502,14 +10478,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -11474,7 +11449,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -11771,14 +11746,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -12622,7 +12596,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -12736,14 +12709,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -12812,14 +12784,13 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -12901,7 +12872,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -13078,7 +13049,6 @@
             "type": "boolean"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -13114,7 +13084,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -13538,7 +13508,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -13631,7 +13601,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -13964,14 +13934,13 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -14478,14 +14447,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -14630,7 +14598,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -14815,7 +14783,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -14884,7 +14851,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -14969,7 +14936,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -15161,14 +15128,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -15424,14 +15390,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -15468,7 +15433,6 @@
       "input": {
         "additionalProperties": false,
         "properties": {},
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -15533,7 +15497,6 @@
             "type": "integer"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -15593,7 +15556,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -15666,7 +15629,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -15766,7 +15729,6 @@
             "type": "integer"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -15874,12 +15836,12 @@
             "type": "integer"
           },
           "where": {
-            "description": "Only the records this expression over their fields is true for, as the where of a source of a screen, such as status == 'new' \u0026\u0026 score \u003e 2; a JSON object of field to value means each field equals its value",
+            "description": "Only the records this expression over their fields holds for, as a screen source's where, such as status == 'new' \u0026\u0026 score \u003e 2; or a JSON object of field to value, each equal",
             "format": "json",
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
@@ -15955,7 +15917,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -16069,14 +16030,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -16405,7 +16365,7 @@
           },
           "state": {
             "additionalProperties": false,
-            "description": "What the owner has opened: the filters picked, the pages shown, the collapsed blocks opened, the dialog open and the tabs shown; the blocks of the rest are read when they open",
+            "description": "What the owner has opened: filters picked, pages shown, collapsed blocks opened, the dialog and the tabs; the blocks of the rest are read when they open",
             "properties": {
               "dialog": {
                 "type": "string"
@@ -16558,14 +16518,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -16623,14 +16582,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -16711,14 +16669,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -16765,8 +16722,8 @@
     {
       "name": "deck.skin_format_get",
       "title": "Skin format",
-      "description": "Returns the JSON Schema of the skin of a module's widget, the document skins/\u003cwidget\u003e.json of the module.",
-      "tool": "Returns the JSON Schema of the skin of a module's widget, the document skins/\u003cwidget\u003e.json of the module.",
+      "description": "Returns the JSON Schema of a widget's skin, the module's document skins/\u003cwidget\u003e.json.",
+      "tool": "Returns the JSON Schema of a widget's skin, the module's document skins/\u003cwidget\u003e.json.",
       "callers": [
         "owner",
         "master",
@@ -16776,14 +16733,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {},
@@ -16810,7 +16766,6 @@
       "input": {
         "additionalProperties": false,
         "properties": {},
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -16830,14 +16785,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -16909,14 +16863,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -17042,14 +16995,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -17148,14 +17100,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -17228,7 +17179,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -17283,14 +17233,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {},
@@ -17328,14 +17277,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -17688,14 +17636,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -17888,14 +17835,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -18236,14 +18182,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -18399,14 +18344,13 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -18609,7 +18553,6 @@
       "input": {
         "additionalProperties": false,
         "properties": {},
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -18628,7 +18571,6 @@
       "input": {
         "additionalProperties": false,
         "properties": {},
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -18649,14 +18591,13 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "description": "Only these fields of the result or each row: a.b, also in a's JSON text; a.\u003cname\u003e, a list item by name",
             "items": {
               "type": "string"
             },
             "type": "array"
           }
         },
-        "required": [],
         "type": "object"
       },
       "result": {
@@ -18775,8 +18716,8 @@
     {
       "name": "deck.widget_get",
       "title": "Widget",
-      "description": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size, and a module's skin in the theme deck wears) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
-      "tool": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size, and a module's skin in the theme deck wears) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+      "description": "A widget in deck's protocol: a screen message whose root is the widget node, with the module's skin in the theme deck wears, and whose root data holds the value of each out by name.",
+      "tool": "A widget in deck's protocol: a screen message whose root is the widget node, with the module's skin in the theme deck wears, and whose root data holds the value of each out by name.",
       "callers": [
         "owner",
         "master"
@@ -18798,7 +18739,6 @@
             "type": "string"
           }
         },
-        "required": [],
         "type": "object"
       },
       "traits": [
@@ -18813,8 +18753,8 @@
     {
       "name": "deck.widget_layer_set",
       "title": "Set widget layer",
-      "description": "Sets the picture layer of a module's widget for a theme, the one deck wears by default, and a size of its card; deck keeps one a theme and size, the one it replaces goes to the trash. widget_get gives the layers of the theme deck wears in the widget's skin.",
-      "tool": "Sets the picture layer of a module's widget for a theme, the one deck wears by default, and a size of its card; deck keeps one a theme and size, the one it replaces goes to the trash. widget_get gives the layers of the theme deck wears in the widget's skin.",
+      "description": "Sets the picture layer of a module's widget for a size of its card and a theme, by default the one deck wears; the one it replaces goes to the trash. widget_get gives the worn theme's layers in the skin.",
+      "tool": "Sets the picture layer of a module's widget for a size of its card and a theme, by default the one deck wears; the one it replaces goes to the trash. widget_get gives the worn theme's layers in the skin.",
       "callers": [
         "owner",
         "master"
@@ -18832,11 +18772,11 @@
             "type": "string"
           },
           "size": {
-            "description": "The size of the card the picture is drawn for, one of the widget's sizes, such as 2x2",
+            "description": "A size of the widget, such as 2x2",
             "type": "string"
           },
           "theme": {
-            "description": "The theme the picture is drawn for, by name; the theme deck wears without one",
+            "description": "Theme name; the one deck wears without one",
             "type": "string"
           },
           "file": {

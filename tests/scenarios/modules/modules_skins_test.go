@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"deck2/internal/provider"
+	"deck2/schemas"
 	"deck2/tests/harness"
 )
 
@@ -119,6 +120,24 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	}
 	if code, out := save(`{"theme": "` + th.Name + `", "revision": 0, "look": {"glow": 2}}`); code != 422 || !strings.Contains(string(out), "/look/glow") {
 		t.Fatalf("a parameter out of range is refused with the reason: %d %s", code, out)
+	}
+
+	// The format a model reads is whole: it takes the skin a save takes and refuses what a save refuses.
+	var format json.RawMessage
+	e.Must("deck.skin_format_get", nil, &format)
+	sch, err := schemas.Compile(format, "skin.json")
+	if err != nil {
+		t.Fatalf("the skin format compiles alone: %v\n%s", err, format)
+	}
+	var good, unknown, over any
+	for raw, v := range map[string]*any{skinOf(th.Name, 0, 0.4): &good, `{"theme": "x", "revision": 0, "look": {"sparkle": 1}}`: &unknown,
+		`{"theme": "x", "revision": 0, "look": {"glow": 2}}`: &over} {
+		if err := json.Unmarshal([]byte(raw), v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if sch.Validate(good) != nil || sch.Validate(unknown) == nil || sch.Validate(over) == nil {
+		t.Fatalf("the skin format takes a skin and refuses an unknown key and a glow of 2: %v %v %v", sch.Validate(good), sch.Validate(unknown), sch.Validate(over))
 	}
 
 	// On the owner's word the master writes a skin that widget_get carries, with the same out and actions.

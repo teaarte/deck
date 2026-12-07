@@ -19,14 +19,15 @@ import { NamedIcon } from '../ui/NamedIcon';
 import s from './apps.module.css';
 import { CardDeki } from './CardDeki';
 import { derive, FOLDER, foldersOf, least, TODAY, type Cell, type Saved } from './layout';
-import { Widget } from './Widget';
+import { Living, Widget } from './Widget';
 
 // hue is a color of a tile without a picture, the same for a name on every device.
 const hue = (name: string) => nameHash(name, 360);
 
-// Tile is one card of the tiles: a link over it all, its picture fading in over its main color, and its words.
-function Tile({ to, title, cover, color, seed, big, plain, art, extra, children, data }: {
-  to: string; title: string; cover?: string; color?: string; seed: string; big?: boolean; plain?: boolean; art?: ReactNode;
+// Tile is one card of the tiles: a link over it all, its picture fading in over its main color, and its words; a card
+// of a living widget is the widget's surface, so it draws none of its own.
+function Tile({ to, title, cover, color, seed, big, plain, living, art, extra, children, data }: {
+  to: string; title: string; cover?: string; color?: string; seed: string; big?: boolean; plain?: boolean; living?: boolean; art?: ReactNode;
   extra?: ReactNode; children: ReactNode; data?: Record<string, string>;
 }) {
   const src = useCover(cover);
@@ -34,12 +35,13 @@ function Tile({ to, title, cover, color, seed, big, plain, art, extra, children,
   const grows = useMoving() === seed;
   const style = { '--hue': hue(seed), ...(cover && color ? { '--cover-color': color } : {}), ...(grows ? { viewTransitionName: 'module' } : {}) } as CSSProperties;
   return (
-    <div className={s.card} data-card data-surface="card" data-app-tile data-big={big || undefined} data-plain={plain || undefined} data-cover={cover && !plain ? true : undefined}
+    <div className={s.card} data-card data-surface={living ? undefined : 'card'} data-app-tile data-big={big || undefined} data-plain={plain || undefined}
+      data-living={living || undefined} data-cover={cover && !plain ? true : undefined}
       style={style} {...data}>
       {src && !plain && <img src={src} alt="" className={s.cover} data-shown={shown || undefined} onLoad={() => setShown(true)} data-cover-img />}
       {cover && !src && !plain && <span hidden data-awaits />}
       <a href={to} className={s.open} aria-label={title} data-app={seed} />
-      {!plain && <span className={s.shade} />}
+      {!plain && !living && <span className={s.shade} />}
       <span className={s.body}>{children}</span>
       {art}
       {extra}
@@ -47,32 +49,20 @@ function Tile({ to, title, cover, color, seed, big, plain, art, extra, children,
   );
 }
 
-// CoverImg is the picture of a module's card for the room its empty view leaves.
-function CoverImg({ at }: { at: string }) {
-  const src = useCover(at);
-  return src ? <img src={src} alt="" className={s.cover} data-shown /> : null;
-}
-
 // open is the page a card of a module opens: its first screen, or the card that enables a draft.
 const open = (e: MenuEntry) => (e.draft ? href({ screen: 'draft', params: { project: e.project ?? '' } })
   : href({ project: e.project, screen: (e.open ?? e.screens[0] ?? e.extra?.[0])?.name ?? 'settings' }));
 
-// fits is the largest view of the widgets of a module a card of a size fits, by its least size; none when none fits.
-function fits(widgets: string[] | undefined, w: number, h: number): string | undefined {
+// fits is the largest size of a module's widget a card of a size holds; none when it holds none, and the widget
+// takes its first.
+function fits(sizes: string[] | undefined, w: number, h: number): string | undefined {
   let best: string | undefined;
   let area = 0;
-  for (const m of widgets ?? []) {
+  for (const m of sizes ?? []) {
     const [mw, mh] = m.split('x').map(Number);
     if (mw <= w && mh <= h && mw * mh > area) [best, area] = [m, mw * mh];
   }
   return best;
-}
-
-// roomy says a card is much larger than the largest view of its module, or of two cells and more without one: Deki
-// may draw a view for its size.
-function roomy(widgets: string[] | undefined, w: number, h: number): boolean {
-  const largest = Math.max(0, ...(widgets ?? []).map((m) => m.split('x').map(Number).reduce((a, b) => a * b, 1)));
-  return largest === 0 ? w * h >= 2 : w * h >= 2 * largest;
 }
 
 // Room is the room the lines of Today leave under them, told by its height.
@@ -211,10 +201,10 @@ export function Apps() {
     return () => window.removeEventListener('keydown', esc);
   }, [placing]);
   const draw = (id: string, p: MenuEntry, w: number, h: number, corner: ReactNode) => {
-    const view = fits(p.widgets, w, h);
     const cover = dark ? p.cover_dark || p.cover : p.cover || p.cover_dark;
     const asks = p.draw;
-    const ask = placing && asks && roomy(p.widgets, w, h) && (
+    // Deki makes the look of a module's widget, a skin, on the owner's word.
+    const ask = placing && asks && (
       <Button size="compact-xs" variant="default" className={s.draw} leftSection={<IconSparkles size={13} />} data-widget-draw
         onClick={() => void press(undefined, asks, { screen: JSON.stringify({ screen: 'apps', project: id, size: `${w}x${h}` }) }).then((r) => { if (r.error) notifyError(r.error, asks.label); })}>
         {asks.label}
@@ -224,16 +214,13 @@ export function Apps() {
     // A module whose node is off is dimmed as waiting for it.
     const waits: Record<string, string> = p.waits ? { 'data-waits': p.waits } : {};
     const waitsLine = p.waits && <Text size="xs" fw={600} data-waits-for={p.waits}>{t('Waits for {{node}}', { node: p.waits })}</Text>;
-    if (view) {
-      // A view with nothing to show gives way to the cover of the module, as a card without a view.
+    if (p.widgets?.length) {
+      // A module with a widget is its living widget: its head over the surface the engine draws from its skin.
       return (
-        <Tile to={open(p)} title={p.title} seed={id} plain={!cover} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
-          data={{ 'data-module': id, ...waits, ...(cover ? { 'data-veiled': '' } : {}) }} extra={extra}
-          art={<span className={s.emptyCover} aria-hidden>{cover ? <CoverImg at={cover} /> : <span className={s.icon}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
-            <Title order={3} className={s.title}>{p.title}</Title></span>}>
-          <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={2} lh={1.25}>{p.title}</Text></span>
+        <Tile to={open(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
+          <Living project={id} size={fits(p.widgets, w, h)} />
+          <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={1} lh={1.25}>{p.title}</Text></span>
           {waitsLine}
-          <Widget project={id} screen="widget" size={`${w}x${h}`} />
         </Tile>
       );
     }

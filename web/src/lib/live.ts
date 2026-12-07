@@ -1,10 +1,10 @@
 import { invoke } from './api';
 import { events } from './events';
 
-// liveRead reads a command now, again 400 ms after a change of a topic it named and on return to the page, one read
-// at a time; a new answer goes to onData, a failed read to onError, keeping what was read. It returns its stop.
+// liveRead reads a command now, again 400 ms after a change of a topic it named (or topicsOf its answer) and on return
+// to the page, one read at a time; a new answer goes to onData, a failed read to onError. It returns its stop.
 export function liveRead<T>(command: string, input: Record<string, unknown>, onData: (data: T) => void,
-  onError?: (e: unknown) => void): () => void {
+  onError?: (e: unknown) => void, topicsOf?: (data: T) => string[] | undefined): () => void {
   let topics: string[] = [];
   // early are the topics that changed before the first answer named its own.
   let early: string[] | undefined = [];
@@ -30,7 +30,7 @@ export function liveRead<T>(command: string, input: Record<string, unknown>, onD
         read();
       }
     }).then((a) => {
-      topics = a.topics;
+      topics = a.topics.length ? a.topics : topicsOf?.(a.data) ?? [];
       if (early?.some((t) => topics.includes(t))) later();
       early = undefined;
       const now = JSON.stringify(a.data);

@@ -9,33 +9,52 @@ import (
 	"deck2/tests/harness"
 )
 
-// fitsItsCard is what of the cards of the tiles goes out of its card, or wraps a number or a button: empty when
-// nothing does.
+// fitsItsCard is what of the cards of the tiles goes out of its card, or wraps a number or cuts a button: empty when
+// nothing does. What a widget clips inside the card is out of sight, not out of the card.
 const fitsItsCard = `(() => {
   const out = [];
+  const seen = (el, card) => {
+    let r = el.getBoundingClientRect(), l = r.left, t = r.top, ri = r.right, b = r.bottom;
+    for (let p = el.parentElement; p && p !== card; p = p.parentElement) {
+      if (getComputedStyle(p).overflow === 'visible') continue;
+      const q = p.getBoundingClientRect();
+      l = Math.max(l, q.left); t = Math.max(t, q.top); ri = Math.min(ri, q.right); b = Math.min(b, q.bottom);
+    }
+    return ri > l && b > t ? { left: l, top: t, right: ri, bottom: b } : null;
+  };
   for (const card of document.querySelectorAll('[data-cell]')) {
     const c = card.getBoundingClientRect();
-    for (const el of card.querySelectorAll('[data-widget] *, [data-widget-head] *')) {
+    for (const el of card.querySelectorAll('[data-widget] *, [data-widget-view] *, [data-widget-of] ~ *')) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden' || el.closest('[hidden]')) continue;
-      if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1) {
+      const v = seen(el, card);
+      if (v && (v.left < c.left - 1 || v.right > c.right + 1 || v.top < c.top - 1 || v.bottom > c.bottom + 1)) {
         out.push(card.dataset.cell + ': ' + el.tagName + ' ' + (el.innerText || '').slice(0, 30).replace(/\n/g, ' ') + ' out');
         break;
       }
     }
-    for (const el of card.querySelectorAll('[data-stat], button')) {
+    for (const el of card.querySelectorAll('[data-stat], [data-role="lead"] > :first-child, button')) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
       const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
-      if (el.matches('[data-stat]') && r.height > line * 1.5) out.push(card.dataset.cell + ': number wraps ' + el.innerText.replace(/\n/g, ' '));
+      if (!el.matches('button') && r.height > line * 1.5) out.push(card.dataset.cell + ': number wraps ' + el.innerText.replace(/\n/g, ' '));
       if (el.scrollWidth > el.clientWidth + 1) out.push(card.dataset.cell + ': cut ' + el.innerText.replace(/\n/g, ' '));
     }
   }
   return out.join('; ');
 })()`
 
-// TestRealBrowserWidgetsFitTheirCards: on a computer and a phone, cards of every size show only what they hold: no
-// line, number or button goes out of its card or wraps; Today of a low card keeps its last line whole.
+// widgetReads counts the reads of the widget of a module the page makes from now on, in window.widgetReads.
+const widgetReads = `(() => { window.widgetReads = 0; if (!window.countsReads) { window.countsReads = true; const f = window.fetch;
+  window.fetch = (u, o) => { if (String(u).endsWith('/deck.widget_get') && JSON.parse(o?.body ?? '{}').project === 'lab0') window.widgetReads++; return f(u, o); } } return '' })()`
+
+// quiet is "true" once the page has read no widget of lab0 for a second.
+const quiet = `new Promise((done) => { let was = window.widgetReads, since = performance.now();
+  const look = () => { if (window.widgetReads !== was) { was = window.widgetReads; since = performance.now(); }
+    if (performance.now() - since > 1000) done('true'); else setTimeout(look, 100); }; look(); })`
+
+// TestRealBrowserWidgetsFitTheirCards: cards of every size hold what they show on a computer and a phone, and one
+// socket's roles fill its card at 1x1, 2x1 and 2x2 from one read, its skin worn at each. spec: SCR-026, SCR-035
 func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -52,6 +71,13 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		e.Project(name, harness.WidgetsOfWork)
 		e.Must("deck.record_upsert", map[string]any{"project": name, "collection": "items", "records": harness.Jsonl(recs...)}, nil)
 	}
+	var th struct {
+		Name     string
+		Revision int64
+	}
+	e.Must("deck.theme_get", nil, &th)
+	e.Must("deck.document_save", map[string]any{"project": "lab0", "name": "skins/card.json", "kind": "doc", "reason": "by hand",
+		"text": fmt.Sprintf(`{"theme": %q, "revision": %d, "look": {"fill": "rgba(40, 90, 200, 0.3)", "glow": 0.4}}`, th.Name, th.Revision)}, nil)
 	b := Open(t)
 	for _, phone := range []bool{false, true} {
 		width, height, look := 1400, 1100, "computer"
@@ -79,7 +105,8 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		}
 		place(b, cols, cards...)
 		b.open(b.base + "/?reload=" + look)
-		b.until("every card with its view", fmt.Sprintf(`document.querySelectorAll('[data-cell] [data-widget] [data-block]').length >= %d`, len(sizes)+1))
+		b.until("every card with its widget", fmt.Sprintf(`document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= %d &&
+			document.querySelector('[data-cell="today"] [data-widget] [data-block]')`, len(sizes)))
 		time.Sleep(time.Second)
 		b.shot("widgets-" + look)
 		if got := b.eval(fitsItsCard); got != "" {
@@ -94,6 +121,51 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 			t.Errorf("Today in Russian on a %s: %q", look, text)
 		}
 	}
+
+	// One socket in a card of 1x1, then 2x1, then 2x2: the roles of each size fill it, from the one read it had.
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 1100})
+	b.open(b.base + "/?reload=roles")
+	b.until("the cards", `document.querySelector('[data-cell="lab0"] [data-widget-view] [data-role="lead"]') && document.querySelector('[data-cols]')`)
+	cols := colsOf(b)
+	place(b, cols, harness.DeskCard{ID: "lab0", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 3, W: 2, H: 2})
+	b.open(b.base + "/?reload=one")
+	b.until("the socket at 1x1", `document.querySelector('[data-cell="lab0"] [data-widget-view][data-size="1x1"][data-skin="own"] [data-role="lead"]')`)
+	b.eval(widgetReads)
+	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.until("the placing", `document.querySelector('[data-card-menu="lab0"]')`)
+	laid := `(() => { const w = document.querySelector('[data-cell="lab0"] [data-widget-view]');
+		return [w.dataset.size, w.dataset.skin, [...w.querySelectorAll('[data-role="lead"]')].map((x) => x.dataset.out).join(','),
+			[...w.querySelectorAll('[data-role="line"]')].map((x) => x.dataset.out).join(','), w.querySelectorAll('[data-actions] button').length].join(' ') })()`
+	if got := b.eval(laid); got != "1x1 own price  0" {
+		t.Fatalf("the socket at 1x1 shows its lead alone: %s", got)
+	}
+	b.eval(`(document.querySelector('[data-cell="lab0"] [data-widget-view]').dataset.mark = 'one', '')`)
+	for _, step := range []struct{ size, want string }{{"2x1", "2x1 own price needs_you 1"}, {"2x2", "2x2 own price needs_you,new 1"}} {
+		if got := b.eval(quiet); got != "true" {
+			t.Fatalf("the page settles: %s", got)
+		}
+		before := b.eval(`String(window.widgetReads)`)
+		// The menu stays open after a size is pressed; it is opened only when shut.
+		b.eval(`(document.querySelector('[data-card-menu-list="lab0"]') || document.querySelector('[data-card-menu="lab0"]').click(), '')`)
+		b.until("the card's menu", `document.querySelector('[data-card-menu-list="lab0"] [data-size="`+step.size+`"]')`)
+		// The size is laid in the frames that follow the press, before any read could answer.
+		got := b.eval(`new Promise((done) => { document.querySelector('[data-card-menu-list="lab0"] [data-size="` + step.size + `"]').click();
+			const look = () => { const w = document.querySelector('[data-cell="lab0"] [data-widget-view]');
+				if (w?.dataset.size === '` + step.size + `') done(String(window.widgetReads) + ' ' + (w.dataset.mark ?? 'new')); else requestAnimationFrame(look); }; look(); })`)
+		if got != before+" one" {
+			t.Fatalf("the socket at %s is laid from the read it had, in the widget drawn before: reads %s, then %s", step.size, before, got)
+		}
+		if got := b.eval(laid); got != step.want {
+			t.Fatalf("the roles of %s fill the card: %s, want %s", step.size, got, step.want)
+		}
+		if got := b.eval(fitsItsCard); got != "" {
+			t.Errorf("at %s, the card holds what it shows: %s", step.size, got)
+		}
+	}
+	// A screenshot under SwiftShader waits out the jiggle of the placing, so it is taken once the placing closes.
+	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
+	b.until("the placing closed", `!document.querySelector('[data-apps][data-placing]')`)
+	b.shot("widget-roles")
 }
 
 // widgetShown is what the fixture widget shows the owner, the same in every skin: its text and its buttons.

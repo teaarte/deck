@@ -59,7 +59,8 @@ func TestRealBrowserTheTilesStandOnTheWayBack(t *testing.T) {
 		place(b, int(cols), harness.DeskCard{ID: "lab2", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "lab1", X: 0, Y: 1, W: 1, H: 1},
 			harness.DeskCard{ID: "lab0", X: 0, Y: 2, W: 1, H: 1}, harness.DeskCard{ID: "today", X: 0, Y: 3, W: min(2, cols), H: 2})
 		b.open(b.base + "/?reload=" + fmt.Sprint(size.w) + "#/")
-		b.until("the cards with their views where the owner put them", `document.querySelectorAll('[data-cell] [data-widget] [data-screen]').length >= 4 &&
+		b.until("the cards with their widgets where the owner put them", `document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= 3 &&
+			document.querySelector('[data-cell="today"] [data-widget] [data-screen]') &&
 			document.querySelector('[data-cell="lab2"]').getBoundingClientRect().y < document.querySelector('[data-cell="today"]').getBoundingClientRect().y`)
 		b.eval(`(location.hash = '#/p/lab1/main', '')`)
 		b.until("the screen of the module", `location.hash.includes('lab1') && document.querySelector('[data-screen-view] [data-screen]') && !document.querySelector('[data-apps]')`)
@@ -121,8 +122,8 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	}
 }
 
-// labManifest is a module of a price by the hour: its widgets put numbers over a chart, its screen charts a week and
-// lays its tasks on a board, and a table has its one button in its head.
+// labManifest is a module of a price by the hour: its widget gives the price, its line and the trades open, its screen
+// charts a week and lays its tasks on a board, and a table has its one button in its head.
 var labManifest = harness.Manifest(`{"title": "Laboratory",
   "collections": [
     {"name": "prices", "description": "The price by the hour.", "key": "at", "display": "at",
@@ -142,18 +143,10 @@ var labManifest = harness.Manifest(`{"title": "Laboratory",
         "actions": [{"label": "Open", "screen": "task", "primary": true}, {"label": "Move", "command": "move", "params": {"id": "=_id"}, "input": "status"}]}]},
     {"name": "task", "title": "Task", "record": "tasks", "blocks": [{"type": "card", "fields": [{"label": "Title", "bind": "title"}]}]}],
   "menu": ["main", "board"],
-  "widgets": [
-    {"min": "1x1", "blocks": [{"type": "stat", "title": "Price", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price", "format": "money", "currency": "USD"}]},
-    {"min": "2x1", "blocks": [
-      {"type": "stat", "title": "Price", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price", "format": "money", "currency": "USD"},
-      {"type": "chart", "source": {"collection": "prices", "sort": "at"}, "x": "at", "series": [{"label": "Price", "y": "price"}], "format": "compact"},
-      {"type": "stat", "title": "Open trades", "source": {"collection": "tasks", "where": "status != 'done'"}}]},
-    {"min": "2x2", "blocks": [
-      {"type": "stat", "title": "Price", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price", "format": "money", "currency": "USD"},
-      {"type": "stat", "title": "Estimate", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price * 1.01", "format": "money", "currency": "USD"},
-      {"type": "chart", "title": "Week", "source": {"collection": "prices", "sort": "at"}, "x": "at", "series": [{"label": "Price", "y": "price"}], "format": "compact"},
-      {"type": "stat", "title": "Open trades", "source": {"collection": "tasks", "where": "status != 'done'"}}]}
-  ]}`
+  "widget": {"name": "card", "sizes": ["1x1", "2x1", "2x2"], "out": [
+    {"name": "price", "title": "Price", "type": "number", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price"},
+    {"name": "week", "title": "Week", "series": true, "source": {"collection": "prices", "sort": "at"}, "value": "price"},
+    {"name": "trades", "title": "Open trades", "type": "number", "source": {"collection": "tasks", "where": "status != 'done'"}}]}}`
 
 // console is a picture of Today as the owner's theme draws it: calm on the left, a light device on the right.
 func console() string {
@@ -175,8 +168,8 @@ func console() string {
 	return b.String()
 }
 
-// TestRealBrowserTilesAndCharts: cards take the view of their size with the chart grown and what has no room said;
-// Today reads over its picture; axes cut and repeat no label; the board's accent is at work; a table has a head.
+// TestRealBrowserTilesAndCharts: cards lay their widget by their size, each the widget's surface alone; Today reads
+// over its picture; the screen's axes cut and repeat no label; the board's accent is at work; a table has a head.
 func TestRealBrowserTilesAndCharts(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -223,28 +216,19 @@ func TestRealBrowserTilesAndCharts(t *testing.T) {
 			place(b, cols, harness.DeskCard{ID: "today", X: 0, Y: 0, W: 2, H: 1}, harness.DeskCard{ID: "lab", X: 2, Y: 0, W: 2, H: 2}, harness.DeskCard{ID: "lab2", X: 0, Y: 1, W: 2, H: 1})
 		}
 		b.open(b.base + "/?reload=" + look + "#/")
-		b.until("the view of each size", `document.querySelector('[data-cell="lab"] [data-widget="2x2"]') && document.querySelector('[data-cell="lab2"] [data-widget="2x1"]') &&
-			document.querySelectorAll('[data-cell] [data-widget] [data-chart-block] svg').length >= 2`)
-		b.until("the 2x2 view whole, its chart grown to the stat under it", `(() => { const w = document.querySelector('[data-cell="lab"] [data-widget]');
-			const cells = [...w.querySelector('[data-grid]').children]; const g = w.querySelector('[data-grid]').getBoundingClientRect();
-			const chart = cells.find((c) => c.querySelector('[data-chart-block]')).getBoundingClientRect();
-			const last = cells[cells.length - 1].getBoundingClientRect();
-			return cells.length === 4 && cells.every((c) => c.getBoundingClientRect().left < g.right - 1) && !w.querySelector('[data-widget-left-out]') &&
-				chart.height > 3 * w.clientHeight / Number(getComputedStyle(w).getPropertyValue('--thirds')) && g.bottom - last.bottom < 8 })()`)
-		b.until("the 2x1 view: the stat and the chart, the block it has no room for said in its head", `(() => { const w = document.querySelector('[data-cell="lab2"] [data-widget]');
-			const g = w.querySelector('[data-grid]'); const r = g.getBoundingClientRect(); const cells = [...g.children].map((c) => [c, c.getBoundingClientRect()]);
-			return cells[0][1].left === r.left && cells[1][1].left === r.left && cells[1][0].querySelector('[data-chart-block]') && cells[2][1].left >= r.right - 1 && cells[2][0].inert &&
-				w.querySelector('[data-widget-left-out]')?.getAttribute('aria-label').includes('Open trades') })()`)
-		b.until("a view over the cover of its module on a veil, one without a cover on a color of its own", `(() => {
-			const lab = document.querySelector('[data-module=lab]'), lab2 = document.querySelector('[data-module=lab2]');
-			return lab.hasAttribute('data-veiled') && lab.querySelector('[data-cover-img][data-shown]') && getComputedStyle(lab.querySelector('[data-widget]')).backdropFilter.includes('blur') &&
-				!lab2.hasAttribute('data-veiled') && !['rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)'].includes(getComputedStyle(lab2).backgroundColor) })()`)
+		b.until("the widget of each size", `document.querySelector('[data-cell="lab"] [data-widget-view][data-size="2x2"] svg[data-series]') &&
+			document.querySelector('[data-cell="lab2"] [data-widget-view][data-size="2x1"] svg[data-series]')`)
+		laid := b.eval(`['lab', 'lab2'].map((m) => [...document.querySelectorAll('[data-cell="' + m + '"] [data-widget-view] [data-role]')].map((x) => x.dataset.role + ':' + x.dataset.out).join(',')).join(' ')`)
+		if laid != "lead:price,line:week,line:trades lead:price,line:week" {
+			t.Fatalf("on a %s, the cards lay the widget by their size: %s", look, laid)
+		}
+		// A card of a widget is the widget's surface: the engine draws it there, the card none of its own nor the cover.
+		b.until("each card of a widget drawn by the engine as its widget", `['lab', 'lab2'].every((m) => { const card = document.querySelector('[data-module="' + m + '"]');
+			const w = card.querySelector('[data-widget-view]'), r = w.getBoundingClientRect(), c = r && `+engineCanvas+`;
+			return !card.hasAttribute('data-surface') && w.dataset.surface === 'widget' && !card.querySelector('[data-cover-img]') &&
+				(c?.drawn ?? []).some((d) => d.kind === 'widget' && Math.abs(d.x - r.left) < 1.5 && Math.abs(d.y - r.top) < 1.5 && Math.abs(d.w - r.width) < 1.5) })`)
 		b.until("Today's lines on a veil over the picture", `(() => { const ls = [...document.querySelectorAll('[data-cell="today"] [data-item]')];
 			return ls.length > 0 && ls.every((l) => /^(rgba\(0, 0, 0, 0.6\)|color\(srgb 0 0 0 \/ 0.6\))$/.test(getComputedStyle(l).backgroundColor)) })()`)
-		time.Sleep(time.Second)
-		if got := b.eval(axesFit); got != "" {
-			t.Errorf("on a %s, the axes of the cards cut no label and name each date once: %s", look, got)
-		}
 		b.shot("tiles-" + look)
 		b.open(b.base + "/?reload=" + look + "#/p/lab/main")
 		b.until("the charts", `document.querySelectorAll('[data-chart-block] svg .recharts-yAxis').length >= 2`)

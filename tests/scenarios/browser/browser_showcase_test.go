@@ -10,7 +10,7 @@ import (
 	"deck2/tests/harness"
 )
 
-// readingManifest is a demo module of articles to read: a side panel, a chart and a table, two widget views and a
+// readingManifest is a demo module of articles to read: a side panel, a chart and a table, a widget of two sizes and a
 // command whose agent asks the owner what goes into a digest.
 var readingManifest = harness.Manifest(`{"title": "Reading list",
   "collections": [
@@ -32,24 +32,21 @@ var readingManifest = harness.Manifest(`{"title": "Reading list",
       {"type": "table", "title": "Articles", "source": {"collection": "articles", "sort": "title", "where": "param.status == nil || status == param.status"},
         "columns": [{"label": "Title", "bind": "title"}, {"label": "Source", "bind": "source"},
           {"label": "Status", "bind": "status", "format": "tag", "tone": "status == 'done' ? 'ok' : 'none'"}, {"label": "Minutes", "bind": "minutes"}]}]}],
-  "widgets": [
-    {"min": "1x1", "blocks": [{"type": "stat", "title": "To read", "source": {"collection": "articles", "where": "status != 'done'"}}]},
-    {"min": "2x2", "blocks": [{"type": "stat", "title": "To read", "source": {"collection": "articles", "where": "status != 'done'"}},
-      {"type": "list", "title": "Next", "source": {"collection": "articles", "where": "status == 'inbox'", "sort": "title"}, "item": {"title": "title", "meta": "source"}}]}],
+  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [
+    {"name": "to_read", "title": "To read", "type": "number", "source": {"collection": "articles", "where": "status != 'done'"}},
+    {"name": "next", "title": "Next", "type": "array", "items": {"type": "string"}, "source": {"collection": "articles", "where": "status == 'inbox'", "sort": "title", "limit": 3}, "value": "title"}]},
   "menu": ["list"]}`)
 
-// pricesManifest is a demo module that watches a price: a chart widget and a screen of the chart and a table.
+// pricesManifest is a demo module that watches a price: a widget of the last price and its line, a screen of the chart.
 var pricesManifest = harness.Manifest(`{"title": "Price watch",
   "collections": [{"name": "prices", "description": "A price.", "key": "day",
     "schema": {"type": "object", "properties": {"day": {"type": "string"}, "price": {"type": "number"}}, "required": ["day"]}}],
   "screens": [{"name": "main", "title": "Price watch", "blocks": [
     {"type": "chart", "title": "Price", "source": {"collection": "prices", "sort": "day"}, "x": "day", "series": [{"label": "Price", "y": "price"}],
       "format": "money", "currency": "USD"}]}],
-  "widgets": [
-    {"min": "1x1", "blocks": [{"type": "stat", "title": "Last", "source": {"collection": "prices", "sort": "-day", "limit": 1}, "value": "rows[0].price",
-      "format": "money", "currency": "USD"}]},
-    {"min": "2x1", "blocks": [{"type": "chart", "title": "Price", "source": {"collection": "prices", "sort": "day"}, "x": "day",
-      "series": [{"label": "Price", "y": "price"}], "format": "money", "currency": "USD"}]}],
+  "widget": {"name": "card", "sizes": ["1x1", "2x1"], "out": [
+    {"name": "last", "title": "Last", "type": "number", "source": {"collection": "prices", "sort": "-day", "limit": 1}, "value": "rows[0].price"},
+    {"name": "price", "title": "Price", "series": true, "source": {"collection": "prices", "sort": "day"}, "value": "price"}]},
   "menu": ["main"]}`)
 
 // mailerManifest is a demo module that comes as a draft: a schedule, a command that sends mail out and a site it reads.
@@ -64,13 +61,14 @@ var mailerManifest = harness.Manifest(`{"title": "Weekly mailer",
   "rights": [{"right": "network", "what": ["news.ycombinator.com"], "why": "reads it"},
     {"right": "send", "what": ["send"], "why": "mails the owner the week's links"}]}`)
 
-// digestManifest is a demo module of the morning's news: a list widget.
+// digestManifest is a demo module of the morning's news: a widget of its stories.
 var digestManifest = harness.Manifest(`{"title": "Morning digest",
   "collections": [{"name": "items", "description": "A story.", "key": "title", "display": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}, "source": {"type": "string"}}, "required": ["title"]}}],
   "screens": [{"name": "main", "title": "Morning digest", "blocks": [
     {"type": "list", "title": "Today", "source": {"collection": "items", "sort": "title"}, "item": {"title": "title", "meta": "source"}}]}],
-  "widgets": [{"min": "1x1", "blocks": [{"type": "list", "title": "Today", "source": {"collection": "items", "sort": "title"}, "item": {"title": "title"}}]}],
+  "widget": {"name": "card", "sizes": ["1x1"], "out": [
+    {"name": "today", "title": "Today", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "title", "limit": 3}, "value": "title"}]},
   "menu": ["main"]}`)
 
 // showcaseAgent asks what goes into the digest on share and answers the owner's question in the chat with a chart under its text.
@@ -128,18 +126,18 @@ func TestRealBrowserShowcase(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/")
-	b.until("the tiles", `document.querySelector('[data-cell="today"]') && document.querySelector('[data-cell="reading"] [data-widget]')`)
+	b.until("the tiles", `document.querySelector('[data-cell="today"]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
 	place(b, colsOf(b), harness.DeskCard{ID: "today", X: 0, Y: 0, W: 2, H: 2}, harness.DeskCard{ID: "reading", X: 2, Y: 0, W: 2, H: 2},
 		harness.DeskCard{ID: "prices", X: 4, Y: 0, W: 2, H: 1}, harness.DeskCard{ID: "digest", X: 4, Y: 1, W: 1, H: 1})
 	b.open(b.base + "/?reload=1#/")
-	b.until("the widgets in their places", `document.querySelector('[data-cell="reading"] [data-widget="2x2"] [data-item]') && document.querySelector('[data-cell="prices"] [data-widget="2x1"] svg')`)
+	b.until("the widgets in their places", `document.querySelector('[data-cell="reading"] [data-widget-view][data-size="2x2"] li') && document.querySelector('[data-cell="prices"] [data-widget-view][data-size="2x1"] svg[data-series]')`)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 540})
-	b.until("the widgets kept in a lower window", `document.querySelector('[data-cell="prices"] [data-widget="2x1"] svg')`)
+	b.until("the widgets kept in a lower window", `document.querySelector('[data-cell="prices"] [data-widget-view][data-size="2x1"] svg[data-series]')`)
 	b.shot("readme-tiles")
 
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.open(b.base + "/?reload=2#/")
-	b.until("the tiles on a phone", `document.querySelector('[data-phone-tabs]') && document.querySelector('[data-cell="reading"] [data-widget]')`)
+	b.until("the tiles on a phone", `document.querySelector('[data-phone-tabs]') && document.querySelector('[data-cell="reading"] [data-widget-view]')`)
 	if got := b.eval(`String(document.documentElement.scrollWidth <= innerWidth + 1)`); got != "true" {
 		t.Fatalf("the tiles fit the phone: %s", got)
 	}

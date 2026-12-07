@@ -134,10 +134,6 @@
   text-shadow: var(--deck-tile-text-shadow);
 }
 
-.text {
-  color: color-mix(in srgb, currentColor 90%, transparent);
-}
-
 
 
 
@@ -195,21 +191,36 @@
   color: var(--mantine-color-text);
 }
 
-/* A view over the cover of its module stands on a veil of the panel, its head on the picture. */
-.card[data-veiled] .body {
+/* A module's living widget fills its card; the module's head stands over its top, the widget's text under it. */
+.card[data-living] {
+  color: var(--mantine-color-text);
+}
+
+.card[data-living] .body {
   justify-content: flex-start;
   z-index: 2;
 }
 
-.card[data-veiled] .widgetHead {
-  text-shadow: var(--deck-tile-text-shadow);
+.living {
+  position: absolute;
+  inset: 0;
 }
 
-.card[data-veiled] .widget {
-  padding: 6px 8px;
-  color: var(--mantine-color-text);
-  border-radius: var(--mantine-radius-md);
-  background: color-mix(in srgb, var(--deck-panel-bg, var(--mantine-color-body)) 84%, transparent);
+.living :global([data-widget-view]) {
+  padding-top: calc(var(--mantine-spacing-md) + 26px);
+}
+
+.card[data-living] .widgetHead {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Over a skin of too little contrast the head stands on the page's color, as the widget's own text does. */
+.card[data-living]:has([data-widget-view][data-backed]) .widgetHead {
+  padding: 0 4px;
+  border-radius: var(--mantine-radius-xs);
+  background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);
 }
 
 .card[data-plain] .body {
@@ -284,7 +295,8 @@
   }
 }
 
-.widget :is(button, a, input, [role='button']) {
+.widget :is(button, a, input, [role='button']),
+.living :is(button, a, input, textarea, [role='button'], [role='combobox']) {
   pointer-events: auto;
 }
 
@@ -307,7 +319,8 @@
 }
 
 .apps[data-placing] .open,
-.apps[data-placing] .widget :is(button, a, input, [role='button']) {
+.apps[data-placing] .widget :is(button, a, input, [role='button']),
+.apps[data-placing] .living :is(button, a, input, textarea, [role='button'], [role='combobox']) {
   pointer-events: none;
 }
 
@@ -319,6 +332,11 @@
 
 .apps[data-placing] :global(.react-grid-item:nth-child(2n)) .card {
   animation-delay: -160ms;
+}
+
+/* While a card is dragged or grown the cards stand still, as on iOS: the engine then draws only what moves. */
+.apps[data-placing]:has(:global(.react-draggable-dragging), :global(.resizing)) .card {
+  animation: none;
 }
 
 @keyframes wiggle {
@@ -403,24 +421,6 @@
   border-radius: var(--mantine-radius-md);
   background: var(--deck-tile-icon);
   background: var(--deck-tile-veil, var(--deck-tile-veil-auto));
-}
-
-/* A view with nothing to show: its card shows the cover of the module, as a card without a view. */
-.emptyCover {
-  display: none;
-}
-
-.card:has([data-widget-empty]) .body {
-  visibility: hidden;
-}
-
-.card:has([data-widget-empty]) .emptyCover {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  padding: var(--mantine-spacing-md);
-  pointer-events: none;
 }
 
 /* The pencil that arranges the cards keeps to the bottom right of the screen's own column, so it never lies over the

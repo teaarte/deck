@@ -197,7 +197,7 @@ func TestRealBrowserSettings(t *testing.T) {
 	tab("Health")
 	b.until("what is broken first on Health, every check behind a button", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Broken now')) && document.querySelector('[data-dialog-open="checks"]') && ![...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Everything deck checks'))`)
 	b.shot("settings-health")
-	tab("Advanced")
+	tab("Models")
 	agent := `[...document.querySelectorAll('tr')].find((r) => [...r.querySelectorAll('td')].some((d) => d.innerText.trim() === 'goose'))`
 	b.until("the agents with why one gives no version", agent)
 	if got := b.eval(`String(!` + agent + `.innerText.includes('exit status 1') && !!` + agent + `.querySelector('[data-format="tag"][data-hint]'))`); got != "true" {
@@ -205,8 +205,9 @@ func TestRealBrowserSettings(t *testing.T) {
 	}
 	b.eval(`(` + agent + `.querySelector('[data-row-toggle]').click(), '')`)
 	b.until("the whole error on demand", agent+`.nextElementSibling?.matches('[data-row-more]') && `+agent+`.nextElementSibling.innerText.includes('exit status 1')`)
-	b.shot("settings-advanced")
+	b.shot("settings-agents")
 
+	tab("Advanced")
 	b.until("the create token button", `document.querySelector('[data-dialog-open="token"]')`)
 	b.eval(`(document.querySelector('[data-dialog-open="token"]').click(), '')`)
 	b.until("the token form", `document.querySelector('[data-form="deck.token_create"]')`)

@@ -45,11 +45,11 @@ Judge by weeks of use, never by a day: a monthly report or an emergency stop is 
   command a button called stays. One `manifest_save` a module a day, with `reason` "Hidden <what>: not used for <n>
   weeks", in the owner's words of its title.
 - **Remove** 4 weeks after you hid it (the manifest's history says when), if the owner did not bring it back: by
-  one `manifest_save`, take out the screen hidden from the menu, and the commands and triggers only the hidden part
-  reached, with `reason` "Removed <what>: hidden for 4 weeks, unused for <n> weeks". The module's data, its records
-  and the files of its scripts and prompts stay.
-- Never hide or remove a button of verb `stop`, `delete`, `remove` or `revoke`, one with `confirm` or `hold`, the
-  command such a button calls, or a command a trigger runs (`on`, `cron`, `after`). Never touch what the owner
+  one `manifest_save`, take out the screen hidden from the menu, and the commands only its hidden buttons called
+  that no trigger runs, with `reason` "Removed <what>: hidden for 4 weeks, unused for <n> weeks". The module's data,
+  its records, its triggers and the files of its scripts and prompts stay.
+- Never hide or remove a trigger, a button of verb `stop`, `delete`, `remove` or `revoke`, one with `confirm` or
+  `hold`, the command such a button calls, or a command a trigger runs (`on`, `cron`, `after`). Never touch what the owner
   brought back after you hid it (a later revision of the owner puts it back): it stays until the owner says so.
 - What the owner's memory says to keep, you keep.
 

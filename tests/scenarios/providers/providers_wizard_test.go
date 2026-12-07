@@ -70,26 +70,44 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		delete(p, "dialog")
 		return p
 	}
-	// walk signs the account of the wizard in, gives it the work and checks it, each by a button of the wizard.
+	// account is the row of an account in the one list, where the wizard ends.
+	account := func(name string) []harness.ListItem {
+		t.Helper()
+		var out []harness.ListItem
+		for _, it := range items(e.Read("", "settings", map[string]any{"tab": "Models"}), "Accounts") {
+			if it.Title == name {
+				out = append(out, it)
+			}
+		}
+		return out
+	}
+	// walk ends the wizard at the account's row of the one list, then signs it in, gives it the work and checks it,
+	// each by a button of that row.
 	walk := func(p map[string]any, signIn func(), role string, checked func() bool) {
 		t.Helper()
 		name := p["account"].(string)
-		v := e.Read("", "settings", at(p))
-		acc := items(v, "The account")
-		if len(acc) != 1 || acc[0].Tone == "ok" || !harness.HasVerb(acc[0].Actions, "sign_in") || harness.HasVerb(acc[0].Actions, "check") {
+		step := items(e.Read("", "settings", at(p)), "Add the account")
+		if len(step) != 1 || harness.Verb(t, step[0].Actions, "continue")["screen"] != "settings" {
+			t.Fatalf("the wizard's last step leads to the one list: %+v", step)
+		}
+		acc := account(name)
+		if len(acc) != 1 {
+			t.Fatalf("the account added stands in the one list: %+v", acc)
+		}
+		if acc[0].Tone == "ok" || !harness.HasVerb(acc[0].Actions, "sign_in") || harness.HasVerb(acc[0].Actions, "check") {
 			t.Fatalf("an account not signed in offers its sign-in and no check yet: %+v", acc)
 		}
 		var l harness.SignInRow
 		if err := json.Unmarshal(press(harness.Verb(t, acc[0].Actions, "sign_in"), nil), &l); err != nil || l.URL == "" {
 			t.Fatalf("Sign in of the wizard gives the link: %+v %v", l, err)
 		}
-		if b := e.Read("", "settings", at(p)).Find("Sign in"); b == nil || !strings.Contains(string(b.Data["rows"]), l.URL) {
-			t.Fatalf("the wizard shows the link of its own sign-in: %+v", b)
+		if b := e.Read("", "settings", map[string]any{"tab": "Models"}).Find("Sign in to agents"); b == nil || !strings.Contains(string(b.Data["rows"]), l.URL) {
+			t.Fatalf("the one table of sign-ins shows the link of the account: %+v", b)
 		}
 		signIn()
 		e.Until("the sign-in of "+name+" to end", func() bool { return len(signIns(e)) == 0 })
 		e.WaitHealth("provider:"+name, "ok")
-		acc = items(e.Read("", "settings", at(p)), "The account")
+		acc = account(name)
 		var give map[string]any
 		for _, a := range acc[0].Actions {
 			if a["command"] == "deck.assignment_set" {
@@ -101,7 +119,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		}
 		press(give, map[string]any{"role": role})
 		calls := c.Calls() + x.Calls()
-		check := harness.Verb(t, items(e.Read("", "settings", at(p)), "The account")[0].Actions, "check")
+		check := harness.Verb(t, account(name)[0].Actions, "check")
 		// The check after the sign-in may still be ending; a press then is refused, and the owner presses again.
 		e.Until("the check of "+name+" to start", func() bool { code, _ := e.Press(check); return code == 200 })
 		e.Until("the check turn of "+name, func() bool { return c.Calls()+x.Calls() > calls && checked() })

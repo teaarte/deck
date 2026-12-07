@@ -208,7 +208,7 @@ func TestRealBrowserSettings(t *testing.T) {
 	b.until("the whole error on demand", agent+`.querySelector('[data-details][aria-expanded=true]') && `+agent+`.innerText.includes('exit status 1')`)
 	b.shot("settings-agents")
 
-	// The wizard: pick Claude Code, add the account it names, and sign in to it, all in the one dialog.
+	// The wizard: pick Claude Code, add the account it names, then sign in to it on its row of the one list.
 	wizard := `document.querySelector('[data-dialog="account"]')`
 	inWizard := func(part string) string {
 		return `[...(` + wizard + `?.querySelectorAll('[data-item]') ?? [])].find((x) => x.innerText.includes('` + part + `'))`
@@ -221,16 +221,19 @@ func TestRealBrowserSettings(t *testing.T) {
 	}
 	b.eval(pressIn(inWizard("Claude Code"), "continue"))
 	add := `[...(` + wizard + `?.querySelectorAll('button') ?? [])].find((x) => x.innerText.trim() === 'Add the account')`
-	b.until("the account to add or the account", add+` || `+inWizard("claude-code"))
+	next := inWizard("claude-code") + `?.querySelector('[data-verb="continue"]')`
+	b.until("the account to add or the step to its row", add+` || `+next)
 	if b.eval(`String(!!(`+add+`))`) == "true" {
 		b.eval(`(` + add + `.click(), '')`)
 	}
-	b.until("the account in the wizard with its sign-in", inWizard("claude-code")+`?.querySelector('[data-verb="sign_in"]')`)
-	b.eval(pressIn(inWizard("claude-code"), "sign_in"))
-	b.until("the link of the sign-in in the wizard", wizard+`.querySelector('a[href*="claude.com"]')`)
+	b.until("the step to the account's row", next)
 	b.shot("settings-account-wizard")
-	b.eval(`(` + wizard + `.querySelector('.mantine-Modal-close').click(), '')`)
-	b.until("the account in the one list", itemOf("claude-code", "")+` || `+itemOf("claude-code-2", ""))
+	name := regexp.MustCompile(`claude-code(-\d+)?`).FindString(b.eval(inWizard("claude-code") + `.innerText`))
+	b.eval(`(` + next + `.click(), '')`)
+	own := itemOf(name, "") + `?.querySelector('[data-verb="sign_in"]')`
+	b.until("the account "+name+" in the one list with its sign-in", `!`+inWizard("Claude Code")+` && `+own)
+	b.eval(pressIn(itemOf(name, ""), "sign_in"))
+	b.until("the link of the sign-in beside the list", `document.querySelector('a[href*="claude.com"]')`)
 
 	tab("Advanced")
 	create := `[...document.querySelectorAll('button, a')].find((x) => x.offsetParent && x.innerText.trim() === 'Create a token')`

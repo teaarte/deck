@@ -16,31 +16,13 @@
               {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "agent", "create": "agent"}, "when": "by == 'acp'"}
             ]}]},
           {"type": "columns", "when": "(param.adding ?? '') != ''", "blocks": [
-          {"type": "list", "title": "Add the account", "source": {"from": "deck.models_list", "rows": "adds", "where": "kind == param.adding && !(param.account in taken)"},
+          {"type": "list", "title": "Add the account", "source": {"from": "deck.models_list", "rows": "adds", "where": "kind == param.adding"},
+            "description": "Then sign in with its account, give it work and check it on its row of Accounts.",
             "item": {"title": "title", "text": "param.account", "logo": "logo"},
-            "actions": [{"label": "Add the account", "icon": "plus", "primary": true, "command": "deck.connection_set", "params": {"name": "=param.account", "agent": "=kind", "api": "cli"}}]},
-          {"type": "list", "title": "The account", "source": {"from": "deck.models_list", "rows": "accounts", "where": "name == param.account"},
-            "description": "Add it, sign in with its account, give it work and check it: each step is a button here.",
-          "item": {"title": "title", "text": "line", "meta": "serves", "logo": "logo", "details": "(error ?? '') != '' ? error : title != name ? name : nil",
-            "tone": "status == 'error' ? 'error' : status == 'ok' ? 'ok' : status == 'missing' || status == 'off' || status == '' ? 'muted' : 'warn'"},
-          "actions": [
-            {"verb": "sign_in", "primary": true, "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "by == 'cli' && (status == 'needs_login' || status == '')"},
-            {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "by == 'cli' && status != 'needs_login' && status != '' && status != 'off' && status != 'missing'"},
-            {"label": "Give it work", "icon": "route", "command": "deck.assignment_set", "params": {"model": "=model"}, "input": "role", "options": "=can", "notes": "=can_labels", "when": "len(can) > 0 && status != 'missing' && status != 'off'"},
-            {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "by == 'cli' && status != 'missing' && status != 'off' && status != 'needs_login' && status != ''"}
-          ]},
-          {"type": "table", "title": "Sign in", "icon": "login", "source": {"from": "deck.agent_logins_list", "where": "provider == param.account"},
-            "description": "Open the link, sign in there and enter the code; the self-check runs once the account is signed in.",
-          "columns": [
-            {"label": "Agent", "bind": "provider"},
-            {"label": "Link", "bind": "url", "format": "link"},
-            {"label": "Code", "bind": "code ?? ''", "format": "copy"},
-            {"label": "Status", "bind": "(error ?? '') != '' ? error : paste ? 'Waits for the code of the page' : 'Waits for the sign-in'", "tone": "(error ?? '') != '' ? 'error' : 'warn'"}
-          ],
-          "actions": [
-            {"label": "Enter the code", "icon": "key", "command": "deck.agent_login_finish", "params": {"provider": "=provider"}, "input": "code", "when": "paste && (error ?? '') == ''"},
-            {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=provider"}, "when": "(error ?? '') != ''"}
-          ]}]}]},
+            "actions": [
+              {"label": "Add the account", "icon": "plus", "primary": true, "command": "deck.connection_set", "params": {"name": "=param.account", "agent": "=kind", "api": "cli"}, "when": "!(param.account in taken)"},
+              {"verb": "continue", "primary": true, "screen": "settings", "params": {"tab": "Models"}, "when": "param.account in taken"}
+            ]}]}]},
         {"type": "dialog", "name": "model", "title": "Add a model", "icon": "plus", "blocks": [
           {"type": "columns", "when": "(param.connection ?? '') == ''", "blocks": [{"type": "list", "source": {"from": "deck.models_list", "rows": "connections"},
             "item": {"title": "name", "text": "where", "logo": "name + ' ' + url"},

@@ -187,9 +187,8 @@ print(json.dumps({"got": got}))
 		t.Fatalf("the card at the button has its buttons in their order, later last, its details folded: %s", toast)
 	}
 	b.shot("one-ask-toast")
-	var sent struct{ Topic int64 }
-	e.Must("deck.chat_send", map[string]any{"text": "Explain this request", "screen": `{"ask": ` + id + `}`}, &sent)
-	b.open(b.base + fmt.Sprintf("/#/deck/chat?topic=%d", sent.Topic))
+	e.Must("deck.chat_send", map[string]any{"text": "Explain this request", "screen": `{"ask": ` + id + `}`}, nil)
+	b.eval(`(document.querySelector('[data-chat-toggle][aria-expanded="true"]') || document.querySelector('[data-chat-toggle]').click(), '')`)
 	b.until("the same card in the topic", `document.querySelector('[data-chat-ask] [data-ask="`+id+`"], [data-chat-ask][data-ask="`+id+`"]')`)
 	chat := b.eval(words(`[data-chat-ask][data-ask="` + id + `"]`))
 	if chat != toast {

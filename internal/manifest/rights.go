@@ -156,9 +156,9 @@ func Covers(right, has, want string) bool {
 	return false
 }
 
-// ToolRight is the right an HTTP tool needs and its subject: network on its host for GET or HEAD, send on the tool for
-// another method, or the right its author names; a tool with a key reads the owner's data, never only the network.
-func ToolRight(t HTTPTool) (right, subject string) {
+// ToolRight is the right an HTTP tool signed by login, if any, needs: network on its host for GET or HEAD, else send on
+// the tool, or its author's; a key makes it data, never only the network; its login's right when that ranks higher.
+func ToolRight(t HTTPTool, login *HTTPTool) (right, subject string) {
 	keyed := len(toolSecrets(t)) > 0
 	right = Send
 	if t.Method == "GET" || t.Method == "HEAD" {
@@ -167,6 +167,11 @@ func ToolRight(t HTTPTool) (right, subject string) {
 	right = cmp.Or(t.Right, right)
 	if right == Network && keyed {
 		right = Data
+	}
+	if login != nil {
+		if l, _ := ToolRight(*login, nil); rankOf(l) > rankOf(right) {
+			right = l
+		}
 	}
 	if right != Network {
 		return right, t.Name
@@ -186,9 +191,25 @@ func ToolHost(t HTTPTool) string {
 // ServerRight is the right a tool of an MCP server needs: the one its manifest names, else send.
 func ServerRight(s MCPServer, tool string) string { return cmp.Or(s.Right[tool], Send) }
 
-// ToolPrint is what an HTTP tool sends as it is now, the print an answer of always to it holds to.
-func ToolPrint(t HTTPTool) string {
-	b, _ := json.Marshal(map[string]any{"method": t.Method, "url": t.URL, "hosts": t.Hosts, "headers": t.Headers, "body": t.Body, "auth": t.Auth})
+// rankOf orders the rights of an HTTP call: the network, the data, then send or a right its author names.
+func rankOf(right string) int {
+	switch right {
+	case Network:
+		return 0
+	case Data:
+		return 1
+	}
+	return 2
+}
+
+// ToolPrint is what an HTTP tool signed by login, if any, sends as it is now, the login's request too: the print an
+// answer of always to it holds to.
+func ToolPrint(t HTTPTool, login *HTTPTool) string {
+	sent := map[string]any{"method": t.Method, "url": t.URL, "hosts": t.Hosts, "headers": t.Headers, "body": t.Body, "auth": t.Auth}
+	if login != nil {
+		sent["login"] = json.RawMessage(ToolPrint(*login, nil))
+	}
+	b, _ := json.Marshal(sent)
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.UseNumber()
 	var v any
@@ -217,8 +238,8 @@ func (m *Manifest) PrintOf(n registry.Need) string {
 		return ""
 	}
 	for _, t := range m.Tools.HTTP {
-		if right, subject := ToolRight(t); t.Name == n.Subject && right == n.Right && subject == n.Subject {
-			return ToolPrint(t)
+		if right, subject := ToolRight(t, m.Login(t)); t.Name == n.Subject && right == n.Right && subject == n.Subject {
+			return ToolPrint(t, m.Login(t))
 		}
 	}
 	if c, ok := m.CommandNeed(n.Subject); ok && n.Right == Send {
@@ -305,7 +326,7 @@ func (m *Manifest) Keyed(n registry.Need) bool {
 // read: it sends a request body with the owner's key.
 func (m *Manifest) Posts(n registry.Need) bool {
 	return m != nil && n.Right == Data && slices.ContainsFunc(m.Tools.HTTP, func(t HTTPTool) bool {
-		right, subject := ToolRight(t)
+		right, subject := ToolRight(t, m.Login(t))
 		return t.Name == n.Subject && subject == n.Subject && right == Data && t.Method != "GET" && t.Method != "HEAD"
 	})
 }
@@ -379,7 +400,7 @@ func (m *Manifest) checkRights() {
 		warn("rights: the agents of a module that reads the data of others never get the network in their shells; take out the network of who agent, or that data")
 	}
 	for _, t := range m.Tools.HTTP {
-		right, subject := ToolRight(t)
+		right, subject := ToolRight(t, m.Login(t))
 		if subject != "" && !m.SignsIn(t.Name) && !m.Declares(registry.Need{Right: right, Subject: subject}) {
 			warn("http tool %q: it needs the right %s on %s; declare it in rights with why", t.Name, right, subject)
 		}

@@ -47,8 +47,8 @@ type HTTP struct {
 // Command is the registry command of an HTTP tool of p signed by the login tool signs, if any: it reaches its host when
 // public and the hosts p holds the network of; a call needs the tool's right, and one that sends is the gateway's.
 func (h *HTTP) Command(p db.Project, t manifest.HTTPTool, signs *manifest.HTTPTool, reach egress.Policy) *registry.Command {
-	print := manifest.ToolPrint(t)
-	right, subject := manifest.ToolRight(t)
+	print := manifest.ToolPrint(t, signs)
+	right, subject := manifest.ToolRight(t, signs)
 	need := registry.Need{Right: right, Subject: subject, Print: print}
 	if right == manifest.Network {
 		need.Print = ""

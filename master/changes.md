@@ -1244,3 +1244,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   layers of the worn theme, each with its `size`, and none of another theme; the `layers` of a skin document are not
   given. The master draws them by the image model once a theme and size.
   Modules: nothing; a module's skin document leaves `layers` out.
+- 2026-12-07: a tool signed by a login tool needs the login's right on itself when that ranks higher (network, then
+  data, then send): a GET signed by a POST login is `send` on the GET tool, and the owner is asked for it. An answer
+  of always to it holds to the login's method, URL, headers and body too, so a changed login asks again.
+  Modules: a module with a login tool declares the right of each tool it signs as deck now reads it (`send` for a
+  POST login); a save that lacks it says which.

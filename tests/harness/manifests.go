@@ -654,7 +654,7 @@ func Declared(m string) string {
 		}
 	}
 	for _, t := range parsed.Tools.HTTP {
-		add(manifest.ToolRight(t))
+		add(manifest.ToolRight(t, parsed.Login(t)))
 	}
 	for _, c := range parsed.Commands {
 		if c.Executor.Type == "model" {

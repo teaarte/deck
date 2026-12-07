@@ -93,7 +93,9 @@ to pick and how they fit.
   those tools `"auth": {"type": "login", "tool": "<login tool>", "token": "<field of its JSON answer>"}` (`header`
   and `prefix` default to `Authorization` and `Bearer `): deck calls the login itself before the first call and once
   more after a 401, keeps the token as a secret only deck reads, and cuts it out of answers. The login tool is no
-  command: no script, agent or command calls it, and its right needs no line in `rights`. A
+  command: no script, agent or command calls it, and its right needs no line of its own: a tool it signs needs the
+  login's right on itself when that is higher (`send` for a POST login), and its print holds the login's request, so
+  a changed login asks the owner again. A
   secret or field shorter than 4 bytes, such as a PIN, is not cut out: a tool must not echo it. deck reads the right a tool needs (section 10): GET or HEAD without a key is `network` on its
   host, with a key `data` on the tool, any other method `send` on the tool; `"right"` names another (`data` for a
   POST that only searches). A private link whose token is the URL (a published calendar, a webhook) is a tool with

@@ -35,9 +35,27 @@ func TestToolRight(t *testing.T) {
 		if row.auth != "" {
 			tool.Auth = json.RawMessage(row.auth)
 		}
-		if right, subject := ToolRight(tool); right != row.right || subject != row.subject {
+		if right, subject := ToolRight(tool, nil); right != row.right || subject != row.subject {
 			t.Errorf("%s: ToolRight = %s %q, want %s %q", row.what, right, subject, row.right, row.subject)
 		}
+	}
+	signed := HTTPTool{Name: "t", Method: "GET", URL: "https://api.example/x", Auth: json.RawMessage(`{"type": "login", "tool": "in", "token": "token"}`)}
+	for _, row := range []struct {
+		login          HTTPTool
+		right, subject string
+		what           string
+	}{
+		{HTTPTool{Name: "in", Method: "POST", URL: "https://auth.example/in"}, Send, "t", "a GET signed by a POST login sends on itself"},
+		{HTTPTool{Name: "in", Method: "GET", URL: "https://auth.example/in"}, Data, "t", "a GET signed by a GET login reads the data of the service"},
+		{HTTPTool{Name: "in", Method: "POST", URL: "https://auth.example/in", Right: Data}, Data, "t", "a login its author names a read"},
+	} {
+		if right, subject := ToolRight(signed, &row.login); right != row.right || subject != row.subject {
+			t.Errorf("%s: ToolRight = %s %q, want %s %q", row.what, right, subject, row.right, row.subject)
+		}
+	}
+	keyed := HTTPTool{Name: "t", Method: "GET", URL: "https://api.example/x", Right: Money}
+	if right, _ := ToolRight(keyed, &HTTPTool{Name: "in", Method: "POST", URL: "https://auth.example/in"}); right != Money {
+		t.Errorf("a right its author names stays above a login's send: %s", right)
 	}
 }
 

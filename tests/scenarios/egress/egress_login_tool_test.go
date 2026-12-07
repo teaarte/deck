@@ -57,7 +57,7 @@ func TestALoginToolsTokenSignsAnotherTool(t *testing.T) {
 	})
 	e := harness.New(t)
 	e.Project("acct", harness.Declared(loginManifest(svc.URL, `{"type": "login", "tool": "login", "token": "token"}`)))
-	e.Grant("acct", "data", "stats")
+	e.Grant("acct", "send", "stats")
 	creds, _ := json.Marshal(map[string]string{"login": login, "password": password})
 	e.Secret("acct", "svc", string(creds))
 	e.SaveScript("acct", "scripts/main.py", `import json, os, sys, urllib.request
@@ -128,5 +128,69 @@ print(json.dumps({"answer": json.loads(out)}))
 		if code != 422 || !strings.Contains(string(out), bad.says) {
 			t.Fatalf("a login auth %s is refused on save with the reason: %d %s", bad.auth, code, out)
 		}
+	}
+}
+
+// TestALoginToolIsAskedForAsTheToolItSigns: a tool signed by a POST login sends in the owner's name, so the owner is
+// asked for it; a changed login asks again, and a module that declares less is refused on save.
+func TestALoginToolIsAskedForAsTheToolItSigns(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	logins := map[string]int{}
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, _ int) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.URL.Path {
+		case "/auth", "/elsewhere":
+			logins[r.URL.Path]++
+			harness.JsonReply(w, `{"token": "tok-0123456789abcdef"}`)
+		case "/stats":
+			harness.JsonReply(w, `{"cpu": 42}`)
+		}
+	})
+	signins := func(path string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return logins[path]
+	}
+	e := harness.New(t)
+	_, tok := e.Token("terminal", "deck.*", "acct.*")
+	m := harness.Declared(loginManifest(svc.URL, `{"type": "login", "tool": "login", "token": "token"}`))
+	e.Project("acct", m)
+	e.Secret("acct", "svc", `{"login": "owner@example.test", "password": "pa55-w0rd-of-owner"}`)
+	stats := func() int64 {
+		code, out := e.As(tok).Call("acct.stats", map[string]any{})
+		var w struct{ Waiting int64 }
+		_ = json.Unmarshal(out, &w)
+		if code != 200 {
+			t.Fatalf("acct.stats: %d %s", code, out)
+		}
+		return w.Waiting
+	}
+	ask := stats()
+	if ask == 0 || signins("/auth") != 0 {
+		t.Fatalf("the first call asks the owner before the login posts the password: ask %d, %d sign-ins", ask, signins("/auth"))
+	}
+	e.Must("deck.ask_answer", map[string]any{"ask": ask, "answer": "allow_always"}, nil)
+	if signins("/auth") != 1 {
+		t.Fatalf("allowing signs in and makes the call: %d sign-ins", signins("/auth"))
+	}
+	if ask := stats(); ask != 0 {
+		t.Fatalf("always lets the same call through: ask %d", ask)
+	}
+	moved := strings.Replace(m, svc.URL+"/auth", svc.URL+"/elsewhere", 1)
+	if code, out := e.As(tok).Call("deck.manifest_save", map[string]any{"project": "acct", "manifest": moved}); code != 200 || strings.Contains(string(out), "waiting") {
+		t.Fatalf("a change of the login saves at once: %d %s", code, out)
+	}
+	e.Must("deck.secret_delete", map[string]any{"project": "acct", "name": "login_token"}, nil)
+	if ask := stats(); ask == 0 || signins("/elsewhere") != 0 {
+		t.Fatalf("a changed login URL asks again, as always held to the login it was given to: ask %d, %d sign-ins", ask, signins("/elsewhere"))
+	}
+
+	less := strings.Replace(loginManifest(svc.URL, `{"type": "login", "tool": "login", "token": "token"}`), `"tools": {`,
+		`"rights": [{"right": "data", "what": ["stats"], "why": "reads stats"}], "tools": {`, 1)
+	code, out := e.Call("deck.project_create", map[string]any{"name": "less", "manifest": less})
+	if code != 422 || !strings.Contains(string(out), `http tool "stats": it needs the right send on stats`) {
+		t.Fatalf("a module that declares less than its login sends is refused on save: %d %s", code, out)
 	}
 }

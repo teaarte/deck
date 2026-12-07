@@ -37,5 +37,5 @@ owner's word in this topic, once: never in a loop, never again by yourself after
    on their word. You cannot see pictures: say so and do not set the frames.
 6. `deck.mascot_set` with `idle`, `thinking`, `working`, `waiting`, `done`, `error` (each `results/<its file>`) and
    `name` when the owner gave one. It refuses a frame of another type or size, one that is not square or past 2 MB:
-   tell the owner what it said; a smaller picture or another `output_format` is the next try, on their word.
+   tell the owner what it said; a smaller picture or another picture type in `options` is the next try, on their word.
 7. Tell the owner the mascot is set and how to have Deki back: ask for it in the chat.

@@ -17,12 +17,12 @@ export function lay(w: Widget, size: string): Laid {
   const room = cols * rows;
   const laid: Laid = { lead: [], lines: [], inputs: [], actions: [] };
   w.out.forEach((f, i) => {
-    const r = roles[f.name] ?? (i === 0 ? 'lead' : i < room ? 'line' : 'hide');
+    const r = roles[`out:${f.name}`] ?? (i === 0 ? 'lead' : i < room ? 'line' : 'hide');
     if (r === 'lead') laid.lead.push(f);
     else if (r === 'line') laid.lines.push(f);
   });
   const props = (w.in as { properties?: Record<string, unknown> } | undefined)?.properties ?? {};
-  for (const name of Object.keys(props)) if ((roles[name] ?? (room >= 4 ? 'line' : 'hide')) !== 'hide') laid.inputs.push(name);
-  for (const a of w.actions ?? []) if ((roles[a.label ?? ''] ?? (room >= 2 ? 'button' : 'hide')) !== 'hide') laid.actions.push(a);
+  for (const name of Object.keys(props)) if ((roles[`in:${name}`] ?? (room >= 4 ? 'line' : 'hide')) !== 'hide') laid.inputs.push(name);
+  (w.actions ?? []).forEach((a, i) => { if ((roles[`action:${i}`] ?? (room >= 2 ? 'button' : 'hide')) !== 'hide') laid.actions.push(a); });
   return laid;
 }

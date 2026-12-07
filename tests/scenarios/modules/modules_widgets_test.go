@@ -50,7 +50,7 @@ func TestAWidgetGivesItsTypedOut(t *testing.T) {
       {"name": "open", "title": "Open", "type": "number", "source": {"collection": "tasks"}},
       {"name": "newest", "title": "Newest", "type": "array", "items": {"type": "string"}, "source": {"collection": "tasks", "sort": "-n", "limit": 2}, "value": "title"},
       {"name": "trend", "title": "Trend", "series": true, "source": {"collection": "tasks", "sort": "n"}, "value": "n"}],
-    "actions": [{"label": "Clear", "command": "clear", "confirm": true}]}}`))
+    "actions": [{"label": "Clear", "command": "clear", "confirm": true}, {"label": "open", "command": "other"}]}}`))
 	e.Project("plain", harness.Manifest(`{"collections": [{"name": "notes", "description": "A note.", "key": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}]}`))
 	put := func(title string, n int) {
@@ -74,8 +74,9 @@ func TestAWidgetGivesItsTypedOut(t *testing.T) {
 	if data.State != "ready" || v.Open != 3 || !slices.Equal(v.Newest, []string{"c", "b"}) || v.Trend.Label != "Trend" || !slices.Equal(v.Trend.Values, []float64{1, 2, 3}) {
 		t.Fatalf("a number, a list of at most its limit and a series from the records: %+v", data)
 	}
-	if r := w.Roles["1x1"]; r["open"] != "lead" || r["newest"] != "hide" || r["Clear"] != "hide" || w.Roles["2x2"]["trend"] != "line" || w.Roles["2x2"]["Clear"] != "button" {
-		t.Fatalf("roles place each field and button for every size: %+v", w.Roles)
+	r, big := w.Roles["1x1"], w.Roles["2x2"]
+	if r["out:open"] != "lead" || r["out:newest"] != "hide" || r["action:0"] != "hide" || r["action:1"] != "hide" || big["out:trend"] != "line" || big["action:0"] != "button" || big["action:1"] != "button" {
+		t.Fatalf("roles place each field and button for every size, a button labelled as a field apart from it: %+v", w.Roles)
 	}
 	if !slices.Contains(root.Props.Topics, "collection") {
 		t.Fatalf("the widget is read again after the topics of its sources: %+v", root.Props.Topics)
@@ -85,7 +86,7 @@ func TestAWidgetGivesItsTypedOut(t *testing.T) {
 		t.Fatalf("a record written changes the out: %+v", v)
 	}
 
-	if len(w.Actions) != 1 {
+	if len(w.Actions) != 2 {
 		t.Fatalf("the widget's button: %+v", w.Actions)
 	}
 	clear := w.Actions[0]

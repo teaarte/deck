@@ -473,8 +473,9 @@ type Widget struct {
 	// first.
 	Out []OutField `json:"out"`
 
-	// For each size of sizes, the role of each field of out and in and of each action
-	// by its name, with no pixels of one platform.
+	// For each size of sizes, the role of each field of out and in and of each
+	// action, keyed out:<name>, in:<name> and action:<index>, with no pixels of one
+	// platform.
 	Roles WidgetRoles `json:"roles,omitempty,omitzero"`
 
 	// Sizes corresponds to the JSON schema field "sizes".
@@ -488,6 +489,6 @@ type Widget struct {
 // input.
 type WidgetIn map[string]interface{}
 
-// For each size of sizes, the role of each field of out and in and of each action
-// by its name, with no pixels of one platform.
+// For each size of sizes, the role of each field of out and in and of each action,
+// keyed out:<name>, in:<name> and action:<index>, with no pixels of one platform.
 type WidgetRoles map[string]map[string]string

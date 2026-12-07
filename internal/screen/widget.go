@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"deck2/internal/manifest"
@@ -137,6 +138,9 @@ func outField(name string, t manifest.OutType) protocol.OutField {
 	return f
 }
 
+// roleKey is the key of a role: the kind (out, in or action) and the name of a field or the index of an action.
+func roleKey(kind, name string) string { return kind + ":" + name }
+
 // roles place out, in and the actions for every size by the order of out: a size of n cells leads with the first,
 // shows the next n-1 and hides the rest; one cell holds no fields of in and no buttons.
 func roles(w *manifest.Widget, acts []*manifest.Press) protocol.WidgetRoles {
@@ -149,12 +153,12 @@ func roles(w *manifest.Widget, acts []*manifest.Press) protocol.WidgetRoles {
 		}
 		cells, place := cols*rows, map[string]string{}
 		for i, o := range w.Out {
-			place[o.Name] = RoleHide
+			place[roleKey("out", o.Name)] = RoleHide
 			switch {
 			case i == 0:
-				place[o.Name] = RoleLead
+				place[roleKey("out", o.Name)] = RoleLead
 			case i < cells:
-				place[o.Name] = RoleLine
+				place[roleKey("out", o.Name)] = RoleLine
 			}
 		}
 		field, button := RoleLine, RoleButton
@@ -162,10 +166,10 @@ func roles(w *manifest.Widget, acts []*manifest.Press) protocol.WidgetRoles {
 			field, button = RoleHide, RoleHide
 		}
 		for _, f := range in {
-			place[f] = field
+			place[roleKey("in", f)] = field
 		}
-		for _, a := range acts {
-			place[cmp.Or(a.Label, a.Verb)] = button
+		for i := range acts {
+			place[roleKey("action", strconv.Itoa(i))] = button
 		}
 		out[size] = place
 	}

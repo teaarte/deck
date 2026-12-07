@@ -114,7 +114,7 @@ export interface Widget {
   in?: {};
   actions?: Action[];
   /**
-   * For each size of sizes, the role of each field of out and in and of each action by its name, with no pixels of one platform.
+   * For each size of sizes, the role of each field of out and in and of each action, keyed out:<name>, in:<name> and action:<index>, with no pixels of one platform.
    */
   roles?: {
     [k: string]: {

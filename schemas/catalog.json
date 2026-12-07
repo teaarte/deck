@@ -303,7 +303,7 @@
         "out": {"type": "array", "items": {"$ref": "#/$defs/outField"}, "description": "The fields deck gives it; their order is their priority, what a 1x1 shows first."},
         "in": {"type": "object", "description": "The fields it takes back: an object schema of App Intents types, as a command's input."},
         "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}},
-        "roles": {"type": "object", "description": "For each size of sizes, the role of each field of out and in and of each action by its name, with no pixels of one platform.",
+        "roles": {"type": "object", "description": "For each size of sizes, the role of each field of out and in and of each action, keyed out:<name>, in:<name> and action:<index>, with no pixels of one platform.",
           "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}},
         "skin": {"$ref": "#/$defs/skin"}}},
     "outField": {"type": "object", "additionalProperties": false, "required": ["name"], "description": "A field of a widget's out, typed by a subset of JSON Schema; a field with series holds a $def series.",

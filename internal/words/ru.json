@@ -1506,5 +1506,8 @@
   "The account": "Этот аккаунт",
   "Module use": "Использование модуля",
   "Mascot": "Маскот",
-  "Set mascot": "Задать маскота"
+  "Set mascot": "Задать маскота",
+  "topic": "тема",
+  "The topic the chat shows: 0 a new one; the newest without one": "Тема, которую показывает чат: 0 — новая; без неё — самая свежая",
+  "The module of the screen the owner is on, whose commands an empty topic suggests": "Модуль экрана, на котором владелец; пустая тема предлагает его команды"
 }

@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -98,7 +99,8 @@ type mascotSetIn struct {
 type frame struct {
 	state, format string
 	side          int
-	ref           files.Ref
+	name          string
+	data          []byte
 }
 
 // mascotSet names the mascot, gives it six frames, or both, or resets it; a frame is refused unless all six are one picture type of
@@ -194,42 +196,40 @@ func (s *Service) mascotReset(ctx context.Context, act registry.Actor) (any, err
 	return s.mascotGet(ctx, act, mascotGetIn{})
 }
 
-// checkFrame is the frame of a state from a file of the master or the calling process, refused unless a square
-// picture within frameBytes.
+// checkFrame reads the frame of a state once from a file of the master or the calling process, refused unless a
+// square picture within frameBytes; the bytes it checked are the bytes kept.
 func (s *Service) checkFrame(ctx context.Context, act registry.Actor, m db.Project, state, file string) (frame, error) {
 	ref, err := files.Resolve(ctx, s.Home, s.St.Q, m.ID, act.ProcessID, file)
 	if err != nil {
 		return frame{}, err
 	}
-	r, size, err := ref.Open()
+	r, _, err := ref.Open()
 	if err != nil {
 		return frame{}, err
 	}
-	defer r.Close()
-	if size > frameBytes {
-		return frame{}, registry.Invalid("the frame of %s is %d bytes, more than %d", state, size, frameBytes)
+	data, err := io.ReadAll(io.LimitReader(r, frameBytes+1))
+	r.Close()
+	if err != nil {
+		return frame{}, err
 	}
-	cfg, format, err := image.DecodeConfig(r)
+	if len(data) > frameBytes {
+		return frame{}, registry.Invalid("the frame of %s is more than %d bytes", state, frameBytes)
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return frame{}, registry.Invalid("the frame of %s, %s, is not a picture", state, ref.Name)
 	}
 	if cfg.Width != cfg.Height || cfg.Width == 0 {
 		return frame{}, registry.Invalid("the frame of %s is %d×%d, not a square", state, cfg.Width, cfg.Height)
 	}
-	return frame{state: state, format: format, side: cfg.Width, ref: ref}, nil
+	return frame{state: state, format: format, side: cfg.Width, name: ref.Name, data: data}, nil
 }
 
 // keepFrames stores the frames as uploads of the master, before the transaction that takes them.
 func (s *Service) keepFrames(ctx context.Context, act registry.Actor, m db.Project, frames []frame) ([]int64, error) {
 	var kept []int64
 	for _, f := range frames {
-		r, _, err := f.ref.Open()
-		if err != nil {
-			s.Pictures.Drop(ctx, kept...)
-			return nil, err
-		}
-		id, err := s.Pictures.Keep(ctx, registry.OwnerIn(act.Workspace), m.Name, f.ref.Name, "image/"+f.format, r)
-		r.Close()
+		id, err := s.Pictures.Keep(ctx, registry.OwnerIn(act.Workspace), m.Name, f.name, "image/"+f.format, bytes.NewReader(f.data))
 		if err != nil {
 			s.Pictures.Drop(ctx, kept...)
 			return nil, err

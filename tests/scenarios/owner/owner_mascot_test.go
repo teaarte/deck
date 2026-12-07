@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	deckhome "deck2/internal/home"
 	"deck2/tests/harness"
 )
 
@@ -99,5 +102,55 @@ func TestTheMascotIsASettingOfItsOwn(t *testing.T) {
 	e.Must("deck.menu_get", map[string]any{}, &menu)
 	if menu.Master.Title != "Deki" {
 		t.Fatalf("after reset the menu names the master Deki: %+v", menu.Master)
+	}
+}
+
+// TestAMascotFrameIsKeptAsItWasChecked: a frame rewritten while mascot_set runs is kept as the bytes it checked, so
+// the frame the client reads is always a picture.
+func TestAMascotFrameIsKeptAsItWasChecked(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle))
+	in := map[string]any{"name": "Bat"}
+	for _, st := range []string{"idle", "thinking", "working", "waiting", "done", "error"} {
+		in[st] = fmt.Sprint(e.Upload("master", st+".png", "image/png", picture(64, 64)))
+	}
+	var idle int64
+	fmt.Sscan(in["idle"].(string), &idle)
+	path := deckhome.Layout(e.App.Cfg.Home).File(idle)
+	good, bad := path+".good", path+".bad"
+	if err := os.WriteFile(good, []byte(picture(64, 64)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bad, []byte("not a picture"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var stop atomic.Bool
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for !stop.Load() {
+			for _, from := range []string{good, bad} {
+				b, _ := os.ReadFile(from)
+				_ = os.WriteFile(path+".next", b, 0o600)
+				_ = os.Rename(path+".next", path)
+			}
+		}
+	}()
+	defer func() { stop.Store(true); <-done }()
+	kept := 0
+	for i := 0; i < 200; i++ {
+		code, _ := e.Call("deck.mascot_set", in)
+		if code != 200 {
+			continue
+		}
+		kept++
+		var m mascot
+		e.Must("deck.mascot_get", map[string]any{}, &m)
+		if code, body := e.Do("GET", m.Frames["idle"], nil); code != 200 || string(body) != picture(64, 64) {
+			t.Fatalf("set %d kept a frame it did not check: %d %q", i, code, body)
+		}
+	}
+	if kept == 0 {
+		t.Fatalf("no mascot_set of 200 found the frame a picture")
 	}
 }

@@ -43,13 +43,24 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		b, _ := json.Marshal(params)
 		return map[string]any{"tab": "Models", "dialog": "account", "params": string(b)}
 	}
-	items := func(v *harness.View, title string) []harness.ListItem {
+	models := map[string]any{"tab": "Models"}
+	ids := map[string]string{}
+	// in is the read of the block of Settings with this title alone, as the client reads a block it shows.
+	in := func(title string, params map[string]any) map[string]any {
 		t.Helper()
-		b := v.Find(title)
-		if b == nil {
-			return nil
+		if ids[title] == "" {
+			ids[title], _ = e.FindBlock("", "settings", title)
 		}
-		return harness.BlockData[[]harness.ListItem](t, b.Data["items"])
+		return harness.Merge(params, map[string]any{"block": ids[title]})
+	}
+	one := func(title string, params map[string]any) harness.Data {
+		t.Helper()
+		q := in(title, params)
+		return e.Read("", "settings", q).Data[q["block"].(string)]
+	}
+	rows := func(title string, params map[string]any) []harness.ListItem {
+		t.Helper()
+		return harness.BlockData[[]harness.ListItem](t, one(title, params)["items"])
 	}
 	press := func(a map[string]any, input map[string]any) []byte {
 		t.Helper()
@@ -64,7 +75,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	// pick is the first step: the kind of account picked opens the steps of the account it names.
 	pick := func(kind string) map[string]any {
 		t.Helper()
-		first := e.Button("", "settings", at(nil), "", map[string]any{"dialog": "account", "adding": kind})
+		first := e.Button("", "settings", in("What to add", at(nil)), "", map[string]any{"dialog": "account", "adding": kind})
 		p := harness.Merge(first["params"].(map[string]any), nil)
 		delete(p, "tab")
 		delete(p, "dialog")
@@ -74,7 +85,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	account := func(name string) []harness.ListItem {
 		t.Helper()
 		var out []harness.ListItem
-		for _, it := range items(e.Read("", "settings", map[string]any{"tab": "Models"}), "Accounts") {
+		for _, it := range rows("Accounts", models) {
 			if it.Title == name {
 				out = append(out, it)
 			}
@@ -86,7 +97,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	walk := func(p map[string]any, signIn func(), role string, checked func() bool) {
 		t.Helper()
 		name := p["account"].(string)
-		step := items(e.Read("", "settings", at(p)), "Add the account")
+		step := rows("Add the account", at(p))
 		if len(step) != 1 || harness.Verb(t, step[0].Actions, "continue")["screen"] != "settings" {
 			t.Fatalf("the wizard's last step leads to the one list: %+v", step)
 		}
@@ -101,7 +112,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		if err := json.Unmarshal(press(harness.Verb(t, acc[0].Actions, "sign_in"), nil), &l); err != nil || l.URL == "" {
 			t.Fatalf("Sign in of the wizard gives the link: %+v %v", l, err)
 		}
-		if b := e.Read("", "settings", map[string]any{"tab": "Models"}).Find("Sign in to agents"); b == nil || !strings.Contains(string(b.Data["rows"]), l.URL) {
+		if b := harness.BlockData[[]harness.ScreenRow](t, one("Sign in to agents", models)["rows"]); !strings.Contains(fmt.Sprint(b), l.URL) {
 			t.Fatalf("the one table of sign-ins shows the link of the account: %+v", b)
 		}
 		signIn()
@@ -127,7 +138,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	code := func(name, code string) func() {
 		return func() {
-			a := e.Button("", "settings", at(map[string]any{"adding": "claude-code", "account": name}), "deck.agent_login_finish", map[string]any{"provider": name})
+			a := e.Button("", "settings", in("Sign in to agents", at(map[string]any{"adding": "claude-code", "account": name})), "deck.agent_login_finish", map[string]any{"provider": name})
 			press(a, map[string]any{"code": code})
 		}
 	}
@@ -146,7 +157,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	if second["account"] != "claude-code-2" {
 		t.Fatalf("the next Claude Code account takes a name of its own: %v", second)
 	}
-	add := e.Button("", "settings", at(second), "deck.connection_set", map[string]any{"name": "claude-code-2"})
+	add := e.Button("", "settings", in("Add the account", at(second)), "deck.connection_set", map[string]any{"name": "claude-code-2"})
 	press(add, nil)
 	e.WaitHealth("provider:claude-code-2", "needs_login")
 	walk(second, code("claude-code-2", "good-code-2"), "widget", claudeChecked)
@@ -167,7 +178,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 
 	list := func() map[string]harness.ListItem {
 		out := map[string]harness.ListItem{}
-		for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]) {
+		for _, it := range rows("Accounts", models) {
 			out[it.Title] = it
 		}
 		return out
@@ -206,7 +217,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	e.Refused("deck.account_rename", map[string]any{"name": "nobody", "title": "x"}, 404, "no account")
 	var l harness.SignInRow
-	if err := json.Unmarshal(press(e.Button("", "settings", nil, "deck.agent_login", map[string]any{"provider": "claude-code-2"}), nil), &l); err != nil || !l.Paste {
+	if err := json.Unmarshal(press(e.Button("", "settings", in("Accounts", models), "deck.agent_login", map[string]any{"provider": "claude-code-2"}), nil), &l); err != nil || !l.Paste {
 		t.Fatalf("the list signs an account in again: %+v %v", l, err)
 	}
 	e.Must("deck.agent_login_finish", map[string]any{"provider": "claude-code-2", "code": "good-code-3"}, nil)
@@ -219,13 +230,13 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	if again["account"] != "claude-code-2" {
 		t.Fatalf("a removed account leaves its name free: %v", again)
 	}
-	press(e.Button("", "settings", at(again), "deck.connection_set", map[string]any{"name": "claude-code-2"}), nil)
+	press(e.Button("", "settings", in("Add the account", at(again)), "deck.connection_set", map[string]any{"name": "claude-code-2"}), nil)
 	if _, ok := list()["claude-code-2"]; !ok {
 		t.Fatalf("a removed account takes its name for the owner with it: %+v", list())
 	}
 
 	e.Must("deck.provider_switch", map[string]any{"provider": "codex", "off": true}, nil)
-	for _, it := range items(e.Read("", "settings", at(nil)), "What to add") {
+	for _, it := range rows("What to add", at(nil)) {
 		if strings.Contains(fmt.Sprint(it.Actions), "codex") {
 			t.Fatalf("a CLI turned off is no account to add: %+v", it)
 		}

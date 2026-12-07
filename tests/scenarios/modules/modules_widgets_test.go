@@ -17,7 +17,7 @@ type widgetMsg struct {
 		Props  struct{ Topics []string }
 		Widget struct {
 			Sizes   []string
-			Out     []struct{ Name, Type string }
+			Out     []struct{ Name, Type, Title string }
 			Actions []map[string]any
 			Roles   map[string]map[string]string
 		}
@@ -67,14 +67,14 @@ func TestAWidgetGivesItsTypedOut(t *testing.T) {
 	m := read()
 	root, data := m.Nodes[m.Root], m.Data[m.Root]
 	w := root.Widget
-	if m.Version != "deck/1" || root.Kind != "widget" || !slices.Equal(w.Sizes, []string{"1x1", "2x2"}) || len(w.Out) != 3 || w.Out[0].Type != "number" || w.Out[1].Type != "array" {
+	if m.Version != "deck/1" || root.Kind != "widget" || !slices.Equal(w.Sizes, []string{"1x1", "2x2"}) || len(w.Out) != 3 || w.Out[0].Type != "number" || w.Out[0].Title != "Open" || w.Out[1].Type != "array" {
 		t.Fatalf("the widget node carries its sizes and typed out: %+v", m)
 	}
 	v := data.Value
 	if data.State != "ready" || v.Open != 3 || !slices.Equal(v.Newest, []string{"c", "b"}) || v.Trend.Label != "Trend" || !slices.Equal(v.Trend.Values, []float64{1, 2, 3}) {
 		t.Fatalf("a number, a list of at most its limit and a series from the records: %+v", data)
 	}
-	if r := w.Roles["1x1"]; r["open"] != "lead" || r["newest"] != "hidden" || r["Clear"] != "hidden" || w.Roles["2x2"]["trend"] != "shown" || w.Roles["2x2"]["Clear"] != "shown" {
+	if r := w.Roles["1x1"]; r["open"] != "lead" || r["newest"] != "hide" || r["Clear"] != "hide" || w.Roles["2x2"]["trend"] != "line" || w.Roles["2x2"]["Clear"] != "button" {
 		t.Fatalf("roles place each field and button for every size: %+v", w.Roles)
 	}
 	if !slices.Contains(root.Props.Topics, "collection") {

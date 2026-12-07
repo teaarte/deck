@@ -147,10 +147,11 @@ func format() []byte {
 }
 
 // outTypes gives the out of a widget the types of the protocol's outField (schemas/catalog.json), their one home: an
-// item of an array is typed alike, with no name.
+// item of an array is typed alike, with no name or title.
 func outTypes(defs map[string]any) {
 	types := maps.Clone(catalog.OutField["properties"].(map[string]any))
 	delete(types, "name")
+	delete(types, "title")
 	types["items"] = map[string]any{"$ref": "#/$defs/outType"}
 	defs["outType"] = map[string]any{"type": "object", "additionalProperties": false, "properties": types,
 		"description": catalog.OutField["description"]}

@@ -1208,9 +1208,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   a chart a series each, the buttons that need no item its actions.
   Modules: a module that had views checks its `widget` reads what its card should show, the most important first.
 - 2026-12-07: `deck.widget_get` (project, widget) gives a module's widget, or with no project one of deck's, as one
-  message of deck's protocol: the widget node (`sizes`, typed `out`, `in`, its `actions` signed as a screen's buttons,
-  and `roles`, each field and button `lead`, `shown` or `hidden` for every size) and, as the root's data, the value of
-  each `out` by name; the root names the topics after which it is read again. A list gives at most its source's
-  `limit` items. The menu gives a module's card the `widgets` sizes of its socket, and its button asks the master for
-  the widget's look, a skin, in place of a view for a size.
+  message of deck's protocol: the widget node (`sizes`, typed `out` each with its `title`, `in`, its `actions` signed
+  as a screen's buttons, and `roles` for every size: a field `lead`, `line` or `hide`, a button `button` or `hide`)
+  and, as the root's data, the value of each `out` by name; the root names the topics after which it is read again.
+  A list gives at most its source's `limit` items. The menu gives a module's card the `widgets` sizes of its socket,
+  and its button asks the master for the widget's look, a skin, in place of a view for a size.
   Modules: nothing.

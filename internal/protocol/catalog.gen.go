@@ -69,6 +69,9 @@ type OutField struct {
 	// The field is a series.
 	Series *bool `json:"series,omitempty,omitzero"`
 
+	// The label of the field, in the owner's language.
+	Title *string `json:"title,omitempty,omitzero"`
+
 	// Type corresponds to the JSON schema field "type".
 	Type *OutFieldType `json:"type,omitempty,omitzero"`
 }

@@ -13,11 +13,13 @@ import (
 	"deck2/internal/protocol"
 )
 
-// Widget roles: lead is what a size shows first, shown the rest it has room for, hidden what it leaves out.
+// Widget roles: lead is the field a size shows first, line one more it has room for, button a button it shows, hide
+// what it leaves out.
 const (
 	RoleLead   = "lead"
-	RoleShown  = "shown"
-	RoleHidden = "hidden"
+	RoleLine   = "line"
+	RoleButton = "button"
+	RoleHide   = "hide"
 )
 
 // Widget resolves a widget into one message of deck's protocol: its node with out typed, in, the actions resolved
@@ -44,7 +46,12 @@ func Widget(ctx context.Context, src Sources, req Request, w *manifest.Widget) (
 	node.Props["topics"] = topics
 	pw := &protocol.Widget{Sizes: w.Sizes, Out: make([]protocol.OutField, 0, len(w.Out)), Roles: roles(w, acts)}
 	for _, o := range w.Out {
-		pw.Out = append(pw.Out, outField(o.Name, o.OutType))
+		f := outField(o.Name, o.OutType)
+		if o.Title != "" {
+			title := r.tr(o.Title)
+			f.Title = &title
+		}
+		pw.Out = append(pw.Out, f)
 	}
 	if len(w.In) > 0 {
 		if err := json.Unmarshal(w.In, &pw.In); err != nil {
@@ -142,23 +149,23 @@ func roles(w *manifest.Widget, acts []*manifest.Press) protocol.WidgetRoles {
 		}
 		cells, place := cols*rows, map[string]string{}
 		for i, o := range w.Out {
-			place[o.Name] = RoleHidden
+			place[o.Name] = RoleHide
 			switch {
 			case i == 0:
 				place[o.Name] = RoleLead
 			case i < cells:
-				place[o.Name] = RoleShown
+				place[o.Name] = RoleLine
 			}
 		}
-		rest := RoleShown
+		field, button := RoleLine, RoleButton
 		if cells == 1 {
-			rest = RoleHidden
+			field, button = RoleHide, RoleHide
 		}
 		for _, f := range in {
-			place[f] = rest
+			place[f] = field
 		}
 		for _, a := range acts {
-			place[cmp.Or(a.Label, a.Verb)] = rest
+			place[cmp.Or(a.Label, a.Verb)] = button
 		}
 		out[size] = place
 	}

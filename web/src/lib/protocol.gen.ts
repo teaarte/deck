@@ -131,6 +131,10 @@ export interface Widget {
  */
 export interface OutField {
   name: string;
+  /**
+   * The label of the field, in the owner's language.
+   */
+  title?: string;
   type?: "number" | "string" | "boolean" | "array";
   items?: OutField;
   format?: "date-time";

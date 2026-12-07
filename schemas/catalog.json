@@ -307,7 +307,7 @@
           "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}},
         "skin": {"$ref": "#/$defs/skin"}}},
     "outField": {"type": "object", "additionalProperties": false, "required": ["name"], "description": "A field of a widget's out, typed by a subset of JSON Schema; a field with series holds a $def series.",
-      "properties": {"name": {"type": "string"}, "type": {"enum": ["number", "string", "boolean", "array"]}, "items": {"$ref": "#/$defs/outField"},
+      "properties": {"name": {"type": "string"}, "title": {"type": "string", "description": "The label of the field, in the owner's language."}, "type": {"enum": ["number", "string", "boolean", "array"]}, "items": {"$ref": "#/$defs/outField"},
         "format": {"const": "date-time"}, "enum": {"type": "array", "items": {"type": ["string", "number"]}}, "contentMediaType": {"type": "string", "pattern": "^image/", "description": "An image of that type."},
         "series": {"type": "boolean", "description": "The field is a series."}}},
     "series": {"type": "object", "additionalProperties": false, "required": ["label", "values"], "description": "A named line of numbers, as a chart draws it.",

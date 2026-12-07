@@ -2,6 +2,8 @@ package frame
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"slices"
 	"sync"
 
@@ -61,7 +63,10 @@ func (s *Service) screenShow(ctx context.Context, act registry.Actor, in screenS
 		return nil, registry.NotFound("screen %s has no tab %q", sc.Name, in.Tab)
 	}
 	device, err := s.St.Q.LastOwnerDevice(ctx, topic)
-	if err != nil || device == 0 {
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if device == 0 {
 		return nil, registry.Refuse("the owner's last message of the topic came from no device deck knows; give the address")
 	}
 	address := manifest.Address(p.Name, sc.Name, in.Record, in.Tab)

@@ -1267,3 +1267,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   one by parts, the changes after it kept; a part changed since is refused. The undo of a manifest change made without
   the owner is this call, so it no longer refuses when the owner changed something else of the manifest since.
   Modules: nothing.
+- 2026-12-07: the owner's accounts are one list on Settings → Models: `models_list` gives `accounts` (each login of
+  Claude Code and Codex, ACP agent and connection of a key, with its title, state, the work it serves and the work it
+  may take) and `adds` (what the owner may add now); one dialog `account` adds a subscription login, signs it in, gives
+  it work and checks it. `deck.account_rename` names an account for the owner; work, rights and sign-ins still go by
+  its name. The dialogs `login`, the tables Agents and Connections are gone; `dialog=connections` opens with
+  `create=key` or a `name`, `dialog=agent` with `create=agent`.
+  Modules: a button to `dialog=connections` adds `create: key`; one to the login dialog opens `dialog=account`.

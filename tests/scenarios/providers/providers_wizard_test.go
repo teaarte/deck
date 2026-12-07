@@ -1,0 +1,215 @@
+package providers
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"deck2/tests/harness"
+)
+
+// TestAccountsAreOnePlace: two Claude Code accounts and one of Codex added, signed in, given work and checked in one
+// wizard; one list shows, renames, signs in again and removes them; no step offers a choice deck's data rules out.
+func TestAccountsAreOnePlace(t *testing.T) {
+	t.Parallel()
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	// Only a login deck signed in passes the self-check; one with no sign-in answers that it needs one.
+	before, err := os.ReadFile(filepath.Join(c.Dir, "before"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Before(strings.Replace(string(before), "if grep -q -e 'self-check of deck'", `if [ -s "$c/login" ] && grep -q -e 'self-check of deck'`, 1))
+	nologin, err := os.ReadFile(harness.Testdata("claude/nologin.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(c.Dir, "stream.login."), nologin, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	x := harness.NewCodex(t)
+	x.Stream(1, "nologin.jsonl")
+	e := harness.New(t, harness.WithCLI(c), harness.WithCodex(x))
+	e.App.Providers.Check("claude-code")
+	e.App.Providers.Check("codex")
+	e.WaitHealth("provider:claude-code", "needs_login")
+	e.WaitHealth("provider:codex", "needs_login")
+
+	at := func(params map[string]any) map[string]any {
+		b, _ := json.Marshal(params)
+		return map[string]any{"tab": "Models", "dialog": "account", "params": string(b)}
+	}
+	items := func(v *harness.View, title string) []harness.ListItem {
+		t.Helper()
+		b := v.Find(title)
+		if b == nil {
+			return nil
+		}
+		return harness.BlockData[[]harness.ListItem](t, b.Data["items"])
+	}
+	press := func(a map[string]any, input map[string]any) []byte {
+		t.Helper()
+		a = harness.Merge(a, nil)
+		a["params"] = harness.Merge(a["params"].(map[string]any), input)
+		code, out := e.Press(a)
+		if code != 200 {
+			t.Fatalf("the press of %v: %d %s", a, code, out)
+		}
+		return out
+	}
+	// pick is the first step: the kind of account picked opens the steps of the account it names.
+	pick := func(kind string) map[string]any {
+		t.Helper()
+		first := e.Button("", "settings", at(nil), "", map[string]any{"dialog": "account", "adding": kind})
+		p := harness.Merge(first["params"].(map[string]any), nil)
+		delete(p, "tab")
+		delete(p, "dialog")
+		return p
+	}
+	// walk signs the account of the wizard in, gives it the work and checks it, each by a button of the wizard.
+	walk := func(p map[string]any, signIn func(), role string, checked func() bool) {
+		t.Helper()
+		name := p["account"].(string)
+		v := e.Read("", "settings", at(p))
+		acc := items(v, "The account")
+		if len(acc) != 1 || acc[0].Tone == "ok" || !harness.HasVerb(acc[0].Actions, "sign_in") || harness.HasVerb(acc[0].Actions, "check") {
+			t.Fatalf("an account not signed in offers its sign-in and no check yet: %+v", acc)
+		}
+		var l harness.SignInRow
+		if err := json.Unmarshal(press(harness.Verb(t, acc[0].Actions, "sign_in"), nil), &l); err != nil || l.URL == "" {
+			t.Fatalf("Sign in of the wizard gives the link: %+v %v", l, err)
+		}
+		if b := e.Read("", "settings", at(p)).Find("Sign in"); b == nil || !strings.Contains(string(b.Data["rows"]), l.URL) {
+			t.Fatalf("the wizard shows the link of its own sign-in: %+v", b)
+		}
+		signIn()
+		e.Until("the sign-in of "+name+" to end", func() bool { return len(signIns(e)) == 0 })
+		e.WaitHealth("provider:"+name, "ok")
+		acc = items(e.Read("", "settings", at(p)), "The account")
+		var give map[string]any
+		for _, a := range acc[0].Actions {
+			if a["command"] == "deck.assignment_set" {
+				give = a
+			}
+		}
+		if fmt.Sprint(give["options"]) != "[agent widget]" {
+			t.Fatalf("a login is offered only the work an agent does: %+v", acc[0].Actions)
+		}
+		press(give, map[string]any{"role": role})
+		calls := c.Calls() + x.Calls()
+		check := harness.Verb(t, items(e.Read("", "settings", at(p)), "The account")[0].Actions, "check")
+		// The check after the sign-in may still be ending; a press then is refused, and the owner presses again.
+		e.Until("the check of "+name+" to start", func() bool { code, _ := e.Press(check); return code == 200 })
+		e.Until("the check turn of "+name, func() bool { return c.Calls()+x.Calls() > calls && checked() })
+		e.WaitHealth("provider:"+name, "ok")
+	}
+	code := func(name, code string) func() {
+		return func() {
+			a := e.Button("", "settings", at(map[string]any{"adding": "claude-code", "account": name}), "deck.agent_login_finish", map[string]any{"provider": name})
+			press(a, map[string]any{"code": code})
+		}
+	}
+	claudeChecked := func() bool { return true }
+
+	first := pick("claude-code")
+	if first["account"] != "claude-code" || first["adding"] != "claude-code" {
+		t.Fatalf("the first Claude Code account is the CLI's own login while it needs a sign-in: %v", first)
+	}
+	if b, _ := json.Marshal(e.Screen("", "settings", at(first))); strings.Contains(string(b), `"command":"deck.connection_set"`) {
+		t.Fatal("an account that is there is not added again")
+	}
+	walk(first, code("claude-code", "good-code-1"), "agent", claudeChecked)
+
+	second := pick("claude-code")
+	if second["account"] != "claude-code-2" {
+		t.Fatalf("the next Claude Code account takes a name of its own: %v", second)
+	}
+	add := e.Button("", "settings", at(second), "deck.connection_set", map[string]any{"name": "claude-code-2"})
+	press(add, nil)
+	e.WaitHealth("provider:claude-code-2", "needs_login")
+	walk(second, code("claude-code-2", "good-code-2"), "widget", claudeChecked)
+
+	third := pick("codex")
+	if third["account"] != "codex" {
+		t.Fatalf("Codex while it needs a sign-in is its own login: %v", third)
+	}
+	for i, s := range []string{"selfcheck.jsonl", "selfcheck_resume.jsonl", "selfcheck_offline.jsonl"} {
+		x.Stream(2+i, s)
+		x.Stream(5+i, s)
+	}
+	walk(third, func() {
+		if err := os.WriteFile(filepath.Join(x.Dir, "approve"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}, "agent", func() bool { return x.Calls() >= 7 })
+
+	list := func() map[string]harness.ListItem {
+		out := map[string]harness.ListItem{}
+		for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]) {
+			out[it.Title] = it
+		}
+		return out
+	}
+	got := list()
+	for name, work := range map[string]string{"claude-code": "agent, with tools", "claude-code-2": "widget", "codex": "agent, with tools"} {
+		if it, ok := got[name]; !ok || it.Tone != "ok" || !strings.Contains(it.Meta, work) || !strings.HasPrefix(it.Text, "Works") {
+			t.Fatalf("the one list shows %s with its work and state: %+v", name, got)
+		}
+	}
+	var m harness.ModelsOut
+	e.Must("deck.models_list", nil, &m)
+	for _, a := range m.Assignments {
+		if a.Role == "agent" && a.Project == "" && fmt.Sprint(a.Models) != "[codex claude-code]" {
+			t.Fatalf("each account given the agent work goes first, the one before after it: %+v", a)
+		}
+	}
+	if give := got["claude-code"].Actions; slices.ContainsFunc(give, func(a map[string]any) bool {
+		return a["command"] == "deck.assignment_set" && fmt.Sprint(a["options"]) != "[widget]"
+	}) {
+		t.Fatalf("an account is offered only the work it does not have yet: %+v", give)
+	}
+	if harness.HasVerb(got["claude-code"].Actions, "remove") || !harness.HasVerb(got["claude-code-2"].Actions, "remove") {
+		t.Fatal("the CLI's own login stays; another login is removed from the list")
+	}
+
+	var rename map[string]any
+	for _, a := range got["claude-code-2"].Actions {
+		if a["command"] == "deck.account_rename" {
+			rename = a
+		}
+	}
+	press(rename, map[string]any{"title": "Work"})
+	if it, ok := list()["Work"]; !ok || it.Details != "claude-code-2" {
+		t.Fatalf("a renamed account reads by its new name, its name in its details: %+v", list())
+	}
+	e.Refused("deck.account_rename", map[string]any{"name": "nobody", "title": "x"}, 404, "no account")
+	var l harness.SignInRow
+	if err := json.Unmarshal(press(e.Button("", "settings", nil, "deck.agent_login", map[string]any{"provider": "claude-code-2"}), nil), &l); err != nil || !l.Paste {
+		t.Fatalf("the list signs an account in again: %+v %v", l, err)
+	}
+	e.Must("deck.agent_login_finish", map[string]any{"provider": "claude-code-2", "code": "good-code-3"}, nil)
+	e.Until("the sign-in again to end", func() bool { return len(signIns(e)) == 0 })
+	press(harness.Verb(t, list()["Work"].Actions, "remove"), nil)
+	if _, ok := list()["Work"]; ok {
+		t.Fatalf("Remove on the list removes the account: %+v", list())
+	}
+	again := pick("claude-code")
+	if again["account"] != "claude-code-2" {
+		t.Fatalf("a removed account leaves its name free: %v", again)
+	}
+	press(e.Button("", "settings", at(again), "deck.connection_set", map[string]any{"name": "claude-code-2"}), nil)
+	if _, ok := list()["claude-code-2"]; !ok {
+		t.Fatalf("a removed account takes its name for the owner with it: %+v", list())
+	}
+
+	e.Must("deck.provider_switch", map[string]any{"provider": "codex", "off": true}, nil)
+	for _, it := range items(e.Read("", "settings", at(nil)), "What to add") {
+		if strings.Contains(fmt.Sprint(it.Actions), "codex") {
+			t.Fatalf("a CLI turned off is no account to add: %+v", it)
+		}
+	}
+}

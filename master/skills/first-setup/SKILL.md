@@ -29,7 +29,7 @@ deck needs one way to reach models; the owner picks, the first is the recommenda
 - **A free key** of Groq (`https://api.groq.com/openai/v1`) or NVIDIA (`https://integrate.api.nvidia.com/v1`): free
   text models with limits.
 
-A key goes only into the form of a connection (`connection_set`, `#/deck/settings?tab=Models&dialog=connections`),
+A key goes only into the form of a connection (`connection_set`, `#/deck/settings?tab=Models&dialog=connections&create=key`),
 which the owner fills in; never ask for a key in the chat. Without a subscription an agent is a strong model of a key
 run by goose (step 3).
 

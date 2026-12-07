@@ -12,6 +12,7 @@ import (
 	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
+	"deck2/internal/settings"
 	"deck2/internal/store/db"
 	"deck2/schemas"
 )
@@ -160,7 +161,7 @@ func (s *Service) agentSet(ctx context.Context, _ registry.Actor, in agentSetIn)
 	return map[string]any{"name": row.Name, "command": g.Command, "env": g.Env, "installed": s.Installed(in.Name)}, nil
 }
 
-func (s *Service) agentDelete(ctx context.Context, _ registry.Actor, in agentDeleteIn) (any, error) {
+func (s *Service) agentDelete(ctx context.Context, act registry.Actor, in agentDeleteIn) (any, error) {
 	if _, shipped := acp.Shipped[in.Name]; shipped {
 		return nil, registry.Invalid("%s is an agent of deck, not one the owner added", in.Name)
 	}
@@ -182,6 +183,9 @@ func (s *Service) agentDelete(ctx context.Context, _ registry.Actor, in agentDel
 		}
 		if n == 0 {
 			return registry.NotFound("no agent %q the owner added", in.Name)
+		}
+		if err := settings.SetTitle(ctx, q, act.Workspace, in.Name, ""); err != nil {
+			return err
 		}
 		return health.Clear(ctx, q, health.Of{}, health.Agent(in.Name))
 	})

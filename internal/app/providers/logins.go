@@ -4,11 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
+	"unicode/utf8"
 
 	"deck2/internal/health"
 	"deck2/internal/modelproxy"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/schemas"
@@ -59,6 +62,9 @@ func (s *Service) loginSet(ctx context.Context, act registry.Actor, in connectio
 			return err
 		}
 		if err := health.Clear(ctx, q, health.Of{}, health.Provider(in.Name)); err != nil {
+			return err
+		}
+		if err := settings.SetTitle(ctx, q, act.Workspace, in.Name, ""); err != nil {
 			return err
 		}
 		_, err = q.AddModel(ctx, db.AddModelParams{WorkspaceID: act.Workspace, ConnectionID: c.ID, Name: in.Name, Kind: modelproxy.KindText,
@@ -113,6 +119,9 @@ func (s *Service) loginDelete(ctx context.Context, act registry.Actor, c db.Conn
 		if err := q.DeleteLoginGrants(ctx, db.DeleteLoginGrantsParams{Subject: c.Name, WorkspaceID: act.Workspace}); err != nil {
 			return err
 		}
+		if err := settings.SetTitle(ctx, q, act.Workspace, c.Name, ""); err != nil {
+			return err
+		}
 		_, err = q.DeleteConnection(ctx, db.DeleteConnectionParams{WorkspaceID: act.Workspace, Name: c.Name})
 		return err
 	})
@@ -133,4 +142,32 @@ func (s *Service) loginDelete(ctx context.Context, act registry.Actor, c db.Conn
 // added says a connection is a login of a CLI the owner added, not the built-in one of its name.
 func added(c db.Connection) bool {
 	return c.Api == modelproxy.APICLI && c.Agent != "" && c.Name != c.Agent
+}
+
+type accountRenameIn struct {
+	Name  string `desc:"The account: a login of a CLI or a connection by its name, or an ACP agent"`
+	Title string `opt:"" desc:"The name the owner reads it by, one line; empty shows its name again"`
+}
+
+// accountRename names an account for the owner; its name, which work, rights and sign-ins go by, stays. spec: MDL-045
+func (s *Service) accountRename(ctx context.Context, act registry.Actor, in accountRenameIn) (any, error) {
+	title := strings.TrimSpace(in.Title)
+	switch {
+	case strings.ContainsAny(title, "\r\n"):
+		return nil, registry.Invalid("the name of an account is one line")
+	case utf8.RuneCountInString(title) > 60:
+		return nil, registry.Invalid("the name of an account is at most 60 letters")
+	}
+	if _, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Name}); err != nil {
+		if _, ok := s.profile(ctx, in.Name); !ok {
+			return nil, registry.NotFound("no account %q", in.Name)
+		}
+	}
+	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		return settings.SetTitle(ctx, q, act.Workspace, in.Name, title)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"name": in.Name, "title": title}, nil
 }

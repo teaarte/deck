@@ -9,8 +9,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestTheOwnerAddsASecondLoginInSettings: the card of a CLI in Settings → Models opens the dialog of another login,
-// whose form sends a login; the new login shows it needs a sign-in, and its cards and Waiting for you sign in to it.
+// TestTheOwnerAddsASecondLoginInSettings: the wizard of an account in Settings → Models adds another login; the new
+// login shows it needs a sign-in, and its cards and Waiting for you sign in to it.
 func TestTheOwnerAddsASecondLoginInSettings(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -23,37 +23,16 @@ func TestTheOwnerAddsASecondLoginInSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := harness.New(t, harness.WithCLI(c))
-	open := e.Button("", "settings", nil, "", map[string]any{"dialog": "login", "agent": "claude-code"})
-	params, _ := open["params"].(map[string]any)
-	if params["name"] != "claude-code-2" {
-		t.Fatalf("the card of the CLI opens the dialog of another login, named after it: %v", open)
+	at, _ := json.Marshal(map[string]any{"adding": "claude-code", "account": "claude-code-2"})
+	step := map[string]any{"dialog": "account", "tab": "Models", "params": string(at)}
+	add := e.Button("", "settings", step, "deck.connection_set", nil)
+	if p := add["params"].(map[string]any); p["api"] != "cli" || p["agent"] != "claude-code" || p["name"] != "claude-code-2" || len(p) != 3 {
+		t.Fatalf("the wizard adds a login by its CLI and name alone: %v", add)
 	}
-	var form struct {
-		Values map[string]any `json:"values"`
-		Fixed  map[string]any `json:"fixed"`
+	in := add["params"].(map[string]any)
+	if code, out := e.Press(add); code != 200 {
+		t.Fatalf("Add the account adds the login: %d %s", code, out)
 	}
-	at, _ := json.Marshal(map[string]any{"name": params["name"], "agent": params["agent"]})
-	for _, d := range e.Screen("", "settings", map[string]any{"dialog": "login", "tab": "Models", "params": string(at)}) {
-		var v struct {
-			Commands []struct{ Name string } `json:"commands"`
-		}
-		if json.Unmarshal(d["value"], &v) == nil && len(v.Commands) == 1 && v.Commands[0].Name == "deck.connection_set" {
-			if err := json.Unmarshal(d["value"], &form); err == nil && form.Fixed["api"] == "cli" {
-				break
-			}
-		}
-	}
-	if form.Fixed["api"] != "cli" || form.Fixed["url"] != "" || form.Fixed["key"] != "" || form.Fixed["node"] != "" || form.Fixed["local"] != false ||
-		form.Values["agent"] != "claude-code" || form.Values["name"] != "claude-code-2" {
-		t.Fatalf("the form of a login sends api cli and shows only its name and CLI: %+v", form)
-	}
-	in := map[string]any{}
-	for _, m := range []map[string]any{form.Values, form.Fixed} {
-		for k, v := range m {
-			in[k] = v
-		}
-	}
-	e.Must("deck.connection_set", in, nil)
 	e.WaitHealth("provider:claude-code-2", "needs_login")
 	e.Refused("deck.connection_set", in, 422, "already there")
 

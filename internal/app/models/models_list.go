@@ -124,6 +124,9 @@ type modelsView struct {
 	Work []workView `json:"work"`
 	// Waits are what of the models waits for the owner, the broken first.
 	Waits []waitView `json:"waits"`
+	// Accounts are the owner's sign-ins in one list, Adds the kinds of account the owner may add now.
+	Accounts []accountView `json:"accounts"`
+	Adds     []addView     `json:"adds"`
 }
 
 // choiceView is the models of deck that could do a kind of work, in the order deck lists them, with the group of each.
@@ -304,6 +307,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 		out.Agents[i].Error = tr(out.Agents[i].Error)
 	}
 	out.Waits = waits(&out, tr)
+	out.Accounts, out.Adds = s.accounts(ctx, act, &out, tr)
 	if in.Period != "" && act.OwnerSide() {
 		err = s.used(ctx, act, in.Period, out.Models, tr)
 	}

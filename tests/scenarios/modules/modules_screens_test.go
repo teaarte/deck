@@ -397,7 +397,7 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		if topic == "health" {
 			mem = at("Who sleeps and reviews")
 		}
-		want := slices.Concat(at("Waiting for you"), signIns, at("Who does what", "Modules", "Broken now", "Checks that pass"), mem, at("deck"))
+		want := slices.Concat(at("Waiting for you", "Accounts"), signIns, at("Who does what", "Modules", "Broken now", "Checks that pass"), mem, at("deck"))
 		slices.Sort(want)
 		if got := paths("", "settings", topic); !slices.Equal(got, want) {
 			t.Fatalf("%s reads what is broken and passes, the work, the sign-ins and the models, the modules, the memory and the version: %v", topic, got)
@@ -405,10 +405,12 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, at("Everything deck checks")[0]) {
 			t.Fatalf("%s reads every check in its open dialog: %v", topic, got)
 		}
-		connections, models := at("Connections")[0], at("Models")[0]
-		open := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["` + connections + `"]`}).Paths()
-		if !slices.Contains(open, connections) || slices.Contains(open, models) {
-			t.Fatalf("%s reads the connections once opened, and no collapsed block the owner did not open: %v", topic, open)
+		models := at("Models")[0]
+		if shut := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `[]`}).Paths(); slices.Contains(shut, models) {
+			t.Fatalf("%s reads no collapsed block the owner did not open: %v", topic, shut)
+		}
+		if open := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["` + models + `"]`}).Paths(); !slices.Contains(open, models) {
+			t.Fatalf("%s reads the models once opened: %v", topic, open)
 		}
 	}
 	if got := paths("", "settings", "documents"); !slices.Contains(got, at("Modules")[0]) {

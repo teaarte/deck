@@ -103,8 +103,8 @@ func ConfirmTTL(ctx context.Context, q *db.Queries, workspace int64, ttl time.Du
 	return time.Duration(get(ctx, q, workspace, "confirm_hours", ttl).(int64)) * time.Hour
 }
 
-// The owner's choices kept beside the settings of the list: the theme a workspace wears and the built-in providers
-// it turned off.
+// The owner's choices kept beside the settings of the list: the theme a workspace wears, the built-in providers it
+// turned off and the names of its accounts.
 const themeKey = "theme"
 
 func offKey(provider string) string { return "off:" + provider }
@@ -133,6 +133,19 @@ func SetProviderOff(ctx context.Context, q *db.Queries, workspace int64, provide
 		value = "1"
 	}
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: offKey(provider), Value: value})
+}
+
+func titleKey(account string) string { return "title:" + account }
+
+// Title is the name the owner gave an account of the workspace; empty when it has none.
+func Title(ctx context.Context, q *db.Queries, workspace int64, account string) string {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: titleKey(account)})
+	return v
+}
+
+// SetTitle names an account of the workspace for the owner; empty takes the name away.
+func SetTitle(ctx context.Context, q *db.Queries, workspace int64, account, title string) error {
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: titleKey(account), Value: title})
 }
 
 // Value is the stored text of a setting given as text, checked against its definition.

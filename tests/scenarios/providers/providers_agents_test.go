@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -51,8 +52,8 @@ func TestAgentsAreFoundWithTheirVersion(t *testing.T) {
 	if got := found(gone); got != "|missing" {
 		t.Fatalf("the models list shows an agent that is not installed: %s", got)
 	}
-	if agents := harness.BlockData[[]harness.ScreenRow](t, gone.SettingsBlock("Agents", nil)["rows"]); !strings.Contains(fmt.Sprint(agents), "not installed") {
-		t.Fatalf("the agents tab shows an agent that is not installed: %+v", agents)
+	if accounts := harness.BlockData[[]harness.ListItem](t, gone.SettingsBlock("Accounts", nil)["items"]); !strings.Contains(fmt.Sprint(accounts), "not installed") {
+		t.Fatalf("the accounts show an agent that is not installed: %+v", accounts)
 	}
 }
 
@@ -108,21 +109,21 @@ func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 	if !strings.Contains(whole, "--version") || !harness.HasVerb(acp.Actions, "check") {
 		t.Fatalf("the error of a model is in full on demand, and its check runs again: %+v", acp)
 	}
-	agents := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Agents", nil)["rows"])
-	if !strings.Contains(fmt.Sprint(agents), "goose --version") {
-		t.Fatalf("the agents show why one gives no version: %+v", agents)
+	accounts := map[string]harness.ListItem{}
+	var order []string
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]) {
+		accounts[it.Title], order = it, append(order, it.Title)
 	}
-	conns := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Connections", nil)["items"])
-	if len(conns) != 5 || conns[2].Title != "router" || conns[3].Title != "searxng" || conns[4].Title != "whisper" ||
-		fmt.Sprint(harness.Verb(t, conns[4].Actions, "edit")["params"].(map[string]any)["local"]) != "true" {
-		t.Fatalf("the connections lists the connections, the search and whisper of deck too, and edits each as it is: %+v", conns)
+	if !strings.Contains(accounts["goose"].Details, "goose --version") {
+		t.Fatalf("the accounts show why an agent gives no version: %+v", accounts)
 	}
-	if conns[0].Title != "claude-code" || conns[1].Title != "codex" || len(conns[0].Actions) != 1 || len(conns[1].Actions) != 1 ||
-		conns[0].Actions[0]["label"] != "Add a login" || conns[0].Text != "the CLI on the subscription" {
-		t.Fatalf("the connections of the CLIs are deck's own, with no edit or remove, only another login: %+v", conns[:2])
+	if !slices.Equal(order, []string{"router", "searxng", "whisper", "goose"}) ||
+		fmt.Sprint(harness.Verb(t, accounts["whisper"].Actions, "edit")["params"].(map[string]any)["local"]) != "true" {
+		t.Fatalf("the accounts list the connections, the search and whisper of deck too, and edit each as it is: %+v", order)
 	}
-	if conns[2].Meta != "Key set" || conns[4].Meta != "No key" || conns[2].Text != "deck reaches it itself" {
-		t.Fatalf("a connection shows where its models run and whether deck keeps a key of it, never the key: %+v", conns)
+	if !strings.HasSuffix(accounts["router"].Text, "Key set") || !strings.HasSuffix(accounts["whisper"].Text, "No key") ||
+		!strings.HasPrefix(accounts["router"].Text, "deck reaches it itself") {
+		t.Fatalf("a connection shows where its models run and whether deck keeps a key of it, never the key: %+v", accounts)
 	}
 }
 
@@ -226,7 +227,18 @@ func TestAModelOfAnAgentNotInstalledSaysSo(t *testing.T) {
 func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	form := harness.BlockData[harness.FormV](t, e.ScreenForm("", "settings", "deck.agent_set")["value"])
+	// The wizard of an account opens the form of an ACP agent.
+	open := e.Button("", "settings", map[string]any{"tab": "Models", "dialog": "account"}, "", map[string]any{"dialog": "agent", "create": "agent"})
+	at, _ := json.Marshal(map[string]any{"create": open["params"].(map[string]any)["create"]})
+	var form harness.FormV
+	for _, d := range e.Screen("", "settings", map[string]any{"tab": "Models", "dialog": "agent", "params": string(at)}) {
+		if strings.Contains(string(d["value"]), `"name":"deck.agent_set"`) {
+			form = harness.BlockData[harness.FormV](t, d["value"])
+		}
+	}
+	if len(form.Commands) != 1 {
+		t.Fatal("the wizard opens the form of an ACP agent")
+	}
 	send := func(env ...string) map[string]any {
 		return harness.Merge(form.Values, map[string]any{"name": "my-agent", "command": []string{"my-agent", "acp"}, "env": env})
 	}
@@ -246,10 +258,10 @@ func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 	if !offered() {
 		t.Fatal("models_list offers the agent the form added")
 	}
-	rows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Agents", nil)["rows"])
+	rows := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"])
 	var remove map[string]any
 	for _, r := range rows {
-		switch fmt.Sprint(r.Cells[0]) {
+		switch r.Title {
 		case "goose":
 			if harness.HasVerb(r.Actions, "remove") {
 				t.Fatalf("a shipped agent has no remove button: %+v", r.Actions)

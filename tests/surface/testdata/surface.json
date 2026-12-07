@@ -233,6 +233,37 @@
       }
     },
     {
+      "name": "deck.account_rename",
+      "title": "Rename account",
+      "description": "Names a login of a CLI, a connection or an ACP agent for the owner; its name, which work and rights go by, stays.",
+      "tool": "Names a login of a CLI, a connection or an ACP agent for the owner; its name, which work and rights go by, stays.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The account: a login of a CLI or a connection by its name, or an ACP agent",
+            "type": "string"
+          },
+          "title": {
+            "description": "The name the owner reads it by, one line; empty shows its name again",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name,title",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.agent_delete",
       "title": "Remove agent",
       "description": "Removes an ACP agent the owner added that no model runs in.",
@@ -11777,6 +11808,191 @@
       },
       "result": {
         "properties": {
+          "accounts": {
+            "items": {
+              "properties": {
+                "agent": {
+                  "type": "string"
+                },
+                "builtin": {
+                  "type": "boolean"
+                },
+                "by": {
+                  "enum": [
+                    "cli",
+                    "acp",
+                    "key"
+                  ],
+                  "type": "string"
+                },
+                "can": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "can_labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "connection": {
+                  "properties": {
+                    "agent": {
+                      "type": "string"
+                    },
+                    "api": {
+                      "enum": [
+                        "openai",
+                        "google",
+                        "anthropic",
+                        "raw",
+                        "cli"
+                      ],
+                      "type": "string"
+                    },
+                    "key": {
+                      "enum": [
+                        "set",
+                        "none"
+                      ],
+                      "type": "string"
+                    },
+                    "local": {
+                      "type": "boolean"
+                    },
+                    "models": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "node": {
+                      "type": "string"
+                    },
+                    "online": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "where": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "api",
+                    "key",
+                    "local",
+                    "models",
+                    "name",
+                    "online",
+                    "url",
+                    "where"
+                  ],
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "logo": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "removable": {
+                  "type": "boolean"
+                },
+                "roles": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "serves": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "builtin",
+                "by",
+                "can",
+                "can_labels",
+                "line",
+                "logo",
+                "name",
+                "removable",
+                "roles",
+                "serves",
+                "status",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "adds": {
+            "items": {
+              "properties": {
+                "by": {
+                  "enum": [
+                    "cli",
+                    "acp",
+                    "key"
+                  ],
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "logo": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "taken": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "by",
+                "kind",
+                "logo",
+                "taken",
+                "text",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "agents": {
             "items": {
               "properties": {
@@ -12482,6 +12698,8 @@
           }
         },
         "required": [
+          "accounts",
+          "adds",
           "agents",
           "assignments",
           "choices",
@@ -20579,6 +20797,7 @@
       "clips.tag",
       "clips.tell",
       "clips.touch",
+      "deck.account_rename",
       "deck.agent_delete",
       "deck.agent_login",
       "deck.agent_login_finish",

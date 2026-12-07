@@ -112,7 +112,8 @@ func TestRealBrowserSettings(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(f.Dir, "versionfails"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()), harness.WithConfig(func(c *app.Config) {
+	cli := harness.NewCLI(t)
+	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()), harness.WithCLI(cli), harness.WithConfig(func(c *app.Config) {
 		c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")}
 		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
 	}))
@@ -198,17 +199,38 @@ func TestRealBrowserSettings(t *testing.T) {
 	b.until("what is broken first on Health, every check behind a button", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Broken now')) && document.querySelector('[data-dialog-open="checks"]') && ![...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Everything deck checks'))`)
 	b.shot("settings-health")
 	tab("Models")
-	fold := `[...document.querySelectorAll('[data-fold=closed]')].find((x) => x.innerText.includes('Agents'))`
-	b.until("the agents, collapsed", fold)
-	b.eval(`(` + fold + `.click(), '')`)
-	agent := `[...document.querySelectorAll('tr')].find((r) => [...r.querySelectorAll('td')].some((d) => d.innerText.trim() === 'goose'))`
-	b.until("the agents with why one gives no version", agent)
-	if got := b.eval(`String(!` + agent + `.innerText.includes('exit status 1') && !!` + agent + `.querySelector('[data-format="tag"][data-hint]'))`); got != "true" {
-		t.Fatal("the line of an agent is its status with the error as its hint, the whole error in the row opened under it")
+	agent := itemOf("goose", "")
+	b.until("the accounts with the agent whose version fails", agent+` && `+agent+`.querySelector('[data-details]')`)
+	if got := b.eval(`String(` + agent + `.querySelector('[data-details]').getAttribute('aria-expanded'))`); got != "false" {
+		t.Fatal("the whole error of an account waits under its details")
 	}
-	b.eval(`(` + agent + `.querySelector('[data-row-toggle]').click(), '')`)
-	b.until("the whole error on demand", agent+`.nextElementSibling?.matches('[data-row-more]') && `+agent+`.nextElementSibling.innerText.includes('exit status 1')`)
+	b.eval(`(` + agent + `.querySelector('[data-details]').click(), '')`)
+	b.until("the whole error on demand", agent+`.querySelector('[data-details][aria-expanded=true]') && `+agent+`.innerText.includes('exit status 1')`)
 	b.shot("settings-agents")
+
+	// The wizard: pick Claude Code, add the account it names, and sign in to it, all in the one dialog.
+	wizard := `document.querySelector('[data-dialog="account"]')`
+	inWizard := func(part string) string {
+		return `[...(` + wizard + `?.querySelectorAll('[data-item]') ?? [])].find((x) => x.innerText.includes('` + part + `'))`
+	}
+	b.until("the button of the wizard", `document.querySelector('[data-dialog-open="account"]')`)
+	b.eval(`(document.querySelector('[data-dialog-open="account"]').click(), '')`)
+	b.until("the kinds of account to add", inWizard("Claude Code")+` && `+inWizard("A provider by its key"))
+	if got := b.eval(`String(!` + inWizard("Codex") + `)`); got != "true" {
+		t.Fatal("the wizard offers no CLI this deck does not run")
+	}
+	b.eval(pressIn(inWizard("Claude Code"), "continue"))
+	add := `[...(` + wizard + `?.querySelectorAll('button') ?? [])].find((x) => x.innerText.trim() === 'Add the account')`
+	b.until("the account to add or the account", add+` || `+inWizard("claude-code"))
+	if b.eval(`String(!!(`+add+`))`) == "true" {
+		b.eval(`(` + add + `.click(), '')`)
+	}
+	b.until("the account in the wizard with its sign-in", inWizard("claude-code")+`?.querySelector('[data-verb="sign_in"]')`)
+	b.eval(pressIn(inWizard("claude-code"), "sign_in"))
+	b.until("the link of the sign-in in the wizard", wizard+`.querySelector('a[href*="claude.com"]')`)
+	b.shot("settings-account-wizard")
+	b.eval(`(` + wizard + `.querySelector('.mantine-Modal-close').click(), '')`)
+	b.until("the account in the one list", itemOf("claude-code", "")+` || `+itemOf("claude-code-2", ""))
 
 	tab("Advanced")
 	create := `[...document.querySelectorAll('button, a')].find((x) => x.offsetParent && x.innerText.trim() === 'Create a token')`
@@ -246,7 +268,7 @@ func TestRealBrowserSettings(t *testing.T) {
 		b.until("the tab "+name+" drawn", `document.querySelector('[role=tabpanel]:not([hidden]) [data-block]')`)
 		b.shot("settings-" + strings.ToLower(name))
 	}
-	for name, at := range map[string]string{"schedule-runs": "schedule?tab=Runs", "spend": "spend", "files": "files", "settings-connections": "settings?tab=Models&dialog=connections"} {
+	for name, at := range map[string]string{"schedule-runs": "schedule?tab=Runs", "spend": "spend", "files": "files", "settings-connections": "settings?tab=Models&dialog=connections&create=key"} {
 		b.open(b.base + "/#/deck/" + at)
 		b.until("the screen "+at, `document.querySelector('[data-block]')`)
 		b.shot(name)

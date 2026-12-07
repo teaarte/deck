@@ -95,7 +95,7 @@ func TestTheModelsTabSaysFirstWhatWaitsForTheOwner(t *testing.T) {
 
 	tab := e.Read("", "settings", map[string]any{"tab": "Models", "block": "b0", "open": "[]"}).Data
 	signIns, _ := e.FindBlock("", "settings", "Sign in to agents")
-	for _, title := range []string{"Models", "Agents", "Connections"} {
+	for _, title := range []string{"Models"} {
 		id, _ := e.FindBlock("", "settings", title)
 		if id == "" || signIns == "" || tab[id] != nil || tab[signIns] == nil {
 			t.Fatalf("a tab shown reads its blocks but %s, collapsed: %v", title, id)

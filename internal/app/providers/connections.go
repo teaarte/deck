@@ -9,6 +9,7 @@ import (
 	"deck2/internal/egress"
 	"deck2/internal/modelproxy"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/schemas"
@@ -116,7 +117,10 @@ func (s *Service) connectionDelete(ctx context.Context, act registry.Actor, in c
 			}
 		}
 		n, err = q.DeleteConnection(ctx, db.DeleteConnectionParams{WorkspaceID: act.Workspace, Name: in.Name})
-		return err
+		if err != nil || n == 0 {
+			return err
+		}
+		return settings.SetTitle(ctx, q, act.Workspace, in.Name, "")
 	})
 	if err != nil {
 		return nil, err
@@ -134,5 +138,8 @@ func (s *Service) connectionCommands() []*registry.Command {
 			registry.OwnerOnly, s.connectionSet).Stays(),
 		registry.Def("connection_delete", "Remove connection", "Removes a connection that has no models left.",
 			registry.OwnerOnly, s.connectionDelete).Stays(),
+		registry.Def("account_rename", "Rename account",
+			"Names a login of a CLI, a connection or an ACP agent for the owner; its name, which work and rights go by, stays.",
+			registry.OwnerOnly, s.accountRename).Stays(),
 	}
 }

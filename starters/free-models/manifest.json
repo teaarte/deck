@@ -1009,7 +1009,8 @@
               "screen": "deck/settings",
               "params": {
                 "tab": "Models",
-                "dialog": "connections"
+                "dialog": "connections",
+                "create": "key"
               }
             },
             {

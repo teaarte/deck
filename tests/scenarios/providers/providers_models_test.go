@@ -1095,11 +1095,10 @@ func TestModelsTabHoldsAllOfModels(t *testing.T) {
 		t.Fatalf("a model in error says it in one line, the whole error in its details: %+v", broken)
 	}
 
-	if _, shown := e.FindBlock("", "settings", "Agents"); shown["tab"] != "Models" {
-		t.Fatalf("the agents stand on the Models tab, not on Advanced: %v", shown)
+	if _, shown := e.FindBlock("", "settings", "Accounts"); shown["tab"] != "Models" {
+		t.Fatalf("the accounts stand on the Models tab, not on Advanced: %v", shown)
 	}
-	agents := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Agents", nil)["rows"])
-	if len(agents) == 0 {
-		t.Fatal("the Models tab lists the agents with their version")
+	if accounts := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]); len(accounts) == 0 {
+		t.Fatal("the Models tab lists the accounts with their state")
 	}
 }

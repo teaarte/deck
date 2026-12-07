@@ -77,8 +77,9 @@ Then the model: `deck.connection_set` is the owner's form (give its link with th
 ## A second subscription of a CLI
 
 Another subscription of Claude Code or Codex (the owner's second one, a friend's) is a login of its own, never a key
-in a module: the owner adds it with Add a login on the card of the CLI in Settings → Models
-(`deck.connection_set {name: "claude-code-2", api: "cli", agent: "claude-code"}`) and signs in to it on its card.
+in a module: the owner adds it with Add an account in Settings → Models, which names it, signs it in and gives it
+work (`deck.connection_set {name: "claude-code-2", api: "cli", agent: "claude-code"}`); its row in Accounts signs in
+again, renames and removes it.
 It is a model of its name: put it after the first in the fallbacks of the work, and a new turn goes to it once the
 first's quota (5 hours or the week) is spent or nearly so; a short limit waits on the same login. A module runs on it
 only when its rights name it: `{"right": "login", "what": ["claude-code", "claude-code-2"], …}` — propose that edit

@@ -13,41 +13,50 @@ import { TodayPanel } from './TodayPanel';
 // Attention is what the island reads of deck's one attention: its state, the line of that state and how many.
 interface Attention { state: 'ask' | 'error' | 'chat' | 'done' | 'working' | 'idle'; line?: string; count: number }
 
-// Parts are the values of the island widget: the attention and the first ask in deck's one shape of it.
-interface Parts { attention?: Attention; ask?: (Ask & { topic?: number })[] }
+// Parts are the values of the island widget: the attention and the open asks, oldest first, in deck's one shape.
+interface Parts { attention?: Attention; asks?: (Ask & { topic?: number })[] }
 
 // SAID are the states whose line the calm island says beside the date.
 const SAID = new Set(['working', 'done', 'error', 'chat']);
 
 // Island floats at the top centre over every screen: calm, a pill of the date and a dot of deck's attention; a press
-// unfolds Today; an ask grows it into the ask's card, one at a time; a question in words opens the chat at its topic.
+// unfolds Today; the call asks grow it into a stack of cards, one at a time; a question in words opens the chat.
 export function Island() {
   const { t } = useTranslation();
   const phone = usePhone();
   const route = useRoute();
   const parts = useDeckWidget<Parts>('island');
-  // folded are the asks the owner folded; a new one grows the island.
+  // folded are the asks the owner folded, by Later or a press outside; a new one grows the island.
   const [folded, setFolded] = useState<number[]>([]);
+  // holding are the asks whose answer waits its moment to be taken back; the next of the stack shows meanwhile.
+  const [holding, setHolding] = useState<number[]>([]);
+  const pressed = usePressAsks();
   const [open, setOpen] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
   const a = parts.attention;
   const state = a?.state ?? 'idle';
-  const ask = state === 'ask' ? parts.ask?.[0] : undefined;
-  const words = ask?.topic ? ask : undefined;
-  // An ask the press window shows has its one card there. spec: SCR-036, DSCR-032
-  const pressed = usePressAsks().some((p) => p.id === ask?.id);
+  const asks = state === 'ask' ? parts.asks ?? [] : [];
+  const words = asks.find((x) => x.topic);
+  // The call asks are the stack; one the press window shows has its one card there. spec: SCR-036, DSCR-032
+  const calls = asks.filter((x) => !x.topic && !pressed.some((p) => p.id === x.id));
+  const ask = calls.find((x) => !folded.includes(x.id) && !holding.includes(x.id));
   // Today unfolded holds the asks too, so an ask grows the island only while Today is folded.
-  const grown = !!ask && !words && !pressed && !folded.includes(ask.id) && !open;
+  const grown = !!ask && !open;
+  // A held card stays mounted, drawn as nothing, so its answer still goes once its moment passes.
+  const cards = calls.filter((x) => x.id === ask?.id || holding.includes(x.id));
+  const foldAll = () => setFolded((f) => [...f, ...calls.map((x) => x.id)]);
   const at = onToday(route);
   // An address of Today unfolds it over the desktop; a move to another screen folds it.
   useEffect(() => { if (at) setOpen(true); }, [at, route.params]);
   useEffect(() => onMove(() => setOpen(false)), []);
-  const fold = () => {
+  const foldToday = () => {
     setOpen(false);
     if (at) go({ screen: 'apps' });
   };
+  // A press outside or Esc folds the island in every state; folded asks stay as the pill with its count.
   useEffect(() => {
-    if (!open) return;
+    if (!open && !grown) return;
+    const fold = open ? foldToday : foldAll;
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented && !(e.target as Element | null)?.closest?.('[data-portal]')) fold();
     };
@@ -58,20 +67,22 @@ export function Island() {
     window.addEventListener('keydown', key);
     document.addEventListener('pointerdown', down);
     return () => { window.removeEventListener('keydown', key); document.removeEventListener('pointerdown', down); };
-  }, [open, at]);
+  }, [open, at, grown, calls.map((x) => x.id).join()]);
+  // A press opens what waits for the owner: the folded stack again, else the question in words, else Today.
   const press = () => {
-    if (words?.topic) openTopic(words.topic);
-    else if (open) fold();
-    else if (ask) setFolded((f) => (grown ? [...f, ask.id] : f.filter((id) => id !== ask.id)));
+    if (open) foldToday();
+    else if (grown) foldAll();
+    else if (calls.some((x) => !holding.includes(x.id))) setFolded([]);
+    else if (words?.topic) openTopic(words.topic);
     else setOpen(true);
   };
   const line = SAID.has(state) ? a?.line : undefined;
   const count = state === 'ask' ? a?.count ?? 0 : 0;
-  const label = [ask ? ask.headline || ask.what : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
+  const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
       <div className={s.island} data-island={state} data-grown={grown || undefined} data-today={open || undefined} data-surface="panel">
-        <button type="button" className={s.pill} onClick={press} aria-expanded={words ? undefined : grown || open}
+        <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : grown || open}
           aria-label={label} data-island-pill>
           {!grown && <span className={s.dot} data-state={state} aria-hidden />}
           {!grown && <TodayDate />}
@@ -80,8 +91,9 @@ export function Island() {
         </button>
         <div className={s.body} inert={!grown && !open}>
           <div className={s.inner}>
-            {ask && !words && !pressed && !open && <AskCard key={ask.id} ask={ask} onLater={() => setFolded((f) => [...f, ask.id])} className={s.card} />}
-            {open && <TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={fold} />}
+            {!open && cards.map((x) => <AskCard key={x.id} ask={x} onLater={() => setFolded((f) => [...f, x.id])} className={s.card}
+              onHeld={(h) => setHolding((l) => (h ? [...l, x.id] : l.filter((id) => id !== x.id)))} />)}
+            {open && <TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday} />}
           </div>
         </div>
       </div>

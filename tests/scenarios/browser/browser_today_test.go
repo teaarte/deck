@@ -110,7 +110,7 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 		t.Fatal("Today is no tab of deck's screens")
 	}
 
-	// An ask grows the island by itself over the module's screen; a press decides it; two show 2 and Later folds them.
+	// An ask grows the island by itself over the module's screen; a press decides it; two show 2, Later on each folds them.
 	b.Open(e, "#/p/reading/list")
 	b.until("the reading list", `document.querySelector('[data-block] tbody tr') && `+islandStill)
 	post("a")
@@ -122,6 +122,9 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 	if got := clickIsland(b); got != "island" {
 		t.Fatalf("a press on the grown island over a module's screen reaches it: %s", got)
 	}
+	b.until("the press on its pill folded it", `!('grown' in `+islandEl+`.dataset)`)
+	b.press(`[data-island-pill]`)
+	b.until("the pill opens the ask again", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask] [data-verb="allow"]') && `+islandStill)
 	b.shot("today-module-ask")
 	before := sent()
 	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
@@ -130,8 +133,11 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 	post("b")
 	post("c")
 	b.until("the island grown into the first of two", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
+	first := b.eval(islandEl + `.querySelector('[data-ask]').dataset.ask`)
 	b.press(`[data-island] [data-verb="later"]`)
-	b.until("Later folds the card to the pill with the count", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
+	b.until("Later puts the second ask in place of the first", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]')?.dataset.ask !== '`+first+`'`)
+	b.press(`[data-island] [data-verb="later"]`)
+	b.until("Later on the last folds the stack to the pill with the count", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
 	if n := len(e.Asks()); n != 2 {
 		t.Fatalf("Later leaves both asks waiting: %d", n)
 	}

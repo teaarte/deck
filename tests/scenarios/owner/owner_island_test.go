@@ -12,7 +12,7 @@ import (
 	"deck2/tests/harness"
 )
 
-// islandAsk is the first ask the island gives, in deck's one shape of an ask.
+// islandAsk is an open ask the island gives, in deck's one shape of an ask.
 type islandAsk struct {
 	ID       int64            `json:"id"`
 	Kind     string           `json:"kind"`
@@ -32,7 +32,7 @@ type askShown struct {
 	Details string `json:"details"`
 }
 
-// islandRead is what the island's widget gives: the attention's state and count, the first ask, and the raw data.
+// islandRead is what the island's widget gives: the attention's state and count, the open asks, and the raw data.
 type islandRead struct {
 	State string
 	Count int64
@@ -57,8 +57,8 @@ func island(e *harness.Env) islandRead {
 		e.T.Fatalf("the island gives the attention: %v %s", err, m["data"])
 	}
 	var shown []askShown
-	if json.Unmarshal(parts["ask"], &r.Ask) != nil || json.Unmarshal(parts["ask"], &shown) != nil {
-		e.T.Fatalf("the island gives the first ask: %s", m["data"])
+	if json.Unmarshal(parts["asks"], &r.Ask) != nil || json.Unmarshal(parts["asks"], &shown) != nil {
+		e.T.Fatalf("the island gives the open asks: %s", m["data"])
 	}
 	raw := string(m["data"])
 	for i := range r.Ask {
@@ -70,8 +70,8 @@ func island(e *harness.Env) islandRead {
 	return r
 }
 
-// TestTheIslandShowsWhatNeedsTheOwnerFirst: the island's widget gives the attention's state, its count and the first
-// ask with what a yes changes and its own buttons, answered by a press; then the failure, the note, the run, a question.
+// TestTheIslandShowsWhatNeedsTheOwnerFirst: the island's widget gives the attention's state, its count and the open
+// asks with what a yes changes and its own buttons, answered by a press; then the failure, the note, the run, a question.
 func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 	t.Parallel()
 	release := make(chan struct{})
@@ -118,12 +118,12 @@ func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 	}
 
 	r := island(e)
-	if r.State != "ask" || r.Count != 2 || len(r.Ask) != 1 || r.Ask[0].ID != first[0].ID || r.Ask[0].Kind != "call" || r.Ask[0].Headline == "" {
-		t.Fatalf("what waits comes first, counted, with the first ask alone: %+v", r)
+	if r.State != "ask" || r.Count != 2 || len(r.Ask) != 2 || r.Ask[0].ID != first[0].ID || r.Ask[1].ID != second[0].ID || r.Ask[0].Kind != "call" || r.Ask[0].Headline == "" {
+		t.Fatalf("what waits comes first, counted, with the open asks oldest first: %+v", r)
 	}
 	var asks []askShown
 	e.Must("deck.asks_list", nil, &asks)
-	if len(asks) != 2 || r.Ask[0].Shown != asks[0] || asks[0].Change == "" || asks[0].Details == "" {
+	if len(asks) != 2 || r.Ask[0].Shown != asks[0] || r.Ask[1].Shown != asks[1] || asks[0].Change == "" || asks[0].Details == "" {
 		t.Fatalf("the island's ask shows what a yes changes, its details folded, as Today does: %+v %+v", r.Ask[0].Shown, asks)
 	}
 	for _, leak := range []string{`"process"`, `"by"`, `"command":"deck.assignment_set"`, `"open"`, `"record"`, `"payload"`, `"who"`,

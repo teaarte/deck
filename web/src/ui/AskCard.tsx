@@ -13,9 +13,11 @@ export type Ask = NonNullable<ChatValue['asks']>[number];
 
 // AskCard is the one card of an ask in the chat, the press toast and the island: its words, details folded, buttons in
 // the server's order; later sets it aside, and it steps aside while a held answer may still be taken back.
-export function AskCard({ ask, onLater, className, ...attrs }: { ask: Ask; onLater?: () => void; className?: string } & HTMLAttributes<HTMLDivElement>) {
+export function AskCard({ ask, onLater, onHeld, className, ...attrs }: { ask: Ask; onLater?: () => void; onHeld?: (held: boolean) => void; className?: string }
+  & HTMLAttributes<HTMLDivElement>) {
   const { t } = useTranslation();
-  const [held, setHeld] = useState(false);
+  const [held, hold] = useState(false);
+  const setHeld = (h: boolean) => { hold(h); onHeld?.(h); };
   const [aside, setAside] = useState(false);
   if (held || aside) return null;
   const change = ask.change || (ask.diff ? '' : ask.where);

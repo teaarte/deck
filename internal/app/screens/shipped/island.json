@@ -4,7 +4,7 @@
   "sizes": ["4x1"],
   "out": [
     {"name": "attention", "type": "object", "source": {"from": "deck.attention_get", "input": {"fields": ["state", "line", "count"]}}},
-    {"name": "ask", "type": "object", "source": {"from": "deck.asks_list", "limit": 1, "input": {"fields": ["id", "kind", "project",
+    {"name": "asks", "type": "object", "source": {"from": "deck.asks_list", "limit": 20, "input": {"fields": ["id", "kind", "project",
       "what", "headline", "why", "waits", "change", "where", "diff", "details", "topic", "expires_at", "expired", "actions"]}}}
   ]
 }

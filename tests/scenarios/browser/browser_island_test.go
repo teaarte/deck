@@ -1,12 +1,15 @@
 package browser
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"strings"
 	"testing"
 
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -135,8 +138,8 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	b.shot("island-reduced")
 }
 
-// TestRealBrowserIslandOnAPhone: on a phone the island sits at the top centre and grows from it; folded it keeps the
-// count.
+// TestRealBrowserIslandOnAPhone: on a phone the island sits at the top centre and grows from it; Later on each ask
+// of its stack folds it, keeping the count.
 func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -151,6 +154,9 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	b.until("the island grown into the first ask", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]') && `+islandStill)
 	grows(t, b, folded, b.islandAt())
 	b.shot("island-phone-ask")
+	first := b.eval(islandEl + `.querySelector('[data-ask]').dataset.ask`)
+	b.press(`[data-island] [data-verb="later"]`)
+	b.until("Later puts the next ask of the stack in its place", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]')?.dataset.ask !== '`+first+`'`)
 	b.press(`[data-island] [data-verb="later"]`)
 	b.until("the island folded, both asks counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
 	if n := len(e.Asks()); n != 2 {
@@ -161,4 +167,79 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 		t.Fatalf("the dock at the foot of a phone, the island over it at the top: %s", got)
 	}
 	b.shot("island-phone-folded")
+}
+
+// TestRealBrowserIslandHoldsAStackOfAsks: a question in words hides no call ask; after Later a newer ask grows the
+// island; asks answered in a row keep it open; a press outside folds it, the pill opens it, then the question's topic.
+func TestRealBrowserIslandHoldsAStackOfAsks(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Tool(ctx, "chat_block_show", map[string]any{"block": `{"type": "choice", "title": "Way", "options": [{"label": "Train"}, {"label": "Plane"}]}`})
+		return provider.Result{}
+	}))
+	e.Project("notes", asksModule(svc.URL))
+	_, tok := e.Token("terminal", "deck.*", "notes.*")
+	post := func(id string) int64 {
+		t.Helper()
+		if code, out := e.As(tok).Call("notes.post", map[string]any{"id": id, "text": "hi"}); code >= 300 || !strings.Contains(string(out), `"waiting"`) {
+			t.Fatalf("a post waits for the owner: %d %s", code, out)
+		}
+		as := e.Asks()
+		return as[len(as)-1].ID
+	}
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	b.Open(e, "#/")
+	b.until("a calm island", islandEl+`?.dataset.island === 'idle'`)
+	card := func(what string, id int64, count int) {
+		t.Helper()
+		// A count of 0 is not checked: an answer held for its moment of Undo is still counted.
+		b.until(what, fmt.Sprintf(`'grown' in %s.dataset && %s.querySelector('[data-ask]')?.dataset.ask === '%d'
+			&& %s.querySelectorAll('[data-ask]').length === 1 && (%d === 0 || %s.querySelector('[data-island-count]')?.innerText === '%d')`,
+			islandEl, islandEl, id, islandEl, count, islandEl, count))
+	}
+	folded := func(what string, count int) {
+		t.Helper()
+		b.until(what, fmt.Sprintf(`!('grown' in %s.dataset) && %s.querySelector('[data-island-count]')?.innerText === '%d'`, islandEl, islandEl, count))
+	}
+
+	topic := e.Say(0, "which way")
+	b.until("a question in words on the island", islandEl+`?.dataset.island === 'ask'`)
+	folded("the question in words stays the pill with its count", 1)
+	a := post("a")
+	card("a call ask behind the question grows the island", a, 2)
+	b.press(`[data-island] [data-ask] [data-verb="later"]`)
+	folded("Later folds it to the pill", 2)
+	bb := post("b")
+	card("a newer ask after Later grows the island", bb, 3)
+	c, d := post("c"), post("d")
+	card("the stack keeps its first card, counting the rest", bb, 5)
+
+	b.eval(`(window.islandFolds = 0, new MutationObserver(() => { if (!('grown' in ` + islandEl + `.dataset)) window.islandFolds++ })
+		.observe(` + islandEl + `, { attributes: true, attributeFilter: ['data-grown'] }), '')`)
+	before := svc.Requests()
+	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+	card("the next ask in place of the answered", c, 0)
+	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+	card("the next again", d, 0)
+	if got := b.eval(`String(window.islandFolds)`); got != "0" {
+		t.Fatalf("the island stays open between the asks of its stack: folded %s times", got)
+	}
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.mouse.click(8, 450); }`})
+	e.Until("the answered posts go out", func() bool { return len(svc.Requests()) == len(before)+2 })
+	folded("a press outside folds the stack to the pill", 3)
+	b.press(`[data-island-pill]`)
+	card("the pill opens the stack again at its oldest", a, 3)
+	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+	card("then the next", d, 0)
+	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+	folded("the stack empty, the island folds, the question left", 1)
+	e.Until("every answered post goes out", func() bool { return len(svc.Requests()) == len(before)+4 })
+	b.press(`[data-island-pill]`)
+	b.until("the pill opens the question's topic", `document.querySelector('[data-chat-panel] [data-chat-input]') && document.querySelector('[data-chat-panel]').innerText.includes('Plane')`)
+	if as := e.Asks(); len(as) != 1 || as[0].Kind != "question" {
+		t.Fatalf("only the question in words waits: %+v (topic %d)", as, topic)
+	}
 }

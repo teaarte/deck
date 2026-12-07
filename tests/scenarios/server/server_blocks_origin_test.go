@@ -1,14 +1,19 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
+	"io"
 	"net"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
 	deckhome "deck2/internal/home"
+	"deck2/tests/harness"
 )
 
 // TestTheSecondOriginIsASubdomain: deck started with -blocks frames custom blocks from that name, not from port 8443
@@ -56,5 +61,45 @@ func TestTheSecondOriginIsASubdomain(t *testing.T) {
 	kept, err = os.ReadFile(deckhome.Layout(plainHome).Origins())
 	if err != nil || !strings.Contains(string(kept), `"side":"https://deck.example.test:8443"`) {
 		t.Fatalf("without -blocks the second origin is port 8443: %s %v", kept, err)
+	}
+}
+
+// TestAShaderFrameHasNoWayOut: a shader's frame is served on the second origin, framed by the client's origin, with
+// default-src 'none', no connect-src and its one script by hash; the main origin refuses it. spec: SCR-008, DSCR-012
+func TestAShaderFrameHasNoWayOut(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	get := func(base, path string) (*http.Response, string) {
+		req, _ := http.NewRequest(http.MethodGet, base+path, nil)
+		req.Host = strings.TrimPrefix(strings.Replace(base, "127.0.0.1", "deck.localhost", 1), "http://")
+		r, err := noFollow.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		return r, string(b)
+	}
+	side := strings.Replace(e.Side, "127.0.0.1", "deck.localhost", 1)
+	if r, _ := get(e.URL, "/shader"); r.StatusCode != http.StatusFound || r.Header.Get("Location") != side+"/shader.html" {
+		t.Fatalf("the client's shader frame goes to the second origin: %d %q", r.StatusCode, r.Header.Get("Location"))
+	}
+	r, page := get(e.Side, "/shader.html")
+	csp := r.Header.Get("Content-Security-Policy")
+	scripts := regexp.MustCompile(`(?s)<script>(.*?)</script>`).FindAllStringSubmatch(page, -1)
+	if r.StatusCode != http.StatusOK || len(scripts) != 1 || strings.Contains(page, "<script ") || strings.Contains(page, "<iframe") {
+		t.Fatalf("the second origin serves the shader page with its one inline script and no frame: %d %d\n%s", r.StatusCode, len(scripts), page)
+	}
+	sum := sha256.Sum256([]byte(scripts[0][1]))
+	want := "default-src 'none'; script-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'; base-uri 'none'; form-action 'none'; frame-ancestors " + e.Here
+	if csp != want || strings.Contains(csp, "connect-src") {
+		t.Fatalf("the shader page loads and reaches nothing and runs only its script:\n%q\nwant\n%q", csp, want)
+	}
+	if !strings.Contains(page, `const host = "`+e.Here+`"`) {
+		t.Fatalf("the shader frame talks only to the client's origin: %s", page)
+	}
+	if r, body := get(e.URL, "/shader.html"); r.StatusCode != http.StatusNotFound || strings.Contains(body, "u_accent") {
+		t.Fatalf("the main origin refuses the shader page: %d", r.StatusCode)
 	}
 }

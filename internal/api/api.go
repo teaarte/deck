@@ -53,7 +53,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/mcp/", loopbackOnly(s.app.Gateway))
 	mux.HandleFunc("/mcp", s.automation)
 	mux.Handle("/", s.framesOnly(http.FileServerFS(s.web)))
-	mux.HandleFunc("GET /custom", s.custom)
+	mux.HandleFunc("GET /custom", s.toSide("/sandbox.html"))
+	mux.HandleFunc("GET /shader", s.toSide("/shader.html"))
 	s.rites(mux)
 
 	api := http.NewServeMux()

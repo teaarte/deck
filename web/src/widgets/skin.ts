@@ -19,7 +19,7 @@ function fits(l: unknown): boolean {
 }
 
 // sound is a skin whose every part the catalog allows; a broken one is not worn at all.
-function sound(s: unknown): s is Skin {
+export function sound(s: unknown): s is Skin {
   if (!isObject(s) || !Object.keys(s).every((k) => SKIN.has(k))) return false;
   if (!fits(s.look)) return false;
   if (s.states !== undefined && !(isObject(s.states) && Object.values(s.states).every((l) => l !== undefined && fits(l)))) return false;

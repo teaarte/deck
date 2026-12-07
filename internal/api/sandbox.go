@@ -1,7 +1,9 @@
 package api
 
 import (
+	"crypto/sha256"
 	_ "embed"
+	"encoding/base64"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -19,8 +21,25 @@ var sandboxPage string
 const sandboxCSP = "default-src 'none'; script-src 'self' %s 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; " +
 	"font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors %s"
 
-// Sandbox serves the second origin: the proxy page of custom blocks and the MCP Apps library for them, nothing else.
-// It reads no cookie and passes none on.
+// shaderPage is the frame of a skin's shader: deck's one script, which checks the shader and draws it on WebGL2.
+//
+//go:embed shader.html
+var shaderPage string
+
+// shaderCSP lets a shader's frame run its one script, by hash, and load or reach nothing.
+const shaderCSP = "default-src 'none'; script-src 'sha256-%s'; base-uri 'none'; form-action 'none'; frame-ancestors %s"
+
+// shaderFor is the shader page for the client's origin with the hash of its script.
+func shaderFor(main string) (page, hash string) {
+	page = strings.Replace(shaderPage, "{{HOST}}", main, 1)
+	_, script, _ := strings.Cut(page, "<script>")
+	script, _, _ = strings.Cut(script, "</script>")
+	sum := sha256.Sum256([]byte(script))
+	return page, base64.StdEncoding.EncodeToString(sum[:])
+}
+
+// Sandbox serves the second origin: the proxy page of custom blocks, the MCP Apps library for them and the frame of
+// a skin's shader, nothing else. It reads no cookie and passes none on.
 func (s *Server) Sandbox() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /sandbox.html", func(w http.ResponseWriter, r *http.Request) {
@@ -33,6 +52,18 @@ func (s *Server) Sandbox() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprint(w, strings.Replace(sandboxPage, "{{HOST}}", o.Main, 1))
+	})
+	mux.HandleFunc("GET /shader.html", func(w http.ResponseWriter, r *http.Request) {
+		o, ok := s.origins.OfSide(r.Host)
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		page, hash := shaderFor(o.Main)
+		w.Header().Set("Content-Security-Policy", fmt.Sprintf(shaderCSP, hash, o.Main))
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		fmt.Fprint(w, page)
 	})
 	mux.HandleFunc("GET /ext-apps.js", func(w http.ResponseWriter, r *http.Request) {
 		b, err := fs.ReadFile(s.web, "ext-apps.js")
@@ -72,18 +103,21 @@ func (s *Server) framesOnly(next http.Handler) http.Handler {
 	})
 }
 
-// custom sends the frame of a custom block to the second origin of the origin the client came to.
-func (s *Server) custom(w http.ResponseWriter, r *http.Request) {
-	o := originOf(r)
-	if o.Side == "" {
-		refuse(w, r, "deck: custom blocks need the second port", http.StatusNotFound)
-		return
+// toSide sends a frame of the client, a custom block's or a shader's, to its page on the second origin of the origin
+// the client came to.
+func (s *Server) toSide(page string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		o := originOf(r)
+		if o.Side == "" {
+			refuse(w, r, "deck: custom blocks need the second port", http.StatusNotFound)
+			return
+		}
+		if !named(o.RPID()) {
+			refuse(w, r, "deck: custom blocks need an address a CSP names, such as localhost or an IPv4 one", http.StatusNotFound)
+			return
+		}
+		http.Redirect(w, r, o.Side+page, http.StatusFound)
 	}
-	if !named(o.RPID()) {
-		refuse(w, r, "deck: custom blocks need an address a CSP names, such as localhost or an IPv4 one", http.StatusNotFound)
-		return
-	}
-	http.Redirect(w, r, o.Side+"/sandbox.html", http.StatusFound)
 }
 
 // named says a CSP can name a host: a name or an IPv4 address, not an IPv6 one.

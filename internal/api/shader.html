@@ -1,0 +1,171 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+</head>
+<body>
+<canvas></canvas>
+<script>
+"use strict";
+const host = "{{HOST}}";
+// limit: the source's length, the length once its loops are unrolled, the turns of one loop, the compile time and
+// the larger side of the canvas in pixels.
+const limit = { chars: 8192, unrolled: 16384, turns: 64, compileMs: 2000, side: 512 };
+const say = (m) => parent.postMessage(m, host);
+const canvas = document.querySelector("canvas");
+document.documentElement.style.cssText = "margin:0;height:100%;overflow:hidden;background:transparent";
+document.body.style.cssText = "margin:0;height:100%;overflow:hidden;background:transparent";
+canvas.style.cssText = "display:block;width:100%;height:100%";
+const fit = () => {
+  const k = Math.min(devicePixelRatio || 1, limit.side / Math.max(innerWidth, innerHeight, 1));
+  canvas.width = Math.max(1, Math.round(innerWidth * k));
+  canvas.height = Math.max(1, Math.round(innerHeight * k));
+};
+fit();
+addEventListener("resize", fit);
+canvas.addEventListener("webglcontextlost", () => say({ kind: "refused", reason: "context lost" }));
+
+// The fixed uniforms are all a skin's shader reads; it brings only its main.
+const prelude = "#version 300 es\nprecision highp float;\nuniform float u_time;\nuniform vec2 u_size;\nuniform vec3 u_accent;\n" +
+  "uniform float u_state;\nuniform float u_value01;\nuniform vec2 u_pointer;\nout vec4 color;\n";
+const vertex = "#version 300 es\nvoid main() {\n  vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);\n" +
+  "  gl_Position = vec4(p, 0.0, 1.0);\n}";
+const header = /^for\s*\(\s*int\s+([A-Za-z_]\w*)\s*=\s*(\d+)\s*;\s*\1\s*<\s*(\d+)\s*;\s*(?:\1\s*\+\+|\+\+\s*\1)\s*\)\s*\{/;
+const closing = (s, at) => {
+  for (let d = 0, i = at; i < s.length; i++) {
+    if (s[i] === "{") d++;
+    else if (s[i] === "}" && --d === 0) return i;
+  }
+  return -1;
+};
+const writes = (body, v) => new RegExp("(\\+\\+|--)\\s*" + v + "\\b|\\b" + v + "\\s*(\\+\\+|--|(<<|>>|[-+*/%&|^])?=(?!=))").test(body);
+// unrolled is the length of the source with each loop written out its turns; a loop not of the form
+// for (int i = a; i < b; i++) { … } that leaves i alone has no bound.
+const unrolled = (s) => {
+  let n = 0;
+  let i = 0;
+  for (;;) {
+    const m = /\bfor\b/.exec(s.slice(i));
+    if (!m) return n + s.length - i;
+    const at = i + m.index;
+    const h = header.exec(s.slice(at));
+    if (!h) return Infinity;
+    const open = at + h[0].length - 1;
+    const end = closing(s, open);
+    if (end < 0) return Infinity;
+    const body = s.slice(open + 1, end);
+    const turns = Number(h[3]) - Number(h[2]);
+    const inner = unrolled(body);
+    if (turns > limit.turns || inner === Infinity || writes(body, h[1])) return Infinity;
+    n += at - i + h[0].length + Math.max(turns, 0) * inner + 1;
+    i = end + 1;
+  }
+};
+// checked is the source the frame compiles, without comments, or why it is refused: a shader that could run without
+// end would stall the GPU of every page, so its work is bounded before it runs.
+const checked = (src) => {
+  if (typeof src !== "string" || src.length > limit.chars) return { reason: "too long" };
+  const s = src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ");
+  if (/[#\\]|\/\*|\buniform\b|\bsampler\w*|\btexture\w*\s*\(|\b(while|do)\b/.test(s)) return { reason: "not allowed" };
+  const m = /^\s*void\s+main\s*\(\s*(void\s*)?\)\s*\{/.exec(s);
+  if (!m || closing(s, m[0].length - 1) !== s.trimEnd().length - 1) return { reason: "only main" };
+  if (!(unrolled(s) <= limit.unrolled)) return { reason: "unbounded" };
+  return { source: s };
+};
+const num = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
+const u = { accent: [0.5, 0.5, 0.5], state: 0, value01: 0, pointer: [0.5, 0.5], still: false };
+const take = (m) => {
+  if (Array.isArray(m.accent) && m.accent.length === 3) u.accent = m.accent.map((c) => Math.min(1, Math.max(0, num(c, 0.5))));
+  if (m.state !== undefined) u.state = num(m.state, 0);
+  if (m.value01 !== undefined) u.value01 = Math.min(1, Math.max(0, num(m.value01, 0)));
+  if (Array.isArray(m.pointer) && m.pointer.length === 2) u.pointer = m.pointer.map((c) => Math.min(1, Math.max(0, num(c, 0.5))));
+  if (m.still !== undefined) u.still = m.still === true;
+};
+
+let started = false;
+const start = (src) => {
+  const c = checked(src);
+  if (c.reason) return say({ kind: "refused", reason: c.reason });
+  const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "low-power", premultipliedAlpha: false });
+  if (!gl) return say({ kind: "refused", reason: "no WebGL2" });
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const t0 = performance.now();
+  const shader = (type, text) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, text);
+    gl.compileShader(sh);
+    return sh;
+  };
+  const fs = shader(gl.FRAGMENT_SHADER, prelude + c.source);
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER, vertex));
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  const linked = () => {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const log = String(gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(program)).slice(0, 300);
+      gl.deleteProgram(program);
+      return say({ kind: "refused", reason: "does not compile", log });
+    }
+    say({ kind: "compiled", ms: performance.now() - t0 });
+    draw(program, gl);
+  };
+  // With the parallel compile the wait never blocks, so the compile limit holds inside the frame too.
+  const poll = () => {
+    if (gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return linked();
+    if (performance.now() - t0 > limit.compileMs) {
+      gl.deleteProgram(program);
+      return say({ kind: "refused", reason: "compile too slow" });
+    }
+    setTimeout(poll, 5);
+  };
+  if (parallel) poll();
+  else linked();
+};
+// draw starts a frame only when the GPU finished the last, and tells the parent each finished frame at most every
+// 100 ms; the parent drops a frame that falls silent.
+const draw = (p, gl) => {
+  gl.useProgram(p);
+  const at = (n) => gl.getUniformLocation(p, n);
+  const [time, size, accent, state, value, point] = ["u_time", "u_size", "u_accent", "u_state", "u_value01", "u_pointer"].map(at);
+  let fence = null;
+  let told = 0;
+  const began = performance.now();
+  const frame = (now) => {
+    if (gl.isContextLost()) return;
+    requestAnimationFrame(frame);
+    if (fence) {
+      const status = gl.clientWaitSync(fence, 0, 0);
+      if (status === gl.TIMEOUT_EXPIRED || status === gl.WAIT_FAILED) return;
+      gl.deleteSync(fence);
+      if (now - told > 100) {
+        told = now;
+        say({ kind: "drawn" });
+      }
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform1f(time, u.still ? 0 : (now - began) / 1000);
+    gl.uniform2f(size, canvas.width, canvas.height);
+    gl.uniform3f(accent, u.accent[0], u.accent[1], u.accent[2]);
+    gl.uniform1f(state, u.state);
+    gl.uniform1f(value, u.value01);
+    gl.uniform2f(point, u.pointer[0], u.pointer[1]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+  };
+  requestAnimationFrame(frame);
+};
+
+addEventListener("message", (e) => {
+  if (e.source !== parent || e.origin !== host || !e.data || typeof e.data !== "object") return;
+  take(e.data);
+  if (e.data.kind === "start" && !started) {
+    started = true;
+    start(e.data.source);
+  }
+});
+say({ kind: "ready" });
+</script>
+</body>
+</html>

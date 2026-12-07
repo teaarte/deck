@@ -1,6 +1,7 @@
 /* The HTML layer of a widget: its text, inputs and buttons over the surface the engine draws. */
 .widget {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 8px;

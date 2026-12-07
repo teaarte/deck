@@ -11,7 +11,8 @@ import { ActionButton } from '../ui/actions/ActionButton';
 import { Pending } from '../ui/Pending';
 import { Value } from '../ui/Value';
 import { lay } from './lay';
-import { contrast, materialOf, worn } from './skin';
+import { useShader } from './shader';
+import { contrast, materialOf, sound, worn } from './skin';
 import s from './widgets.module.css';
 
 // WidgetSize is the size of the card a widget is drawn in, such as 2x1; without one it takes its first size.
@@ -75,6 +76,7 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   const values = (d?.value && typeof d.value === 'object' ? d.value : {}) as Record<string, unknown>;
   const state = typeof values.state === 'string' ? values.state : undefined;
   const look = worn(widget.skin, state);
+  const skin = sound(widget.skin) ? widget.skin : undefined;
   const style = look ? materialOf(look) : undefined;
   const lookKey = JSON.stringify(style ?? null);
   const [given, setGiven] = useState<Record<string, unknown>>({});
@@ -84,6 +86,11 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   useLayoutEffect(() => {
     setBacked(!!style && !!ref.current && contrast(ref.current) < AA);
   }, [lookKey, scheme]);
+  const states = Object.keys(skin?.states ?? {});
+  const first = widget.out.find((f) => f.type === 'number');
+  const amount = first && typeof values[first.name] === 'number' ? (values[first.name] as number) : 0;
+  // A shader's colors are not known to deck, so the text over a drawing one keeps its backing.
+  const shader = useShader(ref, skin?.shader, { state: state ? states.indexOf(state) + 1 : 0, value01: Math.min(1, Math.max(0, amount)) });
   const schema = (widget.in ?? {}) as Schema;
   let body;
   if (!d) body = <Pending />;
@@ -110,7 +117,8 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   return (
     <Port.Provider value={port}>
       <div ref={ref} className={s.widget} style={style} data-surface="widget" data-widget-view={id} data-size={size}
-        data-skin={look ? 'own' : 'plain'} data-state={state} data-backed={backed || undefined}>
+        data-skin={look ? 'own' : 'plain'} data-state={state} data-backed={backed || shader.at === 'drawing' || undefined}
+        data-shader={shader.at} data-shader-why={shader.why} data-shader-ms={shader.ms}>
         {title && <Text className={s.text} fw={600} size="sm" truncate data-widget-title>{title}</Text>}
         <Stack gap={6} className={s.body}>{body}</Stack>
         {laid.inputs.length > 0 && (

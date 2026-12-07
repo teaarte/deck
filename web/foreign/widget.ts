@@ -1,11 +1,32 @@
 import type { Message, Skin } from '../src/lib/protocol.gen';
 
-// SKINS are the looks the fixture widget wears by the page's widget param: its own skin, none, or a broken one.
+const OWN: Skin = {
+  look: { fill: 'rgba(20, 40, 110, 0.85)', border: '#8fb4ff', glow: 0.6, float: 0.5, blur: 0.3, reflection: 0.5, particles: 0.4 },
+  states: { busy: { glow: 1 } },
+};
+
+// SKINS are the looks the fixture widget wears by the page's widget param: its own skin, none, a broken one, and its
+// own with a shader that draws, one that loops and one that does not compile.
 const SKINS: Record<string, Skin | undefined> = {
-  own: {
-    look: { fill: 'rgba(20, 40, 110, 0.85)', border: '#8fb4ff', glow: 0.6, float: 0.5, blur: 0.3, reflection: 0.5, particles: 0.4 },
-    states: { busy: { glow: 1 } },
+  own: OWN,
+  shader: {
+    ...OWN,
+    shader: `void main() {
+  vec2 uv = gl_FragCoord.xy / u_size;
+  float a = 0.0;
+  for (int i = 0; i < 4; i++) { a += 0.1 * sin(u_time + uv.x * float(i + 1)); }
+  color = vec4(u_accent * (0.5 + a) * (0.7 + 0.3 * u_state), 0.5 * u_value01);
+}`,
   },
+  loop: {
+    ...OWN,
+    shader: `void main() {
+  float x = 0.0;
+  for (;;) { x += u_time + 1.0; if (x < 0.0) break; }
+  color = vec4(u_accent * fract(x), 1.0);
+}`,
+  },
+  uncompiled: { ...OWN, shader: 'void main() {\n  color = vec4(missing, 1.0);\n}' },
   none: undefined,
   broken: { look: { fill: 'no color', glow: 3 } },
 };

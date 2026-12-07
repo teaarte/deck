@@ -58,7 +58,7 @@ func foreignPage(t *testing.T, e *harness.Env) string {
 	deck, _ := url.Parse(e.URL)
 	api, files := httputil.NewSingleHostReverseProxy(deck), http.FileServer(http.Dir(out))
 	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/shader" {
 			api.ServeHTTP(w, r)
 			return
 		}
@@ -66,6 +66,7 @@ func foreignPage(t *testing.T, e *harness.Env) string {
 	}))
 	t.Cleanup(page.Close)
 	at := strings.Replace(page.URL, "127.0.0.1", "deck.localhost", 1)
-	e.App.Auth.Origins().Add(at, strings.Replace(e.Side, "127.0.0.1", "deck.localhost", 1))
+	// The page's second origin is a name of its own, so the frames it holds know the page as their parent.
+	e.App.Auth.Origins().Add(at, strings.Replace(e.Side, "127.0.0.1", "foreign.localhost", 1))
 	return at
 }

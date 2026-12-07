@@ -219,9 +219,9 @@ func (b *playwright) reviewAndEnable(name string) {
 	b.eval(`(document.querySelector('[data-verb="enable"]').click(), '')`)
 }
 
-// itemOf finds a list item by its title and a part of its text.
+// itemOf finds a list item by its title and a part of its text; a card's letter placeholder is not its title.
 func itemOf(title, part string) string {
-	return `[...document.querySelectorAll('[data-item]')].find((x) => x.innerText.split('\n')[0].trim() === '` + title + `' && x.innerText.includes('` + part + `'))`
+	return `[...document.querySelectorAll('[data-item]')].find((x) => [...x.children].filter((c) => !c.matches('[data-letter]')).map((c) => c.innerText).join('\n').trim().split('\n')[0].trim() === '` + title + `' && x.innerText.includes('` + part + `'))`
 }
 
 // Open opens deck of e as its owner with rest, more of the query then the route, at deck.localhost, signed in by the

@@ -1249,3 +1249,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   of always to it holds to the login's method, URL, headers and body too, so a changed login asks again.
   Modules: a module with a login tool declares the right of each tool it signs as deck now reads it (`send` for a
   POST login); a save that lacks it says which.
+- 2026-12-07: the client draws a widget's picture layer: the one made for the card's size, else one without a size,
+  laid over the skin's fill, and the text over it keeps the page's backing as over a shader.
+  Modules: nothing.

@@ -22,7 +22,7 @@ interface Leaving { g: Graphics; from: number; alpha: number }
 
 // The canvas says how the engine runs, for the owner's tools and the browser flows: its renderer, frames drawn,
 // transitions, the theme's pictures, and the surfaces it drew last with their materials.
-type Seen = Rect & { kind: string; fill: string; radius: number; blur: number; turn: number };
+type Seen = Rect & { kind: string; fill: string; radius: number; blur: number; turn: number; layer: string };
 type Canvas = HTMLCanvasElement & { drawn?: Seen[]; built?: number };
 
 let started = false;
@@ -162,9 +162,11 @@ function sync(now: number): boolean {
     const m = material(el);
     if (!m) return;
     const [r, turn] = upright(el, b, turned);
-    const key = `${r.x},${r.y},${r.w},${r.h}|${m.key}`;
+    const laid = m.layer ? picture(m.layer) : undefined;
+    const key = `${r.x},${r.y},${r.w},${r.h}|${m.key}|${laid ? 'laid' : ''}`;
     seen.add(el);
-    drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '', fill: m.key.split('|')[0], radius: m.radius, blur: m.glass, turn: turn?.a ?? 0 });
+    drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '', fill: m.key.split('|')[0], radius: m.radius, blur: m.glass, turn: turn?.a ?? 0,
+      layer: laid ? m.layer! : '' });
     let d = surfaces.get(el);
     if (!d) {
       d = { g: new Graphics(), key: '', born: now, alpha: m.alpha, phase: Math.random() * Math.PI * 2, lift: 0 };
@@ -176,7 +178,7 @@ function sync(now: number): boolean {
     d.alpha = m.alpha;
     if (d.dots) d.dots.zIndex = i + 0.5;
     if (d.key !== key) {
-      surface(d.g, r, m);
+      surface(d.g, r, m, laid);
       if (d.g.isCachedAsTexture) d.g.updateCacheTexture();
       else d.g.cacheAsTexture(true);
       d.key = key;
@@ -420,7 +422,7 @@ export function startEngine() {
       observed.add(el);
     });
     wake();
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-surface', 'data-cover', 'data-big', 'data-plain', 'data-waits', 'style'] });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-surface', 'data-layer', 'data-cover', 'data-big', 'data-plain', 'data-waits', 'style'] });
   const near = (e: Event) => { if (related(e.target) || (e.target instanceof Element && e.target.closest('[data-surface]'))) wake(); };
   document.addEventListener('scroll', wake, { capture: true, passive: true });
   document.addEventListener('transitionrun', near, true);
@@ -449,6 +451,19 @@ async function load(url: string): Promise<Texture> {
 }
 
 let asked = 0;
+// layers are the pictures of widgets' skins by their address, undefined while one loads.
+const layers = new Map<string, Texture | undefined>();
+
+// picture is the texture of a skin's picture, loaded once; the surfaces wearing it are drawn again when it comes.
+function picture(url: string): Texture | undefined {
+  if (layers.has(url)) return layers.get(url);
+  layers.set(url, undefined);
+  load(url).then((t) => {
+    layers.set(url, t);
+    wake();
+  }, (e) => console.warn('deck engine:', url, e));
+  return undefined;
+}
 
 // setPictures puts the theme's pictures behind everything: wide covers the page, tile repeats.
 export async function setPictures(wide?: string, tile?: string) {

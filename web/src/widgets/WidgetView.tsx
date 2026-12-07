@@ -78,6 +78,8 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   const look = worn(widget.skin, state);
   const skin = sound(widget.skin) ? widget.skin : undefined;
   const style = look ? materialOf(look) : undefined;
+  // The picture of the skin made for this size, else the one for every size; the engine lays it over the fill.
+  const layer = (skin?.layers?.find((l) => l.size === size) ?? skin?.layers?.find((l) => !l.size))?.picture;
   const lookKey = JSON.stringify(style ?? null);
   const [given, setGiven] = useState<Record<string, unknown>>({});
   const ref = useRef<HTMLDivElement>(null);
@@ -89,7 +91,7 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   const states = Object.keys(skin?.states ?? {});
   const first = widget.out.find((f) => f.type === 'number');
   const amount = first && typeof values[first.name] === 'number' ? (values[first.name] as number) : 0;
-  // A shader's colors are not known to deck, so the text over a drawing one keeps its backing.
+  // A shader's or a picture's colors are not known to deck, so the text over one keeps its backing.
   const shader = useShader(ref, skin?.shader, { state: state ? states.indexOf(state) + 1 : 0, value01: Math.min(1, Math.max(0, amount)) });
   const schema = (widget.in ?? {}) as Schema;
   let body;
@@ -117,7 +119,8 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   return (
     <Port.Provider value={port}>
       <div ref={ref} className={s.widget} style={style} data-surface="widget" data-widget-view={id} data-size={size}
-        data-skin={look ? 'own' : 'plain'} data-state={state} data-backed={backed || shader.at === 'drawing' || undefined}
+        data-skin={look ? 'own' : 'plain'} data-state={state} data-backed={backed || shader.at === 'drawing' || !!layer || undefined}
+        data-layer={layer}
         data-shader={shader.at} data-shader-why={shader.why} data-shader-ms={shader.ms}>
         {title && <Text className={s.text} fw={600} size="sm" truncate data-widget-title>{title}</Text>}
         <Stack gap={6} className={s.body}>{body}</Stack>

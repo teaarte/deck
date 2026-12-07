@@ -5,10 +5,14 @@ const OWN: Skin = {
   states: { busy: { glow: 1 } },
 };
 
-// SKINS are the looks the fixture widget wears by the page's widget param: its own skin, none, a broken one, and its
-// own with a shader that draws, one that loops and one that does not compile.
+// LAYER is a picture of 2x2 pixels: red, green, blue and white.
+const LAYER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC';
+
+// SKINS are the looks the fixture widget wears by the page's widget param: its own skin, none, a broken one, its own
+// with a picture for 2x2, and its own with a shader that draws, one that loops and one that does not compile.
 const SKINS: Record<string, Skin | undefined> = {
   own: OWN,
+  layered: { ...OWN, layers: [{ size: '2x2', picture: LAYER }] },
   shader: {
     ...OWN,
     shader: `void main() {

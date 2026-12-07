@@ -13,9 +13,9 @@ export interface Shadow extends Paint { x: number; y: number; blur: number; spre
 // Skin is what a widget's skin adds to a surface, each from 0 to 1: a lift that floats, a frost, a reflection, particles.
 export interface Skin { float: number; frost: number; reflection: number; particles: number }
 
-// Material is how the engine draws a surface, glass how much it blurs the page behind; key changes whenever any part
-// of it does.
-export interface Material { fill: Fill; radius: number; shadows: Shadow[]; glass: number; alpha: number; skin: Skin; key: string }
+// Material is how the engine draws a surface, glass how much it blurs the page behind, layer the address of a picture
+// laid over its fill; key changes whenever any part of it does.
+export interface Material { fill: Fill; radius: number; shadows: Shadow[]; glass: number; alpha: number; skin: Skin; layer?: string; key: string }
 
 // SKIN are the properties a skin's parameters reach the engine by, as numbers a surface does not hand down.
 const SKIN = { float: '--engine-float', frost: '--engine-blur', reflection: '--engine-reflection', particles: '--engine-particles' } as const;
@@ -194,6 +194,7 @@ export function material(el: Element): Material | undefined {
   const alpha = parseFloat(cs.opacity);
   const amount = (name: string) => Math.min(1, Math.max(0, parseFloat(cs.getPropertyValue(name)) || 0));
   const skin = { float: amount(SKIN.float), frost: amount(SKIN.frost), reflection: amount(SKIN.reflection), particles: amount(SKIN.particles) };
-  const key = `${fillCss}|${radius}|${shadowCss}|${glass}|${alpha}|${Object.values(skin).join(',')}`;
-  return { fill: f, radius, shadows: s, glass, alpha: Number.isNaN(alpha) ? 1 : alpha, skin, key };
+  const layer = (el as HTMLElement).dataset.layer || undefined;
+  const key = `${fillCss}|${radius}|${shadowCss}|${glass}|${alpha}|${Object.values(skin).join(',')}|${layer ?? ''}`;
+  return { fill: f, radius, shadows: s, glass, alpha: Number.isNaN(alpha) ? 1 : alpha, skin, layer, key };
 }

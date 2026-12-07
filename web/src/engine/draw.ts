@@ -1,4 +1,4 @@
-import { FillGradient, type Graphics } from 'pixi.js';
+import { FillGradient, type Graphics, type Texture } from 'pixi.js';
 import type { Fill, Gradient, Material, Paint, Shadow } from './materials';
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -67,9 +67,9 @@ function shine(amount: number): FillGradient {
   return g;
 }
 
-// surface draws a surface at its rect: its outer shadows, its fill, then its inner edges; a skin's float casts a
-// shadow below it, its frost and reflection lie over the fill.
-export function surface(g: Graphics, r: Rect, m: Material) {
+// surface draws a surface at its rect: its outer shadows, its fill, its layer's picture, then its inner edges; a skin's
+// float casts a shadow below it, its frost and reflection lie over the fill.
+export function surface(g: Graphics, r: Rect, m: Material, layer?: Texture) {
   g.clear();
   const radius = Math.min(m.radius, r.w / 2, r.h / 2);
   const solid = opaque(m.fill) && m.alpha >= 1;
@@ -77,6 +77,7 @@ export function surface(g: Graphics, r: Rect, m: Material) {
   if (float > 0) outer(g, r, radius, { color: 0, alpha: 0.3 * float, x: 0, y: 12 * float, blur: 24 * float, spread: -4 * float, inset: false }, solid);
   for (const s of m.shadows) if (!s.inset) outer(g, r, radius, s, solid);
   if (m.fill) g.roundRect(r.x, r.y, r.w, r.h, radius).fill(style(m.fill));
+  if (layer) g.roundRect(r.x, r.y, r.w, r.h, radius).fill({ texture: layer, textureSpace: 'local' });
   if (frost > 0) g.roundRect(r.x, r.y, r.w, r.h, radius).fill({ color: 0xffffff, alpha: 0.16 * frost });
   if (reflection > 0) g.roundRect(r.x, r.y, r.w, r.h, radius).fill(shine(reflection));
   for (const s of m.shadows) {

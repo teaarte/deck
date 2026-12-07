@@ -217,6 +217,14 @@ func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T
 	if fill["none"] == fill["own"] || fill["broken"] != fill["none"] {
 		t.Fatalf("the plain skin is not the material worn without a skin: own %q, none %q, broken %q", fill["own"], fill["none"], fill["broken"])
 	}
+	// A picture of the skin is laid over the surface at the size it was made for, and the text over it is backed.
+	b.OpenVia(at, e, "&widget=layered&size=2x2")
+	b.until("the engine draws the skin's picture at 2x2", `document.querySelector('[data-widget-view][data-backed][data-layer^="data:image/png"]') &&
+		(`+engineCanvas+`?.drawn ?? []).some((d) => d.kind === 'widget' && d.layer.startsWith('data:image/png'))`)
+	b.shot("widget-skin-layered")
+	b.OpenVia(at, e, "&widget=layered&size=1x1")
+	b.until("no picture at 1x1, which it was not made for", `document.querySelector('[data-widget-view][data-size="1x1"]:not([data-layer])') && `+widgetDrawn+` &&
+		!(`+engineCanvas+`?.drawn ?? []).some((d) => d.layer)`)
 	b.OpenVia(at, e, "&widget=own&size=2x2")
 	b.until("the dark skin under light text gets the backing", `document.querySelector('[data-widget-view][data-backed]')`)
 	b.eval(`([...document.querySelectorAll('[data-widget-view] button')].find((x) => x.innerText === 'Tell').click(), '')`)

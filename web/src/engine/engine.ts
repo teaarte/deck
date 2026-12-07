@@ -12,7 +12,8 @@ import { cachedFill, material, type Skin } from './materials';
 export const FULL = 260;
 export const QUICK = 0;
 
-// A surface with blur has its glass: the page behind it blurred, cut to its shape.
+// A surface with blur has its glass: the page behind it blurred, cut to its shape. Its look and its glass are baked:
+// rendered once into a texture, again only when the surface changes; a float moves the texture, dots lie over it.
 interface Drawn { g: Graphics; key: string; born: number; alpha: number; skin?: Skin; rect?: Rect; dots?: Graphics; phase: number; glass?: Container;
   glassKey?: string }
 interface Leaving { g: Graphics; from: number; alpha: number }
@@ -112,6 +113,7 @@ function sync(now: number): boolean {
   const seen = new Set<Element>();
   const drawn: Seen[] = [];
   const { innerWidth: vw, innerHeight: vh } = window;
+  const still = quiet();
   document.querySelectorAll('[data-surface]').forEach((el, i) => {
     const b = el.getBoundingClientRect();
     if (b.width < 1 || b.height < 1 || b.bottom < -64 || b.top > vh + 64 || b.right < -64 || b.left > vw + 64) return;
@@ -130,12 +132,15 @@ function sync(now: number): boolean {
     }
     d.g.zIndex = i;
     d.alpha = m.alpha;
+    if (d.dots) d.dots.zIndex = i + 0.5;
     if (d.key !== key) {
       surface(d.g, r, m);
+      if (d.g.isCachedAsTexture) d.g.updateCacheTexture();
+      else d.g.cacheAsTexture(true);
       d.key = key;
       d.skin = m.skin;
       d.rect = r;
-      skinned(d, quiet() ? 0 : now);
+      skinned(d, still ? 0 : now);
       changed = true;
     }
     const glassKey = m.glass > 0 ? `${key}|${groundKey}` : '';
@@ -149,6 +154,7 @@ function sync(now: number): boolean {
   for (const [el, d] of surfaces) {
     if (seen.has(el)) continue;
     unglass(d);
+    d.dots?.destroy();
     surfaces.delete(el);
     layer.removeChild(d.g);
     fading.addChild(d.g);
@@ -170,7 +176,10 @@ function skinned(d: Drawn, now: number) {
     d.dots?.clear();
     return;
   }
-  if (!d.dots) d.g.addChild((d.dots = new Graphics()));
+  if (!d.dots) layer.addChild((d.dots = new Graphics()));
+  d.dots.zIndex = d.g.zIndex + 0.5;
+  d.dots.y = d.g.y;
+  d.dots.alpha = d.g.alpha;
   d.dots.clear();
   for (let i = 0; i < n; i++) {
     const a = ((i * 0.618034 + d.phase) % 1 + 1) % 1;
@@ -182,8 +191,8 @@ function skinned(d: Drawn, now: number) {
   }
 }
 
-// living are the surfaces a skin moves: none under reduced motion, where frames stand still.
-const living = () => !quiet() && [...surfaces.values()].some((d) => d.skin && (d.skin.float > 0 || d.skin.particles > 0));
+// moves says a skin moves the surface: never under reduced motion, where frames stand still.
+const moves = (d: Drawn, still: boolean) => !still && !!d.skin && (d.skin.float > 0 || d.skin.particles > 0);
 
 // glass is the page behind a rect blurred, cut to the rect's shape; it reads behind as the next frame draws it.
 function glass(r: Rect, radius: number, blur: number): Container {
@@ -201,6 +210,7 @@ function glass(r: Rect, radius: number, blur: number): Container {
   picture.mask = shape;
   c.addChild(picture, shape);
   c.alpha = 0;
+  c.cacheAsTexture(true);
   glasses.addChild(c);
   return c;
 }
@@ -223,6 +233,7 @@ function fade(now: number): boolean {
     if (d.glass) d.glass.alpha = a;
     if (a !== d.g.alpha) {
       d.g.alpha = a;
+      if (d.dots) d.dots.alpha = a;
       busy = true;
     }
   }
@@ -245,8 +256,13 @@ function frame() {
   const changed = dirty || css ? sync(now) : false;
   dirty = false;
   const busy = fade(now);
-  const alive = living();
-  if (alive) surfaces.forEach((d) => skinned(d, now));
+  const still = quiet();
+  let alive = false;
+  surfaces.forEach((d) => {
+    if (!moves(d, still)) return;
+    skinned(d, now);
+    alive = true;
+  });
   const turning = moveFor > 0 && now - moveFrom < moveFor;
   const c = canvas()!;
   if ((changed || busy || turning || alive) && !lost) {
@@ -298,7 +314,10 @@ async function begin() {
     lost = false;
     groundKey = '';
     behindDirty = true;
-    surfaces.forEach((d) => { d.key = ''; });
+    surfaces.forEach((d) => {
+      d.key = '';
+      d.glassKey = undefined;
+    });
     wake();
   });
   if (r.name === 'webgpu') {
@@ -316,6 +335,7 @@ function restart() {
   renderer = undefined;
   surfaces.forEach((d) => {
     unglass(d);
+    d.dots?.destroy();
     d.g.destroy({ children: true });
   });
   surfaces.clear();

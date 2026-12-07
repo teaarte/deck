@@ -257,8 +257,7 @@ func TestARequestOfAMarkedTurnNamesTheModuleItChangesFirst(t *testing.T) {
 	e.WaitState(e.Start("pages", "read", nil), "done")
 	e.MasterSaid(e.Say(0, "fix the search of tyres"), 1)
 	type card struct {
-		Project, Module, Headline, Why, Waits, Change, Read, Diff, Where string
-		Folded                                                           bool
+		Project, Module, Headline, Why, Waits, Change, Read, Diff, Where, Details string
 	}
 	ru := words.In("ru")
 	change := []rune(fmt.Sprintf(ru["Change %s"], "prompt.md"))
@@ -276,11 +275,12 @@ func TestARequestOfAMarkedTurnNamesTheModuleItChangesFirst(t *testing.T) {
 		if a.Project != "master" || a.Module != "tyres" || a.Headline != want[0] || a.Why != "the search misses new tyres" {
 			t.Fatalf("%s: the request heads with the module it changes and what changes, then why: %+v", lang, a)
 		}
-		if !strings.Contains(a.Waits, want[1]) || strings.Contains(a.Waits+a.Change, "evil") || strings.Contains(a.Waits+a.Change, "process ") ||
-			strings.Contains(a.Waits+a.Change, "+ Search") || !a.Folded {
+		shown := a.Headline + a.Why + a.Waits + a.Change
+		if !strings.Contains(a.Waits, want[1]) || strings.Contains(shown, "evil") || strings.Contains(shown, "process ") ||
+			strings.Contains(shown, "+ Search") {
 			t.Fatalf("%s: where the text came from is short, the diff is not among the lines shown: %+v", lang, a)
 		}
-		if !strings.Contains(a.Diff, "+ Search the tyres again.") || a.Read != want[1] {
+		if !strings.Contains(a.Diff, "+ Search the tyres again.") || !strings.Contains(a.Details, "+ Search the tyres again.") || a.Read != want[1] {
 			t.Fatalf("%s: the details hold the diff and where the text came from in one line: %+v", lang, a)
 		}
 	}

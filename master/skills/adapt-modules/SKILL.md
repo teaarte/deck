@@ -6,9 +6,9 @@ description: Adapts each module to how the owner uses it — the tasks the owner
 # Adapting modules to their use
 
 A module grows; what the owner does not use stays and gets in the way, and what the owner does every day takes more
-steps than it should. Once a day you shape each module after how it is used. Every change is a `manifest_save` (or a
-`document_save` of a prompt or script) with a `reason`: deck writes it as one line of the changes made without the
-owner, with its undo, and that line is the feed line of the change. Do not repeat it in `owner_notify`.
+steps than it should. Once a day you shape each module after how it is used. Every change is a `manifest_save` with a
+`reason`: deck writes it as one line of the changes made without the owner, with its undo, and that line is the feed
+line of the change. Do not repeat it in `owner_notify`. You change only the manifest, never a prompt or a script.
 
 ## 1. Facts
 
@@ -28,10 +28,10 @@ For each enabled module that is not deck's own (`projects_list`, `fields` `["nam
 
 A task the owner sets the module three times or more in the weeks kept, the same way each time, is worth a shorter
 way: a button with the input the owner always gives (`params`), the command's default for that input, a tab that
-shows first, a column the owner keeps asking for, a prompt that already says what the owner adds each time. Make
-the one change that saves the most steps, by `manifest_save` with `old` and `new` (only the part that changes), the
-reason in the owner's words: what changed and the use it follows. A change that needs a new right, a host, a key, a
-paid model or a new program is offered in `owner_notify`, never made.
+shows first, a column the owner keeps asking for. Make the one change that saves the most steps, by `manifest_save`
+with `old` and `new` (only the part that changes), the reason in the owner's words: what changed and the use it
+follows. A change of a prompt or a script, or one that needs a new right, a host, a key, a paid model or a new
+program, is offered in `owner_notify`, never made.
 
 ## 3. Hide what is not used, remove it later
 
@@ -55,7 +55,7 @@ Judge by weeks of use, never by a day: a monthly report or an emergency stop is 
 
 ## 4. Undo
 
-Each line's undo takes back that change alone, keeping the owner's changes since. It is refused when the owner
+Each line's undo takes back that change of the manifest alone, keeping the owner's changes since. It is refused when the owner
 changed the same block since; then the owner asks you in the chat and you put it back by hand. A part removed after
 it was hidden comes back by the undo of the removal, then the undo of the hiding.
 

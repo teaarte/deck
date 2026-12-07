@@ -340,7 +340,7 @@
         "verb": {"type": "string"},
         "icon": {"type": "string", "description": "Name of a Tabler icon on the button."},
         "tone": {"enum": ["danger"], "description": "How the button stands, from its verb: danger takes something away."},
-        "role": {"enum": ["opens", "always", "resumes"], "description": "What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty."},
+        "role": {"enum": ["opens", "always", "resumes", "aside"], "description": "What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call."},
         "primary": {"type": "boolean"},
         "command": {"type": "string"},
         "params": {"type": "object"},
@@ -439,10 +439,11 @@
         "choose": {"$ref": "#/$defs/action"}, "transcribe": {"$ref": "#/$defs/action", "description": "Turns a recording of the owner, given as its input, into text."},
         "suggest": {"type": "array", "description": "of a topic without messages: commands of the module of the owner's screen, as texts to put in the field", "items": {"type": "object", "additionalProperties": false, "required": ["icon", "text"], "properties": {
           "icon": {"type": "string"}, "text": {"type": "string"}}}},
-        "asks": {"type": "array", "description": "what the turn going on and the processes it started wait for the owner to decide, its questions apart: items of deck.asks_list with their buttons", "items": {"type": "object", "required": ["id", "kind", "what", "actions"], "properties": {
+        "asks": {"type": "array", "description": "what the turn going on and the processes it started wait for the owner to decide, its questions apart: items of deck.asks_list with their buttons in their order, later last", "items": {"type": "object", "required": ["id", "kind", "what", "actions"], "properties": {
           "id": {"type": "integer"}, "kind": {"type": "string"}, "project": {"type": "string"}, "who": {"type": "string"}, "what": {"type": "string"}, "change": {"type": "string"}, "why": {"type": "string"}, "where": {"type": "string"},
           "headline": {"type": "string", "description": "the module the call changes and what changes, the first line of the request"}, "waits": {"type": "string"},
-          "read": {"type": "string", "description": "where the text the turn read from outside came from, whole"}, "diff": {"type": "string", "description": "the change of a document a yes makes"}, "folded": {"type": "boolean"},
+          "read": {"type": "string", "description": "where the text the turn read from outside came from, whole"}, "diff": {"type": "string", "description": "the change of a document a yes makes"},
+          "details": {"type": "string", "description": "the mechanics under the disclosure, never shown at once: the diff, where its text came from, who asks and the call whole"},
           "text": {"type": "string"}, "command": {"type": "string"}, "by": {"type": "string"}, "payload": {}, "expires_at": {"type": "string"}, "expired": {"type": "boolean"},
           "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}}}}}}
     },

@@ -52,10 +52,8 @@ type askView struct {
 	// Read is where the text the turn read from outside came from in one line, with no chain of processes; Waits says
 	// plainly why it asks.
 	Read string `json:"read,omitempty"`
-	// Diff is the change of a document a yes makes, a line each; Folded says the input of the call is under the details,
-	// as the diff shows what it changes.
-	Diff   string `json:"diff,omitempty"`
-	Folded bool   `json:"folded,omitempty"`
+	// Diff is the change of a document a yes makes, a line each.
+	Diff string `json:"diff,omitempty"`
 	// from is where the text from outside came from as data, for the short words of it.
 	from *untrusted.From
 	// Always says what a yes for always would allow from now on; empty where a call is allowed only once.
@@ -70,8 +68,8 @@ type askView struct {
 	Waits string `json:"waits,omitempty"`
 	// Parts are the requests of one process an item of by_work holds, each with its own buttons.
 	Parts []askPart `json:"parts,omitempty"`
-	// Allow is the label of the yes with what it lets happen, for a call, a confirmation or a grant.
-	Allow     string          `json:"allow,omitempty"`
+	// Allow is the label of the yes with what it lets happen, for a call, a confirmation or a grant; its button says it.
+	Allow     string          `json:"-"`
 	Where     string          `json:"where"`
 	Text      string          `json:"text"`
 	Payload   json.RawMessage `json:"payload"`
@@ -81,7 +79,9 @@ type askView struct {
 	Expired bool `json:"expired"`
 	// Link is the address where the owner answers it: Today with it first.
 	Link string `json:"link"`
-	// Actions are the buttons that decide it, the same on Today and in the chat.
+	// Details are the mechanics under the disclosure: the diff, where the text came from, who asks, the call whole.
+	Details string `json:"details,omitempty"`
+	// Actions are the buttons that decide it in their order, later last, the same on Today, in the chat and at a button.
 	Actions []*manifest.Press `json:"actions"`
 }
 
@@ -109,7 +109,9 @@ type askPart struct {
 }
 
 func partOf(r askView) askPart {
-	return askPart{ID: r.ID, Title: cmp.Or(r.Headline, r.What), Text: r.lines(), Diff: r.Diff, Actions: r.Actions}
+	// Later is of the whole item, not of a part.
+	acts := slices.DeleteFunc(slices.Clone(r.Actions), func(a *manifest.Press) bool { return a.Verb == "later" })
+	return askPart{ID: r.ID, Title: cmp.Or(r.Headline, r.What), Text: r.lines(), Diff: r.Diff, Actions: acts}
 }
 
 // lines are what a request says under its headline: why the caller asks, why it waits and what a yes allows.
@@ -150,7 +152,7 @@ func byWork(rows []askView, ws map[string]string) []askView {
 		g := r
 		g.What = fmt.Sprintf(tr("This work asks for %d things"), len(r.Parts))
 		g.Change, g.Where, g.Allow, g.Always, g.Kept, g.Waits, g.Why, g.Payload = "", "", "", "", false, "", "", json.RawMessage("null")
-		g.Headline, g.Module, g.Diff, g.Read, g.Folded = "", "", "", "", false
+		g.Headline, g.Module, g.Diff, g.Read = "", "", "", ""
 		reads := []string{}
 		for _, p := range rows {
 			if p.Process != r.Process || !slices.ContainsFunc(r.Parts, func(x askPart) bool { return x.ID == p.ID }) {
@@ -193,6 +195,14 @@ func byWork(rows []askView, ws map[string]string) []askView {
 		if work {
 			g.Actions = append(g.Actions, all("allow_work_all", gateway.AllowWork, false))
 		}
+		g.Actions = append(g.Actions, later(ws))
+		var diffs []string
+		for _, p := range r.Parts {
+			if p.Diff != "" {
+				diffs = append(diffs, p.Title+"\n"+p.Diff)
+			}
+		}
+		g.Details = joined(strings.Join(diffs, "\n\n"), g.Read, g.By, g.Command)
 		out[i] = g
 	}
 	return out
@@ -302,7 +312,6 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		}
 		r.Module = cmp.Or(r.Module, r.Project)
 		r.Diff = strings.Join(f.Diff, "\n")
-		r.Folded = r.Diff != "" && (f.Need == nil || f.Need.Right != manifest.Send && f.Need.Right != manifest.Money)
 		var lines []string
 		if n := f.Need; n != nil && q.Kind == ask.KindCall && !(registry.IsBuiltin(f.Call.Command) && n.Subject == f.Call.Command) {
 			lines = append(lines, gateway.NeedsSay(f.Needs(), f.Shown)...)
@@ -532,7 +541,8 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	if q.Kind == ask.KindCall && r.What != "" {
 		r.Allow = tr(fmt.Sprintf("Allow once: %s", r.What))
 	}
-	r.Actions = buttons(r)
+	r.Actions = append(buttons(r), later(ws))
+	r.Details = r.details()
 	for _, a := range r.Actions {
 		// The buttons of an ask speak its language, not the reader's.
 		if label, icon := manifest.Verb(ws, a.Verb); label != "" && a.Label == "" {
@@ -543,6 +553,32 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 		}
 	}
 	return r
+}
+
+// later is the last button of every ask: it sets the ask aside where it is shown, and it waits on Today.
+func later(ws map[string]string) *manifest.Press {
+	label, icon := manifest.Verb(ws, "later")
+	return &manifest.Press{Verb: "later", Label: label, Icon: icon}
+}
+
+// details are what a request keeps under its disclosure, never shown at once: its diff, where its text came from, who
+// asks and the call, where it reaches past its change and its input whole.
+func (r askView) details() string {
+	where, input := "", ""
+	if r.Where != r.Change {
+		where = r.Where
+	}
+	if r.Kind == ask.KindCall || r.Kind == ask.KindUnknown {
+		if b, err := json.MarshalIndent(r.Payload, "", "  "); err == nil {
+			input = string(b)
+		}
+	}
+	return joined(r.Diff, r.Read, r.By, r.Command, where, input)
+}
+
+// joined are the lines that are not empty, one under another.
+func joined(lines ...string) string {
+	return strings.Join(slices.DeleteFunc(lines, func(l string) bool { return l == "" || l == "null" }), "\n")
 }
 
 // lowerFirst is a phrase with its first letter small, as it reads after a colon; a name of one word stays.

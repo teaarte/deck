@@ -40,11 +40,12 @@ func TestRealBrowserPressAnswersItsAsk(t *testing.T) {
 		b.open(b.base + "/?size=" + size.name + "#/p/picker/main")
 		b.until("the Apply button", `[...document.querySelectorAll('button')].some((x) => x.innerText === 'Apply')`)
 		b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText === 'Apply').click(), '')`)
-		b.until("the call of the run over the screen", `document.querySelector('[data-press-where]')?.innerText.includes('text of films:') && document.querySelector('[data-press-where]').innerText.includes('→ openrouter/qwen')
-			&& document.querySelector('[data-press-input]')?.innerText.includes('"role": "text"')`)
+		b.until("the call of the run over the screen", `document.querySelector('[data-press-ask] [data-change]')?.innerText.includes('text of films:') && document.querySelector('[data-press-ask] [data-change]').innerText.includes('→ openrouter/qwen')`)
+		b.eval(`(document.querySelector('[data-press-ask] [data-details]').click(), '')`)
+		b.until("the call whole under its details", `document.querySelector('[data-press-ask]')?.innerText.includes('"role": "text"')`)
 		b.shot("press-ask-" + size.name)
-		b.eval(`(document.querySelector('[data-press-answer="allow"]').click(), '')`)
-		b.until("the window gone after yes", `!document.querySelector('[data-press-ask] [data-press-answer]')`)
+		b.eval(`(document.querySelector('[data-press-ask] [data-verb="allow"]').click(), '')`)
+		b.until("the window gone after yes", `!document.querySelector('[data-press-ask]')`)
 		if got := e.Assigned("films", "text"); !slices.Equal(got, []string{"openrouter/qwen"}) {
 			t.Fatalf("yes at the button applies the call on a %s: %v", size.name, got)
 		}

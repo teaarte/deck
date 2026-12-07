@@ -424,8 +424,10 @@ func (s *Service) topicAsks(ctx context.Context, act registry.Actor, topic int64
 		if !here && (p == 0 || !slices.Contains(turn, int64(p))) {
 			continue
 		}
-		if acts, _ := r["actions"].([]any); !here && r["kind"] == ask.KindCall && r["expired"] != true {
-			r["actions"] = append(acts, explainButton(int64(id), tr))
+		if acts, _ := r["actions"].([]any); !here && r["kind"] == ask.KindCall && r["expired"] != true && len(acts) > 0 {
+			// Explain goes before later, which stays last.
+			n := len(acts) - 1
+			r["actions"] = append(acts[:n:n], explainButton(int64(id), tr), acts[n])
 		}
 		out = append(out, r)
 	}

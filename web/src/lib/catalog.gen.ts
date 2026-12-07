@@ -95,9 +95,9 @@ export interface Action {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -185,9 +185,9 @@ export interface Action1 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -637,9 +637,9 @@ export interface Action2 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -727,9 +727,9 @@ export interface Action3 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -897,9 +897,9 @@ export interface Action4 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1020,9 +1020,9 @@ export interface Action5 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1110,9 +1110,9 @@ export interface Action6 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1479,7 +1479,7 @@ export interface ChatValue {
     text: string;
   }[];
   /**
-   * what the turn going on and the processes it started wait for the owner to decide, its questions apart: items of deck.asks_list with their buttons
+   * what the turn going on and the processes it started wait for the owner to decide, its questions apart: items of deck.asks_list with their buttons in their order, later last
    */
   asks?: {
     id: number;
@@ -1503,7 +1503,10 @@ export interface ChatValue {
      * the change of a document a yes makes
      */
     diff?: string;
-    folded?: boolean;
+    /**
+     * the mechanics under the disclosure, never shown at once: the diff, where its text came from, who asks and the call whole
+     */
+    details?: string;
     text?: string;
     command?: string;
     by?: string;
@@ -1528,9 +1531,9 @@ export interface Action7 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1618,9 +1621,9 @@ export interface Action8 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1708,9 +1711,9 @@ export interface Action9 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
    */
-  role?: "opens" | "always" | "resumes";
+  role?: "opens" | "always" | "resumes" | "aside";
   primary?: boolean;
   command?: string;
   params?: {};

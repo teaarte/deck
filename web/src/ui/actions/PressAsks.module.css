@@ -9,6 +9,11 @@
   transform: translateX(-50%);
 }
 
+/* The card steps aside while an answer that holds may be taken back. */
+.card:not(:has([data-ask])) {
+  display: none;
+}
+
 /* On a phone the card stands over the tabs at the foot, not on them. */
 :global(body:has([data-phone])) .card {
   bottom: calc(56px + 22px + env(safe-area-inset-bottom));

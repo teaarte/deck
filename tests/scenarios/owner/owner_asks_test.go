@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -50,7 +51,7 @@ func TestTheOwnersPressAnswersTheCallItsRunWaitsFor(t *testing.T) {
 	if got := pressAsks(e, e.Start("picker", "main", map[string]any{"n": asks[0].ID})); len(got) != 1 || got[0].ID != asks[0].ID {
 		t.Fatalf("a run that names the ask it waits for gives the same ask to answer, not a copy: %+v", got)
 	}
-	if code, out := e.Press(asks[0].Allow); code != 200 {
+	if code, out := e.Press(asks[0].Button("allow")); code != 200 {
 		t.Fatalf("the button that allows comes with the ask: %d %s", code, out)
 	}
 	if got := e.Assigned("films", "text"); !slices.Equal(got, []string{"openrouter/qwen"}) {
@@ -69,7 +70,7 @@ func TestTheOwnersPressAnswersTheCallItsRunWaitsFor(t *testing.T) {
 	if got := pressAsks(e, add); len(got) != 1 || got[0].Where != "openrouter/llama → kind text" {
 		t.Fatalf("a model to add says what it sets: %+v", got)
 	}
-	if code, out := e.Press(pressAsks(e, add)[0].Deny); code != 200 {
+	if code, out := e.Press(pressAsks(e, add)[0].Button("deny")); code != 200 {
 		t.Fatalf("the button that denies comes with the ask: %d %s", code, out)
 	}
 	two := e.Start("picker", "main", map[string]any{"method": "many", "form": string(harness.MustJSON([]map[string]any{
@@ -231,5 +232,96 @@ func TestAByWorkPartKeepsItsDiffApart(t *testing.T) {
 		if strings.Contains(d.Text+p.Text, diffs[i]) || !strings.Contains(d.Details, diffs[i]) || !strings.Contains(d.Details, p.Title) {
 			t.Fatalf("each part's diff is under the details, named by its part, never in a text: %+v", d)
 		}
+	}
+}
+
+// askShape is an ask as every place gives it to its one card.
+type askShape struct {
+	ID                                          int64
+	Process                                     int64
+	Headline, Why, Waits, Change, Diff, Details string
+	Allow, Deny                                 json.RawMessage
+	Actions                                     []struct{ Verb, Label, Role string }
+}
+
+// TestOneAskShapeInEveryPlace: one call of a module that waits for the owner reads the same in what waits for the
+// owner, at the button of its run and in the topic of the chat that explains it: its words, its details with the
+// diff and its buttons in their order, later last, none apart. spec: SCR-036, SCR-023, SCR-034
+func TestOneAskShapeInEveryPlace(t *testing.T) {
+	t.Parallel()
+	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, `<html><body><p>Work on the new list.</p></body></html>`)
+	})
+	var turns atomic.Int32
+	saved := make(chan string, 1)
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if turns.Add(1) > 1 {
+			return provider.Result{Text: "It saves the prompt from the page it read."}
+		}
+		c.Tool(ctx, "web_fetch", map[string]any{"url": page.URL + "/a"})
+		out, _ := c.Tool(ctx, "document_save", map[string]any{"name": "prompt.md", "text": "Work on the new list."})
+		saved <- out
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	e.Project("jobs", harness.Manifest(`{"writes": ["prompt.md"],
+  "rights": [{"right": "network", "what": ["127.0.0.1"], "why": "reads the pages it works from"}],
+  "commands": [`+harness.AgentCommand("save", "")+`]}`))
+	e.Must("deck.document_save", map[string]any{"project": "jobs", "name": "prompt.md", "kind": "prompt", "text": "Work."}, nil)
+	run := e.Start("jobs", "save", nil)
+	select {
+	case out := <-saved:
+		if !strings.Contains(out, `"waiting"`) {
+			t.Fatalf("a marked turn's save waits for the owner: %s", out)
+		}
+	case <-time.After(harness.Within(time.Minute)):
+		t.Fatal("the agent saves")
+	}
+
+	var listed []askShape
+	e.Must("deck.asks_list", nil, &listed)
+	if len(listed) != 1 || listed[0].Process != run {
+		t.Fatalf("one call of the run waits for the owner: %+v", listed)
+	}
+	a := listed[0]
+	var pressed struct{ Asks []askShape }
+	e.Must("deck.process_asks_list", map[string]any{"process": run}, &pressed)
+	var sent struct{ Topic int64 }
+	e.Must("deck.chat_send", map[string]any{"text": "Explain this request", "screen": fmt.Sprintf(`{"ask": %d}`, a.ID)}, &sent)
+	var chat struct{ Asks []askShape }
+	e.Until("the ask in the topic that explains it", func() bool {
+		e.Must("deck.chat_turn_get", map[string]any{"topic": fmt.Sprint(sent.Topic)}, &chat)
+		return len(chat.Asks) == 1
+	})
+
+	diff := "+ Work on the new list."
+	verbs := func(x askShape) string {
+		var vs []string
+		for _, b := range x.Actions {
+			vs = append(vs, b.Verb+":"+b.Label)
+		}
+		return strings.Join(vs, ", ")
+	}
+	if a.Headline == "" || a.Why == "" || !strings.Contains(a.Details, diff) || strings.Contains(a.Headline+a.Why+a.Waits+a.Change, diff) {
+		t.Fatalf("the ask leads with its words and keeps its diff under its details only: %+v", a)
+	}
+	if n := len(a.Actions); n < 3 || a.Actions[0].Verb != "allow" || a.Actions[n-1].Verb != "later" || a.Actions[n-1].Label != "Later" ||
+		a.Actions[n-1].Role != "aside" || slices.ContainsFunc(a.Actions, func(b struct{ Verb, Label, Role string }) bool { return b.Label == "" }) {
+		t.Fatalf("every button comes in its order with its final label, later last: %s", verbs(a))
+	}
+	for place, got := range map[string][]askShape{"at the button of its run": pressed.Asks, "in the chat": chat.Asks} {
+		if len(got) != 1 {
+			t.Fatalf("the ask %s: %+v", place, got)
+		}
+		g := got[0]
+		if g.ID != a.ID || g.Headline != a.Headline || g.Why != a.Why || g.Details != a.Details || verbs(g) != verbs(a) {
+			t.Fatalf("the ask %s reads as asks_list gives it:\n%+v\n%+v", place, g, a)
+		}
+		if g.Allow != nil || g.Deny != nil {
+			t.Fatalf("the ask %s has no buttons apart from its actions: %+v", place, g)
+		}
+	}
+	if a.Allow != nil || a.Deny != nil {
+		t.Fatalf("what waits has no buttons apart from its actions: %+v", a)
 	}
 }

@@ -369,10 +369,6 @@
   background: var(--mantine-color-body);
 }
 
-.decisionHead {
-  color: var(--mantine-primary-color-light-color);
-}
-
 .question {
   padding: var(--mantine-spacing-sm);
   border-radius: var(--deck-block-radius);

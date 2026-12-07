@@ -28,15 +28,15 @@ var verbs = map[string]button{
 	"revert": {"Back to this", "history"}, "save": {"Save", "device-floppy"}, "use": {"Use", "check"},
 	"trust": {"I checked it: trust", "shield-check"}, "distrust": {"Do not trust", "shield-x"},
 	"report": {"Report", "report-analytics"}, "rights": {"Rights", "shield-check"},
-	"allow_all": {"Allow all", "checks"}, "deny_all": {"Deny all", "x"}, "allow_work_all": {"All for this work", "player-play"},
+	"later": {"Later", "clock"}, "allow_all": {"Allow all", "checks"}, "deny_all": {"Deny all", "x"}, "allow_work_all": {"All for this work", "player-play"},
 }
 
 // tones are how a verb's button stands; danger for a press that takes something away.
 var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
 
 // roles say what the client does with a verb's button: opens is a row's opener, always the yes for good beside an
-// ask's yes and no, resumes a message that may go empty.
-var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes"}
+// ask's yes and no, resumes a message that may go empty, aside sets an ask aside where it is shown, with no call.
+var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside"}
 
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.
 func Verb(ws map[string]string, name string) (label, icon string) {

@@ -413,9 +413,9 @@ func TestTodaySaysWhatIsNotSeenBelow(t *testing.T) {
 	if h := today(e, "ru"); h.Line != "Остальное идёт само, кроме одного сбоя в ленте." || h.Mark != "hand-finger" {
 		t.Fatalf("beside a decision the line says the rest, but for the failure: %+v", h)
 	}
-	var asks []struct{ Allow string }
+	var asks []struct{ Actions []struct{ Label string } }
 	e.Must("deck.asks_list", map[string]any{"lang": "ru"}, &asks)
-	if len(asks) != 1 || asks[0].Allow != "Разрешить один раз: Задать модель" {
+	if len(asks) != 1 || len(asks[0].Actions) == 0 || asks[0].Actions[0].Label != "Разрешить один раз: Задать модель" {
 		t.Fatalf("the yes of a decision says what it lets happen: %+v", asks)
 	}
 }
@@ -607,8 +607,8 @@ func TestAllowAfterTheTermIsRefusedBeforeTheSweep(t *testing.T) {
 	if made := svc.To("/items/"); len(made) != 0 {
 		t.Fatalf("no call was made: %+v", made)
 	}
-	if items := e.CockpitItems(); len(items) != 1 || len(items[0].Actions) != 1 || items[0].Actions[0]["verb"] != "deny" {
-		t.Fatalf("the confirmation shows as expired with deny only: %+v", items)
+	if items := e.CockpitItems(); len(items) != 1 || len(items[0].Actions) != 2 || items[0].Actions[0]["verb"] != "deny" || items[0].Actions[1]["verb"] != "later" {
+		t.Fatalf("the confirmation shows as expired with deny and later only: %+v", items)
 	}
 }
 

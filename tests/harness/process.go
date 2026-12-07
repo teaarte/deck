@@ -199,13 +199,23 @@ func (e *Env) Drained() {
 	})
 }
 
+// PressAsk is a call the run of a press waits to make, as deck.process_asks_list gives it.
 type PressAsk struct {
-	ID    int64          `json:"id"`
-	Kind  string         `json:"kind"`
-	What  string         `json:"what"`
-	Where string         `json:"where"`
-	Allow map[string]any `json:"allow"`
-	Deny  map[string]any `json:"deny"`
+	ID      int64            `json:"id"`
+	Kind    string           `json:"kind"`
+	What    string           `json:"what"`
+	Where   string           `json:"where"`
+	Actions []map[string]any `json:"actions"`
+}
+
+// Button is the button of the ask with this verb, nil without one.
+func (a PressAsk) Button(verb string) map[string]any {
+	for _, b := range a.Actions {
+		if b["verb"] == verb {
+			return b
+		}
+	}
+	return nil
 }
 
 func (e *Env) Log(id int64) []map[string]any {

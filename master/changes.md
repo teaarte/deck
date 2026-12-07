@@ -1274,3 +1274,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   its name. The dialogs `login`, the tables Agents and Connections are gone; `dialog=connections` opens with
   `create=key` or a `name`, `dialog=agent` with `create=agent`.
   Modules: a button to `dialog=connections` adds `create: key`; one to the login dialog opens `dialog=account`.
+- 2026-12-07: an ask has one shape in `deck.asks_list`, `deck.process_asks_list` and the chat's asks: `headline`,
+  `why`, `waits`, `change`, `diff`, `details` (new: what stays under the disclosure — the diff, where its text came
+  from, who asks and the call whole) and `actions`, every button in its order with its final label, `later` (role
+  `aside`, no call) last. The fields `folded` and `allow` (the label of the yes, now that button's label) of
+  `asks_list` and `allow`/`deny` of `process_asks_list`'s asks are gone: press the button of `actions` by its verb.
+  Modules: a script or prompt that read `allow` or `deny` of an ask reads the button of that verb in `actions`.

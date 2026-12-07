@@ -158,7 +158,7 @@ func pressToFresh(t *testing.T, e *harness.Env, n int) (int64, time.Duration) {
 		ctx, cancel := context.WithCancel(context.Background())
 		evs := e.Events(ctx)
 		at, was := time.Now(), e.App.Store.Reads()
-		if code, out := e.Press(asks.Asks[0].Allow); code != 200 {
+		if code, out := e.Press(asks.Asks[0].Button("allow")); code != 200 {
 			t.Fatalf("the press answers the ask: %d %s", code, out)
 		}
 		topics := map[string]bool{}

@@ -1,9 +1,10 @@
 import type { Action } from '../../lib/catalog.gen';
 import { useClock } from '../../hooks/useClock';
 
-// useVisibleActions drops the buttons whose time ran out; only a group with such a time follows the clock.
+// useVisibleActions drops the buttons whose time ran out, and a later, which only the card of an ask draws; only a group
+// with such a time follows the clock.
 export function useVisibleActions(actions?: Action[]): Action[] {
-  const all = actions ?? [];
+  const all = (actions ?? []).filter((a) => a.role !== 'aside');
   const now = useClock(15000, all.some((a) => a.until));
   return all.filter((a) => !a.until || Date.parse(a.until) > now);
 }

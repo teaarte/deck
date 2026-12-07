@@ -31,10 +31,10 @@ const (
 	processAsksQuiet = 2 * time.Second
 )
 
-// pressRun is what the run of a press came to for its button: the calls it waits to make, where it stands, its result
-// once done and why it failed, in the owner's words.
+// pressRun is what the run of a press came to for its button: the calls it waits to make, each as asks_list gives it,
+// where it stands, its result once done and why it failed, in the owner's words.
 type pressRun struct {
-	Asks   []pressAsk      `json:"asks"`
+	Asks   []askView       `json:"asks"`
 	State  string          `json:"state"`
 	Result json.RawMessage `json:"result,omitempty"`
 	Error  string          `json:"error,omitempty"`
@@ -61,7 +61,7 @@ func (s *Service) processAsks(ctx context.Context, act registry.Actor, in proces
 	return out, nil
 }
 
-func (s *Service) pressAsks(ctx context.Context, act registry.Actor, in processAsksListIn) ([]pressAsk, error) {
+func (s *Service) pressAsks(ctx context.Context, act registry.Actor, in processAsksListIn) ([]askView, error) {
 	p, err := s.St.Q.GetProcess(ctx, in.Process)
 	if err == nil {
 		var pr db.Project
@@ -80,7 +80,7 @@ func (s *Service) pressAsks(ctx context.Context, act registry.Actor, in processA
 		return out, err
 	}
 	watch, quiet, seen := store.Start(), time.Duration(0), 0
-	var out []pressAsk
+	var out []askView
 	err = s.Await(ctx, act.Workspace, []string{events.Asks, events.Processes}, func() (bool, time.Duration, error) {
 		var ended bool
 		var err error
@@ -100,17 +100,8 @@ func (s *Service) pressAsks(ctx context.Context, act registry.Actor, in processA
 	return out, err
 }
 
-// pressAsk is a call a pressed button's run waits to make, with the buttons that allow and deny it.
-type pressAsk struct {
-	askView
-	Allow *manifest.Press `json:"allow"`
-	Deny  *manifest.Press `json:"deny"`
-}
-
-func answer(id int64, verb string) *manifest.Press { return button(id, verb, verb) }
-
 // asksOf are the open calls of a process and of its result, and whether it ended.
-func (s *Service) asksOf(ctx context.Context, act registry.Actor, id, project int64, lang string) ([]pressAsk, bool, error) {
+func (s *Service) asksOf(ctx context.Context, act registry.Actor, id, project int64, lang string) ([]askView, bool, error) {
 	p, err := s.St.Q.GetProcess(ctx, id)
 	if err != nil {
 		return nil, false, err
@@ -133,7 +124,7 @@ func (s *Service) asksOf(ctx context.Context, act registry.Actor, id, project in
 	if err != nil {
 		return nil, false, err
 	}
-	out := []pressAsk{}
+	out := []askView{}
 	for _, q := range open {
 		if q.Kind == ask.KindCall && q.ProjectID.Int64 == project && (q.ProcessID.Int64 == id || slices.Contains(named, q.ID)) {
 			lang := s.langOf(ctx, act.Workspace, q.ProcessID.Int64, lang)
@@ -141,8 +132,7 @@ func (s *Service) asksOf(ctx context.Context, act registry.Actor, id, project in
 			if err != nil {
 				return nil, false, err
 			}
-			r = s.said(ctx, q, r, lang, true)
-			out = append(out, pressAsk{askView: r, Allow: answer(q.ID, "allow"), Deny: answer(q.ID, "deny")})
+			out = append(out, s.said(ctx, q, r, lang, true))
 		}
 	}
 	return out, p.FinishedAt.Valid, nil

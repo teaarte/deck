@@ -2,24 +2,16 @@ import type { RefObject } from 'react';
 import { call } from '../../lib/api';
 import catalogSchema from '../../lib/catalogSchema';
 import { liveRead } from '../../lib/live';
-import type { Action } from '../../lib/catalog.gen';
 import type { AsksList, ProcessGet } from '../../lib/frame.gen';
 import { createStore, useStore } from '../../lib/store';
+import type { Ask } from '../AskCard';
 
-// PressAsk is a call a run started by a button waits to make, as deck.process_asks_list gives it.
-export interface PressAsk {
-  id: number; what: string; where: string; who: string; command?: string; payload?: unknown; allow: Action; deny: Action;
-  // change is what a yes allows in deck's words, waits why it waits, actions every answer the server offers: always among them.
-  change?: string; waits?: string; actions?: Action[];
-  // headline is the module the call changes and what changes, why the caller's words, read the whole mark, diff the change.
-  headline?: string; why?: string; read?: string; diff?: string; folded?: boolean;
-}
-
-const asks = createStore<PressAsk[]>([]);
+// asks are the calls the runs of presses wait to make, each in deck's one shape of an ask.
+const asks = createStore<Ask[]>([]);
 
 // RunEnd is what the run of a press came to, as deck.process_asks_list gives it: the calls it waits to make, where it stands
 // and why it failed.
-export type RunEnd = RunState & { asks: PressAsk[] };
+export type RunEnd = RunState & { asks: Ask[] };
 
 const runs = new Map<number, Promise<RunEnd | undefined>>();
 
@@ -71,11 +63,6 @@ export function followRun(process: number, onState: (p: RunState) => void, alive
       if (FINAL.includes(p.state)) end();
     }, end);
   });
-}
-
-// settleAsks takes off the cards of asks deck closed by itself meanwhile.
-export function settleAsks() {
-  if (asks.get().length) call<Open>('deck.asks_list', { fields: ['id'] }).then(keep, () => undefined);
 }
 
 // followAsks keeps the cards to the asks still open while they are shown; it returns its stop.

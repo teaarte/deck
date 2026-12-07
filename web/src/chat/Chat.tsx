@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Code, Group, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
-import { IconArrowUpRight, IconCornerUpLeft, IconHandStop, IconPlayerPlay, IconSparkles } from '@tabler/icons-react';
+import { Button, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
+import { IconArrowUpRight, IconCornerUpLeft, IconPlayerPlay, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useRoute } from '../app/router';
 import type { ChatData } from './chatData';
 import type { BlockPort } from '../screen/port';
-import { ActionButton } from '../ui/actions/ActionButton';
-import { Holding } from '../ui/actions/undo';
-import { Deadline } from '../ui/Deadline';
+import { AskCard } from '../ui/AskCard';
 import { Deki, useMascot, useMasterName } from '../ui/deki/Deki';
-import { Details } from '../ui/Details';
 import { NamedIcon } from '../ui/NamedIcon';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import s from './chat.module.css';
@@ -26,8 +23,6 @@ import { useChatSend } from './useChatSend';
 import { useStickToBottom } from './useStickToBottom';
 import { useTopics } from './useTopics';
 import { useVoiceState } from './voiceStore';
-
-type Decision = ChatData['asks'][number];
 
 const NOTHING: Record<string, boolean> = {};
 
@@ -58,40 +53,6 @@ function Empty({ suggest, put }: { suggest: ChatData['suggest']; put: (text: str
           })}
         </Stack>
       )}
-    </Stack>
-  );
-}
-
-// DecisionCard is what the turn waits for the owner to decide, in the topic: what, why and who asks, its details and
-// its buttons; it steps aside while an answer that holds may still be taken back.
-function DecisionCard({ d }: { d: Decision }) {
-  const { t } = useTranslation();
-  const [held, setHeld] = useState(false);
-  if (held) return null;
-  const change = d.change || (d.diff ? '' : d.where);
-  const details = [d.read ?? '', d.by ?? '', d.command ?? '', d.change && d.where !== d.change ? d.where : '',
-    d.payload !== undefined && d.payload !== null ? JSON.stringify(d.payload, null, 2) : ''].filter(Boolean).join('\n');
-  return (
-    <Stack gap={8} className={s.decision} data-chat-ask={d.id} data-kind={d.kind}>
-      <Group justify="space-between" gap="xs" wrap="nowrap">
-        <Group gap={6} className={s.decisionHead} wrap="nowrap">
-          <IconHandStop size={15} />
-          <Text size="xs" fw={700}>{d.expired ? t('Expired') : t('Your yes is needed')}</Text>
-        </Group>
-        {d.expires_at && !d.expired && <Deadline until={d.expires_at} />}
-      </Group>
-      <Stack gap={2}>
-        <Text size="sm" fw={650} data-headline>{d.headline || d.what}</Text>
-        {d.why && <Text size="sm" c="var(--deck-text-2)" className="deck-wrap" data-why>{d.why}</Text>}
-        {d.waits && <Text size="sm" c="var(--deck-text-2)" className="deck-wrap" data-waits>{d.waits}</Text>}
-        {change && <Text size="sm" className="deck-pre" data-change>{change}</Text>}
-        {d.diff && <Code block mah={240} style={{ overflow: 'auto' }} data-diff>{d.diff}</Code>}
-        <Text size="xs" c="dimmed">{[d.who && t('Asked by {{who}}', { who: d.who }), d.project].filter(Boolean).join(' · ')}</Text>
-      </Stack>
-      {details && <Details text={details} />}
-      <Holding.Provider value={setHeld}>
-        <Group gap={6}>{d.actions.map((a, i) => <ActionButton key={i} act={a} />)}</Group>
-      </Holding.Provider>
     </Stack>
   );
 }
@@ -201,7 +162,7 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
                 <QuestionPicker questions={q.questions} act={q.answer} />
               </div>
             ))}
-            {value.asks.map((d) => <DecisionCard key={d.id} d={d} />)}
+            {value.asks.map((d) => <AskCard key={d.id} ask={d} className={s.decision} data-chat-ask={d.id} />)}
           </Feed>
           {value.turn && <Turn turn={value.turn} />}
           <WorkStrip running={value.running ?? []} recent={value.recent ?? []} iconOf={topics.iconOf} />

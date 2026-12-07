@@ -1,8 +1,10 @@
 .shell {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--deck-gap);
+  /* The chat keeps its gap as a margin, so it slides in and out without a jump of the column. */
+  row-gap: var(--deck-gap);
   height: 100dvh;
+  overflow-x: clip;
   padding: var(--deck-gap);
   padding-left: max(var(--deck-gap), env(safe-area-inset-left));
   padding-right: max(var(--deck-gap), env(safe-area-inset-right));
@@ -54,6 +56,7 @@
 
 .aside {
   min-width: 280px;
+  margin-left: var(--deck-gap);
 }
 
 .asideHead {
@@ -116,6 +119,7 @@
 
 .shell[data-full] .aside {
   width: auto !important;
+  margin-left: 0;
 }
 
 .shell[data-full] .grip {
@@ -145,18 +149,6 @@
 
   .main[data-main-apps] {
     min-height: calc(100dvh - max(var(--deck-gap), env(safe-area-inset-top)));
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .panel {
-    animation: fade 240ms ease both;
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
   }
 }
 

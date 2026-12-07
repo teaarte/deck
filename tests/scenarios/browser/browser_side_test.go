@@ -2,6 +2,7 @@ package browser
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -143,4 +144,80 @@ func TestRealBrowserChatFitsItsContainer(t *testing.T) {
 		}
 		b.shot("chat-fits-" + strconv.Itoa(height))
 	}
+}
+
+// TestRealBrowserTheChatSlidesIn: Deki's press slides the chat in from the window's right edge, the dock narrowing with
+// the column to its centre, and again slides it out before it leaves; reduced motion and the motion off cut.
+func TestRealBrowserTheChatSlidesIn(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	b.Open(e, "#/")
+	b.until("Deki in the dock", `document.querySelector('[data-dock-deki]')`)
+	b.eval(`(document.querySelector('[data-chat-close]')?.click(), '')`)
+	b.until("the chat closed", `!document.querySelector('[data-chat-panel]') && !document.querySelector('aside[data-panel]')?.offsetParent`)
+
+	// press clicks Deki and tells, a frame later, whether the panel moves and where its left edge stands; after the
+	// slide it tells the edge, whether the panel is still drawn and the offset of the dock from its column's centre.
+	press := `(async () => {
+		const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+		document.querySelector('[data-dock-deki]').click();
+		await frame();
+		const p = document.querySelector('aside[data-panel]'), moves = p?.getAnimations() ?? [];
+		const at = { moving: moves.some((a) => a.playState === 'running'), drawn: !!p?.offsetParent, left: Math.round(p?.getBoundingClientRect().left ?? -1) };
+		await Promise.all(moves.map((a) => a.finished.catch(() => undefined)));
+		await frame(); await frame();
+		const d = document.querySelector('[data-dock]').getBoundingClientRect(), m = document.querySelector('[data-main]').getBoundingClientRect();
+		return JSON.stringify({ ...at, after: { drawn: !!p?.offsetParent, left: Math.round(p?.getBoundingClientRect().left ?? -1),
+			dock: Math.round(Math.abs((d.left + d.right) / 2 - (m.left + m.right) / 2)), beside: d.right <= (p?.offsetParent ? p.getBoundingClientRect().left : innerWidth) }, width: innerWidth });
+	})()`
+	type edge struct {
+		Moving, Drawn bool
+		Left          int
+		After         struct {
+			Drawn, Beside bool
+			Left, Dock    int
+		}
+		Width int
+	}
+	slide := func() edge {
+		var at edge
+		if err := json.Unmarshal([]byte(b.eval(press)), &at); err != nil {
+			t.Fatalf("the press tells its edge: %v", err)
+		}
+		return at
+	}
+
+	in := slide()
+	if !in.Moving || !in.Drawn || in.Left < in.Width-60 || !in.After.Drawn || in.After.Left > in.Width-300 || in.After.Dock > 2 || !in.After.Beside {
+		t.Fatalf("the chat slides in from the window's right edge and the dock ends centred beside it: %+v", in)
+	}
+	b.shot("chat-slid-in")
+	out := slide()
+	t.Logf("in %+v, out %+v", in, out)
+	if !out.Moving || !out.Drawn || out.Left > in.After.Left+60 || out.After.Drawn || out.After.Dock > 2 {
+		t.Fatalf("the chat slides out before it leaves, the dock centred again: %+v", out)
+	}
+
+	cut := func(how string) {
+		t.Helper()
+		open := slide()
+		if open.Moving || !open.Drawn || open.Left != open.After.Left || !open.After.Drawn {
+			t.Fatalf("%s the chat comes at once: %+v", how, open)
+		}
+		shut := slide()
+		if shut.Moving || shut.Drawn || shut.After.Drawn {
+			t.Fatalf("%s the chat goes at once: %+v", how, shut)
+		}
+	}
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); }`})
+	b.until("reduced motion", `matchMedia('(prefers-reduced-motion: reduce)').matches`)
+	cut("with reduced motion")
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); }`})
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), '')`)
+	b.open(b.base + "/?still=1#/")
+	b.until("the motion off", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-dock-deki]') && !matchMedia('(prefers-reduced-motion: reduce)').matches`)
+	cut("with the motion off")
 }

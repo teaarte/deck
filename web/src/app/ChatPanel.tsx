@@ -1,15 +1,19 @@
 import { ActionIcon, Drawer, Group, Text, Tooltip } from '@mantine/core';
 import { IconActivity, IconArrowsMaximize, IconArrowsMinimize, IconSparkles, IconX } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
 import { useResizable } from '../hooks/useResizable';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
+import { still } from './router';
 import s from './shell.module.css';
 import type { useChatLayout } from './useChatLayout';
 
 type Layout = ReturnType<typeof useChatLayout>;
+
+// The chat slides in from the right over SLIDE ms and out the same way; under reduced motion or the motion off it is a cut.
+const SLIDE = 260;
 
 // ChatPanel is the chat with the master, deck's chat widget mounted whole: a panel beside the screen that its left edge
 // resizes, or on a phone a sheet over it.
@@ -24,7 +28,34 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   // Once opened the chat stays drawn while closed, so it opens again as it was; closed, it reads what changed on opening.
   const [opened, setOpened] = useState(layout.chat);
   useEffect(() => { if (layout.chat) setOpened(true); }, [layout.chat]);
-  const panel = opened ? <ChatWidget visible={layout.chat} /> : null;
+  const drawn = opened || layout.chat;
+  const panel = drawn ? <ChatWidget visible={layout.chat} /> : null;
+  const aside = useRef<HTMLElement>(null);
+  const was = useRef(layout.chat);
+  const { leaving, setLeaving } = layout;
+  // The panel's right margin takes its width and gap back, so the screen's column and its dock narrow as it slides.
+  const slide = (open: boolean) => {
+    const el = aside.current;
+    if (!el) return undefined;
+    el.getAnimations().forEach((a) => a.cancel());
+    const away = `${-(el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft))}px`;
+    const frames = [{ marginRight: away }, { marginRight: '0px' }];
+    return el.animate(open ? frames : frames.reverse(), { duration: SLIDE, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  };
+  // Closing keeps the panel drawn while it slides out: leaving holds it until the slide ends.
+  useLayoutEffect(() => {
+    if (phone || was.current === layout.chat) return;
+    was.current = layout.chat;
+    const moving = !still();
+    setLeaving(!layout.chat && moving);
+    if (layout.chat && moving) slide(true);
+  }, [layout.chat, phone]);
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    const move = slide(false);
+    if (!move) return setLeaving(false);
+    move.finished.then(() => setLeaving(false), () => undefined);
+  }, [leaving]);
   const mark = mascot ? <DekiHead size={30} square /> : <span className={s.mark}><IconSparkles size={15} stroke={2} /></span>;
   const title = (
     <Group gap={8} wrap="nowrap" miw={0} fw={700}>
@@ -41,10 +72,10 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
       </Drawer>
     );
   }
-  if (!opened) return null;
+  if (!drawn) return null;
   const full = layout.full;
   return (
-    <aside className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat ? undefined : 'none' }}
+    <aside ref={aside} className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat || leaving ? undefined : 'none' }}
       data-chat-panel={layout.chat || undefined} data-panel data-surface="panel">
       <div className={s.grip} {...grip.props} data-dragging={grip.dragging || undefined} role="separator" aria-orientation="vertical" aria-label={t('Width of the chat')} />
       <div className={s.asideHead}>

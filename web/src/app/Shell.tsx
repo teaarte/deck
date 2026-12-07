@@ -78,7 +78,7 @@ export function Shell() {
   const screen = apps ? t('Modules') : [...(entry?.screens ?? []), ...(entry?.extra ?? [])].find((x) => x.name === route.screen)?.title;
   useEffect(() => titlePlace([screen, route.project && entry?.title].filter(Boolean).join(' · ')), [screen, route.project, entry?.title]);
   const toggle = () => { moveFocus(chat ? '[data-chat-toggle]' : '[data-chat-close]'); setChat(!chat); };
-  const side = !phone && chat;
+  const side = !phone && (chat || layout.leaving);
   const heading = apps ? t('deck') : route.project ? entry?.title : undefined;
   const place = route.record ? undefined : screen;
   const lead = { slot, place, ...(route.project && entry && !route.record ? { under: <ModuleLead entry={entry} /> } : {}) };

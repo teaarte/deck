@@ -330,7 +330,7 @@ func TestAButtonSaysItsToneAndRole(t *testing.T) {
 	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "files", "All files", nil)["files"]) {
 		buttons = append(buttons, it.Actions...)
 	}
-	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "settings", "Connections", map[string]any{"tab": "Models"})["items"]) {
+	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "settings", "Accounts", map[string]any{"tab": "Models"})["items"]) {
 		if it.Title == "router" {
 			buttons = append(buttons, it.Actions...)
 		}

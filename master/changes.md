@@ -1299,3 +1299,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `in`, read by its sources as `param.<name>`, and `topic`: only the outs those event topics change are read. An out of
   type `object`, a read's answer whole, is only deck's own. The screen `chat` and the block type `chat` are gone.
   Modules: nothing; the master reads its topic by `chat_get` as before.
+- 2026-12-07: the master's skill `mascot` renames the mascot, makes it a new look on the owner's word — one picture by
+  `deck.model_call` of kind image, each of the six frames an edit of it (`file`) by the same model, every frame checked
+  against it — and sets name and frames in one `deck.mascot_set`; `reset: true` gives Deki back.
+  Modules: nothing.

@@ -1,17 +1,22 @@
 package docs
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/schemas"
 )
 
 // Manifest parses the current manifest of a project.
@@ -127,4 +132,43 @@ func All(ctx context.Context, q *db.Queries, ps []db.Project) (map[int64]*manife
 		out[p.ID] = m
 	}
 	return out, failed
+}
+
+// SkinsDir holds the skins of a module's widgets, skins/<widget>.json.
+const SkinsDir = "skins/"
+
+// SkinName is the document of the skin of a widget of a module.
+func SkinName(widget string) string { return SkinsDir + widget + ".json" }
+
+var skinSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
+	return schemas.CompileWith(schemas.Skin, "mem://deck/skin.json", map[string][]byte{"mem://deck/catalog.json": schemas.Catalog})
+})
+
+// CheckSkin refuses a skin its schema does not take, with the reason.
+func CheckSkin(text string) error {
+	sch, err := skinSchema()
+	if err != nil {
+		return err
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader([]byte(text)))
+	if err != nil {
+		return registry.Invalid("the skin is not JSON: %v", err)
+	}
+	if err := sch.Validate(doc); err != nil {
+		return registry.Invalid("the skin does not match its schema (deck.skin_format_get): %v", err)
+	}
+	return nil
+}
+
+// checkSkinDoc refuses a document of a module under skins/ that is not a skin by its schema, or named otherwise.
+func checkSkinDoc(ref Ref, kind, text string) error {
+	rest, ok := strings.CutPrefix(ref.Name, SkinsDir)
+	if !ok || ref.Project == 0 || ref.OwnerKind != "" {
+		return nil
+	}
+	widget, ok := strings.CutSuffix(rest, ".json")
+	if !ok || widget == "" || strings.Contains(widget, "/") || kind != KindDoc {
+		return registry.Invalid("skins are documents of kind doc named skins/<widget>.json")
+	}
+	return CheckSkin(text)
 }

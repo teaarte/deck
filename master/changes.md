@@ -1229,3 +1229,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   border-radius on a surface (`catalog.surfaces` of `deck.theme_format_get`); the class `.island` is `.panel`,
   `.backdrop` and `.meadow` are gone. deck rewrote every stored theme so.
   Modules: a module or skill that writes a theme gives its surfaces as these tokens, not as parts or CSS.
+- 2026-12-07: a widget's look is a skin, the module's document `skins/<widget>.json` (kind doc) by
+  `deck.skin_format_get`: the `theme` and `revision` it is made in (`deck.theme_get` gives the theme's `revision`;
+  a shipped theme the owner has not changed has none, 0) and the catalog's parameters: `look`, `states` by the value
+  of an `out` named `state`, `layers` and `shader`. A skin its schema refuses is not saved, with the reason.
+  `deck.widget_get` gives a module's skin while its theme is worn, of any revision of it, and none of another theme;
+  a skin never changes the widget's `out` or actions. The master makes a skin on the owner's word, and once a
+  revision of the worn theme for each widget that has one by its trigger `on: theme` (command `skin`, input project,
+  widget, theme, revision and the model of the role widget).
+  Modules: nothing; the master's own widgets skill says how to make one.

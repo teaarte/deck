@@ -19,3 +19,8 @@ var Theme []byte
 //
 //go:embed palette.json
 var Palette []byte
+
+// Skin is the schema of a skin of a widget, the document skins/<widget>.json; its parts are the catalog's skin.
+//
+//go:embed skin.json
+var Skin []byte

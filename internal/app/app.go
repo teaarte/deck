@@ -193,7 +193,8 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Files = appfiles.Service{St: st, Home: h, Held: a.Records.Held, Go: a.bg.Go, Call: a.Gateway.Call}
 	a.Journal = journal.Service{St: st, Groups: a.Models.Groups, Explain: a.Gateway.Explain, Lookup: a.Registry.Lookup}
 	a.Settings = settings.Service{St: st, DefaultTTL: cfg.ConfirmTTL, Wake: a.Runner.Wake, Rezone: a.Scheduler.Rezone}
-	a.Themes = themes.Service{St: st, Home: h, Files: &a.Files}
+	a.Themes = themes.Service{St: st, Home: h, Files: &a.Files,
+		Revised: func(ctx context.Context, ws int64, theme string, n int64) { a.Frame.Reskin(ctx, ws, theme, n) }}
 	a.Triggers = triggers.Service{St: st, Scheduler: a.Scheduler, Gateway: a.Gateway, Works: a.Models.Works, Failures: &a.Processes}
 	a.Documents = documents.Service{St: st, Sandbox: cfg.Sandbox, Missing: a.missingPrograms, Go: a.bg.Go,
 		SaveManifest: a.Projects.Save, Noted: a.Feed.Noted, Home: h, Fits: a.Models.Fits, Runner: a.Runner}
@@ -242,9 +243,10 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Health = apphealth.Service{St: st, Image: cfg.Image != "", Providers: a.Providers.All, Secret: a.Secrets.Has, Unassigned: a.Models.Unassigned, NoSearch: a.Models.NoSearch, Missing: a.Models.Missing,
 		Works: a.Models.Works, Places: a.Models.Places, Box: a.Documents.Box, Go: a.bg.Go}
 	a.Screens = screens.Service{St: st, Registry: a.Registry, Deck: a.Deck, Call: a.Gateway.Call,
-		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File}
+		ScreenFailed: a.Processes.Screen, ScreenDrawn: a.Processes.ScreenDrawn, File: a.Files.File, Skin: a.Themes.Skin}
 	a.Frame = frame.Service{St: st, Registry: a.Registry, Call: a.Gateway.Call, Works: a.Models.Works, AgentWorks: a.Models.AgentWorks,
-		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup}
+		Theme: a.Themes.Current, Need: a.Projects.Need, Deck: a.Deck, FormOf: a.Screens.FormOf, Lookup: a.Screens.Lookup,
+		Start: a.Runner.Start}
 	a.Records = records.Service{St: st, Stop: a.Runner.Cancel}
 	a.Auth = auth.New(auth.Config{Home: h, Origins: cfg.Origins}, auth.Deps{Store: st, Told: a.Feed.Told})
 	a.Owners = owners.Service{St: st, MCPBase: cfg.MCPBase, Auth: a.Auth,

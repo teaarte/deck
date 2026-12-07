@@ -2,6 +2,7 @@
 package themes
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"database/sql"
@@ -19,6 +20,7 @@ import (
 	"deck2/internal/files"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -31,6 +33,8 @@ type Service struct {
 	St    *store.Store
 	Home  home.Layout
 	Files Files
+	// Revised is told a new revision of the theme a workspace wears, after it is saved.
+	Revised func(ctx context.Context, workspace int64, theme string, revision int64)
 }
 
 // Files keep the pictures of a theme.
@@ -47,6 +51,15 @@ type Files interface {
 func Format() json.RawMessage { return schemas.Theme }
 
 func scope(act registry.Actor) docs.Scope { return docs.Scope{Workspace: act.Workspace} }
+
+// revision is the current revision of the owner's document of a theme, 0 for a shipped theme the owner has not changed.
+func (s *Service) revision(ctx context.Context, ws int64, name string) int64 {
+	d, err := docs.Find(ctx, s.St.Q, docs.Ref{Scope: docs.Scope{Workspace: ws}, Name: theme.DocName(name)})
+	if err != nil {
+		return 0
+	}
+	return d.Current
+}
 
 // text is the text of a theme: the owner's document, or the shipped one; own says it is a document.
 func (s *Service) text(ctx context.Context, q *db.Queries, ws int64, name string) (text []byte, own bool, err error) {
@@ -138,6 +151,8 @@ type themeGetIn struct {
 type lookView struct {
 	theme.Look
 	Current bool `json:"current"`
+	// Revision is the theme's revision a skin is made in: of the owner's document, none (0) for the shipped one.
+	Revision int64 `json:"revision,omitempty"`
 	// Text is the JSON of the theme to start a change from.
 	Text string `json:"text"`
 	// Use is the button that puts it on the whole deck, on a theme not in use.
@@ -161,7 +176,7 @@ func (s *Service) theme(ctx context.Context, act registry.Actor, in themeGetIn) 
 		l, err = s.look(ctx, act.Workspace, name, registry.Lang(ctx))
 	}
 	raw, _, _ := s.text(ctx, s.St.Q, act.Workspace, name)
-	v := lookView{Look: l, Current: name == cur, Text: string(raw)}
+	v := lookView{Look: l, Current: name == cur, Revision: s.revision(ctx, act.Workspace, name), Text: string(raw)}
 	if !v.Current {
 		v.Use = useButton(name)
 	}
@@ -302,6 +317,9 @@ func (s *Service) save(ctx context.Context, act registry.Actor, in themeSaveIn) 
 	if err != nil {
 		return nil, err
 	}
+	if s.Current(ctx, act.Workspace) == in.Name {
+		s.Revised(context.WithoutCancel(ctx), act.Workspace, in.Name, n)
+	}
 	return map[string]any{"name": in.Name, "revision": n, "preview": preview(in.Name)}, nil
 }
 
@@ -364,6 +382,43 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeNameIn) (
 	return out, nil
 }
 
+// Skin is the skin of a module's widget in the theme the workspace wears, made in any revision of it; none when it is
+// missing, broken or made in another theme, so the widget wears the theme's plain skin.
+func (s *Service) Skin(ctx context.Context, p db.Project, widget string) *protocol.Skin {
+	text, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindDoc, docs.SkinName(widget))
+	if err != nil || text == "" || docs.CheckSkin(text) != nil {
+		return nil
+	}
+	var sk struct {
+		Theme string `json:"theme"`
+		protocol.Skin
+	}
+	if json.Unmarshal([]byte(text), &sk) != nil || sk.Theme != s.Current(ctx, p.WorkspaceID) {
+		return nil
+	}
+	return &sk.Skin
+}
+
+// skinFormat is the schema of a skin whole: the parts of the catalog it refers to are its own $defs.
+func skinFormat(context.Context, registry.Actor, struct{}) (json.RawMessage, error) {
+	var c struct {
+		Defs map[string]json.RawMessage `json:"$defs"`
+	}
+	var sk map[string]json.RawMessage
+	if err := json.Unmarshal(schemas.Catalog, &c); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(bytes.ReplaceAll(schemas.Skin, []byte(`"catalog.json#/`), []byte(`"#/`)), &sk); err != nil {
+		return nil, err
+	}
+	defs := map[string]json.RawMessage{}
+	for _, n := range []string{"skin", "skinLook", "amount"} {
+		defs[n] = c.Defs[n]
+	}
+	sk["$defs"], _ = json.Marshal(defs)
+	return json.Marshal(sk)
+}
+
 // Commands are the commands of themes.
 func (s *Service) Commands() []*registry.Command {
 	return slices.Concat(s.themeCommands(), s.pictureCommands())
@@ -380,6 +435,9 @@ func (s *Service) themeCommands() []*registry.Command {
 		registry.Read("theme_format_get", "Theme format",
 			"Returns the JSON Schema of a theme with the catalog of its tokens, variables and classes.",
 			registry.Everyone, func(context.Context, registry.Actor, struct{}) (json.RawMessage, error) { return Format(), nil }).Brings(registry.FromDeck).On(registry.Static),
+		registry.Read("skin_format_get", "Skin format",
+			"Returns the JSON Schema of the skin of a module's widget, the document skins/<widget>.json of the module.",
+			registry.Everyone, skinFormat).Brings(registry.FromDeck).On(registry.Static),
 		registry.Def("theme_check", "Check theme",
 			"Checks a theme without saving it: its schema, its CSS and the contrast of its text in both schemes with every accent; for a saved theme also the addresses of deck in it, light and dark.",
 			registry.OwnerSide, s.check).Brings(registry.FromDeck).Stays(),

@@ -349,6 +349,7 @@ export interface ThemeGet {
   name: string;
   problems?: string[];
   radius: string;
+  revision?: number;
   schemes: string[];
   text: string;
   title: string;

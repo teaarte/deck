@@ -6,8 +6,10 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
+	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
+	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/screen"
 	"deck2/internal/store"
@@ -27,6 +29,8 @@ type Service struct {
 	ScreenFailed func(ctx context.Context, p db.Project, revision int64, name string, errs []string)
 	ScreenDrawn  func(ctx context.Context, p db.Project, name string, good []string)
 	File         func(ctx context.Context, p db.Project, ref any) (map[string]any, error)
+	// Skin is the skin of a module's widget in the theme deck wears, nil for the theme's plain one.
+	Skin func(ctx context.Context, p db.Project, widget string) *protocol.Skin
 }
 
 // Commands are the commands of screens.
@@ -69,6 +73,15 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 	if err != nil {
 		return nil, registry.NotFound("%v", err)
 	}
+	if in.Project != "" {
+		// A skin saved or a theme put on reads the widget again; a skin never changes its out or actions.
+		root := drawn.Screen.Nodes[drawn.Screen.Root]
+		root.Widget.Skin = s.Skin(ctx, req.Project, w.Name)
+		topics, _ := root.Props["topics"].([]string)
+		topics = append(slices.Clone(topics), events.Documents, events.Settings)
+		slices.Sort(topics)
+		root.Props["topics"] = slices.Compact(topics)
+	}
 	out, err := drawn.Messages()
 	if err != nil {
 		return nil, err
@@ -78,6 +91,6 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 
 func (s *Service) widgetCommands() []*registry.Command {
 	return []*registry.Command{registry.Def("widget_get", "Widget",
-		"A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+		"A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size, and a module's skin in the theme deck wears) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
 		registry.OwnerSide, s.widgetGet).Brings(registry.FromData).Stays().Page()}
 }

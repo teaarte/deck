@@ -8,6 +8,7 @@ import (
 
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
+	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -32,6 +33,8 @@ type Service struct {
 	Deck   *manifest.Deck
 	FormOf func(command, project string, m *manifest.Manifest) (string, []string)
 	Lookup func(ctx context.Context, workspace int64, name string) (*registry.Command, *manifest.Command, error)
+	// Start starts a command of a project, as a trigger does.
+	Start func(ctx context.Context, projectID int64, m *manifest.Manifest, command string, input map[string]any, o process.Origin) (int64, error)
 }
 
 // Commands are the commands of the frame.

@@ -16763,6 +16763,43 @@
       }
     },
     {
+      "name": "deck.skin_format_get",
+      "title": "Skin format",
+      "description": "Returns the JSON Schema of the skin of a module's widget, the document skins/\u003cwidget\u003e.json of the module.",
+      "tool": "Returns the JSON Schema of the skin of a module's widget, the document skins/\u003cwidget\u003e.json of the module.",
+      "callers": [
+        "owner",
+        "master",
+        "agent"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "description": "Only these fields of the result or each row; a.b is b of a or of its JSON text; a.\u003cname\u003e is a list's item by name",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "result": {},
+      "topics": [
+        "static"
+      ],
+      "traits": [
+        "fields:fields",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
       "name": "deck.snapshot_create",
       "title": "Take a snapshot",
       "description": "Writes a snapshot of the base, files and project data folders to backups; the newest seven stay.",
@@ -17344,6 +17381,9 @@
           },
           "radius": {
             "type": "string"
+          },
+          "revision": {
+            "type": "integer"
           },
           "schemes": {
             "items": {
@@ -18735,8 +18775,8 @@
     {
       "name": "deck.widget_get",
       "title": "Widget",
-      "description": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
-      "tool": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+      "description": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size, and a module's skin in the theme deck wears) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
+      "tool": "A widget with its data in deck's protocol: one screen message whose root is the widget node (sizes, typed out, in, its buttons, the role of each for every size, and a module's skin in the theme deck wears) and whose root data holds the value of each out by name; the root names the topics after which it is read again.",
       "callers": [
         "owner",
         "master"
@@ -19758,6 +19798,55 @@
       }
     },
     {
+      "name": "master.skin",
+      "title": "Make a skin",
+      "description": "Makes the skin of a module's widget again when the theme deck wears gets a new revision, by the widgets skill, and saves it as skins/\u003cwidget\u003e.json of the module.",
+      "tool": "Makes the skin of a module's widget again when the theme deck wears gets a new revision, by the widgets skill, and saves it as skins/\u003cwidget\u003e.json of the module.",
+      "callers": [
+        "owner",
+        "trigger"
+      ],
+      "input": {
+        "properties": {
+          "model": {
+            "description": "A configured model to run it on",
+            "format": "model",
+            "type": "string"
+          },
+          "project": {
+            "description": "The module whose widget gets the skin",
+            "format": "project",
+            "type": "string"
+          },
+          "retry_key": {
+            "description": "Optional: while a process of this command with the same key is still going, the call returns it instead of starting another",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision of the theme the skin is made in",
+            "type": "integer"
+          },
+          "theme": {
+            "description": "The theme deck wears",
+            "type": "string"
+          },
+          "widget": {
+            "description": "The widget",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "traits": [
+        "fields:model,project,retry_key,revision,theme,widget",
+        "retried",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "master.sleep",
       "title": "Sleep",
       "description": "Once a night goes over what happened since the last sleep: writes, confirms and retires lessons with their source, proposes corrections of the owner's facts and of skills that keep failing the same way, and tidies the indexes.",
@@ -20135,6 +20224,7 @@
       "deck.record_update",
       "deck.record_upsert",
       "deck.records_list",
+      "deck.skin_format_get",
       "deck.theme_format_get",
       "deck.theme_get",
       "deck.themes_list",
@@ -20184,6 +20274,7 @@
       "deck.record_update",
       "deck.record_upsert",
       "deck.records_list",
+      "deck.skin_format_get",
       "deck.theme_format_get",
       "deck.theme_get",
       "deck.themes_list",
@@ -20277,6 +20368,7 @@
       "deck.screen_get",
       "deck.secrets_list",
       "deck.settings_list",
+      "deck.skin_format_get",
       "deck.spend_days_list",
       "deck.spend_list",
       "deck.starters_list",
@@ -20462,6 +20554,7 @@
       "deck.secure_address_get",
       "deck.setting_set",
       "deck.settings_list",
+      "deck.skin_format_get",
       "deck.snapshot_create",
       "deck.snapshots_list",
       "deck.spend_days_list",
@@ -20511,6 +20604,7 @@
       "master.on_error",
       "master.on_incident",
       "master.review",
+      "master.skin",
       "master.sleep",
       "notes.mark",
       "notes.publish",
@@ -20598,6 +20692,7 @@
       "deck.screen_capture",
       "deck.screen_get",
       "deck.settings_list",
+      "deck.skin_format_get",
       "deck.spend_days_list",
       "deck.spend_list",
       "deck.starters_list",
@@ -20748,6 +20843,7 @@
       "mcp__deck__screen_get",
       "mcp__deck__secrets_list",
       "mcp__deck__settings_list",
+      "mcp__deck__skin_format_get",
       "mcp__deck__spend_days_list",
       "mcp__deck__spend_list",
       "mcp__deck__starters_list",
@@ -20811,6 +20907,7 @@
       "mcp__deck__record_update",
       "mcp__deck__record_upsert",
       "mcp__deck__records_list",
+      "mcp__deck__skin_format_get",
       "mcp__deck__theme_format_get",
       "mcp__deck__theme_get",
       "mcp__deck__themes_list",
@@ -20914,6 +21011,7 @@
       "screen_get",
       "secrets_list",
       "settings_list",
+      "skin_format_get",
       "spend_days_list",
       "spend_list",
       "starters_list",
@@ -20978,6 +21076,7 @@
       "record_update",
       "record_upsert",
       "records_list",
+      "skin_format_get",
       "theme_format_get",
       "theme_get",
       "themes_list",
@@ -21088,6 +21187,7 @@
       "screen_capture",
       "screen_get",
       "settings_list",
+      "skin_format_get",
       "spend_days_list",
       "spend_list",
       "starters_list",

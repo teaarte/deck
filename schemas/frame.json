@@ -1961,6 +1961,9 @@
         "radius": {
           "type": "string"
         },
+        "revision": {
+          "type": "integer"
+        },
         "schemes": {
           "items": {
             "type": "string"

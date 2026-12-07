@@ -130,6 +130,9 @@ func Save(ctx context.Context, q *db.Queries, ref Ref, kind, text, author, reaso
 	if err := CheckMemory(kind, ref.Name, text); err != nil {
 		return db.Document{}, 0, false, err
 	}
+	if err := checkSkinDoc(ref, kind, text); err != nil {
+		return db.Document{}, 0, false, err
+	}
 	d, err = q.FindDocument(ctx, ref.Find())
 	if err == nil && d.DeletedAt.Valid && author != registry.Owner && !ownMemory(ctx, q, ref, kind, author) {
 		return d, 0, false, registry.Conflict("%s was deleted; the owner can bring it back, or save it under another name", ref.Name)

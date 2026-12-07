@@ -3,7 +3,8 @@ import { liveRead } from '../lib/live';
 import { createStore, useStore } from '../lib/store';
 import { closed, holdFor, picked, shown } from '../screen/place';
 
-// Route is a screen and its parameters: #/p/<project>/<screen>[/<record>][?name=value&…], deck's own without p/.
+// Route is a screen and its parameters: #/p/<project>/<screen>[/<record>][?name=value&…], deck's own without p/;
+// the old address of Look, #/deck/look, is the tab Look of Settings.
 export interface Route {
   project?: string;
   screen: string;
@@ -17,6 +18,7 @@ export function parse(hash: string): Route {
   const [kind, a, b, c] = path.split('/').map(decodeURIComponent);
   const p = Object.keys(params).length ? { params } : {};
   if (kind === 'p' && a && b) return { project: a, screen: b, record: c ? Number(c) : undefined, ...p };
+  if (kind === 'deck' && a === 'look') return { screen: 'settings', params: { ...params, tab: 'Look' } };
   if (kind === 'deck' && a) return { screen: a, record: b ? Number(b) : undefined, ...p };
   return { screen: 'apps', ...p };
 }

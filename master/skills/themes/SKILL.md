@@ -50,14 +50,14 @@ asks, as a theme of its own name.
    gives two preview addresses, light and dark: give them to the owner as links. Look at it before the owner
    does: `screen_capture` with `theme` and `scheme` draws a screen in it (the tiles `#/`, Today `#/deck/cockpit`, a
    module) on a computer and a phone; read the picture at `path`.
-7. Only the owner puts a theme on: tell them it is in Look, the place beside Files.
+7. Only the owner puts a theme on: tell them it is in Settings, on its tab Look.
 
 ## Pictures of a theme
 
 A theme may have pictures, each for the light and the dark scheme, set apart from its text with
 `deck.theme_image_set` (theme, slot, scheme, the file as `results/<name>` of an image call): `backdrop`, one wide
 picture behind the page, or `pattern`, a seamless square tile repeated behind it, `pattern-size` wide. Keep them quiet: they stay
-behind everything. The owner's button "Draw the background" in Look asks for them in the chat. `deck.theme_get`
+behind everything. The owner's button "Draw the background" in Settings → Look asks for them in the chat. `deck.theme_get`
 without a name is the theme in use: its title, `mood` and schemes (`dark` only, or both). For each scheme draw,
 as fits the mood, a backdrop or a pattern with `deck.model_call` of kind image — the model the owner
 names; else a free image model of `deck.models_list` (`fields` `["models.name", "models.kind", "models.free", "models.price", "models.connection", "connections.name", "connections.local"]`: `kind` image, `free`), one on a `local` connection of the
@@ -69,7 +69,7 @@ models assigned to image — then set each with `deck.theme_image_set`
 
 A cover is the picture of a module's card, one for the light scheme and one for the dark, kept for a theme. The
 owner's buttons ask for them in the chat: "Draw a cover" of a module — the module is the `project` of the screen of
-the message — and "Draw the missing covers" in Look, for every module but the built-in ones that has none in the
+the message — and "Draw the missing covers" in Settings → Look, for every module but the built-in ones that has none in the
 theme in use (`deck.projects_list` with `fields` `["name", "builtin"]`, then `deck.project_covers_list` of each with `fields` `["theme", "scheme", "file"]`: a theme and scheme without a cover). Draw each in
 the `mood` of the theme in use (`deck.theme_get`), with what the owner wished, by `deck.model_call` of kind image as
 above, then set it with `deck.project_cover_set` (project, theme, scheme light or dark, the file as

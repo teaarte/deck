@@ -168,7 +168,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.eval(`(document.querySelector('[data-chat-full]').click(), '')`)
 	b.until("the screen back beside the chat", `document.querySelector('[data-main]').offsetParent`)
 
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the appearance tab", `document.querySelector('[data-look="theme"]')`)
 	b.look("theme", "glass")
 	b.look("scheme", "dark")
@@ -182,7 +182,7 @@ func TestRealBrowserShell(t *testing.T) {
 	if worn.Name != "glass" {
 		t.Fatalf("the theme is the whole deck's, kept on the server: %+v", worn)
 	}
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the switch of the mascot", `document.querySelector('[data-look="mascot"]')`)
 	b.eval(`(document.querySelector('[data-look="mascot"]').click(), '')`)
 	b.until("no Deki anywhere once the mascot is off", `!document.querySelector('[data-deki]')`)
@@ -194,7 +194,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.open(b.base + "/#/deck/cockpit")
 	b.until("the dark cockpit", `document.querySelector('[data-today-date]') && document.querySelector('[data-grid] [data-block]')`)
 	b.shot("shell-glass-dark-cockpit")
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the appearance tab", `document.querySelector('[data-look="scheme"]')`)
 	b.look("scheme", "light")
 	b.eval(`(document.querySelector('[data-accent="grape"]').click(), '')`)

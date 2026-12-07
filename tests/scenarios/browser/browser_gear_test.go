@@ -35,10 +35,10 @@ func TestRealBrowserTheGearScreenHoldsDecksAndTheMastersScreens(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/deck/settings")
-	b.until("the tabs of the gear screen", `document.querySelectorAll('[data-places] a').length > 5`)
+	b.until("the tabs of the gear screen", `document.querySelectorAll('[data-places] a').length > 4`)
 	row := `[...document.querySelectorAll('[data-places] a')].map((a) => a.getAttribute('href') + '=' + a.innerText.trim()).join('|')`
 	tabs := b.eval(row)
-	for _, want := range []string{"#/deck/settings=Settings", "#/deck/look=Look", "#/deck/schedule=Schedule", "#/deck/spend=Spend", "#/deck/files=Files"} {
+	for _, want := range []string{"#/deck/settings=Settings", "#/deck/schedule=Schedule", "#/deck/spend=Spend", "#/deck/files=Files"} {
 		if !strings.Contains("|"+tabs+"|", "|"+want+"|") {
 			t.Fatalf("the gear screen holds %s: %s", want, tabs)
 		}

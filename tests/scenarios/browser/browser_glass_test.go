@@ -53,7 +53,7 @@ func TestRealBrowserGlass(t *testing.T) {
 
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
-	b.Open(e, "#/deck/look")
+	b.Open(e, "#/deck/settings?tab=Look")
 	b.until("the appearance tab with juce for a new device", `document.querySelector('[data-look="theme"][data-value="juce"]')`)
 	style := func(sel, prop string) string {
 		return b.eval(`getComputedStyle(document.querySelector('` + sel + `')).` + prop)
@@ -67,7 +67,7 @@ func TestRealBrowserGlass(t *testing.T) {
 	if got := tabs(); got != "none" {
 		t.Fatalf("juce has no glass: %s", got)
 	}
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the look", `document.querySelector('[data-look="theme"]')`)
 	b.look("theme", "glass")
 	b.look("scheme", "light")
@@ -110,7 +110,7 @@ func TestRealBrowserGlass(t *testing.T) {
 		t.Fatalf("the dropdown of a select floats in the dialog's material, with no blur: %s", got)
 	}
 
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the appearance tab", `document.querySelector('[data-look="scheme"]')`)
 	b.look("scheme", "dark")
 	b.until("the dark scheme", `document.documentElement.dataset.mantineColorScheme === 'dark'`)
@@ -176,7 +176,7 @@ func TestRealBrowserGlass(t *testing.T) {
 	}
 	media("prefers-contrast", "no-preference")
 
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the appearance tab", `document.querySelector('[data-look="theme"]')`)
 	b.look("theme", "default")
 	b.until("the default theme back", `document.documentElement.dataset.deckTheme === 'default'`)

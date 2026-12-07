@@ -1350,3 +1350,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.attention_get`. A phone has no tabs at its foot any more: the same dock stands there, and a theme's `.nav` is
   the dock, `.nav-item` an icon in it and `.phone-bar` the dock of a phone.
   Modules: nothing.
+- 2026-12-07: deck's screen `look` is gone (`deck.screen_get {screen: "look"}` answers 404): Look is the tab `Look` of
+  Settings, `#/deck/settings?tab=Look`, and `deck.menu_get` names no `look`; the old address `#/deck/look` still
+  opens that tab, `screen_capture` too. Tell the owner a theme is put on in Settings → Look.
+  Modules: a prompt or skill that sends the owner to the screen Look says Settings → Look instead.

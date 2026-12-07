@@ -125,7 +125,7 @@ func TestRealBrowserSettings(t *testing.T) {
 
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
-	b.Open(e, "#/deck/look")
+	b.Open(e, "#/deck/settings?tab=Look")
 	b.until("the appearance tab", `document.querySelector('[data-appearance]')`)
 	root := func(v string) string {
 		return `getComputedStyle(document.documentElement).getPropertyValue('` + v + `').trim()`
@@ -160,7 +160,7 @@ func TestRealBrowserSettings(t *testing.T) {
 	}
 
 	b.call("browser_tabs", map[string]any{"action": "new"})
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the appearance tab in the second tab", `document.querySelector('[data-appearance]')`)
 	b.look("scheme", "light")
 	b.until("the light scheme", `document.documentElement.dataset.mantineColorScheme === 'light'`)
@@ -308,7 +308,7 @@ func TestRealBrowserSettings(t *testing.T) {
 		t.Fatalf("the projects tab fits the width of a phone: %s", got)
 	}
 	b.shot("settings-projects-phone")
-	b.open(b.base + "/#/deck/look")
+	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the appearance tab on a phone", `document.querySelector('[data-appearance]')`)
 	if got := b.eval(`String(document.documentElement.scrollWidth <= innerWidth + 1)`); got != "true" {
 		t.Fatalf("settings fit the width of a phone: %s", got)
@@ -336,6 +336,29 @@ func TestRealBrowserSettings(t *testing.T) {
 	e.ProjectsOf(&still)
 	if len(still) != 1 || still[0].Name != "web" {
 		t.Fatalf("the project is deleted after the yes: %+v", still)
+	}
+}
+
+// TestRealBrowserAnOldLinkOpensLook: the old address of Look opens Settings at its tab Look, and a theme put on there
+// holds after a reload.
+func TestRealBrowserAnOldLinkOpensLook(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Example("glass")
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
+	b.Open(e, "#/deck/look")
+	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!document.querySelector('[data-appearance] [data-look="theme"]')`
+	b.until("Settings at its tab Look", shown)
+	b.look("theme", "glass")
+	b.until("the glass theme", `document.documentElement.dataset.deckTheme === 'glass'`)
+	b.eval(`(location.reload(), '')`)
+	b.until("the tab Look with the glass theme after a reload", shown+` && document.documentElement.dataset.deckTheme === 'glass'`)
+	var worn struct{ Name string }
+	e.Must("deck.theme_get", map[string]any{}, &worn)
+	if worn.Name != "glass" {
+		t.Fatalf("the theme put on from the old link is the workspace's: %+v", worn)
 	}
 }
 

@@ -194,12 +194,12 @@ func rank(order []int64, id int64) int {
 }
 
 // foot are the groups at the foot of the menu: deck's work, the master's screens but its documents, which are a
-// folder of Files, and deck's look and settings; an empty group is left out.
+// folder of Files, and deck's settings; an empty group is left out.
 func (s *Service) foot(m menuOut, lang string) []menuGroup {
 	work := menuGroup{Key: "work", Title: manifest.Tr(words.In(lang), "Work")}
 	settings := menuGroup{Key: "settings"}
 	for _, link := range m.Deck.Screens {
-		if link.Name == "settings" || link.Name == "look" {
+		if link.Name == "settings" {
 			settings.Links = append(settings.Links, menuLink{ScreenLink: link})
 		} else {
 			work.Links = append(work.Links, menuLink{ScreenLink: link})

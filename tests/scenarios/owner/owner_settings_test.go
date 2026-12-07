@@ -824,13 +824,43 @@ func TestHealthShowsTheModelOfAFailingScheduleAndTheWorkOfAModel(t *testing.T) {
 	}
 }
 
-// TestLookIsAPlaceOfItsOwn: Look is a screen of deck beside Settings, drawn whole by the stock renderer's rules.
-func TestLookIsAPlaceOfItsOwn(t *testing.T) {
+// TestLookIsATabOfSettings: Look is the tab of Settings that holds the appearance and its buttons, before Advanced; no
+// screen look is left, and the menu names none.
+func TestLookIsATabOfSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	look := e.Read("", "look", nil)
-	if len(look.Kind("appearance")) != 1 || len(look.Topics) != 0 {
-		t.Fatalf("Look holds the appearance and names its topics, none: %+v", look)
+	settings := e.Read("", "settings", map[string]any{"tab": "Look"})
+	var keys []string
+	var look *harness.Tab
+	for _, tab := range settings.Tabs() {
+		keys = append(keys, tab.Key)
+		if tab.Key == "Look" {
+			look = tab
+		}
+	}
+	if look == nil || slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || len(look.Blocks) != 1 || look.Blocks[0].Kind != "appearance" {
+		t.Fatalf("Settings has the tab Look before Advanced, of the appearance alone: %v %+v", keys, look)
+	}
+	for _, text := range []string{"Draw the covers the modules lack in the theme in use.", "Draw the background and the scene of Today for the theme in use."} {
+		e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.chat_send", map[string]any{"text": text})
+	}
+	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
+	e.Refused("deck.screen_get", map[string]any{"screen": "look"}, 404, `no screen "look"`)
+	var m struct {
+		System []struct {
+			Key   string
+			Links []struct{ Name string }
+		}
+	}
+	e.Must("deck.menu_get", nil, &m)
+	var names []string
+	for _, g := range m.System {
+		for _, l := range g.Links {
+			names = append(names, l.Name)
+		}
+	}
+	if slices.Contains(names, "look") || !slices.Contains(names, "settings") {
+		t.Fatalf("the menu names Settings and no Look: %v", names)
 	}
 }
 

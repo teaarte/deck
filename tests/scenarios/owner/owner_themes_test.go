@@ -51,12 +51,12 @@ func TestAThemeHasItsPictures(t *testing.T) {
 	}
 }
 
-// The owner asks Deki to draw the pictures of the theme in use from Look: a message in the owner's words.
+// The owner asks Deki to draw the pictures of the theme in use from Settings → Look: a message in the owner's words.
 func TestTheMasterIsAskedForThePicturesOfTheTheme(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
-	a := e.Button("", "look", map[string]any{"lang": "ru"}, "deck.chat_send", map[string]any{"text": "Нарисуй фон и сцену «Сегодня» для темы, что сейчас надета."})
+	a := e.Button("", "settings", map[string]any{"lang": "ru", "tab": "Look"}, "deck.chat_send", map[string]any{"text": "Нарисуй фон и сцену «Сегодня» для темы, что сейчас надета."})
 	code, raw := e.Press(a)
 	var out struct{ Topic int64 }
 	if code != 200 || json.Unmarshal(raw, &out) != nil {

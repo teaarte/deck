@@ -336,6 +336,13 @@
         {"type": "actions", "title": "Push key", "icon": "key", "collapsed": true, "description": "A new key stops the pushes of every device until each turns them on again.",
           "actions": [{"verb": "reset_push", "confirm": true, "command": "deck.push_key_reset"}]}
       ]},
+      {"title": "Look", "icon": "palette", "blocks": [
+        {"type": "appearance", "actions": [
+          {"label": "Language of the interface (for the whole workspace)", "command": "deck.setting_set", "params": {"name": "language"}, "input": "value"},
+          {"label": "Draw the missing covers for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the covers the modules lack in the theme in use."}, "chat": true},
+          {"label": "Draw the background and the scene of Today for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the background and the scene of Today for the theme in use."}, "chat": true}
+        ]}
+      ]},
       {"title": "Advanced", "icon": "adjustments", "blocks": [
         {"type": "table", "title": "deck", "icon": "info-circle", "source": {"from": "deck.health_list", "where": "subject == 'update'"},
           "description": "The version of deck and whether a newer one is out; deck looks once a day.",

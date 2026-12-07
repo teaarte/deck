@@ -96,7 +96,7 @@ answer.
   lists and boards, cards, forms, stats, charts, media, a file manager, tabs, columns and dialogs. A screen can also
   have a side panel. The client is one adapter of the protocol: it only draws them, and a button sends its action
   back. Anything the catalog lacks, a model writes as an MCP App: a `custom` block in a
-  sandboxed frame on a second origin. deck's own screens (Today, Schedule, Spend, Files, Look, Settings, the chat, a
+  sandboxed frame on a second origin. deck's own screens (Today, Schedule, Spend, Files, Settings with its tab Look, the chat, a
   process, a draft, a module's settings, the report of rights, …) are data as well, in `internal/app/screens/shipped/`; what deck says to people is one dictionary, `internal/words/ru.json`.
 - **Tiles and widgets.** The home grid stores one layout per device and number of columns: free sizes in cells,
   written by the grid and by Settings → Modules alike. A widget is a small screen, not a new kind of data: up to

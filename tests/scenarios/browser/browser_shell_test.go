@@ -63,9 +63,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.until("the schedule", `location.hash === '#/deck/schedule'`)
 	b.until("the tab named after its screen, with Deki for its icon", `/^(\(\d+\) )?Schedule · deck$/.test(document.title) && document.querySelector('link[rel=icon]').getAttribute('href') === '/favicon.png'`)
 	if got := b.eval(`(() => { const home = document.querySelector('[data-dock-home]').getBoundingClientRect(), island = document.querySelector('[data-island]').getBoundingClientRect();
-		const tabs = [...document.querySelectorAll('[data-places] a')].map((a) => a.getAttribute('href'));
-		return [home.bottom > innerHeight - 100, Math.abs(island.left + island.width / 2 - innerWidth / 2) < 2 && island.top < 40, !tabs.some((h) => h.startsWith('#/deck/cockpit')), document.querySelector('[data-places] a[aria-current=page]').getAttribute('href')].join(' ') })()`); got != "true true true #/deck/schedule" {
-		t.Fatalf("the way to the tiles in the dock at the foot, the island at the top centre, deck's screens as tabs, Today none of them: %s", got)
+		return [home.bottom > innerHeight - 100, Math.abs(island.left + island.width / 2 - innerWidth / 2) < 2 && island.top < 40, !document.querySelector('[data-places]'), !!document.querySelector('[data-dock-gear][aria-current=page]')].join(' ') })()`); got != "true true true true" {
+		t.Fatalf("the way to the tiles in the dock at the foot, the island at the top centre, no tabs on deck's screens, the gear marked: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-island-pill]').click(), '')`)
 	b.until("Today from the island over the schedule", `location.hash === '#/deck/schedule' && document.querySelector('[data-today-panel]')`)
@@ -214,11 +213,11 @@ func TestRealBrowserShell(t *testing.T) {
 		t.Fatalf("the dock at the foot of a phone, the module the owner is in marked there, the title of the module on top: %s", got)
 	}
 	b.shot("shell-phone")
-	b.eval(`(document.querySelector('[data-dock-gear]').click(), '')`)
-	b.until("the rest of deck behind the gear", `location.hash.startsWith('#/deck/settings') && ['#/deck/spend', '#/deck/files', '#/deck/schedule'].every((h) => document.querySelector('[data-places] a[href="' + h + '"]'))`)
+	b.gear()
+	b.until("the rest of deck behind the gear", `['spend', 'files', 'schedule', 'settings'].every((n) => document.querySelector('[data-gear-menu] [data-gear-item="' + n + '"]'))`)
 	b.shot("shell-phone-gear")
-	b.eval(`(document.querySelector('[data-places] a[href="#/deck/spend"]').click(), '')`)
-	b.until("Spend from the gear's tabs, the gear marked", `location.hash.startsWith('#/deck/spend') && document.querySelector('[data-dock-gear][aria-current=page]')`)
+	b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="spend"]').click(), '')`)
+	b.until("Spend from the gear's menu, the gear marked", `location.hash.startsWith('#/deck/spend') && document.querySelector('[data-dock-gear][aria-current=page]')`)
 	b.eval(`(document.querySelector('[data-dock-deki]').click(), '')`)
 	b.until("Deki opens the chat as a sheet over the dock", `document.querySelector('[data-chat-phone] [data-chat-input]') && !document.querySelector('[data-dock]')?.getClientRects().length`)
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
@@ -267,7 +266,7 @@ func TestRealBrowserShell(t *testing.T) {
 	b.look("theme", "juce")
 	b.until("juce gives the device its accent", `JSON.parse(localStorage.getItem('deck-look')).accent === 'coral'`)
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
-	b.until("the interface in the language the owner picked", `document.querySelector('[data-places]')?.innerText.includes('Настройки') && document.querySelector('[data-island-pill]')?.getAttribute('aria-label') === '`+words.In("ru")["Today"]+`' && document.querySelector('[data-chat-toggle]')?.getAttribute('aria-label').includes('Деки')`)
+	b.until("the interface in the language the owner picked", `document.querySelector('[data-dock-gear]')?.getAttribute('aria-label') === '`+words.In("ru")["Menu"]+`' && document.querySelector('[data-island-pill]')?.getAttribute('aria-label') === '`+words.In("ru")["Today"]+`' && document.querySelector('[data-chat-toggle]')?.getAttribute('aria-label').includes('Деки')`)
 	b.shot("shell-ru")
 	b.open(b.base + "/#/deck/settings?tab=Health")
 	b.until("a link to a tab opens it in any language", `document.querySelector('[role="tab"][aria-selected="true"]')?.innerText.includes('Здоровье')`)

@@ -6,8 +6,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserTheHomeIsArrangedLikeAPhone: on a desk and a phone the pencil arranges the cards, a card's menu sizes
-// it and puts it in a new folder that gives it back, Today opens the settings, nothing goes past the edge.
+// TestRealBrowserTheHomeIsArrangedLikeAPhone: on a desk and a phone the gear's menu arranges the cards, a card's menu
+// sizes it and puts it in a new folder that gives it back, the desktop has no pencil, nothing goes past the edge.
 func TestRealBrowserTheHomeIsArrangedLikeAPhone(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -22,9 +22,8 @@ func TestRealBrowserTheHomeIsArrangedLikeAPhone(t *testing.T) {
 	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/")
-		b.until(size.name+": the pencil at the bottom right", `(() => { const p = document.querySelector('[data-placing-toggle]')?.getBoundingClientRect();
-			return p && p.right > innerWidth - 80 && p.bottom > innerHeight - 160 })()`)
-		b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+		b.until(size.name+": the desktop with no pencil of its own", `document.querySelector('[data-cell="alpha"]') && !document.querySelector('[data-placing-toggle]')`)
+		b.arrange()
 		b.until(size.name+": the cards wear their menus", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-card-menu="alpha"]')`)
 		b.eval(`(document.querySelector('[data-card-menu="alpha"]').click(), '')`)
 		b.until(size.name+": the menu of a card", `document.querySelector('[data-card-menu-list="alpha"] [data-size="2x1"]')`)
@@ -41,7 +40,7 @@ func TestRealBrowserTheHomeIsArrangedLikeAPhone(t *testing.T) {
 		b.until(size.name+": the opened folder", `document.querySelector('[data-folder-open="Seldom"] [data-out="beta"]')`)
 		b.eval(`(document.querySelector('[data-out="beta"]').click(), '')`)
 		b.until(size.name+": the module back on the grid, the empty folder gone", `document.querySelector('[data-cell="beta"]') && !document.querySelector('[data-folder]') && !document.querySelector('[data-folder-open]')`)
-		b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+		b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
 		b.until(size.name+": the placing done", `!document.querySelector('[data-apps][data-placing]')`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("home-" + size.name)

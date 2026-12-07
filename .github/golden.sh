@@ -17,7 +17,7 @@ flows=(
   TestPairingPromptOverTheDialog                        # the passkey prompt of a pairing link above its dialog
   TestRealBrowserThemeCorners                           # the corners of a card and the chat island by their parts
   TestRealBrowserTileDragAppliesOnDrop                  # a dragged tile moves nothing before the drop
-  TestRealBrowserModuleHeadBackAndMenu                  # a module's head: name once, back arrow, menu on the right
+  TestRealBrowserModuleHeadBackAndMenu                  # a module's head: name once, no back arrow, menu on the right
   TestRealBrowserRunsFilterSurvivesReload               # the model filter of Runs in the address, kept by a reload
   TestRealBrowserTheProcessPageReadsQuietly             # a running agent's page: folded calls, copy, scroll kept
   TestRealBrowserTheChatIsLight                         # the light chat: model marks, one line a call, folded processes

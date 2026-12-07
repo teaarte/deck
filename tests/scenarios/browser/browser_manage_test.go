@@ -36,21 +36,20 @@ func TestRealBrowserTheScreensOfManagement(t *testing.T) {
 			t.Fatalf("%s fits the width: %s", what, got)
 		}
 	}
-	untitled := `(() => { const tab = document.querySelector('[data-places] a[aria-current=page]')?.innerText.trim();
-		return String(![...document.querySelectorAll('[data-screen-head] h2')].some((h) => h.innerText.trim() === tab)) })()`
+	titled := `String([...document.querySelectorAll('[data-screen-head] h2')].filter((h) => h.offsetParent && h.innerText.trim() === 'Settings').length <= 1)`
 	for _, size := range []struct {
 		name          string
 		width, height int
 	}{{"", 1280, 820}, {"-phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.width, "height": size.height})
 		b.Open(e, "#/deck/settings")
-		b.until("Models first, then Modules, Rights, Health, Memory, Devices and Advanced", `document.querySelector('[role=tab][aria-selected=true]')?.innerText.includes('Models') &&
-			[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.replace(/[0-9]/g, '').trim()).join(',') === 'Models,Modules,Rights,Health,Memory,Devices,Advanced'`)
+		b.until("Models first, then Modules, Rights, Health, Memory, Devices, Look and Advanced", `document.querySelector('[role=tab][aria-selected=true]')?.innerText.includes('Models') &&
+			[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.replace(/[0-9]/g, '').trim()).join(',') === 'Models,Modules,Rights,Health,Memory,Devices,Look,Advanced'`)
 		b.open(b.base + "/#/deck/settings?tab=Health")
 		b.until("the failure counted on its tab", `document.querySelector('[role=tab][aria-selected=true]')?.innerText.includes('Health') && document.querySelector('[data-tab-count="failures"]')?.innerText.trim() === '1'`)
 		b.until("what is broken with a way to run it again, its error under the details", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('work') && x.querySelector('[data-details]') && x.textContent.includes('the model is down') && [...x.querySelectorAll('button')].some((b) => b.innerText.includes('Run again')))`)
-		if got := b.eval(untitled); got != "true" {
-			t.Fatal("settings do not repeat their tab as a title")
+		if got := b.eval(titled); got != "true" {
+			t.Fatal("settings do not say their title twice")
 		}
 		fits("Health")
 		b.shot("manage-health" + size.name)

@@ -104,11 +104,10 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 	}
 	b.eval(`(document.querySelector('[data-main] [data-block]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), '')`)
 	b.until("Today folded by a press outside", `!`+todayPanel)
-	b.eval(`(document.querySelector('[data-dock-gear]').click(), '')`)
-	b.until("Settings in one press from a module's screen", `location.hash.startsWith('#/deck/settings') && document.querySelector('[data-places]')`)
-	if got := b.eval(`String([...document.querySelectorAll('[data-places] a')].some((a) => a.getAttribute('href').startsWith('#/deck/cockpit')))`); got != "false" {
-		t.Fatal("Today is no tab of deck's screens")
-	}
+	b.gear()
+	b.until("the gear's menu from a module's screen, Today first", `document.querySelector('[data-gear-menu] [data-gear-item]')?.dataset.gearItem === 'today'`)
+	b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="settings"]').click(), '')`)
+	b.until("Settings from the gear's menu, with no tabs of deck's screens", `location.hash.startsWith('#/deck/settings') && document.querySelector('[data-dock-gear][aria-current=page]') && !document.querySelector('[data-places]')`)
 
 	// An ask grows the island by itself over the module's screen; a press decides it; two show 2, Later on each folds them.
 	b.Open(e, "#/p/reading/list")

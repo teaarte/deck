@@ -118,7 +118,7 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 	b.open(b.base + "/?reload=one")
 	b.until("the socket at 1x1", `document.querySelector('[data-cell="lab0"] [data-widget-view][data-size="1x1"][data-skin="own"] [data-role="lead"]')`)
 	b.eval(widgetReads)
-	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.arrange()
 	b.until("the placing", `document.querySelector('[data-card-menu="lab0"]')`)
 	laid := `(() => { const w = document.querySelector('[data-cell="lab0"] [data-widget-view]');
 		return [w.dataset.size, w.dataset.skin, [...w.querySelectorAll('[data-role="lead"]')].map((x) => x.dataset.out).join(','),

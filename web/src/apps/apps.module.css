@@ -281,37 +281,6 @@
   user-select: none;
 }
 
-/* The pencil that arranges the cards keeps to the bottom right of the screen's own column, over the dock, so it never
-   lies over the chat beside it; a phone keeps it above the dock. */
-.arrangeDock {
-  position: sticky;
-  bottom: calc(var(--mantine-spacing-xl) + 56px);
-  z-index: var(--deck-layer-float);
-  display: flex;
-  justify-content: flex-end;
-  height: 0;
-  margin-top: auto;
-  pointer-events: none;
-}
-
-.arrange {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  pointer-events: auto;
-  box-shadow: var(--deck-shadow);
-}
-
-@media (max-width: 48em) {
-  .arrangeDock {
-    bottom: calc(56px + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2);
-  }
-
-  .arrange {
-    right: var(--mantine-spacing-xs);
-  }
-}
-
 .cardMenu {
   position: absolute;
   top: 8px;

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconHome, IconSettings, IconSparkles } from '@tabler/icons-react';
+import { IconCalendarStats, IconHome, IconLayoutGrid, IconSettings, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { entryHref } from '../apps/Apps';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useLook } from '../theme/look';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
+import { NamedIcon } from '../ui/NamedIcon';
 import { ModuleMark } from './ModuleHead';
 import { href, onDesktop, useRoute } from './router';
 import s from './dock.module.css';
@@ -135,9 +136,50 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
           <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention.state)} size={36} still={!motion} wake={wake} /> : <IconSparkles size={20} />}</span>
         </Item>
       </span>
-      <Item label={t('Settings')} to={href({ screen: 'settings' })} current={(!route.project && !desktop) || (!!route.project && route.project === menu.master?.project)} data={{ 'data-dock-gear': true }}>
-        <span className={s.glyph}><IconSettings size={20} /></span>
-      </Item>
+      <Gear current={(!route.project && !desktop) || (!!route.project && route.project === menu.master?.project)} />
     </nav>
+  );
+}
+
+// Gear is the menu of deck's screens: Today, menu_get's system groups and the arranging of the desktop. spec: SCR-040, DSCR-036
+function Gear({ current }: { current: boolean }) {
+  const { t } = useTranslation();
+  const menu = useMenuData();
+  const route = useRoute();
+  const said = t('Menu');
+  return (
+    <Menu position="top-end" withinPortal shadow="md">
+      <Menu.Target>
+        <UnstyledButton className={s.item} aria-label={said} title={said} aria-current={current ? 'page' : undefined}
+          data-active={current || undefined} data-dock-item data-dock-gear>
+          <span className={s.glyph}><IconSettings size={20} /></span>
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown p={4} miw={220} data-gear-menu>
+        <Menu.Item component="a" href={href({ screen: 'cockpit' })} leftSection={<IconCalendarStats size={16} />} data-gear-item="today">
+          {t('Today')}
+        </Menu.Item>
+        {menu.system.map((g) => (
+          <div key={g.key} data-gear-group={g.key}>
+            <Menu.Divider />
+            {g.title && <Menu.Label>{g.title}</Menu.Label>}
+            {g.links.map((l) => {
+              const at = (l.project ?? '') === (route.project ?? '') && l.name === route.screen;
+              return (
+                <Menu.Item key={(l.project ?? '') + '/' + l.name} component="a" href={href({ project: l.project, screen: l.name })}
+                  leftSection={<NamedIcon name={l.icon} fallback={l.title} size={16} />} aria-current={at ? 'page' : undefined}
+                  data-gear-item={(l.project ? l.project + '/' : '') + l.name}>
+                  {l.title}
+                </Menu.Item>
+              );
+            })}
+          </div>
+        ))}
+        <Menu.Divider />
+        <Menu.Item component="a" href={href({ screen: 'apps', params: { arrange: '1' } })} leftSection={<IconLayoutGrid size={16} />} data-gear-item="arrange">
+          {t('Arrange the desktop')}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }

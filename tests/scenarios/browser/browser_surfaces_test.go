@@ -93,7 +93,7 @@ func TestRealBrowserSurfacesWearTheirMaterials(t *testing.T) {
 
 	// Today stands over the desktop, whose card grows into its module's screen; a screen of deck fades into it.
 	b.eval(`(location.hash = '#/deck/settings', '')`)
-	b.until("the settings", `document.querySelector('[data-places] a[aria-current=page]')`)
+	b.until("the settings", `document.querySelector('[data-dock-gear][aria-current=page]') && document.querySelector('[data-main] [data-block]')`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
 	if got := b.eval(screenChange); got != "260" {

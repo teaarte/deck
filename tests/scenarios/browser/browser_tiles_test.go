@@ -292,7 +292,7 @@ func TestRealBrowserTileDragAppliesOnDrop(t *testing.T) {
 		return strings.Join(keys, ",") + " | " + strings.Join(slices.Sorted(maps.Keys(seen)), " ; ")
 	}
 	before := shape()
-	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.arrange()
 	b.until("the placing with the cards' menus", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-card-menu="alpha"]')`)
 	if got := b.eval(`document.querySelector('[data-cell="alpha"] [data-card] [data-card-menu="alpha"]') ? 'in' : 'out'`); got != "in" {
 		t.Fatalf("the menu button of a card is part of the card: %s", got)
@@ -381,7 +381,7 @@ func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 		}
 		return at
 	}
-	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.arrange()
 	b.until("the placing", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-card-menu="alpha"]')`)
 	// drop drags the card of one cell onto the middle of another and notes whether the other was marked to take it.
 	drop := func(from, onto string) {
@@ -443,7 +443,7 @@ func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 		return !folder && left["alpha"].In == "" && left["beta"].In == "" && left["gamma"].X == int64(cols-1)
 	})
 	rects := `['alpha', 'beta', 'gamma'].map((id) => { const r = document.querySelector('[data-cell="' + id + '"]').getBoundingClientRect(); return id + ' ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); }).join('; ')`
-	b.eval(`(document.querySelector('[data-placing-toggle]').click(), '')`)
+	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
 	b.until("the placing done", `!document.querySelector('[data-apps][data-placing]')`)
 	before := b.eval(rects)
 	b.open(b.base + "/?reload=after#/")

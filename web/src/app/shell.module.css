@@ -37,6 +37,8 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  /* A scrollbar that comes with a tall screen keeps the column's width, so the dock stays in place. */
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   margin: calc(var(--deck-gap) * -1) 0;
   /* The dock is the foot of every screen: it keeps the gap of the shell under it. */

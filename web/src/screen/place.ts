@@ -2,7 +2,7 @@ import type { Route } from '../app/router';
 
 // LOCAL are the parameters only the client reads: tab, inner tab, dialog, a new topic of the chat, the tiles opened to
 // be placed and the item a focus list shows first.
-const LOCAL = ['tab', 'sub', 'dialog', 'chat', 'edit', 'focus'];
+const LOCAL = ['tab', 'sub', 'dialog', 'chat', 'arrange', 'focus'];
 
 // screenOf names a screen without its params.
 const screenOf = (r: Route) => [r.project ?? '', r.screen, r.record ?? ''].join('/');

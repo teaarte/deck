@@ -3,7 +3,7 @@ import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutIt
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconPencil, IconSparkles } from '@tabler/icons-react';
+import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
 import { dropParam, href, useMoving, useRoute } from '../app/router';
@@ -125,9 +125,14 @@ export function Apps() {
   const named = (p: MenuEntry) => p.project ?? '';
   const folders = [...new Set(menu.projects.map(named).filter((id) => inFolder[id]).map((id) => inFolder[id]))];
   const ids = [...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
-  const [placing, setPlacing] = useState(route.params?.edit === '1');
+  const [placing, setPlacing] = useState(route.params?.arrange === '1');
   const [moved, setMoved] = useState<Cell[]>();
-  useEffect(() => { if (route.params?.edit) dropParam('edit'); }, [route.params?.edit]);
+  // The gear's "Arrange the desktop" opens the placing by the address, on the desktop already too.
+  useEffect(() => {
+    if (!route.params?.arrange) return;
+    setPlacing(true);
+    dropParam('arrange');
+  }, [route.params?.arrange]);
   // Saves go one after another; what was moved stays drawn until deck gives the layout of the last of them.
   const saving = useRef<{ queue: Promise<unknown>; left: number }>({ queue: Promise.resolve(), left: 0 });
   useEffect(() => { if (!saving.current.left) { setMoved(undefined); setHeld(undefined); } }, [saved, cols]);
@@ -292,6 +297,7 @@ export function Apps() {
       {placing && (
         <div className={s.placingBar}>
           <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its corner and its menu set its size')}</Text>
+          <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck size={14} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
       )}
       <div ref={containerRef} className={s.room} data-cols={cols}>
@@ -335,12 +341,6 @@ export function Apps() {
       </div>
       <FolderOpen name={shown} placing={placing} modules={menu.projects.filter((m) => shown && inFolder[named(m)] === shown)}
         onOut={out} onClose={() => setShown(undefined)} />
-      <div className={s.arrangeDock}>
-        <ActionIcon className={s.arrange} size={48} variant={placing ? 'filled' : 'default'} onClick={() => setPlacing(!placing)}
-          aria-label={t('Arrange the cards')} aria-pressed={placing} title={t(placing ? 'Done' : 'Arrange the cards')} data-placing-toggle data-placing-done={placing || undefined}>
-          {placing ? <IconCheck size={22} /> : <IconPencil size={22} />}
-        </ActionIcon>
-      </div>
     </div>
   );
 }

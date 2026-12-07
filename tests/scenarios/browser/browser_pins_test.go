@@ -80,7 +80,9 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	b.shot("pins-touch")
 	b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
 	b.until("the menu closed", `!document.querySelector('[data-card-menu-list]')`)
-	b.eval(`(document.querySelector('[data-apps][data-placing]') || document.querySelector('[data-placing-toggle]').click(), '')`)
+	if b.eval(`String(!!document.querySelector('[data-apps][data-placing]'))`) != "true" {
+		b.arrange()
+	}
 	b.until("the placing open for a drag", `document.querySelector('[data-apps][data-placing]')`)
 
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {

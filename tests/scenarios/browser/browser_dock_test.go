@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 
@@ -81,8 +82,9 @@ func TestRealBrowserTheDock(t *testing.T) {
 	b.until("the module the owner opened shows while the owner is in it", `location.hash.startsWith('#/p/films/') && document.querySelector('[data-dock-active="films"][aria-current=page]')`)
 	b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
 	b.until("it leaves once the owner is back on the desktop", `document.querySelector('[data-apps]') && !document.querySelector('[data-dock-active="films"]') && document.querySelector('[data-dock-home][aria-current=page]')`)
-	b.eval(`(document.querySelector('[data-dock-gear]').click(), '')`)
-	b.until("the gear opens deck's screens", `location.hash.startsWith('#/deck/settings') && document.querySelector('[data-places]') && document.querySelector('[data-dock-gear][aria-current=page]')`)
+	b.gear()
+	b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="settings"]').click(), '')`)
+	b.until("the gear's menu opens deck's screens", `location.hash.startsWith('#/deck/settings') && document.querySelector('[data-dock-gear][aria-current=page]')`)
 
 	for _, name := range []string{"m1", "m2", "m3", "m4", "m5", "m6"} {
 		e.Start(name, "score", map[string]any{"title": "x"})
@@ -133,4 +135,53 @@ func TestRealBrowserTheDock(t *testing.T) {
 	b.eval(`(document.querySelector('[data-chat-phone] [data-chat-input]').focus(), '')`)
 	b.until("no dock while the composer has the focus", fmt.Sprintf(`document.activeElement === document.querySelector('[data-chat-phone] [data-chat-input]') && %s`, dockGone))
 	b.shot("dock-phone-chat")
+}
+
+// TestRealBrowserTheDockStaysStill: the dock keeps its place between a tall and a short module's screen, and differs on
+// the desktop only by the icon and divider of the module the owner is in (SCR-039).
+func TestRealBrowserTheDockStaysStill(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	e.Project("tall", harness.TasksManifest)
+	e.Project("short", harness.TasksManifest)
+	recs := []map[string]any{}
+	for i := range 40 {
+		recs = append(recs, map[string]any{"title": fmt.Sprintf("Task %d", i)})
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "tall", "collection": "tasks", "records": harness.Jsonl(recs...)}, nil)
+	// box is the dock's width and left edge, then how many icons it holds, and whether the column scrolls.
+	box := `(() => { const d = document.querySelector('[data-dock]').getBoundingClientRect(), m = document.querySelector('[data-main]');
+		return [Math.round(d.width), Math.round(d.left), document.querySelectorAll('[data-dock] [data-dock-item]').length, m.scrollHeight > m.clientHeight || document.documentElement.scrollHeight > innerHeight].join(' ') })()`
+	still := func(s string) string { return strings.Join(strings.Fields(s)[:3], " ") }
+	b := Open(t)
+	for _, size := range [][2]int{{1440, 900}, {390, 844}} {
+		b.call("browser_resize", map[string]any{"width": size[0], "height": size[1]})
+		b.Open(e, "#/")
+		b.until("the desktop", `document.querySelector('[data-apps]') && document.querySelector('[data-cell="tall"]') && document.querySelector('[data-dock]')`)
+		desk := b.eval(box)
+		b.eval(`(document.querySelector('[data-app="tall"]').click(), '')`)
+		b.until("the tall screen", `document.querySelectorAll('[data-block] tbody tr').length >= 20 && document.querySelector('[data-dock-active="tall"]')`)
+		tall := b.eval(box)
+		b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
+		b.until("the desktop again", `document.querySelector('[data-cell="short"]') && !document.querySelector('[data-dock-active]')`)
+		again := b.eval(box)
+		b.eval(`(document.querySelector('[data-app="short"]').click(), '')`)
+		b.until("the short screen", `location.hash.startsWith('#/p/short/') && document.querySelector('[data-block]') && document.querySelector('[data-dock-active="short"]')`)
+		short := b.eval(box)
+		t.Logf("%dx%d dock width, left, icons, scrolls: desktop %s; tall %s; short %s", size[0], size[1], desk, tall, short)
+		if !strings.HasSuffix(tall, " true") || !strings.HasSuffix(short, " false") {
+			t.Fatalf("%dx%d one screen scrolls, the other does not: tall %s, short %s", size[0], size[1], tall, short)
+		}
+		if still(tall) != still(short) || still(desk) != still(again) {
+			t.Fatalf("%dx%d the dock stands still between screens of one shape: desktop %s, %s; tall %s, short %s", size[0], size[1], desk, again, tall, short)
+		}
+		var dw, dl, di, mw, ml, mi int
+		fmt.Sscan(desk, &dw, &dl, &di)
+		fmt.Sscan(tall, &mw, &ml, &mi)
+		// The module's own icon is 44px and a gap of 4; its divider 1px and a margin of 2 each side and a gap of 4.
+		if mi != di+1 || mw-dw != 57 || dl-ml != 28 && dl-ml != 29 {
+			t.Fatalf("%dx%d the desktop's dock differs from a module's only by the module's icon and divider, centred: desktop %s, module %s", size[0], size[1], desk, tall)
+		}
+	}
 }

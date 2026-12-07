@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sync/atomic"
 	"testing"
 
@@ -54,21 +55,24 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 	b.shot("project-settings-pick")
 }
 
-// TestRealBrowserModuleHeadBackAndMenu: a module of one screen shows its name once, a back arrow by it reaches the
-// tiles, and its Files and Settings sit in a menu on the right, not among its tabs (SCR-014).
+// TestRealBrowserModuleHeadBackAndMenu: a module of one screen shows its name once with no arrow back, the dock's
+// desktop icon being that way; its Files and Settings sit in a menu on the right; an open record leads back (SCR-014).
 func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	e.Project("tasks", harness.TasksManifest)
+	e.Project("web", harness.WebNotes)
+	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "alpha"})}, nil)
 
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/p/tasks/tasks")
-	b.until("the module's head", `document.querySelector('[data-module-head]') && document.querySelector('[data-module-back]') && document.querySelector('[data-module-more]')`)
+	b.until("the module's head", `document.querySelector('[data-module-head]') && document.querySelector('[data-module-more]') && document.querySelector('[data-dock-home]')`)
 	if got := b.eval(`(() => { const places = document.querySelector('[data-places]');
-		return [!places, !document.querySelector('a[href="#/p/tasks/settings"]:not([data-module-place])'), !document.querySelector('a[href="#/p/tasks/documents"]:not([data-module-place])')].join(' ') })()`); got != "true true true" {
-		t.Fatalf("a module of one screen has no tab of the same name, and Files and Settings are no tabs: %s", got)
+		return [!places, !document.querySelector('a[href="#/p/tasks/settings"]:not([data-module-place])'), !document.querySelector('a[href="#/p/tasks/documents"]:not([data-module-place])'),
+			!document.querySelector('[data-module-back]'), [...document.querySelectorAll('[data-main] *')].filter((x) => x.childElementCount === 0 && x.offsetParent && x.textContent.trim() === 'tasks').length].join(' ') })()`); got != "true true true true 1" {
+		t.Fatalf("a module of one screen has no tab of the same name, no arrow back, its name once, and Files and Settings are no tabs: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
 	b.until("Files and Settings in the menu on the right", `document.querySelector('[data-module-more-menu] [data-module-place="documents"]') && document.querySelector('[data-module-more-menu] [data-module-place="settings"]')`)
@@ -78,9 +82,23 @@ func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	}
 	b.shot("module-head-menu")
 	b.eval(`(document.querySelector('[data-module-more-menu] [data-module-place="settings"]').click(), '')`)
-	b.until("the module's settings from the menu", `location.hash === '#/p/tasks/settings' && document.querySelector('[data-module-head]')`)
-	b.eval(`(document.querySelector('[data-module-back]').click(), '')`)
-	b.until("the back arrow reaches the tiles", `document.querySelector('[data-app="tasks"]') && !document.querySelector('[data-module-head]')`)
+	b.until("the module's settings from the menu", `location.hash === '#/p/tasks/settings' && document.querySelector('[data-module-head]') && !document.querySelector('[data-module-back]')`)
+	b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
+	b.until("the dock's desktop icon reaches the tiles", `document.querySelector('[data-app="tasks"]') && !document.querySelector('[data-module-head]')`)
+
+	for _, size := range [][2]int{{1400, 900}, {390, 844}} {
+		b.call("browser_resize", map[string]any{"width": size[0], "height": size[1]})
+		b.open(b.base + fmt.Sprintf("/?w=%d#/p/web/main", size[0]))
+		b.until("the notes with a way to open one", `[...document.querySelectorAll('[data-block] tr button')].some((x) => x.innerText.includes('Open')) && document.querySelector('[data-dock]')`)
+		if got := b.eval(`String(!document.querySelector('[data-module-back]') && !document.querySelector('[data-back]'))`); got != "true" {
+			t.Fatalf("%dx%d no arrow back on a module's screen", size[0], size[1])
+		}
+		b.shot(fmt.Sprintf("module-head-%d", size[0]))
+		b.eval(`([...document.querySelectorAll('[data-block] tr button')].find((x) => x.innerText.includes('Open')).click(), '')`)
+		b.until("an open record has its way back", `/^#\/p\/web\/note\/\d+/.test(location.hash) && document.querySelector('[data-back]') && !document.querySelector('[data-module-back]')`)
+		b.eval(`(document.querySelector('[data-back]').click(), '')`)
+		b.until("the record's way back leads to the module's screen", `location.hash === '#/p/web/main' && document.querySelector('[data-block] table')`)
+	}
 }
 
 // TestRealBrowserRunsFilterSurvivesReload: a model picked in the filter of the Runs tab goes into the address, the

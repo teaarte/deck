@@ -7,14 +7,15 @@ import { NamedIcon } from '../ui/NamedIcon';
 import { href, useRoute } from './router';
 import s from './shell.module.css';
 
-// Places are the tabs of the screens of the module the owner is in, or one row of deck's and the master's.
+// Places are the tabs of the screens of the module the owner is in; deck's and the master's are in the dock's gear.
 // slot is where a screen puts the button of its side panel on a phone, at the end of the row.
 export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
   const { t } = useTranslation();
   const route = useRoute();
   const menu = useMenuData();
   const phone = usePhone();
-  const places = placesOf(menu, route.project);
+  const own = !!route.project && route.project !== menu.master?.project;
+  const places = own ? placesOf(menu, route.project) : [];
   const entry = route.project ? entryOf(menu, route.project) : undefined;
   // On a phone the head of the screen names the module already.
   const head = entry && !phone ? <ModuleHead entry={entry} /> : null;

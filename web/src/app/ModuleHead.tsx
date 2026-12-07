@@ -1,5 +1,5 @@
-import { ActionIcon, Menu, Text, Tooltip } from '@mantine/core';
-import { IconArrowLeft, IconDots } from '@tabler/icons-react';
+import { ActionIcon, Menu, Text } from '@mantine/core';
+import { IconDots } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { Cover } from '../ui/Cover';
@@ -14,32 +14,15 @@ export function ModuleMark({ entry }: { entry: MenuEntry }) {
     : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size={16} /></span>;
 }
 
-// ModuleBack is the arrow back to the tiles by the name of the module; an open record has its own way back.
-export function ModuleBack() {
-  const { t } = useTranslation();
-  return (
-    <Tooltip label={t('Back')}>
-      <ActionIcon component="a" href={href({ screen: 'apps' })} variant="subtle" color="gray" size={34} mt={-2} mb={12} style={{ flex: 'none' }}
-        aria-label={t('Back')} data-module-back>
-        <IconArrowLeft size={18} />
-      </ActionIcon>
-    </Tooltip>
-  );
-}
-
-// ModuleHead is the way back to the tiles and the mark and name of the module, a link to its first screen.
+// ModuleHead is the mark and name of the module, a link to its first screen; the dock's desktop icon leads back.
 // spec: SCR-014, DSCR-015
 export function ModuleHead({ entry }: { entry: MenuEntry }) {
-  const route = useRoute();
   const first = entry.screens[0]?.name ?? entry.open?.name;
   return (
-    <>
-      {!route.record && <ModuleBack />}
-      <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
-        <ModuleMark entry={entry} />
-        <Text fw={700} size="sm" truncate>{entry.title}</Text>
-      </a>
-    </>
+    <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
+      <ModuleMark entry={entry} />
+      <Text fw={700} size="sm" truncate>{entry.title}</Text>
+    </a>
   );
 }
 

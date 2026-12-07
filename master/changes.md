@@ -1358,3 +1358,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   address is `#/?chat=<topic>`: the desktop with the chat open on that topic, so `screen_capture` of it draws the
   topic a reply answers. The memory map's summaries of topics open the master's documents, where they are kept.
   Modules: a prompt or skill that captures or links `#/deck/chat`: use `#/?chat=<topic>`.
+- 2026-12-08: the dock's gear unfolds one menu: Today, deck's screens (Schedule, Spend, Files, Settings), the master's
+  screens and "Arrange the desktop" (`#/deck/apps?arrange=1`, the desktop with its cards to arrange; the old `edit=1`
+  is gone). deck's and the master's screens have no row of tabs at their top, the desktop no pencil of its own, and a
+  module's screen no arrow back to the desktop: the dock's desktop icon is that way; an open record keeps its way back.
+  Modules: a prompt or skill that sends the owner to a tab of deck's screens or to the desktop's pencil says the dock's
+  gear instead.

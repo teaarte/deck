@@ -48,6 +48,11 @@ print(json.dumps({"got": got}))
 	button := func(in, label string) string {
 		return `[...(` + in + `?.querySelectorAll('button') ?? [])].find((x) => x.innerText.trim().startsWith('` + label + `'))`
 	}
+	// offered is a button of the card, beside it or in its menu of more.
+	offered := func(label string) string {
+		return `((c) => [...(c?.querySelectorAll('button') ?? []), ...(document.querySelector('[data-more-menu="' + c?.querySelector('[data-more]')?.dataset.more + '"]')?.querySelectorAll('button') ?? [])]
+			.find((x) => x.textContent.trim().startsWith('` + label + `')))(` + card + `)`
+	}
 	b := Open(t)
 	for _, size := range []struct {
 		name string
@@ -72,10 +77,10 @@ print(json.dumps({"got": got}))
 		if code, out := e.As(tok).Call("notes.post", map[string]any{"id": "lone-" + size.name, "text": "hi"}); code >= 300 || !strings.Contains(string(out), `"waiting"`) {
 			t.Fatalf("%s: a lone post waits: %d %s", size.name, code, out)
 		}
-		b.until(size.name+": a lone request offers always on Today and says why it waits", button(card, "Always let notes")+
-			` && `+card+`.innerText.includes('Waits for your answer') && `+button(card, "Rights"))
+		b.until(size.name+": a lone request offers always on Today and says why it waits", offered("Always let notes")+
+			` && `+card+`.innerText.includes('Waits for your answer') && `+offered("Rights"))
 		b.shot("t9-always-" + size.name)
-		b.eval(`(` + button(card, "Rights") + `.click(), '')`)
+		b.eval(`(` + offered("Rights") + `.click(), '')`)
 		b.until(size.name+": Rights of the module, where it is decided", `location.hash.includes('settings') && location.hash.includes('Rights') && document.querySelector('[data-group="notes"]')`)
 		for _, a := range e.Asks() {
 			e.Answer(a.ID, "deny:not now")
@@ -105,7 +110,7 @@ print(json.dumps({"got": got}))
 }
 
 // TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges: on Today the master's request to change a module's
-// prompt heads with both modules and what changes, then why, the mark in short and the diff; the whole mark is folded.
+// prompt heads with both modules and what changes, then why and the mark in short; the diff and the call are folded.
 func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -142,13 +147,13 @@ func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.
 	}{{"desktop", 1440, 900}, {"390", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/cockpit")
-		b.until(size.name+": the card heads with both modules and what changes, then why, the mark in short and the diff",
+		b.until(size.name+": the card heads with both modules and what changes, then why and the mark in short, the diff folded",
 			`((t) => t.indexOf('`+head+`') >= 0 && t.indexOf('`+head+`') < t.indexOf('the search misses new tyres') &&
 			t.indexOf('the search misses new tyres') < t.indexOf('data of pages; source: a web page (127.0.0.1)') &&
-			t.indexOf('data of pages; source: a web page (127.0.0.1)') < t.indexOf('+ Search the tyres again.') && !t.includes('which read'))(`+card+`?.innerText ?? '')`)
+			!t.includes('+ Search the tyres again.') && !t.includes('which read'))(`+card+`?.innerText ?? '')`)
 		b.shot("marked-ask-" + size.name)
 		b.eval(`(` + card + `.querySelector('[data-details]').click(), '')`)
-		b.until(size.name+": the details hold the whole mark", card+`.innerText.includes('which read')`)
+		b.until(size.name+": the details hold the diff and the call", card+`.innerText.includes('+ Search the tyres again.') && `+card+`.innerText.includes('deck.document_save') && !`+card+`.innerText.includes('which read')`)
 		b.shot("marked-ask-details-" + size.name)
 		b.eval(`(` + card + `.querySelector('[data-details]').click(), '')`)
 	}

@@ -69,7 +69,7 @@ const shownRows = `{"collections": [{"name": "items", "description": "Items", "k
 // fields of a form, the lines of a card but its title.
 func cells(el, kind string) string {
 	return `((el, kind) => !el ? null : kind === 'table' ? [...el.querySelectorAll('tbody td')].map((x) => x.innerText.trim())
-		: kind === 'chart' ? [...el.querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick-value')].map((x) => x.textContent.trim())
+		: kind === 'chart' ? [...el.querySelectorAll('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value')].map((x) => x.textContent.trim())
 		: kind === 'form' ? [...el.querySelectorAll('[data-field]')].map((x) => x.dataset.field + ': ' + x.innerText.trim())
 		: el.innerText.split('\n').map((l) => l.trim()).filter((l) => l && l !== 'K'))(` + el + `, '` + kind + `')`
 }

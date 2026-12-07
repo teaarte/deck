@@ -455,7 +455,7 @@ func TestRealBrowserJournal(t *testing.T) {
 	b.Open(e, "#/deck/schedule")
 	b.until("the schedule tabs", `[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).join(' ') === 'Schedule Runs'`)
 	b.Open(e, "#/deck/files")
-	b.until("the tabs of files", `[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).join(' ') === 'Files Snapshots'`)
+	b.until("the tabs of files", `[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).join(' ') === "Files Master's documents Snapshots"`)
 	const visible = `[...document.querySelectorAll('[data-place]')].filter((x) => x.offsetParent)`
 	b.until("the folders of the modules as folder tiles", visible+`.some((x) => x.innerText.toLowerCase().includes('web'))`)
 	if got := b.eval(`String([...document.querySelectorAll('button')].some((x) => x.offsetParent && x.innerText.trim() === 'Open'))`); got != "false" {

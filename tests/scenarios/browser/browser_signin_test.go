@@ -3,6 +3,7 @@ package browser
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,7 +113,7 @@ func TestRealBrowserTwoBrowsersOfOnePasskeyAreTwoDevices(t *testing.T) {
 	b.base, b.paired = e.Https(), true
 	ds := devices(e)
 	first, second := ds[len(ds)-2], ds[len(ds)-1]
-	if first.Name != "the test's browser" || second.ID == first.ID || second.PasskeyID != first.PasskeyID || second.Name != "Mac — Chrome" {
+	if first.Name != "the test's browser" || second.ID == first.ID || second.PasskeyID != first.PasskeyID || !strings.HasSuffix(second.Name, " — Chrome") {
 		t.Fatalf("the second browser signs in by the same passkey as a device of its own, named by its browser: %+v", ds)
 	}
 	if len(passkeys(e)) != 2 {
@@ -120,7 +121,7 @@ func TestRealBrowserTwoBrowsersOfOnePasskeyAreTwoDevices(t *testing.T) {
 	}
 	mark := `[...document.querySelectorAll('tr')].some((r) => r.innerText.includes(%q) && r.innerText.toLowerCase().includes('you are here'))`
 	a.until("the first browser marked as this one", fmt.Sprintf(mark, "the test's browser"))
-	b.until("the second browser marked as this one", fmt.Sprintf(mark, "Mac — Chrome"))
+	b.until("the second browser marked as this one", fmt.Sprintf(mark, second.Name))
 	b.shot("signin-two-browsers")
 
 	e.Must("deck.device_revoke", map[string]any{"device": second.ID}, nil)

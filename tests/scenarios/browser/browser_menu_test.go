@@ -41,7 +41,7 @@ func TestRealBrowserCockpitHistory(t *testing.T) {
 		b.shot("cockpit-history-" + size.name)
 		id := e.Start("web", "score", map[string]any{"title": "x"})
 		e.WaitState(id, "running")
-		b.until("the running chip on Today", `document.querySelector('[data-chips] [data-chip]')`)
+		b.until("the running row on Today", `[...document.querySelectorAll('[data-item]')].some((x) => x.innerText.includes('Score'))`)
 		if after := b.eval(at); after != before {
 			t.Fatalf("History keeps its place on a %s when a list comes in: %s, then %s", size.name, before, after)
 		}

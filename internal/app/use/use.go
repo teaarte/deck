@@ -15,6 +15,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -37,21 +38,22 @@ type Service struct {
 	counts map[key]int64
 }
 
+// key is a use; at is its quarter of an hour, which the write turns into a day of the workspace's time zone.
 type key struct {
 	project            int64
 	kind, screen, name string
-	day                string
+	at                 time.Time
 }
 
 const dayLayout = time.DateOnly
 
-func dayOf(t time.Time) string { return t.UTC().Format(dayLayout) }
+func dayOf(t time.Time, loc *time.Location) string { return t.In(loc).Format(dayLayout) }
 
 // owner says a call is the owner's own, from a device, not deck's browser looking for the master.
 func owner(act registry.Actor) bool { return act.Kind == registry.Owner && !act.Looks }
 
 func (s *Service) add(k key) {
-	k.day = dayOf(s.St.Now())
+	k.at = s.St.Now().UTC().Truncate(15 * time.Minute)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.counts == nil {
@@ -90,12 +92,21 @@ func (s *Service) Write(ctx context.Context, now time.Time) {
 	s.counts = nil
 	s.mu.Unlock()
 	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		zones := map[int64]*time.Location{}
 		for k, n := range counts {
-			if err := q.AddUse(ctx, db.AddUseParams{ProjectID: k.project, Kind: k.kind, Screen: k.screen, Name: k.name, Day: k.day, Count: n}); err != nil {
+			if zones[k.project] == nil {
+				zones[k.project] = time.UTC
+				if p, err := q.GetProject(ctx, k.project); err == nil {
+					zones[k.project] = settings.Zone(ctx, q, p.WorkspaceID)
+				}
+			}
+			day := dayOf(k.at, zones[k.project])
+			if err := q.AddUse(ctx, db.AddUseParams{ProjectID: k.project, Kind: k.kind, Screen: k.screen, Name: k.name, Day: day, Count: n}); err != nil {
 				return err
 			}
 		}
-		return q.DropUseBefore(ctx, since(now))
+		// A zone behind UTC keeps its oldest day a day longer.
+		return q.DropUseBefore(ctx, since(now.AddDate(0, 0, -1), time.UTC))
 	})
 	if err == nil {
 		return
@@ -111,8 +122,8 @@ func (s *Service) Write(ctx context.Context, now time.Time) {
 	}
 }
 
-// since is the first day deck keeps at now.
-func since(now time.Time) string { return dayOf(now.AddDate(0, 0, 1-7*Weeks)) }
+// since is the first day deck keeps at now in a time zone.
+func since(now time.Time, loc *time.Location) string { return dayOf(now.AddDate(0, 0, 1-7*Weeks), loc) }
 
 type useIn struct {
 	Project string `type:"project" desc:"Project name"`
@@ -147,8 +158,8 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in useIn) (useVi
 	if err != nil {
 		return useView{}, err
 	}
-	now := s.St.Now()
-	v := useView{Project: p.Name, Since: since(now), Screens: []Used{}, Tabs: []Used{}, Commands: []Used{}}
+	now, loc := s.St.Now(), settings.Zone(ctx, s.St.Q, act.Workspace)
+	v := useView{Project: p.Name, Since: since(now, loc), Screens: []Used{}, Tabs: []Used{}, Commands: []Used{}}
 	rows, err := s.St.Q.ListUse(ctx, db.ListUseParams{ProjectID: p.ID, Since: v.Since})
 	if err != nil {
 		return useView{}, err
@@ -171,7 +182,7 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in useIn) (useVi
 			seen[key{kind: kind, screen: cmp.Or(us[i].Screen, kindScreen(kind, us[i].Name)), name: nameOf(kind, us[i].Name)}] = &us[i]
 		}
 	}
-	today, _ := time.Parse(dayLayout, dayOf(now))
+	today, _ := time.Parse(dayLayout, dayOf(now, loc))
 	for _, r := range rows {
 		u := seen[key{kind: r.Kind, screen: r.Screen, name: r.Name}]
 		day, err := time.Parse(dayLayout, r.Day)

@@ -1334,3 +1334,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `pattern`, `theme_get`'s `images` has no `cockpit`, and `theme_check` no longer checks Today's words over a picture.
   A stored `cockpit` picture stays with its theme and goes when the theme is deleted.
   Modules: nothing.
+- 2026-12-07: `deck.module_use_list` counts a day of the workspace's `time_zone` setting, not of UTC: `since`,
+  `last_used` and the weeks follow the owner's days.
+  Modules: nothing.

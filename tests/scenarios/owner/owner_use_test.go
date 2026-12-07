@@ -44,7 +44,7 @@ func (u moduleUse) of(rows []usedRow, screen, name string) usedRow {
 }
 
 // TestDeckKeepsWhatTheOwnerUses: deck counts the screens and tabs the owner reads and the commands the owner calls a
-// day, gives them by week to a read of the module's use, counts nothing a script does and keeps 13 weeks.
+// day of the owner's time zone, gives them by week, counts nothing a script does and keeps 13 weeks.
 func TestDeckKeepsWhatTheOwnerUses(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithClock())
@@ -52,6 +52,16 @@ func TestDeckKeepsWhatTheOwnerUses(t *testing.T) {
 	e.SaveScript("used", "scripts/main.py", harness.DeckCallScript)
 	e.Project("spy", harness.ScriptManifest("main", "", ""))
 	e.SaveScript("spy", "scripts/main.py", harness.DeckCallScript)
+	// A zone whose day is not UTC's now: a day behind before noon, a day ahead after.
+	zone := "Etc/GMT+12"
+	if e.App.Store.Now().UTC().Hour() >= 12 {
+		zone = "Etc/GMT-14"
+	}
+	e.Must("deck.setting_set", map[string]any{"name": "time_zone", "value": zone}, nil)
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	v := e.Read("used", "home", nil)
 	e.Read("used", "home", nil)
@@ -73,7 +83,10 @@ func TestDeckKeepsWhatTheOwnerUses(t *testing.T) {
 	}
 	e.Tick()
 
-	today := e.App.Store.Now().UTC().Format(time.DateOnly)
+	today := e.App.Store.Now().In(loc).Format(time.DateOnly)
+	if today == e.App.Store.Now().UTC().Format(time.DateOnly) {
+		t.Fatalf("the day of %s is UTC's: %s", zone, today)
+	}
 	var u moduleUse
 	e.Must("deck.module_use_list", map[string]any{"project": "used"}, &u)
 	for _, w := range []struct {

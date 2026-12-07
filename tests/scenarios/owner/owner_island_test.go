@@ -126,6 +126,7 @@ func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 		params, _ := allow["params"].(map[string]any)
 		e.Pressing(key).Must(allow["command"].(string), params, nil)
 		var command string
+		// The key of a press is deck's own, shown nowhere.
 		e.SQLRow(`SELECT command FROM call_key WHERE key = ?`, key).Scan(&command)
 		if command != "deck.ask_answer" {
 			t.Fatalf("the answer by the island's button is the owner's press: %q", command)

@@ -4,12 +4,16 @@ import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import { call } from '../src/lib/api';
 import type { Message } from '../src/lib/protocol.gen';
+import { startEngine } from '../src/engine/engine';
 import { ProtocolView } from '../src/protocol/ProtocolView';
 import { Store } from '../src/protocol/store';
 import type { ScreenHost } from '../src/screen/port';
 import { run } from '../src/screen/press';
+import { WidgetSize } from '../src/widgets/WidgetView';
+import { fixture } from './widget';
 
-// A screen of deck drawn by the protocol's adapter alone, with deck's registry and none of deck's shell.
+// A screen of deck drawn by the protocol's adapter alone, with deck's registry and engine and none of deck's shell;
+// widget=own|none|broken draws the fixture widget in that skin instead.
 const q = new URLSearchParams(location.search);
 const heard: unknown[] = [];
 const shown = document.createElement('pre');
@@ -41,5 +45,14 @@ const host: ScreenHost = {
     if (kind === 'tab') void read({ block, state: { [String(c.param)]: String(c.key ?? '') } });
   },
 };
-await read();
-createRoot(document.getElementById('root')!).render(<MantineProvider><div data-foreign><ProtocolView store={store} host={host} /></div></MantineProvider>);
+const widget = q.get('widget');
+if (widget) store.apply([fixture(widget)], store.ticket());
+else await read();
+startEngine();
+createRoot(document.getElementById('root')!).render(
+  <MantineProvider>
+    <WidgetSize.Provider value={q.get('size') ?? undefined}>
+      <div data-foreign style={widget ? { width: 360, height: 360, margin: 40 } : undefined}><ProtocolView store={store} host={host} /></div>
+    </WidgetSize.Provider>
+  </MantineProvider>,
+);

@@ -35,7 +35,8 @@ export function Drawn({ id }: { id: string }) {
   const parts = useParts(store, id, (node && PARTS[node.kind]) ?? NONE);
   const port = usePort(id);
   if (!node) return null;
-  const props: NodeProps = { ...node.props, ...parts, id, kind: node.kind, title: node.title, description: node.description, children: node.children ?? [] };
+  const props: NodeProps = { ...node.props, ...parts, id, kind: node.kind, title: node.title, description: node.description, children: node.children ?? [],
+    ...(node.widget ? { widget: node.widget } : {}) };
   const draw = renderers[node.kind];
   return <>{draw ? draw(props, data, port) : <Unknown kind={node.kind} />}</>;
 }

@@ -18,28 +18,10 @@ import (
 func TestRealBrowserAScreenFromTheProtocolAlone(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
-	dir := filepath.Join(harness.Root, "web")
-	out := t.TempDir()
-	build := exec.Command(filepath.Join(dir, "node_modules/.bin/vite"), "build", "foreign", "--outDir", out, "--emptyOutDir")
-	build.Dir = dir
-	if b, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("the foreign page builds: %v\n%s", err, b)
-	}
 	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
 	e.Project("web", harness.RoutedManifest)
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "alpha"})}, nil)
-	deck, _ := url.Parse(e.URL)
-	api, files := httputil.NewSingleHostReverseProxy(deck), http.FileServer(http.Dir(out))
-	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/") {
-			api.ServeHTTP(w, r)
-			return
-		}
-		files.ServeHTTP(w, r)
-	}))
-	t.Cleanup(page.Close)
-	at := strings.Replace(page.URL, "127.0.0.1", "deck.localhost", 1)
-	e.App.Auth.Origins().Add(at, strings.Replace(e.Side, "127.0.0.1", "deck.localhost", 1))
+	at := foreignPage(t, e)
 
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
@@ -61,4 +43,29 @@ func TestRealBrowserAScreenFromTheProtocolAlone(t *testing.T) {
 	b.eval(`(document.querySelectorAll('[data-node="tabs"] [data-tab]')[3].click(), '')`)
 	b.until("the tab of Health read and shown with its stats", `document.querySelector('[data-stat-block]') && JSON.parse(document.querySelector('[data-foreign-heard]').innerText).some((x) => x.read === 'tab')`)
 	b.shot("foreign-tabs")
+}
+
+// foreignPage builds the foreign page and serves it with deck's API on an origin deck lets in; it gives its address.
+func foreignPage(t *testing.T, e *harness.Env) string {
+	t.Helper()
+	dir := filepath.Join(harness.Root, "web")
+	out := t.TempDir()
+	build := exec.Command(filepath.Join(dir, "node_modules/.bin/vite"), "build", "foreign", "--outDir", out, "--emptyOutDir")
+	build.Dir = dir
+	if b, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("the foreign page builds: %v\n%s", err, b)
+	}
+	deck, _ := url.Parse(e.URL)
+	api, files := httputil.NewSingleHostReverseProxy(deck), http.FileServer(http.Dir(out))
+	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			api.ServeHTTP(w, r)
+			return
+		}
+		files.ServeHTTP(w, r)
+	}))
+	t.Cleanup(page.Close)
+	at := strings.Replace(page.URL, "127.0.0.1", "deck.localhost", 1)
+	e.App.Auth.Origins().Add(at, strings.Replace(e.Side, "127.0.0.1", "deck.localhost", 1))
+	return at
 }

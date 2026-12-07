@@ -9,6 +9,8 @@ const gradients = new Map<Gradient, FillGradient>();
 export function forget() {
   gradients.forEach((g) => g.destroy());
   gradients.clear();
+  shines.forEach((g) => g.destroy());
+  shines.clear();
 }
 
 const rgba = (p: Paint) => [((p.color >> 16) & 255) / 255, ((p.color >> 8) & 255) / 255, (p.color & 255) / 255, p.alpha];
@@ -51,13 +53,32 @@ function outer(g: Graphics, r: Rect, radius: number, s: Shadow, opaque: boolean)
 // opaque is a fill nothing shows through.
 const opaque = (f: Fill) => !!f && ('stops' in f ? f.stops.every((s) => s.alpha >= 1) : f.alpha >= 1);
 
-// surface draws a surface at its rect: its outer shadows, its fill, then its inner edges.
+const shines = new Map<number, FillGradient>();
+
+// shine is the light a reflection lays over the top of a surface, made once for its strength.
+function shine(amount: number): FillGradient {
+  const k = Math.round(amount * 20) / 20;
+  let g = shines.get(k);
+  if (!g) {
+    g = new FillGradient({ type: 'linear', start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 0.6 }, textureSpace: 'local',
+      colorStops: [{ offset: 0, color: [1, 1, 1, 0.45 * k] }, { offset: 1, color: [1, 1, 1, 0] }] });
+    shines.set(k, g);
+  }
+  return g;
+}
+
+// surface draws a surface at its rect: its outer shadows, its fill, then its inner edges; a skin's float casts a
+// shadow below it, its frost and reflection lie over the fill.
 export function surface(g: Graphics, r: Rect, m: Material) {
   g.clear();
   const radius = Math.min(m.radius, r.w / 2, r.h / 2);
   const solid = opaque(m.fill) && m.alpha >= 1;
+  const { float, frost, reflection } = m.skin;
+  if (float > 0) outer(g, r, radius, { color: 0, alpha: 0.3 * float, x: 0, y: 12 * float, blur: 24 * float, spread: -4 * float, inset: false }, solid);
   for (const s of m.shadows) if (!s.inset) outer(g, r, radius, s, solid);
   if (m.fill) g.roundRect(r.x, r.y, r.w, r.h, radius).fill(style(m.fill));
+  if (frost > 0) g.roundRect(r.x, r.y, r.w, r.h, radius).fill({ color: 0xffffff, alpha: 0.16 * frost });
+  if (reflection > 0) g.roundRect(r.x, r.y, r.w, r.h, radius).fill(shine(reflection));
   for (const s of m.shadows) {
     if (!s.inset) continue;
     const width = Math.max(1, s.spread, Math.abs(s.x), Math.abs(s.y));

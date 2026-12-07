@@ -95,3 +95,55 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		}
 	}
 }
+
+// widgetShown is what the fixture widget shows the owner, the same in every skin: its text and its buttons.
+const widgetShown = `(() => { const w = document.querySelector('[data-widget-view]');
+  return JSON.stringify({ text: w.innerText, buttons: [...w.querySelectorAll('button')].map((x) => x.innerText), fields: [...w.querySelectorAll('[data-field]')].map((x) => x.dataset.field) }) })()`
+
+// widgetDrawn is "ok" once the engine drew a widget's surface at the widget's rect.
+const widgetDrawn = `(() => { const c = ` + engineCanvas + `, r = document.querySelector('[data-widget-view]').getBoundingClientRect();
+  return !!c && (c.drawn ?? []).some((d) => d.kind === 'widget' && Math.abs(d.x - r.left) < 1.5 && Math.abs(d.y - r.top) < 1.5 && Math.abs(d.w - r.width) < 1.5) })()`
+
+// TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons: a fixture widget on the foreign page shows the same
+// text and buttons in its skin, none and a broken one, over the engine's surface; its button presses through the port.
+func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
+	e.Project("web", harness.RoutedManifest)
+	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": harness.Jsonl(map[string]any{"title": "alpha"})}, nil)
+	at := foreignPage(t, e)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 900, "height": 700})
+	shown := map[string]string{}
+	fill := map[string]string{}
+	for _, skin := range []string{"own", "none", "broken"} {
+		b.OpenVia(at, e, "&widget="+skin+"&size=2x2")
+		b.until("the widget of the "+skin+" skin drawn by the engine", `document.querySelector('[data-widget-view]') && `+widgetDrawn)
+		want := map[string]string{"own": "own", "none": "plain", "broken": "plain"}[skin]
+		if got := b.eval(`document.querySelector('[data-widget-view]').dataset.skin`); got != want {
+			t.Fatalf("the %s skin is worn as %q, want %q", skin, got, want)
+		}
+		shown[skin] = b.eval(widgetShown)
+		fill[skin] = b.eval(`getComputedStyle(document.querySelector('[data-widget-view]')).getPropertyValue('--engine-fill')`)
+		if n := b.eval(`document.querySelectorAll('canvas').length + ''`); n != "1" {
+			t.Fatalf("the page of the %s skin has %s canvases, want the engine's one", skin, n)
+		}
+		b.shot("widget-skin-" + skin)
+	}
+	for _, want := range []string{"42", "alpha", "beta", "Tell", "note"} {
+		if !strings.Contains(shown["own"], want) {
+			t.Fatalf("the skinned widget does not show %q: %s", want, shown["own"])
+		}
+	}
+	if shown["none"] != shown["own"] || shown["broken"] != shown["own"] {
+		t.Fatalf("a widget shows other text or buttons without its skin:\nown    %s\nnone   %s\nbroken %s", shown["own"], shown["none"], shown["broken"])
+	}
+	if fill["none"] == fill["own"] || fill["broken"] != fill["none"] {
+		t.Fatalf("the plain skin is not the material worn without a skin: own %q, none %q, broken %q", fill["own"], fill["none"], fill["broken"])
+	}
+	b.OpenVia(at, e, "&widget=own&size=2x2")
+	b.until("the dark skin under light text gets the backing", `document.querySelector('[data-widget-view][data-backed]')`)
+	b.eval(`([...document.querySelectorAll('[data-widget-view] button')].find((x) => x.innerText === 'Tell').click(), '')`)
+	b.until("the widget's button presses through the port", `JSON.parse(document.querySelector('[data-foreign-heard]').innerText).some((x) => x.press && x.press.command === 'web.tell')`)
+}

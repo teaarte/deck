@@ -10,8 +10,14 @@ export type Fill = Paint | Gradient | undefined;
 
 export interface Shadow extends Paint { x: number; y: number; blur: number; spread: number; inset: boolean }
 
+// Skin is what a widget's skin adds to a surface, each from 0 to 1: a lift that floats, a frost, a reflection, particles.
+export interface Skin { float: number; frost: number; reflection: number; particles: number }
+
 // Material is how the engine draws a surface; key changes whenever any part of it does.
-export interface Material { fill: Fill; radius: number; shadows: Shadow[]; alpha: number; key: string }
+export interface Material { fill: Fill; radius: number; shadows: Shadow[]; alpha: number; skin: Skin; key: string }
+
+// SKIN are the properties a skin's parameters reach the engine by, as numbers a surface does not hand down.
+const SKIN = { float: '--engine-float', frost: '--engine-blur', reflection: '--engine-reflection', particles: '--engine-particles' } as const;
 
 for (const name of ['--engine-fill', '--engine-canvas', '--engine-meadow']) {
   try {
@@ -21,6 +27,11 @@ for (const name of ['--engine-fill', '--engine-canvas', '--engine-meadow']) {
 for (const [name, initialValue] of [['--engine-radius', '0px'], ['--engine-pattern-size', '320px']]) {
   try {
     CSS.registerProperty({ name, syntax: '<length>', inherits: false, initialValue });
+  } catch { /* as above */ }
+}
+for (const name of Object.values(SKIN)) {
+  try {
+    CSS.registerProperty({ name, syntax: '<number>', inherits: false, initialValue: '0' });
   } catch { /* as above */ }
 }
 
@@ -179,5 +190,8 @@ export function material(el: Element): Material | undefined {
   if (!f && s.length === 0) return undefined;
   const radius = parseFloat(cs.getPropertyValue('--engine-radius')) || 0;
   const alpha = parseFloat(cs.opacity);
-  return { fill: f, radius, shadows: s, alpha: Number.isNaN(alpha) ? 1 : alpha, key: `${fillCss}|${radius}|${shadowCss}|${alpha}` };
+  const amount = (name: string) => Math.min(1, Math.max(0, parseFloat(cs.getPropertyValue(name)) || 0));
+  const skin = { float: amount(SKIN.float), frost: amount(SKIN.frost), reflection: amount(SKIN.reflection), particles: amount(SKIN.particles) };
+  const key = `${fillCss}|${radius}|${shadowCss}|${alpha}|${Object.values(skin).join(',')}`;
+  return { fill: f, radius, shadows: s, alpha: Number.isNaN(alpha) ? 1 : alpha, skin, key };
 }

@@ -159,6 +159,8 @@ hold; look inside a package for the rest.
   folders by owner in `src/` (`app` the frame, `engine` the one PixiJS v8 canvas under the whole frame that draws the theme's
   background, the surface of every card, block and island (a mark `data-surface`, its material by the theme's tokens in
   `materials.css`) and the transitions between screens, text and inputs staying HTML over it, `protocol`, `screen` the host of a screen, `apps` the cards that stand for the side menu in that look, `blocks` a folder or file per block,
+  `widgets` (`WidgetView` lays a widget node's `out`, `in` and buttons by the roles of its size as HTML over the surface
+  `data-surface="widget"` the engine draws from its skin, or the theme's plain skin when it has none or a broken one),
   `chat`, `ui` (`ui/logo` the marks of models and providers, a subset of `@lobehub/icons-static-svg`, `web/THIRD_PARTY.md`), `hooks`, `lib`, `settings`, `theme`); a block `collapsed` is read once opened;
   `custom` blocks are hosted with `@modelcontextprotocol/ext-apps` 2; `web/dist` is the embedded build, never committed:
   the image, CI and `release.yml` build it, `web/dist-missing` stands for it unbuilt. Every button presses through

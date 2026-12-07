@@ -2,13 +2,13 @@ import { autoDetectRenderer, Container, Graphics, Sprite, Texture, Ticker, Tilin
 import 'pixi.js/graphics';
 import 'pixi.js/sprite-tiling';
 import { fillRect, forget, surface, type Rect } from './draw';
-import { cachedFill, material } from './materials';
+import { cachedFill, material, type Skin } from './materials';
 
 // A screen change lasts FULL ms, or QUICK under reduced motion; surfaces come and go over it.
 export const FULL = 260;
 export const QUICK = 100;
 
-interface Drawn { g: Graphics; key: string; born: number; alpha: number }
+interface Drawn { g: Graphics; key: string; born: number; alpha: number; skin?: Skin; rect?: Rect; dots?: Graphics; phase: number }
 interface Leaving { g: Graphics; from: number; alpha: number }
 
 // The canvas says how the engine runs, for the owner's tools and the browser flows: its renderer, frames drawn,
@@ -109,7 +109,7 @@ function sync(now: number): boolean {
     drawn.push({ ...r, kind: (el as HTMLElement).dataset.surface ?? '' });
     let d = surfaces.get(el);
     if (!d) {
-      d = { g: new Graphics(), key: '', born: now, alpha: m.alpha };
+      d = { g: new Graphics(), key: '', born: now, alpha: m.alpha, phase: Math.random() * Math.PI * 2 };
       d.g.alpha = 0;
       surfaces.set(el, d);
       layer.addChild(d.g);
@@ -119,6 +119,9 @@ function sync(now: number): boolean {
     if (d.key !== key) {
       surface(d.g, r, m);
       d.key = key;
+      d.skin = m.skin;
+      d.rect = r;
+      skinned(d, quiet() ? 0 : now);
       changed = true;
     }
   });
@@ -134,6 +137,31 @@ function sync(now: number): boolean {
   if (c) c.drawn = drawn;
   return changed;
 }
+
+// skinned moves what a skin makes live at the time now: the lift of its float and its particles rising.
+function skinned(d: Drawn, now: number) {
+  const { skin, rect } = d;
+  if (!skin || !rect) return;
+  d.g.y = -3 * skin.float + (now ? Math.sin(now / 900 + d.phase) * 2 * skin.float : 0);
+  const n = Math.round(14 * skin.particles);
+  if (!n) {
+    d.dots?.clear();
+    return;
+  }
+  if (!d.dots) d.g.addChild((d.dots = new Graphics()));
+  d.dots.clear();
+  for (let i = 0; i < n; i++) {
+    const a = ((i * 0.618034 + d.phase) % 1 + 1) % 1;
+    const b = ((i * 0.381966 + d.phase * 0.7) % 1 + 1) % 1;
+    const y = (((b - now / (9000 + 4000 * a)) % 1) + 1) % 1;
+    const edge = Math.min(1, y * 5, (1 - y) * 5);
+    d.dots.circle(rect.x + 6 + a * (rect.w - 12), rect.y + 6 + y * (rect.h - 12), 1.2 + 1.6 * b)
+      .fill({ color: 0xffffff, alpha: 0.55 * skin.particles * edge });
+  }
+}
+
+// living are the surfaces a skin moves: none under reduced motion, where frames stand still.
+const living = () => !quiet() && [...surfaces.values()].some((d) => d.skin && (d.skin.float > 0 || d.skin.particles > 0));
 
 // fade moves the alpha of surfaces coming and going over the length of a screen change; true while any moves.
 function fade(now: number): boolean {
@@ -152,7 +180,7 @@ function fade(now: number): boolean {
       l.g.alpha = l.alpha * left;
       return true;
     }
-    l.g.destroy();
+    l.g.destroy({ children: true });
     return false;
   });
   return busy || leaving.length > 0;
@@ -165,9 +193,11 @@ function frame() {
   const changed = dirty || css ? sync(now) : false;
   dirty = false;
   const busy = fade(now);
+  const alive = living();
+  if (alive) surfaces.forEach((d) => skinned(d, now));
   const turning = moveFor > 0 && now - moveFrom < moveFor;
   const c = canvas()!;
-  if ((changed || busy || turning) && !lost) {
+  if ((changed || busy || turning || alive) && !lost) {
     renderer.render(stage);
     c.dataset.frames = String(++frames);
   }
@@ -176,7 +206,7 @@ function frame() {
     moveFor = 0;
     delete c.dataset.moving;
   }
-  if (!css && !busy && !turning && !dirty) sleep();
+  if (!css && !busy && !turning && !alive && !dirty) sleep();
 }
 ticker.add(frame);
 
@@ -225,7 +255,7 @@ async function begin() {
 function restart() {
   const was = renderer;
   renderer = undefined;
-  surfaces.forEach((d) => d.g.destroy());
+  surfaces.forEach((d) => d.g.destroy({ children: true }));
   surfaces.clear();
   forget();
   was?.destroy({ removeView: true });

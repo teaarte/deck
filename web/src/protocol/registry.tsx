@@ -3,6 +3,7 @@ import { Alert, Select, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { setParam } from '../app/router';
 import type { Data, FilterProps, ScreenProps } from '../lib/catalog.gen';
+import type { Widget } from '../lib/protocol.gen';
 import type { BlockPort } from '../screen/port';
 import { Pending } from '../ui/Pending';
 import { Picks } from '../blocks/side';
@@ -19,6 +20,7 @@ import { logPlain } from '../blocks/log';
 import { mediaPlain } from '../blocks/media';
 import { statPlain } from '../blocks/stat';
 import { tablePlain } from '../blocks/table';
+import { WidgetView } from '../widgets/WidgetView';
 import { Columns, Dialog, ScreenBody, TabsBody } from './containers';
 import { Framed, type Plain } from './plain';
 import type { NodeProps } from './ProtocolView';
@@ -75,4 +77,5 @@ export const renderers: Record<string, Renderer> = {
   tabs: (p) => <TabsBody p={p} />,
   dialog: (p, _, port) => <Dialog p={p} port={port} />,
   filter: (p, d) => <Filter p={p as NodeProps & FilterProps} d={d} />,
+  widget: (p, d, port) => <WidgetView id={p.id} title={p.title} widget={p.widget as Widget} d={d} port={port} />,
 };

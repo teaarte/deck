@@ -1,0 +1,75 @@
+/* The HTML layer of a widget: its text, inputs and buttons over the surface the engine draws. */
+.widget {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: var(--mantine-spacing-sm);
+  overflow: hidden;
+  color: var(--mantine-color-text);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lead .value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.line .value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
+.series {
+  display: block;
+  width: 100%;
+  min-width: 80px;
+  height: 36px;
+  color: var(--mantine-primary-color-filled);
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: 96px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* Text over a skin of too little contrast stands on the page's own color. */
+.widget[data-backed] .text,
+.widget[data-backed] .value,
+.widget[data-backed] label {
+  width: fit-content;
+  max-width: 100%;
+  background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);
+  color: var(--mantine-color-text);
+  border-radius: var(--mantine-radius-xs);
+  padding: 0 4px;
+}

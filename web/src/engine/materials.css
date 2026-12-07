@@ -62,3 +62,10 @@
   --engine-fill: none;
   --engine-shadow: none;
 }
+
+/* A widget without its skin wears the theme's plain one; a skin sets these on the widget itself. */
+[data-surface='widget'] {
+  --engine-fill: var(--deck-widget-card, var(--deck-block-bg, var(--mantine-color-body)));
+  --engine-radius: var(--deck-block-radius, 16px);
+  --engine-shadow: var(--deck-tile-shadow, var(--mantine-shadow-md));
+}

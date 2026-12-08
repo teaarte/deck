@@ -240,3 +240,33 @@ func TestAProcessParkedOnACallSaysWhatItWaitsFor(t *testing.T) {
 		t.Fatalf("a parked process says why the call it waits for asks: %+v %+v", proc, a)
 	}
 }
+
+// TestAnAnswerStaysHeldWhenItsMarkFails: a turn whose asks deck could not mark as told is told them again with what
+// the calls gave, not that deck holds no answer.
+func TestAnAnswerStaysHeldWhenItsMarkFails(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"id": "x"}`) })
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.N < 3 {
+			c.Tool(ctx, "notes__post", map[string]any{"id": fmt.Sprintf("a%d", c.N), "text": "hi", "why": "to post the note"})
+		}
+		return provider.Result{Structured: json.RawMessage(`{"ok": true}`)}
+	}), harness.WithConfig(func(c *app.Config) { c.ConfirmWait = 50 * time.Millisecond }))
+	p := e.Project("notes", harness.PostManifest(svc.URL, ""))
+	e.Secret("notes", "svc", "key")
+	id := e.Run(p, "work")
+	e.WaitState(id, "waiting:answer")
+	first := e.WaitAsk()
+	// The turn that takes in the answer cannot mark it told, so the next turn tells it again.
+	e.SQL(`CREATE TRIGGER nomark BEFORE UPDATE OF delivered_at ON ask WHEN NEW.delivered_at IS NOT NULL
+		BEGIN SELECT RAISE(ABORT, 'the mark falls'); END`)
+	e.Answer(first.ID, "allow")
+	e.Until("a turn after the one whose mark fell", func() bool { return len(e.Fake.Calls()) >= 3 })
+	// The base takes the mark again.
+	e.SQL(`DROP TRIGGER nomark`)
+	again := e.Fake.Calls()[2].Prompt
+	if strings.Contains(again, "holds no answer") || !strings.Contains(again, "deck made this call for you") || !strings.Contains(again, `{"id":"x"}`) {
+		t.Fatalf("an answer whose mark fell is told again with what the call gave:\n%s", again)
+	}
+	e.WaitState(id, "waiting:answer")
+}

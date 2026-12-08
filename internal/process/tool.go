@@ -3,6 +3,7 @@ package process
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 
 	"deck2/internal/ask"
 	"deck2/internal/docs"
@@ -139,8 +140,11 @@ func (r *Runner) deliverTool(ctx context.Context, p db.Process, pending untold) 
 	if ok, err := r.claim(ctx, p.ID, WaitAnswer); err != nil || !ok {
 		return err
 	}
-	_ = r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return pending.ids().mark(ctx, q, r.now()) })
-	r.gw.Told(pending.ids().Asks)
+	if err := r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return pending.ids().mark(ctx, q, r.now()) }); err != nil {
+		slog.Error("mark what a tool process was told", "process", p.ID, "err", err)
+	} else {
+		r.gw.Told(pending.ids().Asks)
+	}
 	m, err := docs.ManifestAt(ctx, r.st.Q, p.ProjectID, p.ManifestRevision)
 	var cmd *manifest.Command
 	if err == nil {

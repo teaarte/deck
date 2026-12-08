@@ -52,7 +52,6 @@ var exceptions = map[string][]string{
 		"internal/process/health.go#Runner.providerHealth", "internal/process/log.go#Runner.event",
 		"internal/process/resume.go#Runner.loginPast", "internal/process/resume.go#Runner.setGroup",
 		"internal/process/script.go#Runner.warnOf", "internal/process/submit.go#Runner.keepSubmitted",
-		"internal/process/tool.go#Runner.deliverTool", "internal/process/turn.go#Runner.converse",
 		"internal/process/wake.go#Runner.reached", "internal/process/wake.go#Runner.unclaim",
 		"internal/process/wake.go#Runner.wake",
 	},

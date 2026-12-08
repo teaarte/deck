@@ -12,7 +12,7 @@ const Kept = createContext<Store | undefined>(undefined);
 
 // PARTS are the props of each kind beside data that are block data too, at the data of `<id>-<prop>`.
 const PARTS: Record<string, string[]> = Object.fromEntries(Object.entries(catalogSchema.components as Record<string, { properties: Record<string, { $ref?: string }> }>)
-  .map(([kind, c]) => [kind, Object.entries(c.properties).filter(([k, p]) => k !== 'data' && p.$ref?.endsWith('/DynamicValue')).map(([k]) => k)]));
+  .map(([kind, c]) => [kind, Object.entries(c.properties).filter(([k, p]) => k !== 'data' && p.$ref === '#/$defs/blockData').map(([k]) => k)]));
 const NONE: string[] = [];
 
 // useParts is the data of the parts of a node, the same object while none of them changed.

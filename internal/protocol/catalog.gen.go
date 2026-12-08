@@ -6,6 +6,14 @@ import "deck2/internal/manifest"
 
 type Amount float64
 
+// The data of a block, which a message carries by the block's id apart from its
+// props; its shape is the block's values.
+type BlockData interface{}
+
+// The ids of the nodes a container holds, in order; of tabs, a node a tab with its
+// title.
+type ChildIds []string
+
 type Data map[string]any
 
 // A JSON Patch (RFC 6902) of the block's data; deck sends one op, an add at the
@@ -19,9 +27,8 @@ type Message interface{}
 // A node of a screen: a block, a container or a widget. A node of a kind an
 // adapter does not know keeps its kind and id, so the adapter draws Open in web.
 type Node struct {
-	// The ids of the nodes a container holds, in order; of tabs, a node a tab with
-	// its title.
-	Children []string `json:"children,omitempty,omitzero"`
+	// Children corresponds to the JSON schema field "children".
+	Children ChildIds `json:"children,omitempty,omitzero"`
 
 	// Description corresponds to the JSON schema field "description".
 	Description *string `json:"description,omitempty,omitzero"`

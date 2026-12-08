@@ -370,6 +370,8 @@ func drawnBlock(t *testing.T, drawn string) string {
 type catalogCheck struct {
 	c             *jsonschema.Compiler
 	message, data *jsonschema.Schema
+	// kinds are the schemas of the catalog's components by kind.
+	kinds map[string]*jsonschema.Schema
 	// Comps are the kinds of the blocks seen, by the id of their data.
 	Comps map[string]string
 	// parts are the props of each kind whose value is data of its own, beside the block's, at <id>-<prop>.
@@ -383,13 +385,8 @@ func NewCatalogCheck(t *testing.T) *catalogCheck {
 		t.Fatal(err)
 	}
 	doc, _ := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
-	common, _ := jsonschema.UnmarshalJSON(strings.NewReader(`{"$defs": {"ChildList": {"type": "array", "items": {"type": "string"}},
-		"ComponentId": {"type": "string"}, "DynamicValue": {}, "DynamicString": {}, "Action": {"type": "object"}}}`))
 	c := jsonschema.NewCompiler()
 	if err := c.AddResource("https://deck2.test/catalog.json", doc); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.AddResource("https://deck2.test/common_types.json", common); err != nil {
 		t.Fatal(err)
 	}
 	message, err := c.Compile("https://deck2.test/catalog.json#/$defs/message")
@@ -400,7 +397,15 @@ func NewCatalogCheck(t *testing.T) *catalogCheck {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &catalogCheck{c: c, message: message, data: data, Comps: map[string]string{}, parts: dataParts()}
+	var cat struct{ Components map[string]json.RawMessage }
+	_ = json.Unmarshal(raw, &cat)
+	kinds := map[string]*jsonschema.Schema{}
+	for kind := range cat.Components {
+		if kinds[kind], err = c.Compile("https://deck2.test/catalog.json#/components/" + kind); err != nil {
+			t.Fatalf("the catalog's component %s does not compile: %v", kind, err)
+		}
+	}
+	return &catalogCheck{c: c, message: message, data: data, kinds: kinds, Comps: map[string]string{}, parts: dataParts()}
 }
 
 // dataParts are the props of each kind of the catalog that hold data of their own, beside the block's data.
@@ -417,7 +422,7 @@ func dataParts() map[string][]string {
 	out := map[string][]string{}
 	for kind, comp := range cat.Components {
 		for name, p := range comp.Properties {
-			if name != "data" && strings.HasSuffix(p.Ref, "#/$defs/DynamicValue") {
+			if name != "data" && p.Ref == "#/$defs/blockData" {
 				out[kind] = append(out[kind], name)
 			}
 		}
@@ -504,8 +509,8 @@ func (k *catalogCheck) messages(t *testing.T, msgs []map[string]json.RawMessage)
 			t.Fatalf("a message does not match the catalog: %v", err)
 		}
 		for id, n := range nodesOf(m) {
-			s, err := k.c.Compile("https://deck2.test/catalog.json#/components/" + n.Kind)
-			if n.Kind == "screen" || err != nil {
+			s, ok := k.kinds[n.Kind]
+			if n.Kind == "screen" || !ok {
 				continue
 			}
 			k.Comps[id] = n.Kind

@@ -30,13 +30,13 @@
         "icon": {"type": "string"},
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "description": {"type": "string"},
-        "children": {"$ref": "common_types.json#/$defs/ChildList"},
-        "dialogs": {"$ref": "common_types.json#/$defs/ChildList", "description": "The dialog nodes of the screen, whose buttons stand beside its title."},
+        "children": {"$ref": "#/$defs/childIds"},
+        "dialogs": {"$ref": "#/$defs/childIds", "description": "The dialog nodes of the screen, whose buttons stand beside its title."},
         "key": {"type": "string", "description": "Of a tab of Tabs: its title as written, its name in the address in every language."}, "count": {"enum": ["failures"], "description": "Of a tab of Tabs: a count of deck the client shows beside its title, kept fresh, such as the open failures."},
         "name": {"type": "string", "description": "Of the window of a dialog: the name of its dialog, ?dialog=<name> in the address opens it."},
         "spans": {"type": "object", "additionalProperties": {"enum": [1, 2]}, "description": "The cells of the grid a standard child narrower than the screen takes, by its id."},
         "topics": {"type": "array", "items": {"type": "string"}, "description": "Of the root screen: the event topics after which the client reads it again; it ignores the others."},
-        "side": {"$ref": "common_types.json#/$defs/ChildList", "description": "Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone."}
+        "side": {"$ref": "#/$defs/childIds", "description": "Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone."}
       }
     },
     "table": {
@@ -53,7 +53,7 @@
         "description": {"type": "string"},
         "columns": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["label"], "properties": {"label": {"type": "string"}, "format": {"type": "string"}, "currency": {"type": "string"},
           "pick": {"type": "string", "description": "The button of each row whose pick is the same is the one the cell picks the input of."}}}},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "rows: [{id, cells, actions}], head: the buttons of its head"}
+        "data": {"$ref": "#/$defs/blockData", "description": "rows: [{id, cells, actions}], head: the buttons of its head"}
       }
     },
     "list": {
@@ -70,7 +70,7 @@
         "description": {"type": "string"},
         "cards": {"type": "boolean"},
         "focus": {"type": "boolean"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "items: [{id, title, text, meta, cover, details, questions, lane, kind, actions}], board: {field, lanes}, head: the buttons of its head"}
+        "data": {"$ref": "#/$defs/blockData", "description": "items: [{id, title, text, meta, cover, details, questions, lane, kind, actions}], board: {field, lanes}, head: the buttons of its head"}
       }
     },
     "card": {
@@ -85,7 +85,7 @@
         "span": {"enum": [1, 2, "full"], "default": 1},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: {fields: [{label, value}], actions}"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: {fields: [{label, value}], actions}"}
       }
     },
     "stat": {
@@ -102,7 +102,7 @@
         "description": {"type": "string"},
         "format": {"type": "string"},
         "currency": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: a number or a text"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: a number or a text"}
       }
     },
     "chart": {
@@ -126,7 +126,7 @@
         "kind": {"type": "string"},
         "format": {"type": "string"},
         "currency": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: {x: [...], series: [{label, values: [...]}]}"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: {x: [...], series: [{label, values: [...]}]}"}
       }
     },
     "media": {
@@ -147,7 +147,7 @@
         "span": {"enum": [1, 2, "full"], "default": 1},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "files: [{id, title, meta, cover, name, type, size, url, actions}, {id, title, meta, cover, icon, actions} or {id, title, error}]"}
+        "data": {"$ref": "#/$defs/blockData", "description": "files: [{id, title, meta, cover, name, type, size, url, actions}, {id, title, meta, cover, icon, actions} or {id, title, error}]"}
       }
     },
     "filter": {
@@ -163,7 +163,7 @@
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
         "param": {"type": "string", "description": "the param of the screen the pick sets"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "filters: the one pick, its field the param, its value the param now"}
+        "data": {"$ref": "#/$defs/blockData", "description": "filters: the one pick, its field the param, its value the param now"}
       }
     },
     "actions": {
@@ -178,7 +178,7 @@
         "span": {"enum": [1, 2, "full"], "default": 1},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: the buttons, with the record of the page in their params"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: the buttons, with the record of the page in their params"}
       }
     },
     "log": {
@@ -194,7 +194,7 @@
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "lines: [{at, kind, id, title, status, text, delete}], newest first; since while it runs; say, and attach, the project whose uploads its message may carry"}
+        "data": {"$ref": "#/$defs/blockData", "description": "lines: [{at, kind, id, title, status, text, delete}], newest first; since while it runs; say, and attach, the project whose uploads its message may carry"}
       }
     },
     "form": {
@@ -209,7 +209,7 @@
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: {commands: [{name, title, project, input, result}], values, fixed, readonly, record}"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: {commands: [{name, title, project, input, result}], values, fixed, readonly, record}"}
       }
     },
     "appearance": {
@@ -226,7 +226,7 @@
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
         "part": {"enum": ["look", "pushes"]},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "the client keeps the look; actions: the buttons of the block"}
+        "data": {"$ref": "#/$defs/blockData", "description": "the client keeps the look; actions: the buttons of the block"}
       }
     },
     "document": {
@@ -241,7 +241,7 @@
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: {id, project, name, kind, text, revision, editable, record, revisions}"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: {id, project, name, kind, text, revision, editable, record, revisions}"}
       }
     },
     "custom": {
@@ -256,11 +256,13 @@
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "value: {html, items, record, actions}, head: the buttons of its head"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: {html, items, record, actions}, head: the buttons of its head"}
       }
     }
   },
   "$defs": {
+    "childIds": {"type": "array", "items": {"type": "string"}, "description": "The ids of the nodes a container holds, in order; of tabs, a node a tab with its title."},
+    "blockData": {"description": "The data of a block, which a message carries by the block's id apart from its props; its shape is the block's values."},
     "version": {"type": "string", "const": "deck/1", "description": "The version of deck's protocol every message carries; an adapter refuses a message of another version with the screen's error."},
     "message": {"description": "A message of deck's protocol: a whole screen or widget, or a patch of one block's data.", "oneOf": [{"$ref": "#/$defs/screen"}, {"$ref": "#/$defs/patch"}]},
     "screen": {"type": "object", "additionalProperties": false, "required": ["version", "root", "nodes", "data"], "description": "A whole screen or widget.",
@@ -275,7 +277,7 @@
     "node": {"type": "object", "additionalProperties": false, "required": ["id", "kind"], "description": "A node of a screen: a block, a container or a widget. A node of a kind an adapter does not know keeps its kind and id, so the adapter draws Open in web.",
       "properties": {"id": {"type": "string"}, "kind": {"type": "string", "description": "One of deck's blocks of components, a container columns, tabs or dialog, or widget."},
         "title": {"type": "string"}, "description": {"type": "string"},
-        "children": {"type": "array", "items": {"type": "string"}, "description": "The ids of the nodes a container holds, in order; of tabs, a node a tab with its title."},
+        "children": {"$ref": "#/$defs/childIds"},
         "props": {"type": "object", "description": "The fields of a block as its kind declares them in components, and of a dialog its name and primary."},
         "widget": {"$ref": "#/$defs/widget"}}},
     "widget": {"type": "object", "additionalProperties": false, "required": ["sizes", "out"], "description": "A widget: the fields deck gives it, those it takes back, its buttons and the place of each for every size.",

@@ -16,6 +16,13 @@ export type Version = "deck/1";
  */
 export type Message = Screen | Patch;
 /**
+ * The ids of the nodes a container holds, in order; of tabs, a node a tab with its title.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "childIds".
+ */
+export type ChildIds = string[];
+/**
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "amount".
  */
@@ -36,6 +43,7 @@ export interface Protocol {
   jsonPatch?: JsonPatch;
   patchOp?: PatchOp;
   node?: Node;
+  childIds?: ChildIds;
   widget?: Widget;
   outField?: OutField;
   series?: Series;
@@ -83,10 +91,7 @@ export interface Node {
   kind: string;
   title?: string;
   description?: string;
-  /**
-   * The ids of the nodes a container holds, in order; of tabs, a node a tab with its title.
-   */
-  children?: string[];
+  children?: ChildIds;
   /**
    * The fields of a block as its kind declares them in components, and of a dialog its name and primary.
    */

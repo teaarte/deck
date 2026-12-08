@@ -28,8 +28,8 @@ export function Island() {
   const parts = useDeckWidget<Parts>('island');
   // folded are the asks the owner folded, by Later or a press outside; a new one grows the island.
   const [folded, setFolded] = useState<number[]>([]);
-  // holding are the asks whose answer waits its moment to be taken back; the next of the stack shows meanwhile.
-  const [holding, setHolding] = useState<number[]>([]);
+  // answered are the asks whose answer went; the next of the stack shows until asks_list reads them gone.
+  const [answered, setAnswered] = useState<number[]>([]);
   const pressed = usePressAsks();
   const [open, setOpen] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
@@ -39,11 +39,9 @@ export function Island() {
   const words = asks.find((x) => x.topic);
   // The call asks are the stack; one the press window shows has its one card there. spec: SCR-036, DSCR-032
   const calls = asks.filter((x) => !x.topic && !pressed.some((p) => p.id === x.id));
-  const ask = calls.find((x) => !folded.includes(x.id) && !holding.includes(x.id));
+  const ask = calls.find((x) => !folded.includes(x.id) && !answered.includes(x.id));
   // Today unfolded holds the asks too, so an ask grows the island only while Today is folded.
   const grown = !!ask && !open;
-  // A held card stays mounted, drawn as nothing, so its answer still goes once its moment passes.
-  const cards = calls.filter((x) => x.id === ask?.id || holding.includes(x.id));
   const foldAll = () => setFolded((f) => [...f, ...calls.map((x) => x.id)]);
   const at = onToday(route);
   // An address of Today unfolds it over the desktop; a move to another screen folds it.
@@ -72,7 +70,7 @@ export function Island() {
   const press = () => {
     if (open) foldToday();
     else if (grown) foldAll();
-    else if (calls.some((x) => !holding.includes(x.id))) setFolded([]);
+    else if (calls.some((x) => !answered.includes(x.id))) setFolded([]);
     else if (words?.topic) openTopic(words.topic);
     else setOpen(true);
   };
@@ -125,8 +123,8 @@ export function Island() {
         </button>
         <div className={s.body} inert={!grown && !open}>
           <div className={s.inner}>
-            {!open && cards.map((x) => <AskCard key={x.id} ask={x} onLater={() => setFolded((f) => [...f, x.id])} className={s.card}
-              onHeld={(h) => setHolding((l) => (h ? [...l, x.id] : l.filter((id) => id !== x.id)))} />)}
+            {!open && ask && <AskCard key={ask.id} ask={ask} onLater={() => setFolded((f) => [...f, ask.id])} className={s.card}
+              onHeld={() => setAnswered((l) => [...l, ask.id])} />}
             {open && (
               <div className={s.sheet}>
                 <div data-surface="panel"><TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday} /></div>

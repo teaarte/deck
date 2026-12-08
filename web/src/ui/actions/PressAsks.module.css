@@ -9,7 +9,7 @@
   transform: translateX(-50%);
 }
 
-/* The card steps aside while an answer that holds may be taken back. */
+/* The card steps aside once its answer went. */
 .card:not(:has([data-ask])) {
   display: none;
 }

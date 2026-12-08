@@ -161,10 +161,11 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 	// box is the dock's width, left edge and centre, then whether the screen scrolls.
 	box := `(() => { const d = document.querySelector('[data-dock]').getBoundingClientRect(), m = document.querySelector('[data-main]');
 		return [Math.round(d.width), Math.round(d.left), Math.round(d.left + d.width / 2), m.scrollHeight > m.clientHeight || document.documentElement.scrollHeight > innerHeight].join(' ') })()`
-	// fixed is the dock's height and top and the boxes of the desktop's icon, Deki and the gear, to the hundredth of a pixel.
+	// fixed is the dock's height and top and the boxes of the desktop's icon, Deki, the gear and the last divider.
 	fixed := `(() => { const d = document.querySelector('[data-dock]'), r = (el) => { const x = el.getBoundingClientRect(); return [x.width, x.height, x.top - d.getBoundingClientRect().top].map((v) => v.toFixed(2)).join('x') };
 		return ['dock ' + d.getBoundingClientRect().height.toFixed(2) + '@' + d.getBoundingClientRect().top.toFixed(2), 'home ' + r(d.querySelector('[data-dock-home]')),
-			'deki ' + r(d.querySelector('[data-dock-deki]')), 'gear ' + r(d.querySelector('[data-dock-gear]'))].join(' ') })()`
+			'deki ' + r(d.querySelector('[data-dock-deki]')), 'gear ' + r(d.querySelector('[data-dock-gear]')),
+			'line ' + [...d.querySelectorAll('[data-dock-line]')].map((l) => { const x = l.getBoundingClientRect(); return [x.width, x.height, x.top - d.getBoundingClientRect().top].map((v) => v.toFixed(2)).join('x') }).at(-1)].join(' ') })()`
 	settled := `!document.querySelector('[data-dock-leaving]') && document.querySelector('[data-dock]').getAnimations({ subtree: true }).length === 0`
 	b := Open(t)
 	// sample presses a card of the desktop and gives the dock's width, centre and widening icons of each frame for 700 ms.

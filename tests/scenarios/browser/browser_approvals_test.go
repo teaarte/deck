@@ -15,7 +15,10 @@ func TestRealBrowserADraftWaitsInTheIsland(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/")
-	b.until("a calm island", islandEl+`?.dataset.island === 'idle' && `+islandStill)
+	// A deck with no module grows the island into the first setup; Esc folds it to the calm pill.
+	b.until("the island grown into the first setup", islandEl+`?.querySelector('[data-island-note="setup"]') && `+islandStill)
+	b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
+	b.until("a calm island", islandEl+`?.dataset.island === 'idle' && !('grown' in `+islandEl+`.dataset) && `+islandStill)
 	folded := b.islandAt()
 
 	e.Must("deck.project_import", map[string]any{"starter": "free-models"}, nil)

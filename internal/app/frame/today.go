@@ -49,7 +49,9 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 	}
 	if !works {
 		out = append(out, todayLineView{ID: "access", Kind: "access", Title: tr("No model can work as an agent yet"),
-			Text: tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"), Icon: "key", Tone: "warn"})
+			Text: tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"), Icon: "key", Tone: "warn",
+			Actions: []*manifest.Press{{Label: tr("Add an account"), Icon: "user-plus", Screen: "settings",
+				Params: map[string]any{"tab": "Models", "dialog": "account"}}}})
 	} else if set, err := s.moduleSetUp(ctx, act); err != nil {
 		return nil, err
 	} else if !set {
@@ -182,8 +184,6 @@ func opensOf(l todayLineView) []*manifest.Press {
 	switch l.Kind {
 	case "asks":
 		return open("cockpit", nil, 0)
-	case "access":
-		return open("settings", map[string]any{"tab": "Models"}, 0)
 	case "failures":
 		return open("settings", map[string]any{"tab": "Health"}, 0)
 	case "running":

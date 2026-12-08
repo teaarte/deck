@@ -1389,3 +1389,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-08: deck draws the island black in every theme. A theme sets nothing for it: no token or part styles it,
   and `deck.theme_check` and `deck.theme_save` refuse a part `island` with that reason.
   Modules: a theme drops its part `island`; a skill that styles the island through a theme stops.
+- 2026-12-08: the island grows into the line that no model can work as an agent, or into the first setup with Deki,
+  once no ask waits; it folds by a press outside. The island's widget reads `today`, the first line of
+  `deck.today_get`. That line of access gives a button that opens Settings → Models on the dialog `account`, the
+  adding of an account. The screen `today` is gone: no surface opened it.
+  Modules: a link to `#/deck/today` opens nothing; read `deck.today_get` for the lines of the day.

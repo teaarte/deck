@@ -82,7 +82,7 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 }
 
 // TestRealBrowserARunWithTheNetworkWearsItsHost: a run whose box holds the network wears its host beside its name in
-// what runs, Today says it, and both go with the run; on a desk and a phone.
+// what runs, and it goes with the run; on a desk and a phone.
 func TestRealBrowserARunWithTheNetworkWearsItsHost(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -101,12 +101,8 @@ func TestRealBrowserARunWithTheNetworkWearsItsHost(t *testing.T) {
 		b.Open(e, "#/deck/cockpit")
 		b.until(size.name+": the run wears its sign of the internet", `document.querySelector('[data-pill="Goes to the internet"]')`)
 		b.shot("t9-indicator-" + size.name)
-		b.Open(e, "#/deck/today")
-		b.until(size.name+": Today says what runs with the network", `document.body.innerText.includes('Now with the network: 1')`)
 		e.Must("deck.process_stop", map[string]any{"process": p}, nil)
 		e.WaitState(p, "stopped", "error", "done")
-		b.until(size.name+": the line goes with the run", `!document.body.innerText.includes('Now with the network')`)
-		b.Open(e, "#/deck/cockpit")
 		b.until(size.name+": the sign goes with the run", `document.querySelector('[data-block]') && !document.querySelector('[data-pill="Goes to the internet"]')`)
 	}
 }

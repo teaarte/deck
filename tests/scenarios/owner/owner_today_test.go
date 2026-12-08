@@ -391,8 +391,8 @@ func TestTodayOffersTheFirstSetup(t *testing.T) {
 	}
 	lines := read("")
 	if a, ok := lines["access"]; len(agents) == 0 || !ok || len(a.Actions) != 1 || a.Actions[0]["screen"] != "settings" ||
-		fmt.Sprint(a.Actions[0]["params"]) != "map[tab:Models]" {
-		t.Fatalf("while no model works the line of access opens Settings → Models: %+v", lines)
+		fmt.Sprint(a.Actions[0]["params"]) != "map[dialog:account tab:Models]" {
+		t.Fatalf("while no model works the line of access opens the adding of an account: %+v", lines)
 	}
 	if _, ok := lines["setup"]; ok {
 		t.Fatalf("no line of setup while no model works: %+v", lines)

@@ -189,7 +189,8 @@ func TestTheLinesOfTodayOpenTheirPages(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	e.Project("lab", harness.WidgetsOfWork)
-	lines := harness.BlockData[[]harness.ListItem](t, e.Screen("", "today", nil)["b0"]["items"])
+	var lines []harness.ListItem
+	e.Must("deck.today_get", nil, &lines)
 	opens := map[string]string{}
 	for _, l := range lines {
 		for _, a := range l.Actions {

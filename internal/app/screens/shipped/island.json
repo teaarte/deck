@@ -5,6 +5,8 @@
   "out": [
     {"name": "attention", "type": "object", "source": {"from": "deck.attention_get", "input": {"fields": ["state", "line", "count"]}}},
     {"name": "asks", "type": "object", "source": {"from": "deck.asks_list", "limit": 20, "input": {"fields": ["id", "kind", "project",
-      "what", "headline", "why", "waits", "change", "where", "diff", "details", "topic", "expires_at", "expired", "actions"]}}}
+      "what", "headline", "why", "waits", "change", "where", "diff", "details", "topic", "expires_at", "expired", "actions"]}}},
+    {"name": "today", "type": "array", "items": {"type": "object"}, "source": {"from": "deck.today_get", "where": "kind in ['access', 'setup']", "limit": 1},
+      "value": "{kind: kind, title: title, text: text ?? '', icon: icon, tone: tone ?? '', actions: actions ?? []}"}
   ]
 }

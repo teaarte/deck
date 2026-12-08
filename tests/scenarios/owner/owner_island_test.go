@@ -189,3 +189,50 @@ func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 		return r.State == "ask" && len(r.Ask) == 1 && r.Ask[0].Kind == "question" && r.Ask[0].Topic == topic
 	})
 }
+
+// TestTheIslandSaysNoModelCanWorkAsAnAgent: while no model works as an agent the island's read holds the line that
+// says so, whose button opens the adding of an account; once one works, the first setup with Deki takes its place.
+func TestTheIslandSaysNoModelCanWorkAsAnAgent(t *testing.T) {
+	t.Parallel()
+	// spec: MST-032, DMST-027
+	e := harness.New(t)
+	type line struct {
+		Kind, Title string
+		Actions     []map[string]any
+	}
+	first := func() line {
+		t.Helper()
+		var m map[string]json.RawMessage
+		e.Must("deck.widget_get", map[string]any{"widget": "island"}, &m)
+		var lines []line
+		if err := json.Unmarshal(harness.ChatParts(t, m)["today"], &lines); err != nil || len(lines) != 1 {
+			t.Fatalf("the island gives the first line of Today: %v %s", err, m["data"])
+		}
+		return lines[0]
+	}
+	var models struct {
+		Models []struct{ Name, Agent string }
+	}
+	e.Must("deck.models_list", nil, &models)
+	agents := 0
+	for _, m := range models.Models {
+		if m.Agent != "" {
+			agents++
+			// The self-check of each agent of the test says what a CLI signed out says.
+			e.SQL(`INSERT INTO health (subject, status, error) VALUES (?, 'needs_login', 'not signed in')`, "provider:"+m.Name)
+		}
+	}
+	if agents == 0 {
+		t.Fatal("the test's deck has agents to sign out")
+	}
+	l := first()
+	if l.Kind != "access" || l.Title != "No model can work as an agent yet" || len(l.Actions) != 1 || l.Actions[0]["screen"] != "settings" ||
+		fmt.Sprint(l.Actions[0]["params"]) != "map[dialog:account tab:Models]" || l.Actions[0]["label"] != "Add an account" {
+		t.Fatalf("while no model works the island says so and its button adds an account: %+v", l)
+	}
+	// The self-checks of the agents say they work again.
+	e.SQL(`DELETE FROM health WHERE subject LIKE 'provider:%'`)
+	if l := first(); l.Kind != "setup" || l.Title != "Set deck up with Deki" || len(l.Actions) != 1 || l.Actions[0]["command"] != "deck.chat_send" {
+		t.Fatalf("once a model works the island offers the first setup with Deki: %+v", l)
+	}
+}

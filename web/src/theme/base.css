@@ -13,8 +13,6 @@
   --deck-tile-shadow: var(--mantine-shadow-md);
   --deck-tile-lift: scale(1.015);
   --deck-cockpit: var(--mantine-primary-color-filled);
-  --deck-toast: #0e1116;
-  --deck-toast-text: #fff;
   --deck-island: #000;
   --deck-island-text: #fff;
   --deck-side: var(--deck-fill, var(--mantine-color-default-hover));
@@ -26,11 +24,6 @@
   --deck-layer-full-close: 191;
   --deck-layer-preview: 300;
   --deck-layer-asks: 350;
-  --deck-layer-toast: 400;
-}
-
-[data-mantine-color-scheme='dark'] {
-  --deck-toast: #2b2d33;
 }
 
 /* What floats over the page wears the material of a dialog, with no blur. */
@@ -46,7 +39,6 @@
 /* A tile without a picture or a color of the theme takes a color of its name. */
 [data-app-tile] {
   --deck-tile-auto: linear-gradient(135deg, hsl(var(--hue) 70% 55%), hsl(calc(var(--hue) + 50) 75% 40%));
-  --deck-tile-veil-auto: rgb(from var(--deck-tile-text) calc(255 - r) calc(255 - g) calc(255 - b) / 0.6);
   --deck-widget-card-auto: color-mix(in srgb, hsl(var(--hue) 70% 55%) 14%, var(--deck-panel-bg, var(--mantine-color-body)));
 }
 

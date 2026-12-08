@@ -27,13 +27,12 @@ asks, as a theme of its own name.
 3. `mood` is the style of pictures in this theme in one or two sentences — the covers of modules are drawn by it,
    each kept for its theme (Covers below).
 4. The cards of modules have their own tokens: `tile` (a card without a cover), `tile-shade`, `tile-text`,
-   `tile-veil` (under the text of a card over its picture; empty for the color opposite to `tile-text`), `widget-card` (a card that shows the view of its module without a cover;
+   `widget-card` (a card that shows the view of its module without a cover;
    a soft color by the module's name when empty — give each theme its own rather than white; with a cover the view
    stands on a veil over it), `tile-icon`, `tile-shadow`, `tile-lift`, and of their grid
    `tile-min`, `tile-height`, `tile-gap` (one cell: a card stands on whole cells); classes `.widget` (the view of a
    module in its card), `.left-out` (the mark of the blocks a card has no room for) and `.placing` (a card while the
-   owner places the tiles); `meadow` is the ground at the foot of the page, `toast` and `toast-text` the note with
-   Undo. Text on a card without a cover needs 4.5:1 under the last stop of its shade.
+   owner places the tiles); `meadow` is the ground at the foot of the page. Text on a card without a cover needs 4.5:1 under the last stop of its shade.
 5. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
    catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,
    backdrop-filter, box-shadow or border-radius on a surface (`catalog.surfaces`): that is its material. A card of a module is `.tile` (`[data-cover]` one with a

@@ -1394,3 +1394,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.today_get`. That line of access gives a button that opens Settings → Models on the dialog `account`, the
   adding of an account. The screen `today` is gone: no surface opened it.
   Modules: a link to `#/deck/today` opens nothing; read `deck.today_get` for the lines of the day.
+- 2026-12-08: the theme tokens `toast`, `toast-text` and `tile-veil` are gone: deck draws nothing by them. A stored
+  theme that has them is worn without them and read with a warning; `deck.theme_check` and `deck.theme_save` refuse them.
+  Modules: a theme drops `toast`, `toast-text` and `tile-veil`; the part `toast` stays.

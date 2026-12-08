@@ -246,7 +246,7 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
   "tokens": {"cockpit": "linear-gradient(180deg, #ffffff, #f2f6ee)", "tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
     "tile-icon": "var(--accent-light)", "tile-min": "240px", "tile-height": "200px", "tile-lift": "translateY(-2px)",
-    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)", "toast": "#1b1b21", "widget-row-gap": "2px",
+    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)", "widget-row-gap": "2px",
     "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)", "dialog-radius": "20px"},
   "parts": {"notification": {"radius": "14px"}, "tabs": {"weight": "600"}, "bubble": {"radius": "18px"}, "menu": {"radius": "12px"}},
   "css": ".today[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-big]) .tile-icon { color: var(--accent) }\n.board-card { border-radius: 8px }\n.toast .button { font-weight: 600 }\n.place[data-active] { font-weight: 700 }\n.widget-row { border-radius: 4px }"}`
@@ -272,17 +272,26 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	}
 
 	faint := map[string]string{
-		"tile-text on cockpit reads":   `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"cockpit": "#fff3bf", "tile-shade": "none"}}`,
-		"tile-text on tile reads":      `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile": "#ffffff", "tile-shade": "none"}}`,
-		"toast-text on toast reads":    `{"version": 1, "title": {"en": "X"}, "mood": "m", "light": {"toast": "#f1f3f5"}}`,
-		"tile-text on tile-veil reads": `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile-veil": "rgb(0 0 0 / 0.2)"}}`,
-		"a theme reads the states":     `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".tile[data-app] { color: red }"}`,
+		"tile-text on cockpit reads": `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"cockpit": "#fff3bf", "tile-shade": "none"}}`,
+		"tile-text on tile reads":    `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile": "#ffffff", "tile-shade": "none"}}`,
+		"toast is no token now":      `{"version": 1, "title": {"en": "X"}, "mood": "m", "light": {"toast": "#f1f3f5"}}`,
+		"tile-veil is no token now":  `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile-veil": "rgb(0 0 0 / 0.2)"}}`,
+		"a theme reads the states":   `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".tile[data-app] { color: red }"}`,
 	}
 	for want, text := range faint {
 		e.Must("deck.theme_check", map[string]any{"text": text}, &c)
 		if c.OK || !strings.Contains(strings.Join(c.Problems, "\n"), want) {
 			t.Fatalf("check of %s: want %q, got %+v", text, want, c)
 		}
+	}
+	// A save refuses the toast tokens.
+	toast := `{"version": 1, "title": {"en": "Ink"}, "mood": "m", "tokens": {"toast": "#1b1b21", "toast-text": "#ffffff"}}`
+	e.Refused("deck.theme_save", map[string]any{"name": "ink", "text": toast}, 422, "toast is no token now")
+	// A theme a model wrote with the toast tokens before they went: worn without them, and said.
+	e.PlantRevision("", "themes/ink.json", toast)
+	e.Must("deck.theme_get", map[string]any{"name": "ink"}, &l)
+	if len(l.Problems) != 2 || !strings.Contains(l.Problems[0], "toast is no token now") || strings.Contains(l.CSS, "--deck-toast") {
+		t.Fatalf("a theme with the toast tokens is read with a warning and worn without them: %+v", l)
 	}
 }
 

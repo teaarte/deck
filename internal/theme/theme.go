@@ -33,7 +33,7 @@ type Theme struct {
 	Dark    map[string]string            `json:"dark,omitempty"`
 	Parts   map[string]map[string]string `json:"parts,omitempty"`
 	CSS     string                       `json:"css,omitempty"`
-	// Retired are the names of a theme before format 18 that Parse left out, each with what stands for it now.
+	// Retired are the names deck no longer reads that Parse left out of a theme, each with what stands for it now.
 	Retired []string `json:"-"`
 }
 
@@ -176,8 +176,8 @@ func Builtins() []string {
 	return out
 }
 
-// Parse reads a theme by its schema; a theme that fails it cannot be worn. The names of a theme before format 18 are
-// left out and said in Retired.
+// Parse reads a theme by its schema; a theme that fails it cannot be worn. The names deck no longer reads are left
+// out and said in Retired.
 func Parse(raw []byte) (*Theme, error) {
 	raw, retired := lift(raw)
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
@@ -202,8 +202,8 @@ func Parse(raw []byte) (*Theme, error) {
 var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow", "tile": "tile, tile-radius, tile-shadow",
 	"widget": "widget-card", "dialog": "dialog, dialog-radius, dialog-shadow"}
 
-// lift takes out of a theme the token island and the parts that are surfaces now, and names each; any other text
-// as it is.
+// lift takes out of a theme the tokens deck no longer reads and the parts that are surfaces now, and names each;
+// any other text as it is.
 func lift(raw []byte) ([]byte, []string) {
 	var doc map[string]json.RawMessage
 	if json.Unmarshal(raw, &doc) != nil {
@@ -226,6 +226,12 @@ func lift(raw []byte) ([]byte, []string) {
 			if _, ok := m["island"]; ok {
 				delete(m, "island")
 				out = append(out, k+": island is the token panel now")
+			}
+			for _, n := range []string{"tile-veil", "toast", "toast-text"} {
+				if _, ok := m[n]; ok {
+					delete(m, n)
+					out = append(out, fmt.Sprintf("%s: %s is no token now: deck draws nothing by it", k, n))
+				}
 			}
 		})
 	}
@@ -519,8 +525,8 @@ func (t *Theme) Contrast() []string {
 	return out
 }
 
-// pairs is the contrast of text and dimmed on each surface they sit on, of the text of a card on the cockpit and a
-// card without a cover under its shade, and of a toast.
+// pairs is the contrast of text and dimmed on each surface they sit on, and of the text of a card on the cockpit and a
+// card without a cover under its shade.
 func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 	base := rgba{1, 1, 1, 1}
 	if scheme == "dark" {
@@ -570,7 +576,7 @@ func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 			return nil, err
 		}
 	}
-	for _, pair := range [][3]string{{"tile-text", "cockpit", "tile-shade"}, {"tile-text", "tile", "tile-shade"}, {"toast-text", "toast", ""}, {"text", "widget-card", ""}} {
+	for _, pair := range [][3]string{{"tile-text", "cockpit", "tile-shade"}, {"tile-text", "tile", "tile-shade"}, {"text", "widget-card", ""}} {
 		if cs.tokens[pair[1]] == "" {
 			continue
 		}
@@ -589,18 +595,6 @@ func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 			}
 		}
 		least(pair[0]+" on "+pair[1], fg, bgs)
-	}
-	// A veil lies over a picture of any color: the text on it is read over white and over black under it.
-	if v := cs.tokens["tile-veil"]; v != "" {
-		fg, err := cs.color(cs.tokens["tile-text"])
-		if err != nil {
-			return nil, fmt.Errorf("tile-text: %w", err)
-		}
-		veil, err := cs.color(v)
-		if err != nil {
-			return nil, fmt.Errorf("tile-veil: %w", err)
-		}
-		least("tile-text on tile-veil", fg, []rgba{veil.over(rgba{1, 1, 1, 1}), veil.over(rgba{0, 0, 0, 1})})
 	}
 	for _, fg := range []string{"text", "dimmed"} {
 		c, err := cs.color(cs.tokens[fg])

@@ -1,3 +1,4 @@
+import { authed } from './api';
 import { signedOut } from './signin';
 import { createStore, useStore } from './store';
 
@@ -77,12 +78,21 @@ function openSource() {
       if (!mine()) return;
       setLost(true);
       if (!closed) return;
-      if (listeners.size && !signedOut()) retry = setTimeout(openSource, 3000);
-      else source = undefined;
+      void again(ch);
     },
   });
   source = ch;
   heard();
+}
+
+// again asks deck by a plain request whether the page may still follow, as a closed stream says nothing of why: a
+// refusal signs the page out, else the channel opens again after a pause.
+async function again(ch: Channel | undefined) {
+  const r = await authed('/api/events', { headers: { Accept: 'text/event-stream' } }).catch(() => undefined);
+  void r?.body?.cancel().catch(() => undefined);
+  if (ch !== source) return;
+  if (listeners.size && !signedOut()) retry = setTimeout(openSource, 3000);
+  else source = undefined;
 }
 
 // events follows the live channel of the page; the last one to leave closes it.

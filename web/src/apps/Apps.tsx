@@ -7,7 +7,9 @@ import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolder
 import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
 import { dropParam, href, useMoving, useRoute } from '../app/router';
+import { sliding } from '../app/useChatLayout';
 import { useLiveRead } from '../hooks/useLiveRead';
+import { useStore } from '../lib/store';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
 import { nameHash } from '../lib/format';
@@ -91,6 +93,18 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>) {
   return cell;
 }
 
+// useSettled is the width the tiles lay out for: while the chat slides, the narrower of the column's widths before
+// and after the slide, so the cards move once and not at every width between.
+function useSettled(width: number, ref: React.RefObject<HTMLDivElement | null>) {
+  const by = useStore(sliding);
+  const held = useRef<number | undefined>(undefined);
+  const now = (plus = 0) => Math.round((ref.current?.getBoundingClientRect().width ?? width) + plus);
+  if (by !== undefined) held.current ??= by < 0 ? now(by) : width;
+  // Measured a frame late, the width is let go once it is the one the slide ended at.
+  else if (held.current !== undefined && width === now()) held.current = undefined;
+  return held.current ?? width;
+}
+
 const EMPTY: Saved = { columns: 0, own: false, cards: [] };
 // While a card moves or grows it may lie over others, which stay in place; the layout settles on release.
 const OVER = getCompactor(null, true);
@@ -111,8 +125,9 @@ export function Apps() {
   // Known from the first draw, so the cells do not shift once the query answers.
   const phone = useMediaQuery(NARROW, matchMedia(NARROW).matches, { getInitialValueInEffect: false });
   const dark = useComputedColorScheme('light') === 'dark';
-  const { width, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
-  if (mounted) seen.width = width;
+  const { width: room, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
+  if (mounted) seen.width = room;
+  const width = useSettled(room, containerRef);
   const measured = useCell(containerRef);
   // A phone keeps half the gap between its cards.
   const cell = phone ? { ...measured, gap: measured.gap / 2 } : measured;
@@ -137,6 +152,12 @@ export function Apps() {
   const saving = useRef<{ queue: Promise<unknown>; left: number }>({ queue: Promise.resolve(), left: 0 });
   useEffect(() => { if (!saving.current.left) { setMoved(undefined); setHeld(undefined); } }, [saved, cols]);
   const cells = (moved ?? derive(saved, ids, cols)).filter((c) => ids.includes(c.i));
+  // The grid takes a new layout only in its effect, so it takes the columns and width there too, keeping its cells'
+  // size until then and as many columns as either layout needs: the cards move once.
+  const [grid, setGrid] = useState({ cols, width });
+  useEffect(() => setGrid((g) => (g.cols === cols && g.width === width ? g : { cols, width })), [cols, width]);
+  const across = Math.max(cols, grid.cols);
+  const span = (grid.width - cell.gap * (grid.cols - 1)) / grid.cols;
   const keep = (layout: Layout | Cell[], into: Record<string, string> = inFolder) => {
     const next = layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }));
     setMoved(next);
@@ -302,8 +323,8 @@ export function Apps() {
       )}
       <div ref={containerRef} className={s.room} data-cols={cols}>
         {mounted && (
-          <GridLayout width={width} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
-            gridConfig={{ cols, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
+          <GridLayout width={span * across + cell.gap * (across - 1)} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
+            gridConfig={{ cols: across, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
             dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out], [data-widget-draw]' }}
             resizeConfig={{ enabled: placing, handles: ['se'] }}
             onDrag={(_l, _o, item, _p, e) => { dragged.current = Date.now(); hover(item ? target(item.i, e) : undefined); }}

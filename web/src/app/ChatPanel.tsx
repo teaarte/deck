@@ -8,7 +8,7 @@ import { useResizable } from '../hooks/useResizable';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
 import { still } from './router';
 import s from './shell.module.css';
-import type { useChatLayout } from './useChatLayout';
+import { sliding, type useChatLayout } from './useChatLayout';
 
 type Layout = ReturnType<typeof useChatLayout>;
 
@@ -38,9 +38,13 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
     const el = aside.current;
     if (!el) return undefined;
     el.getAnimations().forEach((a) => a.cancel());
-    const away = `${-(el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft))}px`;
-    const frames = [{ marginRight: away }, { marginRight: '0px' }];
-    return el.animate(open ? frames : frames.reverse(), { duration: SLIDE, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    const by = el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft);
+    const frames = [{ marginRight: `${-by}px` }, { marginRight: '0px' }];
+    sliding.set(open ? -by : by);
+    const move = el.animate(open ? frames : frames.reverse(), { duration: SLIDE, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    const end = () => { if (el.getAnimations().length === 0) sliding.set(undefined); };
+    move.finished.then(end, end);
+    return move;
   };
   // Closing keeps the panel drawn while it slides out: leaving holds it until the slide ends.
   useLayoutEffect(() => {

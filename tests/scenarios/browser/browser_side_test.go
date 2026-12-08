@@ -221,3 +221,61 @@ func TestRealBrowserTheChatSlidesIn(t *testing.T) {
 	b.until("the motion off", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-dock-deki]') && !matchMedia('(prefers-reduced-motion: reduce)').matches`)
 	cut("with the motion off")
 }
+
+// TestRealBrowserTheGridLaysOutOnce: while the chat slides in and out, the desktop's widgets are laid out once for the
+// column's final width, never for a width between.
+func TestRealBrowserTheGridLaysOutOnce(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		e.Project(name, harness.PlainManifest)
+	}
+	for _, name := range []string{"shelf", "board"} {
+		e.Project(name, harness.WidgetsManifest)
+		e.Must("deck.record_upsert", map[string]any{"project": name, "collection": "items", "records": harness.Jsonl(map[string]any{"name": "a", "n": 1})}, nil)
+	}
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	b.Open(e, "#/")
+	b.until("the cards and Deki in the dock", `document.querySelector('[data-dock-deki]') && document.querySelector('[data-cell="board"] [data-widget-view]')`)
+	b.eval(`(document.querySelector('[data-chat-close]')?.click(), '')`)
+	b.until("the chat closed", `!document.querySelector('[data-chat-panel]') && !document.querySelector('aside[data-panel]')?.offsetParent`)
+	wide := colsOf(b)
+	place(b, wide, harness.DeskCard{ID: "shelf", W: 2, H: 2}, harness.DeskCard{ID: "board", X: 2, W: 2, H: 1},
+		harness.DeskCard{ID: "alpha", X: 4, W: 1, H: 1}, harness.DeskCard{ID: "beta", X: 2, Y: 1, W: 1, H: 1}, harness.DeskCard{ID: "gamma", X: 3, Y: 1, W: 1, H: 1})
+	b.open(b.base + "/?placed=1#/")
+	b.until("the cards of their sizes", `document.querySelector('[data-cell="board"] [data-widget-view]') && document.querySelector('[data-cell="shelf"]').getBoundingClientRect().height > document.querySelector('[data-cell="board"]').getBoundingClientRect().height`)
+
+	// slide presses a button and counts, frame by frame until the slide has long ended, how often the layout the grid
+	// gives its cards changes: their places and widths as the grid sets them, not as a transition draws them.
+	slide := func(button string) (n struct {
+		Changes, Cols int
+		From, To      string
+	}) {
+		t.Helper()
+		out := b.eval(`(async () => {
+			const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+			const laid = () => [...document.querySelectorAll('[data-cols] .react-grid-item')].map((c) => c.dataset.cell + ' ' + c.style.transform + ' ' + c.style.width).sort().join('|');
+			const from = laid();
+			let last = from, changes = 0;
+			document.querySelector('` + button + `').click();
+			const end = performance.now() + 2000;
+			while (performance.now() < end) { await frame(); const now = laid(); if (now !== last) { changes++; last = now; } }
+			return JSON.stringify({ changes, cols: Number(document.querySelector('[data-cols]').dataset.cols), from, to: last });
+		})()`)
+		if err := json.Unmarshal([]byte(out), &n); err != nil {
+			t.Fatalf("the slide tells its layouts: %s", out)
+		}
+		return n
+	}
+	in := slide("[data-dock-deki]")
+	out := slide("[data-chat-close]")
+	t.Logf("columns %d, in %+v, out %+v", wide, in, out)
+	if in.Cols > wide-2 || out.Cols != wide {
+		t.Fatalf("the chat narrows the grid by two columns or more and gives them back: %d, in %+v, out %+v", wide, in, out)
+	}
+	if in.Changes != 1 || out.Changes != 1 || out.To != in.From {
+		t.Fatalf("the grid lays out once as the chat slides in and once as it slides out, back as it was: in %+v, out %+v", in, out)
+	}
+}

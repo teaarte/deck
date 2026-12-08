@@ -13,6 +13,23 @@
   margin-top: auto;
   padding: 0 6px;
   overflow: clip;
+  /* The dock stands apart from the fade between screens, so it never shows twice in two sizes. */
+  view-transition-name: deck-dock;
+}
+
+/* Between screens only the live dock shows, its icons widening in as they come. */
+::view-transition-old(deck-dock) {
+  display: none;
+}
+
+::view-transition-new(deck-dock),
+::view-transition-group(deck-dock) {
+  animation: none;
+}
+
+/* A card growing into its screen passes under the dock, as the screen does after. */
+::view-transition-group(deck-dock) {
+  z-index: 1;
 }
 
 .dock[hidden] {

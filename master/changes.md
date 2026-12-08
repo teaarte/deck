@@ -1370,3 +1370,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   except those a run of the master works on; it answers `closed` beside `read`. Today's "What was" lists only what is
   not read or closed; the history of each stays in "Done without you" and the Schedule.
   Modules: a module that reads `feed_list` with `unread` for notes alone gives `kind: note`.
+- 2026-12-08: a module that waits to be enabled (an import, a starter, a draft the master built, a library install)
+  is an ask of kind `enable` in `deck.asks_list`, counted by `deck.attention_get`, so it waits in the island and on
+  Today: headline "Enable <module>", `why` its description, `change` the rights enabling grants, `details` what it
+  still lacks, and the buttons `enable` (`deck.project_enable` of the revision in its `payload`, with the owner's fresh
+  passkey), `review` (the screen `draft`) and `later`. `deck.ask_answer` refuses it; enabling or deleting the draft
+  closes it, and a new revision of its manifest replaces it. `project_draft_list` gives `grants` and `first`.
+  Modules: a prompt or skill that tells the owner to find a draft on its card may say it waits on Today too; a script
+  that expects `asks_list` empty beside a draft skips the asks of kind `enable`.

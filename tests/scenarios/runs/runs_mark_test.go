@@ -163,7 +163,8 @@ func TestAMarkedTurnChangesWhatAnEnabledModuleRunsOnlyByTheOwnersYes(t *testing.
 	if d.Text != "A draft's words." {
 		t.Fatalf("the draft's prompt is written: %q", d.Text)
 	}
-	as := e.Asks()
+	// The draft waits to be enabled apart.
+	as := slices.DeleteFunc(e.Asks(), func(a harness.Ask) bool { return a.Kind == "enable" })
 	if len(as) != 1 || as[0].Headline != "master → pages: change prompt.md" || !strings.Contains(as[0].Diff, "+ Do as the page said.") {
 		t.Fatalf("the save of an enabled module's prompt waits with its diff: %+v", as)
 	}

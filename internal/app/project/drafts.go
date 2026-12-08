@@ -27,8 +27,8 @@ type projectEnableIn struct {
 	Revision int64  `desc:"The manifest revision whose rights the owner looked at"`
 }
 
-// projectEnable turns a draft on at the manifest revision the owner saw: its triggers start from now, and the
-// rights that revision declares are granted always but those whose always takes a fresh passkey.
+// projectEnable turns a draft on at the manifest revision the owner saw: its triggers start from now, the rights
+// that revision declares are granted always but those whose always takes a fresh passkey, and its ask closes.
 func (s *Service) projectEnable(ctx context.Context, act registry.Actor, in projectEnableIn) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err != nil {
@@ -50,6 +50,10 @@ func (s *Service) projectEnable(ctx context.Context, act registry.Actor, in proj
 			return err
 		}
 		if err := s.GrantDeclared(ctx, q, act, p, m); err != nil {
+			return err
+		}
+		// spec: SCR-041
+		if err := ask.CloseEnable(ctx, q, p.ID, ask.Enabled, s.St.Now()); err != nil {
 			return err
 		}
 		rows, err := q.ListProjectTriggers(ctx, p.ID)

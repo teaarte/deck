@@ -28,6 +28,9 @@ type draftView struct {
 	Rights      string `json:"rights,omitempty"`
 	Models      string `json:"models,omitempty"`
 	Lacks       string `json:"lacks,omitempty"`
+	// Grants are what enabling it grants, a right a line, and First what asks the owner the first time once enabled.
+	Grants []string `json:"grants,omitempty"`
+	First  []string `json:"first,omitempty"`
 	// Secrets says some secret it names is not set yet.
 	Secrets bool `json:"secrets"`
 	// Link is the https link it was installed from; NotFromLibrary says the link is not an entry of the library.
@@ -60,7 +63,8 @@ func (s *Service) draftOf(ctx context.Context, act registry.Actor, in projectDra
 	ws := words.In(registry.Lang(ctx))
 	tr := func(t string) string { return manifest.TrText(ws, t) }
 	v := s.viewProject(ctx, p, ms[p.ID], nil, registry.Lang(ctx))
-	out := draftView{ID: p.ID, Name: p.Name, Title: v.Title, Icon: v.Icon, Description: v.Description, Revision: v.Revision, Draft: p.Status == "draft"}
+	out := draftView{ID: p.ID, Name: p.Name, Title: v.Title, Icon: v.Icon, Description: v.Description, Revision: v.Revision, Draft: p.Status == "draft",
+		Grants: v.Rights, First: v.Asks}
 	gs, err := s.St.Q.ListGrants(ctx, p.ID)
 	if err != nil {
 		return out, err

@@ -72,6 +72,8 @@ func buttons(r askView) []*manifest.Press {
 		return out
 	case r.Kind == ask.KindSignIn && ask.Provider(db.Ask{Kind: r.Kind, Payload: string(r.Payload)}):
 		return []*manifest.Press{primary(held("retry", "retry")), held("new_session", "new_session")}
+	case r.Kind == ask.KindEnable:
+		return enableButtons(r)
 	case r.Kind == ask.KindUnknown:
 		return []*manifest.Press{primary(held("retry", "retry")), held("mark_done", "done")}
 	case r.Kind == ask.KindSignIn:

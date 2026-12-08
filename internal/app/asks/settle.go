@@ -19,14 +19,17 @@ func (s *Service) Follow(bus *events.Bus) {
 	bus.Follow(s.Go, topics, func(ctx context.Context, _ int64, _ []string) { s.Settle(ctx) })
 }
 
-// Settle closes the calls waiting for the owner that deck need not ask about any more: one whose change is in force
-// already as done, one whose subject changed since as out of date; each caller hears it.
+// Settle closes the calls waiting for the owner that deck need not ask about any more, one in force already as done,
+// one whose subject changed as out of date, each caller hearing it; and keeps the ask of each draft as it stands.
 func (s *Service) Settle(ctx context.Context) {
 	open, err := s.St.Q.ListOpenCallAsks(ctx)
 	for _, a := range open {
 		if _, e := s.settle(ctx, a, false); e != nil {
 			err = e
 		}
+	}
+	if e := s.drafts(ctx); e != nil {
+		err = e
 	}
 	if err != nil && ctx.Err() == nil {
 		slog.Error("settle asks", "err", err)

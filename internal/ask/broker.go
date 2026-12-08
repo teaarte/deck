@@ -15,7 +15,8 @@ import (
 	"deck2/internal/store/db"
 )
 
-// The kinds of ask: a question of an agent, a request about a call, an unknown outcome and a sign-in.
+// The kinds of ask: a question of an agent, a request about a call, an unknown outcome, a sign-in and a module to
+// enable. spec: GATE-036
 const (
 	KindQuestion = "question"
 	// KindCall waits for the owner's answer to a call that needs a right: deck makes it once allowed, or the agent's
@@ -26,7 +27,35 @@ const (
 	// KindSignIn asks the owner to sign in to a site or service, its payload naming the site or the tool, or to log a
 	// provider in again and pick one of LoginAnswers.
 	KindSignIn = "sign_in"
+	// KindEnable is a draft that waits for the owner to enable it at the revision of its manifest its payload names;
+	// deck.project_enable of that revision closes it, and no answer does.
+	KindEnable = "enable"
 )
+
+// Enable is the payload of an ask of KindEnable: the revision of the manifest the owner enables.
+type Enable struct {
+	Revision int64 `json:"revision"`
+}
+
+// Enabled is the answer deck gives itself to the ask of a draft the owner enabled.
+const Enabled = "enabled"
+
+// CloseEnable closes the open asks of KindEnable of a project inside the caller's Tx with answer.
+func CloseEnable(ctx context.Context, q *db.Queries, project int64, answer string, now time.Time) error {
+	open, err := q.ListOpenProjectAsks(ctx, store.ID(project))
+	if err != nil {
+		return err
+	}
+	for _, a := range open {
+		if a.Kind != KindEnable {
+			continue
+		}
+		if _, err := q.AnswerAsk(ctx, db.AnswerAskParams{Answer: answer, Now: store.Time(now), ID: a.ID}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // The states of an ask: open until answered, expired or dismissed.
 const (
@@ -58,6 +87,7 @@ var answers = map[string]struct {
 }{
 	login:       {LoginAnswers, "answer a sign-in of a provider with retry or new_session"},
 	KindUnknown: {UnknownAnswers, "answer an unknown outcome with retry or done"},
+	KindEnable:  {nil, "a module is enabled by deck.project_enable of the revision of its manifest, with your passkey"},
 	KindCall:    {[]string{"allow", "allow_work", "allow_always", "deny", "deny:"}, "answer a request with allow, allow_work, allow_always, deny or deny:<reason>"},
 }
 

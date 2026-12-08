@@ -242,7 +242,10 @@ func (s *Service) rows(ctx context.Context, act registry.Actor, lang string, wai
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, s.said(ctx, q, r, in, waits))
+		if r = s.said(ctx, q, r, in, waits); waits && q.Kind == ask.KindEnable {
+			r = s.draft(ctx, act, in, r)
+		}
+		out = append(out, r)
 	}
 	if len(out) > 0 {
 		s.shown(ctx, act)
@@ -362,6 +365,8 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 	case ask.KindSignIn:
 		pl, _ := ask.Decode[ask.SignIn](q.Payload)
 		r.Where = cmp.Or(pl.Site, pl.Tool)
+	case ask.KindEnable:
+		r.Headline = fmt.Sprintf("Enable %s", r.Project)
 	}
 	return r, nil
 }
@@ -516,8 +521,8 @@ func confirmFields(in map[string]any) string {
 func (s *Service) listCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("asks_list", "Waiting for you",
-			"Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes and sign-ins, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
-			registry.OwnerSide, s.asksList).Brief("id", "headline", "kind").On(events.Asks),
+			"Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
+			registry.OwnerSide, s.asksList).Brief("id", "headline", "kind").On(events.Asks, events.Projects),
 	}
 }
 

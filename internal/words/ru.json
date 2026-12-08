@@ -234,6 +234,8 @@
   "Nothing new": "Ничего нового",
   "Sign-in": "Вход",
   "Unknown outcome": "Неизвестный исход",
+  "Module to enable": "Модуль ждёт включения",
+  "Enable %s": "Включить %s",
   "Action": "Действие",
   "done without you": "сделано без вас",
   "All is well: nothing to decide, no failures.": "Всё в порядке: решать нечего, сбоев нет.",

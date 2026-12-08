@@ -66,8 +66,8 @@ func TestDraftRunsOnlyTrialsAndNoTriggersUntilEnabled(t *testing.T) {
 	}
 	var asks []harness.Ask
 	e.Must("deck.asks_list", nil, &asks)
-	if len(asks) != 0 {
-		t.Fatalf("a trial asks the owner nothing: %+v", asks)
+	if len(asks) != 1 || asks[0].Kind != "enable" {
+		t.Fatalf("a trial asks the owner nothing; only the draft waits to be enabled: %+v", asks)
 	}
 	var child struct{ Process int64 }
 	_ = json.Unmarshal([]byte(res.Child), &child)

@@ -28,7 +28,8 @@ var cliTitles = map[string]string{"claude-code": "Claude Code", "codex": "Codex"
 // Accounts are the owner's sign-ins (logins of CLIs, ACP agents, connections of keys) from what a read of the models
 // gave, and adds the kinds of account this deck may add. spec: MDL-045, DMDL-029
 func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []provider.Connection, agents []provider.Agent,
-	seats []provider.Seat) ([]provider.Account, []provider.AccountAdd) {
+	on provider.Ledger) ([]provider.Account, []provider.AccountAdd) {
+	seats := on.Seats
 	ws := words.In(registry.Lang(ctx))
 	tr := func(p string) string { return manifest.TrText(ws, p) }
 	accounts, adds := []provider.Account{}, []provider.AccountAdd{}
@@ -47,7 +48,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	for _, c := range conns {
 		switch v, ok := seat[c.Name]; {
 		case c.API == "cli" && ok && v.Login == c.Name:
-			a := provider.Account{Name: c.Name, Type: "cli", Agent: c.Agent, Logo: c.Agent, Status: v.Status, Error: v.Error, Model: c.Name,
+			a := provider.Account{Name: c.Name, Type: "cli", Agent: c.Agent, Logo: c.Agent, Status: v.Status, Error: v.Error,
 				Builtin: c.Name == c.Agent, Removable: c.Name != c.Agent}
 			if g, ok := agent[c.Name]; ok && a.Builtin {
 				a.Status, a.Error = g.Status, g.Error
@@ -56,7 +57,6 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			if h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Limit(c.Name)); err == nil {
 				a.Limit = tr(h.Error)
 			}
-			a.Can = slices.Clone(v.Can)
 			accounts = append(accounts, a)
 		case c.API != "cli":
 			cv := c
@@ -90,37 +90,13 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		if a.Type != "key" {
 			a.Line = stateLine(a.Status, a.Error, a.Line, a.Limit, tr)
 		}
-		a.Roles = []string{}
-		var said []string
-		modules := map[string]bool{}
+		var mine []provider.Seat
 		for _, m := range seats {
-			if !worksFor(*a, m) {
-				continue
-			}
-			for _, r := range m.Serves {
-				if !slices.Contains(a.Roles, r) {
-					a.Roles = append(a.Roles, r)
-					said = append(said, tr(provider.RoleWord(r)))
-				}
-			}
-			for _, p := range m.Modules {
-				modules[p] = true
+			if worksFor(*a, m) {
+				mine = append(mine, m)
 			}
 		}
-		if n := len(modules); n > 0 {
-			said = append(said, tr(fmt.Sprintf("in %d modules", n)))
-		}
-		a.Serves = strings.Join(said, " · ")
-		if a.Serves == "" {
-			a.Serves = tr("no work yet")
-		}
-		can := a.Can
-		a.Can, a.CanLabels = []string{}, []string{}
-		for _, r := range can {
-			if !slices.Contains(a.Roles, r) {
-				a.Can, a.CanLabels = append(a.Can, r), append(a.CanLabels, tr(provider.RoleWord(r)))
-			}
-		}
+		give(a, mine, on.Jobs, tr)
 	}
 	for _, pv := range s.Builtin {
 		g, ok := agent[pv.Name()]
@@ -138,6 +114,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			}
 		}
 		add.Taken = slices.Sorted(maps.Keys(taken))
+		add.Modules = willWork(on, pv.Name(), add.Name, add.Title, tr)
 		adds = append(adds, add)
 	}
 	adds = append(adds,

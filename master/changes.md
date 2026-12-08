@@ -1451,3 +1451,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   failure that comes while the master's run on the same project and command is still open reaches that run as a
   message instead of being lost.
   Modules: a manifest of the master the owner edited that keeps a trigger `on: incident` drops it.
+- 2026-12-09: an account of `deck.models_list`'s `accounts` names its work: `serves` names the modules and commands
+  whose work goes to it ("<module> · <command>", the rest counted), `works` lists them all and `idle` says why none
+  does and what to press, by the fit of a model to a work; `give`, `give_groups` and `give_notes` offer the works it
+  fits by their titles, grouped by module, each with the model it has now, as `{value, label}` items whose value is
+  `deck.assignment_set`'s `assignments`; `roles`, `can`, `can_labels` and `model` are gone. Each CLI of `adds` gives
+  `modules`, the modules that will work on a login added to it.
+  Modules: nothing to change; a script that read an account's `roles` or `can` reads `works` and `give`.

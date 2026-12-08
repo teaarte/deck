@@ -299,7 +299,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 	for i := range out.Agents {
 		out.Agents[i].Error = tr(out.Agents[i].Error)
 	}
-	out.Accounts, out.Adds = s.Accounts(ctx, act, out.Connections, out.Agents, seats(&out))
+	out.Accounts, out.Adds = s.Accounts(ctx, act, out.Connections, out.Agents, s.ledger(ctx, act, b, &out, registry.Lang(ctx)))
 	out.Waits = waits(&out, tr)
 	if in.Period != "" && act.OwnerSide() {
 		err = s.used(ctx, act, in.Period, out.Models, tr)

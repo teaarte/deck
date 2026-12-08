@@ -46,38 +46,59 @@ type Account struct {
 	Status string `json:"status"`
 	Line   string `json:"line"`
 	Error  string `json:"error,omitempty"`
-	// Roles are the kinds of work of the workspace assigned to it, Serves them in words with the modules it works in.
-	Roles  []string `json:"roles"`
+	// Serves says the modules and commands that work on it, or why none does; Works are all of them, Idle the why.
 	Serves string   `json:"serves"`
-	// Can are the kinds of work it may take still, in the words of CanLabels; Model is the model they go to.
-	Can       []string `json:"can"`
-	CanLabels []string `json:"can_labels"`
-	Model     string   `json:"model,omitempty"`
-	Limit     string   `json:"limit,omitempty"`
-	Builtin   bool     `json:"builtin"`
-	Removable bool     `json:"removable"`
+	Works  []string `json:"works"`
+	Idle   string   `json:"idle,omitempty"`
+	// Give are the works it may take, by their titles as {value, label} items for deck.assignment_set's assignments,
+	// GiveGroups the module of each and GiveNotes the model each has now.
+	Give       []Option `json:"give"`
+	GiveGroups []string `json:"give_groups"`
+	GiveNotes  []string `json:"give_notes"`
+	Limit      string   `json:"limit,omitempty"`
+	Builtin    bool     `json:"builtin"`
+	Removable  bool     `json:"removable"`
 	// Connection is the connection of an account of type key, as its form edits it.
 	Connection *Connection `json:"connection,omitempty"`
 }
 
 // AccountAdd is a kind of account the owner may add now, with the name the next one of it takes; Taken are the
-// names accounts and models have already.
+// names accounts and models have already; Modules says which modules will work on it.
 type AccountAdd struct {
-	Kind  string   `json:"kind"`
-	Type  string   `json:"by" enum:"cli|acp|key"`
-	Taken []string `json:"taken"`
-	Title string   `json:"title"`
-	Text  string   `json:"text"`
-	Logo  string   `json:"logo"`
-	Name  string   `json:"name,omitempty"`
+	Kind    string   `json:"kind"`
+	Type    string   `json:"by" enum:"cli|acp|key"`
+	Taken   []string `json:"taken"`
+	Title   string   `json:"title"`
+	Text    string   `json:"text"`
+	Logo    string   `json:"logo"`
+	Name    string   `json:"name,omitempty"`
+	Modules string   `json:"modules,omitempty"`
 }
 
-// Seat is a model of a workspace as an account reads it: what it works through, its last check, the kinds of work
-// it fits, those of the workspace's defaults it serves and the modules its work is in.
+// Ledger is what a read of the models tells the accounts: the models, the works of the modules and who works on a
+// login of a CLI.
+type Ledger struct {
+	Seats []Seat
+	Jobs  []Job
+	// Holders are the titles of the modules that work on login of the CLI cli by their right on it.
+	Holders func(cli, login string) []string
+}
+
+// Seat is a model of a workspace as an account reads it: what it works through, its last check, its label, the works
+// that go to it (Places) and why the fit of a work left it out (Left).
 type Seat struct {
 	Name, Login, Connection, Agent string
-	Status, Error                  string
-	Can, Serves, Modules           []string
+	Status, Error, Label           string
+	Places, Left                   []string
+}
+
+// Job is a work of a module the owner may give a model: its module's title and its own, the assignment that sets it,
+// the models that fit it and the one it runs on now.
+type Job struct {
+	Module, Title          string
+	Role, Project, Command string
+	Fits                   []string
+	Now, NowLabel          string
 }
 
 // RoleWord names a kind of work so that agent work and one answer of a text model read apart.

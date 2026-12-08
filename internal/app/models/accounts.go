@@ -1,12 +1,15 @@
 package models
 
 import (
+	"cmp"
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
+	"deck2/internal/manifest"
 	"deck2/internal/provider"
+	"deck2/internal/registry"
+	"deck2/internal/words"
 )
 
 // label is how a model of the workspace reads to the owner: the name of its account, the model after it when the
@@ -52,24 +55,46 @@ func (p *pool) name(ctx context.Context, account string) string {
 	return v
 }
 
-// seats are the models a read listed as the account view reads them: the kinds of work each fits, the defaults of
-// the workspace it serves and the modules its work is in.
-func seats(out *modelsView) []provider.Seat {
-	list := make([]provider.Seat, 0, len(out.Models))
+// ledger is what the read out tells the accounts: each model with its label, the works that go to it and why the fit
+// of a work left it out, the works of the modules by their titles and, to the owner, who works on a login. spec: MDL-045
+func (s *Service) ledger(ctx context.Context, act registry.Actor, b *Book, out *modelsView, lang string) provider.Ledger {
+	l := provider.Ledger{Seats: make([]provider.Seat, 0, len(out.Models))}
 	for _, m := range out.Models {
-		v := provider.Seat{Name: m.Name, Login: m.Login, Connection: m.Connection, Agent: m.Agent, Status: m.Status, Error: m.Error,
-			Can: Roles(m), Serves: []string{}}
-		for _, a := range out.Assignments {
-			if a.Project == "" && a.Command == "" && slices.Contains(a.Models, m.Name) && !slices.Contains(v.Serves, a.Role) {
-				v.Serves = append(v.Serves, a.Role)
-			}
-		}
-		for _, p := range m.Places {
-			if module, _, _ := strings.Cut(p, " · "); !slices.Contains(v.Modules, module) {
-				v.Modules = append(v.Modules, module)
-			}
-		}
-		list = append(list, v)
+		l.Seats = append(l.Seats, provider.Seat{Name: m.Name, Login: m.Login, Connection: m.Connection, Agent: m.Agent, Status: m.Status,
+			Error: m.Error, Label: m.Label, Places: m.Places, Left: b.left[m.Name]})
 	}
-	return list
+	for _, w := range out.Work {
+		if w.Role == "" {
+			continue
+		}
+		j := provider.Job{Module: cmp.Or(w.ProjectTitle, "deck"), Title: w.Title, Role: w.Role, Project: w.Project, Command: w.Command,
+			Fits: w.Choices, Now: w.Model, NowLabel: w.Label}
+		if j.Now == "" && len(w.Models) > 0 {
+			j.Now, j.NowLabel = w.Models[0], b.Label(w.Models[0])
+		}
+		l.Jobs = append(l.Jobs, j)
+	}
+	if !act.OwnerSide() {
+		return l
+	}
+	ws := words.In(lang)
+	l.Holders = func(cli, login string) []string {
+		projects, err := s.St.Q.ListWorkspaceProjects(ctx, b.pool.workspace)
+		if err != nil {
+			return nil
+		}
+		var titles []string
+		for _, p := range projects {
+			po := b.pool.project(ctx, p.ID)
+			if po.gErr != nil {
+				continue
+			}
+			if declared, denied := po.onLogin(cli, login); declared && !denied {
+				title, _, _ := manifest.Nav(p.Name, po.m, manifest.Words(ws, po.m, lang))
+				titles = append(titles, title)
+			}
+		}
+		return titles
+	}
+	return l
 }

@@ -98,6 +98,8 @@ type Book struct {
 	tr     func(string) string
 	pool   *pool
 	works  map[workOf]provider.Work
+	// left are why the fit of a work left each model out, by model.
+	left map[string][]string
 	// labels are the models as the owner reads them, by the names of their accounts.
 	labels map[string]string
 }
@@ -123,7 +125,8 @@ func (s *Service) book(ctx context.Context, workspace int64, lang string) *Book 
 
 // newBook reads the models of a workspace once, for many lookups of the work of commands.
 func (s *Service) newBook(ctx context.Context, workspace int64, tr func(string) string) *Book {
-	b := &Book{models: map[string]modelView{}, tr: tr, pool: s.pool(workspace), works: map[workOf]provider.Work{}, labels: map[string]string{}}
+	b := &Book{models: map[string]modelView{}, tr: tr, pool: s.pool(workspace), works: map[workOf]provider.Work{}, labels: map[string]string{},
+		left: map[string][]string{}}
 	for _, pv := range s.Builtin {
 		_, sub := pv.(provider.Subscribed)
 		b.add(modelView{Name: pv.Name(), Kind: RoleText, Agent: pv.Name(), Builtin: true, Subscription: sub})
@@ -373,10 +376,12 @@ func (s *Service) lookUpWork(ctx context.Context, b *Book, projectID int64, comm
 	switch cmd.Executor.Type {
 	case "agent":
 		w := provider.Work{Role: RoleAgent}
-		var left []string
-		w.Choices, left = s.fitted(ctx, b.pool, p.ID, cmd)
-		for i, l := range left {
-			left[i] = b.tr(l)
+		choices, out := s.fitted(ctx, b.pool, p.ID, cmd)
+		w.Choices = choices
+		left := make([]string, 0, len(out))
+		for _, o := range out {
+			left = append(left, b.tr(o.Label))
+			b.left[o.Value] = append(b.left[o.Value], b.tr(o.Label))
 		}
 		w.LeftOut = strings.Join(left, "; ")
 		w.Models, _ = b.pool.Assigned(ctx, p.ID, command, RoleAgent)

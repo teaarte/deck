@@ -9,7 +9,7 @@
         {"type": "dialog", "name": "account", "title": "Add an account", "icon": "user-plus", "primary": true, "blocks": [
           {"type": "columns", "when": "(param.adding ?? '') == ''", "blocks": [{"type": "list", "title": "What to add", "source": {"from": "deck.models_list", "rows": "adds"},
             "description": "Another subscription of Claude Code or Codex stands beside the first, each with its own sign-in.",
-            "item": {"title": "title", "text": "text", "logo": "logo"},
+            "item": {"title": "title", "text": "text", "meta": "modules ?? nil", "logo": "logo"},
             "actions": [
               {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "account", "adding": "=kind", "account": "=name"}, "when": "by == 'cli'"},
               {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "connections", "create": "key"}, "when": "by == 'key'"},
@@ -18,7 +18,7 @@
           {"type": "columns", "when": "(param.adding ?? '') != ''", "blocks": [
           {"type": "list", "title": "Add the account", "source": {"from": "deck.models_list", "rows": "adds", "where": "kind == param.adding"},
             "description": "Then sign in with its account, give it work and check it on its row of Accounts.",
-            "item": {"title": "title", "text": "param.account", "logo": "logo"},
+            "item": {"title": "title", "text": "param.account", "meta": "modules ?? nil", "logo": "logo"},
             "actions": [
               {"label": "Add the account", "icon": "plus", "primary": true, "command": "deck.connection_set", "params": {"name": "=param.account", "agent": "=kind", "api": "cli"}, "when": "!(param.account in taken)"},
               {"verb": "continue", "primary": true, "screen": "settings", "params": {"tab": "Models"}, "when": "param.account in taken"}
@@ -68,7 +68,7 @@
           "actions": [
             {"verb": "sign_in", "primary": true, "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "by == 'cli' && (status == 'needs_login' || status == '')"},
             {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "by == 'cli' && status != 'needs_login' && status != '' && status != 'off' && status != 'missing'"},
-            {"label": "Give it work", "icon": "route", "command": "deck.assignment_set", "params": {"model": "=model"}, "input": "role", "options": "=can", "notes": "=can_labels", "when": "len(can) > 0 && status != 'missing' && status != 'off'"},
+            {"label": "Give it work", "icon": "route", "command": "deck.assignment_set", "input": "assignments", "options": "=give", "groups": "=give_groups", "notes": "=give_notes", "when": "len(give) > 0 && status != 'missing' && status != 'off'"},
             {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "by == 'cli' && status != 'missing' && status != 'off' && status != 'needs_login' && status != ''"},
             {"label": "Add a model", "icon": "plus", "screen": "settings", "params": {"tab": "Models", "dialog": "model", "connection": "=name"}, "when": "by == 'key'"},
             {"label": "Add a model", "icon": "plus", "screen": "settings", "params": {"tab": "Models", "dialog": "model", "agent": "=name"}, "when": "by == 'acp' && status != 'missing'"},

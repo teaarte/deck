@@ -12345,18 +12345,6 @@
                   ],
                   "type": "string"
                 },
-                "can": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "can_labels": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
                 "connection": {
                   "properties": {
                     "agent": {
@@ -12420,6 +12408,39 @@
                 "error": {
                   "type": "string"
                 },
+                "give": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "give_groups": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "give_notes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "idle": {
+                  "type": "string"
+                },
                 "limit": {
                   "type": "string"
                 },
@@ -12429,20 +12450,11 @@
                 "logo": {
                   "type": "string"
                 },
-                "model": {
-                  "type": "string"
-                },
                 "name": {
                   "type": "string"
                 },
                 "removable": {
                   "type": "boolean"
-                },
-                "roles": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
                 },
                 "serves": {
                   "type": "string"
@@ -12452,21 +12464,28 @@
                 },
                 "title": {
                   "type": "string"
+                },
+                "works": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 }
               },
               "required": [
                 "builtin",
                 "by",
-                "can",
-                "can_labels",
+                "give",
+                "give_groups",
+                "give_notes",
                 "line",
                 "logo",
                 "name",
                 "removable",
-                "roles",
                 "serves",
                 "status",
-                "title"
+                "title",
+                "works"
               ],
               "type": "object"
             },
@@ -12487,6 +12506,9 @@
                   "type": "string"
                 },
                 "logo": {
+                  "type": "string"
+                },
+                "modules": {
                   "type": "string"
                 },
                 "name": {

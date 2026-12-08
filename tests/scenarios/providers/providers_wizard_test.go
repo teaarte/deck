@@ -94,7 +94,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	// walk ends the wizard at the account's row of the one list, then signs it in, gives it the work and checks it,
 	// each by a button of that row.
-	walk := func(p map[string]any, signIn func(), role string, checked func() bool) {
+	walk := func(p map[string]any, signIn func(), work string, checked func() bool) {
 		t.Helper()
 		name := p["account"].(string)
 		step := rows("Add the account", at(p))
@@ -125,10 +125,12 @@ func TestAccountsAreOnePlace(t *testing.T) {
 				give = a
 			}
 		}
-		if fmt.Sprint(give["options"]) != "[agent widget]" {
-			t.Fatalf("a login is offered only the work an agent does: %+v", acc[0].Actions)
+		labels, _ := give["labels"].([]any)
+		at := slices.IndexFunc(labels, func(l any) bool { return l == work })
+		if at < 0 {
+			t.Fatalf("a login is offered the works it fits by their titles: %+v", acc[0].Actions)
 		}
-		press(give, map[string]any{"role": role})
+		press(give, map[string]any{"assignments": give["options"].([]any)[at]})
 		calls := c.Calls() + x.Calls()
 		check := harness.Verb(t, account(name)[0].Actions, "check")
 		// The check after the sign-in may still be ending; a press then is refused, and the owner presses again.
@@ -151,7 +153,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	if b, _ := json.Marshal(e.Screen("", "settings", at(first))); strings.Contains(string(b), `"command":"deck.connection_set"`) {
 		t.Fatal("an account that is there is not added again")
 	}
-	walk(first, code("claude-code", "good-code-1"), "agent", claudeChecked)
+	walk(first, code("claude-code", "good-code-1"), "Look into an error", claudeChecked)
 
 	second := pick("claude-code")
 	if second["account"] != "claude-code-2" {
@@ -174,7 +176,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(x.Dir, "approve"), nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
-	}, "agent", func() bool { return x.Calls() >= 7 })
+	}, "Look into an error", func() bool { return x.Calls() >= 7 })
 
 	list := func() map[string]harness.ListItem {
 		out := map[string]harness.ListItem{}
@@ -184,7 +186,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		return out
 	}
 	got := list()
-	for name, work := range map[string]string{"claude-code": "agent, with tools", "claude-code-2": "widget", "codex": "agent, with tools"} {
+	for name, work := range map[string]string{"claude-code": "master · Reply", "claude-code-2": "deck · widget", "codex": "master · Look into an error"} {
 		if it, ok := got[name]; !ok || it.Tone != "ok" || !strings.Contains(it.Meta, work) || !strings.HasPrefix(it.Text, "Works") {
 			t.Fatalf("the one list shows %s with its work and state: %+v", name, got)
 		}
@@ -192,12 +194,12 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	var m harness.ModelsOut
 	e.Must("deck.models_list", nil, &m)
 	for _, a := range m.Assignments {
-		if a.Role == "agent" && a.Project == "" && fmt.Sprint(a.Models) != "[codex claude-code]" {
-			t.Fatalf("each account given the agent work goes first, the one before after it: %+v", a)
+		if a.Command == "on_error" && fmt.Sprint(a.Models) != "[codex claude-code quiet]" {
+			t.Fatalf("each account given the work goes first, the one before after it: %+v", a)
 		}
 	}
 	if give := got["claude-code"].Actions; slices.ContainsFunc(give, func(a map[string]any) bool {
-		return a["command"] == "deck.assignment_set" && fmt.Sprint(a["options"]) != "[widget]"
+		return a["command"] == "deck.assignment_set" && fmt.Sprint(a["labels"]) != "[Look into an error widget]"
 	}) {
 		t.Fatalf("an account is offered only the work it does not have yet: %+v", give)
 	}

@@ -75,8 +75,8 @@ func (s *Service) Able(ctx context.Context, p db.Project, cmd *manifest.Command)
 }
 
 // fitted are the names of the providers of a workspace that fit a command of a project, and why each that has what
-// the command requires is left out.
-func (s *Service) fitted(ctx context.Context, pl *pool, project int64, cmd *manifest.Command) (names, left []string) {
+// the command requires is left out, by its name.
+func (s *Service) fitted(ctx context.Context, pl *pool, project int64, cmd *manifest.Command) (names []string, left []provider.Option) {
 	all, _ := pl.All(ctx)
 	names = []string{}
 	for _, pv := range all {
@@ -85,7 +85,7 @@ func (s *Service) fitted(ctx context.Context, pl *pool, project int64, cmd *mani
 		case ok:
 			names = append(names, pv.Name())
 		case len(pv.Caps().Missing(cmd.Requires)) == 0:
-			left = append(left, why)
+			left = append(left, provider.Option{Value: pv.Name(), Label: why})
 		}
 	}
 	return names, left
@@ -120,7 +120,7 @@ func (s *Service) onLogin(ctx context.Context, pl *pool, po projectOf, pv provid
 		return ""
 	}
 	login := sub.OnLogin()
-	n, declared := po.m.LoginNeed(po.grants, pl.cli(ctx, login), login)
+	declared, denied := po.onLogin(pl.cli(ctx, login), login)
 	on := fmt.Sprintf("%s runs on the subscription login %s", pl.label(ctx, pv.Name(), same), pl.label(ctx, login, same))
 	if base, _, _ := provider.AtNode(pv.Name()); pv.Name() == login || base == login {
 		on = fmt.Sprintf("%s is a subscription login", pl.label(ctx, pv.Name(), same))
@@ -128,10 +128,17 @@ func (s *Service) onLogin(ctx context.Context, pl *pool, po projectOf, pv provid
 	switch {
 	case !declared:
 		return fmt.Sprintf("%s, which module %s does not declare: it declares login in rights with why, and the owner gives it", on, po.p.Name)
-	case po.grants.Denies(n):
+	case denied:
 		return fmt.Sprintf("%s, which the owner said no to for module %s", on, po.p.Name)
 	}
 	return ""
+}
+
+// onLogin says whether the module of po declares login of the CLI cli, by manifest's check of the login right, and
+// whether the owner said no to it.
+func (po projectOf) onLogin(cli, login string) (declared, denied bool) {
+	n, declared := po.m.LoginNeed(po.grants, cli, login)
+	return declared, po.grants.Denies(n)
 }
 
 // same are the words of a line deck says to an agent and the owner alike, the agent's English.

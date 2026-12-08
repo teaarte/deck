@@ -67,7 +67,7 @@ type Service struct {
 	// Name is the one name of an account the owner reads; Accounts the owner's sign-ins from what a read listed.
 	Name     func(ctx context.Context, workspace int64, account string) string
 	Accounts func(ctx context.Context, act registry.Actor, conns []provider.Connection, agents []provider.Agent,
-		seats []provider.Seat) ([]provider.Account, []provider.AccountAdd)
+		on provider.Ledger) ([]provider.Account, []provider.AccountAdd)
 
 	// plain are the models whose API refused the reasoning an agent hands back, by address and model, while deck runs.
 	plain sync.Map

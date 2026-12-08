@@ -1386,3 +1386,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   is the screen `apps` with the param `chat` the topic's id, the address `#/?chat=<topic>`, not the screen `chat`.
   `deck.processes_list` gives an open reply of the master `topic_id` beside the title `topic`.
   Modules: a script that follows `open` of a chat item reads `params.chat` for the topic.
+- 2026-12-08: deck draws the island black in every theme. A theme sets nothing for it: no token or part styles it,
+  and `deck.theme_check` and `deck.theme_save` refuse a part `island` with that reason.
+  Modules: a theme drops its part `island`; a skill that styles the island through a theme stops.

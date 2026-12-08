@@ -442,7 +442,7 @@ func TestAStoredThemeBecomesEngineMaterials(t *testing.T) {
 		"no background on .dialog":        `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".dark .dialog { background: #000000 }"}`,
 		"no border-radius on .panel":      `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".panel { border-radius: 4px }"}`,
 		"island is the token panel now":   `{"version": 1, "title": {"en": "X"}, "mood": "m", "light": {"island": "#ffffff"}}`,
-		"parts: island is a surface":      `{"version": 1, "title": {"en": "X"}, "mood": "m", "parts": {"island": {"radius": "8px"}}}`,
+		"deck draws the island black":     `{"version": 1, "title": {"en": "X"}, "mood": "m", "parts": {"island": {"radius": "8px"}}}`,
 		"tabs.background is the material": `{"version": 1, "title": {"en": "X"}, "mood": "m", "parts": {"tabs": {"background": "#ffffff"}}}`,
 	}
 	for want, text := range refused {

@@ -199,8 +199,8 @@ func Parse(raw []byte) (*Theme, error) {
 }
 
 // surfaceParts are the parts that became surfaces the client draws, each with the tokens of its material.
-var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow", "island": "panel, panel-radius, panel-shadow, panel-blur",
-	"tile": "tile, tile-radius, tile-shadow", "widget": "widget-card", "dialog": "dialog, dialog-radius, dialog-shadow"}
+var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow", "tile": "tile, tile-radius, tile-shadow",
+	"widget": "widget-card", "dialog": "dialog, dialog-radius, dialog-shadow"}
 
 // lift takes out of a theme the token island and the parts that are surfaces now, and names each; any other text
 // as it is.
@@ -230,6 +230,10 @@ func lift(raw []byte) ([]byte, []string) {
 		})
 	}
 	edit("parts", func(m map[string]json.RawMessage) {
+		if _, ok := m["island"]; ok {
+			delete(m, "island")
+			out = append(out, "parts: deck draws the island black in every theme; a theme sets nothing for it")
+		}
 		for _, p := range slices.Sorted(maps.Keys(surfaceParts)) {
 			if _, ok := m[p]; ok {
 				delete(m, p)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openTopic } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
@@ -6,7 +6,7 @@ import { useDeckWidget } from '../lib/widget';
 import { AskCard, type Ask } from '../ui/AskCard';
 import { usePressAsks } from '../ui/actions/pressStore';
 import s from './island.module.css';
-import { go, onMove, onToday, useRoute } from './router';
+import { go, onMove, onToday, still, useRoute } from './router';
 import { TodayDate } from './TodayLead';
 import { TodayPanel } from './TodayPanel';
 
@@ -76,12 +76,47 @@ export function Island() {
     else if (words?.topic) openTopic(words.topic);
     else setOpen(true);
   };
+  // The capsule morphs from the box it had to the one it takes, in pixels both ways, on a change of state or of its
+  // content's size; a change while it morphs starts from where it is. spec: DSCR-032
+  const box = useRef<HTMLDivElement>(null);
+  const last = useRef<DOMRect | null>(null);
+  const morph: () => void = useRef(() => {
+    const el = box.current;
+    if (!el) return;
+    const run = el.getAnimations().find((x) => x.id === 'morph');
+    const from = run ? el.getBoundingClientRect() : last.current;
+    run?.cancel();
+    const to = el.getBoundingClientRect();
+    last.current = to;
+    if (!from || still() || (Math.abs(to.width - from.width) < 1 && Math.abs(to.height - from.height) < 1)) return;
+    const px = (r: DOMRect) => ({ width: `${r.width}px`, height: `${r.height}px` });
+    const spring = getComputedStyle(el).getPropertyValue('--island-spring').trim();
+    let grow: Animation;
+    try {
+      grow = el.animate([px(from), px(to)], { id: 'morph', duration: 520, easing: spring || 'ease-out' });
+    } catch {
+      grow = el.animate([px(from), px(to)], { id: 'morph', duration: 520, easing: 'ease-out' });
+    }
+    grow.onfinish = () => morph();
+  }).current;
+  const shape = `${grown}|${open}|${ask?.id ?? ''}|${phone}`;
+  useLayoutEffect(morph, [shape]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // A change of the content morphs in the microtask after it, before a frame shows it; a change of layout alone, after.
+    const settle = () => { if (!el.getAnimations().some((x) => x.id === 'morph')) morph(); };
+    const mo = new MutationObserver(settle), ro = new ResizeObserver(settle);
+    mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+    ro.observe(el);
+    return () => { mo.disconnect(); ro.disconnect(); };
+  }, []);
   const line = SAID.has(state) ? a?.line : undefined;
   const count = state === 'ask' ? a?.count ?? 0 : 0;
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
-      <div className={s.island} data-island={state} data-grown={grown || undefined} data-today={open || undefined}>
+      <div ref={box} className={s.island} data-island={state} data-grown={grown || undefined} data-today={open || undefined}>
         <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : grown || open}
           aria-label={label} data-island-pill>
           {!grown && <span className={s.dot} data-state={state} aria-hidden />}

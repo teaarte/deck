@@ -30,8 +30,7 @@
   color: var(--deck-island-text);
   background: var(--deck-island);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);
-  interpolate-size: allow-keywords;
-  transition: width var(--island-grow), border-radius var(--island-grow);
+  transition: border-radius var(--island-grow);
 }
 
 .island:is([data-grown], [data-today]) {
@@ -151,7 +150,6 @@
   flex: 1;
   min-height: 0;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--island-grow);
 }
 
 .island:is([data-grown], [data-today]) .body {

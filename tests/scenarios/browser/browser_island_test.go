@@ -67,6 +67,42 @@ const bounded = `(() => { const r = ` + islandEl + `.getBoundingClientRect(), bo
   }
   return bad.join(', ') || 'ok' })()`
 
+// sampleFrames records the island's box each frame for 240 frames, and the easing of its morph while it runs.
+const sampleFrames = `(window.fr = [], window.ease = '', window.nd = ` + islandEl + `, (function f() { const el = ` + islandEl + `, r = el.getBoundingClientRect();
+  const m = el.getAnimations().find((x) => x.id === 'morph'); if (m) ease = m.effect.getTiming().easing;
+  fr.push([r.width, r.height, el === nd]); if (fr.length < 240) requestAnimationFrame(f) })(), '')`
+
+// framesOf says how the sampled box moved: what broke the morph, the most values a side passed between its ends, the easing.
+const framesOf = `JSON.stringify((() => { const a = fr[0], z = fr[fr.length - 1], bad = []; let mids = 0;
+  if (fr.some((x) => !x[2])) bad.push('another node');
+  for (const [i, side] of [[0, 'width'], [1, 'height']]) {
+    const lo = Math.min(a[i], z[i]), span = Math.max(a[i], z[i]) - lo;
+    if (span < 2) continue;
+    const mid = new Set(fr.map((x) => Math.round(x[i])).filter((v) => Math.abs(v - a[i]) >= 1 && Math.abs(v - z[i]) >= 1)).size;
+    mids = Math.max(mids, mid);
+    if (mid < 3) bad.push(side + ' passes ' + mid + ' values from ' + Math.round(a[i]) + ' to ' + Math.round(z[i]));
+    if (fr.some((x) => x[i] < lo - span * 0.15 - 2 || x[i] > lo + span * 1.15 + 2)) bad.push(side + ' leaves its way: ' + fr.map((x) => Math.round(x[i])).join(' '));
+    if (fr.some((x, k) => k && Math.abs(x[i] - fr[k - 1][i]) > span / 2)) bad.push(side + ' jumps: ' + fr.map((x) => Math.round(x[i])).join(' '));
+  }
+  return { bad: bad.join(', ') || 'ok', mids, ease } })())`
+
+// morphs samples the island's box each frame while act changes it, and says how it moved.
+func (b *playwright) morphs(act func()) (bad string, mids int, ease string) {
+	b.t.Helper()
+	b.eval(sampleFrames)
+	act()
+	b.until("the frames of the change", `fr.length >= 240`)
+	var m struct {
+		Bad  string
+		Mids int
+		Ease string
+	}
+	if err := json.Unmarshal([]byte(b.eval(framesOf)), &m); err != nil {
+		b.t.Fatalf("the frames: %v", err)
+	}
+	return m.Bad, m.Mids, m.Ease
+}
+
 type rect struct{ X, Y, W, H, VW float64 }
 
 func (b *playwright) islandAt() rect {
@@ -278,8 +314,8 @@ func TestRealBrowserIslandHoldsAStackOfAsks(t *testing.T) {
 	}
 }
 
-// TestRealBrowserTheIslandIsACapsule: in both schemes the island is a black capsule as wide as its dot, date and time; an
-// ask grows it by a spring, or a cut; open, light on black within two thirds of the window, its buttons in view.
+// TestRealBrowserTheIslandIsACapsule: in both schemes a black capsule as wide as its dot, date and time; it morphs into
+// Today and an ask's card and back by a spring, or a cut; open, light on black within 2/3 of the window.
 func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -321,16 +357,37 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 		}
 	}
 
+	answer := func() {
+		t.Helper()
+		b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+		b.until("the island calm again", islandEl+`?.dataset.island === 'idle' && `+islandStill)
+	}
+	grown := `'grown' in ` + islandEl + `.dataset && ` + islandEl + `.querySelector('[data-ask] [data-verb="allow"]') && ` + islandStill
+	escape := func() {
+		b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
+	}
+	for _, sz := range sizes {
+		look(sz.w, sz.h, "light", "calm")
+		morph := func(what string, act func(), done string) {
+			t.Helper()
+			bad, _, ease := b.morphs(act)
+			b.until("the island "+what, done)
+			if bad != "ok" || !strings.HasPrefix(ease, "linear(") {
+				t.Fatalf("at %d the island %s by a spring morph of one node: %s (easing %q)", sz.w, what, bad, ease)
+			}
+		}
+		morph("opens Today", func() { b.press(`[data-island-pill]`) }, `'today' in `+islandEl+`.dataset && `+islandStill)
+		morph("folds Today", escape, `!('today' in `+islandEl+`.dataset) && `+islandStill)
+		morph("grows for an ask", func() { post(fmt.Sprintf("m%d", sz.w)) }, grown)
+		morph("folds the ask", func() { b.press(`[data-island-pill]`) }, `!('grown' in `+islandEl+`.dataset) && `+islandStill)
+		b.press(`[data-island-pill]`)
+		b.until("the ask open again", grown)
+		answer()
+	}
+
 	look(1440, 900, "light", "calm")
-	b.eval(`(window.islandRuns = [], ` + islandEl + `.addEventListener('transitionrun', (e) => islandRuns.push(e.propertyName)), '')`)
 	a := post("a")
-	b.until("the island grown into the ask's card", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask] [data-verb="allow"]') && `+islandStill)
-	if got := b.eval(`islandRuns.join(' ')`); !strings.Contains(got, "width") || !(strings.Contains(got, "grid-template-rows") || strings.Contains(got, "height")) {
-		t.Fatalf("the island grows in width and height in motion: %q", got)
-	}
-	if got := b.eval(`getComputedStyle(` + islandEl + `).transitionTimingFunction`); !strings.HasPrefix(got, "linear(") {
-		t.Fatalf("the island grows with a spring: %q", got)
-	}
+	b.until("the island grown into the ask's card", grown)
 	for _, sz := range sizes {
 		for _, scheme := range []string{"light", "dark"} {
 			look(sz.w, sz.h, scheme, "open")
@@ -350,11 +407,6 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 		}
 	}
 
-	answer := func() {
-		t.Helper()
-		b.press(`[data-island] [data-ask] [data-verb="allow"]`)
-		b.until("the island calm again", islandEl+`?.dataset.island === 'idle' && `+islandStill)
-	}
 	look(1440, 900, "light", "open")
 	b.until("the ask's card", islandEl+`.querySelector('[data-ask="`+fmt.Sprint(a)+`"] [data-verb="allow"]')`)
 	answer()
@@ -362,11 +414,10 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	b.until("reduced motion", `matchMedia('(prefers-reduced-motion: reduce)').matches`)
 	cut := func(what, id string) {
 		t.Helper()
-		b.eval(`(window.islandRuns = [], ` + islandEl + `.addEventListener('transitionrun', (e) => islandRuns.push(e.propertyName)), '')`)
-		post(id)
-		b.until("the island grown "+what, `'grown' in `+islandEl+`.dataset && `+islandStill)
-		if got := b.eval(`islandRuns.join(' ')`); got != "" {
-			t.Fatalf("%s the island grows in a cut: %q", what, got)
+		_, mids, _ := b.morphs(func() { post(id) })
+		b.until("the island grown "+what, grown)
+		if mids > 1 {
+			t.Fatalf("%s the island grows in a cut: %d values between", what, mids)
 		}
 		answer()
 	}

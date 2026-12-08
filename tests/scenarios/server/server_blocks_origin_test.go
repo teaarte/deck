@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -118,7 +119,10 @@ func TestAFrameWithoutTheSecondOriginSaysWhichFrame(t *testing.T) {
 		c.Origins = auth.NewOrigins(mains...)
 	}))
 	for path, says := range map[string]string{"/custom": "deck: custom blocks need the second port", "/shader": "deck: shaders need the second port"} {
-		r, err := http.Get(e.URL + path)
+		u, _ := url.Parse(e.URL + path)
+		req, _ := http.NewRequest(http.MethodGet, "http://127.0.0.1:"+u.Port()+path, nil)
+		req.Host = u.Host
+		r, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}

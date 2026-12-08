@@ -15,7 +15,7 @@ flows=(
   TestRealBrowserRightsByModuleAndByRightRevokeAtOneTap # the rights screen
   TestRealBrowserTheHomeIsArrangedLikeAPhone            # the phone width
   TestPairingPromptOverTheDialog                        # the passkey prompt of a pairing link above its dialog
-  TestRealBrowserThemeCorners                           # the corners of a card and the chat island by their parts
+  TestRealBrowserThemeCorners                           # the corners of a card and the chat panel by their parts
   TestRealBrowserTileDragAppliesOnDrop                  # a dragged tile moves nothing before the drop
   TestRealBrowserModuleHeadBackAndMenu                  # a module's head: name once, no back arrow, menu on the right
   TestRealBrowserRunsFilterSurvivesReload               # the model filter of Runs in the address, kept by a reload
@@ -23,6 +23,44 @@ flows=(
   TestRealBrowserTheChatIsLight                         # the light chat: model marks, one line a call, folded processes
   TestRealBrowserAWorkToldInItsTopic                    # a done work told whole in its topic, computer and phone
   TestRealBrowserChatRepliesWithAQuote                  # a reply quotes a fragment and scrolls to its original
+  TestRealBrowserWebClient                              # the client drawn from deck's protocol, its pages and refusals
+  TestRealBrowserAScreenFromTheProtocolAlone            # a screen drawn by the protocol's adapter and registry alone
+  TestRealBrowserTenQuickPressesEachGetAnAnswer         # ten quick presses, each busy at once, none sent twice
+  TestRealBrowserFallbacksOpenAtOnce                    # the dialog of a work's fallbacks reads only itself
+  TestRealBrowserPressesShowNothingOverTheIsland        # a good press tells nothing on top, a failed one under its button
+  TestRealBrowserMasterShowsBlocks                      # a reply shows a form, options, a table and a chart
+  TestRealBrowserSurfacesWearTheirMaterials             # CSS draws every surface, a screen change fades, text selectable
+  TestRealBrowserReducedMotionCutsAScreenChange         # under reduced motion a screen change is a cut
+  TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons # a widget shows the same with its skin, none or a broken one
+  TestRealBrowserGlass                                  # glass blurs behind by its material, a block stays solid
+  TestRealBrowserThemeStylesTheCards                    # the cards wear a theme's cards, background and grid
+  TestRealBrowserABrokenShaderFallsBack                 # a looping or broken shader of a skin falls back to its level 1
+  TestRealBrowserWidgetsFitTheirCards                   # cards of every size hold what they show, computer and phone
+  TestRealBrowserAFolderGivesBackItsItems               # a folder of cards made, emptied, renamed, deleted, kept by a reload
+  TestRealBrowserOneAskCard                             # the call a press waits for is one card, at the button and in its topic
+  TestRealBrowserTheTurnSaysWhatItDoes                  # the running turn says what it does, a retry names the other provider
+  TestRealBrowserChatFitsItsContainer                   # the chat beside the screen keeps its composer in view
+  TestRealBrowserIslandGrowsForAnAsk                    # the island grows into an ask's card and folds to its count
+  TestRealBrowserIslandOnAPhone                         # the island on a phone and its stack of asks
+  TestRealBrowserIslandHoldsAStackOfAsks                # asks in a row keep the island open, a press outside folds it
+  TestRealBrowserTheIslandIsACapsule                    # the black capsule morphs into Today and an ask and back
+  TestRealBrowserTheIslandCentresOnTheColumn            # the island centres on the screen's column as the chat slides
+  TestRealBrowserStoppedRunsLeaveTheIsland              # runs stopped by the owner leave the island calm
+  TestRealBrowserTodayUnfoldsFromTheIsland              # Today unfolds from the island over every screen
+  TestRealBrowserAnOldLinkOpensToday                    # the old address of Today opens the desktop with Today unfolded
+  TestRealBrowserADraftWaitsInTheIsland                 # an imported starter waits to be enabled in the island and Today
+  TestRealBrowserDekiAndMotion                          # Deki's poses, a card grown into its screen and back
+  TestRealBrowserMascotPlaysItsStates                   # the mascot's frames at rest and waiting for a decision
+  TestRealBrowserOneAccent                              # one filled button at most on Today and the chat
+  TestRealBrowserTheMasterShowsAScreen                  # the master moves the page to a module's tab when asked
+  TestRealBrowserTheDock                                # the dock: desktop, pinned and open modules, "+N", Deki, the gear
+  TestRealBrowserTheDockStaysStill                      # the dock keeps its height, icons and centre between screens
+  TestRealBrowserAModuleIsPinnedFromItsCard             # a card's menu pins a module to the dock and unpins it
+  TestRealBrowserTheGearUnfoldsDecksScreens             # the gear unfolds Today, deck's and the master's screens
+  TestRealBrowserSettings                               # the Settings screen, its wizard and list
+  TestRealBrowserAnOldLinkOpensLook                     # the old address of Look opens Settings at Look
+  TestRealBrowserTheChatSlidesIn                        # Deki's press slides the chat in and out, the dock with the column
+  TestRealBrowserTheGridLaysOutOnce                     # the desktop's widgets laid out once as the chat slides
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

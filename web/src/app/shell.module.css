@@ -108,7 +108,7 @@
     border-radius: var(--mantine-radius-default);
     background: var(--mantine-color-default-border);
     opacity: 0;
-    transition: opacity 150ms ease;
+    transition: opacity var(--deck-duration-hover) ease;
   }
 
   &:hover::after,

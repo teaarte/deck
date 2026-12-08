@@ -2,9 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 20px;
+  height: var(--deck-chip);
   padding: 0 8px;
-  border-radius: var(--mantine-radius-xl);
+  border-radius: var(--deck-round-radius);
   color: var(--mantine-color-dimmed);
   background: var(--deck-fill, var(--mantine-color-default-hover));
   font-size: 12px;
@@ -13,8 +13,8 @@
   white-space: nowrap;
 
   &[data-tone='warn'] {
-    color: var(--mantine-color-coral-light-color);
-    background: var(--mantine-color-coral-light);
+    color: var(--mantine-primary-color-light-color);
+    background: var(--mantine-primary-color-light);
   }
 
   &[data-tone='error'] {

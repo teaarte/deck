@@ -8,7 +8,7 @@ export interface Look {
   accent: string;
   density: 'compact' | 'default' | 'comfortable';
   font: 'small' | 'default' | 'large';
-  // mascot shows Deki in the chat and on the cockpit; motion keeps the animations.
+  // mascot shows Deki's pictures; motion keeps the animations.
   mascot: boolean;
   motion: boolean;
 }

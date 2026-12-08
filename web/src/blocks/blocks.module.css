@@ -228,7 +228,7 @@
 .foldChevron {
   flex: none;
   color: var(--mantine-color-dimmed);
-  transition: transform 150ms ease;
+  transition: transform var(--deck-duration-hover) ease;
 }
 
 .fold[data-fold='open'] .foldChevron {

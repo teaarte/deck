@@ -9,7 +9,7 @@
 
 .stat[data-opens] {
   cursor: pointer;
-  transition: transform 150ms ease;
+  transition: transform var(--deck-duration-hover) ease;
 
   &:hover {
     transform: translateY(-1px);
@@ -26,16 +26,16 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--deck-stat-icon);
+  height: var(--deck-stat-icon);
   border-radius: var(--mantine-radius-md);
   color: var(--mantine-color-dimmed);
   background: var(--deck-fill, var(--mantine-color-default-hover));
 }
 
 .stat[data-tone='warn'] .icon {
-  color: var(--mantine-color-coral-light-color);
-  background: var(--mantine-color-coral-light);
+  color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
 }
 
 .stat[data-tone='ok'] .icon {

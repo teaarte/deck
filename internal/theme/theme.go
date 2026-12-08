@@ -227,7 +227,7 @@ func lift(raw []byte) ([]byte, []string) {
 				delete(m, "island")
 				out = append(out, k+": island is the token panel now")
 			}
-			for _, n := range []string{"tile-veil", "toast", "toast-text"} {
+			for _, n := range []string{"tile-veil", "toast", "toast-text", "cockpit", "widget-row-gap"} {
 				if _, ok := m[n]; ok {
 					delete(m, n)
 					out = append(out, fmt.Sprintf("%s: %s is no token now: deck draws nothing by it", k, n))
@@ -343,6 +343,16 @@ func (t *Theme) Wear(name, lang string) Look {
 			}
 			fmt.Fprintf(&b, "  %s: %s;\n", Catalog.Tokens[n].Var, v)
 		}
+		for _, s := range slices.Sorted(maps.Keys(Catalog.Corners)) {
+			if toks[s+"-radius"] == "" {
+				fmt.Fprintf(&b, "  --deck-%s-radius: %s;\n", s, Catalog.Corners[s][l.Radius])
+			}
+		}
+		for _, n := range slices.Sorted(maps.Keys(Catalog.Standard)) {
+			if v, err := Value(Catalog.Standard[n].of(scheme)); err == nil {
+				fmt.Fprintf(&b, "  %s: %s;\n", Host(n), v)
+			}
+		}
 		b.WriteString("}\n")
 		worn[scheme] = toks
 	}
@@ -382,6 +392,9 @@ func (d tokenDef) of(scheme string) string {
 	return d.Light
 }
 
+// Host is the variable of the page that holds a standard token for the frames of custom blocks, by deck's variables.
+func Host(standard string) string { return "--deck-host-" + strings.TrimPrefix(standard, "--") }
+
 // resolve gives the standard tokens of each scheme as values: deck's tokens, the accent, the palette and the radii in
 // them resolved, a color reduced to its hex. A scheme the theme lacks takes the other's.
 func (l *Look) resolve(worn map[string]map[string]string) map[string]map[string]string {
@@ -405,11 +418,8 @@ func (l *Look) resolve(worn map[string]map[string]string) map[string]map[string]
 		r := &resolver{cs: colors{tokens: maps.Clone(toks), accent: accent}}
 		maps.Copy(r.cs.tokens, vars)
 		for s, corners := range Catalog.Corners {
-			v := toks[s+"-radius"]
-			switch {
-			case v == "":
-				v = corners[l.Radius]
-			case Catalog.Radii[v] != "":
+			v := cmp.Or(toks[s+"-radius"], corners[l.Radius])
+			if Catalog.Radii[v] != "" {
 				v = scale(v)
 			}
 			r.cs.tokens[s+"-radius"] = v
@@ -489,8 +499,11 @@ func (r *resolver) named(name string) string {
 	return ""
 }
 
-// Least is the contrast text needs on its background.
-const Least = 4.5
+// Least is the contrast text needs on its background; Dot what a dot of attention needs.
+const (
+	Least = 4.5
+	Dot   = 3.0
+)
 
 // Contrast names the pairs of text and background that read under Least in a scheme with some accent.
 func (t *Theme) Contrast() []string {
@@ -513,20 +526,24 @@ func (t *Theme) Contrast() []string {
 			}
 		}
 		for _, k := range slices.Sorted(maps.Keys(worst)) {
+			need, what := Least, "text"
+			if strings.HasPrefix(k, "attention-") {
+				need, what = Dot, "a dot"
+			}
 			switch {
-			case worst[k] >= Least:
+			case worst[k] >= need:
 			case best[k]-worst[k] > 0.05:
-				out = append(out, fmt.Sprintf("%s: %s reads %.1f:1 with the accent %s; text needs %.1f:1", scheme, k, worst[k], with[k], Least))
+				out = append(out, fmt.Sprintf("%s: %s reads %.1f:1 with the accent %s; %s needs %.1f:1", scheme, k, worst[k], with[k], what, need))
 			default:
-				out = append(out, fmt.Sprintf("%s: %s reads %.1f:1; text needs %.1f:1", scheme, k, worst[k], Least))
+				out = append(out, fmt.Sprintf("%s: %s reads %.1f:1; %s needs %.1f:1", scheme, k, worst[k], what, need))
 			}
 		}
 	}
 	return out
 }
 
-// pairs is the contrast of text and dimmed on each surface they sit on, and of the text of a card on the cockpit and a
-// card without a cover under its shade.
+// pairs is the contrast of text and dimmed on each surface they sit on, of the text of a card without a cover under its
+// shade, and of the running dot on body.
 func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 	base := rgba{1, 1, 1, 1}
 	if scheme == "dark" {
@@ -576,7 +593,7 @@ func (cs *colors) pairs(scheme string) (map[string]float64, error) {
 			return nil, err
 		}
 	}
-	for _, pair := range [][3]string{{"tile-text", "cockpit", "tile-shade"}, {"tile-text", "tile", "tile-shade"}, {"text", "widget-card", ""}} {
+	for _, pair := range [][3]string{{"tile-text", "tile", "tile-shade"}, {"text", "widget-card", ""}, {"attention-done", "body", ""}} {
 		if cs.tokens[pair[1]] == "" {
 			continue
 		}

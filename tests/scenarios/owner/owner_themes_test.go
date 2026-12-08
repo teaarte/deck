@@ -17,7 +17,7 @@ import (
 func TestAThemeHasItsPictures(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
-	e.Must("deck.theme_save", map[string]any{"name": "paper", "text": `{"version": 1, "title": {"en": "Paper"}, "mood": "m", "tokens": {"tile-shade": "none", "cockpit": "#1b1b21"}}`}, nil)
+	e.Must("deck.theme_save", map[string]any{"name": "paper", "text": `{"version": 1, "title": {"en": "Paper"}, "mood": "m", "tokens": {"tile-shade": "none", "tile": "#1b1b21"}}`}, nil)
 	put := func(slot, scheme string, c color.RGBA) {
 		id := e.Upload("master", slot+".png", "image/png", harness.Solid(c))
 		e.Must("deck.theme_image_set", map[string]any{"theme": "paper", "slot": slot, "scheme": scheme, "file": fmt.Sprint(id)}, nil)
@@ -144,7 +144,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 		t.Fatalf("the clouds of juce are its pictures, shipped with deck: %+v %d", l.Images, code)
 	}
 	if l.Name != "juce" || l.Accent != "coral" || !strings.Contains(l.CSS, "--deck-canvas: linear-gradient(180deg, #cfe6fa") ||
-		!strings.Contains(l.CSS, "--deck-panel-radius: 24px") || !strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
+		!strings.Contains(l.CSS, "--deck-panel-radius: 24px") || strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
 		t.Fatalf("juce as the client wears it: %+v", l)
 	}
 
@@ -231,25 +231,24 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 	}
 }
 
-// TestThemesStyleTheCardsOfModules: the cockpit's card takes the accent until a theme gives its own, a theme styles the
-// cards of modules, their grid, the toast and the parts of deck by the catalog, and faint text on a card is refused.
+// TestThemesStyleTheCardsOfModules: a card of a module takes a color of its name until a theme gives its own, a theme
+// styles the cards of modules, their grid, the toast and the parts of deck by the catalog, and faint text on a card is refused.
 func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
 	var l themeLook
 	e.Must("deck.theme_get", map[string]any{}, &l)
-	if !strings.Contains(l.CSS, "--deck-cockpit: linear-gradient(135deg, var(--mantine-primary-color-5), var(--mantine-primary-color-8))") ||
-		strings.Contains(l.CSS, "--deck-tile:") || !strings.Contains(l.CSS, "--deck-tile-gap: var(--mantine-spacing-xl)") || len(l.Problems) > 0 {
-		t.Fatalf("the cards of juce: the cockpit's in the accent, the others by their names: %+v", l)
+	if strings.Contains(l.CSS, "--deck-tile:") || !strings.Contains(l.CSS, "--deck-tile-gap: var(--mantine-spacing-xl)") || len(l.Problems) > 0 {
+		t.Fatalf("the cards of juce: each by its name: %+v", l)
 	}
 
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
-  "tokens": {"cockpit": "linear-gradient(180deg, #ffffff, #f2f6ee)", "tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
+  "tokens": {"tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
     "tile-icon": "var(--accent-light)", "tile-min": "240px", "tile-height": "200px", "tile-lift": "translateY(-2px)",
-    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)", "widget-row-gap": "2px",
+    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)",
     "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)", "dialog-radius": "20px"},
   "parts": {"notification": {"radius": "14px"}, "tabs": {"weight": "600"}, "bubble": {"radius": "18px"}, "menu": {"radius": "12px"}},
-  "css": ".today[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-big]) .tile-icon { color: var(--accent) }\n.board-card { border-radius: 8px }\n.toast .button { font-weight: 600 }\n.place[data-active] { font-weight: 700 }\n.widget-row { border-radius: 4px }"}`
+  "css": ".tile[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-cover]) .tile-icon { color: var(--accent) }\n.board-card { border-radius: 8px }\n.toast .button { font-weight: 600 }\n.place[data-active] { font-weight: 700 }\n.widget-row { border-radius: 4px }"}`
 	var c struct {
 		OK       bool
 		Problems []string
@@ -261,22 +260,21 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	e.Must("deck.theme_save", map[string]any{"name": "cards", "text": cards}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "cards"}, nil)
 	e.Must("deck.theme_get", map[string]any{}, &l)
-	for _, want := range []string{"--deck-tile: #ffffff", "--deck-cockpit: linear-gradient(180deg, #ffffff, #f2f6ee)", "--deck-tile-min: 240px",
+	for _, want := range []string{"--deck-tile: #ffffff", "--deck-tile-min: 240px",
 		"--deck-meadow: radial-gradient", "--deck-tile-radius: 24px;", "--deck-tile-shadow: var(--deck-ring), var(--deck-shadow);", "--deck-dialog-radius: 20px;",
 		":is(.mantine-Notification-root, [data-toast]) { border-radius: 14px; }", ":is(.mantine-Tabs-tab, [data-places] > a) { font-weight: 600; }",
-		"[data-app-tile][data-big][data-cover] h2", "[data-app-tile]:not([data-big]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-toast] .mantine-Button-root",
-		"--deck-widget-row-gap: 2px", "[data-widget] [data-item]"} {
+		"[data-app-tile][data-cover] h2", "[data-app-tile]:not([data-cover]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-toast] .mantine-Button-root",
+		"[data-widget] [data-item]"} {
 		if !strings.Contains(l.CSS, want) {
 			t.Fatalf("the cards theme as the client wears it has %q: %s", want, l.CSS)
 		}
 	}
 
 	faint := map[string]string{
-		"tile-text on cockpit reads": `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"cockpit": "#fff3bf", "tile-shade": "none"}}`,
-		"tile-text on tile reads":    `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile": "#ffffff", "tile-shade": "none"}}`,
-		"toast is no token now":      `{"version": 1, "title": {"en": "X"}, "mood": "m", "light": {"toast": "#f1f3f5"}}`,
-		"tile-veil is no token now":  `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile-veil": "rgb(0 0 0 / 0.2)"}}`,
-		"a theme reads the states":   `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".tile[data-app] { color: red }"}`,
+		"tile-text on tile reads":   `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile": "#ffffff", "tile-shade": "none"}}`,
+		"toast is no token now":     `{"version": 1, "title": {"en": "X"}, "mood": "m", "light": {"toast": "#f1f3f5"}}`,
+		"tile-veil is no token now": `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"tile-veil": "rgb(0 0 0 / 0.2)"}}`,
+		"a theme reads the states":  `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".tile[data-app] { color: red }"}`,
 	}
 	for want, text := range faint {
 		e.Must("deck.theme_check", map[string]any{"text": text}, &c)
@@ -460,7 +458,7 @@ func TestAStoredThemeBecomesMaterials(t *testing.T) {
 	// A theme a model wrote with island before the update: worn without it, and said.
 	e.PlantRevision("", "themes/frost.json", `{"version": 1, "title": {"en": "Frost"}, "mood": "m", "light": {"island": "#ffffff"}}`)
 	e.Must("deck.theme_get", map[string]any{"name": "frost"}, &l)
-	if len(l.Problems) != 1 || !strings.Contains(l.Problems[0], "island is the token panel now") || strings.Contains(l.CSS, "island") {
+	if len(l.Problems) != 1 || !strings.Contains(l.Problems[0], "island is the token panel now") || strings.Contains(l.CSS, "--deck-island:") {
 		t.Fatalf("a theme with island is read with a warning and worn without it: %+v", l)
 	}
 }

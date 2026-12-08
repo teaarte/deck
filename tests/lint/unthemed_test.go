@@ -38,3 +38,15 @@ func TestTheUnthemedCheckCatchesValues(t *testing.T) {
 		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// TestEveryPartOfTheThemeIsDrawn: every class, part and token of the theme's catalog names what a file of the client
+// draws, so the format cannot outlive the client.
+func TestEveryPartOfTheThemeIsDrawn(t *testing.T) {
+	vs, err := lint.Undrawn("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vs {
+		t.Error(v.String())
+	}
+}

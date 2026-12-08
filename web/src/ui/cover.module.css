@@ -11,7 +11,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 240ms ease;
+  transition: opacity var(--deck-duration-grow) ease;
 
   &[data-shown] {
     opacity: 1;

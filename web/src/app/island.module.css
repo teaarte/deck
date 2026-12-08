@@ -23,11 +23,9 @@
 
 /* A solid black capsule in every theme, as the Dynamic Island of iOS: no frame, no blur, no material of the theme. */
 .island {
-  --island-calm: 36px;
-  --island-open: 26px;
   --island-spring: linear(0, 0.05, 0.167, 0.316, 0.469, 0.611, 0.734, 0.833, 0.909, 0.964, 1.001, 1.023, 1.034, 1.038, 1.037,
     1.033, 1.027, 1.022, 1.016, 1.011, 1.007, 1.004, 1.002, 1);
-  --island-grow: 520ms var(--island-spring);
+  --island-grow: var(--deck-duration-island-grow) var(--island-spring);
   display: flex;
   flex-direction: column;
   width: var(--island-width, auto);
@@ -36,7 +34,7 @@
   max-height: calc(100dvh * 2 / 3 - max(var(--deck-gap), env(safe-area-inset-top)));
   overflow: hidden;
   border: 0;
-  border-radius: calc(var(--island-calm) / 2);
+  border-radius: calc(var(--deck-island-calm) / 2);
   color: var(--deck-island-text);
   background: var(--deck-island);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);
@@ -44,15 +42,15 @@
 }
 
 .island:is([data-grown], [data-today]) {
-  border-radius: var(--island-open);
+  border-radius: var(--deck-island-open);
 }
 
 .island[data-grown] {
-  --island-width: min(420px, calc(100vw - var(--deck-gap) * 2));
+  --island-width: min(var(--deck-island-grown), calc(100vw - var(--deck-gap) * 2));
 }
 
 .island[data-today] {
-  --island-width: min(430px, calc(100vw - var(--deck-gap) * 2));
+  --island-width: min(calc(var(--deck-island-grown) + 10px), calc(100vw - var(--deck-gap) * 2));
 }
 
 .place[data-phone] .island[data-today] {
@@ -86,7 +84,7 @@
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  min-height: var(--island-calm);
+  min-height: var(--deck-island-calm);
   padding: 0 14px;
   border: 0;
   background: none;
@@ -103,7 +101,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--mantine-radius-xl);
+  border-radius: var(--deck-round-radius);
   background: color-mix(in srgb, var(--deck-island-text) 45%, transparent);
 }
 
@@ -114,15 +112,15 @@
 }
 
 .dot[data-state='done'] {
-  background: var(--mantine-color-green-filled);
+  background: var(--deck-attention-done);
 }
 
 .dot[data-state='error'] {
-  background: var(--mantine-color-red-filled);
+  background: var(--deck-attention-error);
 }
 
 .dot[data-state='ask'] {
-  background: var(--mantine-color-orange-filled);
+  background: var(--deck-attention-ask);
 }
 
 @keyframes pulse {
@@ -145,14 +143,14 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  min-width: 20px;
-  height: 20px;
+  min-width: var(--deck-chip);
+  height: var(--deck-chip);
   padding: 0 6px;
-  border-radius: var(--mantine-radius-xl);
+  border-radius: var(--deck-round-radius);
   font-size: 11px;
   font-weight: 700;
-  color: var(--mantine-color-orange-contrast);
-  background: var(--mantine-color-orange-filled);
+  color: var(--mantine-primary-color-contrast);
+  background: var(--deck-attention-ask);
 }
 
 .body {
@@ -198,7 +196,7 @@
   flex-direction: column;
   min-height: 0;
   margin: 0 6px 6px;
-  border-radius: calc(var(--island-open) - 6px);
+  border-radius: calc(var(--deck-island-open) - 6px);
   color: var(--mantine-color-text);
   background-color: var(--mantine-color-body);
 }
@@ -235,7 +233,7 @@
     width: 40px;
     height: 5px;
     margin: 12px auto 0;
-    border-radius: var(--mantine-radius-xl);
+    border-radius: var(--deck-round-radius);
     background: var(--mantine-color-default-border);
   }
 }

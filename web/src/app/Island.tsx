@@ -105,12 +105,14 @@ export function Island() {
     last.current = to;
     if (!from || still() || (Math.abs(to.width - from.width) < 1 && Math.abs(to.height - from.height) < 1)) return;
     const px = (r: DOMRect) => ({ width: `${r.width}px`, height: `${r.height}px` });
-    const spring = getComputedStyle(el).getPropertyValue('--island-spring').trim();
+    const css = getComputedStyle(el);
+    const spring = css.getPropertyValue('--island-spring').trim();
+    const duration = parseFloat(css.getPropertyValue('--deck-duration-island-grow')) || 0;
     let grow: Animation;
     try {
-      grow = el.animate([px(from), px(to)], { id: 'morph', duration: 520, easing: spring || 'ease-out' });
+      grow = el.animate([px(from), px(to)], { id: 'morph', duration, easing: spring || 'ease-out' });
     } catch {
-      grow = el.animate([px(from), px(to)], { id: 'morph', duration: 520, easing: 'ease-out' });
+      grow = el.animate([px(from), px(to)], { id: 'morph', duration, easing: 'ease-out' });
     }
     grow.onfinish = () => morph();
   }).current;

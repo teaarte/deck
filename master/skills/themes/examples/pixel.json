@@ -7,5 +7,5 @@
   "tokens": {"ring": "0 0 0 2px var(--text)", "shadow": "6px 6px 0 0 color-mix(in srgb, var(--accent) 85%, #000)",
     "panel-radius": "0px", "block-radius": "0px", "dialog-radius": "0px"},
   "parts": {"button": {"radius": "0"}, "field": {"radius": "0"}, "badge": {"radius": "0"}},
-  "css": ".paper, .popover, .composer, .turn, .message { border-radius: 0 !important; }\n.button[data-variant=filled] { box-shadow: 3px 3px 0 0 var(--text); }\n.actions, .screen-head .group { gap: 10px; padding: 0 3px 3px 0; }\n.nav-item[data-active] { box-shadow: 3px 3px 0 0 var(--text); }\n.h1, .h2, .h3 { text-transform: uppercase; letter-spacing: 0.04em; }\n"
+  "css": ".button[data-variant=filled] { box-shadow: 3px 3px 0 0 var(--text); }\n.actions, .screen-head .group { gap: 10px; padding: 0 3px 3px 0; }\n.nav-item[data-active] { box-shadow: 3px 3px 0 0 var(--text); }\n.h1, .h2, .h3 { text-transform: uppercase; letter-spacing: 0.04em; }\n"
 }

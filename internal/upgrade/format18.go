@@ -312,6 +312,37 @@ func (d *theme18Doc) scheme(name string) *scheme18 {
 	return d.schemes[name]
 }
 
+// readTheme is a stored theme's tokens by scheme, its parts and its CSS; false when one of them reads as no theme.
+func readTheme(top []member) (*theme18Doc, bool) {
+	d := &theme18Doc{schemes: map[string]*scheme18{}}
+	for _, m := range top {
+		switch m.key {
+		case "tokens", "light", "dark":
+			ms, ok := members(m.val)
+			if !ok {
+				return nil, false
+			}
+			s := d.scheme(m.key)
+			for _, x := range ms {
+				var v string
+				if json.Unmarshal(x.val, &v) != nil {
+					return nil, false
+				}
+				s.set(x.key, v)
+			}
+		case "parts":
+			if json.Unmarshal(m.val, &d.parts) != nil {
+				return nil, false
+			}
+		case "css":
+			if json.Unmarshal(m.val, &d.css) != nil {
+				return nil, false
+			}
+		}
+	}
+	return d, true
+}
+
 // theme18 is a theme of before the engine with island as panel and its surface parts and CSS as the tokens of their
 // materials, its CSS without gradient and blur; any other text as it is.
 func theme18(text string) string {
@@ -319,31 +350,9 @@ func theme18(text string) string {
 	if !ok {
 		return text
 	}
-	d := &theme18Doc{schemes: map[string]*scheme18{}}
-	for _, m := range top {
-		switch m.key {
-		case "tokens", "light", "dark":
-			ms, ok := members(m.val)
-			if !ok {
-				return text
-			}
-			s := d.scheme(m.key)
-			for _, x := range ms {
-				var v string
-				if json.Unmarshal(x.val, &v) != nil {
-					return text
-				}
-				s.set(x.key, v)
-			}
-		case "parts":
-			if json.Unmarshal(m.val, &d.parts) != nil {
-				return text
-			}
-		case "css":
-			if json.Unmarshal(m.val, &d.css) != nil {
-				return text
-			}
-		}
+	d, ok := readTheme(top)
+	if !ok {
+		return text
 	}
 	for _, s := range d.schemes {
 		if v, ok := s.vals["island"]; ok {
@@ -430,18 +439,28 @@ func (d *theme18Doc) rewrite() (string, bool) {
 	if strings.TrimSpace(d.css) == "" {
 		return "", false
 	}
-	root := &css18{}
+	root, dropped, ok := tree18(d.css)
+	if !ok {
+		return "", false
+	}
+	d.changed = d.changed || dropped
+	return d.emit(root), true
+}
+
+// tree18 is the CSS as rules; dropped says it left out an at-rule without rules; false when it does not parse.
+func tree18(src string) (root *css18, dropped, ok bool) {
+	root = &css18{}
 	stack := []*css18{root}
-	p := css.NewParser(parse.NewInputString(d.css), false)
+	p := css.NewParser(parse.NewInputString(src), false)
 	for {
 		g, _, data := p.Next()
 		top := stack[len(stack)-1]
 		switch g {
 		case css.ErrorGrammar:
 			if !errors.Is(p.Err(), io.EOF) || len(stack) > 1 {
-				return "", false
+				return nil, false, false
 			}
-			return d.emit(root), true
+			return root, dropped, true
 		case css.BeginAtRuleGrammar:
 			n := &css18{at: strings.TrimSpace(string(data) + " " + tokens18(p.Values()))}
 			top.kids = append(top.kids, n)
@@ -468,7 +487,7 @@ func (d *theme18Doc) rewrite() (string, bool) {
 		case css.CustomPropertyGrammar:
 			top.decls = append(top.decls, [2]string{string(data), strings.TrimSpace(tokens18(p.Values()))})
 		case css.AtRuleGrammar:
-			d.changed = true
+			dropped = true
 		}
 	}
 }

@@ -993,7 +993,7 @@
   "#{{id}}: {{state}}": "№{{id}}: {{state}}",
   "Nothing to show": "Показать нечего",
   "{{field}} is not valid JSON": "{{field}} — не JSON",
-  "Mascot Deki in the chat and on the cockpit": "Маскот Деки в чате и на кокпите",
+  "Mascot Deki": "Маскот Деки",
   "Animations": "Анимации",
   "The theme is the whole deck's; the rest stays on this device.": "Тема общая для всего deck; остальное хранится на этом устройстве.",
   "Language of the interface (for the whole workspace)": "Язык интерфейса (для всего пространства)",

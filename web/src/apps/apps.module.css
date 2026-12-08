@@ -14,7 +14,7 @@
   overflow: hidden;
   color: var(--deck-tile-text);
   text-decoration: none;
-  transition: transform 160ms ease-out;
+  transition: transform var(--deck-duration-hover) ease-out;
 }
 
 .card[data-waits] {
@@ -34,7 +34,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 240ms ease-out;
+  transition: opacity var(--deck-duration-grow) ease-out;
 }
 
 .cover[data-shown] {
@@ -259,7 +259,7 @@
   border-bottom: 3px solid var(--mantine-primary-color-filled);
   border-radius: 0 0 max(6px, calc(var(--deck-block-radius) - 5px)) 0;
   filter: drop-shadow(0 0 1.5px var(--mantine-color-body));
-  transition: scale 120ms ease-out;
+  transition: scale var(--deck-duration-press) ease-out;
 }
 
 .room :global(.react-resizable-handle:hover::after),
@@ -292,7 +292,7 @@
 /* Outside the placing a card's menu shows under the pointer; a touch opens it by a long press. */
 .apps:not([data-placing]) .cardMenu:not([data-expanded]) {
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity var(--deck-duration-press) ease;
 }
 
 .apps:not([data-placing]) .card:is(:hover, :focus-within) .cardMenu {

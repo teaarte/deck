@@ -1,7 +1,5 @@
 :root {
   --deck-gap: 12px;
-  --deck-panel-radius: min(calc(var(--mantine-radius-default) * 2 + min(var(--mantine-radius-default) * 100, 4px)), 28px);
-  --deck-block-radius: min(calc(var(--mantine-radius-default) * 1.5 + min(var(--mantine-radius-default) * 100, 2px)), 22px);
   --deck-cell: 240px;
   --deck-tile-min: 200px;
   --deck-tile-height: 180px;
@@ -12,7 +10,6 @@
   --deck-tile-icon: rgb(0 0 0 / 0.28);
   --deck-tile-shadow: var(--mantine-shadow-md);
   --deck-tile-lift: scale(1.015);
-  --deck-cockpit: var(--mantine-primary-color-filled);
   --deck-island: #000;
   --deck-island-text: #fff;
   --deck-side: var(--deck-fill, var(--mantine-color-default-hover));
@@ -49,7 +46,8 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .mantine-Button-root,
   .mantine-ActionIcon-root {
-    transition: transform 120ms ease, box-shadow 160ms ease, background-color 150ms ease, filter 150ms ease;
+    transition: transform var(--deck-duration-press) ease, box-shadow var(--deck-duration-hover) ease,
+      background-color var(--deck-duration-hover) ease, filter var(--deck-duration-hover) ease;
   }
 
   .mantine-Button-root:not(:disabled):not([data-disabled]):active,
@@ -63,7 +61,7 @@ body {
   }
 
   [data-opens] {
-    transition: background-color 150ms ease, transform 150ms ease;
+    transition: background-color var(--deck-duration-hover) ease, transform var(--deck-duration-hover) ease;
   }
 
   [data-item][data-opens]:hover {
@@ -73,7 +71,7 @@ body {
 
 /* A card of the tiles grows into the screen of its module and back; the rest of the page fades across. */
 ::view-transition-group(*) {
-  animation-duration: 280ms;
+  animation-duration: var(--deck-duration-travel);
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

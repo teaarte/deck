@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"encoding/json"
 	"fmt"
 	"image/color"
 	"testing"
@@ -53,4 +54,44 @@ func TestRealBrowserThemeCorners(t *testing.T) {
 		return card && panel ? card.radius + ' ' + panel.radius : '' })()`
 	b.until("a card of 20px and a panel of 24px", corners+` === '20 24'`)
 	b.shot("corners-juce")
+}
+
+// radiusProbe is a custom block that reports the corners and the success text its host gives it.
+const radiusProbe = `<!doctype html><html><body><p>radius</p><script type="module">
+import { App } from "/ext-apps.js";
+const app = new App({ name: "radius", version: "1" });
+const report = () => { const v = app.getHostContext()?.styles?.variables ?? {};
+  return app.callServerTool({ name: "web.mark", arguments: { text: JSON.stringify({ lg: v["--border-radius-lg"] ?? "",
+    xl: v["--border-radius-xl"] ?? "", full: v["--border-radius-full"] ?? "", success: v["--color-text-success"] ?? "" }) } }); };
+app.onhostcontextchanged = () => void report();
+await app.connect();
+await report();
+</script></body></html>`
+
+// TestRealBrowserACustomBlockWearsTheThemesRadius: a custom block reads the theme through the catalog's one mapping:
+// its large and extra large corners are juce's block-radius and panel-radius, not Mantine's (SCR-028, DSCR-024).
+func TestRealBrowserACustomBlockWearsTheThemesRadius(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
+	e.Project("web", harness.WebNotesMark)
+	e.Must("deck.document_save", map[string]any{"project": "web", "name": "custom/chart.html", "kind": "custom", "text": radiusProbe}, nil)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
+	b.Open(e, "#/p/web/main")
+	b.until("the custom block", `document.querySelector('[data-custom]')`)
+	success := b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--mantine-color-green-8').trim()`)
+	type corners struct{ Lg, Xl, Full, Success string }
+	want := corners{"20px", "24px", "9999px", success}
+	e.Until("the custom block to report juce's corners and the text shade of success "+success, func() bool {
+		for _, x := range e.Procs() {
+			var res struct{ Seen string }
+			var got corners
+			if x.Command == "mark" && json.Unmarshal(e.WaitState(x.ID, "done").Result, &res) == nil &&
+				json.Unmarshal([]byte(res.Seen), &got) == nil && got == want {
+				return true
+			}
+		}
+		return false
+	})
 }

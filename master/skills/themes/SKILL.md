@@ -31,25 +31,31 @@ asks, as a theme of its own name.
    a soft color by the module's name when empty — give each theme its own rather than white; with a cover the view
    stands on a veil over it), `tile-icon`, `tile-shadow`, `tile-lift`, and of their grid
    `tile-min`, `tile-height`, `tile-gap` (one cell: a card stands on whole cells); classes `.widget` (the view of a
-   module in its card), `.left-out` (the mark of the blocks a card has no room for) and `.placing` (a card while the
-   owner places the tiles); `meadow` is the ground at the foot of the page. Text on a card without a cover needs 4.5:1 under the last stop of its shade.
-5. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
+   module in its card) and `.placing` (a card while the owner places the tiles); `meadow` is the ground at the foot
+   of the page. Text on a card without a cover needs 4.5:1 under the last stop of its shade.
+5. The attention and the sizes are tokens too: `attention-ask` (what waits for the owner: the island's dot, the
+   dock's badge; the device's accent by default, and a warn chip or stat wears the accent's light), `attention-error`,
+   `attention-done` (the dot after a work and of a running module, 3:1 on body), the island's `island-calm`,
+   `island-open` and `island-grown`, `dock`, `chip`, `stat-icon`, and the durations `duration-press`, `duration-hover`,
+   `duration-chevron`, `duration-grow`, `duration-travel` and `duration-island-grow`. The island stays black.
+6. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
    catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,
    backdrop-filter, box-shadow or border-radius on a surface (`catalog.surfaces`): that is its material. A card of a module is `.tile` (`[data-cover]` one with a
    picture), a card of a board `.board-card`; `.card` names both and stays for older themes. `.places` and
    `.place` are the tabs of the screens under the head, `.nav` the dock at the foot of every screen, `.nav-item` an icon in it.
-   The chat: `.message` (`.bubble` the owner's, `.chat-link` a link of a reply), `.turn` with `.turn-head`,
-   `.turn-step` and `.turn-log`, `.suggest`, `.chat-ask` (a yes it waits for), `.question`, `.cut` (a reply that
+   The chat: `.message` (`.bubble` the owner's, `.chat-link` a link of a reply), `.turn` with `.turn-head` and
+   `.turn-log`, `.suggest`, `.chat-ask` (a yes it waits for), `.question`, `.cut` (a reply that
    broke off), `.told` (deck's line of how a work from the topic went), `.composer` with `.attached` (a file put
    in before sending) and `.hearing` (the voice being recorded). The side panel of a module's screen is `.side` (`.side-sheet` on a phone, `side` and
    `side-width` its tokens); `.empty` the words of a block with nothing, `.pending` what loads, `.sheet` a sheet
    from the edge; parts `empty` and `pending` style them without CSS, and `placing` is the color of the
-   free cells while the owner places the tiles. Radius `0` squares all of them already.
-6. `deck.theme_check` with the text names every problem; fix them all, then `deck.theme_save`. Its answer
+   free cells while the owner places the tiles. Radius `0` squares all of them already, the round chips, dots, badges
+   and avatars too: the corners come from the catalog's `corners` by the theme's radius.
+7. `deck.theme_check` with the text names every problem; fix them all, then `deck.theme_save`. Its answer
    gives two preview addresses, light and dark: give them to the owner as links. Look at it before the owner
    does: `screen_capture` with `theme` and `scheme` draws a screen in it (the tiles `#/`, Today `#/deck/cockpit`, a
    module) on a computer and a phone; read the picture at `path`.
-7. Only the owner puts a theme on: tell them it is in Settings, on its tab Look.
+8. Only the owner puts a theme on: tell them it is in Settings, on its tab Look.
 
 ## Pictures of a theme
 

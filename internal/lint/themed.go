@@ -1,7 +1,10 @@
 package lint
 
 import (
+	"encoding/json"
+	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -53,4 +56,66 @@ func Unthemed(root string) ([]Violation, error) {
 		return nil
 	})
 	return out, err
+}
+
+var (
+	dataAttr = regexp.MustCompile(`\[(data-[a-z0-9-]+)`)
+	deckVar  = regexp.MustCompile(`^--deck-[a-z0-9-]+$`)
+)
+
+// Undrawn finds in schemas/theme.json a part, class or token the client draws nothing by: an attribute of its selector
+// or a --deck-* variable that no file of web/src reads.
+func Undrawn(root string) ([]Violation, error) {
+	raw, err := os.ReadFile(filepath.Join(root, "schemas", "theme.json"))
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Catalog struct {
+			Tokens  map[string]struct{ Var string }      `json:"tokens"`
+			Classes map[string]string                    `json:"classes"`
+			Parts   map[string]struct{ Selector string } `json:"parts"`
+		} `json:"catalog"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	var client strings.Builder
+	err = filepath.WalkDir(filepath.Join(root, "web", "src"), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !slices.ContainsFunc([]string{".ts", ".tsx", ".css"}, func(x string) bool { return strings.HasSuffix(path, x) }) {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		client.Write(b)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	text := client.String()
+	var out []Violation
+	// line is the line of the catalog's entry that starts with key.
+	line := func(key string) int {
+		return strings.Count(string(raw[:max(strings.Index(string(raw), key), 0)]), "\n") + 1
+	}
+	attr := func(what, name, sel, key string) {
+		for _, m := range dataAttr.FindAllStringSubmatch(sel, -1) {
+			if !strings.Contains(text, m[1]) {
+				out = append(out, Violation{"schemas/theme.json", line(key), fmt.Sprintf("the %s %s names %s, which no client file draws", what, name, m[1])})
+			}
+		}
+	}
+	for _, n := range slices.Sorted(maps.Keys(doc.Catalog.Classes)) {
+		attr("class", n, doc.Catalog.Classes[n], fmt.Sprintf("%q: %q", n, doc.Catalog.Classes[n]))
+	}
+	for _, n := range slices.Sorted(maps.Keys(doc.Catalog.Parts)) {
+		attr("part", n, doc.Catalog.Parts[n].Selector, fmt.Sprintf(`%q: {"selector"`, n))
+	}
+	for _, n := range slices.Sorted(maps.Keys(doc.Catalog.Tokens)) {
+		v := doc.Catalog.Tokens[n].Var
+		if deckVar.MatchString(v) && !regexp.MustCompile(regexp.QuoteMeta(v)+`([^a-z0-9:-]|$)`).MatchString(text) {
+			out = append(out, Violation{"schemas/theme.json", line(fmt.Sprintf(`%q: {"var"`, n)), fmt.Sprintf("the token %s sets %s, which no client file reads", n, v)})
+		}
+	}
+	return out, nil
 }

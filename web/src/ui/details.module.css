@@ -16,7 +16,7 @@
 }
 
 .chevron {
-  transition: transform 200ms ease;
+  transition: transform var(--deck-duration-chevron) ease;
 
   &[data-open] {
     transform: rotate(180deg);

@@ -65,7 +65,7 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
         </Group>
       </Stack>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-        <Switch label={t('Mascot Deki in the chat and on the cockpit')} checked={look.mascot} onChange={(e) => setLook({ mascot: e.currentTarget.checked })} data-look="mascot" />
+        <Switch label={t('Mascot Deki')} checked={look.mascot} onChange={(e) => setLook({ mascot: e.currentTarget.checked })} data-look="mascot" />
         <Switch label={t('Animations')} checked={look.motion} onChange={(e) => setLook({ motion: e.currentTarget.checked })} data-look="motion" />
       </SimpleGrid>
     </Stack>

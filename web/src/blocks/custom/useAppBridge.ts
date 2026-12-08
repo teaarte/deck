@@ -7,6 +7,7 @@ import { press } from '../../screen/press';
 import { go, parse } from '../../app/router';
 import type { CustomValue } from '../../lib/catalog.gen';
 import { hostContext } from './hostContext';
+import { useWorn } from '../../theme/worn';
 
 type CustomButton = NonNullable<CustomValue['actions']>[number];
 export type Ask = { act: CustomButton; input: Record<string, unknown> };
@@ -56,12 +57,13 @@ export function useAppBridge(value: CustomValue, id: string, ask: (q: Ask) => Pr
   const [failed, setFailed] = useState('');
   const scheme = useComputedColorScheme('light');
   const mantine = useMantineTheme();
+  const worn = useWorn().css;
   const context = useRef<McpUiHostContext>(undefined);
   // The frame hears of a new theme in place, the way it hears of new data.
   useEffect(() => {
     context.current = hostContext(scheme);
     if (ready) bridge.current?.setHostContext(context.current);
-  }, [scheme, mantine, ready]);
+  }, [scheme, mantine, worn, ready]);
 
   useEffect(() => {
     const iframe = frame.current!;

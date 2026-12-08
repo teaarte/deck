@@ -29,7 +29,7 @@
   --surface-fill: var(--deck-block-bg, var(--mantine-color-body));
   --surface-radius: var(--deck-block-radius);
   --surface-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow));
-  transition: box-shadow 150ms ease;
+  transition: box-shadow var(--deck-duration-hover) ease;
 }
 
 [data-surface='block'][data-opens]:hover {
@@ -51,10 +51,6 @@
 
 [data-surface='card'][data-cover] {
   --surface-fill: var(--cover-color, var(--deck-tile, var(--deck-tile-auto)));
-}
-
-[data-surface='card'][data-big]:not([data-cover]) {
-  --surface-fill: var(--deck-cockpit);
 }
 
 [data-surface='card'][data-plain] {

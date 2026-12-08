@@ -1426,3 +1426,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `sign_in` says that run waits for a sign-in. `deck.triggers_list` gives `failures`, the count beside `failure`.
   `deck.memory_map` has no `repeats` and no node of failures: failures are not memory.
   Modules: none.
+- 2026-12-08: an account has one name, the one the owner gave it (`deck.account_rename`), wherever it shows.
+  `deck.models_list` gives each model its `label` (its account's name, the model after it when the account holds
+  more, "· on <node>" for one on a node), each connection its `title`, each choice of `choices` its `labels`, and the
+  work of a command `label`, `labels` and `choice_options` (each choice as `{value, label}`) beside `model`, `models`
+  and `choices`, and `down`, the model its `why` is of; groups, why lines and refusals of a model say the label. An
+  item of a button's `options` may be `{value, label}`: the owner reads the label, the call gets the value.
+  `deck.chat_topics_list` gives `options`, its models as `{value, label}`.
+  Modules: nothing to change; a module may now give its options labels, and a screen that offers models may say
+  `"options": "=choice_options"`; a script that parsed the model out of `why` reads `down`.

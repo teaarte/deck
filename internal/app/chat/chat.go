@@ -54,9 +54,9 @@ type Service struct {
 	Fits  func(ctx context.Context, projectID int64, cmd *manifest.Command) []string
 	// Able are the providers that have what a command requires, the models a topic may keep.
 	Able func(ctx context.Context, p db.Project, cmd *manifest.Command) []string
-	// Facts say each model in short in a language, the words naming it for its mark, the group of its provider and
-	// whether it is paid by its price in deck's settings.
-	Facts func(ctx context.Context, workspace int64, lang string) func(model string) (note, logo, group string, paid bool)
+	// Facts say each model in short in a language, the words naming it for its mark, the group of its provider,
+	// whether it is paid by its price in deck's settings and its label, by the name of its account.
+	Facts func(ctx context.Context, workspace int64, lang string) func(model string) (note, logo, group string, paid bool, label string)
 	// Go runs work beside the calls unless deck stops; the replies it leaves go at the next tick.
 	Go func(func(context.Context)) bool
 	// Lookup is a command by name.

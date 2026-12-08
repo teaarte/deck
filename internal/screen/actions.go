@@ -102,6 +102,10 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 	}
 	if v := value(a.Options); v != nil {
 		act.Options = values(v)
+		named := paired(v)
+		if named != nil {
+			act.Options = named[0]
+		}
 		if a.Command != "" && a.Input != "" {
 			name := a.Command
 			if !r.deck() && !registry.IsBuiltin(name) {
@@ -117,6 +121,9 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 					(*each)[i] = fmt.Sprint(x)
 				}
 			}
+		}
+		if named != nil {
+			act.Labels = named[1]
 		}
 	}
 	act.Until = text(value(a.Until))
@@ -258,6 +265,27 @@ func (r *renderer) allows(as []manifest.Allowed, env map[string]any, failed *err
 	}
 	b, _ := json.Marshal(out)
 	return string(b)
+}
+
+// paired are the values and labels of options given as items {value, label}; nil when they are plain values.
+func paired(v any) *[2][]string {
+	list, ok := v.([]any)
+	if !ok || len(list) == 0 {
+		return nil
+	}
+	var out [2][]string
+	for _, x := range list {
+		m, ok := x.(map[string]any)
+		if !ok {
+			return nil
+		}
+		value := text(m["value"])
+		if value == "" {
+			continue
+		}
+		out[0], out[1] = append(out[0], value), append(out[1], cmp.Or(text(m["label"]), value))
+	}
+	return &out
 }
 
 // inputTypes are the JSON types of the input fields of a command a button calls.

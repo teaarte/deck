@@ -1365,6 +1365,13 @@ export interface ChatValue {
    */
   model?: string;
   /**
+   * the models with the words the owner reads each by: its account's name
+   */
+  options?: {
+    value: string;
+    label: string;
+  }[];
+  /**
    * the processes the replies of the topic picked started that go on
    */
   running?: Running[];

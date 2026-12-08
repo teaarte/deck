@@ -95,7 +95,7 @@ func (s *Service) fitted(ctx context.Context, pl *pool, project int64, cmd *mani
 // module holds a subscription login it runs on and it takes the tools of a turn; why says what it lacks.
 func (s *Service) fit(ctx context.Context, pl *pool, project int64, cmd *manifest.Command, pv provider.Provider) (bool, string) {
 	if missing := pv.Caps().Missing(cmd.Requires); len(missing) > 0 {
-		return false, fmt.Sprintf("%s lacks %s", pv.Name(), strings.Join(missing, ", "))
+		return false, fmt.Sprintf("%s lacks %s", pl.label(ctx, pv.Name(), same), strings.Join(missing, ", "))
 	}
 	po := pl.project(ctx, project)
 	if po.gErr != nil {
@@ -106,7 +106,7 @@ func (s *Service) fit(ctx context.Context, pl *pool, project int64, cmd *manifes
 	}
 	if most := pl.limit(ctx, pv.Name()); most > 0 && s.Tools != nil {
 		if n := pl.tools(ctx, po.p, cmd) + turnTools(pv, cmd); int64(n) > most {
-			return false, fmt.Sprintf("%s takes at most %d tools a request, and this work gives %d", pv.Name(), most, n)
+			return false, fmt.Sprintf("%s takes at most %d tools a request, and this work gives %d", pl.label(ctx, pv.Name(), same), most, n)
 		}
 	}
 	return true, ""
@@ -121,14 +121,21 @@ func (s *Service) onLogin(ctx context.Context, pl *pool, po projectOf, pv provid
 	}
 	login := sub.OnLogin()
 	n, declared := po.m.LoginNeed(pl.cli(ctx, login), login)
+	on := fmt.Sprintf("%s runs on the subscription login %s", pl.label(ctx, pv.Name(), same), pl.label(ctx, login, same))
+	if base, _, _ := provider.AtNode(pv.Name()); pv.Name() == login || base == login {
+		on = fmt.Sprintf("%s is a subscription login", pl.label(ctx, pv.Name(), same))
+	}
 	switch {
 	case !declared:
-		return fmt.Sprintf("%s runs on the subscription login %s, which module %s does not declare: it declares login in rights with why, and the owner gives it", pv.Name(), login, po.p.Name)
+		return fmt.Sprintf("%s, which module %s does not declare: it declares login in rights with why, and the owner gives it", on, po.p.Name)
 	case po.grants.Denies(n):
-		return fmt.Sprintf("%s runs on the subscription login %s, which the owner said no to for module %s", pv.Name(), login, po.p.Name)
+		return fmt.Sprintf("%s, which the owner said no to for module %s", on, po.p.Name)
 	}
 	return ""
 }
+
+// same are the words of a line deck says to an agent and the owner alike, the agent's English.
+func same(s string) string { return s }
 
 // turnTools are the tools a turn on pv carries beside deck's commands: the permission tool of a provider that
 // prompts with it, the question of the gateway, the result tool of a provider without output by schema, the agent's own.
@@ -333,22 +340,23 @@ func (s *Service) change(ctx context.Context, pl *pool, requires []string) strin
 
 const nodeAway = "its node %s is offline"
 
-// why is one line of why the work does not go to the first of models, in words tr gives: why the first one down up to
-// using is not up; empty when the first does the work.
-func (s *Service) why(ctx context.Context, pl *pool, models []string, using string, tr func(string) string) string {
+// why is one line of why the work does not go to the first of models, in words tr gives, and the model it is of: why
+// the first one down up to using is not up; empty when the first does the work.
+func (s *Service) why(ctx context.Context, pl *pool, models []string, using string, tr func(string) string) (down, line string) {
 	for _, name := range models {
+		said := pl.label(ctx, name, tr) + ": "
 		if !pl.Exists(ctx, name) {
-			return name + ": " + tr(noModel)
+			return name, said + tr(noModel)
 		}
 		switch r := pl.Standing(ctx, name); {
 		case r.Node != "":
-			return name + ": " + fmt.Sprintf(tr(nodeAway), r.Node)
+			return name, said + fmt.Sprintf(tr(nodeAway), r.Node)
 		case !r.Up && r.Why != "":
-			return name + ": " + untrusted.Flat(tr(r.Why), 200)
+			return name, said + untrusted.Flat(tr(r.Why), 200)
 		}
 		if name == using {
-			return ""
+			return "", ""
 		}
 	}
-	return ""
+	return "", ""
 }

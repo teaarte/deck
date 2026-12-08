@@ -251,7 +251,16 @@ func (s *Service) FailingChecks(ctx context.Context, act registry.Actor, project
 	for _, v := range vs {
 		out = append(out, health.FailingCheck{Subject: v.Subject, Kind: string(v.Kind), Project: v.Project, Error: v.Error,
 			UpdatedAt: v.UpdatedAt, SelfCheck: v.SelfCheck, Role: v.Role, Command: v.Command, Model: v.Model, Choices: v.Choices,
-			ChoiceGroups: v.ChoiceGroups, Trigger: v.Trigger})
+			ChoiceGroups: v.ChoiceGroups, ChoiceLabels: labels(v.ChoiceOptions), Trigger: v.Trigger})
 	}
 	return out, err
+}
+
+// labels are the labels of options, in their order.
+func labels(opts []provider.Option) []string {
+	out := make([]string, len(opts))
+	for i, o := range opts {
+		out[i] = o.Label
+	}
+	return out
 }

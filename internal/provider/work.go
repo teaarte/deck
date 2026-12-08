@@ -16,8 +16,13 @@ type Work struct {
 	Price       string   `json:"price,omitempty"`
 	// Logo are the words naming the model of Model, for its mark.
 	Logo string `json:"logo,omitempty"`
-	// Why is one line of the health of the first model that is down, when the work goes to another.
-	Why string `json:"why,omitempty"`
+	// Label and Labels say Model and Models by the names of their accounts; ChoiceOptions are Choices with theirs.
+	Label         string   `json:"label,omitempty"`
+	Labels        []string `json:"labels,omitempty"`
+	ChoiceOptions []Option `json:"choice_options,omitempty"`
+	// Why is one line of the health of the first model that is down, Down, when the work goes to another.
+	Why  string `json:"why,omitempty"`
+	Down string `json:"down,omitempty"`
 	// LeftOut says why models that have what the work requires are not among its choices.
 	LeftOut string `json:"left_out,omitempty"`
 }
@@ -26,4 +31,10 @@ type Work struct {
 // now, after it or while it is down.
 type Placed struct {
 	Now, Fallback []string
+}
+
+// Option is a value the owner picks, with the words the owner reads it by.
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
 }

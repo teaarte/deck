@@ -200,6 +200,6 @@ type FailingCheck struct {
 	Subject, Kind, Project, Error, UpdatedAt string
 	SelfCheck                                bool
 	Role, Command, Model                     string
-	Choices, ChoiceGroups                    []string
+	Choices, ChoiceGroups, ChoiceLabels      []string
 	Trigger                                  int64
 }

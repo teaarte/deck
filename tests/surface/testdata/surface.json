@@ -4857,6 +4857,24 @@
           "notes": {
             "type": "object"
           },
+          "options": {
+            "items": {
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "paid": {
             "type": "object"
           },
@@ -5343,6 +5361,7 @@
           "logos",
           "models",
           "notes",
+          "options",
           "paid",
           "topics"
         ],
@@ -6400,6 +6419,24 @@
             },
             "type": "array"
           },
+          "choice_options": {
+            "items": {
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "choices": {
             "items": {
               "type": "string"
@@ -6409,10 +6446,22 @@
           "description": {
             "type": "string"
           },
+          "down": {
+            "type": "string"
+          },
           "executor": {
             "type": "string"
           },
           "input": {},
+          "label": {
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "left_out": {
             "type": "string"
           },
@@ -6580,6 +6629,24 @@
               },
               "type": "array"
             },
+            "choice_options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "choices": {
               "items": {
                 "type": "string"
@@ -6595,6 +6662,9 @@
             "document": {
               "type": "integer"
             },
+            "down": {
+              "type": "string"
+            },
             "executor": {
               "type": "string"
             },
@@ -6608,6 +6678,15 @@
               "type": "string"
             },
             "form_params": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "label": {
+              "type": "string"
+            },
+            "labels": {
               "items": {
                 "type": "string"
               },
@@ -8264,6 +8343,24 @@
               },
               "type": "array"
             },
+            "choice_options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "choices": {
               "items": {
                 "type": "string"
@@ -9361,6 +9458,24 @@
               },
               "type": "array"
             },
+            "choice_options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "choices": {
               "items": {
                 "type": "string"
@@ -9368,6 +9483,9 @@
               "type": "array"
             },
             "command": {
+              "type": "string"
+            },
+            "down": {
               "type": "string"
             },
             "error": {
@@ -9413,6 +9531,15 @@
                 "proposals"
               ],
               "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "labels": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "left_out": {
               "type": "string"
@@ -11898,10 +12025,14 @@
               "properties": {
                 "name": {
                   "type": "string"
+                },
+                "title": {
+                  "type": "string"
                 }
               },
               "required": [
-                "name"
+                "name",
+                "title"
               ],
               "type": "object"
             },
@@ -11910,6 +12041,9 @@
           "kinds": {
             "items": {
               "properties": {
+                "account": {
+                  "type": "string"
+                },
                 "connection": {
                   "type": "string"
                 },
@@ -11921,6 +12055,7 @@
                 }
               },
               "required": [
+                "account",
                 "connection",
                 "kind",
                 "title"
@@ -12253,6 +12388,9 @@
                     "online": {
                       "type": "boolean"
                     },
+                    "title": {
+                      "type": "string"
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -12267,6 +12405,7 @@
                     "models",
                     "name",
                     "online",
+                    "title",
                     "url",
                     "where"
                   ],
@@ -12469,6 +12608,12 @@
                   },
                   "type": "array"
                 },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "models": {
                   "items": {
                     "type": "string"
@@ -12492,6 +12637,7 @@
               },
               "required": [
                 "groups",
+                "labels",
                 "models",
                 "role"
               ],
@@ -12537,6 +12683,9 @@
                 "online": {
                   "type": "boolean"
                 },
+                "title": {
+                  "type": "string"
+                },
                 "url": {
                   "type": "string"
                 },
@@ -12551,6 +12700,7 @@
                 "models",
                 "name",
                 "online",
+                "title",
                 "url",
                 "where"
               ],
@@ -12595,6 +12745,9 @@
                     "video",
                     "search"
                   ],
+                  "type": "string"
+                },
+                "label": {
                   "type": "string"
                 },
                 "limit": {
@@ -12750,6 +12903,7 @@
                 "connection",
                 "free",
                 "kind",
+                "label",
                 "logo",
                 "model",
                 "name",
@@ -12786,7 +12940,37 @@
                   },
                   "type": "array"
                 },
+                "choice_options": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "choices": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "down": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
                   "items": {
                     "type": "string"
                   },
@@ -12887,6 +13071,9 @@
                     "online": {
                       "type": "boolean"
                     },
+                    "title": {
+                      "type": "string"
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -12901,6 +13088,7 @@
                     "models",
                     "name",
                     "online",
+                    "title",
                     "url",
                     "where"
                   ],
@@ -12940,6 +13128,24 @@
                 "notes": {
                   "items": {
                     "type": "string"
+                  },
+                  "type": "array"
+                },
+                "options": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
                   },
                   "type": "array"
                 },
@@ -13000,6 +13206,24 @@
                   },
                   "type": "array"
                 },
+                "choice_options": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "choices": {
                   "items": {
                     "type": "string"
@@ -13009,6 +13233,9 @@
                 "command": {
                   "type": "string"
                 },
+                "down": {
+                  "type": "string"
+                },
                 "kind": {
                   "enum": [
                     "command",
@@ -13016,6 +13243,15 @@
                     "default"
                   ],
                   "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 "left_out": {
                   "type": "string"
@@ -14174,7 +14410,37 @@
                 },
                 "type": "array"
               },
+              "choice_options": {
+                "items": {
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "choices": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "down": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
                 "items": {
                   "type": "string"
                 },
@@ -15025,7 +15291,37 @@
                   },
                   "type": "array"
                 },
+                "choice_options": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "choices": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "down": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
                   "items": {
                     "type": "string"
                   },
@@ -19225,6 +19521,24 @@
               },
               "type": "array"
             },
+            "choice_options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "choices": {
               "items": {
                 "type": "string"
@@ -19235,6 +19549,9 @@
               "type": "string"
             },
             "description": {
+              "type": "string"
+            },
+            "down": {
               "type": "string"
             },
             "draft": {
@@ -19257,6 +19574,15 @@
             },
             "kind": {
               "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "labels": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "last_at": {
               "type": "string"

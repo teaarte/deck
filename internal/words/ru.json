@@ -1183,6 +1183,7 @@
   "%s; it did not say what of its folders deck may use: %v": "%s; он не сказал, какие из его папок доступны deck: %v",
   "Absolute path of the folder": "Полный путь к папке",
   "Sign in to %s": "Войдите в %s",
+  "%s · on %s": "%s · на %s",
   "Agent turns of the modules wait for it": "Его ждут ходы агентов модулей",
   "Install %s": "Установите %s",
   "%s does not work": "%s не работает",

@@ -64,6 +64,10 @@ type Service struct {
 	Go func(func(context.Context)) bool
 	// Spend is what each model's calls of a period spent, as spend_list gives it by model.
 	Spend func(ctx context.Context, act registry.Actor, period string) ([]Spent, error)
+	// Name is the one name of an account the owner reads; Accounts the owner's sign-ins from what a read listed.
+	Name     func(ctx context.Context, workspace int64, account string) string
+	Accounts func(ctx context.Context, act registry.Actor, conns []provider.Connection, agents []provider.Agent,
+		seats []provider.Seat) ([]provider.Account, []provider.AccountAdd)
 
 	// plain are the models whose API refused the reasoning an agent hands back, by address and model, while deck runs.
 	plain sync.Map

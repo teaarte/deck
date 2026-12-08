@@ -85,8 +85,9 @@ type assignmentView struct {
 	Models  []string `json:"models"`
 	// Using is the model that takes the work now: the first that is up, a fallback when the first is down.
 	Using string `json:"using,omitempty"`
-	// Why is one line of the health of the first model that is down, when another takes the work.
-	Why string `json:"why,omitempty"`
+	// Why is one line of the health of the first model that is down, Down, when another takes the work.
+	Why  string `json:"why,omitempty"`
+	Down string `json:"-"`
 }
 
 type assignmentSetIn struct {
@@ -229,7 +230,7 @@ func (s *Service) checked(ctx context.Context, workspace int64, in assignmentSet
 				continue
 			}
 			if ok, why := s.fit(ctx, pl, project, cmd, pv); !ok {
-				return 0, nil, registry.Invalid("model %s does not fit %s.%s: %s", name, in.Project, in.Command, why)
+				return 0, nil, registry.Invalid("model %s does not fit %s.%s: %s", pl.label(ctx, name, same), in.Project, in.Command, why)
 			}
 			continue
 		}

@@ -98,6 +98,8 @@ type Book struct {
 	tr     func(string) string
 	pool   *pool
 	works  map[workOf]provider.Work
+	// labels are the models as the owner reads them, by the names of their accounts.
+	labels map[string]string
 }
 
 type workOf struct {
@@ -121,7 +123,7 @@ func (s *Service) book(ctx context.Context, workspace int64, lang string) *Book 
 
 // newBook reads the models of a workspace once, for many lookups of the work of commands.
 func (s *Service) newBook(ctx context.Context, workspace int64, tr func(string) string) *Book {
-	b := &Book{models: map[string]modelView{}, tr: tr, pool: s.pool(workspace), works: map[workOf]provider.Work{}}
+	b := &Book{models: map[string]modelView{}, tr: tr, pool: s.pool(workspace), works: map[workOf]provider.Work{}, labels: map[string]string{}}
 	for _, pv := range s.Builtin {
 		_, sub := pv.(provider.Subscribed)
 		b.add(modelView{Name: pv.Name(), Kind: RoleText, Agent: pv.Name(), Builtin: true, Subscription: sub})
@@ -141,7 +143,9 @@ func (s *Service) newBook(ctx context.Context, workspace int64, tr func(string) 
 	}
 	for n, v := range b.models {
 		s.lastCheck(ctx, b.pool, &v)
+		v.Provider = providerOf(v, tr, func(a string) string { return b.pool.name(ctx, a) })
 		b.models[n] = v
+		b.labels[n] = b.pool.label(ctx, n, tr)
 	}
 	return b
 }
@@ -171,7 +175,6 @@ func (s *Service) onNodes(ctx context.Context, pl *pool, base []modelView) []mod
 }
 
 func (b *Book) add(v modelView) {
-	v.Provider = providerOf(v, b.tr)
 	b.models[v.Name] = v
 	b.order = append(b.order, v.Name)
 	slices.SortStableFunc(b.order, func(x, y string) int { return byProvider(b.models[x], b.models[y]) })
@@ -191,12 +194,12 @@ func (s *Service) Groups(ctx context.Context, workspace int64, lang string) func
 }
 
 // providerOf is the group a model stands in where models are listed: the subscriptions, else its connection, else
-// the provider deck was started with.
-func providerOf(v modelView, tr func(string) string) string {
+// the provider deck was started with, by the name the owner reads it by.
+func providerOf(v modelView, tr, name func(string) string) string {
 	if v.Subscription {
 		return tr("subscriptions")
 	}
-	return cmp.Or(v.Connection, v.Name)
+	return name(cmp.Or(v.Connection, v.Name))
 }
 
 // byProvider orders models by their group, the subscriptions first, then the built-in providers and the connections.
@@ -219,7 +222,11 @@ func (b *Book) Grouped(w provider.Work) provider.Work {
 		return len(b.order)
 	}
 	if w.Model != "" {
-		w.Logo = b.Logo(w.Model)
+		w.Logo, w.Label = b.Logo(w.Model), b.Label(w.Model)
+	}
+	w.Labels = nil
+	for _, m := range w.Models {
+		w.Labels = append(w.Labels, b.Label(m))
 	}
 	w.Choices = slices.Clone(w.Choices)
 	slices.SortStableFunc(w.Choices, func(x, y string) int { return cmp.Compare(at(x), at(y)) })
@@ -236,8 +243,10 @@ func (b *Book) Grouped(w provider.Work) provider.Work {
 	w.ChoiceGroups = make([]string, len(w.Choices))
 	w.ChoiceNotes = make([]string, len(w.Choices))
 	w.ChoiceLogos = make([]string, len(w.Choices))
+	w.ChoiceOptions = make([]provider.Option, len(w.Choices))
 	for i, c := range w.Choices {
 		w.ChoiceNotes[i], w.ChoiceLogos[i] = Note(b.models[c], b.tr), LogoOf(b.models[c])
+		w.ChoiceOptions[i] = provider.Option{Value: c, Label: b.Label(c)}
 		w.ChoiceGroups[i] = b.models[c].Provider
 		// The subscriptions say what they are by their group already.
 		if r := costRank(b.models[c]); r != 1 {
@@ -267,6 +276,14 @@ func (b *Book) Note(name string) string {
 		return ""
 	}
 	return Note(v, b.tr)
+}
+
+// Label is a model of the book as the owner reads it, the name alone for one it lacks.
+func (b *Book) Label(name string) string {
+	if l, ok := b.labels[name]; ok {
+		return l
+	}
+	return name
 }
 
 // Logo are the words naming a model of the book for its mark, the name alone for one it lacks.
@@ -305,11 +322,11 @@ func (s *Service) Works(ctx context.Context, workspace int64, lang string) func(
 }
 
 // Facts say each model of a workspace in short in a language, the words naming it for its mark, the group of its
-// provider and whether it is paid.
-func (s *Service) Facts(ctx context.Context, workspace int64, lang string) func(model string) (note, logo, group string, paid bool) {
+// provider, whether it is paid and its label.
+func (s *Service) Facts(ctx context.Context, workspace int64, lang string) func(model string) (note, logo, group string, paid bool, label string) {
 	b := s.book(ctx, workspace, lang)
-	return func(model string) (string, string, string, bool) {
-		return b.Note(model), b.Logo(model), b.models[model].Provider, paid(b.models[model])
+	return func(model string) (string, string, string, bool, string) {
+		return b.Note(model), b.Logo(model), b.models[model].Provider, paid(b.models[model]), b.Label(model)
 	}
 }
 
@@ -366,11 +383,11 @@ func (s *Service) lookUpWork(ctx context.Context, b *Book, projectID int64, comm
 		if fits, assigned, err := s.candidates(ctx, b.pool, projectID, cmd); err == nil {
 			w.Model = s.first(ctx, b.pool, fits, assigned).Name()
 		}
-		w.Why = s.why(ctx, b.pool, w.Models, w.Model, b.tr)
+		w.Down, w.Why = s.why(ctx, b.pool, w.Models, w.Model, b.tr)
 		if len(w.Models) > 0 && w.Models[0] != w.Model {
 			if pv, err := s.Providers.Provider(ctx, p.WorkspaceID, w.Models[0]); err == nil {
 				if ok, why := s.fit(ctx, b.pool, p.ID, cmd, pv); !ok {
-					w.Why = b.tr(why)
+					w.Down, w.Why = w.Models[0], b.tr(why)
 				}
 			}
 		}
@@ -382,7 +399,7 @@ func (s *Service) lookUpWork(ctx context.Context, b *Book, projectID int64, comm
 			role, ok = cmd.Executor.Kind, true
 		}
 		if !ok {
-			return provider.Work{Role: cmd.Executor.Kind, Model: cmd.Executor.Model, Price: b.Price(cmd.Executor.Model)}
+			return provider.Work{Role: cmd.Executor.Kind, Model: cmd.Executor.Model, Label: b.Label(cmd.Executor.Model), Price: b.Price(cmd.Executor.Model)}
 		}
 		return s.roleWork(ctx, b, p, command, role)
 	}
@@ -462,7 +479,7 @@ func (s *Service) roleWork(ctx context.Context, b *Book, p db.Project, command, 
 	if w.Model == "" && len(w.Models) > 0 {
 		w.Model = w.Models[0]
 	}
-	w.Why = s.why(ctx, b.pool, w.Models, w.Model, b.tr)
+	w.Down, w.Why = s.why(ctx, b.pool, w.Models, w.Model, b.tr)
 	w.Price = b.Price(w.Model)
 	return b.Grouped(w)
 }

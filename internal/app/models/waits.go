@@ -11,6 +11,7 @@ import (
 	"deck2/internal/egress"
 	"deck2/internal/health"
 	"deck2/internal/modelproxy"
+	"deck2/internal/provider"
 )
 
 // waitView is a thing of the models that waits for the owner, with what its one button needs: a sign-in, a model
@@ -24,8 +25,8 @@ type waitView struct {
 	// Logo names the model or provider it is about.
 	Logo string `json:"logo,omitempty"`
 	// Agent is the agent to sign in to or install; Connection the one without its key.
-	Agent      string          `json:"agent,omitempty"`
-	Connection *connectionView `json:"connection,omitempty"`
+	Agent      string               `json:"agent,omitempty"`
+	Connection *provider.Connection `json:"connection,omitempty"`
 	// Model is a model that is down under the work of Role, Choices and Groups the models that could take it, Why its
 	// health; Places the work it leaves, or the connections a node away serves.
 	Model   string   `json:"model,omitempty"`
@@ -34,8 +35,10 @@ type waitView struct {
 	Groups  []string `json:"groups,omitempty"`
 	Notes   []string `json:"notes,omitempty"`
 	Logos   []string `json:"logos,omitempty"`
-	Why     string   `json:"why,omitempty"`
-	Places  []string `json:"places,omitempty"`
+	// Options are Choices with the names the owner reads them by.
+	Options []provider.Option `json:"options,omitempty"`
+	Why     string            `json:"why,omitempty"`
+	Places  []string          `json:"places,omitempty"`
 }
 
 // waits are what of the models waits for the owner: agents to sign in to or install, work whose first model is down,
@@ -49,22 +52,31 @@ func waits(out *modelsView, tr func(string) string) []waitView {
 			used[m.Name], used[m.Agent], used[m.Login] = true, true, true
 		}
 	}
+	// Each says an account by the name the owner reads it by.
+	named := map[string]string{}
+	for _, a := range out.Accounts {
+		named[a.Name] = a.Title
+	}
+	for _, m := range out.Models {
+		named[m.Name] = m.Label
+	}
+	name := func(n string) string { return cmp.Or(named[n], n) }
 	login := map[string]bool{}
 	for _, a := range out.Agents {
 		switch {
 		case a.Status == health.NeedsLogin && used[a.Name]:
 			login[a.Name] = true
-			w = append(w, waitView{Kind: "sign_in", Title: fmt.Sprintf(tr("Sign in to %s"), a.Name), Text: tr("Agent turns of the modules wait for it"),
+			w = append(w, waitView{Kind: "sign_in", Title: fmt.Sprintf(tr("Sign in to %s"), name(a.Name)), Text: tr("Agent turns of the modules wait for it"),
 				Icon: "login", Tone: "warn", Logo: a.Name, Agent: a.Name})
 		case a.Status == health.Missing && used[a.Name]:
-			w = append(w, waitView{Kind: "install", Title: fmt.Sprintf(tr("Install %s"), a.Name), Text: a.Error, Icon: "download", Tone: "warn", Logo: a.Name, Agent: a.Name})
+			w = append(w, waitView{Kind: "install", Title: fmt.Sprintf(tr("Install %s"), name(a.Name)), Text: a.Error, Icon: "download", Tone: "warn", Logo: a.Name, Agent: a.Name})
 		}
 	}
 	// Another login of a CLI is no agent of its own: its model of its name tells it waits for a sign-in.
 	for _, m := range out.Models {
 		if m.Name == m.Login && !m.Builtin && m.Status == health.NeedsLogin && used[m.Login] && !login[m.Login] {
 			login[m.Login] = true
-			w = append(w, waitView{Kind: "sign_in", Title: fmt.Sprintf(tr("Sign in to %s"), m.Login), Text: tr("Agent turns of the modules wait for it"),
+			w = append(w, waitView{Kind: "sign_in", Title: fmt.Sprintf(tr("Sign in to %s"), name(m.Login)), Text: tr("Agent turns of the modules wait for it"),
 				Icon: "login", Tone: "warn", Logo: m.Logo, Agent: m.Login})
 		}
 	}
@@ -75,7 +87,7 @@ func waits(out *modelsView, tr func(string) string) []waitView {
 		if v.Why == "" || len(v.Choices) == 0 {
 			continue
 		}
-		model, _, _ := strings.Cut(v.Why, ": ")
+		model := v.Down
 		if login[model] {
 			continue
 		}
@@ -92,7 +104,7 @@ func waits(out *modelsView, tr func(string) string) []waitView {
 		if i := slices.IndexFunc(out.Models, func(m modelView) bool { return m.Name == model }); i >= 0 {
 			logo = out.Models[i].Logo
 		}
-		w = append(w, waitView{Kind: "down", Title: fmt.Sprintf(tr("%s does not work"), model), Icon: "alert-triangle", Tone: "error", Logo: logo,
+		w = append(w, waitView{Kind: "down", Title: fmt.Sprintf(tr("%s does not work"), name(model)), Icon: "alert-triangle", Tone: "error", Logo: logo,
 			Model: model, Role: v.Role, Choices: slices.DeleteFunc(slices.Clone(v.Choices), func(n string) bool { return n == model }),
 			Why: v.Why, Places: []string{place}})
 		for i, n := range v.Choices {
@@ -107,9 +119,10 @@ func waits(out *modelsView, tr func(string) string) []waitView {
 	for i := range w {
 		if d := &w[i]; d.Kind == "down" {
 			d.Text = fmt.Sprintf(tr("Waits for it: %s"), strings.Join(d.Places, "; "))
-			d.Groups, d.Notes, d.Logos = nil, nil, nil
+			d.Groups, d.Notes, d.Logos, d.Options = nil, nil, nil, nil
 			for _, n := range d.Choices {
 				d.Groups, d.Notes, d.Logos = append(d.Groups, groups[n]), append(d.Notes, notes[n]), append(d.Logos, cmp.Or(logos[n], n))
+				d.Options = append(d.Options, provider.Option{Value: n, Label: name(n)})
 			}
 		}
 	}
@@ -129,7 +142,7 @@ func waits(out *modelsView, tr func(string) string) []waitView {
 			w = append(w, waitView{Kind: "node", Title: fmt.Sprintf(tr("Node %s is away"), c.Node), Icon: "plug-connected-x", Tone: "warn",
 				Places: []string{c.Name}})
 		case c.Key == "none" && keyed(c):
-			w = append(w, waitView{Kind: "key", Title: fmt.Sprintf(tr("Add the key of %s"), c.Name), Text: tr("Its models answer only with an API key"),
+			w = append(w, waitView{Kind: "key", Title: fmt.Sprintf(tr("Add the key of %s"), name(c.Name)), Text: tr("Its models answer only with an API key"),
 				Icon: "key", Tone: "warn", Logo: c.Name, Connection: &c})
 		}
 	}
@@ -151,7 +164,7 @@ func toneRank(t string) int {
 
 // keyed says a connection speaks an API that takes a key at a public address; a server of the owner's own machine,
 // network or node takes none.
-func keyed(c connectionView) bool {
+func keyed(c provider.Connection) bool {
 	if c.Local || c.Node != "" || c.API == "raw" {
 		return false
 	}

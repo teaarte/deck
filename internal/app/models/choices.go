@@ -23,14 +23,18 @@ type modelChoices struct {
 	Agents []agentChoice `json:"agents"`
 }
 
+// kindChoice is a kind a connection takes; Account is the connection by the name the owner reads it by.
 type kindChoice struct {
 	Connection string `json:"connection"`
+	Account    string `json:"account"`
 	Kind       string `json:"kind"`
 	Title      string `json:"title"`
 }
 
+// agentChoice is an agent that may run the model, Title it by the name the owner reads it by.
 type agentChoice struct {
-	Name string `json:"name"`
+	Name  string `json:"name"`
+	Title string `json:"title"`
 }
 
 var kinds = []string{modelproxy.KindText, modelproxy.KindImage, modelproxy.KindTTS, modelproxy.KindSTT, modelproxy.KindMusic, modelproxy.KindVideo, modelproxy.KindSearch}
@@ -45,7 +49,7 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 	ws := words.In(registry.Lang(ctx))
 	for _, k := range kinds {
 		if c.Api != modelproxy.APICLI || k == modelproxy.KindText {
-			out.Kinds = append(out.Kinds, kindChoice{Connection: c.Name, Kind: k, Title: manifest.TrText(ws, k)})
+			out.Kinds = append(out.Kinds, kindChoice{Connection: c.Name, Account: s.Name(ctx, act.Workspace, c.Name), Kind: k, Title: manifest.TrText(ws, k)})
 		}
 	}
 	if in.Kind != modelproxy.KindText {
@@ -54,7 +58,7 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 	names, installed := s.Providers.Agents(ctx)
 	for _, a := range names {
 		if _, err := s.runs(ctx, act.Workspace, c, a, names, installed); err == nil {
-			out.Agents = append(out.Agents, agentChoice{Name: a})
+			out.Agents = append(out.Agents, agentChoice{Name: a, Title: s.Name(ctx, act.Workspace, a)})
 		}
 	}
 	return out, nil

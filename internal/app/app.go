@@ -227,7 +227,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 	a.Models = appmodels.Service{St: st, Home: h, Hold: a.Files.Hold, VideoPoll: cfg.VideoPoll, VideoCeiling: cfg.VideoCeiling,
 		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Providers: &a.Providers, Node: a.nodeTransport,
 		Online: func(device int64) bool { return a.Nodes.State(device).Online }, FolderNodes: a.Folders.Nodes, Go: a.bg.Go,
-		Spend: a.Journal.Spend, Tools: a.Gateway.CountOf}
+		Spend: a.Journal.Spend, Tools: a.Gateway.CountOf, Name: a.Providers.Name, Accounts: a.Providers.Accounts}
 	a.Web = web.Service{St: st, Route: a.Models.Route}
 	a.Answers = asks.Service{St: st, Broker: a.Asks, Registry: a.Registry, Gateway: a.Gateway, Runner: a.Runner, Await: a.Bus.Await,
 		Go: a.bg.Go, Lang: a.Chats.LangOf, Failures: &a.Processes,

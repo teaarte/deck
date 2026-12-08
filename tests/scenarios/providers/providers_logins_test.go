@@ -310,7 +310,7 @@ func TestAModelThatDoesNotFitIsRefusedWithItsWhy(t *testing.T) {
 	c.ChecksPass()
 	e := harness.New(t, harness.WithCLI(c), harness.WithProvider(&harness.Fake{}))
 	e.Project("bare", harness.PlainManifest)
-	undeclared := "claude-code runs on the subscription login claude-code, which module bare does not declare"
+	undeclared := "claude-code is a subscription login, which module bare does not declare"
 	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "bare", "command": "work", "models": []string{"claude-code"}}, 422, undeclared)
 	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "bare", "command": "work", "model": "claude-code"}, 422, undeclared)
 	if w := workOf(e, "bare", "work"); slices.Contains(w.Choices, "claude-code") || !slices.Contains(w.Choices, "fake") || !strings.Contains(w.LeftOut, undeclared) {

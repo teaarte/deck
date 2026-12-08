@@ -61,8 +61,10 @@ type modelView struct {
 	// Price is how its price reads; Used says some work of a project goes to it now or is assigned to it.
 	Price string `json:"price"`
 	Used  bool   `json:"used"`
-	// Provider is the group it stands in: the subscriptions, else its connection.
+	// Provider is the group it stands in: the subscriptions, else its connection; Label is it as the owner reads it,
+	// by the name of its account.
 	Provider string `json:"provider"`
+	Label    string `json:"label"`
 	// Node is the node an agent runs on, such as claude-code@Mac on Mac; empty for one of deck's machine.
 	Node string `json:"node,omitempty"`
 	// Projects is how many modules some work of goes to it, deck's own defaults apart; Places that work, first or as a
@@ -110,10 +112,10 @@ func (s *Service) lastCheck(ctx context.Context, pl *pool, v *modelView) {
 }
 
 type modelsView struct {
-	Agents      []agentView      `json:"agents"`
-	Connections []connectionView `json:"connections"`
-	Models      []modelView      `json:"models"`
-	Assignments []assignmentView `json:"assignments"`
+	Agents      []provider.Agent      `json:"agents"`
+	Connections []provider.Connection `json:"connections"`
+	Models      []modelView           `json:"models"`
+	Assignments []assignmentView      `json:"assignments"`
 	// Choices are the models of deck that could do each kind of work, once a kind.
 	Choices []choiceView `json:"choices"`
 	// Uses are the kinds of work the projects call models for apart from their commands, such as the pictures of
@@ -125,8 +127,8 @@ type modelsView struct {
 	// Waits are what of the models waits for the owner, the broken first.
 	Waits []waitView `json:"waits"`
 	// Accounts are the owner's sign-ins in one list, Adds the kinds of account the owner may add now.
-	Accounts []accountView `json:"accounts"`
-	Adds     []addView     `json:"adds"`
+	Accounts []provider.Account    `json:"accounts"`
+	Adds     []provider.AccountAdd `json:"adds"`
 }
 
 // choiceView is the models of deck that could do a kind of work, in the order deck lists them, with the group of each.
@@ -134,6 +136,7 @@ type choiceView struct {
 	Role   string   `json:"role" enum:"agent|text|image|tts|stt|music|video|search|widget"`
 	Models []string `json:"models"`
 	Groups []string `json:"groups"`
+	Labels []string `json:"labels"`
 }
 
 type useView struct {
@@ -154,17 +157,6 @@ type workView struct {
 	provider.Work
 }
 
-// roleWord names a kind of work so that agent work and one answer of a text model read apart.
-func roleWord(role string) string {
-	switch role {
-	case RoleAgent:
-		return "agent, with tools"
-	case RoleText:
-		return "text, one answer"
-	}
-	return role
-}
-
 func nullable(f sql.NullFloat64) *float64 {
 	if !f.Valid {
 		return nil
@@ -181,7 +173,7 @@ type modelsListIn struct {
 func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsListIn) (modelsView, error) {
 	ws := words.In(registry.Lang(ctx))
 	tr := func(p string) string { return manifest.TrText(ws, p) }
-	out := modelsView{Agents: s.agents(ctx, act.Workspace, tr), Connections: []connectionView{}, Models: []modelView{}, Assignments: []assignmentView{},
+	out := modelsView{Agents: s.agents(ctx, act.Workspace, tr), Connections: []provider.Connection{}, Models: []modelView{}, Assignments: []assignmentView{},
 		Choices: []choiceView{}, Uses: []useView{}, Work: []workView{}}
 	conns, err := s.St.Q.ListConnections(ctx, act.Workspace)
 	if err != nil {
@@ -191,8 +183,9 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 	if err != nil {
 		return out, err
 	}
+	b := s.book(ctx, act.Workspace, registry.Lang(ctx))
 	for _, c := range conns {
-		v := connectionView{Name: c.Name, API: c.Api, Agent: c.Agent, URL: c.Url, Key: "none", Local: c.Local != 0, Online: true}
+		v := provider.Connection{Name: c.Name, Title: b.pool.name(ctx, c.Name), API: c.Api, Agent: c.Agent, URL: c.Url, Key: "none", Local: c.Local != 0, Online: true}
 		if c.NodeID.Valid {
 			v.Online = s.Online(c.NodeID.Int64)
 			if d, err := s.St.Q.NodeByID(ctx, c.NodeID.Int64); err == nil {
@@ -227,7 +220,8 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 	out.Models = s.shown(ctx, act, models)
 	for i := range out.Models {
 		m := &out.Models[i]
-		m.Provider, m.Roles, m.Note, m.Logo = providerOf(*m, tr), Roles(*m), Note(*m, tr), LogoOf(*m)
+		m.Provider, m.Roles, m.Note, m.Logo = providerOf(*m, tr, func(a string) string { return b.pool.name(ctx, a) }), Roles(*m), Note(*m, tr), LogoOf(*m)
+		m.Label = b.pool.label(ctx, m.Name, tr)
 	}
 	rows, err := s.St.Q.ListAssignments(ctx, act.Workspace)
 	if err != nil {
@@ -249,7 +243,6 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 			return out, err
 		}
 	}
-	b := s.book(ctx, act.Workspace, registry.Lang(ctx))
 	for _, r := range rows {
 		if in.Project != "" && r.Project != in.Project {
 			continue
@@ -265,7 +258,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 				break
 			}
 		}
-		v.Why = s.why(ctx, b.pool, v.Models, v.Using, tr)
+		v.Down, v.Why = s.why(ctx, b.pool, v.Models, v.Using, tr)
 		out.Assignments = append(out.Assignments, v)
 	}
 	used, err := s.uses(ctx, act, b, pid, registry.Lang(ctx), &out)
@@ -278,7 +271,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 			w.Choices = b.Agents()
 		}
 		w = b.Grouped(w)
-		out.Choices = append(out.Choices, choiceView{Role: role, Models: w.Choices, Groups: w.ChoiceGroups})
+		out.Choices = append(out.Choices, choiceView{Role: role, Models: w.Choices, Groups: w.ChoiceGroups, Labels: labelsOf(w.ChoiceOptions)})
 	}
 	places := placesOf(out.Work, tr)
 	for i := range out.Models {
@@ -306,8 +299,8 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 	for i := range out.Agents {
 		out.Agents[i].Error = tr(out.Agents[i].Error)
 	}
+	out.Accounts, out.Adds = s.Accounts(ctx, act, out.Connections, out.Agents, seats(&out))
 	out.Waits = waits(&out, tr)
-	out.Accounts, out.Adds = s.accounts(ctx, act, &out, tr)
 	if in.Period != "" && act.OwnerSide() {
 		err = s.used(ctx, act, in.Period, out.Models, tr)
 	}
@@ -514,7 +507,7 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 			}
 		}
 		for _, w := range roles {
-			out.Work = append(out.Work, workView{Kind: "script", Project: p.Name, ProjectTitle: title, Title: manifest.Tr(ws, roleWord(w.Role)),
+			out.Work = append(out.Work, workView{Kind: "script", Project: p.Name, ProjectTitle: title, Title: manifest.Tr(ws, provider.RoleWord(w.Role)),
 				Own: own("", w.Role), Work: w})
 		}
 	}
@@ -523,14 +516,14 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 			if a.Project != "" {
 				continue
 			}
-			w := provider.Work{Role: a.Role, Models: a.Models, Model: a.Using, Why: a.Why}
+			w := provider.Work{Role: a.Role, Models: a.Models, Model: a.Using, Why: a.Why, Down: a.Down}
 			if len(a.Models) > 0 {
 				w.Model, w.Price = a.Models[0], b.Price(a.Models[0])
 			}
 			if w.Choices = b.Of(a.Role); agentic(a.Role) {
 				w.Choices = b.Agents()
 			}
-			out.Work = append(out.Work, workView{Kind: "default", Title: manifest.Tr(ws, roleWord(a.Role)), Own: true, Work: b.Grouped(w)})
+			out.Work = append(out.Work, workView{Kind: "default", Title: manifest.Tr(ws, provider.RoleWord(a.Role)), Own: true, Work: b.Grouped(w)})
 		}
 		// The views of cards go to the master's model until the owner picks one.
 		if !slices.ContainsFunc(out.Assignments, func(a assignmentView) bool { return a.Project == "" && a.Role == RoleWidget }) {
@@ -557,46 +550,16 @@ func (s *Service) offStatus(ctx context.Context, pl *pool, v *modelView) {
 	}
 }
 
-type connectionView struct {
-	Name string `json:"name"`
-	API  string `json:"api" enum:"openai|google|anthropic|raw|cli"`
-	// Agent is the CLI a connection of api cli is a login of.
-	Agent string `json:"agent,omitempty"`
-	URL   string `json:"url"`
-	// Key says whether deck keeps an API key of the connection, apart from the secrets of modules.
-	Key    string `json:"key" enum:"set|none"`
-	Local  bool   `json:"local"`
-	Models int64  `json:"models"`
-	// Node is the node whose machine serves the address, Online whether it is connected now.
-	Node   string `json:"node,omitempty"`
-	Online bool   `json:"online"`
-	// Where says in words where its models run: deck's machine, or a node and whether it is away.
-	Where string `json:"where"`
-}
-
-// agentView is a program models run in: a built-in provider or an ACP agent, with its version and health; an ACP
-// agent that is not installed is missing.
-type agentView struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Status  string `json:"status" enum:"ok|warning|error|checking|paused|needs_login|missing|off"`
-	Error   string `json:"error"`
-	// Builtin is a provider deck was started with, which the owner may turn off.
-	Builtin bool `json:"builtin"`
-	// Own is an ACP agent the owner added, which the owner may remove.
-	Own bool `json:"own"`
-}
-
 // agents are the built-in providers with a self-check and the ACP agents deck knows; a built-in one that is not
 // installed says how to install it, one the workspace turned off says so.
-func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) string) []agentView {
-	var out []agentView
+func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) string) []provider.Agent {
+	var out []provider.Agent
 	pl := s.book(ctx, workspace, registry.Lang(ctx)).pool
 	for _, pv := range s.Builtin {
 		if _, ok := pv.(provider.SelfChecker); !ok {
 			continue
 		}
-		v := agentView{Name: pv.Name(), Builtin: true}
+		v := provider.Agent{Name: pv.Name(), Builtin: true}
 		if h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Provider(pv.Name())); err == nil {
 			v.Version = h.Version
 		}
@@ -617,7 +580,7 @@ func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) s
 			continue
 		}
 		_, shipped := acp.Shipped[name]
-		v := agentView{Name: name, Status: health.Missing, Own: !shipped}
+		v := provider.Agent{Name: name, Status: health.Missing, Own: !shipped}
 		if installed[name] {
 			v.Status = "checking"
 		}
@@ -642,4 +605,13 @@ func (s *Service) listCommands() []*registry.Command {
 			"Lists the connections models are reached through, the models with their kind and price, the models that could do each kind of work, and which models do which work.",
 			registry.Everyone, s.modelsList).Brief("models.name", "models.kind", "models.status", "connections.name", "connections.online", "agents.name", "agents.status").Brings(registry.FromDeck).On(events.Models, events.Assignments, events.Projects, events.Health, events.Settings),
 	}
+}
+
+// labelsOf are the labels of options, in their order.
+func labelsOf(opts []provider.Option) []string {
+	out := make([]string, len(opts))
+	for i, o := range opts {
+		out[i] = o.Label
+	}
+	return out
 }

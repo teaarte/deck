@@ -7,7 +7,6 @@ import { ActionsMenu } from '../ui/actions/ActionsMenu';
 import { Failed } from '../ui/actions/Failed';
 import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
-import { bare } from '../ui/OptionLine';
 import { PaidSign } from './Turn';
 import { press } from '../screen/press';
 import type { BlockPort } from '../screen/port';
@@ -69,6 +68,8 @@ export function TopicBar({ value, topics, model, setModel, port }: {
   const picked = topic ? topics.topicOf(String(topic.id)) ?? topic : undefined;
   const others = [...value.topics, ...value.archived].filter((x) => x.busy && x.id !== topic?.id);
   const shown = own || value.model || '';
+  // named is a model by the words the owner reads it by, which the server gives.
+  const named = (m: string) => value.options?.find((o) => o.value === m)?.label ?? m;
   // line is a model by its name and its note in short, such as its price and speed, which goes under the name where
   // both do not fit; mark is the mark of the model, with its provider's small in the corner when via.
   const line = (m: string, name: string) => (
@@ -120,7 +121,7 @@ export function TopicBar({ value, topics, model, setModel, port }: {
         <Failed error={failed} onClose={() => setFailed('')}>
           <span className={s.modelPick}>
             <Menu position="bottom-end" shadow="md" withinPortal>
-              <Tooltip label={`${t('Model of this topic')}: ${shown}`}>
+              <Tooltip label={`${t('Model of this topic')}: ${named(shown)}`}>
                 <Menu.Target>
                   <Button size="compact-xs" variant="light" px={6} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
                     <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu size={13} />}</span>
@@ -130,14 +131,14 @@ export function TopicBar({ value, topics, model, setModel, port }: {
               <Menu.Dropdown data-topic-models maw="calc(100vw - 16px)">
                 <Menu.Label>{t('Model of this topic')}</Menu.Label>
                 <Menu.Item leftSection={<Group gap={6} wrap="nowrap">{check(!own)}{mark(value.model, true)}</Group>} onClick={() => choose('')} data-model="">
-                  {line(value.model ?? '', t("The master's own ({{model}})", { model: value.model ?? '' }))}
+                  {line(value.model ?? '', t("The master's own ({{model}})", { model: named(value.model ?? '') }))}
                 </Menu.Item>
                 {[...groups].map(([g, ms]) => (
                   <div key={g} data-model-group={g}>
                     {g && <Menu.Label><Group gap={6} wrap="nowrap"><Logo names={g} size={12} letter={false} />{g}</Group></Menu.Label>}
                     {ms.map((m) => (
                       <Menu.Item key={m} leftSection={<Group gap={6} wrap="nowrap">{check(own === m)}{mark(m)}</Group>} onClick={() => choose(m)} title={m} data-model={m}>
-                        {line(m, bare(m, g))}
+                        {line(m, named(m))}
                       </Menu.Item>
                     ))}
                   </div>

@@ -322,7 +322,14 @@ export interface ProcessGet {
     choice_groups?: string[];
     choice_logos?: string[];
     choice_notes?: string[];
+    choice_options?: {
+      label: string;
+      value: string;
+    }[];
     choices?: string[];
+    down?: string;
+    label?: string;
+    labels?: string[];
     left_out?: string;
     logo?: string;
     model?: string;

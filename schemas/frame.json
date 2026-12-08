@@ -2153,7 +2153,37 @@
               },
               "type": "array"
             },
+            "choice_options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "choices": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "down": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "labels": {
               "items": {
                 "type": "string"
               },

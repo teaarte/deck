@@ -48,7 +48,7 @@
             ],
             "actions": [
               {"verb": "run_now", "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
+              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
               {"verb": "pause", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "true"}, "when": "!paused && !draft"},
               {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "when": "own_paused"},
               {"verb": "open", "screen": "process", "project": "", "record": "=last_process", "when": "last_process != 0"}
@@ -69,11 +69,11 @@
           {"type": "list", "title": "Models", "icon": "cpu", "cards": true, "source": {"from": "deck.models_list", "rows": "work"},
             "description": "The model each command and each kind of work of its scripts runs on; change it on its card.",
             "item": {"title": "command != nil ? title : role", "text": "join(filter([model ?? '', price ?? ''], # != ''), ' · ')", "meta": "own ? 'chosen here' : 'default'", "logo": "logo ?? model ?? ''",
-              "details": "(why ?? '') != '' ? why : (left_out ?? '') != '' ? left_out : len(models ?? []) > 1 ? join(models[1:], ' → ') : nil",
+              "details": "(why ?? '') != '' ? why : (left_out ?? '') != '' ? left_out : len(labels ?? []) > 1 ? join(labels[1:], ' → ') : nil",
               "tone": "(why ?? '') != '' ? 'warn' : nil"},
             "actions": [
               {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''"},
-                "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
+                "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
               {"verb": "fallbacks", "screen": "settings", "params": {"dialog": "assign", "role": "=role", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
               {"label": "Health", "icon": "heartbeat", "screen": "settings", "params": {"tab": "Health"}, "when": "(why ?? '') != ''"}
             ]}
@@ -116,14 +116,14 @@
               "meta": "model ?? ''", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : 'warn'",
               "icon": "status == 'ok' ? 'circle-check' : 'alert-triangle'"},
             "actions": [
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
+              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
               {"verb": "check", "command": "deck.program_check", "when": "hasPrefix(subject, 'command:') && status != 'ok'"}
             ]},
           {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "No schedule failed its last run", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "command"},
             "description": "What runs by itself and failed its last run; change its model, and it runs on it next time.",
             "item": {"title": "title", "text": "failure", "meta": "model ?? ''", "logo": "logo ?? model ?? ''", "tone": "'error'", "icon": "'alert-triangle'"},
             "actions": [
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
+              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
               {"verb": "open", "screen": "process", "project": "", "record": "=last_process", "when": "last_process != 0"}
             ]}
       ]},

@@ -29,6 +29,9 @@ type pool struct {
 	clis      map[string]string
 	limits    map[string]int64
 	counted   map[assignedAt]int
+	// accounts are the connections of the models by name, names the names the owner reads accounts by.
+	accounts map[string]string
+	names    map[string]string
 }
 
 type assignedAt struct {

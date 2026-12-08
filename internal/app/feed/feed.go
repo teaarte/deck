@@ -17,6 +17,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/health"
+	"deck2/internal/provider"
 
 	"deck2/internal/access"
 	"deck2/internal/auth"
@@ -150,9 +151,10 @@ type feedView struct {
 	Command   string   `json:"command,omitempty"`
 	Model     string   `json:"model,omitempty"`
 	Choices   []string `json:"choices,omitempty"`
-	// ChoiceGroups are the group of each choice, in its order.
-	ChoiceGroups []string `json:"choice_groups,omitempty"`
-	Trigger      int64    `json:"trigger,omitempty"`
+	// ChoiceGroups are the group of each choice, in its order; ChoiceOptions the choices by the names the owner reads.
+	ChoiceGroups  []string          `json:"choice_groups,omitempty"`
+	ChoiceOptions []provider.Option `json:"choice_options,omitempty"`
+	Trigger       int64             `json:"trigger,omitempty"`
 	// Hint is one line of what broke and what to do, or that the master is on it; Running, that the run it would start
 	// again runs.
 	Hint    string `json:"hint,omitempty"`
@@ -345,7 +347,7 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		out = append(out, feedView{ID: -(int64(1)<<40 + int64(h.Sum32())), Kind: FeedFailure, Project: c.Project, Author: "deck",
 			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject)), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
 			Error: c.Error, Check: c.Subject, DeckScreen: true, SelfCheck: c.SelfCheck, Role: c.Role, Command: c.Command,
-			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, Trigger: c.Trigger,
+			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, ChoiceOptions: options(c.Choices, c.ChoiceLabels), Trigger: c.Trigger,
 			Open:    manifest.Open("settings", 0).With(map[string]any{"tab": "Health"}),
 			Hint:    manifest.TrText(ws, checkHint(c.Kind)),
 			Running: c.Trigger != 0 && slices.ContainsFunc(open, func(o db.Process) bool { return o.TriggerID.Int64 == c.Trigger })})
@@ -638,4 +640,16 @@ type Langs interface {
 	Gives(ctx context.Context, workspace, process int64) string
 	// LangOf is the language a reader reads a row of a process in.
 	LangOf(ctx context.Context, workspace, process int64) string
+}
+
+// options are values with their labels, a value its own label where none is given.
+func options(values, labels []string) []provider.Option {
+	out := make([]provider.Option, len(values))
+	for i, v := range values {
+		out[i] = provider.Option{Value: v, Label: v}
+		if i < len(labels) {
+			out[i].Label = labels[i]
+		}
+	}
+	return out
 }

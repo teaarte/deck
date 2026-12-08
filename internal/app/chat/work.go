@@ -68,7 +68,7 @@ func (s *Service) running(ctx context.Context, workspace, topic int64, tr func(s
 		v := runningView{procView: procView{ID: p.ID, Project: project, Command: p.Command, State: p.State, Open: manifest.Open("process", p.ID),
 			Shown: process.Show(p, "", false, tr)}, Model: p.Provider, StartedAt: cmp.Or(p.ReopenedAt.String, p.StartedAt), FinishedAt: p.FinishedAt.String}
 		if p.Provider != "" {
-			_, v.Logo, _, _ = facts(p.Provider)
+			_, v.Logo, _, _, _ = facts(p.Provider)
 		}
 		return v
 	}
@@ -93,7 +93,7 @@ func (s *Service) logo(ctx context.Context, workspace int64, model string) strin
 	if model == "" {
 		return ""
 	}
-	_, logo, _, _ := s.Facts(ctx, workspace, registry.Lang(ctx))(model)
+	_, logo, _, _, _ := s.Facts(ctx, workspace, registry.Lang(ctx))(model)
 	return logo
 }
 

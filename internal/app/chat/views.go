@@ -16,6 +16,7 @@ import (
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
+	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -154,6 +155,8 @@ type topicsView struct {
 	Archived []topicView `json:"archived"`
 	Models   []string    `json:"models"`
 	Model    string      `json:"model,omitempty"`
+	// Options are the models with their labels, by the names of their accounts; Model's first.
+	Options []provider.Option `json:"options"`
 	// Notes say each model in short, such as its price and speed; Logos are the words naming the model for its mark,
 	// Groups the provider it stands under, whose mark is the provider's; Paid the models priced in deck's settings.
 	Notes  map[string]string `json:"notes"`
@@ -378,7 +381,7 @@ func (s *Service) chatTopics(ctx context.Context, act registry.Actor, in chatTop
 	busy := s.busy(ctx, act.Workspace)
 	for _, ts := range [][]topicView{v.Topics, v.Archived} {
 		for i := range ts {
-			_, ts[i].Logo, _, _ = facts(cmp.Or(ts[i].RepliedOn, ts[i].Model, v.Model))
+			_, ts[i].Logo, _, _, _ = facts(cmp.Or(ts[i].RepliedOn, ts[i].Model, v.Model))
 			ts[i].Tokens, _ = s.St.Q.TopicTokens(ctx, ts[i].ID)
 			ts[i].Read = untrusted.Cut(manifest.TrText(words.In(registry.Lang(ctx)), s.topicRead(ctx, db.ChatTopic{ID: ts[i].ID, WorkspaceID: act.Workspace})), 300)
 			if b, ok := busy[ts[i].ID]; ok {
@@ -387,12 +390,15 @@ func (s *Service) chatTopics(ctx context.Context, act registry.Actor, in chatTop
 			}
 		}
 	}
-	v.Notes, v.Logos, v.Groups, v.Paid = map[string]string{}, map[string]string{}, map[string]string{}, map[string]bool{}
+	v.Notes, v.Logos, v.Groups, v.Paid, v.Options = map[string]string{}, map[string]string{}, map[string]string{}, map[string]bool{}, []provider.Option{}
 	for _, m := range append([]string{v.Model}, v.Models...) {
 		if m == "" {
 			continue
 		}
-		note, logo, group, paid := facts(m)
+		note, logo, group, paid, label := facts(m)
+		if !slices.ContainsFunc(v.Options, func(o provider.Option) bool { return o.Value == m }) {
+			v.Options = append(v.Options, provider.Option{Value: m, Label: label})
+		}
 		if note != "" {
 			v.Notes[m] = note
 		}

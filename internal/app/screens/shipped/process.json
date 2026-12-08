@@ -19,7 +19,7 @@
     ],
     "actions": [
       {"verb": "model", "primary": true, "command": "deck.assignment_set", "params": {"role": "=work.role", "project": "=project", "command": "=command"},
-        "input": "model", "options": "=work.choices", "groups": "=work.choice_groups", "notes": "=work.choice_notes ?? nil", "logos": "=work.choice_logos ?? nil", "when": "work != nil"},
+        "input": "model", "options": "=work.choice_options", "groups": "=work.choice_groups", "notes": "=work.choice_notes ?? nil", "logos": "=work.choice_logos ?? nil", "when": "work != nil"},
       {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string((held_ask ?? 0) != 0 ? held_ask : ask)"},
         "when": "(held_ask ?? 0) != 0 || (wait?.reason ?? '') == 'answer' && (ask ?? 0) != 0"},
       {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string(waits_ask)"}, "when": "(waits_ask ?? 0) != 0 && (ask ?? 0) != waits_ask"},

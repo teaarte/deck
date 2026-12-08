@@ -361,14 +361,27 @@ would both run its schedules.
 
 ## Moving off the built-in Tailscale
 
-deck no longer joins your tailnet itself. A deck started with `-tailscale` or `DECK_TAILSCALE=deck` still starts at
-its address, and Settings → Health (the row `tailscale:builtin`) says the built-in Tailscale is gone;
-the phone loses its way in until Tailscale runs outside deck. Do this before updating a deck that is on the tailnet. A
+deck no longer joins your tailnet itself, and from v0.4.0 it has no `-tailscale` flag: a deck started with
+`-tailscale` refuses to start with `flag provided but not defined: -tailscale`, and `DECK_TAILSCALE` does nothing. The
+phone loses its way in until Tailscale runs outside deck, so do this before updating a deck that was on the tailnet. A
 server that already has its domain with Caddy needs only the last step. On a Mac with OrbStack or a Linux server
 without a domain, first do steps 1–4 of [from a phone, through Tailscale](#from-a-phone-through-tailscale). Then remove
 `DECK_TAILSCALE` from `.env` (or `-tailscale` from deck's command), run `docker compose up -d`, and remove the machine
-`deck` in the Tailscale admin console (Machines). A binary built with the tailnet (`deck-<os>-<arch>-tailnet`) updates
-to the plain one once, published under its old name for one release.
+`deck` in the Tailscale admin console (Machines).
+
+A binary of the tailnet build (`deck-<os>-<arch>-tailnet`, or the plain binary a release before v0.4.0 published under
+that name) finds no update from v0.4.0 on: those releases publish `deck-<os>-<arch>` only. Update it by hand once:
+
+```bash
+v=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/teaarte/deck/releases/latest); v=${v##*/}
+curl -fsSLO "https://github.com/teaarte/deck/releases/download/$v/deck-<os>-<arch>"   # such as deck-linux-amd64
+curl -fsSLO "https://github.com/teaarte/deck/releases/download/$v/release.json"
+sha256sum deck-<os>-<arch>; grep -A2 '"deck-<os>-<arch>"' release.json   # the two sha256 match (shasum -a 256 on a Mac)
+```
+
+Stop deck, keep a copy of its folder (`~/.deck2` or `DECK_HOME`), put the downloaded file in place of the old binary
+(`chmod +x`), and start it without `-tailscale`. From then on it updates itself as
+[a released binary](#without-docker) does.
 
 ## From a checkout
 

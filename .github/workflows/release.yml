@@ -72,8 +72,6 @@ jobs:
             CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build \
               -ldflags "-s -w -X deck2/internal/release.Version=$VERSION -X deck2/internal/release.Commit=$COMMIT" \
               -o "dist/deck-$os-$arch" ./cmd/deck
-            # This release only: the plain binary under the name of the gone tailnet build, so such a deck updates.
-            cp "dist/deck-$os-$arch" "dist/deck-$os-$arch-tailnet"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

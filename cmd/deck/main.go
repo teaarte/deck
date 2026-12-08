@@ -75,7 +75,6 @@ func main() {
 
 func run() (*release.Restart, error) {
 	addr := flag.String("addr", cmp.Or(os.Getenv("DECK_ADDR"), "127.0.0.1:7700"), "listen address; the next port is the second origin of custom blocks")
-	tailnet := flag.String("tailscale", os.Getenv("DECK_TAILSCALE"), "gone: the built-in Tailscale; deck starts and says in health how to move to the host's")
 	public := flag.String("public", os.Getenv("DECK_PUBLIC"), "the https addresses of proxies deck is reached through, comma-separated, such as https://deck.example.com; port 8443 of each is its second origin")
 	blocks := flag.String("blocks", os.Getenv("DECK_BLOCKS"), "the https addresses of the second origin of custom blocks, comma-separated, one for each address of -public in its order, such as https://blocks.deck.example.com; none keeps port 8443 of each")
 	proxy := flag.String("proxy", os.Getenv("DECK_PROXY"), "the proxies before deck whose X-Forwarded-For it takes, comma-separated addresses, networks or names, such as caddy; from any other address, loopback too, deck counts a request by the address it came from")
@@ -242,10 +241,6 @@ func run() (*release.Restart, error) {
 	a.Run(ctx, 30*time.Second)
 	started.Store(true)
 
-	a.Health.Tailscale(*tailnet != "")
-	if *tailnet != "" {
-		slog.Warn("the built-in Tailscale is gone: see docs/install.md, Moving off the built-in Tailscale")
-	}
 	// The update this deck is has served, so its mark goes, then the binary before it.
 	if p, ok := release.ReadPending(a.Home.Update()); ok {
 		os.Remove(a.Home.Update())
@@ -276,7 +271,7 @@ func run() (*release.Restart, error) {
 // cleanEnv restarts deck with only the variables it needs: on macOS a confined program reads the
 // environment of every process of the owner.
 func cleanEnv() error {
-	clean := sandbox.Kept("HOME", "TMPDIR", "XDG_", "CODEX_HOME", "DECK_HOME", "DECK_ADDR", "DECK_TAILSCALE",
+	clean := sandbox.Kept("HOME", "TMPDIR", "XDG_", "CODEX_HOME", "DECK_HOME", "DECK_ADDR",
 		"DECK_PUBLIC", "DECK_BLOCKS", "DECK_PROXY", "DECK_IMAGE", "DECK_SNAPSHOT_BUDGET", "DECK_SECRETS_KEY_FILE")
 	if len(clean) == len(os.Environ()) {
 		return nil

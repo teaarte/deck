@@ -71,7 +71,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // loopbackOnly serves the processes of this machine, which come from loopback or from deck's own address and through
-// no proxy; the tailnet and the network do not reach their tokens.
+// no proxy; a VPN and the network do not reach their tokens.
 func loopbackOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !fromHere(r) || forwarded(r) {

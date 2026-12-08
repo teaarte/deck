@@ -23,7 +23,6 @@ services:
       DECK_BLOCKS: ${DECK_BLOCKS_DOMAIN:+https://${DECK_BLOCKS_DOMAIN}}
       # deck takes X-Forwarded-For only from Caddy below; clients of the host's tailscale serve count as one address.
       DECK_PROXY: ${DECK_PROXY:-caddy}
-      DECK_TAILSCALE: ${DECK_TAILSCALE:-}
       # All snapshots together, such as 4g; 2 GB when empty (docs/install.md).
       DECK_SNAPSHOT_BUDGET: ${DECK_SNAPSHOT_BUDGET:-}
       # The key of secrets lies beside this file, outside the volume (docs/install.md, "The key of secrets").

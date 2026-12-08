@@ -193,7 +193,7 @@ func (b *bare) fromBinary(v string) {
 	t := b.t
 	t.Logf("update from %s, its binary over the air", v)
 	b.fresh()
-	variant := "deck-linux-" + runtime.GOARCH + "-tailnet"
+	variant := "deck-linux-" + runtime.GOARCH
 	dir := t.TempDir()
 	b.in("mkdir", "-p", "/srv/rel/www/teaarte/deck/releases/latest/download", "/srv/bin", "/srv/home")
 	got := map[string][]byte{}
@@ -223,23 +223,21 @@ func (b *bare) fromBinary(v string) {
 	b.put("/srv/bin/deck", old)
 
 	files := release.Files{Version: candidateVersion}
-	for _, tags := range []string{"", "tailnet"} {
-		name := strings.TrimSuffix("deck-linux-"+runtime.GOARCH+"-"+tags, "-")
-		out := filepath.Join(dir, name)
-		// As release.yml builds it.
-		cmd := exec.Command("go", "build", "-ldflags", "-s -w -X deck2/internal/release.Version="+candidateVersion, "-o", out, "./cmd/deck")
-		cmd.Dir = harness.Root
-		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+runtime.GOARCH)
-		if o, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%s: %v\n%s", name, err, o)
-		}
-		raw, err := os.ReadFile(out)
-		if err != nil {
-			t.Fatal(err)
-		}
-		files.Files = append(files.Files, release.File{Name: name, Size: int64(len(raw)), SHA256: sum(raw)})
-		b.put("/srv/rel/www/teaarte/deck/releases/latest/download/"+name, raw)
+	name := variant
+	out := filepath.Join(dir, name)
+	// As release.yml builds it.
+	cmd := exec.Command("go", "build", "-ldflags", "-s -w -X deck2/internal/release.Version="+candidateVersion, "-o", out, "./cmd/deck")
+	cmd.Dir = harness.Root
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+runtime.GOARCH)
+	if o, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v\n%s", name, err, o)
 	}
+	raw, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files.Files = append(files.Files, release.File{Name: name, Size: int64(len(raw)), SHA256: sum(raw)})
+	b.put("/srv/rel/www/teaarte/deck/releases/latest/download/"+name, raw)
 	signed, sig, err := release.Sign(key, files)
 	if err != nil {
 		t.Fatal(err)

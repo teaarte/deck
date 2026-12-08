@@ -433,40 +433,17 @@ func releaseAssets(t *testing.T, bin string) map[string][]byte {
 	return files
 }
 
-// TestAnOldTailnetDeckFindsItsUpdate: a deck of the gone tailnet build finds its update among the files release.yml
-// publishes, takes the plain binary, and that binary started with -tailscale starts. spec: DOPS-007
-func TestAnOldTailnetDeckFindsItsUpdate(t *testing.T) {
+// TestTheReleasePublishesThePlainBinariesOnly: release.yml publishes one binary a system under the name an update
+// looks for, and no copy under the name of the gone tailnet build. spec: DOPS-007
+func TestTheReleasePublishesThePlainBinariesOnly(t *testing.T) {
 	t.Parallel()
-	bin := filepath.Join(t.TempDir(), "deck")
-	build := exec.Command("go", "build", "-ldflags", "-X deck2/internal/release.Version=v0.2.0", "-o", bin, "./cmd/deck")
-	build.Dir = harness.Root
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build deck: %v\n%s", err, out)
-	}
+	bin := buildDeck(t)
 	files := releaseAssets(t, bin)
-	plain, old := release.Variant(), release.Variant()+"-tailnet"
-	if string(files[plain]) == "" || string(files[old]) != string(files[plain]) {
-		t.Fatalf("release.yml publishes the plain binary also under the name of the tailnet build: %v", slices.Sorted(maps.Keys(files)))
+	want := []string{"deck-darwin-arm64", "deck-linux-amd64", "deck-linux-arm64"}
+	if got := slices.Sorted(maps.Keys(files)); !slices.Equal(got, want) {
+		t.Fatalf("release.yml publishes one plain binary a system: %v", got)
 	}
-	r := newRelease(t)
-	r.publish(t, "v0.2.0", files, nil)
-	exe := filepath.Join(t.TempDir(), "deck")
-	if err := harness.WriteProgram(exe, newBinary("v0.1.0")); err != nil {
-		t.Fatal(err)
-	}
-	restarts := make(chan release.Restart, 1)
-	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
-		c.Releases, c.Version, c.Variant = r.source(), "v0.1.0", old
-		c.Exe = func() (string, error) { return exe, nil }
-		c.Restart = func(rs release.Restart) { restarts <- rs }
-	}))
-	e.Must("deck.update_install", nil, nil)
-	rs := harness.Receive(t, "the restart into the update", restarts)
-	if got, _ := os.ReadFile(rs.Exe); string(got) != string(files[plain]) {
-		t.Fatal("the update put the plain binary in place of the tailnet one")
-	}
-	d := runDeck(t, rs.Exe, t.TempDir(), []string{"-tailscale", "deck"})
-	if status, text := tailscaleRow(t, d); status != "warning" || !strings.Contains(text, "docs/install.md") {
-		t.Fatalf("the update started with -tailscale says where the built-in Tailscale went: %q %q", status, text)
+	if raw, _ := os.ReadFile(bin); string(files[release.Variant()]) != string(raw) {
+		t.Fatalf("the binary of this system is published as %s", release.Variant())
 	}
 }

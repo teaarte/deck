@@ -2,7 +2,6 @@ package health
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -45,21 +44,6 @@ func (s *Service) Proxied(gateway bool) {
 			return health.Clear(ctx, q, health.Of{}, health.Proxy)
 		}
 		_, err := health.Set(ctx, q, s.St.Now(), health.Of{}, health.Proxy, health.Warning, "DECK_PROXY names gateway, and deck takes X-Forwarded-For from it no more: any container of the host comes from it; drop gateway from DECK_PROXY in .env or take compose.yaml of this release, and the clients of the host's tailscale serve count as one address")
-		return err
-	})
-	if err != nil {
-		slog.Error("write health", "err", err)
-	}
-}
-
-// Tailscale says in health that the built-in Tailscale is gone when deck is started with -tailscale; else its rows go.
-func (s *Service) Tailscale(asked bool) {
-	err := s.St.Tx(context.Background(), func(ctx context.Context, q *db.Queries) error {
-		if err := health.Clear(ctx, q, health.Of{}, health.Tailscale); err != nil || !asked {
-			return errors.Join(err, health.Clear(ctx, q, health.Of{}, health.BuiltinTailscale))
-		}
-		_, err := health.Set(ctx, q, s.St.Now(), health.Of{}, health.BuiltinTailscale, health.Warning,
-			"the built-in Tailscale is gone and deck is not on the tailnet: put Tailscale on the host as docs/install.md says in \"Moving off the built-in Tailscale\", then remove -tailscale or DECK_TAILSCALE")
 		return err
 	})
 	if err != nil {

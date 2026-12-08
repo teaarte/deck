@@ -26,6 +26,9 @@ type pool struct {
 	rows      map[assignedAt]string
 	rowsErr   error
 	projects  map[int64]projectOf
+	clis      map[string]string
+	limits    map[string]int64
+	counted   map[assignedAt]int
 }
 
 type assignedAt struct {
@@ -50,7 +53,8 @@ type projectOf struct {
 
 func (s *Service) pool(workspace int64) *pool {
 	return &pool{s: s, workspace: workspace, status: map[string]process.Ready{}, exists: map[string]bool{},
-		assigned: map[assignedAt]assignedOf{}, projects: map[int64]projectOf{}}
+		assigned: map[assignedAt]assignedOf{}, projects: map[int64]projectOf{},
+		clis: map[string]string{}, counted: map[assignedAt]int{}}
 }
 
 // All are the providers of the workspace that are on, in the order of providers.All; a copy the caller may reorder.
@@ -137,4 +141,43 @@ func (p *pool) project(ctx context.Context, id int64) projectOf {
 	}
 	p.projects[id] = v
 	return v
+}
+
+// cli is the CLI a subscription login belongs to, as its connection names it, read once; empty when none does.
+func (p *pool) cli(ctx context.Context, login string) string {
+	if v, ok := p.clis[login]; ok {
+		return v
+	}
+	c, err := p.s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: p.workspace, Name: login})
+	if err != nil {
+		c.Agent = ""
+	}
+	p.clis[login] = c.Agent
+	return c.Agent
+}
+
+// limit is the tools a request of a model takes at most, by its name off a node; 0 for no limit.
+func (p *pool) limit(ctx context.Context, name string) int64 {
+	if p.limits == nil {
+		p.limits = map[string]int64{}
+		rows, _ := p.s.St.Q.ListModels(ctx, p.workspace)
+		for _, r := range rows {
+			p.limits[r.Model.Name] = r.Model.Tools
+		}
+	}
+	if base, _, ok := provider.AtNode(name); ok {
+		name = base
+	}
+	return p.limits[name]
+}
+
+// tools are the tools of deck a turn of a command of project p carries, counted once.
+func (p *pool) tools(ctx context.Context, project db.Project, cmd *manifest.Command) int {
+	at := assignedAt{project: project.ID, command: cmd.Name}
+	n, ok := p.counted[at]
+	if !ok {
+		n = p.s.Tools(ctx, project, cmd)
+		p.counted[at] = n
+	}
+	return n
 }

@@ -102,6 +102,40 @@ func TestCovers(t *testing.T) {
 	}
 }
 
+func TestLoginNeed(t *testing.T) {
+	for _, row := range []struct {
+		declared   []string
+		cli, login string
+		subject    string
+		ok         bool
+		what       string
+	}{
+		{[]string{"claude-code"}, "claude-code", "claude-code", "claude-code", true, "the built-in login of a declared CLI"},
+		{[]string{"claude-code"}, "claude-code", "claude-code-2", "claude-code", true, "an added login of a declared CLI, by the CLI's right"},
+		{[]string{"claude-code", "codex"}, "codex", "work-codex", "codex", true, "an added login of the other CLI declared"},
+		{[]string{"claude-code"}, "codex", "codex-2", "codex-2", false, "a login of a CLI not declared"},
+		{[]string{"claude-code-2"}, "claude-code", "claude-code-2", "claude-code-2", true, "a login declared by its own name"},
+		{[]string{"claude-code-2"}, "claude-code", "claude-code-3", "claude-code-3", false, "a declared login not another of its CLI"},
+		{[]string{"claude-code-2"}, "claude-code", "claude-code", "claude-code", false, "a declared login not the CLI's built-in one"},
+		{nil, "claude-code", "claude-code", "claude-code", false, "no login right"},
+		{[]string{"claude-code"}, "", "claude-code-2", "claude-code-2", false, "a login of no known CLI by its name only"},
+		{[]string{"*"}, "claude-code", "claude-code-2", "claude-code-2", false, "no * of logins"},
+	} {
+		m := &Manifest{}
+		if row.declared != nil {
+			m.Rights = []Declared{{Right: Login, What: row.declared, Why: "w"}}
+		}
+		n, ok := m.LoginNeed(row.cli, row.login)
+		if ok != row.ok || n.Right != Login || n.Subject != row.subject {
+			t.Errorf("%s: LoginNeed(%q, %q) = %+v %v, want %s %v", row.what, row.cli, row.login, n, ok, row.subject, row.ok)
+		}
+	}
+	other := &Manifest{Rights: []Declared{{Right: Network, What: []string{"claude-code"}, Why: "w"}}}
+	if _, ok := other.LoginNeed("claude-code", "claude-code"); ok {
+		t.Error("a right of another kind on the name does not declare the login")
+	}
+}
+
 func TestKeyed(t *testing.T) {
 	m := &Manifest{Tools: Tools{HTTP: []HTTPTool{{Name: "mail", Method: "GET", URL: "https://mail.example/x"},
 		{Name: "search", Method: "POST", URL: "https://mail.example/s", Right: Data}}}}

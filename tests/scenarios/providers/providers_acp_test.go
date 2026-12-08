@@ -822,11 +822,7 @@ func TestAModelThatTakesFewToolsIsNotOfferedTheMaster(t *testing.T) {
 	refusal.Store(nil)
 	before := len(llm.Chats())
 	e.Must("deck.model_set", map[string]any{"connection": "acp", "name": "acp", "model": "m", "tools": 1}, nil)
-	turn(8)
-	got = e.WaitState(e.Run(p, "work"), "done", "error", "waiting:limit")
-	if fl := e.Fault(got.ID); got.State != "error" || !strings.Contains(fl.Error, "the request with 3 tools is past the 1 tools a request of acp takes") {
-		t.Fatalf("a request past the tools set by hand is the model's limit: %+v %+v", got, fl)
-	}
+	e.Refused("paint.work", map[string]any{}, 422, "acp takes at most 1 tools a request, and this work gives")
 	if n := len(llm.Chats()); n != before {
 		t.Fatalf("the request past the tools reaches no model: %d calls after %d", n, before)
 	}

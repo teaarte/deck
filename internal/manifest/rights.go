@@ -56,6 +56,17 @@ func (m *Manifest) Declares(n registry.Need) bool {
 	return false
 }
 
+// LoginNeed is the need of an agent on login, a subscription login of the CLI cli: the right declared on the CLI,
+// which covers each login of it, else on the login itself; false when the module declares neither.
+func (m *Manifest) LoginNeed(cli, login string) (registry.Need, bool) {
+	for _, s := range []string{cli, login} {
+		if n := (registry.Need{Right: Login, Subject: s}); s != "" && m.Declares(n) {
+			return n, true
+		}
+	}
+	return registry.Need{Right: Login, Subject: login}, false
+}
+
 // Names says the module declared the subject of need by name, not as any: an injection does not choose where it goes.
 func (m *Manifest) Names(n registry.Need) bool {
 	for _, d := range m.Rights {

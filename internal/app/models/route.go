@@ -152,7 +152,7 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 }
 
 // byHealth orders the models of a role for a call by Providers.Standing: those up in their order, then those down;
-// a paused one is left out until its end. With none up or down but paused, every one goes in its order.
+// a paused one is left out until its end, and one whose node is away, as a start does. With none else, every one goes.
 func (s *Service) byHealth(ctx context.Context, workspace int64, names []string) []int {
 	var up, down, all []int
 	for i, name := range names {
@@ -160,7 +160,7 @@ func (s *Service) byHealth(ctx context.Context, workspace int64, names []string)
 		switch r := s.Providers.Standing(ctx, workspace, name); {
 		case r.Up:
 			up = append(up, i)
-		case r.Err != nil || r.Health.Status != health.Paused:
+		case r.Node == "" && (r.Err != nil || r.Health.Status != health.Paused):
 			down = append(down, i)
 		}
 	}

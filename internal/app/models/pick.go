@@ -68,44 +68,66 @@ func (s *Service) Chain(ctx context.Context, projectID int64, cmd *manifest.Comm
 	return out
 }
 
-// Able are the providers of a workspace that have what a command of project p requires, whether it is assigned to
-// them or not, and take the tools of its turns.
+// Able are the providers of a workspace that fit a command of project p, whether it is assigned to them or not.
 func (s *Service) Able(ctx context.Context, p db.Project, cmd *manifest.Command) []string {
-	limits := map[string]int64{}
-	rows, _ := s.St.Q.ListModels(ctx, p.WorkspaceID)
-	for _, r := range rows {
-		limits[r.Model.Name] = r.Model.Tools
-	}
-	out, _ := s.able(ctx, s.pool(p.WorkspaceID), p, cmd, func(name string) int64 {
-		if base, _, ok := provider.AtNode(name); ok {
-			name = base
-		}
-		return limits[name]
-	})
+	out, _ := s.fitted(ctx, s.pool(p.WorkspaceID), p.ID, cmd)
 	return out
 }
 
-// able are the names of Able and why each provider with what the command requires is left out: its model takes
-// fewer tools a request than a turn of the command carries; limit is the tools limit of a model by name.
-func (s *Service) able(ctx context.Context, pl *pool, p db.Project, cmd *manifest.Command, limit func(string) int64) (names, left []string) {
+// fitted are the names of the providers of a workspace that fit a command of a project, and why each that has what
+// the command requires is left out.
+func (s *Service) fitted(ctx context.Context, pl *pool, project int64, cmd *manifest.Command) (names, left []string) {
 	all, _ := pl.All(ctx)
-	names, deck := []string{}, -1
+	names = []string{}
 	for _, pv := range all {
-		if len(pv.Caps().Missing(cmd.Requires)) > 0 {
-			continue
+		ok, why := s.fit(ctx, pl, project, cmd, pv)
+		switch {
+		case ok:
+			names = append(names, pv.Name())
+		case len(pv.Caps().Missing(cmd.Requires)) == 0:
+			left = append(left, why)
 		}
-		if most := limit(pv.Name()); most > 0 && s.Tools != nil {
-			if deck < 0 {
-				deck = s.Tools(ctx, p, cmd)
-			}
-			if n := deck + turnTools(pv, cmd); int64(n) > most {
-				left = append(left, fmt.Sprintf("%s takes at most %d tools a request, and this work gives %d", pv.Name(), most, n))
-				continue
-			}
-		}
-		names = append(names, pv.Name())
 	}
 	return names, left
+}
+
+// fit is the one answer whether a model may do a command of a project: it has what the command requires, its
+// module holds a subscription login it runs on and it takes the tools of a turn; why says what it lacks.
+func (s *Service) fit(ctx context.Context, pl *pool, project int64, cmd *manifest.Command, pv provider.Provider) (bool, string) {
+	if missing := pv.Caps().Missing(cmd.Requires); len(missing) > 0 {
+		return false, fmt.Sprintf("%s lacks %s", pv.Name(), strings.Join(missing, ", "))
+	}
+	po := pl.project(ctx, project)
+	if po.gErr != nil {
+		return false, po.gErr.Error()
+	}
+	if why := s.onLogin(ctx, pl, po, pv); why != "" {
+		return false, why
+	}
+	if most := pl.limit(ctx, pv.Name()); most > 0 && s.Tools != nil {
+		if n := pl.tools(ctx, po.p, cmd) + turnTools(pv, cmd); int64(n) > most {
+			return false, fmt.Sprintf("%s takes at most %d tools a request, and this work gives %d", pv.Name(), most, n)
+		}
+	}
+	return true, ""
+}
+
+// onLogin is why the module of po may not run on the subscription login of pv, by manifest's check of the login
+// right: it declares no login of its CLI, or the owner said no; empty when it may, or pv runs on none.
+func (s *Service) onLogin(ctx context.Context, pl *pool, po projectOf, pv provider.Provider) string {
+	sub, ok := pv.(provider.Subscribed)
+	if !ok {
+		return ""
+	}
+	login := sub.OnLogin()
+	n, declared := po.m.LoginNeed(pl.cli(ctx, login), login)
+	switch {
+	case !declared:
+		return fmt.Sprintf("%s runs on the subscription login %s, which module %s does not declare: it declares login in rights with why, and the owner gives it", pv.Name(), login, po.p.Name)
+	case po.grants.Denies(n):
+		return fmt.Sprintf("%s runs on the subscription login %s, which the owner said no to for module %s", pv.Name(), login, po.p.Name)
+	}
+	return ""
 }
 
 // turnTools are the tools a turn on pv carries beside deck's commands: the permission tool of a provider that
@@ -143,63 +165,67 @@ func (s *Service) Fits(ctx context.Context, projectID int64, cmd *manifest.Comma
 	return out
 }
 
-// fitting are the providers that run and have what a command requires, at least one: those of its assignment in
-// order, else all with the suggestion of the manifest first; assigned says they come from an assignment.
+// fitting are the providers that run and fit a command, at least one: those of its assignment in order, else all
+// with the suggestion of the manifest first; assigned says they come from an assignment.
 func (s *Service) fitting(ctx context.Context, projectID int64, cmd *manifest.Command) (int64, []provider.Provider, bool, error) {
 	p, err := s.St.Q.GetProject(ctx, projectID)
 	if err != nil {
 		return 0, nil, false, err
 	}
-	fits, assigned, err := s.fittingIn(ctx, s.pool(p.WorkspaceID), projectID, cmd)
+	fits, assigned, err := s.candidates(ctx, s.pool(p.WorkspaceID), projectID, cmd)
 	return p.WorkspaceID, fits, assigned, err
 }
 
-// fittingIn is fitting on what pl read of the workspace of the project.
-func (s *Service) fittingIn(ctx context.Context, pl *pool, projectID int64, cmd *manifest.Command) ([]provider.Provider, bool, error) {
+// candidates is fitting on what pl read of the workspace of the project: the choices where the folder of the command
+// is, each that fit keeps; with none left the start is refused, as of a right when a login held one back.
+func (s *Service) candidates(ctx context.Context, pl *pool, projectID int64, cmd *manifest.Command) ([]provider.Provider, bool, error) {
 	po := pl.project(ctx, projectID)
 	if po.err != nil {
 		return nil, false, po.err
+	}
+	if po.gErr != nil {
+		return nil, false, po.gErr
 	}
 	p := po.p
 	names, err := pl.Assigned(ctx, p.ID, cmd.Name, RoleAgent)
 	if err != nil {
 		return nil, false, err
 	}
-	fits, assigned, err := s.choices(ctx, pl, p, cmd, names)
+	all, why, err := s.choices(ctx, pl, p, cmd, names)
 	if err != nil {
 		return nil, false, err
 	}
-	if fits, err = s.atFolder(ctx, p, cmd, fits); err != nil {
+	if all, err = s.atFolder(ctx, p, cmd, all); err != nil {
 		return nil, false, err
 	}
-	if fits, err = s.logins(po, fits); err != nil {
-		return nil, false, err
-	}
-	return fits, assigned, nil
-}
-
-// logins are the providers of fits an agent of p may run on: one on a subscription login only when its module declares
-// the right login on it and the owner did not say no, the turn asking them first; with none left the start is refused.
-func (s *Service) logins(po projectOf, fits []provider.Provider) ([]provider.Provider, error) {
-	if po.gErr != nil {
-		return nil, po.gErr
-	}
-	p, m, g := po.p, po.m, po.grants
-	var out []provider.Provider
-	var off []string
-	for _, pv := range fits {
-		if sub, ok := pv.(provider.Subscribed); ok && (!m.Declares(registry.Need{Right: manifest.Login, Subject: sub.OnLogin()}) ||
-			g.Denies(registry.Need{Right: manifest.Login, Subject: sub.OnLogin()})) {
-			off = append(off, sub.OnLogin())
+	var fits []provider.Provider
+	login := false
+	for _, pv := range all {
+		ok, w := s.fit(ctx, pl, p.ID, cmd, pv)
+		if ok {
+			fits = append(fits, pv)
 			continue
 		}
-		out = append(out, pv)
+		kind := len(pv.Caps().Missing(cmd.Requires)) == 0
+		if kind || len(names) > 0 {
+			why = append(why, w)
+		}
+		login = login || kind && s.onLogin(ctx, pl, po, pv) != ""
 	}
-	if len(out) == 0 && len(off) > 0 {
-		slices.Sort(off)
-		return nil, registry.Refuse("its agents would run on the subscription login %s, which module %s does not declare or the owner said no to: it declares login in rights with why, and the owner gives it", strings.Join(slices.Compact(off), ", "), p.Name)
+	place := p.Name + "." + cmd.Name
+	switch {
+	case len(fits) > 0:
+	case login:
+		return nil, false, registry.Refuse("no model fits %s: %s", place, strings.Join(slices.Compact(why), "; "))
+	case len(why) == 0:
+		return nil, false, registry.Invalid("no provider fits %s, which requires %s; %s", place, strings.Join(cmd.Requires, ", "), s.change(ctx, pl, cmd.Requires))
+	default:
+		return nil, false, registry.Invalid("no model fits %s: %s; %s", place, strings.Join(why, "; "), s.change(ctx, pl, cmd.Requires))
 	}
-	return out, nil
+	if len(names) > 0 {
+		return fits, true, nil
+	}
+	return fits, cmd.Provider == manifest.FreeProvider && s.Free(ctx, p.WorkspaceID, fits[0].Name()), nil
 }
 
 // atFolder are the providers of fits that run where the folder of an agent command is: on deck's machine, or each
@@ -246,37 +272,30 @@ func (s *Service) atFolder(ctx context.Context, p db.Project, cmd *manifest.Comm
 	return out, nil
 }
 
-// choices are the providers that run and have what a command requires, at least one: those of its assignment in
-// order, else all with the suggestion of the manifest first; assigned: a chain, an assignment or free models first.
-func (s *Service) choices(ctx context.Context, pl *pool, p db.Project, cmd *manifest.Command, names []string) ([]provider.Provider, bool, error) {
-	place, requires := p.Name+"."+cmd.Name, cmd.Requires
-	var fits []provider.Provider
+// choices are the providers that run for a command, in order: those of its assignment, with why each other one of it
+// does not run, else all with the suggestion of the manifest first.
+func (s *Service) choices(ctx context.Context, pl *pool, p db.Project, cmd *manifest.Command, names []string) ([]provider.Provider, []string, error) {
+	place := p.Name + "." + cmd.Name
 	if len(names) > 0 {
+		var out []provider.Provider
 		var why []string
 		for _, name := range names {
 			if off := pl.Off(ctx, name); off != "" {
-				why = append(why, fmt.Sprintf("deck: %s is set to model %q, which is %s; %s", place, name, map[string]string{health.Missing: "not installed on this machine", health.Off: "turned off in Settings → Models"}[off], s.change(ctx, pl, requires)))
+				why = append(why, fmt.Sprintf("deck: %s is set to model %q, which is %s", place, name, map[string]string{health.Missing: "not installed on this machine", health.Off: "turned off in Settings → Models"}[off]))
 				continue
 			}
 			pv, err := s.Providers.Provider(ctx, p.WorkspaceID, name)
 			if err != nil {
-				why = append(why, fmt.Sprintf("deck: %s is set to model %q, which does not run: %v; %s", place, name, err, s.change(ctx, pl, requires)))
+				why = append(why, fmt.Sprintf("deck: %s is set to model %q, which does not run: %v", place, name, err))
 				continue
 			}
-			if missing := pv.Caps().Missing(requires); len(missing) > 0 {
-				why = append(why, fmt.Sprintf("deck: model %s set for %s lacks %s; %s", name, place, strings.Join(missing, ", "), s.change(ctx, pl, requires)))
-				continue
-			}
-			fits = append(fits, pv)
+			out = append(out, pv)
 		}
-		if len(fits) == 0 {
-			return nil, false, registry.Invalid("%s", strings.Join(why, "; "))
-		}
-		return fits, true, nil
+		return out, why, nil
 	}
 	all, err := pl.All(ctx)
 	if err != nil {
-		return nil, false, err
+		return nil, nil, err
 	}
 	if cmd.Provider == manifest.FreeProvider {
 		var free, rest []provider.Provider
@@ -287,21 +306,13 @@ func (s *Service) choices(ctx context.Context, pl *pool, p db.Project, cmd *mani
 				rest = append(rest, pv)
 			}
 		}
-		all = append(free, rest...)
-	} else if i := slices.IndexFunc(all, func(pv provider.Provider) bool { return pv.Name() == cmd.Provider }); i > 0 {
+		return append(free, rest...), nil, nil
+	}
+	if i := slices.IndexFunc(all, func(pv provider.Provider) bool { return pv.Name() == cmd.Provider }); i > 0 {
 		suggested := all[i]
 		all = append([]provider.Provider{suggested}, slices.Delete(all, i, i+1)...)
 	}
-	for _, pv := range all {
-		if len(pv.Caps().Missing(requires)) == 0 {
-			fits = append(fits, pv)
-		}
-	}
-	if len(fits) == 0 {
-		return nil, false, registry.Invalid("no provider fits %s, which requires %s; %s", place, strings.Join(requires, ", "), s.change(ctx, pl, requires))
-	}
-	chain := cmd.Provider == manifest.FreeProvider && s.Free(ctx, p.WorkspaceID, fits[0].Name())
-	return fits, chain, nil
+	return all, nil, nil
 }
 
 // change says where the owner changes the model of a command: the models of the workspace that have what it

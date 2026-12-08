@@ -357,16 +357,23 @@ func (s *Service) lookUpWork(ctx context.Context, b *Book, projectID int64, comm
 	case "agent":
 		w := provider.Work{Role: RoleAgent}
 		var left []string
-		w.Choices, left = s.able(ctx, b.pool, p, cmd, func(name string) int64 { return b.models[name].Tools })
+		w.Choices, left = s.fitted(ctx, b.pool, p.ID, cmd)
 		for i, l := range left {
 			left[i] = b.tr(l)
 		}
 		w.LeftOut = strings.Join(left, "; ")
 		w.Models, _ = b.pool.Assigned(ctx, p.ID, command, RoleAgent)
-		if fits, assigned, err := s.fittingIn(ctx, b.pool, projectID, cmd); err == nil {
+		if fits, assigned, err := s.candidates(ctx, b.pool, projectID, cmd); err == nil {
 			w.Model = s.first(ctx, b.pool, fits, assigned).Name()
 		}
 		w.Why = s.why(ctx, b.pool, w.Models, w.Model, b.tr)
+		if len(w.Models) > 0 && w.Models[0] != w.Model {
+			if pv, err := s.Providers.Provider(ctx, p.WorkspaceID, w.Models[0]); err == nil {
+				if ok, why := s.fit(ctx, b.pool, p.ID, cmd, pv); !ok {
+					w.Why = b.tr(why)
+				}
+			}
+		}
 		w.Price = b.Price(w.Model)
 		return b.Grouped(w)
 	case "model":

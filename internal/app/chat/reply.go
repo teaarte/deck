@@ -218,12 +218,9 @@ func (s *Service) reply(ctx context.Context, topicID int64) (err error) {
 			}
 		}()
 	}
-	provider := t.AgainProvider
-	if provider == "" && t.Model != "" {
-		if !slices.Contains(s.Able(ctx, p, cmd), t.Model) {
-			return fmt.Errorf("the model %s of this topic does not run the master's replies now; pick another one at the top of the chat", t.Model)
-		}
-		provider = t.Model
+	provider := cmp.Or(t.AgainProvider, t.Model)
+	if provider != "" && !slices.Contains(s.Able(ctx, p, cmd), provider) {
+		return fmt.Errorf("the model %s of this topic does not run the master's replies now; pick another one at the top of the chat", provider)
 	}
 	pv, err := s.For(ctx, p.ID, cmd)
 	if provider != "" {

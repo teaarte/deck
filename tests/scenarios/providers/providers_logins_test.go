@@ -1,14 +1,19 @@
 package providers
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"deck2/internal/fault"
 	deckhome "deck2/internal/home"
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -34,7 +39,7 @@ func lastLogin(c *harness.FakeCLI) string {
 }
 
 // TestASecondLoginOfACLIIsAConnectionOfItsOwn: another login of Claude Code is a connection with its own sign-in, homes
-// and model; its turns run on its sign-in, the first's on the first's; the login of the first does not open it.
+// and model; its turns run on its sign-in, the first's on the first's; the module's right on the CLI holds for both.
 func TestASecondLoginOfACLIIsAConnectionOfItsOwn(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -79,12 +84,8 @@ func TestASecondLoginOfACLIIsAConnectionOfItsOwn(t *testing.T) {
 	}
 	e.UseModels("plain.work", "claude-code-2")
 	second := e.Start("plain", "work", nil)
-	if p := e.WaitState(second, "waiting:right", "done", "error"); p.State != "waiting:right" {
-		t.Fatalf("the login of the first given always does not open the second: %+v", p)
-	}
-	e.Answer(e.WaitAsk().ID, "allow")
-	if p := e.WaitState(second, "done", "error"); p.State != "done" || lastLogin(c) != "good-code-2" {
-		t.Fatalf("a turn assigned to the second login runs on its sign-in: %+v %q", p, lastLogin(c))
+	if p := e.WaitState(second, "waiting:right", "done", "error"); p.State != "done" || lastLogin(c) != "good-code-2" {
+		t.Fatalf("the CLI's login given always holds for its added login, whose turn runs on its own sign-in: %+v %q", p, lastLogin(c))
 	}
 	if env := c.Call(c.Calls()).Env["CLAUDE_CONFIG_DIR"]; !strings.Contains(env, "claude.claude-code-2") {
 		t.Fatalf("the second login runs in a home of its own: %q", env)
@@ -92,11 +93,13 @@ func TestASecondLoginOfACLIIsAConnectionOfItsOwn(t *testing.T) {
 
 	e.Project("one", harness.Declare(harness.PlainManifest, firstLogin))
 	e.UseModels("one.work", "claude-code-2")
-	e.Refused("one.work", map[string]any{}, 403, "subscription login claude-code-2")
+	if p := e.WaitState(e.Start("one", "work", nil), "waiting:right", "done", "error"); p.State != "done" || p.Provider != "claude-code-2" {
+		t.Fatalf("a module that declares the CLI's login works on its added login: %+v", p)
+	}
 }
 
 // TestALimitOfTheFirstLoginHandsTheWorkToTheSecond: the first login at the limit of its subscription pauses itself
-// only; the work goes to the second login, whose own quota and pause are its own row.
+// only; the work goes to the second login, whose own quota and pause are its own row, for each module of the CLI's right.
 func TestALimitOfTheFirstLoginHandsTheWorkToTheSecond(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -134,11 +137,8 @@ func TestALimitOfTheFirstLoginHandsTheWorkToTheSecond(t *testing.T) {
 		t.Fatalf("a new turn goes straight to the second login while the first is paused: %+v", got)
 	}
 	held := e.Start("one", "work", nil)
-	if p := e.WaitState(held, "waiting:limit", "waiting:provider", "done", "error"); p.Provider != "claude-code" || p.State == "done" {
-		t.Fatalf("a module with the right on the first login only waits for it, not the second: %+v", p)
-	}
-	if c.Calls() != calls+1 {
-		t.Fatalf("the CLI did not start for that module: %d", c.Calls()-calls)
+	if p := e.WaitState(held, "waiting:limit", "waiting:provider", "done", "error"); p.Provider != "claude-code-2" || p.State != "done" {
+		t.Fatalf("a module with the right on the CLI goes on its added login too: %+v", p)
 	}
 }
 
@@ -191,12 +191,12 @@ func TestRemovingASecondLoginLeavesTheFirst(t *testing.T) {
 	if p := e.WaitState(id, "done", "error"); p.State != "done" || p.Provider != "claude-code" {
 		t.Fatalf("the work goes to the first login, as before: %+v", p)
 	}
-	// A login of the same name added again is another account: what the module was given on the old one is asked again.
+	// A login added again is a login of the CLI the module holds the right of.
 	secondLogin(e, "good-code-3")
 	e.UseModels("plain.work", "claude-code-2")
 	again := e.Start("plain", "work", nil)
-	if p := e.WaitState(again, "waiting:right", "done", "error"); p.State != "waiting:right" {
-		t.Fatalf("the right on a removed login does not pass to a new one of its name: %+v", p)
+	if p := e.WaitState(again, "waiting:right", "done", "error"); p.State != "done" || lastLogin(c) != "good-code-3" {
+		t.Fatalf("a login added again runs on its own sign-in by the module's right on the CLI: %+v %q", p, lastLogin(c))
 	}
 }
 
@@ -240,5 +240,143 @@ func TestTheOwnersLoginRunsAsBeforeAfterTheMigrationOfLogins(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(e.App.Cfg.Home, "agents", "claude.claude-code")); !os.IsNotExist(err) {
 		t.Fatalf("no folder of a login is made for the built-in one: %v", err)
+	}
+}
+
+// workOf is the work card of a command in models_list.
+func workOf(e *harness.Env, project, command string) (w struct {
+	Project, Command, Model, Why string
+	Choices                      []string
+	LeftOut                      string `json:"left_out"`
+}) {
+	e.T.Helper()
+	var list struct{ Work []json.RawMessage }
+	e.Must("deck.models_list", map[string]any{}, &list)
+	for _, raw := range list.Work {
+		if err := json.Unmarshal(raw, &w); err == nil && w.Project == project && w.Command == command {
+			return w
+		}
+	}
+	e.T.Fatalf("no work card of %s.%s", project, command)
+	return w
+}
+
+// TestAnAddedLoginTakesTheMastersWork: spec: MDL-047, MDL-044. A login added beside Claude Code's own and assigned
+// first takes the master's work, named or not, by the master's right on the CLI; the work card shows it.
+func TestAnAddedLoginTakesTheMastersWork(t *testing.T) {
+	t.Parallel()
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	c.Stream(0, "ok.jsonl")
+	reply := &harness.Fake{Script: func(ctx context.Context, call *harness.Call) provider.Result {
+		in := map[string]any{"task": "WORK"}
+		if strings.Contains(call.Req.Prompt, "named") {
+			in["model"] = "claude-code-2"
+		}
+		if out, bad := call.Tool(ctx, "master__work", in); bad {
+			return provider.Result{Text: "refused: " + out}
+		}
+		return provider.Result{Text: "handed over"}
+	}}
+	e := harness.New(t, harness.WithCLI(c), harness.WithProvider(reply))
+	secondLogin(e, "good-code-2")
+	e.GiveAtUse("master")
+	e.UseModels("master.reply", "fake")
+	e.UseModels("master.work", "claude-code-2", "claude-code")
+	if w := workOf(e, "master", "work"); w.Model != "claude-code-2" || w.Why != "" || !slices.Contains(w.Choices, "claude-code-2") {
+		t.Fatalf("the work card shows the added login that does the work: %+v", w)
+	}
+	for i, say := range []string{"do it named", "do it"} {
+		e.MasterSaid(e.Say(0, say), 1)
+		var id int64
+		e.Until("the work", func() bool {
+			runs := e.RunsOf("master", "work")
+			for _, r := range runs {
+				id = max(id, r.ID)
+			}
+			return len(runs) == i+1
+		})
+		if p := e.WaitState(id, "done", "error", "waiting:right"); p.State != "done" || p.Provider != "claude-code-2" || lastLogin(c) != "good-code-2" {
+			t.Fatalf("%s: the master's work runs on the added login: %+v %q", say, p, lastLogin(c))
+		}
+	}
+}
+
+// TestAModelThatDoesNotFitIsRefusedWithItsWhy: spec: MDL-047, MDL-044. An assignment to a login the module may not
+// work on is refused with why, the picker leaves it out and says why; the owner's no on the login does the same.
+func TestAModelThatDoesNotFitIsRefusedWithItsWhy(t *testing.T) {
+	t.Parallel()
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	e := harness.New(t, harness.WithCLI(c), harness.WithProvider(&harness.Fake{}))
+	e.Project("bare", harness.PlainManifest)
+	undeclared := "claude-code runs on the subscription login claude-code, which module bare does not declare"
+	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "bare", "command": "work", "models": []string{"claude-code"}}, 422, undeclared)
+	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "bare", "command": "work", "model": "claude-code"}, 422, undeclared)
+	if w := workOf(e, "bare", "work"); slices.Contains(w.Choices, "claude-code") || !slices.Contains(w.Choices, "fake") || !strings.Contains(w.LeftOut, undeclared) {
+		t.Fatalf("the picker offers what fits and says why the login is left out: %+v", w)
+	}
+
+	e.Project("held", harness.OnLogin(harness.PlainManifest))
+	e.UseModels("held.work", "claude-code")
+	e.Must("deck.right_set", map[string]any{"project": "held", "right": "login", "subject": "claude-code", "answer": "no"}, nil)
+	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "held", "command": "work", "models": []string{"claude-code"}}, 422,
+		"the owner said no to for module held")
+	if w := workOf(e, "held", "work"); w.Model == "claude-code" || !strings.Contains(w.Why, "the owner said no to") {
+		t.Fatalf("the card names why the work does not go to the first model: %+v", w)
+	}
+}
+
+// TestAnUndeclaredLoginIsHeldAtNoDoor: spec: MDL-047, GATE-001. A module that declares no login right never works on a
+// subscription login: a start, a trigger's start, a hand-on, model_replace and a chat topic are refused or pass it by.
+func TestAnUndeclaredLoginIsHeldAtNoDoor(t *testing.T) {
+	t.Parallel()
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	c.Stream(0, "ok.jsonl")
+	down := &harness.Fake{Script: func(ctx context.Context, call *harness.Call) provider.Result {
+		if call.Command() == "work" {
+			return provider.Fail(fault.ModelUnavailable, "API Error: Can't reach the API server (ENOTFOUND)")
+		}
+		return provider.Result{Text: "ok"}
+	}}
+	e := harness.New(t, harness.WithCLI(c), harness.WithProvider(down))
+	e.Project("lone", strings.Replace(harness.PlainManifest, `"triggers": []`, `"triggers": [{"command": "work", "cron": "30 * * * *"}]`, 1))
+	undeclared := "which module lone does not declare"
+	// An assignment of the project is no fit of a command: it saves, and no door lets its work on the login.
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "lone", "models": []string{"claude-code"}}, nil)
+	e.Refused("lone.work", map[string]any{}, 403, undeclared)
+	ts := e.Triggers()
+	if len(ts) != 1 {
+		t.Fatalf("the trigger of the module: %+v", ts)
+	}
+	e.Refused("deck.trigger_run", map[string]any{"trigger": ts[0].ID}, 403, undeclared)
+
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "lone", "models": []string{"fake", "claude-code"}}, nil)
+	id := e.Start("lone", "work", nil)
+	if p := e.WaitState(id, "error", "done", "waiting:provider"); p.State == "done" || p.Provider != "fake" {
+		t.Fatalf("the work starts on the model that fits: %+v", p)
+	}
+	e.Tick()
+	if runs := e.RunsOf("lone", "work"); len(runs) != 1 || c.Calls() != 0 {
+		t.Fatalf("a failed turn hands on to no login the module did not declare: %+v %d", runs, c.Calls())
+	}
+
+	e.UseModels("lone.work", "fake")
+	e.Refused("deck.model_replace", map[string]any{"model": "fake", "role": "agent", "to": "claude-code"}, 422, undeclared)
+
+	var m struct{ Manifest string }
+	e.Must("deck.manifest_get", map[string]any{"project": "master"}, &m)
+	var man map[string]any
+	if err := json.Unmarshal([]byte(m.Manifest), &man); err != nil {
+		t.Fatal(err)
+	}
+	rights, _ := man["rights"].([]any)
+	man["rights"] = slices.DeleteFunc(rights, func(r any) bool { return r.(map[string]any)["right"] == "login" })
+	e.Must("deck.manifest_save", map[string]any{"project": "master", "manifest": string(harness.MustJSON(man)), "reason": "the owner's edit"}, nil)
+	e.Must("deck.project_pause", map[string]any{"project": "master", "paused": false}, nil)
+	e.Refused("deck.chat_send", map[string]any{"text": "hi", "model": "claude-code"}, 422, "do not run on")
+	if c.Calls() != 0 {
+		t.Fatalf("the CLI never ran: %d", c.Calls())
 	}
 }

@@ -22,7 +22,11 @@ import (
 func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string, m *manifest.Manifest, granted manifest.Grants, login, who string, shared bool) (int64, manifest.Grants, error) {
 	var needs []registry.Need
 	if login != "" {
-		needs = append(needs, registry.Need{Right: manifest.Login, Subject: login})
+		n, declared := m.LoginNeed(g.cliOf(ctx, act.Workspace, login), login)
+		if !declared {
+			return 0, nil, registry.Refuse("module %s declares no subscription login of %s, so its agent does not start on it: it declares login in rights with why, and the owner gives it", projectOf(ctx, g, act), login)
+		}
+		needs = append(needs, n)
 	}
 	for _, d := range m.Rights {
 		if d.Right == manifest.Network && d.Whom() == who {
@@ -46,7 +50,7 @@ func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string,
 	var missing []registry.Need
 	for _, n := range needs {
 		asked := slices.IndexFunc(open, func(a db.Ask) bool { return startOf(a, n) })
-		held := !m.Declares(n) || m.Holds(granted, n)
+		held := m.Holds(granted, n)
 		if !held && slices.ContainsFunc(allows, func(a Allow) bool { return a.meets(n) }) {
 			work = append(work, manifest.Grant{Right: n.Right, Who: manifest.WhomOf(n.Right, n.Who), Subject: n.Subject, Answer: manifest.Always})
 			held = true
@@ -84,6 +88,15 @@ func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string,
 		return a, nil, err
 	}
 	return 0, work, nil
+}
+
+// cliOf is the CLI a subscription login belongs to, as its connection names it; empty when none does.
+func (g *Gateway) cliOf(ctx context.Context, workspace int64, login string) string {
+	c, err := g.st.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: workspace, Name: login})
+	if err != nil {
+		return ""
+	}
+	return c.Agent
 }
 
 // moduleRequest is the one open request of the module of act for needs that the runs of its triggers wait on: the

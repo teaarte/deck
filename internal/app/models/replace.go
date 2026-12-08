@@ -52,7 +52,7 @@ func (s *Service) modelReplace(ctx context.Context, act registry.Actor, in model
 	}
 	// Each is checked before any is written, so a model that fits not all of them changes nothing.
 	for _, a := range set {
-		if _, _, err := s.planned(ctx, act.Workspace, a); err != nil {
+		if _, _, err := s.checked(ctx, act.Workspace, a); err != nil {
 			return nil, err
 		}
 	}

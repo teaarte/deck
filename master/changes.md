@@ -1401,3 +1401,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   then `deck.asks_list` and the attention leave it out, and `deck.asks_list` with `later: true` gives it marked
   `later` with its `later_until`; it comes back once at that time, with no push, and keeps its own term.
   Modules: nothing.
+- 2026-12-08: the login right of a CLI covers every login of that CLI the owner has: a module that declares `login`
+  on `claude-code` works on an added login such as `claude-code-2` by the owner's answer on `claude-code`. A module
+  that declares no login of a CLI runs on none of its logins at any door, a chat topic's model included, and
+  `deck.assignment_set` refuses a model that does not fit the command, saying why.
+  Modules: a module whose agents run on a subscription CLI declares `login` on the CLI (`claude-code`, `codex`), not
+  on a login's own name.

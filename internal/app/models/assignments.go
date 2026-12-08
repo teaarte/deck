@@ -143,7 +143,7 @@ func (s *Service) assignmentSet(ctx context.Context, act registry.Actor, in assi
 	}
 	plans := make([]plan, len(list))
 	for i, a := range list {
-		if plans[i].project, plans[i].models, err = s.planned(ctx, act.Workspace, a); err != nil {
+		if plans[i].project, plans[i].models, err = s.checked(ctx, act.Workspace, a); err != nil {
 			return nil, err
 		}
 	}
@@ -205,8 +205,8 @@ func (s *Service) pastLimits(ctx context.Context, workspace, project int64, comm
 	return out
 }
 
-// planned is the project of an assignment and the models it sets, checked; it changes nothing.
-func (s *Service) planned(ctx context.Context, workspace int64, in assignmentSetIn) (int64, []string, error) {
+// checked is the project of an assignment and the models it sets, each agent's fit to its command; it changes nothing.
+func (s *Service) checked(ctx context.Context, workspace int64, in assignmentSetIn) (int64, []string, error) {
 	project, cmd, err := s.place(ctx, workspace, in)
 	if err != nil {
 		return 0, nil, err
@@ -218,6 +218,7 @@ func (s *Service) planned(ctx context.Context, workspace int64, in assignmentSet
 		}
 		in.Models = picked(in.Model, before)
 	}
+	pl := s.pool(workspace)
 	for _, name := range in.Models {
 		if agentic(in.Role) {
 			pv, err := s.Providers.Provider(ctx, workspace, name)
@@ -227,8 +228,8 @@ func (s *Service) planned(ctx context.Context, workspace int64, in assignmentSet
 			if cmd == nil {
 				continue
 			}
-			if missing := pv.Caps().Missing(cmd.Requires); len(missing) > 0 {
-				return 0, nil, registry.Invalid("provider %s does not fit %s.%s: it lacks %s", name, in.Project, in.Command, strings.Join(missing, ", "))
+			if ok, why := s.fit(ctx, pl, project, cmd, pv); !ok {
+				return 0, nil, registry.Invalid("model %s does not fit %s.%s: %s", name, in.Project, in.Command, why)
 			}
 			continue
 		}
@@ -284,7 +285,7 @@ func (s *Service) assignmentCommands() []*registry.Command {
 		}
 		list, err := assignmentInput(input)
 		for _, in := range list {
-			if _, _, err = s.planned(ctx, act.Workspace, in); err != nil {
+			if _, _, err = s.checked(ctx, act.Workspace, in); err != nil {
 				return nil, err
 			}
 		}
@@ -454,9 +455,14 @@ func (s *Service) before(ctx context.Context, workspace, project int64, command,
 			names = []string{pv.Name()}
 		}
 	}
+	pl := s.pool(workspace)
 	return slices.DeleteFunc(names, func(name string) bool {
 		pv, err := s.Providers.Provider(ctx, workspace, name)
-		return err != nil || len(pv.Caps().Missing(cmd.Requires)) > 0
+		if err != nil {
+			return true
+		}
+		ok, _ := s.fit(ctx, pl, project, cmd, pv)
+		return !ok
 	}), nil
 }
 
@@ -466,7 +472,7 @@ func (s *Service) Unassigned(ctx context.Context, workspace, project int64, m *m
 	out, pl := map[string]string{}, s.pool(workspace)
 	for _, c := range m.Commands {
 		if c.Executor.Type == "agent" {
-			fits, _, err := s.fittingIn(ctx, pl, project, &c)
+			fits, _, err := s.candidates(ctx, pl, project, &c)
 			if refused := fault.Refusal(err); refused != nil {
 				out[c.Name] = refused.Error()
 			} else if err == nil && c.Executor.Calls != nil && registry.Permits(c.Executor.Calls, registry.Deck("web_search")) {

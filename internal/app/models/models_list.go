@@ -425,16 +425,18 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, models []db.Lis
 	return out
 }
 
-// AgentWorks says some model of the workspace may take an agent turn: an agent built in, a login of a CLI or of an
-// ACP agent whose last check did not fail; another model of a login is the login's, which deck checks instead.
+// AgentWorks says some model of the workspace may take an agent turn by Providers.Standing: an agent built in, a
+// login of a CLI or an ACP agent that is on, installed and up or in its check; another model of a login is the login's.
 func (s *Service) AgentWorks(ctx context.Context, act registry.Actor) (bool, error) {
 	models, err := s.St.Q.ListModels(ctx, act.Workspace)
 	if err != nil {
 		return false, err
 	}
+	pl := s.pool(act.Workspace)
 	return slices.ContainsFunc(s.shown(ctx, act, models), func(m modelView) bool {
-		return m.Agent != "" && (m.Builtin || !m.Subscription || m.Login == m.Name) &&
-			!slices.Contains([]string{health.NeedsLogin, health.Missing, health.Off, health.Error, health.Paused}, m.Status)
+		r := pl.Standing(ctx, m.Name)
+		return m.Agent != "" && (m.Builtin || !m.Subscription || m.Login == m.Name) && r.Off == "" && r.Health.Status != health.Missing &&
+			(r.Up || r.Err == nil && r.Health.Status == health.Checking)
 	}), nil
 }
 

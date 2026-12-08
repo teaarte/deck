@@ -246,16 +246,41 @@ func (q *Queries) CreatedRecords(ctx context.Context, arg CreatedRecordsParams) 
 	return items, nil
 }
 
+const cutOldAsks = `-- name: CutOldAsks :execrows
+UPDATE ask SET payload = '{}'
+WHERE state != 'open' AND payload != '{}' AND process_id IN (SELECT p.id FROM process p
+  WHERE p.project_id = ?1 AND p.finished_at IS NOT NULL AND p.finished_at < CAST(?2 AS TEXT))
+`
+
+type CutOldAsksParams struct {
+	ProjectID int64
+	Before    string
+}
+
+// A closed ask of a run past its term keeps no payload; an open one stays whole.
+func (q *Queries) CutOldAsks(ctx context.Context, arg CutOldAsksParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, cutOldAsks, arg.ProjectID, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const cutOldProcesses = `-- name: CutOldProcesses :execrows
 UPDATE process SET
   input = CASE WHEN length(input) > 1000 AND input NOT LIKE '{"cut":%' THEN json_object('cut', substr(input, 1, 500)) ELSE input END,
   result = CASE WHEN length(result) > 1000 AND result NOT LIKE '{"cut":%' THEN json_object('cut', substr(result, 1, 500)) ELSE result END
-WHERE finished_at IS NOT NULL AND finished_at < CAST(?1 AS TEXT)
+WHERE project_id = ?1 AND finished_at IS NOT NULL AND finished_at < CAST(?2 AS TEXT)
   AND (length(input) > 1000 AND input NOT LIKE '{"cut":%' OR length(result) > 1000 AND result NOT LIKE '{"cut":%')
 `
 
-func (q *Queries) CutOldProcesses(ctx context.Context, before string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, cutOldProcesses, before)
+type CutOldProcessesParams struct {
+	ProjectID int64
+	Before    string
+}
+
+func (q *Queries) CutOldProcesses(ctx context.Context, arg CutOldProcessesParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, cutOldProcesses, arg.ProjectID, arg.Before)
 	if err != nil {
 		return 0, err
 	}
@@ -849,6 +874,34 @@ func (q *Queries) GetProcess(ctx context.Context, id int64) (Process, error) {
 		&i.ReadFrom,
 	)
 	return i, err
+}
+
+const heldSessions = `-- name: HeldSessions :many
+SELECT DISTINCT session_id FROM process WHERE project_id = ? AND finished_at IS NULL AND session_id != ''
+`
+
+// The sessions the open processes of a project hold.
+func (q *Queries) HeldSessions(ctx context.Context, projectID int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, heldSessions, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var session_id string
+		if err := rows.Scan(&session_id); err != nil {
+			return nil, err
+		}
+		items = append(items, session_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const leaveRunning = `-- name: LeaveRunning :execrows
@@ -2866,6 +2919,46 @@ RETURNING id
 
 func (q *Queries) PurgeEmptyProcesses(ctx context.Context, before string) ([]int64, error) {
 	rows, err := q.db.QueryContext(ctx, purgeEmptyProcesses, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const purgeTriggerRuns = `-- name: PurgeTriggerRuns :many
+DELETE FROM process
+WHERE process.project_id = ?1 AND process.trigger_id IS NOT NULL AND process.finished_at IS NOT NULL
+  AND process.state IN ('done', 'stopped')
+  AND (SELECT COUNT(*) FROM process n WHERE n.trigger_id = process.trigger_id AND n.id > process.id) >= CAST(?2 AS INTEGER)
+  AND NOT EXISTS (SELECT 1 FROM ask a WHERE a.process_id = process.id AND a.state = 'open')
+  AND NOT EXISTS (SELECT 1 FROM record r WHERE r.process_id = process.id)
+  AND NOT EXISTS (SELECT 1 FROM process c WHERE c.parent_id = process.id)
+RETURNING id
+`
+
+type PurgeTriggerRunsParams struct {
+	ProjectID int64
+	Kept      int64
+}
+
+// The runs of a trigger past its last kept ones go, but a failed one, one that waits on an ask, made records or children.
+func (q *Queries) PurgeTriggerRuns(ctx context.Context, arg PurgeTriggerRunsParams) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, purgeTriggerRuns, arg.ProjectID, arg.Kept)
 	if err != nil {
 		return nil, err
 	}

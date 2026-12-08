@@ -17765,12 +17765,23 @@
               "language",
               "push_text",
               "time_zone",
-              "module_library"
+              "module_library",
+              "keep_undo_days",
+              "keep_trigger_runs",
+              "keep_deleted_days",
+              "keep_topics_days",
+              "keep_runs_days",
+              "keep_transcripts_days",
+              "keep_caches_days"
             ],
             "type": "string"
           },
           "value": {
-            "description": "Its new value",
+            "description": "Its new value; for a module, empty takes it back to the workspace's",
+            "type": "string"
+          },
+          "module": {
+            "description": "A module whose own term of keeping this is; the workspace's without one",
             "type": "string"
           }
         },
@@ -17781,7 +17792,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:name,value",
+        "fields:module,name,value",
         "stays"
       ],
       "gate": {}
@@ -17800,6 +17811,10 @@
         "properties": {
           "lang": {
             "description": "Language of the titles, such as ru; English without one",
+            "type": "string"
+          },
+          "module": {
+            "description": "A module: its terms of keeping alone, its own or the workspace's",
             "type": "string"
           },
           "fields": {
@@ -17845,7 +17860,7 @@
       ],
       "traits": [
         "brief:name,title,value",
-        "fields:fields,lang",
+        "fields:fields,lang,module",
         "read",
         "stays"
       ],

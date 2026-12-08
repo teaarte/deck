@@ -4,6 +4,7 @@ package settings
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"deck2/internal/events"
@@ -29,10 +30,15 @@ type Service struct {
 
 type settingSetIn struct {
 	Name  string `desc:"The setting to change"`
-	Value string `desc:"Its new value"`
+	Value string `desc:"Its new value; for a module, empty takes it back to the workspace's"`
+	// spec: OPS-018
+	Module string `opt:"" desc:"A module whose own term of keeping this is; the workspace's without one"`
 }
 
 func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
+	if in.Module != "" {
+		return s.moduleTermSet(ctx, act, in)
+	}
 	v, err := settings.Value(in.Name, in.Value)
 	if err != nil {
 		return nil, err
@@ -54,11 +60,43 @@ func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settin
 	return s.settingsList(ctx, act, settingsListIn{})
 }
 
-type settingsListIn struct {
-	Lang string `opt:"" desc:"Language of the titles, such as ru; English without one"`
+// moduleTermSet sets a module's own term of keeping, or takes it back to the workspace's by an empty value.
+func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
+	if !settings.Keeps(in.Name) {
+		return nil, registry.Invalid("a module sets only its terms of keeping, not %s", in.Name)
+	}
+	p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Module})
+	if err != nil {
+		return nil, registry.NotFound("no module %q", in.Module)
+	}
+	v := ""
+	if strings.TrimSpace(in.Value) != "" {
+		if v, err = settings.Value(in.Name, in.Value); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		return settings.SetOf(ctx, q, act.Workspace, p.ID, in.Name, v)
+	}); err != nil {
+		return nil, err
+	}
+	return s.settingsList(ctx, act, settingsListIn{Module: in.Module})
 }
 
-func (s *Service) settingsList(ctx context.Context, act registry.Actor, _ settingsListIn) ([]settings.View, error) {
+type settingsListIn struct {
+	Lang string `opt:"" desc:"Language of the titles, such as ru; English without one"`
+	// spec: OPS-018
+	Module string `opt:"" desc:"A module: its terms of keeping alone, its own or the workspace's"`
+}
+
+func (s *Service) settingsList(ctx context.Context, act registry.Actor, in settingsListIn) ([]settings.View, error) {
+	if in.Module != "" {
+		p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Module})
+		if err != nil {
+			return nil, registry.NotFound("no module %q", in.Module)
+		}
+		return settings.ListOf(ctx, s.St.Q, act.Workspace, p.ID, registry.Lang(ctx)), nil
+	}
 	return settings.List(ctx, s.St.Q, act.Workspace, s.DefaultTTL, registry.Lang(ctx)), nil
 }
 

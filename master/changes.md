@@ -1458,3 +1458,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.assignment_set`'s `assignments`; `roles`, `can`, `can_labels` and `model` are gone. Each CLI of `adds` gives
   `modules`, the modules that will work on a login added to it.
   Modules: nothing to change; a script that read an account's `roles` or `can` reads `works` and `give`.
+- 2026-12-09: deck keeps the past by one mechanism of terms, the settings `keep_*` (`settings_list` names them: the
+  copies to undo changes made without the owner, the runs of each trigger, deleted documents, chat topics, runs,
+  the CLIs' transcripts, caches), each for the workspace and, by `setting_set`'s `module`, for a module apart;
+  `settings_list` with `module` gives that module's terms. Only the owner sets a term. Past its term the undo of a
+  change goes (its line stays), a trigger keeps its newest runs and every failed one, a deleted document goes with
+  its revisions, an untouched topic keeps only its summary, a closed ask of an old run keeps no payload; the first
+  cleanup after the update only lists in Today what it removes from the next day.
+  Modules: nothing; tell the owner a module's term when it needs a longer past than the workspace keeps.

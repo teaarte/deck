@@ -645,8 +645,11 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 		}
 	}
 	_ = json.Unmarshal(e.SettingsBlock("Limits", nil)["rows"], &rows)
-	if len(rows) != len(list)-2 {
-		t.Fatalf("the Limits of the health tab list every setting but the language and the text of pushes: %+v", rows)
+	limits := len(rows)
+	keeping := rows[:0:0]
+	_ = json.Unmarshal(e.SettingsBlock("Keeping", nil)["rows"], &keeping)
+	if rows = append(rows, keeping...); len(rows) != len(list)-2 || len(keeping) == 0 || limits == 0 {
+		t.Fatalf("Limits and Keeping list every setting but the language and the text of pushes: %+v", rows)
 	}
 	var push []struct {
 		ID      string
@@ -661,6 +664,7 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 		t.Fatalf("the text of pushes has its own table with the button that hides it: %+v", push)
 	}
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
+	chosen := map[string]string{}
 	for _, s := range list {
 		if !slices.Contains(set.Input.Properties.Name.Enum, s.Name) {
 			t.Fatalf("setting_set names %s: %+v", s.Name, set)
@@ -694,6 +698,10 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 		case "module_library":
 			value = "https://library.example/index.json"
 		}
+		if strings.HasPrefix(s.Name, "keep_") {
+			value = s.Options[0]
+			chosen[s.Name] = value
+		}
 		if s.Name != "module_library" && !slices.Contains(s.Options, value) {
 			t.Fatalf("%s offers its values to pick: %+v", s.Name, s.Options)
 		}
@@ -709,6 +717,9 @@ func TestEverySettingIsEditedFromItsOneDefinition(t *testing.T) {
 	}
 	e.Must("deck.settings_list", nil, &after)
 	for _, s := range after {
+		if v, ok := chosen[s.Name]; ok && fmt.Sprint(s.Value) == v {
+			continue
+		}
 		if fmt.Sprint(s.Value) != "2" && fmt.Sprint(s.Value) != "open" && fmt.Sprint(s.Value) != "ru" && fmt.Sprint(s.Value) != "hidden" && fmt.Sprint(s.Value) != "UTC" && fmt.Sprint(s.Value) != "https://library.example/index.json" {
 			t.Fatalf("the button set %s: %+v", s.Name, after)
 		}

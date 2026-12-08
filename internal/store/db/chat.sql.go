@@ -189,6 +189,16 @@ func (q *Queries) CreateTopic(ctx context.Context, arg CreateTopicParams) (ChatT
 	return i, err
 }
 
+const cutTopic = `-- name: CutTopic :exec
+DELETE FROM chat_message WHERE topic_id = ?1
+`
+
+// A topic kept as its summary loses its messages.
+func (q *Queries) CutTopic(ctx context.Context, topicID int64) error {
+	_, err := q.db.ExecContext(ctx, cutTopic, topicID)
+	return err
+}
+
 const deleteTopic = `-- name: DeleteTopic :execrows
 UPDATE chat_topic SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL
 `
@@ -551,6 +561,47 @@ func (q *Queries) ListPendingMessages(ctx context.Context, topicID int64) ([]Cha
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStaleTopics = `-- name: ListStaleTopics :many
+SELECT t.id FROM chat_topic t
+WHERE t.workspace_id = ?1 AND t.deleted_at IS NULL AND t.updated_at < CAST(?2 AS TEXT)
+  AND EXISTS (SELECT 1 FROM chat_message m WHERE m.topic_id = t.id)
+  AND EXISTS (SELECT 1 FROM document d WHERE d.workspace_id = t.workspace_id AND d.project_id = CAST(?3 AS INTEGER) AND d.record_id IS NULL
+    AND d.deleted_at IS NULL AND d.name = 'topics/' || t.id || '/summary.md')
+  AND NOT EXISTS (SELECT 1 FROM process p WHERE p.finished_at IS NULL
+    AND p.id IN (SELECT m.process_id FROM chat_message m WHERE m.topic_id = t.id AND m.process_id != 0))
+ORDER BY t.id
+`
+
+type ListStaleTopicsParams struct {
+	WorkspaceID int64
+	Before      string
+	MasterID    int64
+}
+
+// The topics untouched past their term of keeping that have a summary and no open turn.
+func (q *Queries) ListStaleTopics(ctx context.Context, arg ListStaleTopicsParams) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listStaleTopics, arg.WorkspaceID, arg.Before, arg.MasterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

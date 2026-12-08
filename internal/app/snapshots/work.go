@@ -15,10 +15,8 @@ import (
 
 	"deck2/internal/home"
 	"deck2/internal/sandbox"
+	"deck2/internal/settings"
 )
-
-// cachesKept is how long a cache of a module stays untouched before the daily cleanup removes it.
-const cachesKept = 30 * 24 * time.Hour
 
 // envsKept is how long a spare environment of uv stays, so none a run is building goes.
 const envsKept = 7 * 24 * time.Hour
@@ -36,12 +34,12 @@ type moduleSize struct {
 }
 
 // tidyWork walks the folders of the modules once a day, outside any transaction: it removes their caches untouched
-// for cachesKept and weighs each folder for the disk row.
+// for their term of keeping and weighs each folder for the disk row.
 func (s *Service) tidyWork(ctx context.Context, now time.Time) {
-	names := map[int64]string{}
+	names, workspaces := map[int64]string{}, map[int64]int64{}
 	if ps, err := s.St.Q.ListProjects(ctx); err == nil {
 		for _, p := range ps {
-			names[p.ID] = p.Name
+			names[p.ID], workspaces[p.ID] = p.Name, p.WorkspaceID
 		}
 	}
 	ents, _ := os.ReadDir(s.Home.Projects())
@@ -54,7 +52,8 @@ func (s *Service) tidyWork(ctx context.Context, now time.Time) {
 	var total, caches int64
 	for id, name := range names {
 		dir := s.Home.Project(id)
-		for _, rel := range staleCaches(s.Home, id, now) {
+		kept := days(settings.Keep(ctx, s.St.Q, workspaces[id], id, "keep_caches_days"))
+		for _, rel := range staleCaches(s.Home, id, now, kept) {
 			if err := home.RemoveIn(dir, []string{rel}); err != nil {
 				slog.Error("remove a cache of a module", "project", id, "cache", rel, "err", err)
 			}
@@ -104,9 +103,9 @@ func plainDir(dir, rel string) bool {
 	return err == nil && fi.IsDir()
 }
 
-// staleCaches are the caches of a module untouched for cachesKept by their paths in its folder, each child of a cache
-// folder whole; uv's is touched by the last run of a script, the caches of an MCP server by its last start.
-func staleCaches(h home.Layout, project int64, now time.Time) []string {
+// staleCaches are the caches of a module untouched for kept by their paths in its folder, each child of a cache folder
+// whole; uv's is touched by the last run of a script, the caches of an MCP server by its last start.
+func staleCaches(h home.Layout, project int64, now time.Time, kept time.Duration) []string {
 	dir := h.Project(project)
 	ran := newest(h.Scripts(project), newest(h.Drafts(project), time.Time{}))
 	var out []string
@@ -121,11 +120,11 @@ func staleCaches(h home.Layout, project int64, now time.Time) []string {
 			touched := newest(filepath.Join(dir, rel), used)
 			if c == filepath.Join("data", ".cache") && e.Name() == "uv" {
 				touched = maxTime(touched, ran)
-				if now.Sub(touched) <= cachesKept {
+				if now.Sub(touched) <= kept {
 					out = append(out, spareEnvironments(h, project, filepath.Join(rel, "environments-v2"), now)...)
 				}
 			}
-			if now.Sub(touched) > cachesKept {
+			if now.Sub(touched) > kept {
 				out = append(out, rel)
 			}
 		}

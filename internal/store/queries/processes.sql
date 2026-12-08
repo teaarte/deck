@@ -514,7 +514,7 @@ SELECT id FROM process WHERE project_id = ? AND session_id = ? AND id != ? ORDER
 UPDATE process SET
   input = CASE WHEN length(input) > 1000 AND input NOT LIKE '{"cut":%' THEN json_object('cut', substr(input, 1, 500)) ELSE input END,
   result = CASE WHEN length(result) > 1000 AND result NOT LIKE '{"cut":%' THEN json_object('cut', substr(result, 1, 500)) ELSE result END
-WHERE finished_at IS NOT NULL AND finished_at < CAST(sqlc.arg(before) AS TEXT)
+WHERE project_id = sqlc.arg(project_id) AND finished_at IS NOT NULL AND finished_at < CAST(sqlc.arg(before) AS TEXT)
   AND (length(input) > 1000 AND input NOT LIKE '{"cut":%' OR length(result) > 1000 AND result NOT LIKE '{"cut":%');
 
 
@@ -548,3 +548,27 @@ WHERE m.topic_id = ? AND m.process_id != 0 AND p.read_untrusted != '' ORDER BY m
 SELECT id, opens, read_untrusted, started_at FROM process
 WHERE project_id = sqlc.arg(project_id) AND started_at >= sqlc.arg(since) AND (opens != '' OR read_untrusted != '')
 ORDER BY id;
+
+
+-- name: CutOldAsks :execrows
+-- A closed ask of a run past its term keeps no payload; an open one stays whole.
+UPDATE ask SET payload = '{}'
+WHERE state != 'open' AND payload != '{}' AND process_id IN (SELECT p.id FROM process p
+  WHERE p.project_id = sqlc.arg(project_id) AND p.finished_at IS NOT NULL AND p.finished_at < CAST(sqlc.arg(before) AS TEXT));
+
+
+-- name: PurgeTriggerRuns :many
+-- The runs of a trigger past its last kept ones go, but a failed one, one that waits on an ask, made records or children.
+DELETE FROM process
+WHERE process.project_id = sqlc.arg(project_id) AND process.trigger_id IS NOT NULL AND process.finished_at IS NOT NULL
+  AND process.state IN ('done', 'stopped')
+  AND (SELECT COUNT(*) FROM process n WHERE n.trigger_id = process.trigger_id AND n.id > process.id) >= CAST(sqlc.arg(kept) AS INTEGER)
+  AND NOT EXISTS (SELECT 1 FROM ask a WHERE a.process_id = process.id AND a.state = 'open')
+  AND NOT EXISTS (SELECT 1 FROM record r WHERE r.process_id = process.id)
+  AND NOT EXISTS (SELECT 1 FROM process c WHERE c.parent_id = process.id)
+RETURNING id;
+
+
+-- name: HeldSessions :many
+-- The sessions the open processes of a project hold.
+SELECT DISTINCT session_id FROM process WHERE project_id = ? AND finished_at IS NULL AND session_id != '';

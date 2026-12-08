@@ -148,6 +148,26 @@ func (q *Queries) ChangeLine(ctx context.Context, arg ChangeLineParams) (int64, 
 	return id, err
 }
 
+const cutUndoCopies = `-- name: CutUndoCopies :execrows
+UPDATE feed SET command = '', params = '{}'
+WHERE project_id = ?1 AND kind = 'change' AND command != '' AND undone_at IS NULL
+  AND created_at < CAST(?2 AS TEXT)
+`
+
+type CutUndoCopiesParams struct {
+	ProjectID int64
+	Before    string
+}
+
+// The undo of a change made without the owner goes past its term of keeping; its line stays.
+func (q *Queries) CutUndoCopies(ctx context.Context, arg CutUndoCopiesParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, cutUndoCopies, arg.ProjectID, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteFeed = `-- name: DeleteFeed :exec
 DELETE FROM feed WHERE id = ?
 `

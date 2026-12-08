@@ -353,8 +353,18 @@
             "choices": {"commands": {"source": {"from": "deck.commands_list", "sort": "name", "where": "name startsWith 'deck.'"}, "value": "name"},
               "data": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"},
               "modules": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"}}}]},
-        {"type": "table", "title": "Limits", "icon": "gauge", "source": {"from": "deck.settings_list", "where": "name != 'language' && name != 'push_text'"},
+        {"type": "table", "title": "Limits", "icon": "gauge", "source": {"from": "deck.settings_list", "where": "name != 'language' && name != 'push_text' && !(name startsWith 'keep_')"},
           "description": "How much deck runs at once and how long it waits for you.",
+          "columns": [
+            {"label": "Setting", "bind": "title"},
+            {"label": "Value", "bind": "string(value)", "pick": "edit"},
+            {"label": "Default", "bind": "default"}
+          ],
+          "actions": [
+            {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
+          ]},
+        {"type": "table", "title": "Keeping", "icon": "archive", "source": {"from": "deck.settings_list", "where": "name startsWith 'keep_'"},
+          "description": "How long deck keeps the past, for every module; a module may keep its own otherwise.",
           "columns": [
             {"label": "Setting", "bind": "title"},
             {"label": "Value", "bind": "string(value)", "pick": "edit"},

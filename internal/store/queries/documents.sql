@@ -165,3 +165,9 @@ DELETE FROM process_read WHERE process_id IN (SELECT id FROM process WHERE finis
 
 -- name: AnyFinishedProcessRead :one
 SELECT EXISTS (SELECT 1 FROM process_read r JOIN process p ON p.id = r.process_id WHERE p.finished_at IS NOT NULL);
+
+
+-- name: PurgeDeletedDocuments :execrows
+-- A document deleted past its term of keeping goes with its revisions.
+DELETE FROM document WHERE workspace_id = sqlc.arg(workspace_id) AND project_id IS sqlc.narg(project_id)
+  AND deleted_at IS NOT NULL AND deleted_at < CAST(sqlc.arg(before) AS TEXT);

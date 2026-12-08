@@ -801,6 +801,26 @@ func (q *Queries) NextRevision(ctx context.Context, documentID int64) (int64, er
 	return column_1, err
 }
 
+const purgeDeletedDocuments = `-- name: PurgeDeletedDocuments :execrows
+DELETE FROM document WHERE workspace_id = ?1 AND project_id IS ?2
+  AND deleted_at IS NOT NULL AND deleted_at < CAST(?3 AS TEXT)
+`
+
+type PurgeDeletedDocumentsParams struct {
+	WorkspaceID int64
+	ProjectID   sql.NullInt64
+	Before      string
+}
+
+// A document deleted past its term of keeping goes with its revisions.
+func (q *Queries) PurgeDeletedDocuments(ctx context.Context, arg PurgeDeletedDocumentsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, purgeDeletedDocuments, arg.WorkspaceID, arg.ProjectID, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const restoreDocument = `-- name: RestoreDocument :execrows
 UPDATE document SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL
 `

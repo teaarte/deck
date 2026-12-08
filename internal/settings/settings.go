@@ -21,6 +21,13 @@ import (
 // agentLimit is how many agent turns a workspace runs at once unless the owner set it.
 const agentLimit = 3
 
+// journalKept is how many days a run keeps its whole input and result and the journal its rows; cachesKept, how
+// many a cache of a module stays untouched. spec: OPS-018
+const (
+	journalKept = 180
+	cachesKept  = 30
+)
+
 // def is a setting the owner changes in Settings. A number lies from min to max, steps the values offered to pick; a
 // text is one of options.
 type def struct {
@@ -28,8 +35,8 @@ type def struct {
 	min, max       int64
 	steps, options []string
 	// zone marks a setting whose value is the name of a time zone; link one whose value is an https address, cleared
-	// by an empty one.
-	zone, link bool
+	// by an empty one; keep a term of keeping, which a module may set otherwise.
+	zone, link, keep bool
 	// of is its default; ttl is deck's own wait of a confirmation.
 	of func(ttl time.Duration) any
 }
@@ -51,6 +58,22 @@ var defs = []def{
 		of: func(time.Duration) any { return "" }},
 	{name: "module_library", title: "Address of the library of modules, an https link to its index; none when empty", link: true,
 		of: func(time.Duration) any { return "" }},
+	keeping("keep_undo_days", "Days the copy to undo a change made without you stays; the change's line stays after", 7, 365, days),
+	keeping("keep_trigger_runs", "Runs of each trigger kept, the failed ones besides", 100, 10000,
+		[]string{"10", "50", "100", "500", "1000", "10000"}),
+	keeping("keep_deleted_days", "Days a deleted document stays with its revisions", 30, 3650, days),
+	keeping("keep_topics_days", "Days a chat topic untouched stays whole; after, its summary stays", 365, 3650, days),
+	keeping("keep_runs_days", "Days a run keeps its whole input and result; after, their start", journalKept, 3650, days),
+	keeping("keep_transcripts_days", "Days the transcripts of the agents' programs stay", 30, 3650, days),
+	keeping("keep_caches_days", "Days a cache of a module stays untouched", cachesKept, 3650, days),
+}
+
+// days are the terms of keeping offered to pick.
+var days = []string{"1", "7", "14", "30", "90", "180", "365", "730", "3650"}
+
+// keeping is a term of keeping: a number of days, or of runs, from 1 to max.
+func keeping(name, title string, of, max int64, steps []string) def {
+	return def{name: name, title: title, min: 1, max: max, steps: steps, keep: true, of: func(time.Duration) any { return of }}
 }
 
 // get is the value of a setting of a workspace, its default when the owner set none.
@@ -67,6 +90,36 @@ func get(ctx context.Context, q *db.Queries, workspace int64, name string, ttl t
 		return n
 	}
 	return d.of(ttl)
+}
+
+// moduleKey is where a module's own term of keeping is kept.
+func moduleKey(name string, project int64) string { return fmt.Sprintf("setting:%s@%d", name, project) }
+
+// Keep is a term of keeping of a module: its own when the owner set one, else that of the workspace, else its default.
+// spec: OPS-018
+func Keep(ctx context.Context, q *db.Queries, workspace, project int64, name string) int64 {
+	if v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey(name, project)}); err == nil {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil && n > 0 {
+			return n
+		}
+	}
+	return get(ctx, q, workspace, name, 0).(int64)
+}
+
+// Default is the default of a number setting.
+func Default(name string) int64 {
+	return defs[slices.IndexFunc(defs, func(d def) bool { return d.name == name })].of(0).(int64)
+}
+
+// Keeps says a setting is a term of keeping, which a module may set otherwise.
+func Keeps(name string) bool {
+	i := slices.IndexFunc(defs, func(d def) bool { return d.name == name })
+	return i >= 0 && defs[i].keep
+}
+
+// SetOf stores a module's own term of keeping Value gave; empty takes it back to that of the workspace.
+func SetOf(ctx context.Context, q *db.Queries, workspace, project int64, name, value string) error {
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: moduleKey(name, project), Value: value})
 }
 
 // Language is the language of the interface the workspace picked: auto, en or ru.
@@ -252,6 +305,19 @@ func List(ctx context.Context, q *db.Queries, workspace int64, ttl time.Duration
 	ws := words.In(lang)
 	for _, d := range defs {
 		out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: get(ctx, q, workspace, d.name, ttl), Default: d.of(ttl), Options: append(d.options, d.steps...)})
+	}
+	return out
+}
+
+// ListOf is the terms of keeping of a module, titled in lang: its own or the workspace's, whose is its default.
+func ListOf(ctx context.Context, q *db.Queries, workspace, project int64, lang string) []View {
+	out := []View{}
+	ws := words.In(lang)
+	for _, d := range defs {
+		if d.keep {
+			out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: Keep(ctx, q, workspace, project, d.name),
+				Default: get(ctx, q, workspace, d.name, 0), Options: d.steps})
+		}
 	}
 	return out
 }

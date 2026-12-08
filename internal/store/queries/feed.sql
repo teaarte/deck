@@ -90,3 +90,10 @@ WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND kind IN ('
 -- name: MarkAllFeedRead :execrows
 UPDATE feed SET read_at = CAST(sqlc.arg(now) AS TEXT)
 WHERE workspace_id = sqlc.arg(workspace_id) AND kind IN ('note', 'change') AND for_master = 0 AND read_at IS NULL;
+
+
+-- name: CutUndoCopies :execrows
+-- The undo of a change made without the owner goes past its term of keeping; its line stays.
+UPDATE feed SET command = '', params = '{}'
+WHERE project_id = sqlc.arg(project_id) AND kind = 'change' AND command != '' AND undone_at IS NULL
+  AND created_at < CAST(sqlc.arg(before) AS TEXT);

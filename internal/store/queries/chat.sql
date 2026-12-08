@@ -250,3 +250,20 @@ UPDATE chat_message SET block = sqlc.arg(block) WHERE id = (SELECT MAX(m.id) FRO
     AND m.answered_at IS NULL AND m.created_at >= sqlc.arg(since)
     AND NOT EXISTS (SELECT 1 FROM chat_message o WHERE o.topic_id = m.topic_id AND o.id > m.id))
 RETURNING id;
+
+
+-- name: ListStaleTopics :many
+-- The topics untouched past their term of keeping that have a summary and no open turn.
+SELECT t.id FROM chat_topic t
+WHERE t.workspace_id = sqlc.arg(workspace_id) AND t.deleted_at IS NULL AND t.updated_at < CAST(sqlc.arg(before) AS TEXT)
+  AND EXISTS (SELECT 1 FROM chat_message m WHERE m.topic_id = t.id)
+  AND EXISTS (SELECT 1 FROM document d WHERE d.workspace_id = t.workspace_id AND d.project_id = CAST(sqlc.arg(master_id) AS INTEGER) AND d.record_id IS NULL
+    AND d.deleted_at IS NULL AND d.name = 'topics/' || t.id || '/summary.md')
+  AND NOT EXISTS (SELECT 1 FROM process p WHERE p.finished_at IS NULL
+    AND p.id IN (SELECT m.process_id FROM chat_message m WHERE m.topic_id = t.id AND m.process_id != 0))
+ORDER BY t.id;
+
+
+-- name: CutTopic :exec
+-- A topic kept as its summary loses its messages.
+DELETE FROM chat_message WHERE topic_id = sqlc.arg(topic_id);

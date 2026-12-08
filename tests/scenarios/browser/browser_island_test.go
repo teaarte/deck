@@ -87,6 +87,12 @@ const framesOf = `JSON.stringify((() => { const a = fr[0], z = fr[fr.length - 1]
   }
   return { bad: bad.join(', ') || 'ok', mids, ease } })())`
 
+// cutWindow is "ok" when the sampled frames end at the island's box as it stands and moved 2 px or more from their first.
+const cutWindow = `(() => { const a = fr[0], z = fr[fr.length - 1], r = ` + islandEl + `.getBoundingClientRect(), bad = [];
+  if (Math.max(Math.abs(z[0] - a[0]), Math.abs(z[1] - a[1])) < 2) bad.push('no change from ' + a[0] + 'x' + a[1]);
+  if (Math.abs(z[0] - r.width) >= 1 || Math.abs(z[1] - r.height) >= 1) bad.push('last ' + z[0] + 'x' + z[1] + ', now ' + r.width + 'x' + r.height);
+  return bad.join(', ') || 'ok' })()`
+
 // morphs samples the island's box each frame while act changes it, and says how it moved.
 func (b *playwright) morphs(act func()) (bad string, mids int, ease string) {
 	b.t.Helper()
@@ -417,6 +423,10 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 		t.Helper()
 		_, mids, _ := b.morphs(func() { post(id) })
 		b.until("the island grown "+what, grown)
+		// The sampled frames end at the grown box, 2 px or more from where they began: the island grew inside them.
+		if got := b.eval(cutWindow); got != "ok" {
+			t.Fatalf("%s the island grows inside the sampled frames: %s", what, got)
+		}
 		if mids > 1 {
 			t.Fatalf("%s the island grows in a cut: %d values between", what, mids)
 		}

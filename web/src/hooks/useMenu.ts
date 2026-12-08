@@ -32,7 +32,7 @@ export const useMenu = () => useLiveRead<Menu>('deck.menu_get', {}, EMPTY);
 // Place is a screen to open, of a project or of deck.
 export type Place = ScreenLink & { project?: string };
 
-// placesOf are the screens of a project, or deck's own, its files and settings left to its menu.
+// placesOf are the screens of a module, its files and settings left to its menu.
 export function placesOf(m: Menu, project?: string): Place[] {
   const e = entryOf(m, project);
   return e ? e.screens.map((l) => ({ ...l, project })) : [];

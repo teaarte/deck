@@ -13,7 +13,7 @@ import { NamedIcon } from '../ui/NamedIcon';
 import { usePressAsks } from '../ui/actions/pressStore';
 import s from './island.module.css';
 import { go, onMove, onToday, still, useRoute } from './router';
-import { TodayDate } from './TodayLead';
+import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
 
 // Attention is what the island reads of deck's one attention: its state, the line of that state and how many.

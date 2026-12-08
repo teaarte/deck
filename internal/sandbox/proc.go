@@ -65,7 +65,7 @@ func start(cmd *exec.Cmd, door *Door, o IO, secrets []string) (*Proc, error) {
 		if err != nil {
 			return fail(err)
 		}
-		cmd.Stdout, p.Stdout, theirs = w, readerOf(r, masking(secrets)), append(theirs, w)
+		cmd.Stdout, p.Stdout, theirs = w, readerOf(r, secrets), append(theirs, w)
 	} else {
 		c, w, err := pipe(writerOf(o.Stdout, masking(secrets)))
 		if err != nil {

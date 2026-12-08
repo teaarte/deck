@@ -149,15 +149,22 @@ func TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice(t *testing.T)
 	for _, s := range menu[0].Screens {
 		names = append(names, s.Name)
 	}
-	if !strings.Contains(strings.Join(names, " "), "schedule spend files look settings") {
-		t.Fatalf("the deck menu is the schedule, spend, files, look and settings; the cockpit is the link at its head: %v", names)
+	if !strings.Contains(strings.Join(names, " "), "schedule spend files settings") || slices.Contains(names, "look") {
+		t.Fatalf("the deck menu is the schedule, spend, files and settings, the look a tab of settings; the cockpit is the link at its head: %v", names)
 	}
 	check := harness.NewCatalogCheck(t)
 	settings := e.View("", "settings", nil)
 	check.View(t, settings)
-	looks := settings.Kind("appearance")
+	var looks []*harness.Block
+	for _, tab := range settings.Tabs() {
+		for _, b := range tab.Blocks {
+			if tab.Key == "Look" && b.Kind == "appearance" {
+				looks = append(looks, b)
+			}
+		}
+	}
 	if len(looks) != 1 {
-		t.Fatalf("settings has the appearance block: %v", check.Comps)
+		t.Fatalf("the tab Look of settings has the appearance block: %v", check.Comps)
 	}
 	look := looks[0]
 	if got := look.State(); got != "ready" {

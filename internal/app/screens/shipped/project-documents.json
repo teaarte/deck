@@ -13,8 +13,7 @@
         {"verb": "open", "primary": true, "screen": "document", "record": "=id", "when": "kind == 'document' && !deleted"},
         {"verb": "restore", "command": "deck.document_restore", "params": {"document": "=id"}, "when": "kind == 'document' && deleted"},
         {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=id"}, "when": "kind == 'document' && !deleted && doc_kind != 'manifest' && !(doc_kind == 'prompt' && owner_kind == '')"},
-        {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}, "when": "kind == 'file' && (id ?? 0) != 0",
-         "undo": {"command": "deck.file_restore", "params": {"file": "=id", "owner_kind": "=owner_kind", "owner_id": "=owner_id"}}}
+        {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}, "when": "kind == 'file' && (id ?? 0) != 0"}
       ]}
   ]
 }

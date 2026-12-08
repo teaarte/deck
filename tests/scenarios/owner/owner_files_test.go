@@ -230,14 +230,14 @@ func TestAFileDownloadsAsAnAttachmentForWhoMaySeeItsProject(t *testing.T) {
 		t.Fatalf("a file of the files of deck opens from its address and has its delete: %+v", files)
 	}
 	del := acts[0].(map[string]any)
-	e.Must(del["command"].(string), del["params"].(map[string]any), nil)
+	var gone map[string]any
+	e.Must(del["command"].(string), del["params"].(map[string]any), &gone)
 	if left := harness.BlockData[[]map[string]any](t, e.ScreenBlock("", "files", "All files", nil)["files"]); len(left) != 0 {
 		t.Fatalf("a deleted file leaves the list: %+v", left)
 	}
-	undo := del["undo"].(map[string]any)
-	e.Must(undo["command"].(string), undo["params"].(map[string]any), nil)
+	e.Must("deck.file_restore", gone, nil)
 	if back := harness.BlockData[[]map[string]any](t, e.ScreenBlock("", "files", "All files", nil)["files"]); len(back) != 1 {
-		t.Fatalf("the undo brings the file back: %+v", back)
+		t.Fatalf("file_restore brings the file back: %+v", back)
 	}
 }
 

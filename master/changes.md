@@ -1364,7 +1364,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   module's screen no arrow back to the desktop: the dock's desktop icon is that way; an open record keeps its way back.
   Modules: a prompt or skill that sends the owner to a tab of deck's screens or to the desktop's pencil says the dock's
   gear instead.
-- 2026-12-08: a change made without the owner is read like a note: `deck.feed_list` gives it `read` and `can_read`,
+- 2026-12-08: a change made without the owner is read like a note: `deck.feed_list` gives it `read` and the flag can_read,
   `unread` lists the notes and changes not read, and `deck.feed_mark_read` marks one by `entry`. With `all` it reads
   every note and change and closes the open failures, as `deck.process_dismiss` and `deck.health_mark_seen` do,
   except those a run of the master works on; it answers `closed` beside `read`. Today's "What was" lists only what is

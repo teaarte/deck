@@ -101,7 +101,7 @@ type feedListIn struct {
 	Project string `type:"project" opt:"" desc:"Project name; every project without one"`
 	Kind    string `opt:"" enum:"note|change|failure" desc:"Only notes written with owner_notify, only changes made without the owner, or only the open failures"`
 	Limit   int64  `opt:"" desc:"At most this many, newest first"`
-	Unread  bool   `opt:"" desc:"Only the notes and changes the owner has not marked read"`
+	Unread  bool   `opt:"" desc:"Only the notes and changes not marked read"`
 	Lang    string `opt:"" desc:"Language of the sentences of deck, such as ru; English without one"`
 	// Failures puts the open failures among the lines.
 	Failures bool `opt:"" desc:"With the open failures among the lines by their time: failed runs not closed and failing checks not read"`

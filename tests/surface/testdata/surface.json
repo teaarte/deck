@@ -7223,8 +7223,8 @@
     {
       "name": "deck.dock_pin",
       "title": "Pin to dock",
-      "description": "Pins a module at the end of the dock at the foot of every screen, the same on every device, or takes it out.",
-      "tool": "Pins a module at the end of the dock at the foot of every screen, the same on every device, or takes it out.",
+      "description": "Pins a module at the end of the dock, the same on every device, or takes it out.",
+      "tool": "Pins a module at the end of the dock, the same on every device, or takes it out.",
       "callers": [
         "owner",
         "master"
@@ -7233,11 +7233,11 @@
         "additionalProperties": false,
         "properties": {
           "project": {
-            "description": "The module to pin to the dock or take out of it",
+            "description": "Module",
             "type": "string"
           },
           "pinned": {
-            "description": "True pins the module at the end of the dock, false takes it out",
+            "description": "False takes it out",
             "type": "boolean"
           }
         },
@@ -8060,7 +8060,7 @@
             "type": "integer"
           },
           "unread": {
-            "description": "Only the notes and changes the owner has not marked read",
+            "description": "Only the notes and changes not marked read",
             "type": "boolean"
           },
           "lang": {

@@ -16,16 +16,14 @@
             {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=id", "when": "kind == 'document' && !deleted"},
             {"verb": "restore", "command": "deck.document_restore", "params": {"document": "=id"}, "when": "kind == 'document' && deleted"},
             {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=id"}, "when": "kind == 'document' && !deleted && doc_kind != 'manifest' && !(doc_kind == 'prompt' && owner_kind == '')"},
-            {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}, "when": "kind == 'file' && (id ?? 0) != 0",
-             "undo": {"command": "deck.file_restore", "params": {"file": "=id", "owner_kind": "=owner_kind", "owner_id": "=owner_id"}}}
+            {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}, "when": "kind == 'file' && (id ?? 0) != 0"}
           ]},
         {"type": "media", "title": "All files", "icon": "files", "span": "full", "when": "(param.path ?? '') == ''", "source": {"from": "deck.files_list", "sort": "-created_at"},
           "filter": ["project", "type"], "search": ["name", "project", "type"],
           "empty": "No files yet: modules keep here what they make",
           "item": {"file": "id", "title": "name"},
           "actions": [
-            {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"},
-             "undo": {"command": "deck.file_restore", "params": {"file": "=id", "owner_kind": "=owner_kind", "owner_id": "=owner_id"}}}
+            {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}}
           ]}
       ]},
       {"title": "Master's documents", "icon": "file-text", "blocks": [

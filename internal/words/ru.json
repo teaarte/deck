@@ -1499,9 +1499,8 @@
   "The module of the screen the owner is on, whose commands an empty topic suggests": "Модуль экрана, на котором владелец; пустая тема предлагает его команды",
   "Pin to dock": "Закрепить в доке",
   "Unpin from dock": "Открепить от дока",
-  "Pins a module at the end of the dock at the foot of every screen, the same on every device, or takes it out.": "Закрепляет модуль в конце дока внизу каждого экрана, одинаково на всех устройствах, или убирает его оттуда.",
-  "The module to pin to the dock or take out of it": "Модуль, который закрепить в доке или убрать из него",
-  "True pins the module at the end of the dock, false takes it out": "true закрепляет модуль в конце дока, false убирает его",
+  "Pins a module at the end of the dock, the same on every device, or takes it out.": "Закрепляет модуль в конце дока, одинаково на всех устройствах, или убирает его оттуда.",
+  "False takes it out": "false убирает его",
   "Desktop": "Рабочий стол",
   "Dock": "Док",
   "More modules: {{n}}": "Ещё модули: {{n}}"

@@ -12,8 +12,8 @@ import (
 )
 
 type dockPinIn struct {
-	Project string `desc:"The module to pin to the dock or take out of it"`
-	Pinned  bool   `desc:"True pins the module at the end of the dock, false takes it out"`
+	Project string `desc:"Module"`
+	Pinned  bool   `desc:"False takes it out"`
 }
 
 // dockPin pins a module at the end of the dock or takes it out; the pins of projects gone are dropped. spec: SCR-039
@@ -58,7 +58,7 @@ func pinPress(ws map[string]string, project string, pinned bool) *manifest.Press
 func (s *Service) dockCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("dock_pin", "Pin to dock",
-			"Pins a module at the end of the dock at the foot of every screen, the same on every device, or takes it out.",
+			"Pins a module at the end of the dock, the same on every device, or takes it out.",
 			registry.OwnerSide, s.dockPin).Brings(registry.FromDeck).Stays(),
 	}
 }

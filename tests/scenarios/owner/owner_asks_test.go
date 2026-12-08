@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	deckhome "deck2/internal/home"
 	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
@@ -118,21 +119,35 @@ func TestAnAskMadeBeforeTheUpdateIsAnsweredAfter(t *testing.T) {
 	var project int64
 	// The project of the run, which no read gives by the id of a process.
 	e.SQLRow(`SELECT project_id FROM process WHERE id = ?`, run).Scan(&project)
-	// The ask as deck v0.3.1 wrote it: a copy of its caller, a script as a bare agent, under "caller".
-	e.SQL(`UPDATE ask SET payload = json_remove(json_set(payload, '$.caller', json(?)), '$.who') WHERE id = ?`, fmt.Sprintf(old, project, run), asks[0].ID)
-	// Its line in the journal as deck v0.3.1 wrote it, with the same copy.
-	e.SQL(`UPDATE tool_call SET caller = ? WHERE ask_id = ?`, fmt.Sprintf(old, project, run), asks[0].ID)
-	var payload string
-	// The stored payload, which no read shows whole.
-	e.SQLRow(`SELECT payload FROM ask WHERE id = ?`, asks[0].ID).Scan(&payload)
-	if !strings.Contains(payload, `"caller":`) || strings.Contains(payload, `"who":`) {
-		t.Fatalf("the ask is of the earlier format: %s", payload)
-	}
 	// The base before the migration that raises such asks, which deck shows nowhere.
 	e.Rewind(98)
+	// The rows as deck v0.3.1 left them when it stopped for the update; a deck that still runs would settle the ask.
+	e.Stop()
+	base := harness.OpenBase(t, deckhome.Layout(e.Home).DB())
+	for _, q := range []string{
+		// The ask: a copy of its caller, a script as a bare agent, under "caller".
+		`UPDATE ask SET payload = json_remove(json_set(payload, '$.caller', json(?)), '$.who') WHERE id = ?`,
+		// Its line in the journal, with the same copy.
+		`UPDATE tool_call SET caller = ? WHERE ask_id = ?`,
+	} {
+		if _, err := base.Exec(q, fmt.Sprintf(old, project, run), asks[0].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var payload string
+	if err := base.QueryRow(`SELECT payload FROM ask WHERE id = ?`, asks[0].ID).Scan(&payload); err != nil || !strings.Contains(payload, `"caller":`) || strings.Contains(payload, `"who":`) {
+		t.Fatalf("the ask is of the earlier format: %s %v", payload, err)
+	}
+	base.Close()
 
 	e2 := e.Restart()
-	e2.Answer(asks[0].ID, "allow")
+	if code, out := e2.Call("deck.ask_answer", map[string]any{"ask": asks[0].ID, "answer": "allow"}); code != 200 {
+		var state, answer, at, pstate, perr string
+		// The ask's row and the state of its process, which say which side closed the ask.
+		e2.SQLRow(`SELECT a.state, a.answer, coalesce(a.answered_at, a.delivered_at, ''), p.state, p.error FROM ask a
+			JOIN process p ON p.id = a.process_id WHERE a.id = ?`, asks[0].ID).Scan(&state, &answer, &at, &pstate, &perr)
+		t.Fatalf("deck.ask_answer: %d %s; the ask %s %q at %q, its process %s %q", code, out, state, answer, at, pstate, perr)
+	}
 	e2.Until("the call made", func() bool { return slices.Equal(e2.Assigned("films", "text"), []string{"openrouter/qwen"}) })
 	var waited, made string
 	// The actors of the journal's lines of the call, waiting and made.

@@ -3,7 +3,6 @@ package server
 import (
 	"io"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -63,10 +62,7 @@ func refusedUnknown(t *testing.T, e *harness.Env, p *harness.Passkey, why string
 	if err == nil || !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), "pair this device by a link from another device or by deck pair") {
 		t.Fatalf("%s: %v", why, err)
 	}
-	req, _ := http.NewRequest("POST", e.URL+"/auth/login/begin", strings.NewReader("{}"))
-	u, _ := url.Parse(e.Here)
-	req.Host = u.Host
-	req.Header.Set("Origin", e.Here)
+	req := harness.At(e.URL, e.Here, "POST", "/auth/login/begin", strings.NewReader("{}"))
 	req.Header.Set("Deck-Lang", "ru")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

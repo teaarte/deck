@@ -3,7 +3,6 @@ package server
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -17,10 +16,7 @@ import (
 // tried sends a request of the owner's page to deck from the address forwarded names, and answers its status.
 func tried(t *testing.T, e *harness.Env, c *http.Client, path, token, forwarded string) int {
 	t.Helper()
-	req, _ := http.NewRequest("POST", e.URL+path, strings.NewReader("{}"))
-	u, _ := url.Parse(e.Here)
-	req.Host = u.Host
-	req.Header.Set("Origin", e.Here)
+	req := harness.At(e.URL, e.Here, "POST", path, strings.NewReader("{}"))
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {
 		harness.Bearer(token)(req)

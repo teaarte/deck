@@ -53,10 +53,7 @@ func MarkCookie(origin string) string {
 // step is a step of signing in sent as this browser: with the mark it keeps, keeping the mark deck gives.
 func (p *Passkey) step(base, origin, step string, body any) (int, []byte, string, error) {
 	b, _ := json.Marshal(body)
-	req, _ := http.NewRequest("POST", base+"/auth/"+step, bytes.NewReader(b))
-	u, _ := url.Parse(origin)
-	req.Host = u.Host
-	req.Header.Set("Origin", origin)
+	req := At(base, origin, "POST", "/auth/"+step, bytes.NewReader(b))
 	if p.mark != "" {
 		req.AddCookie(&http.Cookie{Name: MarkCookie(origin), Value: p.mark})
 	}
@@ -82,15 +79,21 @@ type Send func(step string, body any) (int, []byte, string, error)
 // body and the cookie deck set.
 func Rite(base, origin, step string, body any) (int, []byte, string, error) {
 	b, _ := json.Marshal(body)
-	req, _ := http.NewRequest("POST", base+"/auth/"+step, bytes.NewReader(b))
-	u, _ := url.Parse(origin)
-	req.Host = u.Host
-	req.Header.Set("Origin", origin)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(At(base, origin, "POST", "/auth/"+step, bytes.NewReader(b)))
 	if err != nil {
 		return 0, nil, "", err
 	}
 	return Answer(resp)
+}
+
+// At is a request to deck at base as a page at origin sends it: it dials base, a loopback address that needs no
+// resolver, and names origin as its Host and Origin.
+func At(base, origin, method, path string, body io.Reader) *http.Request {
+	req, _ := http.NewRequest(method, base+path, body)
+	u, _ := url.Parse(origin)
+	req.Host = u.Host
+	req.Header.Set("Origin", origin)
+	return req
 }
 
 // Answer is the status, the body and the cookie deck set of an answer to a step of signing in.

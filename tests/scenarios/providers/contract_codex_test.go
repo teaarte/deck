@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -443,14 +444,16 @@ func TestCodexResultHandedInBeatsAnUnfinishedTurn(t *testing.T) {
 	}
 }
 
-// TestCodexStopInterruptsTheTurn: the owner's stop sends turn/interrupt, the app-server ends and the process is
-// stopped.
+// TestCodexStopInterruptsTheTurn: the owner's stop sends turn/interrupt, even before codex answered turn/start, the
+// app-server ends and the process is stopped.
 func TestCodexStopInterruptsTheTurn(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCodex(t)
 	lines := codexLines(t, "ok.jsonl")
 	end := strings.Replace(lines[len(lines)-1], `"status": "completed"`, `"status": "interrupted"`, 1)
-	c.StreamText(1, strings.Join(append(lines[:6], `{"reply": "turn/interrupt", "result": {}}`, end), "\n"))
+	// The stop comes while codex has the prompt and has not yet said the id of its turn.
+	slow := append(slices.Clone(lines[:5]), `{"shell": "sleep 2"}`, lines[5])
+	c.StreamText(1, strings.Join(append(slow, `{"reply": "turn/interrupt", "result": {}}`, end), "\n"))
 	e := harness.New(t, harness.WithCodex(c))
 	id := e.Run(e.Project("paint", harness.OnLogin(harness.ColorManifest)), "work")
 	e.Until("the turn to run", func() bool { return c.Calls() >= 1 && c.Call(1).Request("turn/start") != nil })

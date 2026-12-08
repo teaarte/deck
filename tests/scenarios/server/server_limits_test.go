@@ -6,7 +6,6 @@ import (
 	"image"
 	"image/png"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -23,11 +22,8 @@ import (
 func TestABigBodyOfSigningInIsRefused(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	u, _ := url.Parse(e.Here)
 	for _, n := range []int{1 << 10, 1 << 20} {
-		req, _ := http.NewRequest("POST", e.URL+"/auth/login/begin", strings.NewReader(`{"name": "`+strings.Repeat("x", n)+`"}`))
-		req.Host = u.Host
-		req.Header.Set("Origin", e.Here)
+		req := harness.At(e.URL, e.Here, "POST", "/auth/login/begin", strings.NewReader(`{"name": "`+strings.Repeat("x", n)+`"}`))
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)

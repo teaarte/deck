@@ -43,10 +43,7 @@ func TestCustomBlockGetsItsDataAndButtonsAndItsFrameLivesOnTheSecondOrigin(t *te
 	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	side := strings.Replace(e.Side, "127.0.0.1", "deck.localhost", 1)
 	get := func(base, path string) *http.Response {
-		u := strings.Replace(base, "127.0.0.1", "deck.localhost", 1)
-		req, _ := http.NewRequest(http.MethodGet, base+path, nil)
-		req.Host = strings.TrimPrefix(u, "http://")
-		r, err := noFollow.Do(req)
+		r, err := noFollow.Do(harness.At(base, strings.Replace(base, "127.0.0.1", "deck.localhost", 1), http.MethodGet, path, nil))
 		if err != nil {
 			t.Fatal(err)
 		}

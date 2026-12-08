@@ -6,7 +6,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -31,27 +30,25 @@ func TestTheSecondOriginIsASubdomain(t *testing.T) {
 	p, _ := strconv.Atoi(port)
 	side := "http://127.0.0.1:" + strconv.Itoa(p+1)
 	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	get := func(url, host string) *http.Response {
-		req, _ := http.NewRequest(http.MethodGet, url, nil)
-		req.Host = host
-		r, err := noFollow.Do(req)
+	get := func(base, origin, path string) *http.Response {
+		r, err := noFollow.Do(harness.At(base, origin, http.MethodGet, path, nil))
 		if err != nil {
 			t.Fatal(err)
 		}
 		r.Body.Close()
 		return r
 	}
-	if got := get(d.url+"/", "deck.example.test").Header.Get("Content-Security-Policy"); !strings.Contains(got, "; frame-src 'self' "+blocks+" blob:;") || strings.Contains(got, ":8443") {
+	if got := get(d.url, public, "/").Header.Get("Content-Security-Policy"); !strings.Contains(got, "; frame-src 'self' "+blocks+" blob:;") || strings.Contains(got, ":8443") {
 		t.Fatalf("the client frames the subdomain and not port 8443: %q", got)
 	}
-	if r := get(d.url+"/custom", "deck.example.test"); r.Header.Get("Location") != blocks+"/sandbox.html" {
+	if r := get(d.url, public, "/custom"); r.Header.Get("Location") != blocks+"/sandbox.html" {
 		t.Fatalf("the frame goes to the subdomain: %d %q", r.StatusCode, r.Header.Get("Location"))
 	}
-	r := get(side+"/sandbox.html", "blocks.example.test")
+	r := get(side, blocks, "/sandbox.html")
 	if r.StatusCode != http.StatusOK || !strings.HasSuffix(r.Header.Get("Content-Security-Policy"), "frame-ancestors "+public) {
 		t.Fatalf("the subdomain serves the proxy page, framed only by the public address: %d %q", r.StatusCode, r.Header.Get("Content-Security-Policy"))
 	}
-	if r := get(side+"/sandbox.html", "deck.example.test:8443"); r.StatusCode != http.StatusNotFound {
+	if r := get(side, public+":8443", "/sandbox.html"); r.StatusCode != http.StatusNotFound {
 		t.Fatalf("port 8443 of the public address is no second origin: %d", r.StatusCode)
 	}
 	kept, err := os.ReadFile(deckhome.Layout(home).Origins())
@@ -74,9 +71,7 @@ func TestAShaderFrameHasNoWayOut(t *testing.T) {
 	e := harness.New(t)
 	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	get := func(base, path string) (*http.Response, string) {
-		req, _ := http.NewRequest(http.MethodGet, base+path, nil)
-		req.Host = strings.TrimPrefix(strings.Replace(base, "127.0.0.1", "deck.localhost", 1), "http://")
-		r, err := noFollow.Do(req)
+		r, err := noFollow.Do(harness.At(base, strings.Replace(base, "127.0.0.1", "deck.localhost", 1), http.MethodGet, path, nil))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -120,10 +115,7 @@ func TestAFrameWithoutTheSecondOriginSaysWhichFrame(t *testing.T) {
 	}))
 	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for path, says := range map[string]string{"/custom": "deck: custom blocks need the second port", "/shader": "deck: shaders need the second port"} {
-		u, _ := url.Parse(e.URL + path)
-		req, _ := http.NewRequest(http.MethodGet, "http://127.0.0.1:"+u.Port()+path, nil)
-		req.Host = "deck.localhost:" + u.Port()
-		r, err := noFollow.Do(req)
+		r, err := noFollow.Do(harness.At(e.URL, e.Here, http.MethodGet, path, nil))
 		if err != nil {
 			t.Fatal(err)
 		}

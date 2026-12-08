@@ -129,9 +129,7 @@ func (d *deckBinary) browser() (string, error) {
 
 func (d *deckBinary) call(name string, in any) (int, string, error) {
 	b, _ := json.Marshal(in)
-	req, _ := http.NewRequest("POST", d.url+"/api/commands/"+name, bytes.NewReader(b))
-	req.Host = strings.TrimPrefix(d.here, "http://")
-	req.Header.Set("Origin", d.here)
+	req := harness.At(d.url, d.here, "POST", "/api/commands/"+name, bytes.NewReader(b))
 	req.AddCookie(&http.Cookie{Name: harness.HereCookieName(d.here), Value: d.cookie})
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

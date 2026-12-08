@@ -14,10 +14,11 @@ import (
 	"deck2/tests/harness"
 )
 
-// secure sends a request to deck's https address with a cookie, as a browser there does.
-func secure(e *harness.Env, req *http.Request, cookie string) {
-	req.Host = strings.TrimPrefix(e.Https(), "https://")
+// secure is a request to deck's https address with a cookie, as a browser there sends it.
+func secure(e *harness.Env, method, path string, body io.Reader, cookie string) *http.Request {
+	req := harness.At(e.URL, e.Https(), method, path, body)
 	req.AddCookie(&http.Cookie{Name: "__Host-deck", Value: cookie})
+	return req
 }
 
 // stream opens the stream of events with a cookie and gives a channel closed when the stream ends.
@@ -25,8 +26,7 @@ func stream(t *testing.T, e *harness.Env, cookie string) <-chan struct{} {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	req, _ := http.NewRequestWithContext(ctx, "GET", e.URL+"/api/events", nil)
-	secure(e, req, cookie)
+	req := secure(e, "GET", "/api/events", nil, cookie).WithContext(ctx)
 	req.Header.Set("Sec-Fetch-Site", "same-origin")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil || resp.StatusCode != 200 {
@@ -46,10 +46,10 @@ func stream(t *testing.T, e *harness.Env, cookie string) <-chan struct{} {
 // does.
 func call(t *testing.T, e *harness.Env, cookie, origin, name string) (int, string) {
 	t.Helper()
-	req, _ := http.NewRequest("POST", e.URL+"/api/commands/"+name, strings.NewReader("{}"))
-	secure(e, req, cookie)
-	if origin != "" {
-		req.Header.Set("Origin", origin)
+	req := secure(e, "POST", "/api/commands/"+name, strings.NewReader("{}"), cookie)
+	req.Header.Set("Origin", origin)
+	if origin == "" {
+		req.Header.Del("Origin")
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -105,10 +105,7 @@ func TestADevicePairsByALinkAndSignsInWithItsPasskey(t *testing.T) {
 		t.Fatalf("both browsers are devices of the owner, the caller's marked: %+v", ds)
 	}
 	ended := stream(t, e, cookie)
-	req, _ := http.NewRequest("POST", e.URL+"/auth/logout", nil)
-	req.Header.Set("Origin", e.Https())
-	secure(e, req, cookie)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(secure(e, "POST", "/auth/logout", nil, cookie))
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("the phone signs out: %v %v", resp, err)
 	}
@@ -256,8 +253,7 @@ func TestACookieCallsOnlyFromAPageOfDeck(t *testing.T) {
 		t.Fatalf("a call from deck's page goes: %d %s", code, out)
 	}
 	for site, want := range map[string]int{"cross-site": 403, "same-site": 403, "same-origin": 200, "none": 200} {
-		req, _ := http.NewRequest("GET", e.URL+"/api/files/theme/juce/clouds.webp", nil)
-		secure(e, req, e.Cookie())
+		req := secure(e, "GET", "/api/files/theme/juce/clouds.webp", nil, e.Cookie())
 		req.Header.Set("Sec-Fetch-Site", site)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {

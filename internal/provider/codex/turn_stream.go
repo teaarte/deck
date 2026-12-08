@@ -15,6 +15,7 @@ func (t *turn) call(ctx context.Context, method string, params, out any) error {
 	if err != nil {
 		return err
 	}
+	cancelled, giveUp := ctx.Done(), (<-chan time.Time)(nil)
 	for {
 		select {
 		case m, ok := <-ch:
@@ -24,7 +25,13 @@ func (t *turn) call(ctx context.Context, method string, params, out any) error {
 				return fmt.Errorf("codex app-server exited before answering %s", method)
 			}
 			t.handle(ctx, m)
-		case <-ctx.Done():
+		case <-cancelled:
+			if method != "turn/start" {
+				return ctx.Err()
+			}
+			// codex runs a turn it was asked for: its id comes first, so until interrupts it.
+			cancelled, giveUp = nil, time.After(15*time.Second)
+		case <-giveUp:
 			return ctx.Err()
 		}
 	}

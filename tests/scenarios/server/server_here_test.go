@@ -2,26 +2,20 @@ package server
 
 import (
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"testing"
 
 	"deck2/tests/harness"
 )
 
-// here sends a request to deck at deck.localhost with a cookie, as a browser of this machine does.
-func here(e *harness.Env, req *http.Request, cookie string) {
-	u, _ := url.Parse(e.Here)
-	req.Host = u.Host
-	req.AddCookie(&http.Cookie{Name: hereCookie(e), Value: cookie})
-}
-
-// hereCookie is the name of deck's cookie at deck.localhost: by its port, as a browser sends it to every port.
-func hereCookie(e *harness.Env) string {
-	u, _ := url.Parse(e.Here)
-	return "deck-" + u.Port()
+// here is a request to deck at deck.localhost with a cookie, as a browser of this machine sends it.
+func here(e *harness.Env, method, path string, body io.Reader, cookie string) *http.Request {
+	req := harness.At(e.URL, e.Here, method, path, body)
+	req.AddCookie(&http.Cookie{Name: harness.HereCookieName(e.Here), Value: cookie})
+	return req
 }
 
 // TestABrowserOfThisMachinePairsAtDeckLocalhost: a link pairs at deck.localhost with a passkey whose name is
@@ -42,18 +36,12 @@ func TestABrowserOfThisMachinePairsAtDeckLocalhost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req, _ := http.NewRequest("POST", e.URL+"/api/commands/deck.menu_get", strings.NewReader("{}"))
-	here(e, req, cookie)
-	req.Header.Set("Origin", e.Here)
-	if resp, err := http.DefaultClient.Do(req); err != nil || resp.StatusCode != 200 {
+	if resp, err := http.DefaultClient.Do(here(e, "POST", "/api/commands/deck.menu_get", strings.NewReader("{}"), cookie)); err != nil || resp.StatusCode != 200 {
 		t.Fatalf("the cookie signs in at deck.localhost: %v %v", resp, err)
 	}
 	for _, origin := range []string{e.Local, e.URL} {
-		u, _ := url.Parse(origin)
-		req, _ := http.NewRequest("POST", e.URL+"/api/commands/deck.menu_get", strings.NewReader("{}"))
-		req.Host = u.Host
-		req.Header.Set("Origin", origin)
-		req.AddCookie(&http.Cookie{Name: hereCookie(e), Value: cookie})
+		req := harness.At(e.URL, origin, "POST", "/api/commands/deck.menu_get", strings.NewReader("{}"))
+		req.AddCookie(&http.Cookie{Name: harness.HereCookieName(e.Here), Value: cookie})
 		if resp, err := http.DefaultClient.Do(req); err != nil || resp.StatusCode != 401 {
 			t.Fatalf("the cookie of deck.localhost signs in nowhere else, such as %s: %v %v", origin, resp, err)
 		}
@@ -90,7 +78,7 @@ func TestTheCookieOfDeckLocalhostIsHttpOnlyAndStrict(t *testing.T) {
 		t.Fatal(err)
 	}
 	c, err := http.ParseSetCookie(raw)
-	if err != nil || c.Name != hereCookie(e) || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Domain != "" || c.Secure || c.Path != "/" {
+	if err != nil || c.Name != harness.HereCookieName(e.Here) || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Domain != "" || c.Secure || c.Path != "/" {
 		t.Fatalf("deck.localhost gets deck's cookie, HttpOnly and Strict, for its name alone: %q %v", raw, err)
 	}
 }
@@ -131,11 +119,7 @@ func TestAPageAtLocalhostGoesToDeckLocalhost(t *testing.T) {
 // riteRequest is a step of signing in at deck.localhost as its page sends it.
 func riteRequest(e *harness.Env, step string, body any) *http.Request {
 	b, _ := json.Marshal(body)
-	req, _ := http.NewRequest("POST", e.URL+"/auth/"+step, strings.NewReader(string(b)))
-	u, _ := url.Parse(e.Here)
-	req.Host = u.Host
-	req.Header.Set("Origin", e.Here)
-	return req
+	return harness.At(e.URL, e.Here, "POST", "/auth/"+step, strings.NewReader(string(b)))
 }
 
 // TestOnlyDecksProxySaysWhereACallComesFrom: X-Forwarded-For counts tries of signing in by the address it names when
@@ -149,12 +133,9 @@ func TestOnlyDecksProxySaysWhereACallComesFrom(t *testing.T) {
 	tries := func(t *testing.T, e *harness.Env, from, forwarded string) int {
 		t.Helper()
 		_, port, _ := net.SplitHostPort(strings.TrimPrefix(e.URL, "http://"))
-		u, _ := url.Parse(e.Here)
 		n := 0
 		for range 40 {
-			req, _ := http.NewRequest("POST", "http://"+net.JoinHostPort(from, port)+"/auth/login/begin", strings.NewReader("{}"))
-			req.Host = u.Host
-			req.Header.Set("Origin", e.Here)
+			req := harness.At("http://"+net.JoinHostPort(from, port), e.Here, "POST", "/auth/login/begin", strings.NewReader("{}"))
 			req.Header.Set("X-Forwarded-For", forwarded)
 			// No proxy of the environment: the call comes to deck from this machine's address on the network.
 			resp, err := (&http.Client{Transport: &http.Transport{Proxy: nil}}).Do(req)

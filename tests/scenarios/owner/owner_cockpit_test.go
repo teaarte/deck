@@ -839,3 +839,71 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 		t.Fatal("the failing check is read, not made good")
 	}
 }
+
+// TestReadAllLeavesWhatTheMasterIsOn: read all closes every open failure but the one a run of the master works on.
+func TestReadAllLeavesWhatTheMasterIsOn(t *testing.T) {
+	t.Parallel()
+	const many = 2
+	hold := make(chan struct{})
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "voice":
+			// Each failure its own, as process_dismiss closes the same failures at once.
+			return provider.Fail(fault.TaskFailed, "the voice server is down for "+harness.InputOf.FindStringSubmatch(c.Req.Prompt)[1])
+		case "on_error":
+			var in struct{ Project string }
+			if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
+				_ = json.Unmarshal([]byte(m[1]), &in)
+			}
+			if in.Project == "held" {
+				select {
+				case <-hold:
+				case <-ctx.Done():
+				}
+			}
+			return provider.Result{Text: "looked"}
+		}
+		return harness.MasterScript(ctx, c)
+	}))
+	defer close(hold)
+	e.MasterAwake()
+	e.Project("films", jobsModule)
+	e.Project("held", jobsModule)
+	recs := make([]map[string]any, many)
+	for i := range recs {
+		recs[i] = map[string]any{"slug": fmt.Sprintf("v%d", i), "title": fmt.Sprintf("Video %d", i)}
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "films", "collection": "videos", "records": harness.Jsonl(recs...)}, nil)
+	e.Must("deck.record_upsert", map[string]any{"project": "held", "collection": "videos", "records": harness.Jsonl(recs[0])}, nil)
+	var films, held []struct{ ID int64 }
+	e.Must("deck.records_list", map[string]any{"project": "films", "collection": "videos"}, &films)
+	e.Must("deck.records_list", map[string]any{"project": "held", "collection": "videos"}, &held)
+	if len(films) != many || len(held) != 1 {
+		t.Fatalf("the records: %d %d", len(films), len(held))
+	}
+	for _, r := range films {
+		e.WaitState(e.Start("films", "voice", map[string]any{"record": r.ID}), "error")
+	}
+	kept := e.WaitState(e.Start("held", "voice", map[string]any{"record": held[0].ID}), "error")
+	type failure struct {
+		Process int64
+		OnIt    bool `json:"on_it"`
+	}
+	var fails []failure
+	e.Until("the master is on the failure of held", func() bool {
+		fails = nil
+		e.Must("deck.feed_list", map[string]any{"kind": "failure"}, &fails)
+		return slices.ContainsFunc(fails, func(f failure) bool { return f.Process == kept.ID && f.OnIt })
+	})
+
+	var out struct{ Closed int64 }
+	e.Must("deck.feed_mark_read", map[string]any{"all": true}, &out)
+	if out.Closed != many {
+		t.Fatalf("read all closes every failure but the one the master is on: %+v", out)
+	}
+	fails = nil
+	e.Must("deck.feed_list", map[string]any{"kind": "failure"}, &fails)
+	if len(fails) != 1 || fails[0].Process != kept.ID || !fails[0].OnIt {
+		t.Fatalf("the failure the master is on stays open: %+v", fails)
+	}
+}

@@ -20,6 +20,8 @@ export type AsksList = {
   id: number;
   kept?: boolean;
   kind: string;
+  later?: boolean;
+  later_until?: string;
   link: string;
   module?: string;
   parts?: {

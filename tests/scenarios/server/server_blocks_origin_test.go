@@ -118,11 +118,12 @@ func TestAFrameWithoutTheSecondOriginSaysWhichFrame(t *testing.T) {
 		}
 		c.Origins = auth.NewOrigins(mains...)
 	}))
+	noFollow := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for path, says := range map[string]string{"/custom": "deck: custom blocks need the second port", "/shader": "deck: shaders need the second port"} {
 		u, _ := url.Parse(e.URL + path)
 		req, _ := http.NewRequest(http.MethodGet, "http://127.0.0.1:"+u.Port()+path, nil)
-		req.Host = u.Host
-		r, err := http.DefaultClient.Do(req)
+		req.Host = "deck.localhost:" + u.Port()
+		r, err := noFollow.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}

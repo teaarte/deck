@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/netip"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -18,25 +16,13 @@ import (
 func allowedHosts(hosts []string, allowed node.Allowed) []string {
 	var out []string
 	for _, h := range hosts {
-		if egress.Local(h) && !loopbackAt(h, allowed.Ports) {
+		host, port, err := net.SplitHostPort(strings.TrimSpace(h))
+		n, perr := strconv.Atoi(port)
+		if egress.Local(h) && (err != nil || perr != nil || !egress.IsLoopback(host) || !allowed.Port(n)) {
 			out = append(out, h)
 		}
 	}
 	return out
-}
-
-// loopbackAt reports whether a host is an address of the loopback with a port of ports.
-func loopbackAt(host string, ports []int) bool {
-	h, p, err := net.SplitHostPort(strings.TrimSpace(host))
-	if err != nil {
-		return false
-	}
-	ip, err := netip.ParseAddr(h)
-	if err != nil || !ip.Unmap().IsLoopback() {
-		return false
-	}
-	n, err := strconv.Atoi(p)
-	return err == nil && slices.Contains(ports, n)
 }
 
 // hostsRefused answers a call whose hosts the node's owner did not allow and reports whether it did.

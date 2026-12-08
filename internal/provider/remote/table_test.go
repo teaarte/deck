@@ -28,6 +28,8 @@ func Test_allowedHosts(t *testing.T) {
 		{"127.0.0.1:9090", false, "the loopback at a port off the list"},
 		{"127.0.0.1:8080", true, "the loopback at a listed port"},
 		{"[::1]:8080", true, "the IPv6 loopback at a listed port"},
+		{"localhost:8080", true, "the name of the loopback at a listed port, as the node's door dials it"},
+		{"localhost:9090", false, "the name of the loopback at a port off the list"},
 		{"[64:ff9b::7f00:1]:8080", false, "NAT64 of the loopback at a listed port"},
 		{"api.example.com", true, "a public name"},
 		{"*", true, "any host"},

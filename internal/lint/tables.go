@@ -24,7 +24,7 @@ var Tabled = map[string][]string{
 	"internal/provider/remote": {"allowedHosts"},
 	"internal/registry":        {"Permits", "Touched", "reachable", "fits"},
 	"internal/sandbox":         {"allowed", "parts", "rootLink"},
-	"internal/upgrade":         {"rights16", "theme18"},
+	"internal/upgrade":         {"rights16"},
 }
 
 const tableFile = "table_test.go"

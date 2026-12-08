@@ -1397,3 +1397,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-08: the theme tokens `toast`, `toast-text` and `tile-veil` are gone: deck draws nothing by them. A stored
   theme that has them is worn without them and read with a warning; `deck.theme_check` and `deck.theme_save` refuse them.
   Modules: a theme drops `toast`, `toast-text` and `tile-veil`; the part `toast` stays.
+- 2026-12-08: the owner sets what waits aside with Later, `deck.ask_later` (the owner's alone), until a time; until
+  then `deck.asks_list` and the attention leave it out, and `deck.asks_list` with `later: true` gives it marked
+  `later` with its `later_until`; it comes back once at that time, with no push, and keeps its own term.
+  Modules: nothing.

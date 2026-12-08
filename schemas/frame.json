@@ -153,6 +153,12 @@
           "kind": {
             "type": "string"
           },
+          "later": {
+            "type": "boolean"
+          },
+          "later_until": {
+            "type": "string"
+          },
           "link": {
             "type": "string"
           },

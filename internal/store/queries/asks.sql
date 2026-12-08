@@ -209,3 +209,14 @@ DELETE FROM ask_unheard WHERE ask_id = ?;
 
 -- name: ListAsksOfProcess :many
 SELECT * FROM ask WHERE process_id = ? ORDER BY id DESC;
+
+
+-- name: SetAskLater :execrows
+-- An ask the owner sets aside until a time, while it is open or a request that expired.
+UPDATE ask SET later_until = CAST(sqlc.arg(until) AS TEXT)
+WHERE id = sqlc.arg(id) AND (state = 'open' OR state = 'expired' AND kind = 'call');
+
+
+-- name: BringAsksBack :execrows
+-- The asks set aside whose time came: each comes back once.
+UPDATE ask SET later_until = NULL WHERE later_until IS NOT NULL AND later_until <= CAST(sqlc.arg(now) AS TEXT);

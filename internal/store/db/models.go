@@ -31,6 +31,7 @@ type Ask struct {
 	DeliveredAt sql.NullString
 	UnheardAt   sql.NullString
 	ShownAt     sql.NullString
+	LaterUntil  sql.NullString
 }
 
 type AskUnheard struct {

@@ -28,6 +28,7 @@ type asksListIn struct {
 	// counts reads them only to count them, without why each waits.
 	counts bool
 	ByWork bool `json:"by_work" opt:"" desc:"The requests of one process as one item, each in parts, with buttons that answer them all"`
+	Later  bool `opt:"" desc:"Those the owner set aside too, each marked later"`
 }
 
 // askRow is what waits for the owner, with who asks, what and where in words.
@@ -79,6 +80,9 @@ type askView struct {
 	ExpiresAt string          `json:"expires_at"`
 	// Expired is a confirmation that ran out; it stays until the owner clears it.
 	Expired bool `json:"expired"`
+	// Later marks an ask the owner set aside until LaterUntil; only a read that asks for those gives it.
+	Later      bool   `json:"later,omitempty"`
+	LaterUntil string `json:"later_until,omitempty"`
 	// Link is the address where the owner answers it: Today with it first.
 	Link string `json:"link"`
 	// Details are the mechanics under the disclosure: the diff, where the text came from, who asks, the call whole.
@@ -93,7 +97,10 @@ func (s *Service) asksList(ctx context.Context, act registry.Actor, in asksListI
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.rows(ctx, act, registry.Lang(ctx), !in.counts, func(q db.Ask) bool { return pid == 0 || q.ProjectID.Int64 == pid })
+	now := s.St.Now()
+	rows, err := s.rows(ctx, act, registry.Lang(ctx), !in.counts, func(q db.Ask) bool {
+		return (pid == 0 || q.ProjectID.Int64 == pid) && (in.Later || !aside(q, now))
+	})
 	if err != nil || !in.ByWork {
 		return rows, err
 	}
@@ -286,6 +293,9 @@ func (s *Service) Waiting(ctx context.Context, act registry.Actor) (map[string]i
 func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, lang string) (askView, error) {
 	r := askView{ID: q.ID, Kind: q.Kind, Project: names[q.ProjectID.Int64], Process: q.ProcessID.Int64, Text: q.Text, What: firstLine(q.Text),
 		Payload: json.RawMessage(cmp.Or(q.Payload, "null")), CreatedAt: q.CreatedAt, ExpiresAt: q.ExpiresAt.String, Expired: q.State == ask.StateExpired, Link: ask.Link(q.ID)}
+	if aside(q, s.St.Now()) {
+		r.Later, r.LaterUntil = true, q.LaterUntil.String
+	}
 	if q.ProcessID.Valid {
 		r.Who, r.By = s.processWho(ctx, q.ProcessID.Int64), s.processName(ctx, q.ProcessID.Int64)
 		r.Why = s.Runner.Said(q.ProcessID.Int64)

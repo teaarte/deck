@@ -508,6 +508,44 @@
       "gate": {}
     },
     {
+      "name": "deck.ask_later",
+      "title": "Later",
+      "description": "Sets what waits for the owner aside until a time: in an hour, this evening or tomorrow morning. Until then it is out of the island, the count, Today and the chat on every device; it comes back once, with no push, and keeps its own term.",
+      "tool": "Sets what waits for the owner aside until a time: in an hour, this evening or tomorrow morning. Until then it is out of the island, the count, Today and the chat on every device; it comes back once, with no push, and keeps its own term.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "ask": {
+            "description": "Ask id",
+            "format": "ask",
+            "type": "integer"
+          },
+          "until": {
+            "description": "When it comes back: hour, evening (19:00) or morning (9:00) of the owner's clock; morning without one",
+            "enum": [
+              "hour",
+              "evening",
+              "morning"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:ask,until",
+        "stays",
+        "untokened"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.asks_list",
       "title": "Waiting for you",
       "description": "Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
@@ -530,6 +568,10 @@
           },
           "by_work": {
             "description": "The requests of one process as one item, each in parts, with buttons that answer them all",
+            "type": "boolean"
+          },
+          "later": {
+            "description": "Those the owner set aside too, each marked later",
             "type": "boolean"
           },
           "fields": {
@@ -693,6 +735,12 @@
               "type": "boolean"
             },
             "kind": {
+              "type": "string"
+            },
+            "later": {
+              "type": "boolean"
+            },
+            "later_until": {
               "type": "string"
             },
             "link": {
@@ -900,7 +948,7 @@
       ],
       "traits": [
         "brief:id,headline,kind",
-        "fields:by_work,fields,lang,project",
+        "fields:by_work,fields,lang,later,project",
         "read",
         "stays"
       ],
@@ -21268,6 +21316,7 @@
       "deck.agent_logins_list",
       "deck.agent_set",
       "deck.ask_answer",
+      "deck.ask_later",
       "deck.asks_list",
       "deck.assignment_set",
       "deck.attention_get",

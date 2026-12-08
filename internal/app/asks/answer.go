@@ -180,9 +180,10 @@ func (s *Service) LateAnswer(ctx context.Context, q db.Ask) {
 	}
 }
 
-// ExpireAsks closes the asks the owner left past their term and tells the processes that asked. A request expires with
-// its save held as deck's proposal in its Tx; one whose proposal fails stays open up to dropAfter. spec: GATE-015
+// ExpireAsks brings back asks set aside, closes those past their term and tells who asked. A request expires with its
+// save held as deck's proposal in its Tx; one whose proposal fails stays open up to dropAfter. spec: GATE-015
 func (s *Service) ExpireAsks(ctx context.Context, now time.Time) {
+	s.Back(ctx, now)
 	open, err := s.St.Q.ListOpenCallAsks(ctx)
 	if err != nil {
 		slog.Error("expire confirmations", "err", err)

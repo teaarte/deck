@@ -38,6 +38,19 @@ func (q *Queries) AnswerAsk(ctx context.Context, arg AnswerAskParams) (int64, er
 	return result.RowsAffected()
 }
 
+const bringAsksBack = `-- name: BringAsksBack :execrows
+UPDATE ask SET later_until = NULL WHERE later_until IS NOT NULL AND later_until <= CAST(?1 AS TEXT)
+`
+
+// The asks set aside whose time came: each comes back once.
+func (q *Queries) BringAsksBack(ctx context.Context, now string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, bringAsksBack, now)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const claimDecision = `-- name: ClaimDecision :execrows
 UPDATE ask SET state = 'answered', answer = ?1, answered_at = CAST(?2 AS TEXT)
 WHERE id = ?3 AND state = 'open' AND (expires_at IS NULL OR expires_at > CAST(?2 AS TEXT))
@@ -61,7 +74,7 @@ const closeOpenAsksOfProcess = `-- name: CloseOpenAsksOfProcess :many
 UPDATE ask SET state = 'expired', delivered_at = CAST(?1 AS TEXT)
 WHERE process_id = CAST(?2 AS INTEGER) AND state = 'open' AND kind != 'unknown'
   AND (CAST(?3 AS INTEGER) = 1 OR kind != 'call' OR json_extract(payload, '$.as') IN ('turn', 'start'))
-RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
+RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until
 `
 
 type CloseOpenAsksOfProcessParams struct {
@@ -96,6 +109,7 @@ func (q *Queries) CloseOpenAsksOfProcess(ctx context.Context, arg CloseOpenAsksO
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -115,7 +129,7 @@ INSERT INTO ask (process_id, workspace_id, project_id, kind, text, payload, expi
 SELECT p.id, j.workspace_id, j.id, CAST(?1 AS TEXT), CAST(?2 AS TEXT), CAST(?3 AS TEXT),
     ?4
 FROM process p JOIN project j ON j.id = p.project_id WHERE p.id = ?5
-RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
+RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until
 `
 
 type CreateAskParams struct {
@@ -151,6 +165,7 @@ func (q *Queries) CreateAsk(ctx context.Context, arg CreateAskParams) (Ask, erro
 		&i.DeliveredAt,
 		&i.UnheardAt,
 		&i.ShownAt,
+		&i.LaterUntil,
 	)
 	return i, err
 }
@@ -181,7 +196,7 @@ func (q *Queries) CreateDeckRemark(ctx context.Context, arg CreateDeckRemarkPara
 const createProjectAsk = `-- name: CreateProjectAsk :one
 INSERT INTO ask (process_id, workspace_id, project_id, kind, text, payload, expires_at)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6,
-    ?7) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
+    ?7) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until
 `
 
 type CreateProjectAskParams struct {
@@ -221,6 +236,7 @@ func (q *Queries) CreateProjectAsk(ctx context.Context, arg CreateProjectAskPara
 		&i.DeliveredAt,
 		&i.UnheardAt,
 		&i.ShownAt,
+		&i.LaterUntil,
 	)
 	return i, err
 }
@@ -356,7 +372,7 @@ func (q *Queries) ExpireAsk(ctx context.Context, id int64) (int64, error) {
 
 const expireCallAsk = `-- name: ExpireCallAsk :one
 UPDATE ask SET state = 'expired'
-WHERE id = ?1 AND kind = 'call' AND state = 'open' AND expires_at <= CAST(?2 AS TEXT) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
+WHERE id = ?1 AND kind = 'call' AND state = 'open' AND expires_at <= CAST(?2 AS TEXT) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until
 `
 
 type ExpireCallAskParams struct {
@@ -384,6 +400,7 @@ func (q *Queries) ExpireCallAsk(ctx context.Context, arg ExpireCallAskParams) (A
 		&i.DeliveredAt,
 		&i.UnheardAt,
 		&i.ShownAt,
+		&i.LaterUntil,
 	)
 	return i, err
 }
@@ -391,7 +408,7 @@ func (q *Queries) ExpireCallAsk(ctx context.Context, arg ExpireCallAskParams) (A
 const expireStaleAsks = `-- name: ExpireStaleAsks :many
 UPDATE ask SET state = 'expired'
 WHERE kind IN ('question', 'sign_in') AND process_id IS NOT NULL
-  AND state = 'open' AND expires_at <= CAST(?1 AS TEXT) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at
+  AND state = 'open' AND expires_at <= CAST(?1 AS TEXT) RETURNING id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until
 `
 
 // The questions and sign-ins a process waits on past their term; a request about a call expires by ExpireCallAsk.
@@ -420,6 +437,7 @@ func (q *Queries) ExpireStaleAsks(ctx context.Context, now string) ([]Ask, error
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -435,7 +453,7 @@ func (q *Queries) ExpireStaleAsks(ctx context.Context, now string) ([]Ask, error
 }
 
 const findOpenCallAsk = `-- name: FindOpenCallAsk :one
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask
 WHERE kind = 'call' AND state = 'open' AND coalesce(project_id, 0) = CAST(?1 AS INTEGER) AND payload = ?2
   AND coalesce(process_id, 0) = CAST(?3 AS INTEGER)
 ORDER BY id LIMIT 1
@@ -466,12 +484,13 @@ func (q *Queries) FindOpenCallAsk(ctx context.Context, arg FindOpenCallAskParams
 		&i.DeliveredAt,
 		&i.UnheardAt,
 		&i.ShownAt,
+		&i.LaterUntil,
 	)
 	return i, err
 }
 
 const getAsk = `-- name: GetAsk :one
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask WHERE id = ?
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask WHERE id = ?
 `
 
 func (q *Queries) GetAsk(ctx context.Context, id int64) (Ask, error) {
@@ -493,6 +512,7 @@ func (q *Queries) GetAsk(ctx context.Context, id int64) (Ask, error) {
 		&i.DeliveredAt,
 		&i.UnheardAt,
 		&i.ShownAt,
+		&i.LaterUntil,
 	)
 	return i, err
 }
@@ -507,7 +527,7 @@ func (q *Queries) HearAsk(ctx context.Context, askID int64) error {
 }
 
 const lastAskOfProcess = `-- name: LastAskOfProcess :one
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask WHERE process_id = ? ORDER BY id DESC LIMIT 1
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask WHERE process_id = ? ORDER BY id DESC LIMIT 1
 `
 
 func (q *Queries) LastAskOfProcess(ctx context.Context, processID sql.NullInt64) (Ask, error) {
@@ -529,6 +549,7 @@ func (q *Queries) LastAskOfProcess(ctx context.Context, processID sql.NullInt64)
 		&i.DeliveredAt,
 		&i.UnheardAt,
 		&i.ShownAt,
+		&i.LaterUntil,
 	)
 	return i, err
 }
@@ -567,7 +588,7 @@ func (q *Queries) ListAnsweredAsksOfProcess(ctx context.Context, processID sql.N
 }
 
 const listAsksOfProcess = `-- name: ListAsksOfProcess :many
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask WHERE process_id = ? ORDER BY id DESC
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask WHERE process_id = ? ORDER BY id DESC
 `
 
 func (q *Queries) ListAsksOfProcess(ctx context.Context, processID sql.NullInt64) ([]Ask, error) {
@@ -595,6 +616,7 @@ func (q *Queries) ListAsksOfProcess(ctx context.Context, processID sql.NullInt64
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -610,7 +632,7 @@ func (q *Queries) ListAsksOfProcess(ctx context.Context, processID sql.NullInt64
 }
 
 const listOpenAsksOfProcess = `-- name: ListOpenAsksOfProcess :many
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask a
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask a
 WHERE a.process_id = CAST(?1 AS INTEGER)
   AND (a.state = 'open' OR EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'running'))
 ORDER BY a.id
@@ -641,6 +663,7 @@ func (q *Queries) ListOpenAsksOfProcess(ctx context.Context, processID int64) ([
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -656,7 +679,7 @@ func (q *Queries) ListOpenAsksOfProcess(ctx context.Context, processID int64) ([
 }
 
 const listOpenCallAsks = `-- name: ListOpenCallAsks :many
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask WHERE state = 'open' AND kind = 'call' ORDER BY id
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask WHERE state = 'open' AND kind = 'call' ORDER BY id
 `
 
 func (q *Queries) ListOpenCallAsks(ctx context.Context) ([]Ask, error) {
@@ -684,6 +707,7 @@ func (q *Queries) ListOpenCallAsks(ctx context.Context) ([]Ask, error) {
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -699,7 +723,7 @@ func (q *Queries) ListOpenCallAsks(ctx context.Context) ([]Ask, error) {
 }
 
 const listOpenProjectAsks = `-- name: ListOpenProjectAsks :many
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask WHERE project_id IS ?1 AND process_id IS NULL AND state = 'open' ORDER BY id
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask WHERE project_id IS ?1 AND process_id IS NULL AND state = 'open' ORDER BY id
 `
 
 func (q *Queries) ListOpenProjectAsks(ctx context.Context, projectID sql.NullInt64) ([]Ask, error) {
@@ -727,6 +751,7 @@ func (q *Queries) ListOpenProjectAsks(ctx context.Context, projectID sql.NullInt
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -823,7 +848,7 @@ func (q *Queries) ListRemarks(ctx context.Context, processID int64) ([]ProcessRe
 }
 
 const listUndeliveredAsks = `-- name: ListUndeliveredAsks :many
-SELECT a.id, a.workspace_id, a.project_id, a.process_id, a.kind, a.text, a.payload, a.answer, a.state, a.created_at, a.answered_at, a.expires_at, a.delivered_at, a.unheard_at, a.shown_at,
+SELECT a.id, a.workspace_id, a.project_id, a.process_id, a.kind, a.text, a.payload, a.answer, a.state, a.created_at, a.answered_at, a.expires_at, a.delivered_at, a.unheard_at, a.shown_at, a.later_until,
     CAST(EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'settled') AS BOOLEAN) AS made
 FROM ask a
 WHERE a.process_id = CAST(?1 AS INTEGER) AND a.state IN ('answered', 'expired', 'dismissed') AND a.delivered_at IS NULL
@@ -861,6 +886,7 @@ func (q *Queries) ListUndeliveredAsks(ctx context.Context, processID int64) ([]L
 			&i.Ask.DeliveredAt,
 			&i.Ask.UnheardAt,
 			&i.Ask.ShownAt,
+			&i.Ask.LaterUntil,
 			&i.Made,
 		); err != nil {
 			return nil, err
@@ -911,7 +937,7 @@ func (q *Queries) ListUndeliveredRemarks(ctx context.Context, processID int64) (
 }
 
 const listUnheardAsks = `-- name: ListUnheardAsks :many
-SELECT a.id, a.workspace_id, a.project_id, a.process_id, a.kind, a.text, a.payload, a.answer, a.state, a.created_at, a.answered_at, a.expires_at, a.delivered_at, a.unheard_at, a.shown_at FROM ask_unheard u JOIN ask a ON a.id = u.ask_id
+SELECT a.id, a.workspace_id, a.project_id, a.process_id, a.kind, a.text, a.payload, a.answer, a.state, a.created_at, a.answered_at, a.expires_at, a.delivered_at, a.unheard_at, a.shown_at, a.later_until FROM ask_unheard u JOIN ask a ON a.id = u.ask_id
 WHERE a.state != 'open' AND NOT EXISTS (SELECT 1 FROM tool_call t WHERE t.ask_id = a.id AND t.run = 'running')
 ORDER BY a.id
 `
@@ -942,6 +968,7 @@ func (q *Queries) ListUnheardAsks(ctx context.Context) ([]Ask, error) {
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -957,7 +984,7 @@ func (q *Queries) ListUnheardAsks(ctx context.Context) ([]Ask, error) {
 }
 
 const listWorkspaceExpiredConfirms = `-- name: ListWorkspaceExpiredConfirms :many
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask
 WHERE workspace_id = ?1 AND state = 'expired' AND kind = 'call'
   AND expires_at <= CAST(?2 AS TEXT)
 ORDER BY id
@@ -993,6 +1020,7 @@ func (q *Queries) ListWorkspaceExpiredConfirms(ctx context.Context, arg ListWork
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -1008,7 +1036,7 @@ func (q *Queries) ListWorkspaceExpiredConfirms(ctx context.Context, arg ListWork
 }
 
 const listWorkspaceOpenAsks = `-- name: ListWorkspaceOpenAsks :many
-SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at FROM ask WHERE state = 'open' AND workspace_id = ? ORDER BY id
+SELECT id, workspace_id, project_id, process_id, kind, text, payload, answer, state, created_at, answered_at, expires_at, delivered_at, unheard_at, shown_at, later_until FROM ask WHERE state = 'open' AND workspace_id = ? ORDER BY id
 `
 
 func (q *Queries) ListWorkspaceOpenAsks(ctx context.Context, workspaceID int64) ([]Ask, error) {
@@ -1036,6 +1064,7 @@ func (q *Queries) ListWorkspaceOpenAsks(ctx context.Context, workspaceID int64) 
 			&i.DeliveredAt,
 			&i.UnheardAt,
 			&i.ShownAt,
+			&i.LaterUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -1095,6 +1124,25 @@ type SetAskCardParams struct {
 // The words and the frozen call of a request drawn again while it is open, as the owner reads it now.
 func (q *Queries) SetAskCard(ctx context.Context, arg SetAskCardParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, setAskCard, arg.Text, arg.Payload, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setAskLater = `-- name: SetAskLater :execrows
+UPDATE ask SET later_until = CAST(?1 AS TEXT)
+WHERE id = ?2 AND (state = 'open' OR state = 'expired' AND kind = 'call')
+`
+
+type SetAskLaterParams struct {
+	Until string
+	ID    int64
+}
+
+// An ask the owner sets aside until a time, while it is open or a request that expired.
+func (q *Queries) SetAskLater(ctx context.Context, arg SetAskLaterParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setAskLater, arg.Until, arg.ID)
 	if err != nil {
 		return 0, err
 	}

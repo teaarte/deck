@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image/color"
+	"strings"
 	"testing"
 
 	"deck2/tests/harness"
@@ -62,14 +63,15 @@ import { App } from "/ext-apps.js";
 const app = new App({ name: "radius", version: "1" });
 const report = () => { const v = app.getHostContext()?.styles?.variables ?? {};
   return app.callServerTool({ name: "web.mark", arguments: { text: JSON.stringify({ lg: v["--border-radius-lg"] ?? "",
-    xl: v["--border-radius-xl"] ?? "", full: v["--border-radius-full"] ?? "", success: v["--color-text-success"] ?? "" }) } }); };
+    xl: v["--border-radius-xl"] ?? "", full: v["--border-radius-full"] ?? "", success: v["--color-text-success"] ?? "",
+    text: v["--font-text-md-size"] ?? "", heading: v["--font-heading-xl-size"] ?? "" }) } }); };
 app.onhostcontextchanged = () => void report();
 await app.connect();
 await report();
 </script></body></html>`
 
 // TestRealBrowserACustomBlockWearsTheThemesRadius: a custom block reads the theme through the catalog's one mapping:
-// its large and extra large corners are juce's block-radius and panel-radius, not Mantine's (SCR-028, DSCR-024).
+// its corners are juce's block-radius and panel-radius, its text sizes this device's large font (SCR-028, DSCR-024).
 func TestRealBrowserACustomBlockWearsTheThemesRadius(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -79,11 +81,18 @@ func TestRealBrowserACustomBlockWearsTheThemesRadius(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/p/web/main")
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ font: 'large' })), '')`)
+	b.open(b.base + "/#/p/web/main")
 	b.until("the custom block", `document.querySelector('[data-custom]')`)
-	success := b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--mantine-color-green-8').trim()`)
-	type corners struct{ Lg, Xl, Full, Success string }
-	want := corners{"20px", "24px", "9999px", success}
-	e.Until("the custom block to report juce's corners and the text shade of success "+success, func() bool {
+	root := func(v string) string {
+		return b.eval(`getComputedStyle(document.documentElement).getPropertyValue('` + v + `').trim()`)
+	}
+	type corners struct{ Lg, Xl, Full, Success, Text, Heading string }
+	want := corners{"20px", "24px", "9999px", root("--mantine-color-green-8"), root("--mantine-font-size-md"), root("--mantine-h1-font-size")}
+	if !strings.Contains(want.Text, "1.15") {
+		t.Fatalf("the device's large font scales the text: %s", want.Text)
+	}
+	e.Until(fmt.Sprintf("the custom block to report %+v", want), func() bool {
 		for _, x := range e.Procs() {
 			var res struct{ Seen string }
 			var got corners

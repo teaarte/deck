@@ -1416,6 +1416,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   theme is raised without them, the colour of `.nav .running` kept as `attention-done`, that of `.nav .asks` dropped; a
   theme that has them is read with a warning, and `deck.theme_check` and `deck.theme_save` refuse them. The standard
   tokens of a custom block read success and warning text in the palette's text shades and danger in dark as red-4, and
-  a value may read `--radius-xs..xl` and `--font-text`.
+  a value may read `--radius-xs..xl`, `--font-text`, `--font-size-xs..lg` and `--heading-size-xs..xl`; the text and heading
+  sizes a custom block gets follow the device's font size.
   Modules: a theme drops `cockpit`, `widget-row-gap` and the classes above, and sets `attention-*` instead of CSS on
   `.asks` or `.running`; a custom block that drew success or warning text in its own shade may read the standard token.

@@ -57,10 +57,14 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 		"--deck-duration-hover: 90ms;", "--deck-chip: 20px;", "--deck-island-grown: 420px;", "--deck-duration-island-grow: 520ms;",
 		"--deck-attention-error: var(--mantine-color-red-6);", "--deck-round-radius: 32px;", "--deck-block-radius: 14px;",
 		"--deck-panel-radius: 20px;", "--deck-host-border-radius-lg: var(--deck-block-radius);",
-		"--deck-host-color-text-success: var(--mantine-color-green-8);"} {
+		"--deck-host-color-text-success: var(--mantine-color-green-8);", "--deck-host-font-text-md-size: var(--mantine-font-size-md, 1rem);",
+		"--deck-host-font-heading-xl-size: var(--mantine-h1-font-size, 2.125rem);"} {
 		if !strings.Contains(l.CSS, want) {
 			t.Fatalf("the client wears %s: %s", want, l.CSS)
 		}
+	}
+	if l.Tokens["light"]["--font-text-md-size"] != "1rem" || l.Tokens["dark"]["--font-heading-xl-size"] != "2.125rem" {
+		t.Fatalf("a reader of theme_get gets the sizes as values: %v", l.Tokens)
 	}
 	if strings.Count(l.CSS, "--deck-attention-ask: var(--mantine-primary-color-filled);") != 0 {
 		t.Fatalf("a theme's attention-ask replaces the accent: %s", l.CSS)

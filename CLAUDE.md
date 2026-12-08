@@ -159,7 +159,7 @@ hold; look inside a package for the rest.
   `Store` of nodes and block data that applies a patch, one `registry` of renderers, the host `ProtocolView`), its
   types generated into `src/lib/protocol.gen.ts` and `catalog.gen.ts` by `scripts/catalog-types.mjs`, no outside renderer;
   folders by owner in `src/` (`app` the frame, its `Backdrop` the theme's background and a screen change a fade, a cut
-  under reduced motion, `protocol`, `screen` the host of a screen, `apps` the cards that stand for the side menu in that look, `blocks` a folder or file per block,
+  under reduced motion, `protocol`, `screen` the host of a screen, `apps` the desktop's cards of modules, `blocks` a folder or file per block,
   `widgets` (`WidgetView` lays a widget node's `out`, `in` and buttons by the roles of its size on the surface
   `data-surface="widget"` that wears its skin's `look` by CSS, reflection and particles skipped, or the theme's plain
   skin when it has none or a broken one),

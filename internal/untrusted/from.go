@@ -104,17 +104,3 @@ func (f From) Trust() string {
 	}
 	return f.Via.Project
 }
-
-// reasons are why a request of a marked call asks, plainly, by the kind of the first source; %s is where it came from.
-var reasons = map[string]string{
-	Network:   "Waits: the module read the internet (%s), so I ask your yes to this very call",
-	WebFetch:  "Waits: the module read the internet (%s), so I ask your yes to this very call",
-	WebSearch: "Waits: the module read the internet (%s), so I ask your yes to this very call",
-	Tool:      "Waits: the module read an answer from outside (%s), so I ask your yes to this very call",
-	Token:     "Waits: the module read words from outside deck (%s), so I ask your yes to this very call",
-	File:      "Waits: the module read files from outside deck (%s), so I ask your yes to this very call",
-}
-
-// Reason is why a request of a marked call asks, plainly, by the kind of its first source, with %s for where it came
-// from; empty for a mark written before deck kept its source. spec: GATE-040
-func (f From) Reason() string { return reasons[f.Source.Kind] }

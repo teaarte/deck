@@ -1504,5 +1504,7 @@
   "False takes it out": "false убирает его",
   "Desktop": "Рабочий стол",
   "Dock": "Док",
-  "More modules: {{n}}": "Ещё модули: {{n}}"
+  "More modules: {{n}}": "Ещё модули: {{n}}",
+  "In its words: %s": "Его словами: %s",
+  "%s, to %s": "%s, на %s"
 }

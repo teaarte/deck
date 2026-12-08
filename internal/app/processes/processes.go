@@ -48,6 +48,8 @@ type Service struct {
 	Sign func(command, calls string) string
 	// Await waits for a change of topics in a workspace (events.Bus.Await).
 	Await func(ctx context.Context, workspace int64, topics []string, check func() (bool, time.Duration, error)) error
+	// WhyWaits is why a frozen call waits for the owner in a language (asks.Service.WhyWaits).
+	WhyWaits func(ctx context.Context, payload, lang string) string
 }
 
 // Commands are the commands of processes.
@@ -512,8 +514,8 @@ func (s *Service) processGet(ctx context.Context, act registry.Actor, in process
 	if asks, err := s.St.Q.ListOpenAsksOfProcess(ctx, p.ID); err == nil {
 		for _, q := range asks {
 			if q.Kind == ask.KindCall && q.State == ask.StateOpen {
-				if says, args := s.Gateway.Waits(ctx, q.Payload); says != "" {
-					v.WhyWaits, v.WaitsAsk = fmt.Sprintf(manifest.TrText(words.In(registry.Lang(ctx)), says), args...), q.ID
+				if says := s.WhyWaits(ctx, q.Payload, registry.Lang(ctx)); says != "" {
+					v.WhyWaits, v.WaitsAsk = says, q.ID
 				}
 				break
 			}

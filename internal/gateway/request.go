@@ -280,42 +280,23 @@ func reasonOf(input json.RawMessage) string {
 	return strings.TrimSpace(in.Reason)
 }
 
-// waitsSays are why a call waits for the owner in the owner's words, by the row of the table of decisions; %s of
-// marked and instructs is where the turn read from outside.
-var waitsSays = map[string]string{
-	"ask":        "Waits for your answer: you have not answered for this right yet",
-	"marked":     "Waits: this work read text from outside deck (%s), so a way out goes only with your yes to this very call",
-	"instructs":  "Waits: this work read text from outside deck (%s), so it changes what a module runs only with your yes",
-	"over":       "Waits: this run spent the most its module allows per run; more goes only with your yes to this call",
-	"draft_tool": "Waits: a draft or a trial run, so you answer each of its calls",
-}
-
-// Waits is why a frozen call waits for the owner, words to translate with what goes in them, by the row the call would
-// take now, else that of a turn that read from outside or of a right not answered.
-func (g *Gateway) Waits(ctx context.Context, payload string) (string, []any) {
+// Waits is the row of the table of decisions a frozen call waits by: the row the call would take now, else that of a
+// turn that read from outside or of a right not answered; asks words it.
+func (g *Gateway) Waits(ctx context.Context, payload string) string {
 	f, err := ask.Decode[Frozen](payload)
 	if err != nil {
-		return "", nil
+		return ""
 	}
 	row := "ask"
 	if f.Read != "" {
 		row = "marked"
 	}
 	if f.As != AsTurn {
-		// A row that would not ask, such as one the owner answered meanwhile, says nothing.
 		if act, err := g.who(ctx, g.st.Q, f.Who); err == nil {
 			if v, err := g.Explain(ctx, act, f.Call.Command, f.Call.Input); err == nil {
 				row = v.Name
 			}
 		}
 	}
-	says := waitsSays[row]
-	if (row == "marked" || row == "instructs") && f.From != nil && f.From.Reason() != "" {
-		// A marked call says plainly why it asks, by the kind of its first source. spec: GATE-040
-		says = f.From.Reason()
-	}
-	if strings.Contains(says, "%s") {
-		return says, []any{cmp.Or(f.Read, "?")}
-	}
-	return says, nil
+	return row
 }

@@ -487,7 +487,7 @@
             "type": "string"
           },
           "also": {
-            "description": "Other requests of the same process answered the same, allow, allow_work or deny, one by one after it",
+            "description": "Other requests of the same process, or asks of the same subject, answered the same one by one after it",
             "items": {
               "type": "integer"
             },
@@ -710,6 +710,9 @@
             "command": {
               "type": "string"
             },
+            "count": {
+              "type": "integer"
+            },
             "created_at": {
               "type": "string"
             },
@@ -723,6 +726,9 @@
               "type": "boolean"
             },
             "expires_at": {
+              "type": "string"
+            },
+            "heading": {
               "type": "string"
             },
             "headline": {

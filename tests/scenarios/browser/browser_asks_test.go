@@ -139,7 +139,7 @@ func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.
 	e.WaitState(e.Start("pages", "read", nil), "done")
 	e.MasterSaid(e.Say(0, "fix the search of tyres"), 1)
 	card := `document.querySelector('[data-focus-card]')`
-	head := "master → tyres: change prompt.md"
+	head := "tyres: change prompt.md"
 	b := Open(t)
 	for _, size := range []struct {
 		name string
@@ -147,7 +147,7 @@ func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.
 	}{{"desktop", 1440, 900}, {"390", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/cockpit")
-		b.until(size.name+": the card heads with both modules and what changes, then why and the mark in short, the diff folded",
+		b.until(size.name+": the card heads with the module it changes and what changes, then why and the mark in short, the diff folded",
 			`((t) => t.indexOf('`+head+`') >= 0 && t.indexOf('`+head+`') < t.indexOf('the search misses new tyres') &&
 			t.indexOf('the search misses new tyres') < t.indexOf('data of pages; source: a web page (127.0.0.1)') &&
 			!t.includes('+ Search the tyres again.') && !t.includes('which read'))(`+card+`?.innerText ?? '')`)

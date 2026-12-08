@@ -1435,3 +1435,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.chat_topics_list` gives `options`, its models as `{value, label}`.
   Modules: nothing to change; a module may now give its options labels, and a screen that offers models may say
   `"options": "=choice_options"`; a script that parsed the model out of `why` reads `down`.
+- 2026-12-08: an ask's words are deck's: `deck.asks_list` heads a request with deck's line of the call (the module it
+  changes, what the call does, the right in words and where an outward call goes; no `→`, no command name, who asks
+  only under `details`), gives `heading`, the kind in words, and `why`, the caller's own why labelled as its words and
+  cut at 200 characters. Asks of one subject (the same module, command, input, right and mark, or the sign-in of one
+  account) are one row with `count`, whose buttons answer them all by `ask_answer`'s `also`, which now takes asks of
+  one subject of other processes too; while the login a work needs is missing, its ask is "Sign in to <account>" with
+  the account's sign-in its one button. `process_get`'s `why_waits` is the same words.
+  Modules: write `why` in the owner's language, one short sentence; a script that matched an ask's `headline` or
+  `why` reads its `id`, `kind` and `count` instead.

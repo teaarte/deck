@@ -126,6 +126,9 @@
           "command": {
             "type": "string"
           },
+          "count": {
+            "type": "integer"
+          },
           "created_at": {
             "type": "string"
           },
@@ -139,6 +142,9 @@
             "type": "boolean"
           },
           "expires_at": {
+            "type": "string"
+          },
+          "heading": {
             "type": "string"
           },
           "headline": {

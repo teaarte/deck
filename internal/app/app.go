@@ -230,7 +230,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Spend: a.Journal.Spend, Tools: a.Gateway.CountOf, Name: a.Providers.Name, Accounts: a.Providers.Accounts}
 	a.Web = web.Service{St: st, Route: a.Models.Route}
 	a.Answers = asks.Service{St: st, Broker: a.Asks, Registry: a.Registry, Gateway: a.Gateway, Runner: a.Runner, Await: a.Bus.Await,
-		Go: a.bg.Go, Lang: a.Chats.LangOf, Failures: &a.Processes,
+		Go: a.bg.Go, Lang: a.Chats.LangOf, Failures: &a.Processes, Account: a.Providers.Name,
 		Shown: func(ctx context.Context, act registry.Actor, q db.Ask, answer string) (any, bool, error) {
 			return a.Chats.AnswerShown(ctx, act, q, answer)
 		}}
@@ -245,7 +245,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Home: h, Call: a.Gateway.Call, Waiting: a.Answers.Waiting, Langs: &a.Chats, Origins: cfg.Origins.List,
 		FailedRuns: a.Processes.FailedRuns, FailingChecks: a.Health.FailingChecks}
 	a.Processes = processes.Service{St: st, Home: h, Runner: a.Runner, Named: a.Providers.Named, Gateway: a.Gateway, Lookup: a.Registry.Lookup, Await: a.Bus.Await,
-		Works: a.Models.Works, Sign: a.Registry.SignAllows, Standing: a.Providers.Standing}
+		Works: a.Models.Works, Sign: a.Registry.SignAllows, Standing: a.Providers.Standing, WhyWaits: a.Answers.WhyWaits}
 	a.Health = apphealth.Service{St: st, Image: cfg.Image != "", Providers: a.Providers.All, Secret: a.Secrets.Has, Unassigned: a.Models.Unassigned, NoSearch: a.Models.NoSearch, Missing: a.Models.Missing,
 		Works: a.Models.Works, Places: a.Models.Places, Box: a.Documents.Box, Go: a.bg.Go}
 	a.Screens = screens.Service{St: st, Registry: a.Registry, Deck: a.Deck, Call: a.Gateway.Call,

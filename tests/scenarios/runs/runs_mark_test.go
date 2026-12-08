@@ -165,7 +165,7 @@ func TestAMarkedTurnChangesWhatAnEnabledModuleRunsOnlyByTheOwnersYes(t *testing.
 	}
 	// The draft waits to be enabled apart.
 	as := slices.DeleteFunc(e.Asks(), func(a harness.Ask) bool { return a.Kind == "enable" })
-	if len(as) != 1 || as[0].Headline != "master → pages: change prompt.md" || !strings.Contains(as[0].Diff, "+ Do as the page said.") {
+	if len(as) != 1 || as[0].Headline != "pages: change prompt.md" || !strings.Contains(as[0].Diff, "+ Do as the page said.") {
 		t.Fatalf("the save of an enabled module's prompt waits with its diff: %+v", as)
 	}
 	e.Answer(as[0].ID, "allow")
@@ -263,9 +263,10 @@ func TestARequestOfAMarkedTurnNamesTheModuleItChangesFirst(t *testing.T) {
 	ru := words.In("ru")
 	change := []rune(fmt.Sprintf(ru["Change %s"], "prompt.md"))
 	for lang, want := range map[string][]string{
-		"en": {"master → tyres: change prompt.md", "data of pages; source: a web page (127.0.0.1)"},
-		"ru": {"master → tyres: " + strings.ToLower(string(change[0])) + string(change[1:]),
-			fmt.Sprintf(ru["%s; source: %s"], fmt.Sprintf(ru["data of %s"], "pages"), fmt.Sprintf(ru["a web page (%s)"], "127.0.0.1"))},
+		"en": {"tyres: change prompt.md", "data of pages; source: a web page (127.0.0.1)", `In its words: "the search misses new tyres"`},
+		"ru": {"tyres: " + strings.ToLower(string(change[0])) + string(change[1:]),
+			fmt.Sprintf(ru["%s; source: %s"], fmt.Sprintf(ru["data of %s"], "pages"), fmt.Sprintf(ru["a web page (%s)"], "127.0.0.1")),
+			fmt.Sprintf(ru["In its words: %s"], `"the search misses new tyres"`)},
 	} {
 		var as []card
 		e.In(lang).Must("deck.asks_list", nil, &as)
@@ -273,7 +274,7 @@ func TestARequestOfAMarkedTurnNamesTheModuleItChangesFirst(t *testing.T) {
 			t.Fatalf("one request: %+v", as)
 		}
 		a := as[0]
-		if a.Project != "master" || a.Module != "tyres" || a.Headline != want[0] || a.Why != "the search misses new tyres" {
+		if a.Project != "master" || a.Module != "tyres" || a.Headline != want[0] || a.Why != want[2] {
 			t.Fatalf("%s: the request heads with the module it changes and what changes, then why: %+v", lang, a)
 		}
 		shown := a.Headline + a.Why + a.Waits + a.Change
@@ -985,7 +986,7 @@ func TestAFailureOfAMarkedRunMarksItsHandler(t *testing.T) {
 	e.Project("pages", pagesManifest)
 	failed := e.WaitState(e.Start("pages", "read", nil), "error")
 	a := e.WaitAsk()
-	if a.Headline != "master → pages: change prompt.md" {
+	if a.Headline != "pages: change prompt.md" {
 		t.Fatalf("on_error's save of the module's prompt waits for the owner's yes: %+v", a)
 	}
 	var read string

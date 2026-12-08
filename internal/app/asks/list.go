@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"deck2/internal/access"
 	"deck2/internal/ask"
@@ -47,9 +46,18 @@ type askView struct {
 	Change string `json:"change,omitempty"`
 	// Why is why the caller asks, in its own words: the why of its call, else the last thing its agent said.
 	Why string `json:"why,omitempty"`
-	// Module is the module the call changes, which may not be the one that asks; Headline says it and what changes.
+	// Module is the module the call changes, which may not be the one that asks; Headline is deck's line of what changes,
+	// Heading names the kind of the ask.
 	Module   string `json:"module,omitempty"`
 	Headline string `json:"headline,omitempty"`
+	Heading  string `json:"heading,omitempty"`
+	// Count is how many asks of one subject this one stands for, answered once for all of them.
+	Count int `json:"count,omitempty"`
+	// also are the other asks of its subject; subject its key; frozen its call; account the login it waits on.
+	also    []int64
+	subject string
+	frozen  *gateway.Frozen
+	account string
 	// Read is where the text the turn read from outside came from in one line, with no chain of processes; Waits says
 	// plainly why it asks.
 	Read string `json:"read,omitempty"`
@@ -139,7 +147,7 @@ func byWork(rows []askView, ws map[string]string) []askView {
 	at := map[int64]int{}
 	out := make([]askView, 0, len(rows))
 	for _, r := range rows {
-		if r.Kind != ask.KindCall || r.Process == 0 || r.Expired {
+		if r.Kind != ask.KindCall || r.Process == 0 || r.Expired || r.Count > 1 {
 			out = append(out, r)
 			continue
 		}
@@ -254,6 +262,7 @@ func (s *Service) rows(ctx context.Context, act registry.Actor, lang string, wai
 		}
 		out = append(out, r)
 	}
+	out = merged(out)
 	if len(out) > 0 {
 		s.shown(ctx, act)
 	}
@@ -339,11 +348,8 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		}
 		var in map[string]any
 		_ = json.Unmarshal(f.Call.Input, &in)
-		head := ""
 		switch {
 		case r.Diff != "" && len(f.Changes) == 1:
-			// A change of a document: what it changes heads the request.
-			head = strings.TrimSuffix(f.Changes[0], " of "+r.Module)
 		case len(f.Changes) > 0:
 			lines = append(lines, f.Changes...)
 		case r.Where != "" && registry.IsBuiltin(f.Call.Command):
@@ -360,7 +366,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 			lines = append(lines, fmt.Sprintf("Replaces request %d", id))
 		}
 		r.Change = strings.Join(lines, "\n")
-		r.Headline = cmp.Or(head, r.What)
+		r.frozen = &f
 		if slices.Contains(f.Offers, gateway.Work) {
 			r.Work = "For this work"
 		}
@@ -375,27 +381,9 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 	case ask.KindSignIn:
 		pl, _ := ask.Decode[ask.SignIn](q.Payload)
 		r.Where = cmp.Or(pl.Site, pl.Tool)
-	case ask.KindEnable:
-		r.Headline = fmt.Sprintf("Enable %s", r.Project)
 	}
+	r.subject, r.account = s.subject(ctx, q)
 	return r, nil
-}
-
-// questionTitle heads a question the picker shows in full: the short headers of its questions, else "Question".
-func questionTitle(q ask.Question) string {
-	hs := q.Headers()
-	if len(hs) == 0 {
-		return "Question"
-	}
-	return strings.Join(hs, " · ")
-}
-
-// shortRead is where the text a turn read from outside came from, short in the words of tr.
-func shortRead(tr func(string) string, from *untrusted.From, read string) string {
-	if from == nil {
-		return untrusted.From{}.Says(tr, read)
-	}
-	return from.Says(tr, read)
 }
 
 func firstLine(s string) string {
@@ -534,99 +522,4 @@ func (s *Service) listCommands() []*registry.Command {
 			"Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
 			registry.OwnerSide, s.asksList).Brief("id", "headline", "kind").On(events.Asks, events.Projects),
 	}
-}
-
-// said is a row in the words of lang, with why it waits when waits, and the buttons that decide it, the same on Today,
-// in the chat and at the button that started its run.
-func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, waits bool) askView {
-	ws := words.In(lang)
-	tr := func(text string) string { return manifest.TrText(ws, text) }
-	r.Who, r.Always = tr(r.Who), trLines(tr, r.Always)
-	switch {
-	case q.Kind == ask.KindQuestion:
-		r.What = tr(r.What)
-	case ask.Provider(q):
-		r.What, r.Text = tr(r.What), tr(r.Text)
-	case registry.IsBuiltin(r.Command):
-		// A call of several, as assignments, says each on its line.
-		r.Where = trLines(tr, r.Where)
-	}
-	r.Change, r.Work = trLines(tr, r.Change), tr(r.Work)
-	short, shown := "", false
-	if r.Read != "" {
-		short = shortRead(tr, r.from, r.Read)
-		r.Read = short
-	}
-	if n := strings.LastIndex(r.Diff, "\n"); n >= 0 && strings.HasPrefix(r.Diff[n+1:], "… ") {
-		// The line that counts the lines past the cut is deck's.
-		r.Diff = r.Diff[:n+1] + tr(r.Diff[n+1:])
-	}
-	if waits && q.Kind == ask.KindCall && q.State == ask.StateOpen && s.Gateway != nil {
-		if says, args := s.Gateway.Waits(ctx, q.Payload); says != "" {
-			if shown = short != "" && len(args) == 1; shown {
-				args = []any{short}
-			}
-			r.Waits = fmt.Sprintf(tr(says), args...)
-		}
-	}
-	if short != "" && !shown {
-		r.Change = strings.TrimSpace(fmt.Sprintf(tr("It read from outside deck: %s, so this goes out only with your yes"), short) + "\n" + r.Change)
-	}
-	if r.Headline = tr(r.Headline); r.Headline != "" && r.Module != "" {
-		who := r.Module
-		if r.Project != "" && r.Project != r.Module {
-			who = r.Project + " → " + r.Module
-		}
-		r.Headline = who + ": " + lowerFirst(r.Headline)
-	}
-	if q.Kind == ask.KindCall && r.What != "" {
-		r.Allow = tr(fmt.Sprintf("Allow once: %s", r.What))
-	}
-	r.Actions = append(buttons(r), later(ws))
-	r.Details = r.details()
-	for _, a := range r.Actions {
-		// The buttons of an ask speak its language, not the reader's.
-		if label, icon := manifest.Verb(ws, a.Verb); label != "" && a.Label == "" {
-			a.Label = label
-			if a.Icon == "" {
-				a.Icon = icon
-			}
-		}
-	}
-	return r
-}
-
-// later is the last button of every ask: it sets the ask aside where it is shown, and it waits on Today.
-func later(ws map[string]string) *manifest.Press {
-	label, icon := manifest.Verb(ws, "later")
-	return &manifest.Press{Verb: "later", Label: label, Icon: icon}
-}
-
-// details are what a request keeps under its disclosure, never shown at once: its diff, where its text came from, who
-// asks and the call, where it reaches past its change and its input whole.
-func (r askView) details() string {
-	where, input := "", ""
-	if r.Where != r.Change {
-		where = r.Where
-	}
-	if r.Kind == ask.KindCall || r.Kind == ask.KindUnknown {
-		if b, err := json.MarshalIndent(r.Payload, "", "  "); err == nil {
-			input = string(b)
-		}
-	}
-	return joined(r.Diff, r.Read, r.By, r.Command, where, input)
-}
-
-// joined are the lines that are not empty, one under another.
-func joined(lines ...string) string {
-	return strings.Join(slices.DeleteFunc(lines, func(l string) bool { return l == "" || l == "null" }), "\n")
-}
-
-// lowerFirst is a phrase with its first letter small, as it reads after a colon; a name of one word stays.
-func lowerFirst(s string) string {
-	r, n := utf8.DecodeRuneInString(s)
-	if next, _ := utf8.DecodeRuneInString(s[n:]); !strings.Contains(s, " ") || unicode.IsUpper(next) {
-		return s
-	}
-	return string(unicode.ToLower(r)) + s[n:]
 }

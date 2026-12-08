@@ -38,6 +38,8 @@ type Service struct {
 	Await func(ctx context.Context, workspace int64, topics []string, check func() (bool, time.Duration, error)) error
 	// Failures take an answer of the owner a process did not act on to the master.
 	Failures Failures
+	// Account is the one name of an account the owner reads (providers.Service.Name).
+	Account func(ctx context.Context, workspace int64, account string) string
 }
 
 // Failures hand failures to the master.

@@ -27,17 +27,3 @@ type SignIn struct {
 	Provider bool     `json:"provider,omitempty"`
 	Answers  []string `json:"answers,omitempty"`
 }
-
-// Headers are the short headers of the questions that have one.
-func (q Question) Headers() []string {
-	var hs []string
-	for _, raw := range q.Questions {
-		var one struct {
-			Header string `json:"header"`
-		}
-		if json.Unmarshal(raw, &one) == nil && one.Header != "" {
-			hs = append(hs, one.Header)
-		}
-	}
-	return hs
-}

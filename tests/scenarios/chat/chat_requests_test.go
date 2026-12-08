@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"deck2/internal/provider"
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -92,7 +93,8 @@ func TestARequestSaysWhatChangesAndWhy(t *testing.T) {
 				t.Fatalf("%s: a line says the place and its models before and after: %q", lang, l)
 			}
 		}
-		if r.Why != "Нужно для 4-го захода опыта." {
+		label := map[string]string{"en": "In its words: %s", "ru": words.In("ru")["In its words: %s"]}[lang]
+		if r.Why != fmt.Sprintf(label, `"Нужно для 4-го захода опыта."`) {
 			t.Fatalf("%s: the request says why in the caller's words: %q", lang, r.Why)
 		}
 		if lang == "ru" && r.What != "Назначить модели" || lang == "en" && r.What != "Assign models" {
@@ -161,7 +163,7 @@ func TestTheSameRequestInOtherWordsIsOne(t *testing.T) {
 	rows := requestsIn(e, "en")
 	mu.Lock()
 	defer mu.Unlock()
-	if len(said) != 2 || len(rows) != 1 || !strings.Contains(said[1], fmt.Sprintf("(ask %d)", rows[0].ID)) || rows[0].Why != "to post the note" {
+	if len(said) != 2 || len(rows) != 1 || !strings.Contains(said[1], fmt.Sprintf("(ask %d)", rows[0].ID)) || rows[0].Why != `In its words: "to post the note"` {
 		t.Fatalf("the call asked again is the request open: %q %+v", said, rows)
 	}
 }

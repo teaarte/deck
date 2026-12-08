@@ -11,11 +11,13 @@ export type AsksList = {
   by?: string;
   change?: string;
   command?: string;
+  count?: number;
   created_at: string;
   details?: string;
   diff?: string;
   expired: boolean;
   expires_at: string;
+  heading?: string;
   headline?: string;
   id: number;
   kept?: boolean;

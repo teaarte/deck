@@ -150,6 +150,7 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(harness.Ok))
 	e.Project("tall", harness.TasksManifest)
 	e.Project("short", harness.TasksManifest)
+	e.Project("boxed", harness.TasksManifest)
 	for _, n := range []string{"glass", "pixel", "neon", "paper", "default"} {
 		e.Example(n)
 	}
@@ -196,19 +197,45 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 		}
 		return between, moving, drift, from, to
 	}
-	// pictures presses a card of the desktop and takes pictures of the dock's place as the screens change.
-	pictures := func(card string) []string {
+	// pictures presses what press finds and takes pictures of the dock's place as the screens change; it counts the
+	// most animations of the change running between pictures.
+	pictures := func(press string) ([]string, int) {
 		dir := t.TempDir()
-		b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+		res := b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
 			const d = await page.locator('[data-dock]').boundingBox(), cx = d.x + d.width / 2, half = Math.min(200, cx, page.viewportSize().width - cx);
 			const clip = { x: cx - half, y: d.y - 12, width: half * 2, height: d.height + 24 };
-			await page.evaluate(() => document.querySelector('[data-app="` + card + `"]').click());
-			for (let i = 0; i < 8; i++) await page.screenshot({ path: '` + dir + `/' + i + '.png', clip }); }`})
+			await page.evaluate(() => document.querySelector('` + press + `').click());
+			let changing = 0;
+			for (let i = 0; i < 8; i++) {
+				await page.screenshot({ path: '` + dir + `/' + i + '.png', clip });
+				changing = Math.max(changing, await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition')).length));
+			}
+			return 'changing=' + changing; }`})
 		var out []string
 		for i := range 8 {
 			out = append(out, fmt.Sprintf("%s/%d.png", dir, i))
 		}
-		return out
+		changing := 0
+		if at := strings.Index(res, "changing="); at >= 0 {
+			fmt.Sscan(res[at+len("changing="):], &changing)
+		}
+		return out, changing
+	}
+	// whole checks one opaque dock 56 px high about its centre in every picture of a change that ran.
+	whole := func(what string, pics []string, changing int) {
+		t.Helper()
+		if changing == 0 {
+			t.Fatalf("%s: the screens change with a transition", what)
+		}
+		var said []string
+		for i, pic := range pics {
+			w, h, cx, fill, ok := drawnDock(t, pic)
+			said = append(said, fmt.Sprintf("%.0fx%.0f@%+.1f %.2f", w, h, cx, fill))
+			if !ok || math.Abs(h-56) > 1 || math.Abs(cx) > 1.5 || w < 150 || fill < 0.6 {
+				t.Fatalf("%s, picture %d: the dock drawn whole and opaque, 56 px high about its centre; pictures %s", what, i, strings.Join(said, "; "))
+			}
+		}
+		t.Logf("%s, %d animations of the change: the dock in each picture %s", what, changing, strings.Join(said, "; "))
 	}
 	for _, size := range [][2]int{{1440, 900}, {390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size[0], "height": size[1]})
@@ -231,13 +258,9 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 		if again := b.eval(box); again != desk {
 			t.Fatalf("%dx%d the desktop's dock as before: %s, then %s", size[0], size[1], desk, again)
 		}
-		// The screens' fade draws one dock, of its own height and centre, in every picture of the change.
-		for i, pic := range pictures("short") {
-			w, h, cx, ok := drawnDock(t, pic)
-			if !ok || math.Abs(h-56) > 1 || math.Abs(cx) > 1.5 {
-				t.Fatalf("%dx%d picture %d of the change to a module: one dock 56 px high about its centre, got ok=%v %.0fx%.0f centre %.1f", size[0], size[1], i, ok, w, h, cx)
-			}
-		}
+		// The screens' change draws one opaque dock, of its own height and centre, in every picture, as a card grows.
+		pics, changing := pictures(`[data-app="short"]`)
+		whole(fmt.Sprintf("%dx%d a card growing into its module", size[0], size[1]), pics, changing)
 		b.until("the short screen", `location.hash.startsWith('#/p/short/') && document.querySelector('[data-block]') && document.querySelector('[data-dock-active="short"]') && `+settled)
 		short := b.eval(box)
 		b.shot(fmt.Sprintf("still-short-%d", size[0]))
@@ -257,6 +280,19 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 		if math.Abs(dc-mc) > 1 {
 			t.Fatalf("%dx%d the dock keeps its centre between the desktop and a module: %s, %s", size[0], size[1], desk, tall)
 		}
+
+		// A module opened from a folder has no card to grow: the dock stays drawn all the same.
+		b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
+		b.until("the desktop for the folder", `document.querySelector('[data-cols]') && document.querySelector('[data-cell="short"]') && `+settled)
+		place(b, colsOf(b), harness.DeskCard{ID: "tall", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "short", X: 1, Y: 0, W: 1, H: 1},
+			harness.DeskCard{ID: "folder:Box", X: 0, Y: 1, W: 1, H: 1}, harness.DeskCard{ID: "boxed", In: "Box"})
+		b.open(b.base + fmt.Sprintf("/?folder=%d#/", size[0]))
+		b.until("the folder on the desktop", `document.querySelector('[data-folder-opens="Box"]') && !document.querySelector('[data-cell="boxed"]') && `+settled)
+		b.eval(`(document.querySelector('[data-folder-opens="Box"]').click(), '')`)
+		b.until("the folder open", `document.querySelector('[data-folder-open="Box"] [data-folder-item="boxed"]')`)
+		pics, changing = pictures(`[data-folder-open="Box"] [data-folder-item="boxed"]`)
+		whole(fmt.Sprintf("%dx%d a module opened from a folder", size[0], size[1]), pics, changing)
+		b.until("the module of the folder", `location.hash.startsWith('#/p/boxed/') && document.querySelector('[data-dock-active="boxed"]') && `+settled)
 	}
 
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
@@ -282,8 +318,9 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 // cut is the dock's width and left edge of a box.
 func cut(box string) string { return strings.Join(strings.Fields(box)[:2], " ") }
 
-// drawnDock is the box of the white body of the dock in a picture: its width, height and centre from the picture's.
-func drawnDock(t *testing.T, path string) (w, h, cx float64, ok bool) {
+// drawnDock is the box of the white body of the dock in a picture: its width, height, centre from the picture's and
+// how much of the box is that white.
+func drawnDock(t *testing.T, path string) (w, h, cx, fill float64, ok bool) {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
@@ -294,18 +331,20 @@ func drawnDock(t *testing.T, path string) (w, h, cx float64, ok bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	minX, minY, maxX, maxY := math.MaxInt, math.MaxInt, -1, -1
+	minX, minY, maxX, maxY, n := math.MaxInt, math.MaxInt, -1, -1, 0
 	r := img.Bounds()
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		for x := r.Min.X; x < r.Max.X; x++ {
 			c := color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)
 			if c.R >= 252 && c.G >= 252 && c.B >= 252 {
+				n++
 				minX, minY, maxX, maxY = min(minX, x), min(minY, y), max(maxX, x), max(maxY, y)
 			}
 		}
 	}
 	if maxX < 0 {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
-	return float64(maxX - minX + 1), float64(maxY - minY + 1), float64(minX+maxX)/2 - float64(r.Min.X+r.Max.X-1)/2, true
+	w, h = float64(maxX-minX+1), float64(maxY-minY+1)
+	return w, h, float64(minX+maxX)/2 - float64(r.Min.X+r.Max.X-1)/2, float64(n) / (w * h), true
 }

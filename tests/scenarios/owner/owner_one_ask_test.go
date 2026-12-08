@@ -135,6 +135,10 @@ func TestAMissingLoginAsksOnlyToSignIn(t *testing.T) {
 		fmt.Sprint(sign["params"]) != "map[provider:claude-code]" || a.Why != "" || a.Waits != "" {
 		t.Fatalf("the ask is only the sign-in of the account, its one action that sign-in: %+v", a)
 	}
+	e.Must("deck.account_rename", map[string]any{"name": "claude-code", "title": "Work"}, nil)
+	if as := oneAsks(e); len(as) != 1 || as[0].Headline != "Sign in to Work" {
+		t.Fatalf("the ask names the account by the name the owner gave it: %+v", as)
+	}
 	if strings.Contains(a.Headline+a.Why, "Not logged in") || strings.Contains(a.Headline, "terminal") {
 		t.Fatalf("the CLI's own text stays under the details: %+v", a)
 	}
@@ -156,7 +160,7 @@ func TestAMissingLoginAsksOnlyToSignIn(t *testing.T) {
 func TestAnAsksHeadlineIsDecksLineOfTheCall(t *testing.T) {
 	t.Parallel()
 	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"id": "sent"}`) })
-	why := "чтобы отправить заметку " + strings.Repeat("и ещё раз ", 60)
+	why := "to post the note " + strings.Repeat("and once more ", 60)
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		c.Tool(ctx, "notes__post", map[string]any{"id": "a", "text": "hi", "why": why})
 		return provider.Result{Structured: json.RawMessage(`{"ok": true}`)}
@@ -177,7 +181,7 @@ func TestAnAsksHeadlineIsDecksLineOfTheCall(t *testing.T) {
 	if !strings.Contains(a.Details, "notes.post") {
 		t.Fatalf("the command is under the details: %+v", a)
 	}
-	if !strings.HasPrefix(a.Why, `In its words: "чтобы отправить заметку`) || utf8.RuneCountInString(a.Why) > 230 || strings.Contains(a.Headline, "заметку") {
+	if !strings.HasPrefix(a.Why, `In its words: "to post the note`) || utf8.RuneCountInString(a.Why) > 230 || strings.Contains(a.Headline, "once more") {
 		t.Fatalf("the caller's why is labelled as its words and cut, never the headline: %q", a.Why)
 	}
 }

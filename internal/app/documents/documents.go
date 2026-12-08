@@ -40,6 +40,8 @@ type Service struct {
 	// Home is where the picture of the memory map is written; Fits are the models a command starts on, in order.
 	Home home.Layout
 	Fits func(ctx context.Context, projectID int64, cmd *manifest.Command) []string
+	// MemoryOff are the settings each agent turns its own memory off with, by the name the owner knows it by.
+	MemoryOff func() map[string][]string
 }
 
 type documentView struct {

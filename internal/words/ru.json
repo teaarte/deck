@@ -1290,7 +1290,7 @@
   "Memory of modules": "Память модулей",
   "No command failed the same way twice lately": "За это время ни одна команда не падала дважды одинаково",
   "No lessons yet": "Уроков пока нет",
-  "Off: Claude Code, Codex and Goose keep no memory of their own; deck keeps the one": "Выключена: Claude Code, Codex и Goose не ведут своей памяти, её ведёт deck",
+  "Off: %s keep no memory of their own; deck keeps the one": "Выключена: %s не ведут своей памяти, её ведёт deck",
   "Own memory of the agents": "Собственная память агентов",
   "Parts of memory": "Части памяти",
   "Repeated failures": "Повторяющиеся сбои",

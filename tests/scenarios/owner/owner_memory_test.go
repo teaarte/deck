@@ -55,7 +55,8 @@ func TestTheMemoryTabMapsMemoryWithButtons(t *testing.T) {
 	if p := parts["Sleep"]; !strings.Contains(p.Meta, "30 3 * * *") || labels(p) != "Run now" {
 		t.Fatalf("sleep says its schedule and runs now: %+v", p)
 	}
-	if p := parts["Own memory of the agents"]; !strings.HasPrefix(p.Text, "Off") {
+	if p := parts["Own memory of the agents"]; p.Text != "Off: Claude Code, Codex, Goose keep no memory of their own; deck keeps the one" ||
+		!strings.Contains(p.Details, "Codex: features.memories=false") || !strings.Contains(p.Details, "Goose: EXTENSIONS=") {
 		t.Fatalf("the agents keep no memory of their own: %+v", p)
 	}
 

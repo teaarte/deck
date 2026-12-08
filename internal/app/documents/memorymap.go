@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,9 +15,6 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/manifest"
-	"deck2/internal/provider/acp"
-	"deck2/internal/provider/claudecode"
-	"deck2/internal/provider/codex"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -201,25 +200,20 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 		n.Open = "#/deck/schedule?" + url.Values{"tab": {"Runs"}, "project": {mp.Name}, "command": {t.Command}}.Encode()
 		out.Nodes = append(out.Nodes, n)
 	}
-	off := []string{}
-	for _, p := range memoryOff {
-		off = append(off, p.title+": "+strings.Join(p.off, ", "))
+	memoryOff := s.MemoryOff()
+	agents, off := slices.Sorted(maps.Keys(memoryOff)), []string{}
+	for _, a := range agents {
+		off = append(off, a+": "+strings.Join(memoryOff[a], ", "))
 	}
 	out.Nodes = append(out.Nodes,
 		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted", Open: "#/deck/settings?tab=Models",
-			Text:    manifest.Tr(ws, "Off: Claude Code, Codex and Goose keep no memory of their own; deck keeps the one"),
+			Text:    say("Off: %s keep no memory of their own; deck keeps the one", strings.Join(agents, ", ")),
 			Details: strings.Join(off, "; ")},
 		nodeRow{ID: "repeats", Title: manifest.Tr(ws, "Repeated failures"), Icon: "repeat", Open: "#/deck/schedule?tab=Runs&state=error",
 			Text: say("%d repeats in %d commands", repeats, len(rs)), Meta: say("last %d days", in.Days), Tone: tone(repeats > 0, "warn")},
 	)
 	return out, nil
 }
-
-// memoryOff are the settings each provider turns its own memory off with, as it gives them.
-var memoryOff = []struct {
-	title string
-	off   []string
-}{{"Claude Code", claudecode.MemoryOff}, {"Codex", codex.MemoryOff}, {"Goose", acp.MemoryOff}}
 
 // onEvent is what a node says of a trigger on an event of deck.
 var onEvent = map[string]string{manifest.OnMessage: "on a message", manifest.OnFailure: "on a failure",

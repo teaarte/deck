@@ -203,7 +203,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Revised: func(ctx context.Context, ws int64, theme string, n int64) { a.Frame.Reskin(ctx, ws, theme, n) }}
 	a.Triggers = triggers.Service{St: st, Scheduler: a.Scheduler, Gateway: a.Gateway, Works: a.Models.Works, Failures: &a.Processes}
 	a.Documents = documents.Service{St: st, Sandbox: cfg.Sandbox, Missing: a.missingPrograms, Go: a.bg.Go,
-		SaveManifest: a.Projects.Save, Noted: a.Feed.Noted, Home: h, Fits: a.Models.Fits, Runner: a.Runner}
+		SaveManifest: a.Projects.Save, Noted: a.Feed.Noted, Home: h, Fits: a.Models.Fits, Runner: a.Runner, MemoryOff: providers.MemoryOff}
 	a.Snapshots = snapshots.Service{St: st, Emit: a.Bus.Emit, Home: h, Budget: cfg.SnapshotBudget, Still: a.Files.Still,
 		Expire: a.Records.Expire}
 	a.Nodes = node.NewHub(st.Now, func(device int64, online bool) {

@@ -1,4 +1,5 @@
 .shell {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   /* The chat keeps its gap as a margin, so it slides in and out without a jump of the column. */
@@ -123,6 +124,11 @@
 .shell[data-full] .aside {
   width: auto !important;
   margin-left: 0;
+}
+
+/* At full width the chat's head leaves the island a band of its own: the gap above it again below it. */
+.shell[data-full] .asideHead {
+  padding-top: 12px;
 }
 
 .shell[data-full] .grip {

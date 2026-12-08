@@ -1,15 +1,24 @@
-/* The island floats at the top centre of the window in a layer of its own, out of the page's flow, over the screen,
-   the chat and the dock. */
+/* The island floats at the top centre of the screen's column, the window's when the chat takes it all, in a layer of
+   its own over the screen, the chat and the dock; laid in the shell's first column, it moves with it as the dock. */
 .place {
-  position: fixed;
-  top: max(var(--deck-gap), env(safe-area-inset-top));
-  left: 50%;
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: var(--deck-layer-island);
   display: flex;
   justify-content: center;
-  width: max-content;
-  max-width: calc(100vw - var(--deck-gap) * 2);
-  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (max-width: 48em) {
+  .place {
+    position: fixed;
+    top: max(var(--deck-gap), env(safe-area-inset-top));
+    right: var(--deck-gap);
+    left: var(--deck-gap);
+  }
 }
 
 /* A solid black capsule in every theme, as the Dynamic Island of iOS: no frame, no blur, no material of the theme. */
@@ -22,6 +31,7 @@
   display: flex;
   flex-direction: column;
   width: var(--island-width, auto);
+  pointer-events: auto;
   max-width: 100%;
   max-height: calc(100dvh * 2 / 3 - max(var(--deck-gap), env(safe-area-inset-top)));
   overflow: hidden;

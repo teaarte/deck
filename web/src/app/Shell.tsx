@@ -112,8 +112,8 @@ export function Shell() {
         </main>
         <ChatPanel phone={phone} layout={layout} onDragging={setDragging}
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
+        <Island />
       </div>
-      <Island />
       <PressAsks />
     </MenuContext.Provider>
   );

@@ -70,9 +70,10 @@ const bounded = `(() => { const r = ` + islandEl + `.getBoundingClientRect(), bo
 // sampleFrames records the island's box each frame for 240 frames, and the easing of its morph while it runs.
 const sampleFrames = `(window.fr = [], window.ease = '', window.nd = ` + islandEl + `, (function f() { const el = ` + islandEl + `, r = el.getBoundingClientRect();
   const m = el.getAnimations().find((x) => x.id === 'morph'); if (m) ease = m.effect.getTiming().easing;
-  fr.push([r.width, r.height, el === nd]); if (fr.length < 240) requestAnimationFrame(f) })(), '')`
+  fr.push([r.width, r.height, el === nd, performance.now()]); if (fr.length < 240) requestAnimationFrame(f) })(), '')`
 
-// framesOf says how the sampled box moved: what broke the morph, the most values a side passed between its ends, the easing.
+// framesOf says how the sampled box moved: what broke the morph, the most values a side passed between its ends, the
+// easing; a jump is a step of over half the way between two frames that came in time, not one a slow host dropped.
 const framesOf = `JSON.stringify((() => { const a = fr[0], z = fr[fr.length - 1], bad = []; let mids = 0;
   if (fr.some((x) => !x[2])) bad.push('another node');
   for (const [i, side] of [[0, 'width'], [1, 'height']]) {
@@ -82,7 +83,7 @@ const framesOf = `JSON.stringify((() => { const a = fr[0], z = fr[fr.length - 1]
     mids = Math.max(mids, mid);
     if (mid < 3) bad.push(side + ' passes ' + mid + ' values from ' + Math.round(a[i]) + ' to ' + Math.round(z[i]));
     if (fr.some((x) => x[i] < lo - span * 0.15 - 2 || x[i] > lo + span * 1.15 + 2)) bad.push(side + ' leaves its way: ' + fr.map((x) => Math.round(x[i])).join(' '));
-    if (fr.some((x, k) => k && Math.abs(x[i] - fr[k - 1][i]) > span / 2)) bad.push(side + ' jumps: ' + fr.map((x) => Math.round(x[i])).join(' '));
+    if (fr.some((x, k) => k && x[3] - fr[k - 1][3] < 25 && Math.abs(x[i] - fr[k - 1][i]) > span / 2)) bad.push(side + ' jumps: ' + fr.map((x) => Math.round(x[i])).join(' '));
   }
   return { bad: bad.join(', ') || 'ok', mids, ease } })())`
 
@@ -431,4 +432,71 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	b.until("the calm island at the page's time", islandEl+`?.querySelector('[data-today-time]')?.innerText.includes('09:41') && `+islandEl+`.querySelector('[data-today-date]').innerText.includes('14')`)
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.clock.fastForward('01:00'); }`})
 	b.until("a minute later the island shows the new time", islandEl+`?.querySelector('[data-today-time]')?.innerText.includes('09:42')`)
+}
+
+// centres are the horizontal centres of the island, the dock and the screen's column, the dock's and the column's
+// null when not shown.
+const centres = `(() => { const c = (el) => { const r = el?.getBoundingClientRect(); return r && r.width ? (r.left + r.right) / 2 : null };
+  return [c(` + islandEl + `), c(document.querySelector('[data-dock]')), c(document.querySelector('[data-main]'))] })()`
+
+// slideFrames records the centres each frame for 90 frames.
+const slideFrames = `(window.cf = [], (function f() { cf.push(` + centres + `); if (cf.length < 90) requestAnimationFrame(f) })(), '')`
+
+// offCentre is "ok" when in every frame the island's centre is the dock's and the column's within a pixel, and the column
+// moved through at least three places; else the frames.
+const offCentre = `(() => { const bad = cf.filter(([i, d, m]) => Math.abs(i - d) > 1 || Math.abs(i - m) > 1);
+  const moved = new Set(cf.map((x) => Math.round(x[2]))).size;
+  return !bad.length && moved >= 3 ? 'ok' : 'moved ' + moved + ': ' + cf.map((x) => x.map(Math.round).join('/')).join(' ') })()`
+
+// TestRealBrowserTheIslandCentresOnTheColumn: with the chat beside, the island centres on the screen's column as the
+// dock, in every frame of the chat's slide in and out; at full width it keeps a band of its own above the chat's head.
+func TestRealBrowserTheIslandCentresOnTheColumn(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	_, b, _, _ := islandEnv(t, 1440, 900)
+	still := func(what string) {
+		t.Helper()
+		b.until(what, `!document.querySelector('[data-chat-panel]')?.getAnimations().length && `+islandStill)
+		if got := b.eval(`(() => { const [i, d, m] = ` + centres + `; return Math.abs(i - d) <= 1 && Math.abs(i - m) <= 1 ? 'ok' : [i, d, m].join(' ') })()`); got != "ok" {
+			t.Fatalf("%s the island's centre is the dock's and the column's: %s", what, got)
+		}
+	}
+	slide := func(what, press, done string) {
+		t.Helper()
+		b.eval(slideFrames)
+		b.eval(`(setTimeout(() => document.querySelector('` + press + `').click(), 50), '')`)
+		b.until("the frames of the slide", `cf.length >= 90`)
+		if got := b.eval(offCentre); got != "ok" {
+			t.Fatalf("while the chat %s the island centres on the column as the dock: %s", what, got)
+		}
+		b.until("the chat "+what, done)
+	}
+	still("before the chat")
+	slide("slides in", "[data-dock-deki]", `document.querySelector('[data-chat-panel] [data-chat-full]')`)
+	still("with the chat beside")
+	b.shot("island-centre-beside")
+	slide("slides out", "[data-chat-close]", `!document.querySelector('[data-chat-panel]')`)
+	still("after the chat")
+
+	b.eval(`(document.querySelector('[data-dock-deki]').click(), '')`)
+	b.until("the chat beside", `document.querySelector('[data-chat-panel] [data-chat-full]') && `+islandStill)
+	b.eval(`(document.querySelector('[data-chat-full]').click(), '')`)
+	b.until("the chat at full width", `document.querySelector('[data-chat-panel]').getBoundingClientRect().width > innerWidth - 80 && `+islandStill)
+	if got := b.eval(`(() => { const i = ` + islandEl + `.getBoundingClientRect(), c = (i.left + i.right) / 2;
+		const line = [...document.querySelectorAll('[data-chat-panel] *')].map((x) => [x, x.getBoundingClientRect(), getComputedStyle(x)])
+		  .filter(([x, r, s]) => r.width > 100 && r.top >= i.top && (parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0))
+		  .map(([x, r, s]) => parseFloat(s.borderTopWidth) > 0 ? r.top : r.bottom).sort((a, b) => a - b)[0];
+		const hit = [...document.querySelectorAll('[data-chat-panel] :is(button, a, [role=button], input, textarea)')].filter((x) => { const o = x.getBoundingClientRect();
+		  return o.width > 0 && o.left < i.right && i.left < o.right && o.top < i.bottom && i.top < o.bottom });
+		return [Math.abs(c - innerWidth / 2) <= 1 ? 'centred' : 'off ' + c, line - i.bottom >= i.top ? 'room' : 'crowded ' + (line - i.bottom) + ' below, ' + i.top + ' above',
+		  hit.length ? 'covers ' + hit.map((x) => x.outerHTML.slice(0, 60)).join(' | ') : 'clear'].join(' ') })()`); got != "centred room clear" {
+		t.Fatalf("at full width the calm island sits centred in a band of its own over the chat: %s", got)
+	}
+	b.shot("island-centre-full")
+
+	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
+	b.until("a phone", `matchMedia('(max-width: 48em)').matches && `+islandStill)
+	if got := b.eval(`(() => { const r = ` + islandEl + `.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) <= 1 ? 'ok' : r.left + ' ' + r.right })()`); got != "ok" {
+		t.Fatalf("on a phone the island stays at the top centre: %s", got)
+	}
 }

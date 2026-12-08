@@ -22,7 +22,7 @@ import (
 func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string, m *manifest.Manifest, granted manifest.Grants, login, who string, shared bool) (int64, manifest.Grants, error) {
 	var needs []registry.Need
 	if login != "" {
-		n, declared := m.LoginNeed(g.cliOf(ctx, act.Workspace, login), login)
+		n, declared := m.LoginNeed(granted, g.cliOf(ctx, act.Workspace, login), login)
 		if !declared {
 			return 0, nil, registry.Refuse("module %s declares no subscription login of %s, so its agent does not start on it: it declares login in rights with why, and the owner gives it", projectOf(ctx, g, act), login)
 		}

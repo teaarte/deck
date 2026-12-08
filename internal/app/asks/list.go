@@ -382,7 +382,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		pl, _ := ask.Decode[ask.SignIn](q.Payload)
 		r.Where = cmp.Or(pl.Site, pl.Tool)
 	}
-	r.subject, r.account = s.subject(ctx, q)
+	r.subject, r.account = s.mergedBy(ctx, q)
 	return r, nil
 }
 

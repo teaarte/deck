@@ -206,6 +206,16 @@ func (s *Service) subject(ctx context.Context, q db.Ask) (string, string) {
 	return "", ""
 }
 
+// mergedBy is the key the rows of asks merge by, with the account: the subject, or while the account is signed out
+// its sign-in, one for every ask that waits on it.
+func (s *Service) mergedBy(ctx context.Context, q db.Ask) (string, string) {
+	key, account := s.subject(ctx, q)
+	if account != "" && s.signedOut(ctx, account) {
+		key = "sign_in\x00" + account
+	}
+	return key, account
+}
+
 // signedOut says the login of an account waits for the owner to sign in again.
 func (s *Service) signedOut(ctx context.Context, account string) bool {
 	h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Provider(account))
@@ -290,7 +300,7 @@ func (s *Service) signIn(ctx context.Context, q db.Ask, r askView, tr func(strin
 	}
 	sign := manifest.Call("sign_in", registry.Deck("agent_login"), map[string]any{"provider": r.account})
 	sign.Primary = true
-	r.Kind, r.subject, r.What, r.Why, r.Waits, r.Change, r.Allow = ask.KindSignIn, "sign_in\x00"+r.account, r.Headline, "", "", "", ""
+	r.Kind, r.What, r.Why, r.Waits, r.Change, r.Allow = ask.KindSignIn, r.Headline, "", "", "", ""
 	r.Work, r.Always, r.Kept = "", "", false
 	r.Actions = []*manifest.Press{sign, later(ws)}
 	return r

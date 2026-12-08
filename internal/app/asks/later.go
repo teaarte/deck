@@ -41,34 +41,35 @@ func (s *Service) askLater(ctx context.Context, act registry.Actor, in askLaterI
 	if err != nil {
 		return nil, err
 	}
-	now := s.St.Now()
-	until := laterAt(now.In(settings.Zone(ctx, s.St.Q, act.Workspace)), in.Until)
-	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		n, err := q.SetAskLater(ctx, db.SetAskLaterParams{Until: store.Time(until), ID: in.Ask})
-		if err == nil && n == 0 {
-			err = ask.ErrNotOpen
-		}
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	// The asks of its subject, one for the owner, go aside with it.
-	if key, _ := s.subject(ctx, q); key != "" {
+	// The asks of its row, one for the owner, go aside with it, all at once.
+	ids := []int64{in.Ask}
+	if key, _ := s.mergedBy(ctx, q); key != "" {
 		open, err := s.St.Q.ListWorkspaceOpenAsks(ctx, act.Workspace)
 		if err != nil {
 			return nil, err
 		}
 		for _, o := range open {
-			if k, _ := s.subject(ctx, o); o.ID != q.ID && k == key {
-				if err := s.St.Tx(ctx, func(ctx context.Context, tq *db.Queries) error {
-					_, err := tq.SetAskLater(ctx, db.SetAskLaterParams{Until: store.Time(until), ID: o.ID})
-					return err
-				}); err != nil {
-					return nil, err
-				}
+			if k, _ := s.mergedBy(ctx, o); o.ID != q.ID && k == key {
+				ids = append(ids, o.ID)
 			}
 		}
+	}
+	now := s.St.Now()
+	until := laterAt(now.In(settings.Zone(ctx, s.St.Q, act.Workspace)), in.Until)
+	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		for i, id := range ids {
+			n, err := q.SetAskLater(ctx, db.SetAskLaterParams{Until: store.Time(until), ID: id})
+			if err != nil {
+				return err
+			}
+			if i == 0 && n == 0 {
+				return ask.ErrNotOpen
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return map[string]any{"ask": in.Ask, "later_until": store.Time(until)}, nil
 }

@@ -56,9 +56,12 @@ func (m *Manifest) Declares(n registry.Need) bool {
 	return false
 }
 
-// LoginNeed is the need of an agent on login, a subscription login of the CLI cli: the right declared on the CLI,
-// which covers each login of it, else on the login itself; false when the module declares neither.
-func (m *Manifest) LoginNeed(cli, login string) (registry.Need, bool) {
+// LoginNeed is the need of an agent on login of the CLI cli: the login's own when declared and the owner answered it,
+// else the CLI's, which covers each login of it, else the login's; false when the module declares neither.
+func (m *Manifest) LoginNeed(g Grants, cli, login string) (registry.Need, bool) {
+	if own := (registry.Need{Right: Login, Subject: login}); login != "" && m.Declares(own) && (g.Denies(own) || m.Holds(g, own)) {
+		return own, true
+	}
 	for _, s := range []string{cli, login} {
 		if n := (registry.Need{Right: Login, Subject: s}); s != "" && m.Declares(n) {
 			return n, true

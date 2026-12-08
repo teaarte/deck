@@ -103,35 +103,45 @@ func TestCovers(t *testing.T) {
 }
 
 func TestLoginNeed(t *testing.T) {
+	both := []string{"claude-code", "claude-code-2"}
+	say := func(login, answer string) Grant { return Grant{Right: Login, Subject: login, Answer: answer} }
 	for _, row := range []struct {
 		declared   []string
 		cli, login string
 		subject    string
 		ok         bool
 		what       string
+		grants     Grants
 	}{
-		{[]string{"claude-code"}, "claude-code", "claude-code", "claude-code", true, "the built-in login of a declared CLI"},
-		{[]string{"claude-code"}, "claude-code", "claude-code-2", "claude-code", true, "an added login of a declared CLI, by the CLI's right"},
-		{[]string{"claude-code", "codex"}, "codex", "work-codex", "codex", true, "an added login of the other CLI declared"},
-		{[]string{"claude-code"}, "codex", "codex-2", "codex-2", false, "a login of a CLI not declared"},
-		{[]string{"claude-code-2"}, "claude-code", "claude-code-2", "claude-code-2", true, "a login declared by its own name"},
-		{[]string{"claude-code-2"}, "claude-code", "claude-code-3", "claude-code-3", false, "a declared login not another of its CLI"},
-		{[]string{"claude-code-2"}, "claude-code", "claude-code", "claude-code", false, "a declared login not the CLI's built-in one"},
-		{nil, "claude-code", "claude-code", "claude-code", false, "no login right"},
-		{[]string{"claude-code"}, "", "claude-code-2", "claude-code-2", false, "a login of no known CLI by its name only"},
-		{[]string{"*"}, "claude-code", "claude-code-2", "claude-code-2", false, "no * of logins"},
+		{[]string{"claude-code"}, "claude-code", "claude-code", "claude-code", true, "the built-in login of a declared CLI", nil},
+		{[]string{"claude-code"}, "claude-code", "claude-code-2", "claude-code", true, "an added login of a declared CLI, by the CLI's right", nil},
+		{[]string{"claude-code", "codex"}, "codex", "work-codex", "codex", true, "an added login of the other CLI declared", nil},
+		{[]string{"claude-code"}, "codex", "codex-2", "codex-2", false, "a login of a CLI not declared", nil},
+		{[]string{"claude-code-2"}, "claude-code", "claude-code-2", "claude-code-2", true, "a login declared by its own name", nil},
+		{[]string{"claude-code-2"}, "claude-code", "claude-code-3", "claude-code-3", false, "a declared login not another of its CLI", nil},
+		{[]string{"claude-code-2"}, "claude-code", "claude-code", "claude-code", false, "a declared login not the CLI's built-in one", nil},
+		{nil, "claude-code", "claude-code", "claude-code", false, "no login right", nil},
+		{[]string{"claude-code"}, "", "claude-code-2", "claude-code-2", false, "a login of no known CLI by its name only", nil},
+		{[]string{"*"}, "claude-code", "claude-code-2", "claude-code-2", false, "no * of logins", nil},
+		{both, "claude-code", "claude-code-2", "claude-code", true, "both declared, no answer on the login: the CLI's", nil},
+		{both, "claude-code", "claude-code-2", "claude-code-2", true, "both declared, a no on the login wins over the CLI's always",
+			Grants{say("claude-code", Always), say("claude-code-2", No)}},
+		{both, "claude-code", "claude-code-2", "claude-code-2", true, "both declared, an always on the login holds with the CLI unanswered",
+			Grants{say("claude-code-2", Always)}},
+		{[]string{"claude-code"}, "claude-code", "claude-code-2", "claude-code", true, "a no on an undeclared login is no need of its own",
+			Grants{say("claude-code-2", No)}},
 	} {
 		m := &Manifest{}
 		if row.declared != nil {
 			m.Rights = []Declared{{Right: Login, What: row.declared, Why: "w"}}
 		}
-		n, ok := m.LoginNeed(row.cli, row.login)
+		n, ok := m.LoginNeed(row.grants, row.cli, row.login)
 		if ok != row.ok || n.Right != Login || n.Subject != row.subject {
 			t.Errorf("%s: LoginNeed(%q, %q) = %+v %v, want %s %v", row.what, row.cli, row.login, n, ok, row.subject, row.ok)
 		}
 	}
 	other := &Manifest{Rights: []Declared{{Right: Network, What: []string{"claude-code"}, Why: "w"}}}
-	if _, ok := other.LoginNeed("claude-code", "claude-code"); ok {
+	if _, ok := other.LoginNeed(nil, "claude-code", "claude-code"); ok {
 		t.Error("a right of another kind on the name does not declare the login")
 	}
 }

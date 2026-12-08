@@ -120,7 +120,7 @@ func (s *Service) onLogin(ctx context.Context, pl *pool, po projectOf, pv provid
 		return ""
 	}
 	login := sub.OnLogin()
-	n, declared := po.m.LoginNeed(pl.cli(ctx, login), login)
+	n, declared := po.m.LoginNeed(po.grants, pl.cli(ctx, login), login)
 	on := fmt.Sprintf("%s runs on the subscription login %s", pl.label(ctx, pv.Name(), same), pl.label(ctx, login, same))
 	if base, _, _ := provider.AtNode(pv.Name()); pv.Name() == login || base == login {
 		on = fmt.Sprintf("%s is a subscription login", pl.label(ctx, pv.Name(), same))

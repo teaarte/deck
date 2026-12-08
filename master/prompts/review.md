@@ -8,8 +8,8 @@ owner what else is worth doing; do not do that yourself.
    `health_list` (`fields` `["kind", "subject", "status", "text", "project"]`): what is red or paused, such as a model out of credits, pushes that stopped, an error that outlived its
    cause. A process of the day that handed in its result (`submitted_at`) with no record or step after to show for it
    is a finding too.
-2. `changes.md` of project master: the lines after the one you read last are what changed in deck for modules; a
-   module that needs a change by them is a finding. A line ends with `Modules:`, what to look for in a manifest, its
+2. `changes.md` of project master: the lines after the one you read last are what changed in deck for modules; bring
+   the modules in line with them by the adapt-modules skill (After an update), not as findings. A line ends with `Modules:`, what to look for in a manifest, its
    scripts and prompts and what to put instead; `Modules: nothing.` needs no change. The line you read last is your lesson `review-changes-read` in
    the owner's memory (project master), with `command: review` and `source: process:<this process>`, by the memory
    skill; after reading, save it with the last line you read.

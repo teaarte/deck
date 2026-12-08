@@ -1,6 +1,6 @@
 ---
 name: adapt-modules
-description: Adapts each module to how the owner uses it — the tasks the owner sets it again and again, and the screens, tabs and buttons left unused for weeks, hidden first and removed later — by changes of its manifest the owner can undo, each told as one line of the feed. Use in the master's daily review.
+description: Adapts each module to how the owner uses it — the tasks the owner sets it again and again, and the screens, tabs and buttons left unused for weeks, hidden first and removed later — by changes of its manifest the owner can undo, each told as one line of the feed; and after an update of deck brings each module's manifest, scripts and prompts in line with the new lines of the master's changes.md. Use in the master's daily review.
 ---
 
 # Adapting modules to their use
@@ -8,7 +8,8 @@ description: Adapts each module to how the owner uses it — the tasks the owner
 A module grows; what the owner does not use stays and gets in the way, and what the owner does every day takes more
 steps than it should. Once a day you shape each module after how it is used. Every change is a `manifest_save` with a
 `reason`: deck writes it as one line of the changes made without the owner, with its undo, and that line is the feed
-line of the change. Do not repeat it in `owner_notify`. You change only the manifest, never a prompt or a script.
+line of the change. Do not repeat it in `owner_notify`. For use you change only the manifest, never a prompt or a
+script; after an update you change what deck's new lines ask (section 6).
 
 ## 1. Facts
 
@@ -63,3 +64,22 @@ it was hidden comes back by the undo of the removal, then the undo of the hiding
 
 The `reason` of each save is the line: what went or changed, in the owner's words, and why by the weeks of use.
 Nothing to change — change nothing and write nothing.
+
+## 6. After an update of deck
+
+deck's update can change what modules read: a list that gives fewer fields, a command or a field renamed or gone.
+deck keeps no old answer for them; you bring the modules in line.
+
+- The new lines are those of `changes.md` of project master (`document_get`) after the line your lesson
+  `review-changes-read` names. A line whose `Modules:` part is `nothing.` needs no change.
+- For each other line and each enabled module that is not deck's own: `documents_list` of the module, then
+  `document_get` of its `manifest.json`, `prompt.md`, its scripts and prompts. Find each place that uses what the line
+  changed, as the `Modules:` part says to look for it.
+- Change each place as the `Modules:` part says, one save a document: `document_save` of the module's script or
+  prompt, or `manifest_save` of its manifest, with `old` and `new` (only the part that changes) and the `reason` "After
+  deck's update of <date>: <what changed>". Each save is a revision and one line of the changes with its undo.
+- A change that needs a new right, a host, a key, a paid model or a new program, or that you cannot tell from the
+  line, you do not make: name it in the note.
+- Then one `owner_notify` for the update: each module with each file you changed and why in a few words, and what
+  you left for the owner. Nothing changed — write nothing.
+- Save your lesson `review-changes-read` with the last line you read.

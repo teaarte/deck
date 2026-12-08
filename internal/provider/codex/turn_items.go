@@ -69,9 +69,7 @@ func (t *turn) item(raw ThreadItem) {
 		var it AgentMessageThreadItem
 		if decode(raw, &it) {
 			t.emit(provider.Event{Kind: provider.EventMessage, Text: it.Text})
-			var phase string
-			_ = json.Unmarshal(it.Phase, &phase)
-			if phase == "final_answer" {
+			if it.Phase == "final_answer" {
 				t.final = it.Text
 			}
 		}

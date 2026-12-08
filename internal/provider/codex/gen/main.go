@@ -181,35 +181,58 @@ func (g *gen) named(name string) string {
 }
 
 // kind tells how a definition is spelled in Go: a struct, a string, or raw JSON.
-func (g *gen) kind(name string) string {
-	d := g.defs[name]
+func (g *gen) kind(name string) string { return g.kindOf(g.defs[name]) }
+
+func (g *gen) kindOf(d def) string {
 	switch {
+	case union(d) != nil && !stringy(d):
+		return "raw"
 	case d["properties"] != nil:
 		return "struct"
-	case d["enum"] != nil || d["type"] == "string":
+	case stringy(d):
 		return "string"
 	}
 	return "raw"
 }
 
-func (g *gen) decl(goName string, d def) string {
-	if props, ok := d["properties"].(def); ok {
-		return "type " + goName + " " + g.structOf(goName, props, required(d))
-	}
-	if d["enum"] != nil || d["type"] == "string" {
-		return "type " + goName + " string\n"
-	}
+// union gives the variants of a oneOf or anyOf; a union with flat shared properties stays a union.
+func union(d def) []any {
 	for _, key := range []string{"oneOf", "anyOf"} {
 		if vs, ok := d[key].([]any); ok {
-			for _, v := range vs {
-				vd := v.(def)
-				if title, ok := vd["title"].(string); ok && vd["properties"] != nil {
-					vn := exported(title)
-					if !g.done["#"+vn] {
-						g.done["#"+vn] = true
-						g.emit(vn, "type "+vn+" "+g.structOf(vn, vd["properties"].(def), required(vd)))
-					}
-				}
+			return vs
+		}
+	}
+	return nil
+}
+
+// stringy tells a string, an enum, or a union of only those.
+func stringy(d def) bool {
+	if d["enum"] != nil || d["type"] == "string" {
+		return true
+	}
+	vs := union(d)
+	for _, v := range vs {
+		if vd := v.(def); vd["properties"] != nil || (vd["enum"] == nil && vd["type"] != "string") {
+			return false
+		}
+	}
+	return vs != nil
+}
+
+func (g *gen) decl(goName string, d def) string {
+	switch g.kindOf(d) {
+	case "struct":
+		return "type " + goName + " " + g.structOf(goName, d["properties"].(def), required(d))
+	case "string":
+		return "type " + goName + " string\n"
+	}
+	for _, v := range union(d) {
+		vd := v.(def)
+		if title, ok := vd["title"].(string); ok && vd["properties"] != nil {
+			vn := exported(title)
+			if !g.done["#"+vn] {
+				g.done["#"+vn] = true
+				g.emit(vn, "type "+vn+" "+g.structOf(vn, vd["properties"].(def), required(vd)))
 			}
 		}
 	}

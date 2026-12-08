@@ -50,7 +50,7 @@
         "ARG GOOSE_VERSION=(?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "github-releases",
-      "depNameTemplate": "block/goose",
+      "depNameTemplate": "aaif-goose/goose",
       "extractVersionTemplate": "^v(?<version>.*)$"
     },
     {

@@ -39,6 +39,13 @@
        ],
        "title": "ChatgptAccountType",
        "type": "string"
+      },
+      "workspaceName": {
+       "description": "Display name of the selected ChatGPT workspace, when available.",
+       "type": [
+        "string",
+        "null"
+       ]
       }
      },
      "required": [
@@ -135,6 +142,13 @@
    "properties": {
     "kind": {
      "$ref": "#/definitions/AdditionalContextKind"
+    },
+    "name": {
+     "description": "Optional name for untrusted context, used to label its tool output.",
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "value": {
      "type": "string"
@@ -238,6 +252,102 @@
    ],
    "type": "string"
   },
+  "AgentMessageDisplay": {
+   "description": "How Chat should present a recovered answer.",
+   "oneOf": [
+    {
+     "properties": {
+      "annotation": {
+       "anyOf": [
+        {
+         "$ref": "#/definitions/AnswerAnnotation"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "mode": {
+       "enum": [
+        "show"
+       ],
+       "type": "string"
+      },
+      "trustedContacts": {
+       "$ref": "#/definitions/TrustedContacts"
+      },
+      "version": {
+       "enum": [
+        1
+       ],
+       "format": "uint8",
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "mode",
+      "trustedContacts",
+      "version"
+     ],
+     "type": "object"
+    },
+    {
+     "properties": {
+      "mode": {
+       "enum": [
+        "hide"
+       ],
+       "type": "string"
+      },
+      "replacement": {
+       "$ref": "#/definitions/AnswerReplacement"
+      },
+      "version": {
+       "enum": [
+        1
+       ],
+       "format": "uint8",
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "mode",
+      "replacement",
+      "version"
+     ],
+     "type": "object"
+    },
+    {
+     "properties": {
+      "mode": {
+       "enum": [
+        "block"
+       ],
+       "type": "string"
+      },
+      "reason": {
+       "$ref": "#/definitions/BlockReason"
+      },
+      "version": {
+       "enum": [
+        1
+       ],
+       "format": "uint8",
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "mode",
+      "reason",
+      "version"
+     ],
+     "type": "object"
+    }
+   ]
+  },
   "AgentMessageInputContent": {
    "oneOf": [
     {
@@ -282,8 +392,70 @@
     }
    ]
   },
+  "AgentMessageModeration": {
+   "properties": {
+    "display": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/AgentMessageDisplay"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "moderated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "moderated"
+   ],
+   "type": "object"
+  },
   "AgentPath": {
    "type": "string"
+  },
+  "AnswerAnnotation": {
+   "oneOf": [
+    {
+     "properties": {
+      "kind": {
+       "enum": [
+        "wellbeingHelpline"
+       ],
+       "type": "string"
+      },
+      "subject": {
+       "$ref": "#/definitions/HelplineSubject"
+      }
+     },
+     "required": [
+      "kind",
+      "subject"
+     ],
+     "type": "object"
+    }
+   ]
+  },
+  "AnswerReplacement": {
+   "oneOf": [
+    {
+     "properties": {
+      "kind": {
+       "enum": [
+        "wellbeingPromptHelpline"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "title": "WellbeingPromptHelplineAnswerReplacement",
+     "type": "object"
+    }
+   ]
   },
   "ApprovalsReviewer": {
    "description": "Configures who approval requests are routed to for review. Examples include sandbox escapes, blocked network access, MCP approval prompts, and ARC escalations. Defaults to `user`. `auto_review` uses a carefully prompted subagent to gather relevant context and apply a risk-based decision framework before approving or denying the request. The legacy value `guardian_subagent` is accepted for compatibility.",
@@ -364,6 +536,50 @@
    ],
    "type": "object"
   },
+  "BlockReason": {
+   "oneOf": [
+    {
+     "properties": {
+      "kind": {
+       "enum": [
+        "protection"
+       ],
+       "type": "string"
+      },
+      "protectionType": {
+       "description": "Identifies the same moderation row that Chat writes on the live path.",
+       "type": "string"
+      }
+     },
+     "required": [
+      "kind",
+      "protectionType"
+     ],
+     "type": "object"
+    },
+    {
+     "properties": {
+      "kind": {
+       "enum": [
+        "cyber"
+       ],
+       "type": "string"
+      },
+      "trustedAccess": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "title": "KindBlockReason",
+     "type": "object"
+    }
+   ]
+  },
   "ByteRange": {
    "properties": {
     "end": {
@@ -442,11 +658,16 @@
       "contextWindowExceeded",
       "sessionBudgetExceeded",
       "usageLimitExceeded",
+      "apiKeySpendLimitExceeded",
+      "projectSpendLimitExceeded",
+      "organizationSpendLimitExceeded",
       "rateLimitExceeded",
       "flexUnavailable",
       "serverOverloaded",
       "modelNotFound",
+      "policyCapacityUnavailable",
       "cyberPolicy",
+      "bioPolicy",
       "misalignmentPolicyViolation",
       "tooManyDenials",
       "internalServerError",
@@ -455,6 +676,13 @@
       "threadRollbackFailed",
       "sandboxError",
       "other"
+     ],
+     "type": "string"
+    },
+    {
+     "description": "The workspace's inference hook explicitly denied this request.",
+     "enum": [
+      "inferenceHookDenied"
      ],
      "type": "string"
     },
@@ -843,11 +1071,22 @@
   },
   "CommandExecutionApprovalKind": {
    "description": "Distinguishes a command approval from input sent to an existing terminal.",
-   "enum": [
-    "command",
-    "writeStdin"
-   ],
-   "type": "string"
+   "oneOf": [
+    {
+     "enum": [
+      "command",
+      "writeStdin"
+     ],
+     "type": "string"
+    },
+    {
+     "description": "A managed checkpoint requiring a fresh human decision. Only `accept`, `decline`, and `cancel` are valid. Requires the `requiredHumanApproval` initialize capability. This prompt does not itself start a command execution item.",
+     "enum": [
+      "humanCommand"
+     ],
+     "type": "string"
+    }
+   ]
   },
   "CommandExecutionRequestApprovalParams": {
    "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1122,10 +1361,34 @@
      "type": "object"
     },
     {
-     "properties": {
-      "audio_url": {
-       "type": "string"
+     "anyOf": [
+      {
+       "properties": {
+        "audio_url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "audio_url"
+       ],
+       "title": "AudioUrlContentItem",
+       "type": "object"
       },
+      {
+       "properties": {
+        "file_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "file_id"
+       ],
+       "title": "FileIdContentItem",
+       "type": "object"
+      }
+     ],
+     "description": "Inline audio data or an uploaded file loaded by the Responses API.",
+     "properties": {
       "type": {
        "enum": [
         "input_audio"
@@ -1135,7 +1398,6 @@
       }
      },
      "required": [
-      "audio_url",
       "type"
      ],
      "title": "InputAudioContentItem",
@@ -1204,6 +1466,16 @@
     "standard",
     "daybreakBlue",
     "daybreakRed"
+   ],
+   "type": "string"
+  },
+  "DaybreakAvailability": {
+   "description": "Server-resolved Daybreak availability for this caller and model.",
+   "enum": [
+    "available",
+    "enrollmentRequired",
+    "unavailableForModel",
+    "default"
    ],
    "type": "string"
   },
@@ -1799,10 +2071,34 @@
      "type": "object"
     },
     {
-     "properties": {
-      "audio_url": {
-       "type": "string"
+     "anyOf": [
+      {
+       "properties": {
+        "audio_url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "audio_url"
+       ],
+       "title": "AudioUrlFunctionCallOutputContentItem",
+       "type": "object"
       },
+      {
+       "properties": {
+        "file_id": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "file_id"
+       ],
+       "title": "FileIdFunctionCallOutputContentItem",
+       "type": "object"
+      }
+     ],
+     "description": "Inline audio data or an uploaded file loaded by the Responses API.",
+     "properties": {
       "type": {
        "enum": [
         "input_audio"
@@ -1812,7 +2108,6 @@
       }
      },
      "required": [
-      "audio_url",
       "type"
      ],
      "title": "InputAudioFunctionCallOutputContentItem",
@@ -1866,6 +2161,14 @@
     },
     "requiresOpenaiAuth": {
      "type": "boolean"
+    },
+    "userId": {
+     "default": null,
+     "description": "ChatGPT user ID belonging to this account response, when available.",
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "workspaceRouting": {
      "anyOf": [
@@ -1931,6 +2234,13 @@
     }
    },
    "type": "object"
+  },
+  "HelplineSubject": {
+   "enum": [
+    "answer",
+    "prompt"
+   ],
+   "type": "string"
   },
   "HookPromptFragment": {
    "properties": {
@@ -2042,6 +2352,10 @@
      "default": false,
      "description": "Opt into `attestation/generate` requests for upstream `x-oai-attestation`.",
      "type": "boolean"
+    },
+    "requiredHumanApproval": {
+     "description": "Present `humanCommand` approvals to a person and return only a one-time decision. Requires `experimentalApi`. Pending requests can be replayed to compatible clients.",
+     "type": "boolean"
     }
    },
    "type": "object"
@@ -2146,6 +2460,16 @@
      "description": "Unix timestamp (in milliseconds) when this item lifecycle completed.",
      "format": "int64",
      "type": "integer"
+    },
+    "contentTokenCount": {
+     "default": null,
+     "description": "Native content tokens for the completed assistant message, including a sampled footer. Null when unavailable. Completion telemetry is not part of the stored thread item.",
+     "format": "uint64",
+     "minimum": 0,
+     "type": [
+      "integer",
+      "null"
+     ]
     },
     "item": {
      "$ref": "#/definitions/ThreadItem"
@@ -2645,7 +2969,7 @@
    "type": "object"
   },
   "ModelAccessPrograms": {
-   "description": "Caller-specific explicit access programs advertised by model discovery.",
+   "description": "Caller-specific access programs and Daybreak availability from model discovery.",
    "properties": {
     "cyber": {
      "description": "Accepted explicit selections.",
@@ -2653,6 +2977,15 @@
       "$ref": "#/definitions/CyberAccessProgram"
      },
      "type": "array"
+    },
+    "daybreakAvailability": {
+     "allOf": [
+      {
+       "$ref": "#/definitions/DaybreakAvailability"
+      }
+     ],
+     "default": "default",
+     "description": "Server-resolved Daybreak availability for this caller and model."
     }
    },
    "required": [
@@ -2694,6 +3027,13 @@
      "minimum": 0,
      "type": [
       "integer",
+      "null"
+     ]
+    },
+    "modelProvider": {
+     "description": "List models for this configured provider instead of the app-server default.",
+     "type": [
+      "string",
       "null"
      ]
     }
@@ -4804,6 +5144,13 @@
       "null"
      ]
     },
+    "attachedToThreadId": {
+     "description": "Parent that owns this persisted attached thread, independent of fork or spawn lineage.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "canAcceptDirectInput": {
      "description": "Whether the app server accepts direct turn input for this loaded thread. `None` means the capability is unavailable, such as for an unloaded stored thread.",
      "type": [
@@ -4830,6 +5177,13 @@
     },
     "daybreakEnabled": {
      "description": "Saved Daybreak choice, independent of turn execution. Null if unset.",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "daybreakProgramPropagationEnrolled": {
+     "description": "Whether the live thread joined the Daybreak propagation experiment at startup. Null when only stored metadata is available. Older servers can omit this field.",
      "type": [
       "boolean",
       "null"
@@ -5088,6 +5442,7 @@
    "type": "string"
   },
   "ThreadItem": {
+   "description": "A thread item and its recorded lifecycle times. The payload stays flat on the wire.",
    "oneOf": [
     {
      "properties": {
@@ -5169,6 +5524,17 @@
        "anyOf": [
         {
          "$ref": "#/definitions/MemoryCitation"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      "moderation": {
+       "anyOf": [
+        {
+         "$ref": "#/definitions/AgentMessageModeration"
         },
         {
          "type": "null"
@@ -5458,6 +5824,13 @@
        "format": "int64",
        "type": [
         "integer",
+        "null"
+       ]
+      },
+      "environmentId": {
+       "description": "Registration scope, not necessarily the server's execution environment.",
+       "type": [
+        "string",
         "null"
        ]
       },
@@ -5870,6 +6243,14 @@
        ],
        "default": null
       },
+      "generationId": {
+       "default": null,
+       "description": "Image generation identifier for the generated image, when provided by the image backend.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
       "id": {
        "type": "string"
       },
@@ -5990,7 +6371,28 @@
      "title": "ContextCompactionThreadItem",
      "type": "object"
     }
-   ]
+   ],
+   "properties": {
+    "completedAtMs": {
+     "default": null,
+     "description": "Unix timestamp in milliseconds when the item completed, if recorded.",
+     "format": "int64",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "startedAtMs": {
+     "default": null,
+     "description": "Unix timestamp in milliseconds when the item started, if recorded.",
+     "format": "int64",
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "type": "object"
   },
   "ThreadResumeInitialTurnsPageParams": {
    "properties": {
@@ -6425,6 +6827,13 @@
     },
     "daybreakEnabled": {
      "description": "Initial Daybreak choice for this persistent thread. Omitted or null leaves it unset. This does not select a turn's `cyberAccessProgram` or grant access. Not supported for ephemeral threads.",
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "daybreakProgramPropagationEnrolled": {
+     "description": "False opts this new root out of Daybreak propagation unless managed policy requires it. Omitted, null, or true uses the configured enrollment rule.",
      "type": [
       "boolean",
       "null"
@@ -6868,6 +7277,13 @@
     "totalTokens"
    ],
    "type": "object"
+  },
+  "TrustedContacts": {
+   "enum": [
+    "check",
+    "skip"
+   ],
+   "type": "string"
   },
   "Turn": {
    "properties": {
@@ -7571,6 +7987,32 @@
      "type": "object"
     },
     {
+     "anyOf": [
+      {
+       "properties": {
+        "url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "url"
+       ],
+       "title": "UrlUserInput",
+       "type": "object"
+      },
+      {
+       "properties": {
+        "fileId": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "fileId"
+       ],
+       "title": "FileIdUserInput",
+       "type": "object"
+      }
+     ],
      "properties": {
       "type": {
        "enum": [
@@ -7578,14 +8020,10 @@
        ],
        "title": "AudioUserInputType",
        "type": "string"
-      },
-      "url": {
-       "type": "string"
       }
      },
      "required": [
-      "type",
-      "url"
+      "type"
      ],
      "title": "AudioUserInput",
      "type": "object"
@@ -7792,15 +8230,19 @@
    "account/gatewayOAuth/cancel": "",
    "account/gatewayOAuth/login": "",
    "account/gatewayOAuth/read": "",
+   "account/gcp/setup": "GcpSetupParams",
    "account/login/cancel": "CancelLoginAccountParams",
    "account/login/start": "LoginAccountParams",
    "account/logout": "",
    "account/rateLimitResetCredit/consume": "ConsumeAccountRateLimitResetCreditParams",
    "account/rateLimits/read": "",
    "account/read": "GetAccountParams",
+   "account/securitySetup/read": "",
    "account/sendAddCreditsNudgeEmail": "SendAddCreditsNudgeEmailParams",
    "account/usage/read": "",
    "account/workspaceMessages/read": "",
+   "accountSession/list": "AccountSessionsListParams",
+   "accountSession/switch": "AccountSessionsSwitchParams",
    "app/installed": "AppsInstalledParams",
    "app/list": "AppsListParams",
    "app/read": "AppsReadParams",
@@ -7854,6 +8296,9 @@
    "mock/experimentalMethod": "MockExperimentalMethodParams",
    "model/list": "ModelListParams",
    "modelProvider/capabilities/read": "ModelProviderCapabilitiesReadParams",
+   "modelProvider/config/write": "ModelProviderConfigWriteParams",
+   "modelProvider/default/set": "ModelProviderDefaultSetParams",
+   "modelProvider/list": "ModelProviderListParams",
    "permissionProfile/list": "PermissionProfileListParams",
    "plugin/install": "PluginInstallParams",
    "plugin/installed": "PluginInstalledParams",
@@ -7908,6 +8353,7 @@
    "thread/goal/clear": "ThreadGoalClearParams",
    "thread/goal/get": "ThreadGoalGetParams",
    "thread/goal/set": "ThreadGoalSetParams",
+   "thread/guardianReview": "ThreadGuardianReviewParams",
    "thread/increment_elicitation": "ThreadIncrementElicitationParams",
    "thread/inject_items": "ThreadInjectItemsParams",
    "thread/items/list": "ThreadItemsListParams",
@@ -7919,6 +8365,7 @@
    "thread/metadata/update": "ThreadMetadataUpdateParams",
    "thread/name/set": "ThreadSetNameParams",
    "thread/prediction/request": "ThreadPredictionRequestParams",
+   "thread/prepareApprovedPlan": "ThreadPrepareApprovedPlanParams",
    "thread/queue/add": "ThreadQueueAddParams",
    "thread/queue/delete": "ThreadQueueDeleteParams",
    "thread/queue/list": "ThreadQueueListParams",
@@ -7930,6 +8377,7 @@
    "thread/realtime/appendAudio": "ThreadRealtimeAppendAudioParams",
    "thread/realtime/appendSpeech": "ThreadRealtimeAppendSpeechParams",
    "thread/realtime/appendText": "ThreadRealtimeAppendTextParams",
+   "thread/realtime/list": "ThreadRealtimeListParams",
    "thread/realtime/listVoices": "ThreadRealtimeListVoicesParams",
    "thread/realtime/start": "ThreadRealtimeStartParams",
    "thread/realtime/stop": "ThreadRealtimeStopParams",
@@ -7938,6 +8386,9 @@
    "thread/sample": "ThreadSampleParams",
    "thread/sample/cancel": "ThreadSampleCancelParams",
    "thread/search": "ThreadSearchParams",
+   "thread/search/cancel": "ThreadSearchCancelParams",
+   "thread/search/stream": "ThreadSearchParams",
+   "thread/search/stream/cancel": "ThreadSearchCancelParams",
    "thread/searchOccurrences": "ThreadSearchOccurrencesParams",
    "thread/section/move": "ThreadSectionMoveParams",
    "thread/settings/update": "ThreadSettingsUpdateParams",
@@ -8036,6 +8487,8 @@
    "thread/realtime/transcript/delta": "ThreadRealtimeTranscriptDeltaNotification",
    "thread/realtime/transcript/done": "ThreadRealtimeTranscriptDoneNotification",
    "thread/reverted": "ThreadRevertedNotification",
+   "thread/search/partial": "ThreadSearchPartialNotification",
+   "thread/section/changed": "ThreadSectionChangedNotification",
    "thread/settings/updated": "ThreadSettingsUpdatedNotification",
    "thread/started": "ThreadStartedNotification",
    "thread/status/changed": "ThreadStatusChangedNotification",
@@ -8054,7 +8507,6 @@
    "account/chatgptAuthTokens/refresh": "ChatgptAuthTokensRefreshParams",
    "applyPatchApproval": "ApplyPatchApprovalParams",
    "attestation/generate": "AttestationGenerateParams",
-   "currentTime/read": "CurrentTimeReadParams",
    "execCommandApproval": "ExecCommandApprovalParams",
    "item/commandExecution/requestApproval": "CommandExecutionRequestApprovalParams",
    "item/fileChange/requestApproval": "FileChangeRequestApprovalParams",

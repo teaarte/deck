@@ -73,7 +73,14 @@ type AdditionalToolsResponseItem struct {
 
 type AgentMessageDelivery string
 
+type AgentMessageDisplay = json.RawMessage
+
 type AgentMessageInputContent = json.RawMessage
+
+type AgentMessageModeration struct {
+	Display   AgentMessageDisplay `json:"display,omitempty"`
+	Moderated bool                `json:"moderated"`
+}
 
 type AgentMessageResponseItem struct {
 	Author                                 string                                  `json:"author"`
@@ -88,6 +95,7 @@ type AgentMessageThreadItem struct {
 	Delivery       AgentMessageDelivery     `json:"delivery,omitempty"`
 	ID             string                   `json:"id"`
 	MemoryCitation *MemoryCitation          `json:"memoryCitation,omitempty"`
+	Moderation     *AgentMessageModeration  `json:"moderation,omitempty"`
 	Phase          MessagePhase             `json:"phase,omitempty"`
 	Questions      []AsyncUserInputQuestion `json:"questions,omitempty"`
 	Text           string                   `json:"text"`
@@ -120,7 +128,6 @@ type AsyncUserInputQuestion struct {
 
 type AudioUserInput struct {
 	Type string `json:"type"`
-	URL  string `json:"url"`
 }
 
 type ByteRange struct {
@@ -131,9 +138,10 @@ type ByteRange struct {
 type CapabilityRootLocation = json.RawMessage
 
 type ChatgptAccount struct {
-	Email    string   `json:"email"`
-	PlanType PlanType `json:"planType"`
-	Type     string   `json:"type"`
+	Email         string   `json:"email"`
+	PlanType      PlanType `json:"planType"`
+	Type          string   `json:"type"`
+	WorkspaceName string   `json:"workspaceName,omitempty"`
 }
 
 type ClientInfo struct {
@@ -295,6 +303,8 @@ type DangerFullAccessSandboxPolicy struct {
 	Type string `json:"type"`
 }
 
+type DaybreakAvailability string
+
 type DeletePatchChangeKind struct {
 	Type string `json:"type"`
 }
@@ -363,7 +373,7 @@ type ExternalSandboxSandboxPolicy struct {
 	Type          string        `json:"type"`
 }
 
-type FileChangeApprovalDecision = json.RawMessage
+type FileChangeApprovalDecision string
 
 type FileChangeRequestApprovalParams struct {
 	GrantRoot   string `json:"grantRoot,omitempty"`
@@ -474,6 +484,7 @@ type GetAccountParams struct {
 type GetAccountResponse struct {
 	Account            Account           `json:"account,omitempty"`
 	RequiresOpenaiAuth bool              `json:"requiresOpenaiAuth"`
+	UserID             string            `json:"userId,omitempty"`
 	WorkspaceRouting   *WorkspaceRouting `json:"workspaceRouting,omitempty"`
 }
 
@@ -549,6 +560,7 @@ type ImageGenerationInputImage struct {
 
 type ImageGenerationThreadItem struct {
 	Failure               ImageGenerationFailure      `json:"failure,omitempty"`
+	GenerationID          string                      `json:"generationId,omitempty"`
 	ID                    string                      `json:"id"`
 	InputImages           []ImageGenerationInputImage `json:"inputImages,omitempty"`
 	RevisedPrompt         string                      `json:"revisedPrompt,omitempty"`
@@ -576,6 +588,7 @@ type InitializeCapabilities struct {
 	MCPServerOpenaiFormElicitation bool           `json:"mcpServerOpenaiFormElicitation,omitempty"`
 	OptOutNotificationMethods      []string       `json:"optOutNotificationMethods,omitempty"`
 	RequestAttestation             bool           `json:"requestAttestation,omitempty"`
+	RequiredHumanApproval          bool           `json:"requiredHumanApproval,omitempty"`
 }
 
 type InitializeParams struct {
@@ -591,8 +604,7 @@ type InitializeResponse struct {
 }
 
 type InputAudioContentItem struct {
-	AudioURL string `json:"audio_url"`
-	Type     string `json:"type"`
+	Type string `json:"type"`
 }
 
 type InputAudioDynamicToolCallOutputContentItem struct {
@@ -610,7 +622,7 @@ type InputImageDynamicToolCallOutputContentItem struct {
 	Type     string `json:"type"`
 }
 
-type InputModality = json.RawMessage
+type InputModality string
 
 type InputTextAgentMessageInputContent struct {
 	Text string `json:"text"`
@@ -632,10 +644,11 @@ type InternalChatMessageMetadataPassthrough struct {
 }
 
 type ItemCompletedNotification struct {
-	CompletedAtMs int64      `json:"completedAtMs"`
-	Item          ThreadItem `json:"item"`
-	ThreadID      string     `json:"threadId"`
-	TurnID        string     `json:"turnId"`
+	CompletedAtMs     int64      `json:"completedAtMs"`
+	ContentTokenCount int64      `json:"contentTokenCount,omitempty"`
+	Item              ThreadItem `json:"item"`
+	ThreadID          string     `json:"threadId"`
+	TurnID            string     `json:"turnId"`
 }
 
 type ItemStartedNotification struct {
@@ -722,6 +735,7 @@ type MCPToolCallThreadItem struct {
 	AppContext        *MCPToolCallAppContext `json:"appContext,omitempty"`
 	Arguments         json.RawMessage        `json:"arguments"`
 	DurationMs        int64                  `json:"durationMs,omitempty"`
+	EnvironmentID     string                 `json:"environmentId,omitempty"`
 	Error             *MCPToolCallError      `json:"error,omitempty"`
 	ID                string                 `json:"id"`
 	MCPAppResourceUri string                 `json:"mcpAppResourceUri,omitempty"`
@@ -753,7 +767,7 @@ type MentionUserInput struct {
 	Type string `json:"type"`
 }
 
-type MessagePhase = json.RawMessage
+type MessagePhase string
 
 type MessageResponseItem struct {
 	Content                                []ContentItem                           `json:"content"`
@@ -806,7 +820,8 @@ type Model struct {
 }
 
 type ModelAccessPrograms struct {
-	Cyber []CyberAccessProgram `json:"cyber"`
+	Cyber                []CyberAccessProgram `json:"cyber"`
+	DaybreakAvailability DaybreakAvailability `json:"daybreakAvailability,omitempty"`
 }
 
 type ModelAvailabilityNux struct {
@@ -817,6 +832,7 @@ type ModelListParams struct {
 	Cursor        string `json:"cursor,omitempty"`
 	IncludeHidden bool   `json:"includeHidden,omitempty"`
 	Limit         int64  `json:"limit,omitempty"`
+	ModelProvider string `json:"modelProvider,omitempty"`
 }
 
 type ModelListResponse struct {
@@ -984,7 +1000,7 @@ type ReasoningResponseItem struct {
 	Type                                   string                                  `json:"type"`
 }
 
-type ReasoningSummary = json.RawMessage
+type ReasoningSummary string
 
 type ReasoningTextReasoningItemContent struct {
 	Text string `json:"text"`
@@ -1202,38 +1218,40 @@ type TextUserInput struct {
 }
 
 type Thread struct {
-	AgentNickname        string              `json:"agentNickname,omitempty"`
-	AgentRole            string              `json:"agentRole,omitempty"`
-	CanAcceptDirectInput bool                `json:"canAcceptDirectInput,omitempty"`
-	CliVersion           string              `json:"cliVersion"`
-	CreatedAt            int64               `json:"createdAt"`
-	Cwd                  AbsolutePathBuf     `json:"cwd"`
-	DaybreakEnabled      bool                `json:"daybreakEnabled,omitempty"`
-	Environments         []ThreadEnvironment `json:"environments,omitempty"`
-	Ephemeral            bool                `json:"ephemeral"`
-	Extra                ThreadExtra         `json:"extra,omitempty"`
-	ForkedFromID         string              `json:"forkedFromId,omitempty"`
-	GitInfo              *GitInfo            `json:"gitInfo,omitempty"`
-	HistoryMode          ThreadHistoryMode   `json:"historyMode,omitempty"`
-	ID                   string              `json:"id"`
-	Model                string              `json:"model,omitempty"`
-	ModelProvider        string              `json:"modelProvider"`
-	Name                 string              `json:"name,omitempty"`
-	Originator           string              `json:"originator,omitempty"`
-	ParentThreadID       string              `json:"parentThreadId,omitempty"`
-	Path                 string              `json:"path,omitempty"`
-	Preview              string              `json:"preview"`
-	ProjectID            string              `json:"projectId"`
-	ReasoningEffort      ReasoningEffort     `json:"reasoningEffort,omitempty"`
-	RecencyAt            int64               `json:"recencyAt,omitempty"`
-	Section              *ThreadSection      `json:"section,omitempty"`
-	SectionEnteredAt     int64               `json:"sectionEnteredAt,omitempty"`
-	SessionID            string              `json:"sessionId"`
-	Source               SessionSource       `json:"source"`
-	Status               ThreadStatus        `json:"status"`
-	ThreadSource         ThreadSource        `json:"threadSource,omitempty"`
-	Turns                []Turn              `json:"turns"`
-	UpdatedAt            int64               `json:"updatedAt"`
+	AgentNickname                      string              `json:"agentNickname,omitempty"`
+	AgentRole                          string              `json:"agentRole,omitempty"`
+	AttachedToThreadID                 string              `json:"attachedToThreadId,omitempty"`
+	CanAcceptDirectInput               bool                `json:"canAcceptDirectInput,omitempty"`
+	CliVersion                         string              `json:"cliVersion"`
+	CreatedAt                          int64               `json:"createdAt"`
+	Cwd                                AbsolutePathBuf     `json:"cwd"`
+	DaybreakEnabled                    bool                `json:"daybreakEnabled,omitempty"`
+	DaybreakProgramPropagationEnrolled bool                `json:"daybreakProgramPropagationEnrolled,omitempty"`
+	Environments                       []ThreadEnvironment `json:"environments,omitempty"`
+	Ephemeral                          bool                `json:"ephemeral"`
+	Extra                              ThreadExtra         `json:"extra,omitempty"`
+	ForkedFromID                       string              `json:"forkedFromId,omitempty"`
+	GitInfo                            *GitInfo            `json:"gitInfo,omitempty"`
+	HistoryMode                        ThreadHistoryMode   `json:"historyMode,omitempty"`
+	ID                                 string              `json:"id"`
+	Model                              string              `json:"model,omitempty"`
+	ModelProvider                      string              `json:"modelProvider"`
+	Name                               string              `json:"name,omitempty"`
+	Originator                         string              `json:"originator,omitempty"`
+	ParentThreadID                     string              `json:"parentThreadId,omitempty"`
+	Path                               string              `json:"path,omitempty"`
+	Preview                            string              `json:"preview"`
+	ProjectID                          string              `json:"projectId"`
+	ReasoningEffort                    ReasoningEffort     `json:"reasoningEffort,omitempty"`
+	RecencyAt                          int64               `json:"recencyAt,omitempty"`
+	Section                            *ThreadSection      `json:"section,omitempty"`
+	SectionEnteredAt                   int64               `json:"sectionEnteredAt,omitempty"`
+	SessionID                          string              `json:"sessionId"`
+	Source                             SessionSource       `json:"source"`
+	Status                             ThreadStatus        `json:"status"`
+	ThreadSource                       ThreadSource        `json:"threadSource,omitempty"`
+	Turns                              []Turn              `json:"turns"`
+	UpdatedAt                          int64               `json:"updatedAt"`
 }
 
 type ThreadActiveFlag string
@@ -1326,33 +1344,34 @@ type ThreadSpawnSubAgentSourceThreadSpawn struct {
 }
 
 type ThreadStartParams struct {
-	AllowProviderModelFallback bool                     `json:"allowProviderModelFallback,omitempty"`
-	ApprovalPolicy             AskForApproval           `json:"approvalPolicy,omitempty"`
-	ApprovalsReviewer          ApprovalsReviewer        `json:"approvalsReviewer,omitempty"`
-	BaseInstructions           string                   `json:"baseInstructions,omitempty"`
-	Config                     map[string]any           `json:"config,omitempty"`
-	Cwd                        string                   `json:"cwd,omitempty"`
-	DaybreakEnabled            bool                     `json:"daybreakEnabled,omitempty"`
-	DeveloperInstructions      string                   `json:"developerInstructions,omitempty"`
-	DynamicTools               []DynamicToolSpec        `json:"dynamicTools,omitempty"`
-	Environments               []TurnEnvironmentParams  `json:"environments,omitempty"`
-	Ephemeral                  bool                     `json:"ephemeral,omitempty"`
-	ExperimentalRawEvents      bool                     `json:"experimentalRawEvents,omitempty"`
-	HistoryMode                ThreadHistoryMode        `json:"historyMode,omitempty"`
-	MockExperimentalField      string                   `json:"mockExperimentalField,omitempty"`
-	Model                      string                   `json:"model,omitempty"`
-	ModelProvider              string                   `json:"modelProvider,omitempty"`
-	MultiAgentMode             MultiAgentMode           `json:"multiAgentMode,omitempty"`
-	Permissions                string                   `json:"permissions,omitempty"`
-	Personality                Personality              `json:"personality,omitempty"`
-	ProjectID                  string                   `json:"projectId,omitempty"`
-	RuntimeWorkspaceRoots      []AbsolutePathBuf        `json:"runtimeWorkspaceRoots,omitempty"`
-	Sandbox                    SandboxMode              `json:"sandbox,omitempty"`
-	SelectedCapabilityRoots    []SelectedCapabilityRoot `json:"selectedCapabilityRoots,omitempty"`
-	ServiceName                string                   `json:"serviceName,omitempty"`
-	ServiceTier                string                   `json:"serviceTier,omitempty"`
-	SessionStartSource         ThreadStartSource        `json:"sessionStartSource,omitempty"`
-	ThreadSource               ThreadSource             `json:"threadSource,omitempty"`
+	AllowProviderModelFallback         bool                     `json:"allowProviderModelFallback,omitempty"`
+	ApprovalPolicy                     AskForApproval           `json:"approvalPolicy,omitempty"`
+	ApprovalsReviewer                  ApprovalsReviewer        `json:"approvalsReviewer,omitempty"`
+	BaseInstructions                   string                   `json:"baseInstructions,omitempty"`
+	Config                             map[string]any           `json:"config,omitempty"`
+	Cwd                                string                   `json:"cwd,omitempty"`
+	DaybreakEnabled                    bool                     `json:"daybreakEnabled,omitempty"`
+	DaybreakProgramPropagationEnrolled bool                     `json:"daybreakProgramPropagationEnrolled,omitempty"`
+	DeveloperInstructions              string                   `json:"developerInstructions,omitempty"`
+	DynamicTools                       []DynamicToolSpec        `json:"dynamicTools,omitempty"`
+	Environments                       []TurnEnvironmentParams  `json:"environments,omitempty"`
+	Ephemeral                          bool                     `json:"ephemeral,omitempty"`
+	ExperimentalRawEvents              bool                     `json:"experimentalRawEvents,omitempty"`
+	HistoryMode                        ThreadHistoryMode        `json:"historyMode,omitempty"`
+	MockExperimentalField              string                   `json:"mockExperimentalField,omitempty"`
+	Model                              string                   `json:"model,omitempty"`
+	ModelProvider                      string                   `json:"modelProvider,omitempty"`
+	MultiAgentMode                     MultiAgentMode           `json:"multiAgentMode,omitempty"`
+	Permissions                        string                   `json:"permissions,omitempty"`
+	Personality                        Personality              `json:"personality,omitempty"`
+	ProjectID                          string                   `json:"projectId,omitempty"`
+	RuntimeWorkspaceRoots              []AbsolutePathBuf        `json:"runtimeWorkspaceRoots,omitempty"`
+	Sandbox                            SandboxMode              `json:"sandbox,omitempty"`
+	SelectedCapabilityRoots            []SelectedCapabilityRoot `json:"selectedCapabilityRoots,omitempty"`
+	ServiceName                        string                   `json:"serviceName,omitempty"`
+	ServiceTier                        string                   `json:"serviceTier,omitempty"`
+	SessionStartSource                 ThreadStartSource        `json:"sessionStartSource,omitempty"`
+	ThreadSource                       ThreadSource             `json:"threadSource,omitempty"`
 }
 
 type ThreadStartResponse struct {
@@ -1457,7 +1476,7 @@ type TurnInterruptParams struct {
 	TurnID   string `json:"turnId"`
 }
 
-type TurnItemsView = json.RawMessage
+type TurnItemsView string
 
 type TurnStartParams struct {
 	AdditionalContext               map[string]any          `json:"additionalContext,omitempty"`

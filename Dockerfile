@@ -2,10 +2,10 @@
 # every foreign program runs in a box of its own (bubblewrap). compose.yaml runs it; see README, "Install".
 
 # The versions of the CLIs, which tests/linux builds its image with too.
-ARG CLAUDE_VERSION=2.1.281
-ARG CODEX_VERSION=0.165.0
+ARG CLAUDE_VERSION=2.1.332
+ARG CODEX_VERSION=0.172.0
 # Goose, the ACP agent that runs agent turns on any model of deck's settings.
-ARG GOOSE_VERSION=1.53.0
+ARG GOOSE_VERSION=1.62.0
 
 # The web client deck embeds, built on the builder's platform: its output is the same for every target.
 FROM --platform=$BUILDPLATFORM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS web
@@ -50,7 +50,7 @@ RUN find / -xdev -perm -4000 -type f | sort > /tmp/setuid \
     && mkdir -p /opt/google/chrome && ln -s /usr/bin/chromium /opt/google/chrome/chrome \
     && npm install -g @anthropic-ai/claude-code@$CLAUDE_VERSION @openai/codex@$CODEX_VERSION && npm cache clean --force \
     && arch=$(case "$TARGETARCH" in arm64) echo aarch64;; *) echo x86_64;; esac) \
-    && curl -fsSL "https://github.com/block/goose/releases/download/v$GOOSE_VERSION/goose-$arch-unknown-linux-gnu.tar.gz" \
+    && curl -fsSL "https://github.com/aaif-goose/goose/releases/download/v$GOOSE_VERSION/goose-$arch-unknown-linux-gnu.tar.gz" \
        | tar -xz -C /usr/local/bin ./goose && chmod 755 /usr/local/bin/goose && goose --version \
     && useradd --uid 1002 --user-group --create-home --shell /bin/bash deck \
     && mkdir -p /var/lib/deck && chown deck:deck /var/lib/deck && chmod 700 /var/lib/deck

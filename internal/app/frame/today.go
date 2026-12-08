@@ -77,7 +77,11 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 		if n > 1 {
 			title = tr("Failures: %d", n)
 		}
-		out = append(out, todayLineView{ID: "failures", Kind: "failures", Title: title, Text: a.fails[0].Text, Icon: "alert-circle", Tone: "error", Since: a.fails[0].CreatedAt})
+		text := a.fails[0].Text
+		if r := a.fails[0].Repeats; r > 1 {
+			text += fmt.Sprintf(" · ×%d", r)
+		}
+		out = append(out, todayLineView{ID: "failures", Kind: "failures", Title: title, Text: text, Icon: "alert-circle", Tone: "error", Since: a.fails[0].CreatedAt})
 	}
 	for i, p := range a.runs {
 		if i == 2 {

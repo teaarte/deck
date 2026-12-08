@@ -77,7 +77,7 @@ type processView struct {
 	// Follows is the failed process this one repeats, continues or fixes; FollowedBy those that do so for this one.
 	Follows    int64   `json:"follows,omitempty"`
 	FollowedBy []int64 `json:"followed_by,omitempty"`
-	// Repeats is how many failures of the same command, type and text one row of the failed stands for.
+	// Repeats is how many open failures of its command one row of the failed stands for.
 	Repeats    int64  `json:"repeats,omitempty"`
 	StartedAt  string `json:"started_at"`
 	FinishedAt string `json:"finished_at,omitempty"`
@@ -215,7 +215,7 @@ type processesListIn struct {
 	Until   string  `type:"datetime" opt:"" desc:"Started before"`
 	Cost    float64 `opt:"" desc:"Least paid cost_usd"`
 	Sort    string  `opt:"" enum:"started|-started|cost|-cost|model|-model|project|-project|command|-command" desc:"A leading - descends; unknown cost last; newest first without one"`
-	Failed  bool    `opt:"" desc:"Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a same failure with repeats, newest first, retry if the owner may rerun"`
+	Failed  bool    `opt:"" desc:"Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a command, its newest failure with repeats, newest first, retry if the owner may rerun"`
 }
 
 func (s *Service) processesList(ctx context.Context, act registry.Actor, in processesListIn) ([]processView, error) {
@@ -763,18 +763,17 @@ func (s *Service) handedOn(ctx context.Context, p db.Process) (int64, bool) {
 // handOnGrace is how long after a model refused a process a wait looks for the process that goes on with it.
 const handOnGrace = 3 * time.Second
 
-// sameFailures keeps the newest of the failures of one command with the same type and text, at most n of them, with
-// how many each stands for.
+// sameFailures keeps the newest of the failures of each command, at most n of them, with how many each stands for.
 func sameFailures(ps []db.Process, n int) ([]db.Process, map[int64]int64) {
 	type key struct {
-		project                int64
-		command, kind, message string
+		project int64
+		command string
 	}
 	first := map[key]int64{}
 	repeats := map[int64]int64{}
 	var out []db.Process
 	for _, p := range ps {
-		k := key{p.ProjectID, p.Command, p.ErrorType, p.Error}
+		k := key{p.ProjectID, p.Command}
 		if id, ok := first[k]; ok {
 			repeats[id]++
 			continue

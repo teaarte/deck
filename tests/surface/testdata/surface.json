@@ -8574,6 +8574,9 @@
             "self_check": {
               "type": "boolean"
             },
+            "sign_in": {
+              "type": "boolean"
+            },
             "text": {
               "type": "string"
             },
@@ -10290,8 +10293,8 @@
     {
       "name": "deck.memory_map",
       "title": "Memory map",
-      "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
-      "tool": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
+      "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), and the agents' own memory (off) with the settings that turn it off; each part says the address of the screen of deck that shows its facts.",
+      "tool": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), and the agents' own memory (off) with the settings that turn it off; each part says the address of the screen of deck that shows its facts.",
       "callers": [
         "owner",
         "master"
@@ -10300,7 +10303,7 @@
         "additionalProperties": false,
         "properties": {
           "days": {
-            "description": "How many days back repeated failures and runs count; 30 without it",
+            "description": "How many days back runs count; 30 without it",
             "type": "integer"
           },
           "fields": {
@@ -10459,47 +10462,12 @@
               "type": "object"
             },
             "type": "array"
-          },
-          "repeats": {
-            "items": {
-              "properties": {
-                "command": {
-                  "type": "string"
-                },
-                "error_type": {
-                  "type": "string"
-                },
-                "failures": {
-                  "type": "integer"
-                },
-                "last": {
-                  "type": "string"
-                },
-                "project": {
-                  "type": "string"
-                },
-                "repeats": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "command",
-                "error_type",
-                "failures",
-                "last",
-                "project",
-                "repeats"
-              ],
-              "type": "object"
-            },
-            "type": "array"
           }
         },
         "required": [
           "lessons",
           "nodes",
-          "projects",
-          "repeats"
+          "projects"
         ],
         "type": "object"
       },
@@ -13820,8 +13788,8 @@
     {
       "name": "deck.process_dismiss",
       "title": "Close a failed process",
-      "description": "Takes a failed process, or with all every one, off the cockpit; each stays in the history.",
-      "tool": "Takes a failed process, or with all every one, off the cockpit; each stays in the history.",
+      "description": "Takes a failed process with the earlier failures of its command, or with all every one, off the cockpit; each stays in the history.",
+      "tool": "Takes a failed process with the earlier failures of its command, or with all every one, off the cockpit; each stays in the history.",
       "callers": [
         "owner"
       ],
@@ -14722,7 +14690,7 @@
             "type": "string"
           },
           "failed": {
-            "description": "Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a same failure with repeats, newest first, retry if the owner may rerun",
+            "description": "Open failures of a week (failed or cut by a restart; not trials, closed or made good by a later run of the same record, else input), one row a command, its newest failure with repeats, newest first, retry if the owner may rerun",
             "type": "boolean"
           },
           "fields": {
@@ -19277,6 +19245,9 @@
             },
             "failure": {
               "type": "string"
+            },
+            "failures": {
+              "type": "integer"
             },
             "held": {
               "type": "boolean"

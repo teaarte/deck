@@ -493,13 +493,13 @@ func TestTheOpenFailuresAreThoseNotClosedNorMadeGood(t *testing.T) {
 		e.WaitState(id, "error")
 		ids = append(ids, id)
 	}
-	e.Must("deck.process_dismiss", map[string]any{"process": ids[1]}, nil)
+	e.Must("deck.process_dismiss", map[string]any{"process": ids[0]}, nil)
 	e.WaitState(e.Start("films", "voice", map[string]any{"record": recs[2].ID}), "done")
 
 	var open []struct{ ID int64 }
 	e.Must("deck.processes_list", map[string]any{"failed": true}, &open)
 	failed := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"])
-	if len(open) != 1 || open[0].ID != ids[0] || len(failed) != 3 {
+	if len(open) != 1 || open[0].ID != ids[1] || len(failed) != 3 {
 		t.Fatalf("3 failed as the history finds them, 1 open as processes_list gives it: %+v, %d rows", open, len(failed))
 	}
 }
@@ -849,7 +849,7 @@ func TestReadAllLeavesWhatTheMasterIsOn(t *testing.T) {
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		switch c.Command() {
 		case "voice":
-			// Each failure its own, as process_dismiss closes the same failures at once.
+			// Each failure its own text.
 			return provider.Fail(fault.TaskFailed, "the voice server is down for "+harness.InputOf.FindStringSubmatch(c.Req.Prompt)[1])
 		case "on_error":
 			var in struct{ Project string }

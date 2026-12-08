@@ -13,8 +13,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestHealthSaysWhatBrokeAndRunsInPlace: a run failed on its model's limit says what broke and what to do, the raw
-// error under details; after Run again its work says it runs in place of the button until it ends. spec: SCR-031
+// TestHealthSaysWhatBrokeAndRunsInPlace: a work failed on two models is one card of what broke last and what to do,
+// the raw error under details; after Run again it says it runs in place of the button until it ends. spec: SCR-031
 func TestHealthSaysWhatBrokeAndRunsInPlace(t *testing.T) {
 	t.Parallel()
 	hold := make(chan struct{})
@@ -52,11 +52,11 @@ func TestHealthSaysWhatBrokeAndRunsInPlace(t *testing.T) {
 	runAgain := func(it item) bool {
 		return slices.ContainsFunc(it.Actions, func(a map[string]any) bool { return a["label"] == "Run again" })
 	}
-	const hint = "The model hit its limit: wait until it resets, or change the model"
+	const hint = "The work could not be done, see why: run it again or ask Deki"
 	got := broken()
-	i := slices.IndexFunc(got, func(it item) bool { return it.Text == hint })
-	if len(got) != 2 || i < 0 || !strings.Contains(got[i].Details, "usage limit") || !runAgain(got[i]) || len(got[i].Marks) != 0 {
-		t.Fatalf("the failure on the limit says what broke and what to do, its raw error under the details, with Run again: %+v", got)
+	if len(got) != 1 || got[0].Text != hint || !strings.Contains(got[0].Details, "voice server") || !strings.Contains(got[0].Meta, "×2") ||
+		!runAgain(got[0]) || len(got[0].Marks) != 0 {
+		t.Fatalf("the two failures of the work are one card that says what broke last and what to do, its raw error under the details, with Run again: %+v", got)
 	}
 	if slices.ContainsFunc(got, func(it item) bool {
 		return strings.Contains(it.Text, "usage limit") || strings.Contains(it.Text, "voice server")

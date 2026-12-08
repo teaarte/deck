@@ -12,7 +12,7 @@
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
         {"type": "list", "title": "Did not pass", "icon": "clock-x", "span": "full", "when": "len(rows) > 0", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "-last_at"},
-          "item": {"title": "title + ' · ' + project_title", "text": "failure", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
+          "item": {"title": "title + ' · ' + project_title", "text": "failure", "meta": "(failures ?? 0) > 1 ? '×' + string(failures) : ''", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
           "actions": [
             {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
             {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choices", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},

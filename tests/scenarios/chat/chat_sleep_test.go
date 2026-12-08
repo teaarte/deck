@@ -192,44 +192,18 @@ func TestADeckBeforeSleepWakesUpWithIt(t *testing.T) {
 	e2.Must("deck.document_get", map[string]any{"project": "master", "name": "prompts/sleep.md"}, nil)
 }
 
-// TestMemoryMapCountsFactsLessonsAndRepeats: repeats are failures of real runs that nothing took on; a trial and
-// a run handed on to the next model are none.
-func TestMemoryMapCountsFactsLessonsAndRepeats(t *testing.T) {
+// TestMemoryMapCountsFactsAndLessons: the memory of a project counts its facts, lessons and index lines; failures
+// are not memory, so the map has no node of them. spec: MST-022
+func TestMemoryMapCountsFactsAndLessons(t *testing.T) {
 	t.Parallel()
-	main := &harness.Fake{Script: func(context.Context, *harness.Call) provider.Result {
-		return provider.Fail(fault.ModelUnavailable, "the model is down")
-	}}
-	backup := &harness.Fake{ProviderName: "backup", Script: func(context.Context, *harness.Call) provider.Result {
-		return provider.Fail(fault.TaskFailed, "broken")
-	}}
-	e := harness.New(t, harness.WithProvider(main, backup))
-	p := e.Project("shop", harness.TestManifest([]string{harness.AgentCommand("collect", ""), harness.AgentCommand("report", "")}, nil))
-	e.UseModels("shop.collect", "fake", "backup")
-	e.UseModels("shop.report", "backup")
+	e := harness.New(t)
+	e.Project("shop", harness.TestManifest([]string{harness.AgentCommand("collect", "")}, nil))
 	e.Must("deck.document_save", map[string]any{"project": "shop", "name": "memory/tone.md", "kind": "memory",
 		"text": harness.Fact("tone", "feedback", "Plain reports")}, nil)
 	e.Must("deck.document_save", map[string]any{"project": "shop", "name": "memory/site.md", "kind": "memory",
 		"text": lesson("site", "process:1", "collect", "", "Wait for the site")}, nil)
 	e.Must("deck.document_save", map[string]any{"project": "shop", "name": "memory/MEMORY.md", "kind": "memory",
 		"text": "- [Tone](tone.md) — reports\n\n## Lessons\n- [Site](site.md) — collect\n"}, nil)
-	count := func(errorType string) (n int) {
-		// The failures of collect by type, handed on or not, which no read counts so.
-		e.SQLRow(`SELECT count(*) FROM process WHERE command = 'collect' AND state = 'error' AND error_type = ?`, errorType).Scan(&n)
-		return n
-	}
-	for i := 1; i <= 3; i++ {
-		e.Run(p, "collect")
-		e.Until("the work of the run fails", func() bool { return count("task.failed") == i })
-	}
-	if n := count("model.unavailable"); n < 2 {
-		t.Fatalf("runs of collect were handed on from the main model: %d", n)
-	}
-	e.WaitState(e.Run(p, "report"), "error")
-	for range 2 {
-		var tried struct{ Process int64 }
-		e.Must("deck.command_try", map[string]any{"live": true, "command": "shop.report"}, &tried)
-		e.WaitState(tried.Process, "error")
-	}
 	var o struct {
 		Projects []struct {
 			Project        string
@@ -237,11 +211,6 @@ func TestMemoryMapCountsFactsLessonsAndRepeats(t *testing.T) {
 			IndexLines     int `json:"index_lines"`
 			IndexLimit     int `json:"index_limit"`
 			Changed        string
-		}
-		Repeats []struct {
-			Project, Command  string
-			ErrorType         string `json:"error_type"`
-			Failures, Repeats int
 		}
 	}
 	e.Must("deck.memory_map", nil, &o)
@@ -253,9 +222,5 @@ func TestMemoryMapCountsFactsLessonsAndRepeats(t *testing.T) {
 	}
 	if !shop {
 		t.Fatalf("the memory of the project is counted: %+v", o.Projects)
-	}
-	if len(o.Repeats) != 1 || o.Repeats[0].Command != "collect" || o.Repeats[0].ErrorType != "task.failed" ||
-		o.Repeats[0].Failures != 3 || o.Repeats[0].Repeats != 2 {
-		t.Fatalf("a command that failed the same way three times repeats twice, trials and runs handed on aside: %+v", o.Repeats)
 	}
 }

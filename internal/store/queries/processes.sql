@@ -412,11 +412,11 @@ WHERE p.project_id IN (SELECT id FROM project WHERE workspace_id = sqlc.arg(work
 ORDER BY p.id DESC LIMIT sqlc.arg(lim);
 
 
--- name: DismissSameFailures :exec
--- Closes the failures a process stands for in the cockpit: the earlier ones of its command with the same type and text.
+-- name: DismissFailures :exec
+-- Closes the failures a process stands for in the cockpit: it and the earlier ones of its command.
 UPDATE process SET dismissed = 1
-WHERE project_id = sqlc.arg(project_id) AND command = sqlc.arg(command) AND error_type = sqlc.arg(error_type)
-  AND error = sqlc.arg(error) AND id <= sqlc.arg(id) AND finished_at IS NOT NULL AND dismissed = 0 AND trial = 0;
+WHERE project_id = sqlc.arg(project_id) AND command = sqlc.arg(command)
+  AND id <= sqlc.arg(id) AND finished_at IS NOT NULL AND dismissed = 0 AND trial = 0;
 
 
 -- name: RecentDurations :many
@@ -497,8 +497,8 @@ ON CONFLICT (workspace_id, key) DO UPDATE SET kind = excluded.kind, type = exclu
 
 
 -- name: ListMasterOnIt :many
--- The project and command of each failure a run of the master that has not ended took.
-SELECT h.project_id, h.command FROM master_handover h JOIN process p ON p.id = h.process_id
+-- The project and command of each failure a run of the master that has not ended took, with that run.
+SELECT h.project_id, h.command, sqlc.embed(p) FROM master_handover h JOIN process p ON p.id = h.process_id
 WHERE h.workspace_id = ? AND h.state = 'started' AND p.finished_at IS NULL;
 
 

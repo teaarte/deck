@@ -66,10 +66,11 @@ type waitingAsk struct {
 	Project, What, Allow string
 }
 
-// failure is a failed run or a failing check as the feed lists the open failures.
+// failure is a failed command or a failing check as the feed lists the open failures; Repeats is how many failures
+// of the command it stands for.
 type failure struct {
 	Project, Text, Check string
-	Process              int64
+	Process, Repeats     int64
 	CreatedAt            string `json:"created_at"`
 	OnIt                 bool   `json:"on_it"`
 	Open                 *manifest.Press

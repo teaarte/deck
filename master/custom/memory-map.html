@@ -42,7 +42,7 @@ const PLAY = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor
 const PAUSE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 let nodes = [];
 // FEEDS are what each part writes into, by the ids of memory_map's nodes: the master's commands are named here.
-const FEEDS = { summaries: ["sleep"], repeats: ["sleep"], sleep: ["owner", "projects", "skills"], on_incident: ["projects"] };
+const FEEDS = { summaries: ["sleep"], sleep: ["owner", "projects", "skills"], on_incident: ["projects"] };
 
 // layers puts a part that feeds others left of what it feeds; a part with no link stands apart below.
 function layers() {

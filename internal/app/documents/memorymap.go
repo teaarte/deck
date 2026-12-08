@@ -24,14 +24,13 @@ import (
 )
 
 type memoryMapIn struct {
-	Days int `opt:"" desc:"How many days back repeated failures and runs count; 30 without it"`
+	Days int `opt:"" desc:"How many days back runs count; 30 without it"`
 }
 
 type memoryMap struct {
 	Nodes    []nodeRow   `json:"nodes"`
 	Projects []memoryRow `json:"projects"`
 	Lessons  []lessonRow `json:"lessons"`
-	Repeats  []repeatRow `json:"repeats"`
 }
 
 // nodeRow is one part of memory as its card shows it: what it holds, how it runs, when it last changed or ran.
@@ -81,20 +80,10 @@ type lessonRow struct {
 	Counts    string `json:"counts"`
 }
 
-// repeatRow is a command of a project that failed the same way more than once, trials and work handed on aside.
-type repeatRow struct {
-	Project   string `json:"project"`
-	Command   string `json:"command"`
-	ErrorType string `json:"error_type"`
-	Failures  int64  `json:"failures"`
-	Repeats   int64  `json:"repeats"`
-	Last      string `json:"last"`
-}
-
 func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMapIn) (memoryMap, error) {
 	ws := words.In(registry.Lang(ctx))
 	say := func(format string, a ...any) string { return fmt.Sprintf(manifest.Tr(ws, format), a...) }
-	out := memoryMap{Nodes: []nodeRow{}, Projects: []memoryRow{}, Lessons: []lessonRow{}, Repeats: []repeatRow{}}
+	out := memoryMap{Nodes: []nodeRow{}, Projects: []memoryRow{}, Lessons: []lessonRow{}}
 	if in.Days <= 0 {
 		in.Days = 30
 	}
@@ -156,16 +145,6 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 			edited++
 		}
 	}
-	rs, err := s.St.Q.RepeatFailures(ctx, db.RepeatFailuresParams{WorkspaceID: act.Workspace, Since: since})
-	if err != nil {
-		return out, err
-	}
-	var repeats int64
-	for _, r := range rs {
-		out.Repeats = append(out.Repeats, repeatRow{Project: r.Project, Command: r.Command, ErrorType: r.ErrorType,
-			Failures: r.Failures, Repeats: r.Failures - 1, Last: r.LastAt})
-		repeats += r.Failures - 1
-	}
 	files := "#/deck/files?path=" + url.QueryEscape(mp.Name+"/documents")
 	index := files
 	if owner.Index != 0 {
@@ -209,8 +188,6 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted", Open: "#/deck/settings?tab=Models",
 			Text:    say("Off: %s keep no memory of their own; deck keeps the one", strings.Join(agents, ", ")),
 			Details: strings.Join(off, "; ")},
-		nodeRow{ID: "repeats", Title: manifest.Tr(ws, "Repeated failures"), Icon: "repeat", Open: "#/deck/schedule?tab=Runs&state=error",
-			Text: say("%d repeats in %d commands", repeats, len(rs)), Meta: say("last %d days", in.Days), Tone: tone(repeats > 0, "warn")},
 	)
 	return out, nil
 }
@@ -327,7 +304,7 @@ func tone(on bool, t string) string {
 func (s *Service) mapCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("memory_map", "Memory map",
-			"The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), the agents' own memory (off) with the settings that turn it off, the commands that failed the same way more than once lately; each part says the address of the screen of deck that shows its facts.",
+			"The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), and the agents' own memory (off) with the settings that turn it off; each part says the address of the screen of deck that shows its facts.",
 			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models),
 	}
 }

@@ -1420,3 +1420,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   sizes a custom block gets follow the device's font size.
   Modules: a theme drops `cockpit`, `widget-row-gap` and the classes above, and sets `attention-*` instead of CSS on
   `.asks` or `.running`; a custom block that drew success or warning text in its own shade may read the standard token.
+- 2026-12-08: a failure is one row a command: `deck.processes_list` with `failed` and `deck.feed_list` of failures give
+  the newest failed run of each command with `repeats`, how many open failures of the command it stands for, and
+  `deck.process_dismiss` of it closes them all. A failure's `on_it` is true only while your run that took it works;
+  `sign_in` says that run waits for a sign-in. `deck.triggers_list` gives `failures`, the count beside `failure`.
+  `deck.memory_map` has no `repeats` and no node of failures: failures are not memory.
+  Modules: none.

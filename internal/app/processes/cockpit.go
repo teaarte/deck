@@ -275,8 +275,7 @@ func (s *Service) processDismiss(ctx context.Context, act registry.Actor, in pro
 		if err := s.stillFailed(ctx, q, act, p); err != nil {
 			return err
 		}
-		return q.DismissSameFailures(ctx, db.DismissSameFailuresParams{ProjectID: p.ProjectID, Command: p.Command,
-			ErrorType: p.ErrorType, Error: p.Error, ID: p.ID})
+		return q.DismissFailures(ctx, db.DismissFailuresParams{ProjectID: p.ProjectID, Command: p.Command, ID: p.ID})
 	})
 	if err != nil {
 		return nil, err
@@ -296,8 +295,7 @@ func (s *Service) dismissAll(ctx context.Context, act registry.Actor) (any, erro
 			if err != nil {
 				break
 			}
-			err = q.DismissSameFailures(ctx, db.DismissSameFailuresParams{ProjectID: p.ProjectID, Command: p.Command,
-				ErrorType: p.ErrorType, Error: p.Error, ID: p.ID})
+			err = q.DismissFailures(ctx, db.DismissFailuresParams{ProjectID: p.ProjectID, Command: p.Command, ID: p.ID})
 		}
 		return len(ps), err
 	})
@@ -313,31 +311,13 @@ func (s *Service) startedSince(ctx context.Context, id int64, at string) bool {
 	return err == nil && p.StartedAt >= at
 }
 
-// IsFailure says whether a process is among the failed ones the cockpit counts.
-func (s *Service) IsFailure(ctx context.Context, act registry.Actor, id int64) (bool, error) {
-	ps, err := s.St.Q.ListFailedProcesses(ctx, s.failedParams(act, 0, id, 1))
-	return len(ps) > 0, err
-}
-
 func (s *Service) cockpitCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("process_retry", "Run a failed process again",
 			"Starts the command of a failed process again with the same input, as its caller calls it, on a model of its assignment when one is named; the master needs the right modules on its module. A process with a call of unknown outcome waits for the owner.",
 			registry.OwnerSide, s.processRetry).Brings(registry.FromDeck).Stays(),
 		registry.Def("process_dismiss", "Close a failed process",
-			"Takes a failed process, or with all every one, off the cockpit; each stays in the history.",
+			"Takes a failed process with the earlier failures of its command, or with all every one, off the cockpit; each stays in the history.",
 			registry.OwnerOnly, s.processDismiss).Stays(),
 	}
-}
-
-// FailedRuns are the open failures of a project, of every project the actor sees for "", as processes_list with
-// failed lists them, its widest page.
-func (s *Service) FailedRuns(ctx context.Context, act registry.Actor, project string) ([]process.FailedRun, error) {
-	vs, err := s.processesList(ctx, act, processesListIn{Project: project, Failed: true, Limit: 500})
-	out := make([]process.FailedRun, 0, len(vs))
-	for _, v := range vs {
-		out = append(out, process.FailedRun{ID: v.ID, Project: v.Project, Command: v.Command, Title: v.Title, RecordTitle: v.RecordTitle,
-			Error: v.Error, ErrorType: v.ErrorType, FinishedAt: v.FinishedAt, Retry: v.Retry, Repeats: v.Repeats})
-	}
-	return out, err
 }

@@ -126,7 +126,7 @@ type feedView struct {
 	Read      bool   `json:"read"`
 	CanRead   bool   `json:"can_read"`
 	CreatedAt string `json:"created_at"`
-	// Repeats is how many times deck told the same unread note.
+	// Repeats is how many times deck told the same unread note, or how many open failures of its command a failure is.
 	Repeats int64 `json:"repeats"`
 	// Cause is what the note is about; Parts are the notes of that cause of the day, its own first, and Projects
 	// the projects they came from, each once.
@@ -157,8 +157,9 @@ type feedView struct {
 	// again runs.
 	Hint    string `json:"hint,omitempty"`
 	Running bool   `json:"running,omitempty"`
-	// OnIt says a run of the master that has not ended took the failure.
-	OnIt bool `json:"on_it,omitempty"`
+	// OnIt says a run of the master that took the failure works on it; SignIn that it waits for a sign-in instead.
+	OnIt   bool `json:"on_it,omitempty"`
+	SignIn bool `json:"sign_in,omitempty"`
 }
 
 // FeedFailure is the kind of a failure among the lines of the feed.
@@ -295,8 +296,8 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 	return out, nil
 }
 
-// failures are the open failures as lines of the feed: the failed runs as the schedule lists them and the failing
-// checks of health not read.
+// failures are the open failures as lines of the feed: the failed runs by command, as the one read gives them, and
+// the failing checks of health not read.
 func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListIn) ([]feedView, error) {
 	runs, err := s.FailedRuns(ctx, act, in.Project)
 	if err != nil {
@@ -307,12 +308,8 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		return nil, err
 	}
 	var open []db.Process
-	var onIt []db.ListMasterOnItRow
 	if len(runs)+len(checks) > 0 {
 		if open, err = s.St.Q.ListOpenProcesses(ctx, db.ListOpenProcessesParams{WorkspaceID: act.Workspace}); err != nil {
-			return nil, err
-		}
-		if onIt, err = s.St.Q.ListMasterOnIt(ctx, act.Workspace); err != nil {
 			return nil, err
 		}
 	}
@@ -325,16 +322,17 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		}
 		v := feedView{ID: -p.ID, Kind: FeedFailure, Project: p.Project, Author: "deck", Text: text, Buttons: []manifest.Press{},
 			CreatedAt: p.FinishedAt, Process: p.ID, Error: p.Error, ErrorType: p.ErrorType, Retry: p.Retry, Repeats: p.Repeats,
-			Open: manifest.Open("process", p.ID), Hint: failedRunHint(p.ErrorType)}
+			Open: manifest.Open("process", p.ID), Hint: failedRunHint(p.ErrorType), OnIt: p.OnIt, SignIn: p.SignIn}
+		switch {
+		case p.OnIt:
+			v.Hint = "Deki is on it"
+		case p.SignIn:
+			v.Hint = "Deki would look at it, but waits for a sign-in"
+		}
 		if row, err := s.St.Q.GetProcess(ctx, p.ID); err == nil {
 			v.Running = slices.ContainsFunc(open, func(o db.Process) bool {
 				return o.ProjectID == row.ProjectID && o.Command == row.Command && sameWork(o.Input, row.Input)
 			})
-			if v.OnIt = slices.ContainsFunc(onIt, func(h db.ListMasterOnItRow) bool {
-				return h.ProjectID == row.ProjectID && h.Command == row.Command
-			}); v.OnIt {
-				v.Hint = "Deki is on it"
-			}
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
 		}
@@ -615,7 +613,7 @@ func (s *Service) closeFailures(ctx context.Context, act registry.Actor) (int64,
 		} else if err != nil {
 			return n, err
 		}
-		n++
+		n += max(1, f.Repeats)
 	}
 	return n, nil
 }

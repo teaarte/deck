@@ -17,6 +17,7 @@ import (
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
+	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -232,4 +233,40 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 		return untaken(fmt.Sprintf("it did not start: %v", err))
 	}
 	return s.St.Tx(context.WithoutCancel(ctx), row(handoverStarted, id))
+}
+
+// FailedRuns is the one read of failures: a row a command of a project, of every project the actor sees for "", its
+// newest failed run with how many it stands for and whether the master's run that took it works or waits for a sign-in.
+func (s *Service) FailedRuns(ctx context.Context, act registry.Actor, project string) ([]process.FailedRun, error) {
+	vs, err := s.processesList(ctx, act, processesListIn{Project: project, Failed: true, Limit: 500})
+	if err != nil || len(vs) == 0 {
+		return []process.FailedRun{}, err
+	}
+	onIt, err := s.St.Q.ListMasterOnIt(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	names, err := access.Names(ctx, s.St.Q, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]process.FailedRun, 0, len(vs))
+	for _, v := range vs {
+		f := process.FailedRun{ID: v.ID, Project: v.Project, Command: v.Command, Title: v.Title, RecordTitle: v.RecordTitle,
+			Error: v.Error, ErrorType: v.ErrorType, FinishedAt: v.FinishedAt, Retry: v.Retry, Repeats: v.Repeats}
+		for _, h := range onIt {
+			if h.Command != v.Command || names[h.ProjectID] != v.Project {
+				continue
+			}
+			// The master is on a failure only while its run works, not while it waits for the owner or a model.
+			if process.Waits(h.Process, process.WaitSignIn) {
+				f.SignIn = true
+			} else if !process.Show(h.Process, "", false, func(s string) string { return s }).Waits {
+				f.OnIt = true
+			}
+		}
+		f.SignIn = f.SignIn && !f.OnIt
+		out = append(out, f)
+	}
+	return out, nil
 }

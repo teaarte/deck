@@ -391,7 +391,7 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		}
 		return ids
 	}
-	memory := at("What feeds what", "Parts of memory", "Who sleeps and reviews", "Memory of each module", "Lessons", "Repeated failures")
+	memory := at("What feeds what", "Parts of memory", "Who sleeps and reviews", "Memory of each module", "Lessons")
 	for topic, signIns := range map[string][]string{"health": at("Sign in to agents"), "models": nil} {
 		mem := memory
 		if topic == "health" {

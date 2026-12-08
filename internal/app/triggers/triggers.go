@@ -12,6 +12,7 @@ import (
 	"deck2/internal/access"
 	"deck2/internal/docs"
 	"deck2/internal/events"
+	"deck2/internal/fault"
 	"deck2/internal/gateway"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
@@ -37,8 +38,8 @@ type Service struct {
 
 // Failures are the failures of processes as the cockpit keeps them.
 type Failures interface {
-	// IsFailure says whether a process is an open failure, as the cockpit counts them.
-	IsFailure(ctx context.Context, act registry.Actor, process int64) (bool, error)
+	// FailedRuns is the one read of failures, a row a command, of a project or of every one for "".
+	FailedRuns(ctx context.Context, act registry.Actor, project string) ([]process.FailedRun, error)
 	// Tell hands the master a failure, such as a step after a process that did not start.
 	Tell(ctx context.Context, f process.Failure, note string) error
 }
@@ -80,8 +81,10 @@ type triggerView struct {
 	LastState   string `json:"last_state"`
 	// LastAt is when its last run started or came back.
 	LastAt string `json:"last_at,omitempty"`
-	// Failure is why its last run is an open failure, or why it did not start; empty while all is well.
-	Failure string `json:"failure,omitempty"`
+	// Failure is why its last run is an open failure, or why it did not start; empty while all is well. Failures is
+	// how many open failures of its command that one stands for.
+	Failure  string `json:"failure,omitempty"`
+	Failures int64  `json:"failures,omitempty"`
 	// Word and Tone say whether it runs; LastWord and LastTone how its last run ended.
 	Word     string `json:"word"`
 	Tone     string `json:"tone,omitempty"`
@@ -106,6 +109,14 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 	ts, err := s.St.Q.ListWorkspaceTriggers(ctx, db.ListWorkspaceTriggersParams{WorkspaceID: act.Workspace, ProjectID: pid})
 	if err != nil {
 		return nil, err
+	}
+	fails, err := s.Failures.FailedRuns(ctx, act, in.Project)
+	if err != nil && fault.Refusal(err) == nil {
+		return nil, err
+	}
+	failed := map[string]process.FailedRun{}
+	for _, f := range fails {
+		failed[f.Project+"."+f.Command] = f
 	}
 	names := map[int64]db.Project{}
 	manifests := map[int64]*manifest.Manifest{}
@@ -158,9 +169,9 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 				v.LastWord, v.LastTone = shown.Word, shown.Tone
 				// A failure the cockpit no longer counts, closed, made good or old, is no red line here either.
 				if v.LastTone == "error" {
-					switch open, _ := s.Failures.IsFailure(ctx, act, lp.ID); {
+					switch f, open := failed[p.Name+"."+t.Command]; {
 					case open:
-						v.Failure = manifest.TrText(ws, cmp.Or(lp.Error, shown.Word))
+						v.Failure, v.Failures = manifest.TrText(ws, cmp.Or(f.Error, shown.Word)), f.Repeats
 					case s.madeGood(ctx, lp.ID):
 						v.LastWord, v.LastTone = tr("failed, fixed since"), "muted"
 					default:

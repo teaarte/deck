@@ -123,14 +123,6 @@ WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.project_id = sqlc.arg(projec
   AND d.kind = 'memory' AND d.deleted_at IS NULL
 ORDER BY r.created_at DESC, r.id DESC;
 
--- name: RepeatFailures :many
-SELECT pr.name AS project, p.command, p.error_type, COUNT(*) AS failures, CAST(MAX(p.started_at) AS TEXT) AS last_at
-FROM process p JOIN project pr ON pr.id = p.project_id
-WHERE pr.workspace_id = sqlc.arg(workspace_id) AND p.state = 'error' AND p.trial = 0 AND p.started_at >= sqlc.arg(since)
-  AND NOT EXISTS (SELECT 1 FROM process n WHERE n.follows_id = p.id)
-GROUP BY p.project_id, p.command, p.error_type HAVING COUNT(*) >= 2
-ORDER BY failures DESC, last_at DESC;
-
 -- name: CountMemoryRead :exec
 INSERT INTO memory_read (document_id, reads, last_read_at) VALUES (?, 1, ?)
 ON CONFLICT (document_id) DO UPDATE SET reads = reads + 1, last_read_at = excluded.last_read_at;

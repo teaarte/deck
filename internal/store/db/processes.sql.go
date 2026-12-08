@@ -306,29 +306,21 @@ func (q *Queries) DescendsFromProject(ctx context.Context, arg DescendsFromProje
 	return count, err
 }
 
-const dismissSameFailures = `-- name: DismissSameFailures :exec
+const dismissFailures = `-- name: DismissFailures :exec
 UPDATE process SET dismissed = 1
-WHERE project_id = ?1 AND command = ?2 AND error_type = ?3
-  AND error = ?4 AND id <= ?5 AND finished_at IS NOT NULL AND dismissed = 0 AND trial = 0
+WHERE project_id = ?1 AND command = ?2
+  AND id <= ?3 AND finished_at IS NOT NULL AND dismissed = 0 AND trial = 0
 `
 
-type DismissSameFailuresParams struct {
+type DismissFailuresParams struct {
 	ProjectID int64
 	Command   string
-	ErrorType string
-	Error     string
 	ID        int64
 }
 
-// Closes the failures a process stands for in the cockpit: the earlier ones of its command with the same type and text.
-func (q *Queries) DismissSameFailures(ctx context.Context, arg DismissSameFailuresParams) error {
-	_, err := q.db.ExecContext(ctx, dismissSameFailures,
-		arg.ProjectID,
-		arg.Command,
-		arg.ErrorType,
-		arg.Error,
-		arg.ID,
-	)
+// Closes the failures a process stands for in the cockpit: it and the earlier ones of its command.
+func (q *Queries) DismissFailures(ctx context.Context, arg DismissFailuresParams) error {
+	_, err := q.db.ExecContext(ctx, dismissFailures, arg.ProjectID, arg.Command, arg.ID)
 	return err
 }
 
@@ -1455,16 +1447,17 @@ func (q *Queries) ListHeld(ctx context.Context) ([]ListHeldRow, error) {
 }
 
 const listMasterOnIt = `-- name: ListMasterOnIt :many
-SELECT h.project_id, h.command FROM master_handover h JOIN process p ON p.id = h.process_id
+SELECT h.project_id, h.command, p.id, p.project_id, p.command, p.kind, p.state, p.provider, p.session_id, p.input, p.result, p.not_by_schema, p.error, p.start_note, p.parent_id, p.depth, p.trigger_id, p.retry_key, p.manifest_revision, p.trial, p.folder, p.pgid, p.ceiling_ms, p.deadline_ms, p.output_ms, p.silent_since_ms, p.wait_until_ms, p.wait_message, p.wait_fresh, p.started_at, p.finished_at, p.alone, p.dismissed, p.reopened_at, p.error_type, p.error_details, p.follows_id, p.again, p.allows, p.wrote, p.submitted_at, p.wait_reason, p.wait_on, p.wait_silence, p.read_untrusted, p.holds_valued, p.opens, p.read_from FROM master_handover h JOIN process p ON p.id = h.process_id
 WHERE h.workspace_id = ? AND h.state = 'started' AND p.finished_at IS NULL
 `
 
 type ListMasterOnItRow struct {
 	ProjectID int64
 	Command   string
+	Process   Process
 }
 
-// The project and command of each failure a run of the master that has not ended took.
+// The project and command of each failure a run of the master that has not ended took, with that run.
 func (q *Queries) ListMasterOnIt(ctx context.Context, workspaceID int64) ([]ListMasterOnItRow, error) {
 	rows, err := q.db.QueryContext(ctx, listMasterOnIt, workspaceID)
 	if err != nil {
@@ -1474,7 +1467,56 @@ func (q *Queries) ListMasterOnIt(ctx context.Context, workspaceID int64) ([]List
 	var items []ListMasterOnItRow
 	for rows.Next() {
 		var i ListMasterOnItRow
-		if err := rows.Scan(&i.ProjectID, &i.Command); err != nil {
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Command,
+			&i.Process.ID,
+			&i.Process.ProjectID,
+			&i.Process.Command,
+			&i.Process.Kind,
+			&i.Process.State,
+			&i.Process.Provider,
+			&i.Process.SessionID,
+			&i.Process.Input,
+			&i.Process.Result,
+			&i.Process.NotBySchema,
+			&i.Process.Error,
+			&i.Process.StartNote,
+			&i.Process.ParentID,
+			&i.Process.Depth,
+			&i.Process.TriggerID,
+			&i.Process.RetryKey,
+			&i.Process.ManifestRevision,
+			&i.Process.Trial,
+			&i.Process.Folder,
+			&i.Process.Pgid,
+			&i.Process.CeilingMs,
+			&i.Process.DeadlineMs,
+			&i.Process.OutputMs,
+			&i.Process.SilentSinceMs,
+			&i.Process.WaitUntilMs,
+			&i.Process.WaitMessage,
+			&i.Process.WaitFresh,
+			&i.Process.StartedAt,
+			&i.Process.FinishedAt,
+			&i.Process.Alone,
+			&i.Process.Dismissed,
+			&i.Process.ReopenedAt,
+			&i.Process.ErrorType,
+			&i.Process.ErrorDetails,
+			&i.Process.FollowsID,
+			&i.Process.Again,
+			&i.Process.Allows,
+			&i.Process.Wrote,
+			&i.Process.SubmittedAt,
+			&i.Process.WaitReason,
+			&i.Process.WaitOn,
+			&i.Process.WaitSilence,
+			&i.Process.ReadUntrusted,
+			&i.Process.HoldsValued,
+			&i.Process.Opens,
+			&i.Process.ReadFrom,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

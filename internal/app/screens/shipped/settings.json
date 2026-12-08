@@ -279,12 +279,6 @@
           "actions": [
             {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
             {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
-          ]},
-        {"type": "table", "title": "Repeated failures", "icon": "repeat", "span": "full", "source": {"from": "deck.memory_map", "rows": "repeats"},
-          "empty": "No command failed the same way twice lately",
-          "columns": [
-            {"label": "Module", "bind": "project"}, {"label": "Failure", "bind": "error_type", "details": "command"},
-            {"label": "Failures", "bind": "failures", "format": "number"}, {"label": "Last", "bind": "last", "format": "relative"}
           ]}
       ]},
       {"title": "Devices", "icon": "devices", "blocks": [

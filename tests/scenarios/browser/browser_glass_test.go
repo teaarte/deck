@@ -144,9 +144,8 @@ func TestRealBrowserGlass(t *testing.T) {
 	if got := b.eval(`getComputedStyle(document.querySelector('input[data-field="title"]')).fontSize`); got == "16px" {
 		t.Fatalf("a field larger than 16px keeps its size on a touch screen: %s", got)
 	}
-	if got := b.eval(`(() => { const d = ` + materialOf("[data-dock]") + `, i = ` + materialOf("[data-island]") + `;
-		return d && i ? [d.kind, d.fill === i.fill, d.blur === i.blur].join(' ') : 'none' })()`); got != "panel true true" {
-		t.Fatalf("the dock of a phone wears the panel's material, as the island: %s", got)
+	if got := b.eval(`(() => { const d = ` + materialOf("[data-dock]") + `; return d ? d.kind : 'none' })()`); got != "panel" {
+		t.Fatalf("the dock of a phone wears the panel's material: %s", got)
 	}
 	if got, _ := strconv.ParseFloat(b.eval(worstContrast), 64); got < 4.5 {
 		t.Fatalf("the dock of a phone on the glass is AA: %.2f", got)

@@ -19,8 +19,8 @@ interface Parts { attention?: Attention; asks?: (Ask & { topic?: number })[] }
 // SAID are the states whose line the calm island says beside the date.
 const SAID = new Set(['working', 'done', 'error', 'chat']);
 
-// Island floats at the top centre over every screen: calm, a pill of the date and a dot of deck's attention; a press
-// unfolds Today; the call asks grow it into a stack of cards, one at a time; a question in words opens the chat.
+// Island floats at the top centre over every screen, a black capsule: calm, a dot of deck's attention, then the date and
+// time or the count; a press unfolds Today; the call asks grow it into a stack of cards; a question opens the chat.
 export function Island() {
   const { t } = useTranslation();
   const phone = usePhone();
@@ -81,19 +81,22 @@ export function Island() {
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
-      <div className={s.island} data-island={state} data-grown={grown || undefined} data-today={open || undefined} data-surface="panel">
+      <div className={s.island} data-island={state} data-grown={grown || undefined} data-today={open || undefined}>
         <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : grown || open}
           aria-label={label} data-island-pill>
           {!grown && <span className={s.dot} data-state={state} aria-hidden />}
-          {!grown && <TodayDate />}
           {!grown && line && <span className={s.line} data-island-line>{line}</span>}
-          {count > 0 && <span className={s.count} data-island-count>{count}</span>}
+          {count > 0 ? <span className={s.count} data-island-count>{count}</span> : <TodayDate />}
         </button>
         <div className={s.body} inert={!grown && !open}>
           <div className={s.inner}>
             {!open && cards.map((x) => <AskCard key={x.id} ask={x} onLater={() => setFolded((f) => [...f, x.id])} className={s.card}
               onHeld={(h) => setHolding((l) => (h ? [...l, x.id] : l.filter((id) => id !== x.id)))} />)}
-            {open && <TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday} />}
+            {open && (
+              <div className={s.sheet}>
+                <div data-surface="panel"><TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday} /></div>
+              </div>
+            )}
           </div>
         </div>
       </div>

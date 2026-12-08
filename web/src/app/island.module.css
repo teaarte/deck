@@ -1,5 +1,5 @@
 /* The island floats at the top centre of the window in a layer of its own, out of the page's flow, over the screen,
-   the chat and the dock; it wears the panel's material. */
+   the chat and the dock. */
 .place {
   position: fixed;
   top: max(var(--deck-gap), env(safe-area-inset-top));
@@ -12,15 +12,30 @@
   transform: translateX(-50%);
 }
 
+/* A solid black capsule in every theme, as the Dynamic Island of iOS: no frame, no blur, no material of the theme. */
 .island {
-  --island-grow: 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --island-calm: 36px;
+  --island-open: 26px;
+  --island-spring: linear(0, 0.05, 0.167, 0.316, 0.469, 0.611, 0.734, 0.833, 0.909, 0.964, 1.001, 1.023, 1.034, 1.038, 1.037,
+    1.033, 1.027, 1.022, 1.016, 1.011, 1.007, 1.004, 1.002, 1);
+  --island-grow: 520ms var(--island-spring);
   display: flex;
   flex-direction: column;
   width: var(--island-width, auto);
   max-width: 100%;
-  border-radius: var(--deck-panel-radius);
+  max-height: calc(100dvh * 2 / 3 - max(var(--deck-gap), env(safe-area-inset-top)));
+  overflow: hidden;
+  border: 0;
+  border-radius: calc(var(--island-calm) / 2);
+  color: var(--deck-island-text);
+  background: var(--deck-island);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);
   interpolate-size: allow-keywords;
-  transition: width var(--island-grow);
+  transition: width var(--island-grow), border-radius var(--island-grow);
+}
+
+.island:is([data-grown], [data-today]) {
+  border-radius: var(--island-open);
 }
 
 .island[data-grown] {
@@ -29,12 +44,30 @@
 
 .island[data-today] {
   --island-width: min(430px, calc(100vw - var(--deck-gap) * 2));
-  max-height: calc(100dvh - var(--deck-gap) * 2);
 }
 
 .place[data-phone] .island[data-today] {
   --island-width: calc(100vw - var(--deck-gap) * 2);
+  max-height: none;
   height: calc(100dvh - max(var(--deck-gap), env(safe-area-inset-top)) - var(--deck-gap));
+}
+
+/* Text and buttons on the black are light, whatever the theme's scheme. */
+.pill,
+.card {
+  --mantine-color-text: var(--deck-island-text);
+  --mantine-color-dimmed: color-mix(in srgb, var(--deck-island-text) 60%, transparent);
+  --deck-text-2: color-mix(in srgb, var(--deck-island-text) 75%, transparent);
+  --deck-fill: color-mix(in srgb, var(--deck-island-text) 10%, transparent);
+  --deck-fill-hover: color-mix(in srgb, var(--deck-island-text) 18%, transparent);
+  --mantine-color-default: color-mix(in srgb, var(--deck-island-text) 14%, transparent);
+  --mantine-color-default-hover: color-mix(in srgb, var(--deck-island-text) 22%, transparent);
+  --mantine-color-default-color: var(--deck-island-text);
+  --mantine-color-default-border: color-mix(in srgb, var(--deck-island-text) 16%, transparent);
+  --mantine-color-gray-light-color: color-mix(in srgb, var(--deck-island-text) 85%, transparent);
+  --mantine-color-gray-light-hover: color-mix(in srgb, var(--deck-island-text) 12%, transparent);
+  --mantine-primary-color-light-color: var(--mantine-primary-color-3);
+  color: var(--deck-island-text);
 }
 
 .pill {
@@ -44,7 +77,7 @@
   justify-content: center;
   gap: 8px;
   min-width: 0;
-  min-height: 40px;
+  min-height: var(--island-calm);
   padding: 0 14px;
   border: 0;
   background: none;
@@ -52,6 +85,7 @@
   font: inherit;
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -61,7 +95,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--mantine-radius-xl);
-  background: var(--mantine-color-dimmed);
+  background: color-mix(in srgb, var(--deck-island-text) 45%, transparent);
 }
 
 .dot[data-state='working'],
@@ -104,7 +138,6 @@
   flex: none;
   min-width: 20px;
   height: 20px;
-  margin-inline-start: auto;
   padding: 0 6px;
   border-radius: var(--mantine-radius-xl);
   font-size: 11px;
@@ -132,14 +165,49 @@
   overflow: hidden;
 }
 
+.island[data-grown] .inner {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .card {
-  padding: 0 14px 14px;
+  padding: 0 16px;
+}
+
+/* The buttons of an ask stay in view while its details scroll. */
+.card > :last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 8px 0 16px;
+  background: var(--deck-island);
+}
+
+/* Today is the island's black head over the theme's panel, opaque so its text reads in every theme. */
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 6px 6px;
+  border-radius: calc(var(--island-open) - 6px);
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-body);
+}
+
+.sheet > [data-surface] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: inherit;
+  box-shadow: none;
 }
 
 .today {
   flex: 1;
   min-height: 0;
-  padding: 0 14px 14px;
+  padding: 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

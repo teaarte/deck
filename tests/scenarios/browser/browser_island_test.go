@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -32,6 +33,39 @@ const islandHTML = `(() => {
   });
   return bad.length ? 'not pressed as HTML: ' + bad.map((el) => el.outerHTML.slice(0, 80)).join(' | ') : 'ok';
 })()`
+
+// capsule is "ok" when the island is a solid black capsule, its radius half its height, with no frame, blur or material.
+const capsule = `(() => { const el = ` + islandEl + `, s = getComputedStyle(el), h = el.getBoundingClientRect().height, bad = [];
+  if (s.backgroundColor !== 'rgb(0, 0, 0)' || s.backgroundImage !== 'none') bad.push('background ' + s.backgroundColor + ' ' + s.backgroundImage);
+  if (Math.abs(parseFloat(s.borderTopLeftRadius) - h / 2) > 0.5) bad.push('radius ' + s.borderTopLeftRadius + ' of ' + h);
+  if (s.borderTopWidth !== '0px' || s.borderBottomWidth !== '0px') bad.push('border ' + s.borderTopWidth);
+  if (s.backdropFilter !== 'none') bad.push('backdrop ' + s.backdropFilter);
+  if (el.dataset.surface) bad.push('material ' + el.dataset.surface);
+  return bad.join(', ') || 'ok' })()`
+
+// hugs is the island's width less that of its pill's content, its paddings and gaps.
+const hugs = `(() => { const p = ` + islandEl + `.querySelector('[data-island-pill]'), s = getComputedStyle(p);
+  const kids = [...p.children].filter((x) => x.getBoundingClientRect().width > 0);
+  const w = kids.reduce((n, x) => n + x.getBoundingClientRect().width, 0) + parseFloat(s.columnGap) * (kids.length - 1) + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
+  return String(` + islandEl + `.getBoundingClientRect().width - w) })()`
+
+// lightOnBlack is "ok" when the text and the buttons of the island's card are light, else the dark ones.
+const lightOnBlack = `(() => { const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number), k = c.startsWith('color(') ? 1 : 255;
+    return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / k };
+  const els = [...` + islandEl + `.querySelectorAll('[data-ask] [data-headline], [data-ask] [data-change], [data-ask] button')];
+  const bad = els.filter((x) => lum(getComputedStyle(x).color) < 0.7).map((x) => x.outerHTML.slice(0, 60) + ' ' + getComputedStyle(x).color);
+  return els.length ? bad.join(' | ') || 'ok' : 'no card' })()`
+
+// bounded is "ok" when the open island ends within two thirds of the window, its body scrolls and the ask's buttons are
+// in view and pressed where they stand.
+const bounded = `(() => { const r = ` + islandEl + `.getBoundingClientRect(), body = ` + islandEl + `.querySelector('[data-ask]').parentElement, bad = [];
+  if (r.bottom > innerHeight * 2 / 3 + 1) bad.push('bottom ' + r.bottom + ' of ' + innerHeight);
+  if (body.scrollHeight <= body.clientHeight || !/auto|scroll/.test(getComputedStyle(body).overflowY)) bad.push('no scroll ' + body.scrollHeight + '/' + body.clientHeight);
+  for (const x of ` + islandEl + `.querySelectorAll('[data-ask] button[data-verb]')) {
+    const b = x.getBoundingClientRect(), at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    if (b.top < 0 || b.bottom > innerHeight || b.bottom > r.bottom + 1 || !at || !x.contains(at)) bad.push('button out of view ' + x.dataset.verb);
+  }
+  return bad.join(', ') || 'ok' })()`
 
 type rect struct{ X, Y, W, H, VW float64 }
 
@@ -60,11 +94,11 @@ func islandEnv(t *testing.T, w, h int) (*harness.Env, *playwright, func(id strin
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": w, "height": h})
 	b.Open(e, "#/")
-	b.until("a calm island in the panel's material", islandEl+`?.dataset.island === 'idle' && `+islandStill+` && `+materialOf("[data-island]")+`?.kind === 'panel'`)
+	b.until("a calm island, a black capsule", islandEl+`?.dataset.island === 'idle' && `+islandStill+` && `+capsule+` === 'ok'`)
 	return e, b, post, func() int { return len(svc.Requests()) }
 }
 
-// grows checks the island grew from the top centre, wearing its material as it stands.
+// grows checks the island grew from the top centre, black as it stands.
 func grows(t *testing.T, b *playwright, folded, grown rect) {
 	t.Helper()
 	near := func(a, b float64) bool { return math.Abs(a-b) < 2 }
@@ -76,8 +110,8 @@ func grows(t *testing.T, b *playwright, folded, grown rect) {
 	case !near(grown.X+grown.W/2, folded.X+folded.W/2):
 		t.Fatalf("the island grows from the top centre: %+v then %+v", folded, grown)
 	}
-	if got := b.eval(everyWorn); got != "ok" {
-		t.Fatalf("the grown island wears its material where it stands: %s", got)
+	if got := b.eval(`getComputedStyle(` + islandEl + `).backgroundColor`); got != "rgb(0, 0, 0)" {
+		t.Fatalf("the grown island stays black: %s", got)
 	}
 	if got := b.eval(islandHTML); got != "ok" {
 		t.Fatalf("the island's buttons are HTML: %s", got)
@@ -242,4 +276,108 @@ func TestRealBrowserIslandHoldsAStackOfAsks(t *testing.T) {
 	if as := e.Asks(); len(as) != 1 || as[0].Kind != "question" {
 		t.Fatalf("only the question in words waits: %+v (topic %d)", as, topic)
 	}
+}
+
+// TestRealBrowserTheIslandIsACapsule: in both schemes the island is a black capsule as wide as its dot, date and time; an
+// ask grows it by a spring, or a cut; open, light on black within two thirds of the window, its buttons in view.
+func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e, b, _, _ := islandEnv(t, 1440, 900)
+	_, tok := e.Token("terminal", "deck.*", "notes.*")
+	long := strings.Repeat("A long line of the note that the module posts to the service. ", 60)
+	post := func(id string) int64 {
+		t.Helper()
+		if code, out := e.As(tok).Call("notes.post", map[string]any{"id": id, "text": long}); code >= 300 || !strings.Contains(string(out), `"waiting"`) {
+			t.Fatalf("a post waits for the owner: %d %s", code, out)
+		}
+		as := e.Asks()
+		return as[len(as)-1].ID
+	}
+	sizes := []struct{ w, h int }{{1440, 900}, {390, 844}}
+	look := func(w, h int, scheme, state string) {
+		t.Helper()
+		b.call("browser_resize", map[string]any{"width": w, "height": h})
+		b.eval(`(localStorage.setItem('mantine-color-scheme-value', '` + scheme + `'), location.hash = '#/', location.reload(), '')`)
+		b.until("the island "+state+" in "+scheme, `document.documentElement.dataset.mantineColorScheme === '`+scheme+`' && `+islandEl+
+			`?.dataset.island === '`+map[bool]string{true: "ask", false: "idle"}[state == "open"]+`' && `+islandStill)
+	}
+
+	calm := map[int]float64{}
+	for _, sz := range sizes {
+		for _, scheme := range []string{"light", "dark"} {
+			look(sz.w, sz.h, scheme, "calm")
+			if got := b.eval(capsule); got != "ok" {
+				t.Fatalf("calm in %s at %d the island is a black capsule: %s", scheme, sz.w, got)
+			}
+			if got, err := strconv.ParseFloat(b.eval(hugs), 64); err != nil || math.Abs(got) > 3 {
+				t.Fatalf("calm in %s at %d the island is as wide as its content: %.1f px more (%v)", scheme, sz.w, got, err)
+			}
+			if got := b.eval(islandEl + `.querySelector('[data-today-time]')?.innerText ?? ''`); !strings.Contains(got, ":") {
+				t.Fatalf("the calm island shows the time: %q", got)
+			}
+			calm[sz.w] = b.islandAt().W
+			b.shot(fmt.Sprintf("island-capsule-calm-%s-%d", scheme, sz.w))
+		}
+	}
+
+	look(1440, 900, "light", "calm")
+	b.eval(`(window.islandRuns = [], ` + islandEl + `.addEventListener('transitionrun', (e) => islandRuns.push(e.propertyName)), '')`)
+	a := post("a")
+	b.until("the island grown into the ask's card", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask] [data-verb="allow"]') && `+islandStill)
+	if got := b.eval(`islandRuns.join(' ')`); !strings.Contains(got, "width") || !(strings.Contains(got, "grid-template-rows") || strings.Contains(got, "height")) {
+		t.Fatalf("the island grows in width and height in motion: %q", got)
+	}
+	if got := b.eval(`getComputedStyle(` + islandEl + `).transitionTimingFunction`); !strings.HasPrefix(got, "linear(") {
+		t.Fatalf("the island grows with a spring: %q", got)
+	}
+	for _, sz := range sizes {
+		for _, scheme := range []string{"light", "dark"} {
+			look(sz.w, sz.h, scheme, "open")
+			b.until("the island grown", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask] [data-details]') && `+islandStill)
+			if got := b.eval(lightOnBlack); got != "ok" {
+				t.Fatalf("open in %s at %d the card is light on black: %s", scheme, sz.w, got)
+			}
+			if open := b.islandAt().W; open <= calm[sz.w] {
+				t.Fatalf("at %d the calm island (%.0f) is narrower than the open one (%.0f)", sz.w, calm[sz.w], open)
+			}
+			b.press(`[data-island] [data-ask] [data-details]`)
+			b.until("the ask's details open", islandEl+`.querySelector('[data-ask] [data-details][aria-expanded=true]') && `+islandStill)
+			if got := b.eval(bounded); got != "ok" {
+				t.Fatalf("open in %s at %d with the details the island is bounded: %s", scheme, sz.w, got)
+			}
+			b.shot(fmt.Sprintf("island-capsule-open-%s-%d", scheme, sz.w))
+		}
+	}
+
+	answer := func() {
+		t.Helper()
+		b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+		b.until("the island calm again", islandEl+`?.dataset.island === 'idle' && `+islandStill)
+	}
+	look(1440, 900, "light", "open")
+	b.until("the ask's card", islandEl+`.querySelector('[data-ask="`+fmt.Sprint(a)+`"] [data-verb="allow"]')`)
+	answer()
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); }`})
+	b.until("reduced motion", `matchMedia('(prefers-reduced-motion: reduce)').matches`)
+	cut := func(what, id string) {
+		t.Helper()
+		b.eval(`(window.islandRuns = [], ` + islandEl + `.addEventListener('transitionrun', (e) => islandRuns.push(e.propertyName)), '')`)
+		post(id)
+		b.until("the island grown "+what, `'grown' in `+islandEl+`.dataset && `+islandStill)
+		if got := b.eval(`islandRuns.join(' ')`); got != "" {
+			t.Fatalf("%s the island grows in a cut: %q", what, got)
+		}
+		answer()
+	}
+	cut("with reduced motion", "b")
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); }`})
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), location.reload(), '')`)
+	b.until("the motion off", `document.documentElement.dataset.deckMotion === 'off' && `+islandEl+`?.dataset.island === 'idle'`)
+	cut("with the motion off", "c")
+
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.clock.install({ time: new Date(2026, 2, 14, 9, 41, 30) }); await page.reload(); }`})
+	b.until("the calm island at the page's time", islandEl+`?.querySelector('[data-today-time]')?.innerText.includes('09:41') && `+islandEl+`.querySelector('[data-today-date]').innerText.includes('14')`)
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.clock.fastForward('01:00'); }`})
+	b.until("a minute later the island shows the new time", islandEl+`?.querySelector('[data-today-time]')?.innerText.includes('09:42')`)
 }

@@ -8158,7 +8158,7 @@
             "type": "integer"
           },
           "unread": {
-            "description": "Only the notes the owner has not marked read",
+            "description": "Only the notes and changes the owner has not marked read",
             "type": "boolean"
           },
           "lang": {
@@ -8698,11 +8698,11 @@
         "additionalProperties": false,
         "properties": {
           "entry": {
-            "description": "Id of a note in the feed",
+            "description": "Id of a note or change in the feed",
             "type": "integer"
           },
           "all": {
-            "description": "Every unread note instead of one; read notes stay in the feed",
+            "description": "Every unread note and change instead of one, and every open failure no run of the master works on; each stays in the history",
             "type": "boolean"
           }
         },

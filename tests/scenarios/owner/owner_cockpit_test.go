@@ -415,7 +415,7 @@ func TestThePulseCountsWhatWaitsAndFails(t *testing.T) {
 }
 
 // TestTheFeedOfTodayHoldsWhatHappenedAndFailed: one feed holds notes and open failures by time, a repeated failure one
-// line; read all and close clear it, while the schedule and the history keep them.
+// line; read all clears it, while the schedule and the history keep them.
 func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -453,16 +453,11 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 		t.Fatalf("a failure is retried, opened or closed: %v", verbs)
 	}
 	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
-	var failed []cockpitRun
-	e.Must("deck.processes_list", map[string]any{"failed": true}, &failed)
-	for _, f := range failed {
-		e.Must("deck.process_dismiss", map[string]any{"process": f.ID}, nil)
-	}
 	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 {
 		t.Fatalf("the feed is read and its failure closed: %+v", h)
 	}
-	if feed := e.Screen("", "cockpit", nil)["b2"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 3 {
-		t.Fatalf("the notes stay in the feed, read, without the failure: %s %s", feed["head"], feed["items"])
+	if feed := e.Screen("", "cockpit", nil)["b2"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
+		t.Fatalf("What was lists nothing read or closed: %s %s", feed["head"], feed["items"])
 	}
 	if runs := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(runs) != 2 {
 		t.Fatalf("the history of the schedule keeps both failed runs: %+v", runs)
@@ -771,5 +766,76 @@ func TestTheHistoryOfTheCockpitIsADialogOfItsTop(t *testing.T) {
 	e.WaitState(e.Start("web", "score", map[string]any{"title": "x"}), "done")
 	if again, _ := root(); len(again) != 1 || again[0].ID != dialogs[0].ID {
 		t.Fatalf("History stays the dialog of the cockpit after a run: %+v", again)
+	}
+}
+
+// TestReadAllClearsWhatWas: What was lists what the owner has not read; read all marks its notes and changes read and
+// closes its failures, so What was and the island are clear, while the history keeps every entry.
+func TestReadAllClearsWhatWas(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Fail(fault.TaskFailed, "the voice server is down")
+	}))
+	e.Project("films", jobsModule)
+	e.Project("photos", harness.Declared(harness.Manifest(fmt.Sprintf(`{"tools": {"http": [
+    {"name": "get", "description": "d", "method": "GET", "url": "%s/p", "headers": {"X-Key": "$secret.pexels"}}]}}`, svc.URL))))
+	e.Project("tools", harness.ScriptManifest("run", "", ""))
+	e.SaveScript("tools", "scripts/main.py", "print('{}')\n")
+	_, tok := e.Token("terminal", "deck.*")
+	if code, out := e.As(tok).Call("deck.document_save", map[string]any{"project": "tools", "name": "scripts/main.py", "kind": "script",
+		"text": "print('{\"fast\": true}')\n", "reason": "faster"}); code != 200 {
+		t.Fatalf("document_save: %d %s", code, out)
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "films", "collection": "videos", "records": harness.Jsonl(map[string]any{"slug": "knights", "title": "Knights"})}, nil)
+	var recs []struct{ ID int64 }
+	e.Must("deck.records_list", map[string]any{"project": "films", "collection": "videos"}, &recs)
+	e.WaitState(e.Start("films", "voice", map[string]any{"record": recs[0].ID}), "error")
+	for _, text := range []string{"one", "two"} {
+		e.Must("deck.owner_notify", map[string]any{"project": "films", "text": text}, nil)
+	}
+
+	feed := e.Screen("", "cockpit", nil)["b2"]
+	items := harness.BlockData[[]harness.ListItem](t, feed["items"])
+	head := harness.BlockData[[]map[string]any](t, feed["head"])
+	if len(items) != 5 || len(head) != 1 || head[0]["verb"] != "read_all" {
+		t.Fatalf("two notes, a change, a failed run and a failing check, with read all: %+v %+v", items, head)
+	}
+	if r := island(e); r.State != "error" {
+		t.Fatalf("the island shows the failures first: %+v", r.State)
+	}
+
+	var out struct{ Read, Closed int64 }
+	e.Must("deck.feed_mark_read", map[string]any{"all": true}, &out)
+	if out.Read != 3 || out.Closed != 2 {
+		t.Fatalf("read all reads the notes and the change and closes both failures: %+v", out)
+	}
+	var params string
+	// The params of a line of a call that needed no right, which calls_list shows nowhere.
+	e.SQLRow(`SELECT params FROM tool_call WHERE tool = 'deck.feed_mark_read' ORDER BY id DESC LIMIT 1`).Scan(&params)
+	if !strings.Contains(params, `"closed": 2`) {
+		t.Fatalf("read all says in its line how many failures it closed: %q", params)
+	}
+	if feed := e.Screen("", "cockpit", nil)["b2"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
+		t.Fatalf("What was is clear after read all: %s %s", feed["head"], feed["items"])
+	}
+	if r := island(e); r.State != "idle" {
+		t.Fatalf("the island has no error or done left: %+v", r.State)
+	}
+	if h := today(e, ""); h != (harness.TodayPulse{}) {
+		t.Fatalf("the pulse counts nothing: %+v", h)
+	}
+
+	var changes, notes []struct{ Read bool }
+	e.Must("deck.feed_list", map[string]any{"kind": "change"}, &changes)
+	e.Must("deck.feed_list", map[string]any{"kind": "note"}, &notes)
+	if len(changes) != 1 || !changes[0].Read || len(notes) != 2 || !notes[0].Read || !notes[1].Read {
+		t.Fatalf("the feed keeps its entries, read: %+v %+v", changes, notes)
+	}
+	if runs := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(runs) != 1 {
+		t.Fatalf("the history of the schedule keeps the failed run: %+v", runs)
+	}
+	if seen, failing := e.HealthSeen("photos", "secret:photos.pexels"); !seen || !failing {
+		t.Fatal("the failing check is read, not made good")
 	}
 }

@@ -26,10 +26,10 @@
           "when": "(held_ask ?? 0) != 0 || (wait?.reason ?? '') == 'answer' && (ask ?? 0) != 0"},
         {"verb": "pause", "command": "deck.trigger_pause", "params": {"trigger": "=trigger", "paused": "true"}, "when": "(trigger ?? 0) != 0"}
       ]},
-    {"type": "list", "title": "What was", "icon": "history", "span": "full", "source": {"from": "deck.feed_list", "input": {"failures": true}, "limit": 20},
-      "empty": "Nothing happened yet today",
+    {"type": "list", "title": "What was", "icon": "history", "span": "full", "source": {"from": "deck.feed_list", "input": {"failures": true, "unread": true}, "limit": 20},
+      "empty": "Nothing new",
       "head": [
-        {"verb": "read_all", "command": "deck.feed_mark_read", "params": {"all": "true"}, "confirm": true, "when": "len(filter(rows, #.can_read)) > 0"}
+        {"verb": "read_all", "command": "deck.feed_mark_read", "params": {"all": "true"}, "confirm": true, "when": "len(filter(rows, #.can_read || #.kind == 'failure' && !(#.on_it ?? false))) > 0"}
       ],
       "item": {"title": "text", "since": "created_at",
         "icon": "kind == 'failure' ? 'alert-circle' : kind == 'change' ? 'checks' : 'news'",

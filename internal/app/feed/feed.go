@@ -101,7 +101,7 @@ type feedListIn struct {
 	Project string `type:"project" opt:"" desc:"Project name; every project without one"`
 	Kind    string `opt:"" enum:"note|change|failure" desc:"Only notes written with owner_notify, only changes made without the owner, or only the open failures"`
 	Limit   int64  `opt:"" desc:"At most this many, newest first"`
-	Unread  bool   `opt:"" desc:"Only the notes the owner has not marked read"`
+	Unread  bool   `opt:"" desc:"Only the notes and changes the owner has not marked read"`
 	Lang    string `opt:"" desc:"Language of the sentences of deck, such as ru; English without one"`
 	// Failures puts the open failures among the lines.
 	Failures bool `opt:"" desc:"With the open failures among the lines by their time: failed runs not closed and failing checks not read"`
@@ -122,7 +122,7 @@ type feedView struct {
 	Buttons    []manifest.Press `json:"buttons"`
 	CanUndo    bool             `json:"can_undo"`
 	Undone     bool             `json:"undone"`
-	// Read is a note the owner marked read; CanRead one they still may.
+	// Read is a note or change the owner marked read; CanRead one they still may.
 	Read      bool   `json:"read"`
 	CanRead   bool   `json:"can_read"`
 	CreatedAt string `json:"created_at"`
@@ -233,7 +233,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 		}
 		r := feedView{ID: f.ID, Kind: f.Kind, Project: names[f.ProjectID], Author: f.Author, Text: deckText(ws, f.Kind, f.Author, f.Text), Screen: f.Screen,
 			Record: f.RecordID.Int64, Buttons: []manifest.Press{}, CanUndo: f.Command != "" && !f.UndoneAt.Valid, Undone: f.UndoneAt.Valid,
-			Read: f.ReadAt.Valid, CanRead: f.Kind == store.FeedNote && !f.ReadAt.Valid, CreatedAt: f.CreatedAt, Repeats: f.Repeats}
+			Read: f.ReadAt.Valid, CanRead: f.Kind != FeedFailure && !f.ReadAt.Valid, CreatedAt: f.CreatedAt, Repeats: f.Repeats}
 		if f.Cause != "" {
 			r.Cause = f.Cause
 			r.parts(f, names, ws)
@@ -552,11 +552,11 @@ func (s *Service) undoFailed(ctx context.Context, r db.Feed, command string, err
 }
 
 type feedMarkReadIn struct {
-	Entry int64 `opt:"" desc:"Id of a note in the feed"`
-	All   bool  `opt:"" desc:"Every unread note instead of one; read notes stay in the feed"`
+	Entry int64 `opt:"" desc:"Id of a note or change in the feed"`
+	All   bool  `opt:"" desc:"Every unread note and change instead of one, and every open failure no run of the master works on; each stays in the history"`
 }
 
-// feedRead marks a note of the feed read, or every unread one.
+// feedRead marks a note or change of the feed read, or every unread one with the open failures closed.
 func (s *Service) feedRead(ctx context.Context, act registry.Actor, in feedMarkReadIn) (any, error) {
 	if in.All == (in.Entry != 0) {
 		return nil, registry.Invalid("give the entry of one note, or all")
@@ -577,8 +577,47 @@ func (s *Service) feedRead(ctx context.Context, act registry.Actor, in feedMarkR
 	if !in.All {
 		return out, nil
 	}
+	closed, err := s.closeFailures(ctx, act)
+	if err != nil {
+		return nil, err
+	}
+	out["closed"] = closed
 	// spec: SCR-023
-	return registry.Result{Data: out, Line: &registry.Line{Params: fmt.Sprintf(`{"all": true, "read": %d}`, n)}}, nil
+	return registry.Result{Data: out, Line: &registry.Line{Params: fmt.Sprintf(`{"all": true, "read": %d, "closed": %d}`, n, closed)}}, nil
+}
+
+// closeFailures closes the open failures as their own buttons do, a failed run by process_dismiss and a failing check
+// by health_mark_seen, and leaves those a run of the master works on.
+func (s *Service) closeFailures(ctx context.Context, act registry.Actor) (int64, error) {
+	fails, err := s.failures(ctx, act, feedListIn{})
+	if err != nil {
+		return 0, err
+	}
+	var n int64
+	for _, f := range fails {
+		var call gateway.Call
+		switch {
+		case f.OnIt:
+			continue
+		case f.Process != 0:
+			call = gateway.Call{Who: act, Command: registry.Deck("process_dismiss"), Input: json.RawMessage(fmt.Sprintf(`{"process": %d}`, f.Process))}
+		default:
+			in := map[string]any{"subject": f.Check}
+			if f.Project != "" {
+				in["project"] = f.Project
+			}
+			raw, _ := json.Marshal(in)
+			call = gateway.Call{Who: act, Command: registry.Deck("health_mark_seen"), Input: raw}
+		}
+		// A refusal is a failure closed since it was listed.
+		if _, err := s.Call(ctx, call); fault.Refusal(err) != nil {
+			continue
+		} else if err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }
 
 func (s *Service) feedCommands() []*registry.Command {

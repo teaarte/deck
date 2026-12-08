@@ -269,7 +269,7 @@ func (q *Queries) JoinCauseNote(ctx context.Context, arg JoinCauseNoteParams) er
 }
 
 const joinChangeLine = `-- name: JoinChangeLine :exec
-UPDATE feed SET repeats = repeats + 1, created_at = ?1 WHERE id = ?2
+UPDATE feed SET repeats = repeats + 1, created_at = ?1, read_at = NULL WHERE id = ?2
 `
 
 type JoinChangeLineParams struct {
@@ -277,6 +277,7 @@ type JoinChangeLineParams struct {
 	ID        int64
 }
 
+// A new change of a line the owner read makes it unread again.
 func (q *Queries) JoinChangeLine(ctx context.Context, arg JoinChangeLineParams) error {
 	_, err := q.db.ExecContext(ctx, joinChangeLine, arg.CreatedAt, arg.ID)
 	return err
@@ -344,7 +345,7 @@ func (q *Queries) ListChangeLine(ctx context.Context, id int64) ([]Feed, error) 
 
 const listFeed = `-- name: ListFeed :many
 SELECT id, workspace_id, project_id, kind, author, text, screen, record_id, actions, command, params, document_id, revision, undone_at, created_at, for_master, read_at, process_id, repeats, cause, parts, line_id, what FROM feed WHERE workspace_id = ?1 AND (CAST(?2 AS INTEGER) = 0 OR project_id = CAST(?2 AS INTEGER))
-  AND (CAST(?3 AS TEXT) = '' OR kind = CAST(?3 AS TEXT)) AND for_master = 0 AND (CAST(?4 AS INTEGER) = 0 OR kind = 'note' AND read_at IS NULL)
+  AND (CAST(?3 AS TEXT) = '' OR kind = CAST(?3 AS TEXT)) AND for_master = 0 AND (CAST(?4 AS INTEGER) = 0 OR kind IN ('note', 'change') AND read_at IS NULL)
   AND line_id IS NULL
 ORDER BY created_at DESC, id DESC LIMIT ?5
 `
@@ -463,7 +464,7 @@ func (q *Queries) ListMasterNotes(ctx context.Context, workspaceID int64) ([]Fee
 
 const markAllFeedRead = `-- name: MarkAllFeedRead :execrows
 UPDATE feed SET read_at = CAST(?1 AS TEXT)
-WHERE workspace_id = ?2 AND kind = 'note' AND for_master = 0 AND read_at IS NULL
+WHERE workspace_id = ?2 AND kind IN ('note', 'change') AND for_master = 0 AND read_at IS NULL
 `
 
 type MarkAllFeedReadParams struct {
@@ -481,7 +482,7 @@ func (q *Queries) MarkAllFeedRead(ctx context.Context, arg MarkAllFeedReadParams
 
 const markFeedRead = `-- name: MarkFeedRead :execrows
 UPDATE feed SET read_at = CAST(?1 AS TEXT)
-WHERE id = ?2 AND workspace_id = ?3 AND kind = 'note' AND for_master = 0 AND read_at IS NULL
+WHERE id = ?2 AND workspace_id = ?3 AND kind IN ('note', 'change') AND for_master = 0 AND read_at IS NULL
 `
 
 type MarkFeedReadParams struct {

@@ -11,7 +11,8 @@ SELECT id FROM feed WHERE kind = 'change' AND process_id = sqlc.arg(process_id) 
   AND undone_at IS NULL ORDER BY id LIMIT 1;
 
 -- name: JoinChangeLine :exec
-UPDATE feed SET repeats = repeats + 1, created_at = sqlc.arg(created_at) WHERE id = sqlc.arg(id);
+-- A new change of a line the owner read makes it unread again.
+UPDATE feed SET repeats = repeats + 1, created_at = sqlc.arg(created_at), read_at = NULL WHERE id = sqlc.arg(id);
 
 -- name: ListChangeLine :many
 SELECT * FROM feed WHERE id = sqlc.arg(id) OR line_id = sqlc.arg(id) ORDER BY id;
@@ -52,7 +53,7 @@ RETURNING id;
 
 -- name: ListFeed :many
 SELECT * FROM feed WHERE workspace_id = sqlc.arg(workspace_id) AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR project_id = CAST(sqlc.arg(project_id) AS INTEGER))
-  AND (CAST(sqlc.arg(kind) AS TEXT) = '' OR kind = CAST(sqlc.arg(kind) AS TEXT)) AND for_master = 0 AND (CAST(sqlc.arg(unread) AS INTEGER) = 0 OR kind = 'note' AND read_at IS NULL)
+  AND (CAST(sqlc.arg(kind) AS TEXT) = '' OR kind = CAST(sqlc.arg(kind) AS TEXT)) AND for_master = 0 AND (CAST(sqlc.arg(unread) AS INTEGER) = 0 OR kind IN ('note', 'change') AND read_at IS NULL)
   AND line_id IS NULL
 ORDER BY created_at DESC, id DESC LIMIT sqlc.arg(lim);
 
@@ -83,9 +84,9 @@ WHERE process_id = sqlc.arg(process_id) AND kind = 'note' AND for_master = 0 AND
 
 -- name: MarkFeedRead :execrows
 UPDATE feed SET read_at = CAST(sqlc.arg(now) AS TEXT)
-WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND kind = 'note' AND for_master = 0 AND read_at IS NULL;
+WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND kind IN ('note', 'change') AND for_master = 0 AND read_at IS NULL;
 
 
 -- name: MarkAllFeedRead :execrows
 UPDATE feed SET read_at = CAST(sqlc.arg(now) AS TEXT)
-WHERE workspace_id = sqlc.arg(workspace_id) AND kind = 'note' AND for_master = 0 AND read_at IS NULL;
+WHERE workspace_id = sqlc.arg(workspace_id) AND kind IN ('note', 'change') AND for_master = 0 AND read_at IS NULL;

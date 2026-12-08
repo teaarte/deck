@@ -82,8 +82,8 @@ func TestAResultHandedInStaysWhenACallComesAndTheProcessIsStopped(t *testing.T) 
 	}
 }
 
-// TestDeckHandsTheMasterTheIncidentsAroundAProcess: the incidents around a process go to master.on_incident, once an
-// hour a project and command.
+// TestDeckHandsTheMasterTheIncidentsAroundAProcess: the incidents around a process go to master.on_error with kind
+// incident, once an hour a project and command.
 func TestDeckHandsTheMasterTheIncidentsAroundAProcess(t *testing.T) {
 	t.Parallel()
 	handed := make(chan struct{}, 1)
@@ -114,10 +114,10 @@ func TestDeckHandsTheMasterTheIncidentsAroundAProcess(t *testing.T) {
 	e.Project("clips", harness.Many(m))
 	e.SaveScript("clips", "scripts/render.py", harness.ClipsRender)
 	e.Must("deck.project_pause", map[string]any{"project": "master", "paused": false}, nil)
-	e.UseModels("master.on_incident", "quiet")
+	e.UseModels("master.on_error", "quiet")
 	incident := func(typ string, process int64) func() bool {
 		return func() bool {
-			for _, p := range e.RunsOf("master", "on_incident") {
+			for _, p := range e.RunsOf("master", "on_error") {
 				in := harness.ProcessInput(t, e, p.ID)
 				if in["kind"] == "incident" && in["type"] == typ && in["process"] == float64(process) && in["project"] == "clips" && in["command"] == "revise" {
 					return true
@@ -150,7 +150,13 @@ func TestDeckHandsTheMasterTheIncidentsAroundAProcess(t *testing.T) {
 	e.Must("deck.process_stop", map[string]any{"process": hung}, nil)
 	e.WaitState(hung, "done")
 	e.Settle()
-	if n := len(e.RunsOf("master", "on_incident")); n != 2 {
+	n := 0
+	for _, p := range e.RunsOf("master", "on_error") {
+		if harness.ProcessInput(t, e, p.ID)["kind"] == "incident" {
+			n++
+		}
+	}
+	if n != 2 {
 		t.Fatalf("the incidents of the failed process fall within the first hour, and a stop after a result is none: %d", n)
 	}
 }
@@ -184,7 +190,7 @@ func TestAnIncidentTheMasterDoesNotTakeReachesTheOwner(t *testing.T) {
 		}
 	}
 	var ps []harness.Proc
-	if e.Must("deck.processes_list", map[string]any{"project": "master", "command": "on_incident"}, &ps); count != 1 || len(ps) != 0 {
+	if e.Must("deck.processes_list", map[string]any{"project": "master", "command": "on_error"}, &ps); count != 1 || len(ps) != 0 {
 		t.Fatalf("one note, and the paused master runs nothing: %d notes, %d runs", count, len(ps))
 	}
 }

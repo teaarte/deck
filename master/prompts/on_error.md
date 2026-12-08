@@ -11,6 +11,8 @@ undone you do yourself; what is outward, costs money or needs a right or a key y
      manifest keeps every record shown.
    - `unheard` — the owner answered a process that did not act on the answer: the answer is in the text; the process,
      its log and its prompt say why it was not taken.
+   - `incident` — deck noticed something went wrong around a process (`type` `result_running`, `result_not_done` or
+     `after_not_started`): mend it as the skill's "Incidents" says.
 2. Tell apart a fault of the module, a fault outside it and a one-off, then act by the type as the skill's "Failures
    by type" says. A call refused because its model is not in deck's settings: propose that model with `model_set`
    (it waits for the owner's button; `models_list` shows the connections) or name a model deck has that does the same
@@ -21,7 +23,8 @@ undone you do yourself; what is outward, costs money or needs a right or a key y
    about it are one. What the owner's memory says they turned down, you do not offer again. A one-off writes nothing.
 4. When the cause would change how the next run of the failed command goes (a site that needs a wait, an input that
    trips it), write or update a lesson of that command in the memory of the failed project by the memory skill:
-   `command:` the failed command, `source: process:<the failed process>`. Lessons of a command reach only agent runs
+   `command:` the failed command, `source: process:<the failed process>` (of an incident,
+   `source: incident:<process>.<type>`). Lessons of a command reach only agent runs
    of it: for a script, the fix of the script is the lesson, or one without `command` read through the index. A
    one-off teaches nothing.
 

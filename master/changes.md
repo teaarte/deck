@@ -1444,3 +1444,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the account's sign-in its one button. `process_get`'s `why_waits` is the same words.
   Modules: write `why` in the owner's language, one short sentence; a script that matched an ask's `headline` or
   `why` reads its `id`, `kind` and `count` instead.
+- 2026-12-09: the master has one command for a failure of every kind: `on_error`, under the trigger `on: failure`, its
+  input's `kind` one of `failed`, `screen`, `unheard` or `incident` (an incident's `type` `result_running`,
+  `result_not_done` or `after_not_started`); `on_incident` and its prompt are gone, and a trigger `on: incident` warns
+  on read and is refused on save. The owner's models of `on_incident` moved to `on_error` where it had none. A
+  failure that comes while the master's run on the same project and command is still open reaches that run as a
+  message instead of being lost.
+  Modules: a manifest of the master the owner edited that keeps a trigger `on: incident` drops it.

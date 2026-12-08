@@ -307,7 +307,6 @@ func TestAFailureReachesTheMasterOnceAnHour(t *testing.T) {
 	}), harness.WithClock())
 	e.MasterAwake()
 	e.UseModels("master.on_error")
-	e.UseModels("master.on_incident", "quiet")
 	of := func(cmd, kind, command string) []map[string]any {
 		var out []map[string]any
 		for _, r := range e.RunsOf("master", cmd) {
@@ -392,12 +391,9 @@ func TestAFailureReachesTheMasterOnceAnHour(t *testing.T) {
 		[]string{`{"command": "next", "after": "job"}`, `{"command": "refused", "after": "job"}`})
 	chain := e.Project("chain", strings.Replace(m, `"triggers": [`, `"scripts": [{"name": "label", "file": "scripts/label.py", "runtime": "python"}], "triggers": [`, 1))
 	job := e.WaitState(e.Run(chain, "job"), "done")
-	e.Until("on_incident of the step after that did not start", func() bool { return len(of("on_incident", "incident", "job")) == 1 })
-	if in := of("on_incident", "incident", "job")[0]; in["process"] != float64(job.ID) || in["type"] != "after_not_started" || in["project"] != "chain" {
+	e.Until("on_error of the step after that did not start", func() bool { return len(of("on_error", "incident", "job")) == 1 })
+	if in := of("on_error", "incident", "job")[0]; in["process"] != float64(job.ID) || in["type"] != "after_not_started" || in["project"] != "chain" {
 		t.Fatalf("the incident in the one shape: %v", in)
-	}
-	if r := e.RunsOf("master", "on_incident")[0]; e.Proc(r.ID).Provider != "quiet" {
-		t.Fatalf("on_incident runs on the model the owner assigned: %+v", e.Proc(r.ID))
 	}
 
 	e.Clock.Add(61 * time.Minute)
@@ -406,12 +402,12 @@ func TestAFailureReachesTheMasterOnceAnHour(t *testing.T) {
 }
 
 // TestTheMastersOwnFailuresReachItButNotItsHandler: a failed run of the master's work reaches on_error; a failure of
-// on_error or on_incident is a note of deck in the owner's feed.
+// on_error is a note of deck in the owner's feed.
 func TestTheMastersOwnFailuresReachItButNotItsHandler(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		switch c.Command() {
-		case "work", "on_error", "on_incident":
+		case "work", "on_error":
 			return provider.Fail(fault.TaskFailed, "the model is overloaded")
 		case "reply":
 			var in struct{ Topic int64 }
@@ -439,12 +435,9 @@ func TestTheMastersOwnFailuresReachItButNotItsHandler(t *testing.T) {
 	if n := e.WaitNote("The master's command on_error failed"); !strings.Contains(n.Text, "the model is overloaded") {
 		t.Fatalf("a failed on_error is a note of deck: %+v", n)
 	}
-	incident := e.Start("master", "on_incident", map[string]any{"kind": "incident", "project": "master", "process": work.ID, "type": "result_not_done"})
-	e.WaitState(incident, "error")
-	e.WaitNote("The master's command on_incident failed")
 	e.App.Runner.Wait()
-	if a, b := len(e.RunsOf("master", "on_error")), len(e.RunsOf("master", "on_incident")); a != 1 || b != 1 {
-		t.Fatalf("the handler's failure does not reach itself: on_error %d, on_incident %d", a, b)
+	if n := len(e.RunsOf("master", "on_error")); n != 1 {
+		t.Fatalf("the handler's failure does not reach itself: on_error %d", n)
 	}
 }
 

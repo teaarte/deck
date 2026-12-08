@@ -1,6 +1,6 @@
 ---
 name: incident-recovery
-description: Acts on a failure deck tells of — a process that failed, a block of a screen, an answer a process did not take, an incident around a process — from the cheapest check up, by the type of the failure, and tells each act in one line of the feed. Use in master.on_error and master.on_incident, and before you stop a process yourself.
+description: Acts on a failure deck tells of — a process that failed, a block of a screen, an answer a process did not take, an incident around a process — from the cheapest check up, by the type of the failure, and tells each act in one line of the feed. Use in master.on_error, whose input says the kind, and before you stop a process yourself.
 ---
 
 # Acting on a failure

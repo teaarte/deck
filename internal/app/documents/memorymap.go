@@ -194,11 +194,11 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 
 // onEvent is what a node says of a trigger on an event of deck.
 var onEvent = map[string]string{manifest.OnMessage: "on a message", manifest.OnFailure: "on a failure",
-	manifest.OnIncident: "on an incident", manifest.OnAsk: "on an ask"}
+	manifest.OnAsk: "on an ask"}
 
 // icons are the icons of a node of the master's command by the kind of its trigger.
 var icons = map[string]string{trigger.KindCron: "clock", trigger.KindAfter: "arrow-right", manifest.OnMessage: "message",
-	manifest.OnFailure: "bug", manifest.OnIncident: "first-aid-kit", manifest.OnAsk: "help"}
+	manifest.OnFailure: "bug", manifest.OnAsk: "help"}
 
 // projectMemory counts the memory of a project and lists its lessons.
 func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, []lessonRow, error) {

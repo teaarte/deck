@@ -179,21 +179,23 @@ type Trigger struct {
 	Command string `json:"command"`
 	Cron    string `json:"cron,omitempty"`
 	After   string `json:"after,omitempty"`
-	// On is an event of deck: OnMessage, OnFailure, OnIncident or OnTheme only the built-in project answers, OnAsk any.
+	// On is an event of deck: OnMessage, OnFailure or OnTheme only the built-in project answers, OnAsk any.
 	On         string         `json:"on,omitempty"`
 	Params     map[string]any `json:"params,omitempty"`
 	SkipMissed bool           `json:"skip_missed,omitempty"`
 }
 
-// Events of deck a trigger answers: of the built-in project a chat message, a failure or an incident of another
-// project, a revision of the worn theme for a widget with a skin; of any, a confirmation a process asked for closed.
+// Events of deck a trigger answers: of the built-in project a chat message, a failure of any kind of another project,
+// a revision of the worn theme for a widget with a skin; of any, a confirmation a process asked for closed.
 const (
-	OnMessage  = "message"
-	OnFailure  = "failure"
-	OnIncident = "incident"
-	OnTheme    = "theme"
-	OnAsk      = "ask"
+	OnMessage = "message"
+	OnFailure = "failure"
+	OnTheme   = "theme"
+	OnAsk     = "ask"
 )
+
+// OnIncident is gone into OnFailure: a stored trigger on it warns, a save refuses it.
+const OnIncident = "incident"
 
 // The answers a trigger on ask passes.
 const (

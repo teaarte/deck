@@ -46,6 +46,10 @@ func (m *Manifest) checkTriggers(fail func(string, ...any)) {
 				fail("%s: %q already has a trigger on the same %s", where, t.Command, triggerSource(t))
 			}
 		}
+		if t.On == OnIncident {
+			m.warnings = append(m.warnings, fmt.Sprintf("%s: on incident is gone; an incident is a failure of kind incident, "+
+				"which the trigger on failure starts", where))
+		}
 		switch {
 		case t.Cron != "":
 			if _, err := CronParser.Parse(t.Cron); err != nil {
@@ -80,7 +84,7 @@ func TriggerInput(t Trigger, ref int64) map[string]any {
 		in[k] = v
 	}
 	switch {
-	case t.After != "" || t.On == OnFailure || t.On == OnIncident:
+	case t.After != "" || t.On == OnFailure:
 		in["process"] = ref
 	case t.On == OnMessage:
 		in["topic"] = ref

@@ -88,7 +88,7 @@ func TestAHookThatFailedIsHeardAgainWithoutRepeatingTheOthers(t *testing.T) {
 		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
 	}))
 	e.MasterAwake()
-	e.UseModels("master.on_incident", "quiet")
+	e.UseModels("master.on_error", "quiet")
 	// A step after whose script is missing does not start.
 	missing := `{"name": "refused", "title": "Refused", "description": "Labels.", "input": ` + harness.ProcessField + `,
      "executor": {"type": "script", "script": "label"}}`
@@ -118,7 +118,7 @@ func TestAHookThatFailedIsHeardAgainWithoutRepeatingTheOthers(t *testing.T) {
 			t.Fatalf("the outbox is clear once the row goes through: %+v", h)
 		}
 	}
-	if len(e.RunsOf("master", "on_incident")) == 0 {
+	if len(e.RunsOf("master", "on_error")) == 0 {
 		t.Fatal("the master gets the incident of the refused step")
 	}
 }

@@ -91,8 +91,28 @@ func (r *Runner) Answer(ctx context.Context, processID, ask int64, t Text) error
 // Remark keeps a message for a process whose turn cannot take it, the process marked by where it came from: the turn
 // ends parked, and the message comes with the resume after it.
 func (r *Runner) Remark(ctx context.Context, processID int64, t Text) error {
+	return r.remark(ctx, processID, t, false)
+}
+
+// DeckRemark is Remark of a message deck itself gives the process, such as another failure for the master's run.
+func (r *Runner) DeckRemark(ctx context.Context, processID int64, t Text) error {
+	return r.remark(ctx, processID, t, true)
+}
+
+func (r *Runner) remark(ctx context.Context, processID int64, t Text, deck bool) error {
 	err := r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		_, err := ask.Remark(ctx, q, processID, t.Body, r.stamp().String)
+		var err error
+		if deck {
+			var p db.Process
+			if p, err = q.GetProcess(ctx, processID); err == nil && p.FinishedAt.Valid {
+				err = sql.ErrNoRows
+			}
+			if err == nil {
+				_, err = q.CreateDeckRemark(ctx, db.CreateDeckRemarkParams{ProcessID: processID, Text: t.Body, CreatedAt: r.stamp().String})
+			}
+		} else {
+			_, err = ask.Remark(ctx, q, processID, t.Body, r.stamp().String)
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			return registry.Invalid("process %d has finished; send it back with a remark instead", processID)
 		}

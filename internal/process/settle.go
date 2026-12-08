@@ -130,8 +130,8 @@ func (r *Runner) leftWork(ctx context.Context, u *run, result string) *fault.F {
 	if !u.agent {
 		return nil
 	}
-	// The master's reply and its answers to failures and incidents start work and end by design.
-	for _, on := range []string{manifest.OnMessage, manifest.OnFailure, manifest.OnIncident} {
+	// The master's reply and its answer to failures start work and end by design.
+	for _, on := range []string{manifest.OnMessage, manifest.OnFailure} {
 		if u.cmd.Name == u.m.EventCommand(on) {
 			return nil
 		}

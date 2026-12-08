@@ -19,22 +19,18 @@
       "Daily review": "Ежедневный обзор",
       "Looks over the projects of deck, adapts modules to how the owner uses them and tells the owner in the feed what else is worth doing.": "Просматривает модули deck, подстраивает их под то, как ими пользуется владелец, и пишет владельцу в ленту, что ещё стоит сделать.",
       "Look into an error": "Разобрать ошибку",
-      "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.": "Разбирается со сбоем процесса, блока экрана или ответа, который процесс не принял, по навыку incident-recovery: повторяет, чинит или заводит задачу, где может, остальное предлагает и пишет владельцу в ленту.",
+      "Acts on a failure of a process, a block of a screen, an answer a process did not take or an incident around a process by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.": "Разбирается со сбоем процесса, блока экрана, ответа, который процесс не принял, или инцидентом вокруг процесса по навыку incident-recovery: повторяет, чинит или заводит задачу, где может, остальное предлагает и пишет владельцу в ленту.",
       "The process that failed": "Упавший процесс",
       "The command of the process": "Команда процесса",
       "The project of the failure": "Модуль, где случился сбой",
       "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started": "Тип сбоя, например script.failed, program.missing, а у происшествия result_running, result_not_done или after_not_started",
-      "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on)": "Что упало: failed (процесс), screen (блок экрана), unheard (ответ владельца, на который процесс не отреагировал)",
-      "What failed: incident (deck noticed something went wrong around the process)": "Что упало: incident (deck заметил, что вокруг процесса что-то пошло не так)",
+      "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on), incident (deck noticed something went wrong around the process)": "Что упало: failed (процесс), screen (блок экрана), unheard (ответ владельца, на который процесс не отреагировал), incident (deck заметил, что вокруг процесса что-то пошло не так)",
       "The project with a screen that failed": "Модуль с упавшим экраном",
       "The screen with a block that failed": "Экран с упавшим блоком",
       "The block and its error": "Блок и его ошибка",
       "The type of the failure of the process, such as script.failed or program.missing": "Тип сбоя процесса, например script.failed или program.missing",
       "Whose the failure is: module, environment or owner": "Чей это сбой: модуля, окружения или владельца",
       "The master: takes the owner's tasks, puts them into the right projects, works with modules and builds new ones.": "Мастер: принимает задачи владельца, раскладывает их по нужным модулям, работает с модулями и собирает новые.",
-      "Mend an incident": "Разобрать инцидент",
-      "Mends what deck noticed went wrong around a process of a project, such as a result handed in that no step after took, by the incident-recovery skill, and tells the owner in the feed.": "Чинит то, что deck заметил вокруг процесса модуля, например сданный результат, который не прошёл дальше, по навыку incident-recovery, и пишет владельцу в ленту.",
-      "The process of the incident": "Процесс инцидента",
       "What deck noticed: result_running, result_not_done or after_not_started": "Что заметил deck: result_running, result_not_done или after_not_started",
       "What deck saw, in its words": "Что видел deck, его словами",
       "Read the web": "Прочитать веб",
@@ -236,7 +232,7 @@
     {
       "name": "on_error",
       "title": "Look into an error",
-      "description": "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
+      "description": "Acts on a failure of a process, a block of a screen, an answer a process did not take or an incident around a process by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
       "callers": [
         "owner",
         "trigger"
@@ -247,8 +243,8 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["failed", "screen", "unheard"],
-            "description": "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on)"
+            "enum": ["failed", "screen", "unheard", "incident"],
+            "description": "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on), incident (deck noticed something went wrong around the process)"
           },
           "process": {
             "type": "integer",
@@ -281,81 +277,6 @@
       "executor": {
         "type": "agent",
         "prompt_file": "prompts/on_error.md",
-        "skills": [
-          "incident-recovery",
-          "memory"
-        ],
-        "calls": [
-          "deck.projects_list",
-          "deck.processes_list",
-          "deck.process_get",
-          "deck.process_log_get",
-          "deck.process_retry",
-          "deck.process_rework",
-          "deck.documents_list",
-          "deck.document_get",
-          "deck.document_save",
-          "deck.manifest_get",
-          "deck.memory_search",
-          "deck.models_list",
-          "deck.model_set",
-          "deck.asks_list",
-          "deck.records_list",
-          "deck.record_get",
-          "deck.record_upsert",
-          "deck.health_list",
-          "deck.owner_notify"
-        ]
-      }
-    },
-    {
-      "name": "on_incident",
-      "title": "Mend an incident",
-      "description": "Mends what deck noticed went wrong around a process of a project, such as a result handed in that no step after took, by the incident-recovery skill, and tells the owner in the feed.",
-      "callers": [
-        "owner",
-        "trigger"
-      ],
-      "provider": "claude-code",
-      "input": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": ["incident"],
-            "description": "What failed: incident (deck noticed something went wrong around the process)"
-          },
-          "process": {
-            "type": "integer",
-            "format": "process",
-            "description": "The process of the incident"
-          },
-          "project": {
-            "type": "string",
-            "description": "The project of the failure"
-          },
-          "command": {
-            "type": "string",
-            "description": "The command of the process"
-          },
-          "screen": {
-            "type": "string",
-            "description": "The screen with a block that failed"
-          },
-          "type": {
-            "type": "string",
-            "description": "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started"
-          },
-          "text": {
-            "type": "string",
-            "description": "What deck saw, in its words"
-          }
-        }
-      },
-      "runs": "many",
-      "executor": {
-        "type": "agent",
-        "prompt_file": "prompts/on_incident.md",
         "skills": [
           "incident-recovery",
           "memory"
@@ -426,10 +347,6 @@
     {
       "command": "on_error",
       "on": "failure"
-    },
-    {
-      "command": "on_incident",
-      "on": "incident"
     },
     {
       "command": "skin",

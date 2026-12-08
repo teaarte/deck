@@ -20797,8 +20797,8 @@
     {
       "name": "master.on_error",
       "title": "Look into an error",
-      "description": "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
-      "tool": "Acts on a failure of a process, a block of a screen or an answer a process did not take by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
+      "description": "Acts on a failure of a process, a block of a screen, an answer a process did not take or an incident around a process by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
+      "tool": "Acts on a failure of a process, a block of a screen, an answer a process did not take or an incident around a process by the incident-recovery skill: retries, fixes or files what it can, offers the rest, and tells the owner in the feed.",
       "callers": [
         "owner",
         "trigger"
@@ -20810,75 +20810,17 @@
             "type": "string"
           },
           "kind": {
-            "description": "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on)",
+            "description": "What failed: failed (a process), screen (a block of a screen), unheard (an answer of the owner the process did not act on), incident (deck noticed something went wrong around the process)",
             "enum": [
               "failed",
               "screen",
-              "unheard"
-            ],
-            "type": "string"
-          },
-          "process": {
-            "description": "The process that failed",
-            "format": "process",
-            "type": "integer"
-          },
-          "project": {
-            "description": "The project of the failure",
-            "type": "string"
-          },
-          "retry_key": {
-            "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
-            "type": "string"
-          },
-          "screen": {
-            "description": "The screen with a block that failed",
-            "type": "string"
-          },
-          "text": {
-            "description": "What deck saw, in its words",
-            "type": "string"
-          },
-          "type": {
-            "description": "The type of the failure, such as script.failed, program.missing or, of an incident, result_running, result_not_done or after_not_started",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "traits": [
-        "fields:command,kind,process,project,retry_key,screen,text,type",
-        "retried",
-        "stays"
-      ],
-      "gate": {
-        "brings": "data"
-      }
-    },
-    {
-      "name": "master.on_incident",
-      "title": "Mend an incident",
-      "description": "Mends what deck noticed went wrong around a process of a project, such as a result handed in that no step after took, by the incident-recovery skill, and tells the owner in the feed.",
-      "tool": "Mends what deck noticed went wrong around a process of a project, such as a result handed in that no step after took, by the incident-recovery skill, and tells the owner in the feed.",
-      "callers": [
-        "owner",
-        "trigger"
-      ],
-      "input": {
-        "properties": {
-          "command": {
-            "description": "The command of the process",
-            "type": "string"
-          },
-          "kind": {
-            "description": "What failed: incident (deck noticed something went wrong around the process)",
-            "enum": [
+              "unheard",
               "incident"
             ],
             "type": "string"
           },
           "process": {
-            "description": "The process of the incident",
+            "description": "The process that failed",
             "format": "process",
             "type": "integer"
           },
@@ -21800,7 +21742,6 @@
       "jobs.tell",
       "jobs.touch",
       "master.on_error",
-      "master.on_incident",
       "master.review",
       "master.skin",
       "master.sleep",

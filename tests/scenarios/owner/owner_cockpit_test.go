@@ -840,10 +840,11 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 	}
 }
 
-// TestReadAllLeavesWhatTheMasterIsOn: read all closes every open failure but the one a run of the master works on.
+// TestReadAllLeavesWhatTheMasterIsOn: read all closes every open failure, more than a page of them, but the one a run
+// of the master works on.
 func TestReadAllLeavesWhatTheMasterIsOn(t *testing.T) {
 	t.Parallel()
-	const many = 2
+	const many = 55
 	hold := make(chan struct{})
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		switch c.Command() {

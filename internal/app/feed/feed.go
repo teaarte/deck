@@ -629,7 +629,7 @@ func (s *Service) feedCommands() []*registry.Command {
 			"Undoes a change made without the owner, unless the document changed since.",
 			registry.OwnerOnly, s.feedUndo).Stays(),
 		registry.Def("feed_mark_read", "Mark read",
-			"Marks a note of the feed read, or with all every unread one.",
+			"Marks a note of the feed read; with all, reads every unread note and change and closes the open failures but those the master is on.",
 			registry.OwnerOnly, s.feedRead).Stays(),
 	}
 }

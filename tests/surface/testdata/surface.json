@@ -8582,8 +8582,8 @@
     {
       "name": "deck.feed_mark_read",
       "title": "Mark read",
-      "description": "Marks a note of the feed read, or with all every unread one.",
-      "tool": "Marks a note of the feed read, or with all every unread one.",
+      "description": "Marks a note of the feed read; with all, reads every unread note and change and closes the open failures but those the master is on.",
+      "tool": "Marks a note of the feed read; with all, reads every unread note and change and closes the open failures but those the master is on.",
       "callers": [
         "owner"
       ],

@@ -2,7 +2,9 @@ package browser
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"testing"
@@ -137,8 +139,8 @@ func TestRealBrowserTheDock(t *testing.T) {
 	b.shot("dock-phone-chat")
 }
 
-// TestRealBrowserTheDockStaysStill: the dock keeps its place between a tall and a short module's screen, and differs on
-// the desktop only by the icon and divider of the module the owner is in (SCR-039).
+// TestRealBrowserTheDockStaysStill: the dock keeps its place between modules' screens, and the icon of the module the
+// owner enters widens in smoothly about the dock's centre, a cut with the motion off (SCR-039).
 func TestRealBrowserTheDockStaysStill(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -150,38 +152,80 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 		recs = append(recs, map[string]any{"title": fmt.Sprintf("Task %d", i)})
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "tall", "collection": "tasks", "records": harness.Jsonl(recs...)}, nil)
-	// box is the dock's width and left edge, then how many icons it holds, and whether the column scrolls.
+	// box is the dock's width, left edge and centre, then whether the screen scrolls.
 	box := `(() => { const d = document.querySelector('[data-dock]').getBoundingClientRect(), m = document.querySelector('[data-main]');
-		return [Math.round(d.width), Math.round(d.left), document.querySelectorAll('[data-dock] [data-dock-item]').length, m.scrollHeight > m.clientHeight || document.documentElement.scrollHeight > innerHeight].join(' ') })()`
-	still := func(s string) string { return strings.Join(strings.Fields(s)[:3], " ") }
+		return [Math.round(d.width), Math.round(d.left), Math.round(d.left + d.width / 2), m.scrollHeight > m.clientHeight || document.documentElement.scrollHeight > innerHeight].join(' ') })()`
+	settled := `!document.querySelector('[data-dock-leaving]') && document.querySelector('[data-dock]').getAnimations({ subtree: true }).length === 0`
 	b := Open(t)
+	// sample presses a card of the desktop and gives the dock's width and centre of each frame for 700 ms.
+	sample := func(card string) string {
+		b.eval(`(() => { window.samples = []; const t0 = performance.now();
+			const tick = () => { const r = document.querySelector('[data-dock]').getBoundingClientRect(); samples.push([r.width, r.left + r.width / 2]);
+				if (performance.now() - t0 < 700) requestAnimationFrame(tick); else window.sampled = true; };
+			window.sampled = false; requestAnimationFrame(tick); document.querySelector('[data-app="` + card + `"]').click(); return '' })()`)
+		b.until("the frames of the dock sampled", `window.sampled === true`)
+		return b.eval(`JSON.stringify(samples)`)
+	}
+	// smooth says the dock's width passed through widths between its two ends and its centre stayed within a pixel.
+	smooth := func(raw string) (between int, drift float64, from, to float64) {
+		var ss [][2]float64
+		if err := json.Unmarshal([]byte(raw), &ss); err != nil || len(ss) < 2 {
+			t.Fatalf("samples of the dock: %v %s", err, raw)
+		}
+		from, to = ss[0][0], ss[len(ss)-1][0]
+		for _, x := range ss {
+			if x[0] > from+1 && x[0] < to-1 {
+				between++
+			}
+			drift = max(drift, math.Abs(x[1]-ss[0][1]))
+		}
+		return between, drift, from, to
+	}
 	for _, size := range [][2]int{{1440, 900}, {390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size[0], "height": size[1]})
 		b.Open(e, "#/")
-		b.until("the desktop", `document.querySelector('[data-apps]') && document.querySelector('[data-cell="tall"]') && document.querySelector('[data-dock]')`)
+		b.until("the desktop", `document.querySelector('[data-apps]') && document.querySelector('[data-cell="tall"]') && document.querySelector('[data-dock]') && `+settled)
 		desk := b.eval(box)
-		b.eval(`(document.querySelector('[data-app="tall"]').click(), '')`)
-		b.until("the tall screen", `document.querySelectorAll('[data-block] tbody tr').length >= 20 && document.querySelector('[data-dock-active="tall"]')`)
+		between, drift, from, to := smooth(sample("tall"))
+		t.Logf("%dx%d entering a module: the dock from %.0f to %.0f wide, %d frames between, its centre within %.2f px", size[0], size[1], from, to, between, drift)
+		if between < 2 || to-from < 40 || drift > 1 {
+			t.Fatalf("%dx%d the dock widens smoothly about its centre as the module's icon comes: %d frames between %.0f and %.0f, centre moved %.2f px", size[0], size[1], between, from, to, drift)
+		}
+		b.until("the tall screen", `document.querySelectorAll('[data-block] tbody tr').length >= 20 && document.querySelector('[data-dock-active="tall"]') && `+settled)
 		tall := b.eval(box)
 		b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
-		b.until("the desktop again", `document.querySelector('[data-cell="short"]') && !document.querySelector('[data-dock-active]')`)
-		again := b.eval(box)
+		b.until("the desktop again, the module's icon gone", `document.querySelector('[data-cell="short"]') && !document.querySelector('[data-dock-active]') && `+settled)
+		if again := b.eval(box); again != desk {
+			t.Fatalf("%dx%d the desktop's dock as before: %s, then %s", size[0], size[1], desk, again)
+		}
 		b.eval(`(document.querySelector('[data-app="short"]').click(), '')`)
-		b.until("the short screen", `location.hash.startsWith('#/p/short/') && document.querySelector('[data-block]') && document.querySelector('[data-dock-active="short"]')`)
+		b.until("the short screen", `location.hash.startsWith('#/p/short/') && document.querySelector('[data-block]') && document.querySelector('[data-dock-active="short"]') && `+settled)
 		short := b.eval(box)
-		t.Logf("%dx%d dock width, left, icons, scrolls: desktop %s; tall %s; short %s", size[0], size[1], desk, tall, short)
+		b.open(b.base + "/#/p/tall/tasks")
+		b.until("the tall screen by its address", `document.querySelectorAll('[data-block] tbody tr').length >= 20 && document.querySelector('[data-dock-active="tall"]') && `+settled)
+		other := b.eval(box)
+		t.Logf("%dx%d dock width, left, centre, scrolls: desktop %s; tall %s; short %s", size[0], size[1], desk, tall, short)
 		if !strings.HasSuffix(tall, " true") || !strings.HasSuffix(short, " false") {
 			t.Fatalf("%dx%d one screen scrolls, the other does not: tall %s, short %s", size[0], size[1], tall, short)
 		}
-		if still(tall) != still(short) || still(desk) != still(again) {
-			t.Fatalf("%dx%d the dock stands still between screens of one shape: desktop %s, %s; tall %s, short %s", size[0], size[1], desk, again, tall, short)
+		if cut(tall) != cut(short) || cut(tall) != cut(other) {
+			t.Fatalf("%dx%d the dock keeps its width and left edge between modules' screens: tall %s, short %s, tall again %s", size[0], size[1], tall, short, other)
 		}
-		var dw, dl, di, mw, ml, mi int
-		fmt.Sscan(desk, &dw, &dl, &di)
-		fmt.Sscan(tall, &mw, &ml, &mi)
-		// The module's own icon is 44px and a gap of 4; its divider 1px and a margin of 2 each side and a gap of 4.
-		if mi != di+1 || mw-dw != 57 || dl-ml != 28 && dl-ml != 29 {
-			t.Fatalf("%dx%d the desktop's dock differs from a module's only by the module's icon and divider, centred: desktop %s, module %s", size[0], size[1], desk, tall)
+		var dc, mc float64
+		fmt.Sscan(strings.Fields(desk)[2], &dc)
+		fmt.Sscan(strings.Fields(tall)[2], &mc)
+		if math.Abs(dc-mc) > 1 {
+			t.Fatalf("%dx%d the dock keeps its centre between the desktop and a module: %s, %s", size[0], size[1], desk, tall)
 		}
 	}
+
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), '')`)
+	b.open(b.base + "/?still=1#/")
+	b.until("the desktop with the motion off", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-cell="tall"]') && `+settled)
+	if between, _, from, to := smooth(sample("tall")); between != 0 || to-from < 40 {
+		t.Fatalf("with the motion off the module's icon comes in a cut: %d frames between %.0f and %.0f", between, from, to)
+	}
 }
+
+// cut is the dock's width and left edge of a box.
+func cut(box string) string { return strings.Join(strings.Fields(box)[:2], " ") }

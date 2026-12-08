@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCalendarStats, IconHome, IconLayoutGrid, IconSettings, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -9,13 +9,17 @@ import { useLook } from '../theme/look';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { ModuleMark } from './ModuleHead';
-import { href, onDesktop, useRoute } from './router';
+import { href, onDesktop, still, useRoute } from './router';
 import s from './dock.module.css';
 
 // ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
 const ITEM = 48;
 const LINE = 9;
 const PAD = 12;
+
+// GROW is how long, in ms, an icon or divider takes to widen into the dock or narrow out of it.
+const GROW = 240;
+const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
 // Attention is what the dock reads of deck's one attention: its state, for Deki's pose.
 interface Attention { state: string; count: number }
@@ -47,6 +51,65 @@ function useRoom(at: RefObject<HTMLElement | null>) {
     return () => o.disconnect();
   }, [at]);
   return room;
+}
+
+// useGrow widens the element in from nothing as it comes and narrows it out as it goes, so the dock's width changes
+// smoothly about its centre; under reduced motion or with the motion off it is a cut. spec: SCR-039
+function useGrow(at: RefObject<HTMLElement | null>, gap: string, leaving: boolean, onGone: () => void) {
+  const none = { width: '0px', marginInlineStart: gap, opacity: 0 };
+  useLayoutEffect(() => {
+    const el = at.current;
+    if (!el || leaving || still()) return;
+    const whole = { width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 };
+    el.animate([none, whole], { duration: GROW, easing: EASE });
+  }, []);
+  useLayoutEffect(() => {
+    const el = at.current;
+    if (!leaving) return;
+    if (!el || still()) return onGone();
+    const a = el.animate([{ width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 }, none],
+      { duration: GROW, easing: EASE, fill: 'forwards' });
+    a.onfinish = onGone;
+    return () => a.cancel();
+  }, [leaving]);
+}
+
+// Grow holds an icon of the active part of the dock as it widens in and narrows out.
+function Grow({ leaving, onGone, children }: { leaving: boolean; onGone: () => void; children: ReactNode }) {
+  const at = useRef<HTMLSpanElement>(null);
+  useGrow(at, '-4px', leaving, onGone);
+  return <span ref={at} className={s.grow} data-dock-grow data-dock-leaving={leaving || undefined}>{children}</span>;
+}
+
+// Line is the divider before the active part, which comes and goes with it.
+function Line({ leaving, onGone }: { leaving: boolean; onGone: () => void }) {
+  const at = useRef<HTMLSpanElement>(null);
+  useGrow(at, '-6px', leaving, onGone);
+  return <span ref={at} className={s.line} data-dock-line={leaving ? undefined : true} data-dock-leaving={leaving || undefined} aria-hidden />;
+}
+
+// Kept is a part of the dock as drawn: still there, or leaving until it has narrowed out.
+interface Kept<T> { item: T; key: string; leaving: boolean; gone: () => void }
+
+// useKept keeps what left the dock drawn, at its place, until its Grow has narrowed it out.
+function useKept<T>(now: T[], key: (x: T) => string): Kept<T>[] {
+  const [left, setLeft] = useState<{ item: T; at: number }[]>([]);
+  const was = useRef<T[]>(now);
+  const keys = now.map(key).join('|');
+  useLayoutEffect(() => {
+    const here = new Set(now.map(key));
+    const before = was.current;
+    was.current = now;
+    setLeft((l) => [...l.filter((x) => !here.has(key(x.item))),
+      ...before.map((item, at) => ({ item, at })).filter((x) => !here.has(key(x.item)) && !l.some((y) => key(y.item) === key(x.item)))]);
+  }, [keys]);
+  const out: Kept<T>[] = now.map((item) => ({ item, key: key(item), leaving: false, gone: () => undefined }));
+  for (const l of [...left].sort((a, b) => a.at - b.at)) {
+    if (out.some((x) => x.key === key(l.item))) continue;
+    const gone = () => setLeft((all) => all.filter((x) => key(x.item) !== key(l.item)));
+    out.splice(Math.min(l.at, out.length), 0, { item: l.item, key: key(l.item), leaving: true, gone });
+  }
+  return out;
 }
 
 // Item is one icon of the dock: a link or a button, with a dot while its module runs and a badge of what waits.
@@ -98,6 +161,8 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const shown = active.filter((p) => kept.includes(p));
   const folded = active.filter((p) => !kept.includes(p)).sort(waitsFirst);
   const desktop = onDesktop(route);
+  const drawn = useKept(shown, (p) => p.project ?? '');
+  const lines = useKept(shown.length > 0 || folded.length > 0 ? ['line'] : [], (x) => x);
   const mark = (p: MenuEntry, data: Record<string, string>) => (
     <Item key={p.project} label={p.title} to={entryHref(p)} current={p.project === here} running={p.running} asks={p.asks} data={data}>
       <ModuleMark entry={p} />
@@ -110,8 +175,12 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
         <span className={s.glyph}><IconHome size={20} /></span>
       </Item>
       {pinned.map((p) => mark(p, { 'data-dock-pinned': p.project ?? '' }))}
-      {(shown.length > 0 || folded.length > 0) && <span className={s.line} data-dock-line aria-hidden />}
-      {shown.map((p) => mark(p, { 'data-dock-active': p.project ?? '' }))}
+      {lines.map((l) => <Line key={l.key} leaving={l.leaving} onGone={l.gone} />)}
+      {drawn.map((p) => (
+        <Grow key={p.key} leaving={p.leaving} onGone={p.gone}>
+          {mark(p.item, p.leaving ? {} : { 'data-dock-active': p.key })}
+        </Grow>
+      ))}
       {folded.length > 0 && (
         <Menu position="top" withinPortal shadow="md">
           <Menu.Target>

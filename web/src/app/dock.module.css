@@ -51,6 +51,14 @@
   display: contents;
 }
 
+/* An icon of the active part widens in and narrows out; its badge may stand a little past its edge. */
+.grow {
+  display: flex;
+  flex: none;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
 .glyph {
   display: inline-grid;
   place-items: center;

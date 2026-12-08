@@ -14,7 +14,7 @@ import (
 type Decision = askView
 
 // Of are what the processes wait for the owner to decide but their questions, oldest first, each with its buttons;
-// an answer the owner may take back holds a few seconds, as on Today.
+// an answer steps its decision aside once it went, as on Today.
 func (s *Service) Of(ctx context.Context, act registry.Actor, processes []int64, lang string) ([]Decision, error) {
 	return s.rows(ctx, act, lang, true, func(q db.Ask) bool {
 		return q.Kind != ask.KindQuestion && slices.Contains(processes, q.ProcessID.Int64)

@@ -1352,14 +1352,7 @@
                 "id": "=_id",
                 "status": "rejected"
               },
-              "when": "status in ['new', 'ready', 'asked']",
-              "undo": {
-                "command": "mark",
-                "params": {
-                  "id": "=_id",
-                  "status": "=status == 'new' ? 'new' : 'ready'"
-                }
-              }
+              "when": "status in ['new', 'ready', 'asked']"
             }
           ],
           "empty": "Nothing needs you: every work runs on a healthy model"

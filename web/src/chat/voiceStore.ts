@@ -1,9 +1,8 @@
-import { upload } from '../lib/api';
+import { errorText, upload } from '../lib/api';
 import i18n from '../lib/i18n';
 import type { Action } from '../lib/catalog.gen';
 import { press } from '../screen/press';
 import { createStore, useStore } from '../lib/store';
-import { errorText } from '../lib/notify';
 import { fromFile, record, type Recording } from './voice';
 
 // VoiceState is the voice of the owner: seconds of the recording going on from 1, pieces being turned into text,

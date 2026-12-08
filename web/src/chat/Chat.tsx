@@ -164,7 +164,7 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
             {value.turn && <Turn turn={value.turn} />}
             <WorkStrip running={value.running ?? []} recent={value.recent ?? []} iconOf={topics.iconOf} />
             <Picked onReply={reply} />
-            <Composer text={text} setText={setText} files={files} busy={chat.busy} transcribe={value.transcribe}
+            <Composer text={text} setText={setText} files={files} busy={chat.busy} failed={chat.error} transcribe={value.transcribe}
               quote={quote} onUnquote={() => setQuote(undefined)} onNewTopic={() => topics.pick('new')}
               onSend={(detached) => { if (text.trim()) history.push(text.trim()); void chat.send(text, detached); }} onWalk={history.walk}
               onEdit={(v) => { setText(v); chat.forgetKey(); }} />

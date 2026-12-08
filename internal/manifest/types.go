@@ -526,9 +526,9 @@ type Action struct {
 	Download bool `json:"download,omitempty"`
 	Confirm  bool `json:"confirm,omitempty"`
 	Primary  bool `json:"primary,omitempty"`
-	// Hold sends the call a few seconds after the press, while the owner may still take it back.
+	// Hold steps the part of the screen the button stands in aside once its call went through.
 	Hold bool `json:"hold,omitempty"`
-	// Undo is the call that takes the button's call back, offered for a moment after it went through.
+	// Undo is gone: read only to warn, so a save refuses it.
 	Undo *Action `json:"undo,omitempty"`
 	// Allows are the calls the press stands for the owner's yes to in the run the button's command starts: the run
 	// itself makes such a call with the same params without asking.

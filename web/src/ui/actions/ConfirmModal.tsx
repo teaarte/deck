@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Code, Group, List, Loader, Modal, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { liveRead } from '../../lib/live';
-import { errorText } from '../../lib/notify';
+import { errorText } from '../../lib/api';
 
 type Part = { kind: string; name: string };
 

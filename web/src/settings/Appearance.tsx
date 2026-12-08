@@ -7,8 +7,8 @@ import { ACCENTS, DENSITIES, FONTS, setLook, useLook, type Look } from '../theme
 import { useWorn, endPreview } from '../theme/worn';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { press, useBlockContext } from '../screen/press';
+import { Failed } from '../ui/actions/Failed';
 import { Pushes } from './Pushes';
-import { notifyError } from '../lib/notify';
 import { languageSetting } from '../lib/i18n';
 
 // OPTIONS are the words of the values of the look.
@@ -75,10 +75,11 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
 interface ThemeRow { name: string; title: string; current: boolean; problems?: string[]; use?: Action }
 
 // Theme is the theme of the whole deck, from the shipped ones and the owner's; one with an accent gives it to this device.
-// draws are the buttons that ask the master to draw in it.
+// draws are the buttons that ask the master to draw in it; why a pick or a press failed shows under them.
 function Theme({ draws }: { draws: Action[] }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
+  const [failed, setFailed] = useState('');
   const worn = useWorn();
   const listed = useLiveRead<ThemeRow[]>('deck.themes_list', {}, []);
   const rows = listed.length ? listed : [{ name: worn.name, title: worn.title, current: true }];
@@ -86,25 +87,27 @@ function Theme({ draws }: { draws: Action[] }) {
   const pick = async (name: string) => {
     const use = rows.find((r) => r.name === name)?.use;
     if (!use) return;
+    setFailed('');
     const r = await press(ctx, use);
-    if (r.error) return notifyError(r.error, t('Theme'));
+    if (r.error) return setFailed(r.error);
     endPreview();
     const accent = (r.result as { accent?: string } | undefined)?.accent;
     if (accent) setLook({ accent });
   };
   const ask = async (act: Action) => {
+    setFailed('');
     const r = await press(ctx, act);
-    if (r.error) notifyError(r.error, act.label);
+    if (r.error) setFailed(`${act.label}: ${r.error}`);
   };
   return (
-    <Stack gap={4}>
+    <Failed error={failed} onClose={() => setFailed('')}><Stack gap={4}>
       <Choice label={t('Theme')} name="theme" value={current} options={rows.map((r) => r.name)}
         labels={Object.fromEntries(rows.map((r) => [r.name, r.title]))} onChange={(v) => void pick(v)} />
       {draws.map((a, i) => (
         <Button key={a.label} variant="subtle" size="compact-sm" leftSection={<IconSparkles size={14} />} onClick={() => void ask(a)}
           {...{ [i ? 'data-draw-pictures' : 'data-fill-covers']: true }} className="deck-start">{a.label}</Button>
       ))}
-    </Stack>
+    </Stack></Failed>
   );
 }
 
@@ -113,13 +116,19 @@ function Language({ act }: { act?: Action }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
   const [value, setValue] = useState(languageSetting);
+  const [failed, setFailed] = useState('');
   const label = act?.label ?? t('Language of the interface (for the whole workspace)');
   const pick = async (v: string) => {
     setValue(v);
+    setFailed('');
     if (!act?.input) return;
     const r = await press(ctx, act, { [act.input]: v });
-    if (r.error) notifyError(r.error, label);
+    if (r.error) setFailed(r.error);
   };
-  return <Choice label={label} name="language" value={value} options={['auto', 'en', 'ru']}
-    labels={{ auto: t('As the system'), en: 'English', ru: 'Русский' }} onChange={(v) => void pick(v)} />;
+  return (
+    <Failed error={failed} onClose={() => setFailed('')}>
+      <div><Choice label={label} name="language" value={value} options={['auto', 'en', 'ru']}
+        labels={{ auto: t('As the system'), en: 'English', ru: 'Русский' }} onChange={(v) => void pick(v)} /></div>
+    </Failed>
+  );
 }

@@ -103,8 +103,8 @@ func TestRealBrowserTenQuickPressesEachGetAnAnswer(t *testing.T) {
 		b.Open(e, "#/p/picker/main")
 		b.until("ten Apply buttons", applies+`.length === 10`)
 		// A busy button hides its label, so the busy ones are counted as they go, from the press on.
-		// Notes close after a few seconds, so their texts are kept as they show.
-		b.eval(`(() => { window.notes = []; new MutationObserver(() => document.querySelectorAll('.mantine-Notification-root').forEach((x) => window.notes.push(x.innerText)))
+		// A failure under a button closes on a click elsewhere, so what showed is kept as it shows.
+		b.eval(`(() => { window.notes = []; new MutationObserver(() => document.querySelectorAll('[data-failed-press]').forEach((x) => window.notes.push(x.innerText)))
 			.observe(document.body, { childList: true, subtree: true, characterData: true }); return '' })()`)
 		b.eval(`(() => { window.most = 0; const t0 = performance.now(); (function watch() {
 			window.most = Math.max(window.most, document.querySelectorAll('button[data-loading]').length);
@@ -115,7 +115,9 @@ func TestRealBrowserTenQuickPressesEachGetAnAnswer(t *testing.T) {
 		want := 10 * (i + 1)
 		e.Until("a run of every press", func() bool { return runs() == want })
 		b.until("every press told how it went, nothing to answer over the screen", applies+`.length === 10 && `+applies+`.every((x) => x.dataset.loading === undefined) && !document.querySelector('[data-press-ask]')`)
-		b.until("the ends of the runs told in one note", `window.notes.some((x) => x.includes('Apply: done ×'))`)
+		if got := b.eval(`JSON.stringify(window.notes)`); got != "[]" {
+			t.Fatalf("runs that ended well tell nothing over the buttons on a %s: %s", size.name, got)
+		}
 		b.shot("ten-presses-done-" + size.name)
 		if got := runs(); got != want {
 			t.Fatalf("the press again of a busy button on a %s sent no call of its own: %d runs, want %d", size.name, got, want)
@@ -188,5 +190,65 @@ func TestRealBrowserANewAskComesToTodayLive(t *testing.T) {
 	b.shot("today-live-ask")
 	if got := b.eval(`String(performance.getEntriesByType('navigation').length)`); !strings.HasPrefix(got, "1") {
 		t.Fatalf("the page was not reloaded: %s", got)
+	}
+}
+
+// shelfScript does well, or fails with why when its button says break.
+const shelfScript = `import json, sys
+inp = json.load(sys.stdin)
+if inp.get("type") == "break":
+    print(json.dumps({"error": "the shelf is full", "type": "input.invalid"}))
+    sys.exit(2)
+print("{}")
+`
+
+// TestRealBrowserPressesShowNothingOverTheIsland: presses that go well tell nothing on top of the screen, one that fails
+// says why under its button, and the island stays free after several in a row: DECK_REAL_BROWSER=1.
+func TestRealBrowserPressesShowNothingOverTheIsland(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("shelf", harness.ScriptManifest("main", "", `, "screens": [{"name": "main", "title": "Shelf", "blocks": [
+    {"type": "actions", "title": "Shelf", "actions": [{"label": "Fine", "command": "main", "params": {"type": "fine"}},
+      {"label": "Breaks", "command": "main", "params": {"type": "break"}}]}]}], "menu": ["main"]`))
+	e.SaveScript("shelf", "scripts/main.py", shelfScript)
+	runs := func(state string) int {
+		n := 0
+		for _, p := range e.Procs() {
+			if p.Command == "main" && p.State == state {
+				n++
+			}
+		}
+		return n
+	}
+
+	b := Open(t)
+	b.Open(e, "#/p/shelf/main")
+	button := func(label string) string {
+		return `[...document.querySelectorAll('[data-block] button')].find((x) => x.innerText.trim() === '` + label + `')`
+	}
+	b.until("the buttons", button("Fine")+` && `+button("Breaks"))
+	// Anything that floats over the page after a press is kept as it shows: a note, a toast, an Undo.
+	b.eval(`(() => { window.over = []; new MutationObserver(() => document.querySelectorAll('.mantine-Notification-root, [data-undo], [data-toast]:not([data-press-ask])')
+		.forEach((x) => window.over.push(x.innerText))).observe(document.body, { childList: true, subtree: true, characterData: true }); return '' })()`)
+	free := `(() => { const p = document.querySelector('[data-island-pill]'); if (!p) return false; const r = p.getBoundingClientRect();
+		return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-island]') })()`
+	for i := 1; i <= 4; i++ {
+		b.eval(`(` + button("Fine") + `.click(), '')`)
+		e.Until("the run of the press", func() bool { return runs("done") == i })
+		b.until("the button free again", button("Fine")+`.dataset.loading === undefined`)
+	}
+	b.eval(`(` + button("Breaks") + `.click(), '')`)
+	b.until("why it failed under the button", `(() => { const f = document.querySelector('[data-failed-press]'), r = `+button("Breaks")+`.getBoundingClientRect();
+		return f?.innerText.includes('the shelf is full') && f.getBoundingClientRect().top >= r.bottom - 2 })()`)
+	b.shot("presses-failed")
+	if got := b.eval(`String(` + free + `)`); got != "true" {
+		t.Fatalf("after several presses the island's centre is the island")
+	}
+	if got := b.eval(`JSON.stringify(window.over)`); got != "[]" {
+		t.Fatalf("a press shows nothing over the page, failed or not: %s", got)
+	}
+	if n := runs("error"); n != 1 {
+		t.Fatalf("the press that breaks made its run: %d", n)
 	}
 }

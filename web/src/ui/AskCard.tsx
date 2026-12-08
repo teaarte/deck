@@ -4,7 +4,7 @@ import { IconHandStop } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { ChatValue } from '../lib/catalog.gen';
 import { ActionButton } from './actions/ActionButton';
-import { Holding } from './actions/undo';
+import { Holding } from './actions/usePress';
 import { Deadline } from './Deadline';
 import { Details } from './Details';
 
@@ -12,12 +12,12 @@ import { Details } from './Details';
 export type Ask = NonNullable<ChatValue['asks']>[number];
 
 // AskCard is the one card of an ask in the chat, the press toast and the island: its words, details folded, buttons in
-// the server's order; later sets it aside, and it steps aside while a held answer may still be taken back.
+// the server's order; later sets it aside, and it steps aside once a held answer went through.
 export function AskCard({ ask, onLater, onHeld, className, ...attrs }: { ask: Ask; onLater?: () => void; onHeld?: (held: boolean) => void; className?: string }
   & HTMLAttributes<HTMLDivElement>) {
   const { t } = useTranslation();
   const [held, hold] = useState(false);
-  const setHeld = (h: boolean) => { hold(h); onHeld?.(h); };
+  const setHeld = () => { hold(true); onHeld?.(true); };
   const [aside, setAside] = useState(false);
   if (held || aside) return null;
   const change = ask.change || (ask.diff ? '' : ask.where);

@@ -76,19 +76,17 @@ func TestRealBrowserWebClient(t *testing.T) {
 	b.eval(`(() => { const i = ` + in + `.map(r => r.querySelector('input')).find(Boolean);
 		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'keep me');
 		i.dispatchEvent(new Event('input', { bubbles: true })); return '' })()`)
-	b.eval(press("Send"))
-	b.until("the toast that offers to take the answer back", `document.querySelector('[data-toast]')?.innerText.includes('Deny because')`)
-	b.eval(`(document.querySelector('[data-undo-button]').click(), '')`)
-	b.until("the decision back after Undo", `document.querySelector('[data-of]')?.innerText === '1 of 3' && `+card+`.innerText.includes('POST')`)
+	b.eval(press("Cancel"))
+	b.until("the decision as it was after Cancel", `!`+in+`.some(r => r.querySelector('input')) && document.querySelector('[data-of]')?.innerText === '1 of 3' && `+card+`.innerText.includes('POST')`)
 	if n := front.answers.Load(); n != 0 {
-		t.Fatalf("an answer taken back is never sent: %d", n)
+		t.Fatalf("a reason cancelled sends no answer: %d", n)
 	}
 
 	full := front.full.Load()
 	b.eval(`(() => { const x = [...` + card + `.querySelectorAll('button')].find(x => x.innerText === 'Allow once: post'); x.click(); x.click(); return '' })()`)
-	b.until("the allowed one steps aside at once", `document.querySelector('[data-of]')?.innerText === '1 of 2'`)
+	b.until("the allowed one steps aside once its answer went", `document.querySelector('[data-of]')?.innerText === '1 of 2'`)
 	b.shot("cockpit-hold")
-	e.Until("the answer once its moment passed", func() bool { return front.answers.Load() == 1 })
+	e.Until("the answer sent at once", func() bool { return front.answers.Load() == 1 })
 	b.until("the allowed one gone", `document.querySelector('[data-focus]')?.dataset.left === '2'`)
 	if n, calls := front.answers.Load(), len(svc.Requests()); n != 1 || calls != 1 {
 		t.Fatalf("a second press while the call waits sends nothing: %d answers, %d calls", n, calls)

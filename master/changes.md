@@ -1378,3 +1378,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   closes it, and a new revision of its manifest replaces it. `project_draft_list` gives `grants` and `first`.
   Modules: a prompt or skill that tells the owner to find a draft on its card may say it waits on Today too; a script
   that expects `asks_list` empty beside a draft skips the asks of kind `enable`.
+- 2026-12-08: a press shows no note at the top of the screen and no Undo after it; why a press failed shows at its
+  button. A button's `undo` is gone: a module whose button names it is read with a warning and saved only without it.
+  `hold` no longer waits before the call: the part of the screen the button stands in steps aside once its call went.
+  Modules: drop `undo` from every button of the manifest; a command's own `undo` (the change line's) stays.

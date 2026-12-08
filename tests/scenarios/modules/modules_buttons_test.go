@@ -71,35 +71,39 @@ func TestAModuleButtonShowsWhereItHoldsAndTakesValuesFromTheRow(t *testing.T) {
 	}
 }
 
-// TestUndoOfAModuleButtonIsACallOfItsOwn: a module's button takes back its call by a command of the project; undo
-// stands in for a yes and takes nothing the owner types.
-func TestUndoOfAModuleButtonIsACallOfItsOwn(t *testing.T) {
+// TestTheUndoOfAButtonIsGone: a save refuses a button with undo; one an older deck stored is read with a warning and its
+// screen draws the button with no undo.
+func TestTheUndoOfAButtonIsGone(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
-	with := func(undo string) string {
-		return strings.Replace(harness.WebNotes, `"actions": [{"label": "Open", "screen": "note"}]`,
-			`"actions": [{"label": "Open", "screen": "note"}, {"label": "Mark", "command": "mark"`+undo+`}]`, 1)
+	undone := strings.Replace(harness.WebNotes, `"actions": [{"label": "Open", "screen": "note"}]`,
+		`"actions": [{"label": "Open", "screen": "note"}, {"label": "Mark", "command": "mark", "undo": {"command": "tag", "params": {"tag": "=title"}}}]`, 1)
+	if undone == harness.WebNotes {
+		t.Fatal("the fixture lost its button Open")
 	}
-	for undo, want := range map[string]string{
-		`, "confirm": true, "undo": {"command": "tag"}`:                 "asks no yes first",
-		`, "undo": {"command": "tag", "input": "tag"}`:                  "a command with params, nothing else",
-		`, "undo": {"screen": "note"}`:                                  "a command with params, nothing else",
-		`, "undo": {"command": "tag", "until": "2026-01-01T00:00:00Z"}`: "a command with params, nothing else",
-		`, "undo": {"command": "nope"}`:                                 "nope",
-	} {
-		e.Refused("deck.project_create", map[string]any{"name": "bad", "manifest": with(undo)}, 422, want)
+	e.Refused("deck.project_create", map[string]any{"name": "bad", "manifest": undone}, 422, "undo is gone")
+	e.Project("web", harness.WebNotes)
+	// A button an older deck saved before its undo was gone.
+	e.PlantRevision("web", "manifest.json", undone)
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &read)
+	if !slices.ContainsFunc(read.Warnings, func(w string) bool { return strings.Contains(w, "undo is gone") }) {
+		t.Fatalf("a stored undo of a button is a warning on read: %v", read.Warnings)
 	}
-	e.Project("web", with(`, "undo": {"command": "tag", "params": {"tag": "=title"}}`))
 	e.Must("deck.record_upsert", map[string]any{"project": "web", "collection": "notes", "records": `{"title": "alpha"}`}, nil)
-	found := false
+	marked := false
 	for _, b := range e.View("web", "main", nil).All() {
 		for _, a := range b.Actions() {
-			undo, _ := a["undo"].(map[string]any)
-			found = found || undo["verb"] == "undo" && undo["command"] == "web.tag" && harness.SameJSON(undo["params"], `{"tag":"alpha"}`)
+			if a["label"] == "Mark" {
+				marked = true
+				if _, ok := a["undo"]; ok {
+					t.Fatalf("a button is drawn with no undo: %v", a)
+				}
+			}
 		}
 	}
-	if !found {
-		t.Fatal("the undo of a module's button calls the project's command with params from the row")
+	if !marked {
+		t.Fatal("the stored button is drawn")
 	}
 }
 

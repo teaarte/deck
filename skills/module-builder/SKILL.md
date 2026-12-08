@@ -189,8 +189,8 @@ to pick and how they fit.
   (an `after` trigger); amounts in several currencies are a total per currency. Files are a `media` block.
   A value in the manifest — action `params`, form `values`, a source's `input` — is fixed text or `=<expression>`
   over the item it is on: `=_id` is a number, so that input field is an `integer`. An action passes every required
-  parameter of its command; a choice in a row is one action per option. A button whose call the owner may want back
-  names `undo`; one whose run makes an external call the row shows names it in `allows` (the press is the owner's
+  parameter of its command; a choice in a row is one action per option. A button has no `undo`; one whose run makes
+  an external call the row shows names it in `allows` (the press is the owner's
   yes to exactly that call) — not for calls that spend money or change a skill. A row of the module's own collection
   may carry `{"label": "Delete", "command": "deck.record_delete"}`. No button only opens the chat: Deki's button is
   on every screen. A board drag presses the button whose `input` is `status`; a focus list (`"focus": true`) is a

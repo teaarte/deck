@@ -12,7 +12,6 @@
     "@mantine/charts": "9.6.3",
     "@mantine/core": "9.6.3",
     "@mantine/hooks": "9.6.3",
-    "@mantine/notifications": "9.6.3",
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/core": "2.3.1",
     "@modelcontextprotocol/ext-apps": "2.0.3",

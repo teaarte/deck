@@ -644,9 +644,6 @@
                   "tone": {
                     "type": "string"
                   },
-                  "undo": {
-                    "type": "object"
-                  },
                   "until": {
                     "type": "string"
                   },
@@ -805,9 +802,6 @@
                         },
                         "tone": {
                           "type": "string"
-                        },
-                        "undo": {
-                          "type": "object"
                         },
                         "until": {
                           "type": "string"
@@ -1136,9 +1130,6 @@
                     },
                     "tone": {
                       "type": "string"
-                    },
-                    "undo": {
-                      "type": "object"
                     },
                     "until": {
                       "type": "string"
@@ -1908,9 +1899,6 @@
               "tone": {
                 "type": "string"
               },
-              "undo": {
-                "type": "object"
-              },
               "until": {
                 "type": "string"
               },
@@ -2019,9 +2007,6 @@
               "tone": {
                 "type": "string"
               },
-              "undo": {
-                "type": "object"
-              },
               "until": {
                 "type": "string"
               },
@@ -2129,9 +2114,6 @@
               },
               "tone": {
                 "type": "string"
-              },
-              "undo": {
-                "type": "object"
               },
               "until": {
                 "type": "string"
@@ -2281,9 +2263,6 @@
                     },
                     "tone": {
                       "type": "string"
-                    },
-                    "undo": {
-                      "type": "object"
                     },
                     "until": {
                       "type": "string"
@@ -2474,9 +2453,6 @@
                               "tone": {
                                 "type": "string"
                               },
-                              "undo": {
-                                "type": "object"
-                              },
                               "until": {
                                 "type": "string"
                               },
@@ -2598,9 +2574,6 @@
                                   },
                                   "tone": {
                                     "type": "string"
-                                  },
-                                  "undo": {
-                                    "type": "object"
                                   },
                                   "until": {
                                     "type": "string"
@@ -2733,9 +2706,6 @@
                         },
                         "tone": {
                           "type": "string"
-                        },
-                        "undo": {
-                          "type": "object"
                         },
                         "until": {
                           "type": "string"
@@ -2888,9 +2858,6 @@
                         "tone": {
                           "type": "string"
                         },
-                        "undo": {
-                          "type": "object"
-                        },
                         "until": {
                           "type": "string"
                         },
@@ -3004,9 +2971,6 @@
                               },
                               "tone": {
                                 "type": "string"
-                              },
-                              "undo": {
-                                "type": "object"
                               },
                               "until": {
                                 "type": "string"
@@ -3127,9 +3091,6 @@
                         },
                         "tone": {
                           "type": "string"
-                        },
-                        "undo": {
-                          "type": "object"
                         },
                         "until": {
                           "type": "string"
@@ -3287,9 +3248,6 @@
                               },
                               "tone": {
                                 "type": "string"
-                              },
-                              "undo": {
-                                "type": "object"
                               },
                               "until": {
                                 "type": "string"
@@ -3458,9 +3416,6 @@
               },
               "tone": {
                 "type": "string"
-              },
-              "undo": {
-                "type": "object"
               },
               "until": {
                 "type": "string"
@@ -3646,9 +3601,6 @@
                             "tone": {
                               "type": "string"
                             },
-                            "undo": {
-                              "type": "object"
-                            },
                             "until": {
                               "type": "string"
                             },
@@ -3770,9 +3722,6 @@
                                 },
                                 "tone": {
                                   "type": "string"
-                                },
-                                "undo": {
-                                  "type": "object"
                                 },
                                 "until": {
                                   "type": "string"
@@ -3905,9 +3854,6 @@
                       },
                       "tone": {
                         "type": "string"
-                      },
-                      "undo": {
-                        "type": "object"
                       },
                       "until": {
                         "type": "string"
@@ -4069,9 +4015,6 @@
               },
               "tone": {
                 "type": "string"
-              },
-              "undo": {
-                "type": "object"
               },
               "until": {
                 "type": "string"
@@ -4529,9 +4472,6 @@
                               "tone": {
                                 "type": "string"
                               },
-                              "undo": {
-                                "type": "object"
-                              },
                               "until": {
                                 "type": "string"
                               },
@@ -4653,9 +4593,6 @@
                                   },
                                   "tone": {
                                     "type": "string"
-                                  },
-                                  "undo": {
-                                    "type": "object"
                                   },
                                   "until": {
                                     "type": "string"
@@ -4788,9 +4725,6 @@
                         },
                         "tone": {
                           "type": "string"
-                        },
-                        "undo": {
-                          "type": "object"
                         },
                         "until": {
                           "type": "string"
@@ -5035,9 +4969,6 @@
                               "tone": {
                                 "type": "string"
                               },
-                              "undo": {
-                                "type": "object"
-                              },
                               "until": {
                                 "type": "string"
                               },
@@ -5159,9 +5090,6 @@
                                   },
                                   "tone": {
                                     "type": "string"
-                                  },
-                                  "undo": {
-                                    "type": "object"
                                   },
                                   "until": {
                                     "type": "string"
@@ -5294,9 +5222,6 @@
                         },
                         "tone": {
                           "type": "string"
-                        },
-                        "undo": {
-                          "type": "object"
                         },
                         "until": {
                           "type": "string"
@@ -5530,9 +5455,6 @@
                     "tone": {
                       "type": "string"
                     },
-                    "undo": {
-                      "type": "object"
-                    },
                     "until": {
                       "type": "string"
                     },
@@ -5681,9 +5603,6 @@
                     },
                     "tone": {
                       "type": "string"
-                    },
-                    "undo": {
-                      "type": "object"
                     },
                     "until": {
                       "type": "string"
@@ -5842,9 +5761,6 @@
                     },
                     "tone": {
                       "type": "string"
-                    },
-                    "undo": {
-                      "type": "object"
                     },
                     "until": {
                       "type": "string"
@@ -6012,9 +5928,6 @@
                   "tone": {
                     "type": "string"
                   },
-                  "undo": {
-                    "type": "object"
-                  },
                   "until": {
                     "type": "string"
                   },
@@ -6134,9 +6047,6 @@
                         },
                         "tone": {
                           "type": "string"
-                        },
-                        "undo": {
-                          "type": "object"
                         },
                         "until": {
                           "type": "string"
@@ -6282,9 +6192,6 @@
                   },
                   "tone": {
                     "type": "string"
-                  },
-                  "undo": {
-                    "type": "object"
                   },
                   "until": {
                     "type": "string"
@@ -7159,9 +7066,6 @@
                 "tone": {
                   "type": "string"
                 },
-                "undo": {
-                  "type": "object"
-                },
                 "until": {
                   "type": "string"
                 },
@@ -7275,9 +7179,6 @@
                 },
                 "tone": {
                   "type": "string"
-                },
-                "undo": {
-                  "type": "object"
                 },
                 "until": {
                   "type": "string"
@@ -8285,9 +8186,6 @@
                   "tone": {
                     "type": "string"
                   },
-                  "undo": {
-                    "type": "object"
-                  },
                   "until": {
                     "type": "string"
                   },
@@ -8446,9 +8344,6 @@
                 "tone": {
                   "type": "string"
                 },
-                "undo": {
-                  "type": "object"
-                },
                 "until": {
                   "type": "string"
                 },
@@ -8562,9 +8457,6 @@
                 },
                 "tone": {
                   "type": "string"
-                },
-                "undo": {
-                  "type": "object"
                 },
                 "until": {
                   "type": "string"
@@ -9787,9 +9679,6 @@
               "tone": {
                 "type": "string"
               },
-              "undo": {
-                "type": "object"
-              },
               "until": {
                 "type": "string"
               },
@@ -10835,9 +10724,6 @@
                   "tone": {
                     "type": "string"
                   },
-                  "undo": {
-                    "type": "object"
-                  },
                   "until": {
                     "type": "string"
                   },
@@ -11005,9 +10891,6 @@
                   },
                   "tone": {
                     "type": "string"
-                  },
-                  "undo": {
-                    "type": "object"
                   },
                   "until": {
                     "type": "string"
@@ -11195,9 +11078,6 @@
                   "tone": {
                     "type": "string"
                   },
-                  "undo": {
-                    "type": "object"
-                  },
                   "until": {
                     "type": "string"
                   },
@@ -11365,9 +11245,6 @@
                   },
                   "tone": {
                     "type": "string"
-                  },
-                  "undo": {
-                    "type": "object"
                   },
                   "until": {
                     "type": "string"
@@ -11547,9 +11424,6 @@
                     "tone": {
                       "type": "string"
                     },
-                    "undo": {
-                      "type": "object"
-                    },
                     "until": {
                       "type": "string"
                     },
@@ -11717,9 +11591,6 @@
                     },
                     "tone": {
                       "type": "string"
-                    },
-                    "undo": {
-                      "type": "object"
                     },
                     "until": {
                       "type": "string"
@@ -13865,9 +13736,6 @@
               },
               "tone": {
                 "type": "string"
-              },
-              "undo": {
-                "type": "object"
               },
               "until": {
                 "type": "string"
@@ -17026,9 +16894,6 @@
                   "tone": {
                     "type": "string"
                   },
-                  "undo": {
-                    "type": "object"
-                  },
                   "until": {
                     "type": "string"
                   },
@@ -18417,9 +18282,6 @@
               "tone": {
                 "type": "string"
               },
-              "undo": {
-                "type": "object"
-              },
               "until": {
                 "type": "string"
               },
@@ -18746,9 +18608,6 @@
                 "tone": {
                   "type": "string"
                 },
-                "undo": {
-                  "type": "object"
-                },
                 "until": {
                   "type": "string"
                 },
@@ -18915,9 +18774,6 @@
                   },
                   "tone": {
                     "type": "string"
-                  },
-                  "undo": {
-                    "type": "object"
                   },
                   "until": {
                     "type": "string"

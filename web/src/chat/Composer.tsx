@@ -28,9 +28,10 @@ function Picture({ file }: { file: File }) {
 // Quoting is the message, or the part of it, the message being written replies to: its text as the composer shows it.
 export type Quoting = { message: number; text: string; part?: string };
 
-// Composer is where the owner writes: the screen the message goes with, the quote, the files, the text, voice and send.
-export function Composer({ text, setText, files, busy, transcribe, quote, onUnquote, onSend, onNewTopic, onEdit, onWalk }: {
-  text: string; setText: (f: (prev: string) => string) => void; files: ReturnType<typeof useAttachments>; busy: boolean; transcribe?: Action;
+// Composer is where the owner writes: the screen the message goes with, the quote, the files, the text, voice and send;
+// failed is why the last message was not sent.
+export function Composer({ text, setText, files, busy, failed, transcribe, quote, onUnquote, onSend, onNewTopic, onEdit, onWalk }: {
+  text: string; setText: (f: (prev: string) => string) => void; files: ReturnType<typeof useAttachments>; busy: boolean; failed?: string; transcribe?: Action;
   quote?: Quoting; onUnquote: () => void;
   onSend: (detached: boolean) => void; onNewTopic: () => void; onEdit: (text: string) => void;
   onWalk: (dir: 1 | -1, text: string) => string | undefined;
@@ -97,6 +98,7 @@ export function Composer({ text, setText, files, busy, transcribe, quote, onUnqu
           ))}
         </Group>
       )}
+      {(failed || voice.error) && <Text size="xs" c="red" className="deck-wrap" data-send-failed>{failed || voice.error}</Text>}
       {voice.failed && !voice.hearing && (
         <Group gap={6} wrap="nowrap" data-voice-failed>
           <Text size="xs" c="red" className="deck-grow" lineClamp={2}>{t('The recording is kept, not turned into text: {{error}}', { error: voice.failed })}</Text>

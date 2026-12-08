@@ -191,15 +191,6 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 				}
 			}
 		}
-		if a.Undo != nil {
-			u := *a.Undo
-			u.Verb = "undo"
-			undo, err := r.action(u, id, env)
-			if err != nil {
-				return nil, fmt.Errorf("undo: %w", err)
-			}
-			act.Undo = undo
-		}
 	}
 	return act, failed
 }

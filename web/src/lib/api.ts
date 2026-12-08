@@ -17,6 +17,9 @@ export type Effect = 'done' | 'started' | 'waiting' | 'unchanged';
 // Answer is the JSON result of a command and, for a read, the topics after which it gives another; what the call did.
 export interface Answer<T> { data: T; topics: string[]; effect: Effect }
 
+// errorText is the message of a failure as the owner reads it.
+export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
 // Refusal is a call deck refused or failed, with its HTTP status: 410 says what it acted on is over already.
 export class Refusal extends Error {
   constructor(text: string, readonly status: number) { super(text); }

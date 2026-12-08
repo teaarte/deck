@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Group, Modal, Stack, Text, getDefaultZIndex } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { errorText } from '../lib/notify';
+import { errorText } from '../lib/api';
 import { login, useTouch } from '../lib/signin';
 
 // TouchKey asks the owner to touch their passkey for a call that changes what deck trusts for long; the touch signs this

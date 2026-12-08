@@ -121,8 +121,7 @@ func TestRealBrowserMasterChat(t *testing.T) {
 	b.until("the yes it waits for, in the topic", `document.querySelector('[data-chat-ask] [data-verb="allow"]')?.innerText.includes('notes.post') || document.querySelector('[data-chat-ask] [data-verb="allow"]')?.innerText.includes('post')`)
 	b.shot("chat-ask")
 	b.eval(`(document.querySelector('[data-chat-ask] [data-verb="allow"]').click(), '')`)
-	b.until("the card steps aside while the yes holds", `!document.querySelector('[data-chat-ask]') && document.querySelector('[data-toast]')`)
-	b.until("the call made after the hold", `document.querySelector('[data-toast]') === null`)
+	b.until("the card steps aside once the yes went", `!document.querySelector('[data-chat-ask]')`)
 	e.Until("the call made", func() bool { return len(svc.Requests()) == 1 })
 
 	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "flat", "radius": "0"}`}, nil)

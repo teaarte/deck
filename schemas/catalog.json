@@ -332,7 +332,7 @@
         "stays": {"type": "boolean", "description": "The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may."},
         "from_block": {"type": "array", "items": {"type": "string"}, "description": "The fields a custom block's call fills beside params; the host refuses any other."},
         "from_items": {"type": "array", "items": {"type": "string"}, "description": "The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page."},
-        "confirm": {"type": "boolean", "description": "The client asks the owner before the call: a button of deck that deletes or revokes."}, "hold": {"type": "boolean", "description": "The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision."},
+        "confirm": {"type": "boolean", "description": "The client asks the owner before the call: a button of deck that deletes or revokes."}, "hold": {"type": "boolean", "description": "The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision."},
         "parts": {"type": "string", "description": "With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came."},
         "options": {"type": "array", "items": {"type": "string"}, "description": "Values the owner picks the input from."},
         "labels": {"type": "array", "items": {"type": "string"}, "description": "Each option in the owner's language, when one differs from its value."},
@@ -341,8 +341,7 @@
         "logos": {"type": "array", "items": {"type": "string"}, "description": "Words naming the model or provider of each option, whose mark the client draws, in the order of options."},
         "pick": {"type": "string", "description": "The table column with the same pick draws the button as a picker of its options in the cell."},
         "chat": {"type": "boolean", "description": "With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it."},
-        "download": {"type": "boolean", "description": "With a command, the result names a stored file (file), which the client downloads."},
-        "undo": {"$ref": "#/$defs/action", "description": "The call that takes this one back; the client offers it for a moment after the call went through."}
+        "download": {"type": "boolean", "description": "With a command, the result names a stored file (file), which the client downloads."}
       }
     },
     "values": {

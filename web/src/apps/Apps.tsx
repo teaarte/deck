@@ -13,7 +13,6 @@ import { useStore } from '../lib/store';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
 import { nameHash } from '../lib/format';
-import { notifyError } from '../lib/notify';
 import type { Action } from '../lib/catalog.gen';
 import { press } from '../screen/press';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -142,6 +141,9 @@ export function Apps() {
   const ids = [...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
   const [placing, setPlacing] = useState(route.params?.arrange === '1');
   const [moved, setMoved] = useState<Cell[]>();
+  // failed is why the last press on the cards failed: a save of the tiles, a pin or a skin asked for.
+  const [failed, setFailed] = useState('');
+  const fail = (what: string | undefined) => (r: { error?: string }) => setFailed(r.error ? `${what}: ${r.error}` : '');
   // The gear's "Arrange the desktop" opens the placing by the address, on the desktop already too.
   useEffect(() => {
     if (!route.params?.arrange) return;
@@ -171,7 +173,7 @@ export function Apps() {
       ...Object.entries(into).filter(([id]) => shown.has(id)).map(([id, f]) => ({ id, in: f, x: 0, y: 0, w: 1, h: 1 }))];
     q.queue = q.queue.then(async () => {
       const r = save ? await press(undefined, save, { cards: JSON.stringify(cards) }) : {};
-      if (r.error) notifyError(r.error, t('The tiles could not be placed'));
+      fail(t('The tiles could not be placed'))(r);
     }).finally(() => { q.left--; });
   };
   // resize gives a card a size; the cards it now covers step down to the first free cells under it.
@@ -276,7 +278,7 @@ export function Apps() {
     // Deki makes the look of a module's widget, a skin, on the owner's word.
     const ask = placing && asks && (
       <Button size="compact-xs" variant="default" className={s.draw} leftSection={<IconSparkles size={13} />} data-widget-draw
-        onClick={() => void press(undefined, asks, { screen: JSON.stringify({ screen: 'apps', project: id, size: `${w}x${h}` }) }).then((r) => { if (r.error) notifyError(r.error, asks.label); })}>
+        onClick={() => void press(undefined, asks, { screen: JSON.stringify({ screen: 'apps', project: id, size: `${w}x${h}` }) }).then(fail(asks.label))}>
         {asks.label}
       </Button>
     );
@@ -315,6 +317,7 @@ export function Apps() {
         setMenuOf(touched.current);
       }}>
       {saved === EMPTY && <span hidden data-awaits />}
+      {failed && <Text size="sm" c="red" className="deck-wrap" data-apps-failed>{failed}</Text>}
       {placing && (
         <div className={s.placingBar}>
           <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its corner and its menu set its size')}</Text>
@@ -351,9 +354,10 @@ export function Apps() {
               return (
                 <div key={c.i} data-cell={c.i}>
                   {p && draw(c.i, p, c.w, c.h, placing
-                    ? <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize} pin={p.pin} opened={menuOf === c.i} onOpened={setMenuOf}
-                      folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />
-                    : p.pin && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} pin={p.pin} opened={menuOf === c.i} onOpened={setMenuOf} />)}
+                    ? <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize} pin={p.pin} onPinned={fail(p.pin?.label)}
+                      opened={menuOf === c.i} onOpened={setMenuOf} folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />
+                    : p.pin && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} pin={p.pin} onPinned={fail(p.pin.label)} opened={menuOf === c.i}
+                      onOpened={setMenuOf} />)}
                 </div>
               );
             })}
@@ -372,11 +376,11 @@ const OFF = 'More';
 // SIZES are the sizes a card takes from its menu, in cells.
 const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2]];
 
-// CardMenu is the menu of a card: its pin to the dock, and while the owner arranges the cards its size, its folder, or
-// off the home; of a folder, its name and its delete. No drag pins.
-function CardMenu({ id, w, h, cols, least: min, onSize, pin, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
+// CardMenu is the menu of a card: its pin to the dock, whose reply goes to onPinned, and while the owner arranges the
+// cards its size, its folder, or off the home; of a folder, its name and its delete. No drag pins.
+function CardMenu({ id, w, h, cols, least: min, onSize, pin, onPinned, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
   id: string; w: number; h: number; cols: number; least: { w: number; h: number }; onSize?: (id: string, w: number, h: number) => void;
-  pin?: Action; opened: boolean; onOpened: (id: string | undefined) => void;
+  pin?: Action; onPinned?: (r: { error?: string }) => void; opened: boolean; onOpened: (id: string | undefined) => void;
   folders?: string[]; onFolder?: (folder: string) => void; onHide?: () => void;
   folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
 }) {
@@ -393,7 +397,7 @@ function CardMenu({ id, w, h, cols, least: min, onSize, pin, opened, onOpened, f
       <Menu.Dropdown miw={200} data-card-menu-list={id}>
         {pin && (
           <Menu.Item leftSection={<NamedIcon name={pin.icon} fallback="" size={15} />} data-card-pin={id} data-pinned={(pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined}
-            onClick={() => void press(undefined, pin).then((r) => { if (r.error) notifyError(r.error, pin.label); })}>{pin.label}</Menu.Item>
+            onClick={() => void press(undefined, pin).then(onPinned)}>{pin.label}</Menu.Item>
         )}
         {pin && onSize && <Menu.Divider />}
         {onSize && <Menu.Label>{t('Size')}</Menu.Label>}

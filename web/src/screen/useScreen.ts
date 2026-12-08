@@ -3,7 +3,7 @@ import { call } from '../lib/api';
 import { events, type LiveEvent } from '../lib/events';
 import i18n from '../lib/i18n';
 import { useTranslation } from 'react-i18next';
-import { notifyError } from '../lib/notify';
+import { errorText } from '../lib/api';
 import catalogSchema from '../lib/catalogSchema';
 import type { Action } from '../lib/catalog.gen';
 import type { Route } from '../app/router';
@@ -30,11 +30,12 @@ const shownOf = (store: Store): Screen | undefined => store.root === undefined ?
   : { version: VERSION, root: store.root, nodes: store.nodes, data: Object.fromEntries(Object.entries(store.data).filter(([, d]) => d !== undefined)) as Screen['data'] };
 
 // useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its host acts on a press
-// and answers it, and reads the block of a filter, a next page, an opened dialog or a tab shown.
+// and reads a filter's block, a page, a dialog or a tab; stale is why a later read failed, until one goes through.
 export function useScreen(route: Route, shownNow = true) {
   const [drawn, setDrawn] = useState<{ store: Store; key: string; host: ScreenHost }>();
   const [error, setError] = useState('');
   const [slow, setSlow] = useState(false);
+  const [stale, setStale] = useState('');
   const routeRef = useRef(route);
   routeRef.current = route;
   const lang = useTranslation().i18n.language;
@@ -156,6 +157,7 @@ export function useScreen(route: Route, shownNow = true) {
         const msgs = await call<Message[]>('deck.screen_get', input());
         if (gone || mine !== generation) return;
         setError('');
+        setStale('');
         setSlow(false);
         wide = ticket;
         draw(msgs, ticket);
@@ -164,8 +166,8 @@ export function useScreen(route: Route, shownNow = true) {
       } catch (e) {
         if (gone || mine !== generation) return;
         setSlow(false);
-        if (shown) notifyError(e);
-        else setError((e as Error).message);
+        if (shown) setStale(errorText(e));
+        else setError(errorText(e));
       } finally {
         clearTimeout(late);
       }
@@ -179,7 +181,7 @@ export function useScreen(route: Route, shownNow = true) {
         if (gone || mine !== generation) return;
         apply(msgs, ticket);
       } catch (e) {
-        if (!gone) notifyError(e);
+        if (!gone) setStale(errorText(e));
       }
     };
     // pending are the changes heard and not read yet; one read of them goes at a time, and what comes meanwhile goes
@@ -212,9 +214,9 @@ export function useScreen(route: Route, shownNow = true) {
         const msgs = await call<Message[]>('deck.screen_get', input({ topic: [...new Set(es.map((x) => x.topic))].join(' '), ...(changed ? { changed } : {}) }));
         if (gone || mine !== generation) return;
         wide = ticket;
-        apply(msgs, ticket);
+        if (apply(msgs, ticket)) setStale('');
       } catch (e) {
-        if (!gone) notifyError(e);
+        if (!gone) setStale(errorText(e));
       }
     };
     const onEvent = (e: LiveEvent) => {
@@ -236,6 +238,7 @@ export function useScreen(route: Route, shownNow = true) {
     };
     setDrawn(undefined);
     setSlow(false);
+    setStale('');
     // A screen read before shows at once and is read again.
     const before = remembered(kept());
     if (before) draw([before], store.ticket());
@@ -269,5 +272,5 @@ export function useScreen(route: Route, shownNow = true) {
 
   // A store of the screen before is not drawn again under the key of the next one.
   const shown = drawn?.key === key ? drawn : undefined;
-  return { store: shown?.store, host: shown?.host, error, slow, retry: () => retry.current(), key };
+  return { store: shown?.store, host: shown?.host, error, stale, slow, retry: () => retry.current(), key };
 }

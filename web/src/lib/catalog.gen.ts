@@ -128,7 +128,7 @@ export interface Action {
    */
   confirm?: boolean;
   /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
    */
   hold?: boolean;
   /**
@@ -167,97 +167,6 @@ export interface Action {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
-  undo?: Action1;
-}
-/**
- * The call that takes this one back; the client offers it for a moment after the call went through.
- */
-export interface Action1 {
-  label?: string;
-  verb?: string;
-  /**
-   * Name of a Tabler icon on the button.
-   */
-  icon?: string;
-  /**
-   * How the button stands, from its verb: danger takes something away.
-   */
-  tone?: "danger";
-  /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
-   */
-  role?: "opens" | "always" | "resumes" | "aside";
-  primary?: boolean;
-  command?: string;
-  params?: {};
-  /**
-   * Param the owner types before the call.
-   */
-  input?: string;
-  /**
-   * Time after which the button is hidden.
-   */
-  until?: string;
-  project?: string;
-  screen?: string;
-  record?: number;
-  /**
-   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
-   */
-  stays?: boolean;
-  /**
-   * The fields a custom block's call fills beside params; the host refuses any other.
-   */
-  from_block?: string[];
-  /**
-   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
-   */
-  from_items?: string[];
-  /**
-   * The client asks the owner before the call: a button of deck that deletes or revokes.
-   */
-  confirm?: boolean;
-  /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
-   */
-  hold?: boolean;
-  /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
-   */
-  parts?: string;
-  /**
-   * Values the owner picks the input from.
-   */
-  options?: string[];
-  /**
-   * Each option in the owner's language, when one differs from its value.
-   */
-  labels?: string[];
-  /**
-   * The heading each option stands under, in the order of options.
-   */
-  groups?: string[];
-  /**
-   * A short note of each option, such as the price and speed of a model, in the order of options.
-   */
-  notes?: string[];
-  /**
-   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
-   */
-  logos?: string[];
-  /**
-   * The table column with the same pick draws the button as a picker of its options in the cell.
-   */
-  pick?: string;
-  /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
-   */
-  chat?: boolean;
-  /**
-   * With a command, the result names a stored file (file), which the client downloads.
-   */
-  download?: boolean;
-  undo?: Action1;
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -609,17 +518,106 @@ export interface Data {
     title?: string;
     status?: string;
     text?: string;
-    delete?: Action2;
+    delete?: Action1;
   }[];
   /**
    * when a process still going started
    */
   since?: string;
-  say?: Action3;
+  say?: Action2;
   /**
    * the project whose uploads a message of say may carry as its files
    */
   attach?: string;
+}
+/**
+ * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ */
+export interface Action1 {
+  label?: string;
+  verb?: string;
+  /**
+   * Name of a Tabler icon on the button.
+   */
+  icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
+   */
+  role?: "opens" | "always" | "resumes" | "aside";
+  primary?: boolean;
+  command?: string;
+  params?: {};
+  /**
+   * Param the owner types before the call.
+   */
+  input?: string;
+  /**
+   * Time after which the button is hidden.
+   */
+  until?: string;
+  project?: string;
+  screen?: string;
+  record?: number;
+  /**
+   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
+   */
+  stays?: boolean;
+  /**
+   * The fields a custom block's call fills beside params; the host refuses any other.
+   */
+  from_block?: string[];
+  /**
+   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
+   */
+  from_items?: string[];
+  /**
+   * The client asks the owner before the call: a button of deck that deletes or revokes.
+   */
+  confirm?: boolean;
+  /**
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
+   */
+  hold?: boolean;
+  /**
+   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   */
+  parts?: string;
+  /**
+   * Values the owner picks the input from.
+   */
+  options?: string[];
+  /**
+   * Each option in the owner's language, when one differs from its value.
+   */
+  labels?: string[];
+  /**
+   * The heading each option stands under, in the order of options.
+   */
+  groups?: string[];
+  /**
+   * A short note of each option, such as the price and speed of a model, in the order of options.
+   */
+  notes?: string[];
+  /**
+   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
+   */
+  logos?: string[];
+  /**
+   * The table column with the same pick draws the button as a picker of its options in the cell.
+   */
+  pick?: string;
+  /**
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   */
+  chat?: boolean;
+  /**
+   * With a command, the result names a stored file (file), which the client downloads.
+   */
+  download?: boolean;
 }
 /**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
@@ -670,7 +668,7 @@ export interface Action2 {
    */
   confirm?: boolean;
   /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
    */
   hold?: boolean;
   /**
@@ -709,97 +707,6 @@ export interface Action2 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
-  undo?: Action1;
-}
-/**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
- */
-export interface Action3 {
-  label?: string;
-  verb?: string;
-  /**
-   * Name of a Tabler icon on the button.
-   */
-  icon?: string;
-  /**
-   * How the button stands, from its verb: danger takes something away.
-   */
-  tone?: "danger";
-  /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
-   */
-  role?: "opens" | "always" | "resumes" | "aside";
-  primary?: boolean;
-  command?: string;
-  params?: {};
-  /**
-   * Param the owner types before the call.
-   */
-  input?: string;
-  /**
-   * Time after which the button is hidden.
-   */
-  until?: string;
-  project?: string;
-  screen?: string;
-  record?: number;
-  /**
-   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
-   */
-  stays?: boolean;
-  /**
-   * The fields a custom block's call fills beside params; the host refuses any other.
-   */
-  from_block?: string[];
-  /**
-   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
-   */
-  from_items?: string[];
-  /**
-   * The client asks the owner before the call: a button of deck that deletes or revokes.
-   */
-  confirm?: boolean;
-  /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
-   */
-  hold?: boolean;
-  /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
-   */
-  parts?: string;
-  /**
-   * Values the owner picks the input from.
-   */
-  options?: string[];
-  /**
-   * Each option in the owner's language, when one differs from its value.
-   */
-  labels?: string[];
-  /**
-   * The heading each option stands under, in the order of options.
-   */
-  groups?: string[];
-  /**
-   * A short note of each option, such as the price and speed of a model, in the order of options.
-   */
-  notes?: string[];
-  /**
-   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
-   */
-  logos?: string[];
-  /**
-   * The table column with the same pick draws the button as a picker of its options in the cell.
-   */
-  pick?: string;
-  /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
-   */
-  chat?: boolean;
-  /**
-   * With a command, the result names a stored file (file), which the client downloads.
-   */
-  download?: boolean;
-  undo?: Action1;
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -854,7 +761,7 @@ export interface FormValue {
   readonly?: string[];
   record?: number;
   keep_open?: boolean;
-  send?: Action4;
+  send?: Action3;
   /**
    * Values offered by field
    */
@@ -880,6 +787,128 @@ export interface FormValue {
       group?: string;
     }[];
   };
+}
+/**
+ * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ */
+export interface Action3 {
+  label?: string;
+  verb?: string;
+  /**
+   * Name of a Tabler icon on the button.
+   */
+  icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
+   */
+  role?: "opens" | "always" | "resumes" | "aside";
+  primary?: boolean;
+  command?: string;
+  params?: {};
+  /**
+   * Param the owner types before the call.
+   */
+  input?: string;
+  /**
+   * Time after which the button is hidden.
+   */
+  until?: string;
+  project?: string;
+  screen?: string;
+  record?: number;
+  /**
+   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
+   */
+  stays?: boolean;
+  /**
+   * The fields a custom block's call fills beside params; the host refuses any other.
+   */
+  from_block?: string[];
+  /**
+   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
+   */
+  from_items?: string[];
+  /**
+   * The client asks the owner before the call: a button of deck that deletes or revokes.
+   */
+  confirm?: boolean;
+  /**
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
+   */
+  hold?: boolean;
+  /**
+   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   */
+  parts?: string;
+  /**
+   * Values the owner picks the input from.
+   */
+  options?: string[];
+  /**
+   * Each option in the owner's language, when one differs from its value.
+   */
+  labels?: string[];
+  /**
+   * The heading each option stands under, in the order of options.
+   */
+  groups?: string[];
+  /**
+   * A short note of each option, such as the price and speed of a model, in the order of options.
+   */
+  notes?: string[];
+  /**
+   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
+   */
+  logos?: string[];
+  /**
+   * The table column with the same pick draws the button as a picker of its options in the cell.
+   */
+  pick?: string;
+  /**
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   */
+  chat?: boolean;
+  /**
+   * With a command, the result names a stored file (file), which the client downloads.
+   */
+  download?: boolean;
+}
+/**
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "DocumentValue".
+ */
+export interface DocumentValue {
+  /**
+   * 0 while the document is not written yet
+   */
+  id: number;
+  project: string;
+  name: string;
+  kind: string;
+  /**
+   * Left out of a read by anyone but the owner, which gives size and whole
+   */
+  text?: string;
+  revision: number;
+  editable: boolean;
+  record?: number;
+  /**
+   * Bytes of the text, given in its place to a viewer other than the owner
+   */
+  size?: number;
+  whole?: Whole;
+  save?: Action4;
+  revisions: {
+    revision: number;
+    author: string;
+    reason?: string;
+    created_at: string;
+    revert?: Action5;
+  }[];
 }
 /**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
@@ -930,7 +959,7 @@ export interface Action4 {
    */
   confirm?: boolean;
   /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
    */
   hold?: boolean;
   /**
@@ -969,40 +998,6 @@ export interface Action4 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
-  undo?: Action1;
-}
-/**
- * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "DocumentValue".
- */
-export interface DocumentValue {
-  /**
-   * 0 while the document is not written yet
-   */
-  id: number;
-  project: string;
-  name: string;
-  kind: string;
-  /**
-   * Left out of a read by anyone but the owner, which gives size and whole
-   */
-  text?: string;
-  revision: number;
-  editable: boolean;
-  record?: number;
-  /**
-   * Bytes of the text, given in its place to a viewer other than the owner
-   */
-  size?: number;
-  whole?: Whole;
-  save?: Action5;
-  revisions: {
-    revision: number;
-    author: string;
-    reason?: string;
-    created_at: string;
-    revert?: Action6;
-  }[];
 }
 /**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
@@ -1053,7 +1048,7 @@ export interface Action5 {
    */
   confirm?: boolean;
   /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
    */
   hold?: boolean;
   /**
@@ -1092,97 +1087,6 @@ export interface Action5 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
-  undo?: Action1;
-}
-/**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
- */
-export interface Action6 {
-  label?: string;
-  verb?: string;
-  /**
-   * Name of a Tabler icon on the button.
-   */
-  icon?: string;
-  /**
-   * How the button stands, from its verb: danger takes something away.
-   */
-  tone?: "danger";
-  /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
-   */
-  role?: "opens" | "always" | "resumes" | "aside";
-  primary?: boolean;
-  command?: string;
-  params?: {};
-  /**
-   * Param the owner types before the call.
-   */
-  input?: string;
-  /**
-   * Time after which the button is hidden.
-   */
-  until?: string;
-  project?: string;
-  screen?: string;
-  record?: number;
-  /**
-   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
-   */
-  stays?: boolean;
-  /**
-   * The fields a custom block's call fills beside params; the host refuses any other.
-   */
-  from_block?: string[];
-  /**
-   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
-   */
-  from_items?: string[];
-  /**
-   * The client asks the owner before the call: a button of deck that deletes or revokes.
-   */
-  confirm?: boolean;
-  /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
-   */
-  hold?: boolean;
-  /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
-   */
-  parts?: string;
-  /**
-   * Values the owner picks the input from.
-   */
-  options?: string[];
-  /**
-   * Each option in the owner's language, when one differs from its value.
-   */
-  labels?: string[];
-  /**
-   * The heading each option stands under, in the order of options.
-   */
-  groups?: string[];
-  /**
-   * A short note of each option, such as the price and speed of a model, in the order of options.
-   */
-  notes?: string[];
-  /**
-   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
-   */
-  logos?: string[];
-  /**
-   * The table column with the same pick draws the button as a picker of its options in the cell.
-   */
-  pick?: string;
-  /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
-   */
-  chat?: boolean;
-  /**
-   * With a command, the result names a stored file (file), which the client downloads.
-   */
-  download?: boolean;
-  undo?: Action1;
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -1263,7 +1167,7 @@ export interface ChatValue {
     };
     reply?: Reply;
     created_at: string;
-    delete?: Action7;
+    delete?: Action6;
     /**
      * of a message of the master: the one block of the catalog it shows, its data in place, and the answer of the owner once given
      */
@@ -1313,7 +1217,7 @@ export interface ChatValue {
         text: string;
         action: Action;
       }[];
-      go?: Action8;
+      go?: Action7;
     };
     /**
      * how a reply of the master went
@@ -1469,7 +1373,7 @@ export interface ChatValue {
    */
   recent?: Running[];
   choose?: Action;
-  transcribe?: Action9;
+  transcribe?: Action8;
   /**
    * of a topic without messages: commands of the module of the owner's screen, as texts to put in the field
    */
@@ -1514,6 +1418,95 @@ export interface ChatValue {
     expired?: boolean;
     actions: Action[];
   }[];
+}
+/**
+ * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ */
+export interface Action6 {
+  label?: string;
+  verb?: string;
+  /**
+   * Name of a Tabler icon on the button.
+   */
+  icon?: string;
+  /**
+   * How the button stands, from its verb: danger takes something away.
+   */
+  tone?: "danger";
+  /**
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
+   */
+  role?: "opens" | "always" | "resumes" | "aside";
+  primary?: boolean;
+  command?: string;
+  params?: {};
+  /**
+   * Param the owner types before the call.
+   */
+  input?: string;
+  /**
+   * Time after which the button is hidden.
+   */
+  until?: string;
+  project?: string;
+  screen?: string;
+  record?: number;
+  /**
+   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
+   */
+  stays?: boolean;
+  /**
+   * The fields a custom block's call fills beside params; the host refuses any other.
+   */
+  from_block?: string[];
+  /**
+   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
+   */
+  from_items?: string[];
+  /**
+   * The client asks the owner before the call: a button of deck that deletes or revokes.
+   */
+  confirm?: boolean;
+  /**
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
+   */
+  hold?: boolean;
+  /**
+   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   */
+  parts?: string;
+  /**
+   * Values the owner picks the input from.
+   */
+  options?: string[];
+  /**
+   * Each option in the owner's language, when one differs from its value.
+   */
+  labels?: string[];
+  /**
+   * The heading each option stands under, in the order of options.
+   */
+  groups?: string[];
+  /**
+   * A short note of each option, such as the price and speed of a model, in the order of options.
+   */
+  notes?: string[];
+  /**
+   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
+   */
+  logos?: string[];
+  /**
+   * The table column with the same pick draws the button as a picker of its options in the cell.
+   */
+  pick?: string;
+  /**
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   */
+  chat?: boolean;
+  /**
+   * With a command, the result names a stored file (file), which the client downloads.
+   */
+  download?: boolean;
 }
 /**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
@@ -1564,7 +1557,7 @@ export interface Action7 {
    */
   confirm?: boolean;
   /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
    */
   hold?: boolean;
   /**
@@ -1603,7 +1596,6 @@ export interface Action7 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
-  undo?: Action1;
 }
 /**
  * A button: a command call or a move to a screen. verb names a built-in label the client translates.
@@ -1654,7 +1646,7 @@ export interface Action8 {
    */
   confirm?: boolean;
   /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
+   * The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision.
    */
   hold?: boolean;
   /**
@@ -1693,97 +1685,6 @@ export interface Action8 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
-  undo?: Action1;
-}
-/**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
- */
-export interface Action9 {
-  label?: string;
-  verb?: string;
-  /**
-   * Name of a Tabler icon on the button.
-   */
-  icon?: string;
-  /**
-   * How the button stands, from its verb: danger takes something away.
-   */
-  tone?: "danger";
-  /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call.
-   */
-  role?: "opens" | "always" | "resumes" | "aside";
-  primary?: boolean;
-  command?: string;
-  params?: {};
-  /**
-   * Param the owner types before the call.
-   */
-  input?: string;
-  /**
-   * Time after which the button is hidden.
-   */
-  until?: string;
-  project?: string;
-  screen?: string;
-  record?: number;
-  /**
-   * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
-   */
-  stays?: boolean;
-  /**
-   * The fields a custom block's call fills beside params; the host refuses any other.
-   */
-  from_block?: string[];
-  /**
-   * The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page.
-   */
-  from_items?: string[];
-  /**
-   * The client asks the owner before the call: a button of deck that deletes or revokes.
-   */
-  confirm?: boolean;
-  /**
-   * The call goes a few seconds after the press, while a note on the screen offers to take it back; for an answer the owner may change their mind about, such as a decision.
-   */
-  hold?: boolean;
-  /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
-   */
-  parts?: string;
-  /**
-   * Values the owner picks the input from.
-   */
-  options?: string[];
-  /**
-   * Each option in the owner's language, when one differs from its value.
-   */
-  labels?: string[];
-  /**
-   * The heading each option stands under, in the order of options.
-   */
-  groups?: string[];
-  /**
-   * A short note of each option, such as the price and speed of a model, in the order of options.
-   */
-  notes?: string[];
-  /**
-   * Words naming the model or provider of each option, whose mark the client draws, in the order of options.
-   */
-  logos?: string[];
-  /**
-   * The table column with the same pick draws the button as a picker of its options in the cell.
-   */
-  pick?: string;
-  /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
-   */
-  chat?: boolean;
-  /**
-   * With a command, the result names a stored file (file), which the client downloads.
-   */
-  download?: boolean;
-  undo?: Action1;
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,8 +29,8 @@ func (c *screenCheck) recordDelete(b Block, a Action) error {
 	switch {
 	case b.Type == "custom":
 		return fmt.Errorf("%s is not on a custom block: its frame could name any record", RecordDelete)
-	case len(a.Params) > 1 || len(a.Params) == 1 && a.Params["record"] != "=_id" || a.Undo != nil:
-		return fmt.Errorf("%s takes the record of its row, with no other params or undo", RecordDelete)
+	case len(a.Params) > 1 || len(a.Params) == 1 && a.Params["record"] != "=_id":
+		return fmt.Errorf("%s takes the record of its row, with no other params", RecordDelete)
 	case !own:
 		return fmt.Errorf("%s deletes a record of the module's own collection: on a row of it or on its record page", RecordDelete)
 	}
@@ -76,20 +75,8 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 	if err := c.allows(b, a, fields); err != nil {
 		return err
 	}
-	if u := a.Undo; u != nil {
-		switch {
-		case a.Command == "":
-			return errors.New("undo takes back a call; the button calls a command")
-		case a.Confirm:
-			return errors.New("a button with undo asks no yes first")
-		case u.Command == "" || !reflect.DeepEqual(Action{Command: u.Command, Params: u.Params}, *u):
-			return errors.New("undo is a command with params, nothing else")
-		}
-		v := *u
-		v.Verb = "undo"
-		if err := c.action(b, v, fields); err != nil {
-			return fmt.Errorf("undo: %w", err)
-		}
+	if a.Undo != nil {
+		c.warn("screen %q: a button's undo is gone, deck offers no Undo after a press; save the manifest without it", c.screen.Name)
 	}
 	switch n := btoi(a.Command != "") + btoi(a.Screen != ""); {
 	case a.Chat && (a.Screen != "" || n == 0 && len(a.Params) > 0):

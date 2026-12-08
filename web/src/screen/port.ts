@@ -4,7 +4,7 @@ import type { Action } from '../lib/catalog.gen';
 
 // Reply is what a screen says of a press: why the call failed, or its answer; gone, that what it acted on was over
 // already, so a button tells nothing; lost, that no answer came, so a press again keeps its key.
-export interface Reply { error?: string; result?: unknown; effect?: Effect; taken?: boolean; gone?: boolean; lost?: boolean }
+export interface Reply { error?: string; result?: unknown; effect?: Effect; gone?: boolean; lost?: boolean }
 
 // Read is why a block asks the screen for its data again: a filter picked, the next page, a dialog opened, a tab
 // shown, a collapsed block opened, or a widget's in given, typed as the widget's in declares it.

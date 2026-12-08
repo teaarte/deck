@@ -3,8 +3,8 @@ import { ActionIcon, Button, Combobox, Group, Menu, Popover, Select, Stack, Text
 import { IconCheck, IconCpu, IconMessage, IconPlus, IconWorld, IconWorldExclamation } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { ChatData } from './chatData';
-import { notifyError } from '../lib/notify';
 import { ActionsMenu } from '../ui/actions/ActionsMenu';
+import { Failed } from '../ui/actions/Failed';
 import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
 import { bare } from '../ui/OptionLine';
@@ -62,6 +62,8 @@ export function TopicBar({ value, topics, model, setModel, port }: {
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
+  // failed is why the model the owner picked was not taken, under the model's button.
+  const [failed, setFailed] = useState('');
   const topic = value.topic;
   const own = topic ? topic.model ?? '' : model;
   const picked = topic ? topics.topicOf(String(topic.id)) ?? topic : undefined;
@@ -85,7 +87,8 @@ export function TopicBar({ value, topics, model, setModel, port }: {
   }
   const choose = (m: string) => {
     if (!topic) return setModel(m);
-    if (value.choose) void press(port, value.choose, { model: m }).then((r) => { if (r.error) notifyError(new Error(r.error), t('The model was not changed')); });
+    setFailed('');
+    if (value.choose) void press(port, value.choose, { model: m }).then((r) => { if (r.error) setFailed(`${t('The model was not changed')}: ${r.error}`); });
   };
   return (
     <Group gap={4} wrap="nowrap" miw={0}>
@@ -114,31 +117,35 @@ export function TopicBar({ value, topics, model, setModel, port }: {
         </Popover>
       )}
       {(value.models?.length ?? 0) > 0 && (
-        <Menu position="bottom-end" shadow="md" withinPortal>
-          <Tooltip label={`${t('Model of this topic')}: ${shown}`}>
-            <Menu.Target>
-              <Button size="compact-xs" variant="light" px={6} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
-                <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu size={13} />}</span>
-              </Button>
-            </Menu.Target>
-          </Tooltip>
-          <Menu.Dropdown data-topic-models maw="calc(100vw - 16px)">
-            <Menu.Label>{t('Model of this topic')}</Menu.Label>
-            <Menu.Item leftSection={<Group gap={6} wrap="nowrap">{check(!own)}{mark(value.model, true)}</Group>} onClick={() => choose('')} data-model="">
-              {line(value.model ?? '', t("The master's own ({{model}})", { model: value.model ?? '' }))}
-            </Menu.Item>
-            {[...groups].map(([g, ms]) => (
-              <div key={g} data-model-group={g}>
-                {g && <Menu.Label><Group gap={6} wrap="nowrap"><Logo names={g} size={12} letter={false} />{g}</Group></Menu.Label>}
-                {ms.map((m) => (
-                  <Menu.Item key={m} leftSection={<Group gap={6} wrap="nowrap">{check(own === m)}{mark(m)}</Group>} onClick={() => choose(m)} title={m} data-model={m}>
-                    {line(m, bare(m, g))}
-                  </Menu.Item>
+        <Failed error={failed} onClose={() => setFailed('')}>
+          <span className={s.modelPick}>
+            <Menu position="bottom-end" shadow="md" withinPortal>
+              <Tooltip label={`${t('Model of this topic')}: ${shown}`}>
+                <Menu.Target>
+                  <Button size="compact-xs" variant="light" px={6} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
+                    <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu size={13} />}</span>
+                  </Button>
+                </Menu.Target>
+              </Tooltip>
+              <Menu.Dropdown data-topic-models maw="calc(100vw - 16px)">
+                <Menu.Label>{t('Model of this topic')}</Menu.Label>
+                <Menu.Item leftSection={<Group gap={6} wrap="nowrap">{check(!own)}{mark(value.model, true)}</Group>} onClick={() => choose('')} data-model="">
+                  {line(value.model ?? '', t("The master's own ({{model}})", { model: value.model ?? '' }))}
+                </Menu.Item>
+                {[...groups].map(([g, ms]) => (
+                  <div key={g} data-model-group={g}>
+                    {g && <Menu.Label><Group gap={6} wrap="nowrap"><Logo names={g} size={12} letter={false} />{g}</Group></Menu.Label>}
+                    {ms.map((m) => (
+                      <Menu.Item key={m} leftSection={<Group gap={6} wrap="nowrap">{check(own === m)}{mark(m)}</Group>} onClick={() => choose(m)} title={m} data-model={m}>
+                        {line(m, bare(m, g))}
+                      </Menu.Item>
+                    ))}
+                  </div>
                 ))}
-              </div>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
+              </Menu.Dropdown>
+            </Menu>
+          </span>
+        </Failed>
       )}
       <Tooltip label={t('New topic')}>
         <ActionIcon variant="subtle" color="gray" size={28} onClick={() => topics.pick('new')} aria-label={t('New topic')} data-new-topic><IconPlus size={16} /></ActionIcon>

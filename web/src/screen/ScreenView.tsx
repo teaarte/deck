@@ -15,7 +15,7 @@ type Shown = { store: Store; key: string; host?: ScreenHost };
 // so a move does not blink; a first screen that is slow shows its skeleton.
 export const ScreenView = memo(function ScreenView({ route, visible = true }: { route: Route; visible?: boolean }) {
   const { t } = useTranslation();
-  const { store, host, error, slow, retry, key } = useScreen(route, visible);
+  const { store, host, error, stale, slow, retry, key } = useScreen(route, visible);
   tally('screen');
   const last = useRef<Shown>(undefined);
   const again = <Button size="xs" variant="light" mt="xs" onClick={retry} data-screen-retry>{t('Retry')}</Button>;
@@ -26,9 +26,13 @@ export const ScreenView = memo(function ScreenView({ route, visible = true }: { 
   const late = slow && !store && (
     <Alert color="yellow" title={t('deck is slow to answer')} mb="sm" data-screen-slow>{t('The screen is still loading; deck answers it when it can.')}<div>{again}</div></Alert>);
   if (!shown) return late || <Pending text={t('Loading…')} lines={6} />;
+  // A screen drawn whose read failed later stays, under why it may be out of date.
+  const old = stale && store && (
+    <Alert color="red" title={t('The screen could not be shown')} mb="sm" data-screen-stale>{stale}<div>{again}</div></Alert>);
   return (
     <div aria-busy={!store || undefined} data-screen-view>
       {late}
+      {old}
       <ProtocolView key={shown.key} store={shown.store} host={shown.host} />
     </div>
   );

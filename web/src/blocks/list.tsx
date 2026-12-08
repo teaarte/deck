@@ -9,7 +9,7 @@ import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
 import { usePress } from '../ui/actions/usePress';
 import { Actions } from '../ui/actions/Actions';
-import { Holding } from '../ui/actions/undo';
+import { Holding } from '../ui/actions/usePress';
 import { actionIcon } from '../ui/actions/ActionButton';
 import { useVisibleActions } from '../ui/actions/useVisibleActions';
 import { Deki, useMascot } from '../ui/deki/Deki';
@@ -127,7 +127,7 @@ function Groups({ items, cards, line }: { items: Item[]; cards?: boolean; line: 
 const key = (it: Item) => show(it.id);
 
 // Focus shows the items one at a time, the next two edges behind it: the one the address names first, Later puts the
-// one shown last on this device, and one whose press waits to go steps aside until it goes or is taken back.
+// one shown last on this device, and one whose press that holds went through steps aside.
 function Focus({ items, empty }: { items: Item[]; empty?: string }) {
   const { t } = useTranslation();
   const first = useRoute().params?.focus;
@@ -139,7 +139,7 @@ function Focus({ items, empty }: { items: Item[]; empty?: string }) {
   const order = [...named.filter((it) => !later.includes(key(it))), ...later.flatMap((k) => live.filter((it) => key(it) === k))];
   const it = order[0];
   if (!it) return <Done text={empty} />;
-  const hold = (k: string) => (on: boolean) => setHeld((h) => (on ? [...h, k] : h.filter((x) => x !== k)));
+  const hold = (k: string) => () => setHeld((h) => [...h, k]);
   const next = order.length > 1 ? () => setLater([...later.filter((k) => k !== key(it)), key(it)]) : undefined;
   return (
     <div className={s.stack} data-focus data-left={order.length}>
@@ -305,8 +305,8 @@ function Letter({ title }: { title: string }) {
   );
 }
 
-// Part is a part of an item with buttons of its own, such as one request of a work: a press of its own that waits
-// steps the part aside, not the item, until it goes or is taken back.
+// Part is a part of an item with buttons of its own, such as one request of a work: a press of its own that holds
+// steps the part aside, not the item, once it went through.
 function Part({ part }: { part: NonNullable<Item['parts']>[number] }) {
   const [held, setHeld] = useState(false);
   if (held) return null;
@@ -314,7 +314,7 @@ function Part({ part }: { part: NonNullable<Item['parts']>[number] }) {
     <div className={s.part} data-part={show(part.id)}>
       <Text fw={600} size="sm">{part.title}</Text>
       {part.text && <Text size="xs" c="var(--deck-text-2)" className="deck-pre">{part.text}</Text>}
-      <Holding.Provider value={setHeld}>
+      <Holding.Provider value={() => setHeld(true)}>
         <Actions actions={part.actions} max={3} quiet />
       </Holding.Provider>
     </div>

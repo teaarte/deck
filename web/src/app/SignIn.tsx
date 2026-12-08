@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Center, Paper, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { errorText } from '../lib/notify';
+import { errorText } from '../lib/api';
 import { login as signInByPasskey, pairCode, rite, signedIn } from '../lib/signin';
 
 // SignIn is the page of a device not signed in: a link pairs it by a new passkey or one it holds; a paired one, or over

@@ -679,3 +679,8 @@
     background: transparent;
   }
 }
+
+/* The model's button stands in its own box, so why a pick failed shows under it. */
+.modelPick {
+  display: inline-flex;
+}

@@ -34,7 +34,6 @@ type Press struct {
 	Pick     string   `json:"pick,omitempty"`
 	Chat     bool     `json:"chat,omitempty"`
 	Download bool     `json:"download,omitempty"`
-	Undo     *Press   `json:"undo,omitempty"`
 }
 
 // Open is the button of verb open that moves to a screen, with the record it shows when not zero.

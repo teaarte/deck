@@ -139,3 +139,72 @@ func TestAttentionIsOneRead(t *testing.T) {
 		}
 	}
 }
+
+// TestStoppedRunsLeaveTheIsland: running agents, a queued one and a chat reply the owner stops leave no working line
+// in the attention or the island, and the island rereads as a process ends.
+func TestStoppedRunsLeaveTheIsland(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if strings.Contains(c.Req.Prompt, "Cut the clip.") || strings.Contains(c.Req.Prompt, "stall") {
+			<-ctx.Done()
+		}
+		return provider.Result{Text: "done"}
+	}))
+	e.Project("clips", cutModule)
+	e.Project("reels", cutModule)
+	a := e.Start("clips", "cut", map[string]any{"clip": "a"})
+	b := e.Start("reels", "cut", map[string]any{"clip": "b"})
+	e.WaitState(a, "running")
+	e.WaitState(b, "running")
+	queued := e.Start("clips", "cut", map[string]any{"clip": "c"})
+	topic := e.Say(0, "stall a while")
+	var reply []struct{ ID int64 }
+	e.Until("the reply runs", func() bool {
+		reply = nil
+		e.Must("deck.processes_list", map[string]any{"topic": topic}, &reply)
+		return len(reply) == 1
+	})
+	type view struct {
+		State         string
+		Line          string
+		Working, Chat int64
+	}
+	var v view
+	e.Until("three runs working and a reply", func() bool {
+		v = view{}
+		e.Must("deck.attention_get", nil, &v)
+		return v.Working == 3 && v.Chat == 1
+	})
+	e.Must("deck.process_stop", map[string]any{"process": reply[0].ID}, nil)
+	e.Must("deck.process_stop", map[string]any{"process": queued}, nil)
+	e.WaitState(queued, "stopped")
+	e.Must("deck.process_stop", map[string]any{"process": a}, nil)
+	e.Must("deck.process_stop", map[string]any{"process": b}, nil)
+	e.WaitState(a, "stopped")
+	e.WaitState(b, "stopped")
+	e.App.Runner.Wait()
+	e.Until("the stopped runs leave the attention", func() bool {
+		v = view{}
+		e.Must("deck.attention_get", nil, &v)
+		return v.State == "idle" && v.Working == 0 && v.Chat == 0 && v.Line == ""
+	})
+	var open []struct{ ID int64 }
+	e.Must("deck.processes_list", map[string]any{"open": true}, &open)
+	if len(open) != 0 {
+		t.Fatalf("no run is open after the stops: %+v", open)
+	}
+	var island struct {
+		Root  string
+		Nodes map[string]struct{ Props struct{ Topics []string } }
+		Data  map[string]struct {
+			Value struct{ Attention view }
+		}
+	}
+	e.Must("deck.widget_get", map[string]any{"widget": "island"}, &island)
+	if at := island.Data[island.Root].Value.Attention; at.State != "idle" || at.Line != "" {
+		t.Fatalf("the island says nothing works: %+v", at)
+	}
+	if topics := island.Nodes[island.Root].Props.Topics; !slices.Contains(topics, events.Processes) {
+		t.Fatalf("the island is read again as a process ends: %v", topics)
+	}
+}

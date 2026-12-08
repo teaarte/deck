@@ -296,7 +296,7 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 }
 
 // TestJuceWearsTheCornersOfItsCardsAndPanels: the corners of juce's blocks and panels are their materials in its
-// tokens, and reach the tokens and the CSS the engine reads in both schemes (SCR-028).
+// tokens, and reach the tokens and the CSS the client wears in both schemes (SCR-028).
 func TestJuceWearsTheCornersOfItsCardsAndPanels(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
@@ -315,7 +315,7 @@ func TestJuceWearsTheCornersOfItsCardsAndPanels(t *testing.T) {
 		}
 	}
 	if strings.Count(l.CSS, "--deck-block-radius: 20px;") != 2 || strings.Count(l.CSS, "--deck-panel-radius: 24px;") != 2 {
-		t.Fatalf("the CSS of juce gives the engine the corners in both schemes: %s", l.CSS)
+		t.Fatalf("the CSS of juce gives the client the corners in both schemes: %s", l.CSS)
 	}
 }
 
@@ -392,18 +392,18 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 	})
 }
 
-// frostBefore is a theme a deck before the engine stored: glass CSS on the dialog and the tabs, and an island.
+// frostBefore is a theme a deck before format 18 stored: glass CSS on the dialog and the tabs, and an island.
 const frostBefore = `{"version": 1, "title": {"en": "Frost"}, "mood": "m",
   "light": {"island": "#ffffff", "dimmed": "#4b5563"},
   "parts": {"island": {"radius": "18px"}, "button": {"radius": "xl"}},
   "css": ".root { --theme-bg: rgb(255 255 255 / 0.8); --theme-sheen: linear-gradient(160deg, white, transparent); }\n.dark { --theme-bg: rgb(30 30 36 / 0.9); }\n.dialog, .tabs { background: var(--theme-sheen), var(--theme-bg); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1); border-radius: 16px; }\n.tab[data-active] { color: var(--accent); }"}`
 
-// TestAStoredThemeBecomesEngineMaterials: a stored theme of before the engine reads back with its surfaces as materials
+// TestAStoredThemeBecomesMaterials: a stored theme of before format 18 reads back with its surfaces as materials
 // of its tokens and island as panel; surface CSS or island is refused on save with the reason (SCR-028, ADR-031).
-func TestAStoredThemeBecomesEngineMaterials(t *testing.T) {
+func TestAStoredThemeBecomesMaterials(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithHome(t.TempDir()))
-	// A theme of glass a deck before the engine stored.
+	// A theme of glass a deck before format 18 stored.
 	e.PlantRevision("", "themes/frost.json", frostBefore)
 	// A base a deck before format 18 left.
 	e.Rewind(101)

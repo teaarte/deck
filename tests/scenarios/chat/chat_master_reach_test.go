@@ -254,6 +254,13 @@ func TestTheMasterReachesModulesByItsGrants(t *testing.T) {
 			t.Fatalf("without its grant modules the master's %s of the module is refused: %s", tool, got[tool].Out)
 		}
 	}
+	for command, in := range map[string]string{"deck.project_cover_set": `{"project": "notes", "file": "cover.png"}`,
+		"deck.widget_layer_set": `{"project": "notes", "size": "1x1", "file": "layer.png"}`} {
+		_, err := e.App.Gateway.Call(context.Background(), gateway.Call{Who: registry.MasterIn(1), Command: command, Input: []byte(in)})
+		if err == nil || !strings.Contains(err.Error(), "the master holds no right modules on notes") {
+			t.Fatalf("without its grant modules the master's %s of the module is refused: %v", command, err)
+		}
+	}
 	for _, tool := range []string{"own memory", "own save", "own delete", "project_create"} {
 		if got[tool].Bad {
 			t.Fatalf("without its grant modules the master still reaches its own: %s %s", tool, got[tool].Out)

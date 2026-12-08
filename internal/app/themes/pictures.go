@@ -32,7 +32,10 @@ type projectCoverSetIn struct {
 // projectCover sets the picture of a project's card for a theme and scheme from a file, with its light copy and main
 // color, or takes it off.
 func (s *Service) projectCover(ctx context.Context, act registry.Actor, in projectCoverSetIn) (any, error) {
-	p, err := access.Project(ctx, s.St.Q, registry.OwnerIn(act.Workspace), in.Project)
+	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, p)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +179,10 @@ func layerSlot(widget, size string) string { return "layer:" + widget + ":" + si
 // widgetLayer sets the picture layer of a module's widget for a theme and a size of its card, in place of the one
 // before, which goes to the trash. spec: SCR-035
 func (s *Service) widgetLayer(ctx context.Context, act registry.Actor, in widgetLayerSetIn) (any, error) {
-	p, err := access.Project(ctx, s.St.Q, registry.OwnerIn(act.Workspace), in.Project)
+	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err == nil {
+		err = access.MayChange(ctx, s.St.Q, act, p)
+	}
 	if err != nil {
 		return nil, err
 	}

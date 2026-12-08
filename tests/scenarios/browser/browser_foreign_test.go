@@ -39,7 +39,7 @@ func TestRealBrowserAScreenFromTheProtocolAlone(t *testing.T) {
 		`JSON.parse(document.querySelector('[data-foreign-heard]').innerText).some((x) => x.press && x.press.command === 'web.tell')`)
 
 	b.OpenVia(at, e, "&screen=settings")
-	b.until("deck's tabs drawn by the adapter", `document.querySelectorAll('[data-foreign] [data-node="tabs"] [data-tab]').length === 7 && !document.body.hasAttribute('data-foreign-error')`)
+	b.until("deck's tabs drawn by the adapter", `document.querySelectorAll('[data-foreign] [data-node="tabs"] [data-tab]').length === 8 && !document.body.hasAttribute('data-foreign-error')`)
 	b.eval(`(document.querySelectorAll('[data-node="tabs"] [data-tab]')[3].click(), '')`)
 	b.until("the tab of Health read and shown with its stats", `document.querySelector('[data-stat-block]') && JSON.parse(document.querySelector('[data-foreign-heard]').innerText).some((x) => x.read === 'tab')`)
 	b.shot("foreign-tabs")

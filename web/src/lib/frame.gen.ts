@@ -299,6 +299,7 @@ export interface ProcessGet {
   title?: string;
   tone?: string;
   topic?: string;
+  topic_id?: number;
   trial?: boolean;
   trigger?: number;
   trust?: string;

@@ -207,11 +207,11 @@ type openRun struct {
 	ID                      int64
 	Project, Title, Command string
 	Topic, Since, Word      string
+	TopicID                 int64 `json:"topic_id"`
 	Opens                   *struct {
 		Hosts []string
 		Login string
 	}
-	Input json.RawMessage
 }
 
 // holding says how many open runs hold the network and how many a login, and which, a line each; nothing when none.

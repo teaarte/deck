@@ -1382,3 +1382,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   button. A button's `undo` is gone: a module whose button names it is read with a warning and saved only without it.
   `hold` no longer waits before the call: the part of the screen the button stands in steps aside once its call went.
   Modules: drop `undo` from every button of the manifest; a command's own `undo` (the change line's) stays.
+- 2026-12-08: an item of `deck.attention_get` of state `chat` opens the desktop with the chat on its topic: its `open`
+  is the screen `apps` with the param `chat` the topic's id, the address `#/?chat=<topic>`, not the screen `chat`.
+  `deck.processes_list` gives an open reply of the master `topic_id` beside the title `topic`.
+  Modules: a script that follows `open` of a chat item reads `params.chat` for the topic.

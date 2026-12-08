@@ -164,10 +164,18 @@ func TestStoppedRunsLeaveTheIsland(t *testing.T) {
 		e.Must("deck.processes_list", map[string]any{"topic": topic}, &reply)
 		return len(reply) == 1
 	})
+	type item struct {
+		State string
+		Open  struct {
+			Screen string
+			Params map[string]any
+		}
+	}
 	type view struct {
 		State         string
 		Line          string
 		Working, Chat int64
+		Items         []item
 	}
 	var v view
 	e.Until("three runs working and a reply", func() bool {
@@ -175,6 +183,10 @@ func TestStoppedRunsLeaveTheIsland(t *testing.T) {
 		e.Must("deck.attention_get", nil, &v)
 		return v.Working == 3 && v.Chat == 1
 	})
+	// A topic's address is the desktop with the chat open on it.
+	if i := slices.IndexFunc(v.Items, func(it item) bool { return it.State == "chat" }); i < 0 || v.Items[i].Open.Screen != "apps" || v.Items[i].Open.Params["chat"] != float64(topic) {
+		t.Fatalf("the reply opens its topic on the desktop: %+v", v.Items)
+	}
 	e.Must("deck.process_stop", map[string]any{"process": reply[0].ID}, nil)
 	e.Must("deck.process_stop", map[string]any{"process": queued}, nil)
 	e.WaitState(queued, "stopped")

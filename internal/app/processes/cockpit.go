@@ -74,7 +74,7 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, p db.Process, v
 			question = untrusted.Cut(v.Question, 200)
 		}
 		if t, err := s.St.Q.TopicOfProcess(ctx, p.ID); err == nil {
-			v.Topic = t.Title
+			v.Topic, v.TopicID = t.Title, t.ID
 		}
 	}
 	ws := words.In(lang)

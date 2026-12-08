@@ -14074,6 +14074,9 @@
           "topic": {
             "type": "string"
           },
+          "topic_id": {
+            "type": "integer"
+          },
           "trial": {
             "type": "boolean"
           },
@@ -14921,6 +14924,9 @@
             },
             "topic": {
               "type": "string"
+            },
+            "topic_id": {
+              "type": "integer"
             },
             "trial": {
               "type": "boolean"

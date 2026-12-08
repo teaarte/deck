@@ -3,7 +3,6 @@ package frame
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"slices"
 
 	"deck2/internal/events"
@@ -133,9 +132,7 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 	for _, r := range a.runs {
 		line := cmp.Or(r.Topic, r.Title, r.Command)
 		if r.chat() {
-			var in struct{ Topic int64 }
-			_ = json.Unmarshal(r.Input, &in)
-			add(stateChat, r.Project, line, manifest.Open("chat", 0).With(map[string]any{"topic": in.Topic}))
+			add(stateChat, r.Project, line, manifest.Open("apps", 0).With(map[string]any{"chat": r.TopicID}))
 			continue
 		}
 		add(stateWorking, r.Project, line, manifest.Open("process", r.ID))

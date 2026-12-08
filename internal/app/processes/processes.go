@@ -107,8 +107,9 @@ type processView struct {
 	HeldBy    int64  `json:"held_by,omitempty"`
 	HeldAsk   int64  `json:"held_ask,omitempty"`
 	HeldUntil string `json:"held_until,omitempty"`
-	// Topic is the chat topic an open reply of the master answers.
-	Topic string `json:"topic,omitempty"`
+	// Topic is the title of the chat topic an open reply of the master answers, TopicID its id.
+	Topic   string `json:"topic,omitempty"`
+	TopicID int64  `json:"topic_id,omitempty"`
 	// Marked is that the process read text from outside deck, and Valued that it holds something of value: a turn with
 	// both has its ways out only by the owner's once. spec: GATE-040
 	Marked bool `json:"marked"`

@@ -1,16 +1,19 @@
-/* The dock floats at the foot of the screen's column, centred, and wears the panel's material. */
+/* The dock floats at the foot of the screen's column, centred, and wears the panel's material. Laid in the shell's
+   first column outside the scroller, as the island, it stands where the layout puts it, never by a scroll's offset. */
 .dock {
-  position: sticky;
-  bottom: var(--deck-gap);
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: var(--deck-layer-float);
   display: flex;
-  flex: none;
   align-items: center;
-  align-self: center;
   gap: 4px;
+  width: fit-content;
   max-width: 100%;
   height: 56px;
-  margin-top: auto;
+  margin: 0 auto;
   padding: 0 6px;
   overflow: clip;
   /* The dock stands apart from the fade between screens, so it never shows twice in two sizes. */
@@ -136,8 +139,10 @@
 /* On a phone the dock stands over the safe area at the foot of the window. */
 .dock[data-phone] {
   position: fixed;
+  right: auto;
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom));
+  margin: 0;
   z-index: var(--deck-layer-bar);
   max-width: calc(100vw - 20px);
   transform: translateX(-50%);

@@ -256,6 +256,12 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 		}
 		b.until("the tall screen", `document.querySelectorAll('[data-block] tbody tr').length >= 20 && document.querySelector('[data-dock-active="tall"]') && `+settled)
 		tall := b.eval(box)
+		// WebKit keeps moving a sticky layer of a scroller by the scroll even while a view transition holds it.
+		if got := b.eval(`(() => { const d = document.querySelector('[data-dock]'), m = document.querySelector('[data-main]'), top = d.getBoundingClientRect().top;
+			m.scrollTop = m.scrollHeight; const after = d.getBoundingClientRect().top; m.scrollTop = 0;
+			return [!d.closest('[data-main]'), getComputedStyle(d).position !== 'sticky', Math.abs(after - top) < 0.5].join(' ') })()`); got != "true true true" {
+			t.Fatalf("%dx%d the dock stands outside the screen's scroller and holds its place as the screen scrolls: %s", size[0], size[1], got)
+		}
 		if got := b.eval(fixed); got != deskFixed {
 			t.Fatalf("%dx%d the dock's height and the boxes of its desktop icon, Deki and gear are the same on the desktop and a module's screen:\n%s\n%s", size[0], size[1], deskFixed, got)
 		}

@@ -108,8 +108,8 @@ export function Shell() {
               </div>
             </ScreenLead.Provider>
           )}
-          <Dock phone={phone} open={chat} hidden={phone && chat} onChat={toggle} />
         </main>
+        <Dock phone={phone} open={chat} hidden={(phone && chat) || (side && full)} onChat={toggle} />
         <ChatPanel phone={phone} layout={layout} onDragging={setDragging}
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
         <Island />

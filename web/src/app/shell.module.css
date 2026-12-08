@@ -43,8 +43,8 @@
   scrollbar-gutter: stable both-edges;
   overscroll-behavior: contain;
   margin: calc(var(--deck-gap) * -1) 0;
-  /* The dock is the foot of every screen: it keeps the gap of the shell under it. */
-  padding: var(--deck-gap) 6px;
+  /* The dock floats over the foot of every screen; its room and the shell's gap under it stay free. */
+  padding: var(--deck-gap) 6px calc(56px + var(--deck-gap));
 }
 
 /* The toolbar keeps the band at the top the island floats over. */

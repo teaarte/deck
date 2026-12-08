@@ -40,14 +40,14 @@ function useKeyboard(on: boolean) {
   return on && up;
 }
 
-// useRoom is how wide the column the dock stands in is.
+// useRoom is how wide the screen's column the dock stands in is.
 function useRoom(at: RefObject<HTMLElement | null>) {
   const [room, setRoom] = useState(0);
   useEffect(() => {
-    const parent = at.current?.parentElement;
-    if (!parent) return;
-    const o = new ResizeObserver(() => setRoom(parent.clientWidth));
-    o.observe(parent);
+    const column = at.current?.parentElement?.querySelector<HTMLElement>(':scope > [data-main]');
+    if (!column) return;
+    const o = new ResizeObserver(() => setRoom(column.clientWidth));
+    o.observe(column);
     return () => o.disconnect();
   }, [at]);
   return room;

@@ -218,6 +218,9 @@ func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
 	e.Must("deck.trigger_run", map[string]any{"trigger": it["id"]}, nil)
 	var top []harness.ListItem
 	e.Until("the run that did not pass on top", func() bool {
+		if id, _ := e.FindBlock("", "schedule", "Did not pass"); id == "" {
+			return false
+		}
 		top = harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "schedule", "Did not pass", nil)["items"])
 		return len(top) == 1
 	})

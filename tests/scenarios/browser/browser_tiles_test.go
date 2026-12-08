@@ -85,7 +85,7 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	b.shot("tiles-juce")
 
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
-  "tokens": {"cockpit": "linear-gradient(180deg, #ffffff, #f2f6ee)", "tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
+  "tokens": {"tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
     "tile-icon": "#faece7", "tile-min": "240px", "tile-height": "200px", "tile-gap": "24px",
     "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)",
     "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)"}}`

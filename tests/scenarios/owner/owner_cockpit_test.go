@@ -277,17 +277,21 @@ func TestARunCutByARestartIsInTheCockpit(t *testing.T) {
 	}
 }
 
-// TestTheCockpitSaysHowManyFailuresItLeftOut: past its limit the list of what did not work, of failures that differ,
-// says how many more there are.
+// TestTheCockpitSaysHowManyFailuresItLeftOut: past its limit the list of what did not work, a row a command, says how
+// many more there are.
 func TestTheCockpitSaysHowManyFailuresItLeftOut(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		return provider.Fail(fault.TaskFailed, fmt.Sprintf("down %d", c.N))
 	}))
 
-	e.Project("clips", cutModule)
-	for i := range 22 {
-		e.WaitState(e.Start("clips", "cut", map[string]any{"clip": fmt.Sprint(i)}), "error")
+	commands := make([]string, 22)
+	for i := range commands {
+		commands[i] = fmt.Sprintf(`{"name": "cut%d", "title": "Cut %d", "description": "Cuts a clip.", "executor": {"type": "agent", "prompt": "Cut."}}`, i, i)
+	}
+	e.Project("clips", harness.Manifest(`{"commands": [`+strings.Join(commands, ", ")+`]}`))
+	for i := range commands {
+		e.WaitState(e.Start("clips", fmt.Sprintf("cut%d", i), nil), "error")
 	}
 	var more int
 	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b2"]["more"], &more)
@@ -538,7 +542,7 @@ func TestCockpitShowsWhatWaitsWithItsVerbs(t *testing.T) {
 		return out
 	}
 	by := fmt.Sprintf("#%d work", second)
-	if fresh.Title != "notes: post" || !strings.HasPrefix(fresh.Text, "for the test\nWaits for your answer: you have not answered for this right yet\nit acts in your name: post\nPOST "+svc.URL+"/items/n2\n") ||
+	if fresh.Title != "notes: post · sending in your name, to 127.0.0.1" || !strings.HasPrefix(fresh.Text, "In its words: \"for the test\"\nWaits for your answer: you have not answered for this right yet\nit acts in your name: post\nPOST "+svc.URL+"/items/n2\n") ||
 		!strings.HasSuffix(fresh.Text, "id: n2\ntext: hi") || fresh.Meta != "notes · Work" ||
 		!strings.HasPrefix(fresh.Details, by+"\nnotes.post\n") {
 		t.Fatalf("a request says what the right lets, where, what it sends, its module and who asks in words; the process and the command under its details: %+v", fresh)

@@ -166,7 +166,7 @@ func TestTheOwnersModelsOfOnIncidentMoveToOnError(t *testing.T) {
 		`INSERT INTO assignment (workspace_id, project_id, command, role, models) SELECT 1, id, 'on_incident', 'agent', '["quiet"]' FROM project WHERE builtin = 1`,
 		`INSERT INTO assignment (workspace_id, project_id, command, role, models) SELECT 1, id, 'on_incident', 'chat', '["cheap"]' FROM project WHERE builtin = 1`,
 		`INSERT INTO assignment (workspace_id, project_id, command, role, models) SELECT 1, id, 'on_error', 'chat', '["kept"]' FROM project WHERE builtin = 1`,
-		`DELETE FROM goose_db_version WHERE version_id >= 106`} {
+		`DELETE FROM goose_db_version WHERE version_id >= 106`, `ALTER TABLE project DROP COLUMN paused_until`, `ALTER TABLE "trigger" DROP COLUMN paused_until`} {
 		if _, err := st.DB.Exec(q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}

@@ -74,7 +74,9 @@ type triggerView struct {
 	Paused        bool `json:"paused"`
 	ProjectPaused bool `json:"project_paused"`
 	OwnPaused     bool `json:"own_paused"`
-	SkipMissed    bool `json:"skip_missed"`
+	// PausedUntil is when the pause that holds it ends, its project's first; empty until resumed.
+	PausedUntil string `json:"paused_until,omitempty"`
+	SkipMissed  bool   `json:"skip_missed"`
 	// Draft is a trigger of a draft, which no schedule or event starts; it has no next run then.
 	Draft       bool   `json:"draft"`
 	LastProcess int64  `json:"last_process"`
@@ -140,6 +142,11 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 			SkipMissed: t.SkipMissed == 1, Draft: p.Status != store.ProjectEnabled}
 		if v.Draft {
 			v.NextRunAt = ""
+		}
+		if v.ProjectPaused {
+			v.PausedUntil = p.PausedUntil
+		} else if v.OwnPaused {
+			v.PausedUntil = t.PausedUntil
 		}
 		v.Title, v.ProjectTitle = t.Command, p.Name
 		if m != nil {
@@ -288,11 +295,13 @@ func (s *Service) triggerRun(ctx context.Context, act registry.Actor, in trigger
 }
 
 type triggerPauseIn struct {
-	Trigger int64 `desc:"Trigger id"`
-	Paused  bool  `desc:"Pause when true, resume when false"`
+	Trigger int64  `desc:"Trigger id"`
+	Paused  bool   `desc:"Pause when true, resume when false"`
+	Until   string `type:"datetime" opt:"" desc:"When the pause ends by itself, RFC 3339; without it the pause holds until resumed"`
 }
 
-// triggerPause pauses one trigger; a cron trigger that goes on again skips the runs of its pause.
+// triggerPause pauses one trigger until a term or until resumed; a cron trigger that goes on again skips the runs of
+// its pause.
 func (s *Service) triggerPause(ctx context.Context, act registry.Actor, in triggerPauseIn) (any, error) {
 	t, p, err := s.ownTrigger(ctx, act, in.Trigger)
 	if err == nil {
@@ -301,52 +310,21 @@ func (s *Service) triggerPause(ctx context.Context, act registry.Actor, in trigg
 	if err != nil {
 		return nil, err
 	}
+	until, err := access.Term(in.Until, s.St.Now())
+	if err == nil && !in.Paused && until != "" {
+		err = registry.Invalid("until: a resume takes no term")
+	}
+	if err != nil {
+		return nil, err
+	}
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		if err := q.SetTriggerPaused(ctx, db.SetTriggerPausedParams{Paused: flag(in.Paused), ID: t.ID}); err != nil {
+		if err := q.SetTriggerPaused(ctx, db.SetTriggerPausedParams{Paused: flag(in.Paused), PausedUntil: until, ID: t.ID}); err != nil {
 			return err
 		}
 		if in.Paused {
 			return nil
 		}
 		return s.Scheduler.Rewind(ctx, q, t)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"ok": true}, nil
-}
-
-type projectPauseIn struct {
-	Project string `type:"project" desc:"Project name"`
-	Paused  bool   `desc:"Pause when true, resume when false"`
-}
-
-// projectPause pauses every trigger of a project, including those it gets later.
-func (s *Service) projectPause(ctx context.Context, act registry.Actor, in projectPauseIn) (any, error) {
-	p, err := access.Project(ctx, s.St.Q, act, in.Project)
-	if err == nil {
-		err = access.MayChange(ctx, s.St.Q, act, p)
-	}
-	if err != nil {
-		return nil, err
-	}
-	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		if err := q.SetProjectPaused(ctx, db.SetProjectPausedParams{Paused: flag(in.Paused), ID: p.ID}); err != nil {
-			return err
-		}
-		if in.Paused {
-			return nil
-		}
-		ts, err := q.ListProjectTriggers(ctx, p.ID)
-		if err != nil {
-			return err
-		}
-		for _, t := range ts {
-			if err := s.Scheduler.Rewind(ctx, q, t); err != nil {
-				return err
-			}
-		}
-		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -368,14 +346,11 @@ func (s *Service) Commands() []*registry.Command {
 			"Lists triggers with their next run, pause, the state of their last run and the model an agent command starts on.",
 			registry.Everyone, s.triggersList).Brief("id", "title", "paused").On(events.Triggers, events.Processes, events.Models, events.Assignments, events.Projects, events.Documents, events.Health),
 		registry.Def("trigger_pause", "Pause trigger",
-			"Pauses or resumes one trigger; a resumed schedule does not catch up its pause.",
+			"Pauses or resumes one trigger, until a time or until resumed; a resumed schedule does not catch up its pause.",
 			registry.OwnerSide, s.triggerPause).Brings(registry.FromDeck).Stays(),
 		registry.Def("trigger_run", "Run now",
 			"Starts the command of a schedule trigger now with its params; its schedule stays, a run still going is returned, and only the owner starts one of a paused trigger or project.",
 			registry.OwnerSide, s.triggerRun).Brings(registry.FromDeck).Stays(),
-		registry.Def("project_pause", "Pause project",
-			"Pauses or resumes every trigger of a project, including triggers added later.",
-			registry.OwnerSide, s.projectPause).Brings(registry.FromDeck).Stays(),
 	}
 }
 

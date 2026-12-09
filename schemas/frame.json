@@ -510,7 +510,8 @@
                   "error",
                   "chat",
                   "done",
-                  "working"
+                  "working",
+                  "paused"
                 ],
                 "type": "string"
               }

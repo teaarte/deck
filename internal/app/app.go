@@ -412,6 +412,7 @@ func (a *App) deadlines(ctx context.Context, now time.Time) {
 	a.Answers.ExpireAsks(ctx, now)
 	a.Answers.Settle(ctx)
 	a.Answers.Heard(ctx)
+	a.Projects.Resume(ctx, now)
 	a.redo(ctx, now)
 	a.Processes.Due(ctx, now)
 	a.Files.Drain(ctx)

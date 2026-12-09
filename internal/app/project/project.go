@@ -89,5 +89,6 @@ type Uploads interface {
 
 // Commands are the commands of projects.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.projectsCommands(), s.importCommands(), s.readinessCommands(), s.draftsCommands(), s.projectDeleteCommands(), s.manifestCommands(), s.saveCheckCommands(), s.draftCommands())
+	return slices.Concat(s.projectsCommands(), s.importCommands(), s.readinessCommands(), s.draftsCommands(), s.projectDeleteCommands(), s.manifestCommands(), s.saveCheckCommands(), s.draftCommands(),
+		s.pauseCommands())
 }

@@ -1466,3 +1466,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   its revisions, an untouched topic keeps only its summary, a closed ask of an old run keeps no payload; the first
   cleanup after the update only lists in Today what it removes from the next day.
   Modules: nothing; tell the owner a module's term when it needs a longer past than the workspace keeps.
+- 2026-12-09: a pause has a term: `deck.project_pause` and `deck.trigger_pause` take `until` (a time in RFC 3339;
+  none holds until the owner resumes), and deck resumes them at the term. `deck.project_pause` is now `app/project`'s
+  and stops more than the schedule: while a module is paused its failures go to the owner's feed and not to
+  `on_error`, and the master or another module's agent starts none of its commands and saves none of its documents or
+  its manifest (refused, the refusal naming the pause); the owner's own starts and the module's own runs pass.
+  `deck.projects_list` and `deck.triggers_list` give `paused_until`; `deck.attention_get` lists each paused module as
+  an item of state `paused`, "<module> paused until <time>", with Resume, which Today shows.
+  Modules: none; the master pauses a module with a term when the owner says "do not touch X until …" (skill dispatch).

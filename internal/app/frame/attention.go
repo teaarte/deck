@@ -3,17 +3,21 @@ package frame
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 
 	"deck2/internal/events"
 	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
+	"deck2/internal/store"
+	"deck2/internal/words"
 	"deck2/master"
 )
 
 // The states of attention, in the order one is chosen: what waits for the owner, a failure not read, a turn of the
-// master's chat, a work ended and not read, a work that runs, nothing. spec: SCR-036, SCR-037
+// master's chat, a work ended and not read, a work that runs, nothing; paused modules only list. spec: SCR-036, SCR-037
 const (
 	stateAsk     = "ask"
 	stateError   = "error"
@@ -21,6 +25,7 @@ const (
 	stateDone    = "done"
 	stateWorking = "working"
 	stateIdle    = "idle"
+	statePaused  = "paused"
 )
 
 // states are the states of attention but idle, in the order one is chosen.
@@ -30,7 +35,7 @@ var states = []string{stateAsk, stateError, stateChat, stateDone, stateWorking}
 // OnIt, how many of its failures a run of the master that has not ended took.
 type attentionItem struct {
 	Project string          `json:"project"`
-	State   string          `json:"state" enum:"ask|error|chat|done|working"`
+	State   string          `json:"state" enum:"ask|error|chat|done|working|paused"`
 	Line    string          `json:"line"`
 	Count   int64           `json:"count"`
 	OnIt    int64           `json:"on_it,omitempty"`
@@ -147,6 +152,11 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 			}
 		}
 	}
+	paused, err := s.paused(ctx, act)
+	if err != nil {
+		return nil, err
+	}
+	v.Items = append(v.Items, paused...)
 	v.Asks, v.Errors, v.Chat, v.Done, v.Working = a.count(stateAsk), a.count(stateError), a.count(stateChat), a.count(stateDone),
 		a.count(stateWorking)
 	v.State = stateIdle
@@ -155,6 +165,28 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 		v.Count = a.count(v.State)
 	}
 	return a, nil
+}
+
+// paused are the modules the owner paused, each "<module> paused until <time>" with Resume. spec: CMD-021
+func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionItem, error) {
+	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	ws, zone := words.In(registry.Lang(ctx)), settings.Zone(ctx, s.St.Q, act.Workspace)
+	out := []attentionItem{}
+	for _, p := range ps {
+		if p.Paused == 0 {
+			continue
+		}
+		line := fmt.Sprintf(manifest.TrText(ws, "%s paused until you resume it"), p.Name)
+		if t, err := store.ParseTime(p.PausedUntil); err == nil {
+			line = fmt.Sprintf(manifest.TrText(ws, "%s paused until %s"), p.Name, t.In(zone).Format("2006-01-02 15:04"))
+		}
+		out = append(out, attentionItem{Project: p.Name, State: statePaused, Line: line, Count: 1,
+			Open: manifest.Call("resume", registry.Deck("project_pause"), map[string]any{"project": p.Name, "paused": false})})
+	}
+	return out, nil
 }
 
 // count is how many of a state there are, in every project.
@@ -197,8 +229,8 @@ func (s *Service) attentionGet(ctx context.Context, act registry.Actor, _ attent
 func (s *Service) attentionCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("attention_get", "What needs the owner",
-			"Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each.",
-			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health).
+			"Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a module the owner paused is an item of state paused, with when it ends and Resume.",
+			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health, events.Projects, events.Settings).
 			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
 	}
 }

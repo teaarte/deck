@@ -437,6 +437,7 @@ type Project struct {
 	ReadFrom       string
 	Link           string
 	LibraryVersion string
+	PausedUntil    string
 }
 
 type ProjectFolder struct {
@@ -533,6 +534,7 @@ type Trigger struct {
 	Paused        int64
 	SkipMissed    int64
 	LastProcessID sql.NullInt64
+	PausedUntil   string
 }
 
 type Workspace struct {

@@ -1,6 +1,7 @@
 package project
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -263,7 +264,7 @@ func (s *Service) SaveManifest(ctx context.Context, act registry.Actor, p db.Pro
 // saveManifest is SaveManifest with more written in its transaction just before the manifest.
 func (s *Service) saveManifest(ctx context.Context, act registry.Actor, p db.Project, raw []byte, reason string, revertTo, ifRevision int64,
 	more func(ctx context.Context, q *db.Queries) error) (Saved, error) {
-	if err := access.MayChange(ctx, s.St.Q, act, p); err != nil {
+	if err := cmp.Or(access.MayChange(ctx, s.St.Q, act, p), access.Unpaused(act, p)); err != nil {
 		return Saved{}, err
 	}
 	pm, err := s.parseManifest(raw, p.Builtin == 1)

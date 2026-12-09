@@ -27,7 +27,7 @@ func (q *Queries) ClearProjectUntrusted(ctx context.Context, arg ClearProjectUnt
 }
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO project (workspace_id, name, status) VALUES (?, ?, ?) RETURNING id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version
+INSERT INTO project (workspace_id, name, status) VALUES (?, ?, ?) RETURNING id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version, paused_until
 `
 
 type CreateProjectParams struct {
@@ -52,6 +52,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.ReadFrom,
 		&i.Link,
 		&i.LibraryVersion,
+		&i.PausedUntil,
 	)
 	return i, err
 }
@@ -102,7 +103,7 @@ func (q *Queries) FirstUntrustedProject(ctx context.Context, workspaceID int64) 
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version FROM project WHERE id = ?
+SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version, paused_until FROM project WHERE id = ?
 `
 
 func (q *Queries) GetProject(ctx context.Context, id int64) (Project, error) {
@@ -121,12 +122,13 @@ func (q *Queries) GetProject(ctx context.Context, id int64) (Project, error) {
 		&i.ReadFrom,
 		&i.Link,
 		&i.LibraryVersion,
+		&i.PausedUntil,
 	)
 	return i, err
 }
 
 const getProjectByName = `-- name: GetProjectByName :one
-SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version FROM project WHERE workspace_id = ? AND name = ?
+SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version, paused_until FROM project WHERE workspace_id = ? AND name = ?
 `
 
 type GetProjectByNameParams struct {
@@ -150,12 +152,54 @@ func (q *Queries) GetProjectByName(ctx context.Context, arg GetProjectByNamePara
 		&i.ReadFrom,
 		&i.Link,
 		&i.LibraryVersion,
+		&i.PausedUntil,
 	)
 	return i, err
 }
 
+const listPausesEnded = `-- name: ListPausesEnded :many
+SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version, paused_until FROM project WHERE paused = 1 AND paused_until != '' AND paused_until <= CAST(?1 AS TEXT) ORDER BY id
+`
+
+func (q *Queries) ListPausesEnded(ctx context.Context, now string) ([]Project, error) {
+	rows, err := q.db.QueryContext(ctx, listPausesEnded, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Project
+	for rows.Next() {
+		var i Project
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.Status,
+			&i.Paused,
+			&i.Builtin,
+			&i.CreatedAt,
+			&i.ImportedFrom,
+			&i.Untrusted,
+			&i.ReadFrom,
+			&i.Link,
+			&i.LibraryVersion,
+			&i.PausedUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjects = `-- name: ListProjects :many
-SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version FROM project ORDER BY name
+SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version, paused_until FROM project ORDER BY name
 `
 
 func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
@@ -180,6 +224,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 			&i.ReadFrom,
 			&i.Link,
 			&i.LibraryVersion,
+			&i.PausedUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -195,7 +240,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 }
 
 const listWorkspaceProjects = `-- name: ListWorkspaceProjects :many
-SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version FROM project WHERE workspace_id = ? ORDER BY name
+SELECT id, workspace_id, name, status, paused, builtin, created_at, imported_from, untrusted, read_from, link, library_version, paused_until FROM project WHERE workspace_id = ? ORDER BY name
 `
 
 func (q *Queries) ListWorkspaceProjects(ctx context.Context, workspaceID int64) ([]Project, error) {
@@ -220,6 +265,7 @@ func (q *Queries) ListWorkspaceProjects(ctx context.Context, workspaceID int64) 
 			&i.ReadFrom,
 			&i.Link,
 			&i.LibraryVersion,
+			&i.PausedUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -307,16 +353,17 @@ func (q *Queries) SetProjectLink(ctx context.Context, arg SetProjectLinkParams) 
 }
 
 const setProjectPaused = `-- name: SetProjectPaused :exec
-UPDATE project SET paused = ? WHERE id = ?
+UPDATE project SET paused = ?, paused_until = ? WHERE id = ?
 `
 
 type SetProjectPausedParams struct {
-	Paused int64
-	ID     int64
+	Paused      int64
+	PausedUntil string
+	ID          int64
 }
 
 func (q *Queries) SetProjectPaused(ctx context.Context, arg SetProjectPausedParams) error {
-	_, err := q.db.ExecContext(ctx, setProjectPaused, arg.Paused, arg.ID)
+	_, err := q.db.ExecContext(ctx, setProjectPaused, arg.Paused, arg.PausedUntil, arg.ID)
 	return err
 }
 

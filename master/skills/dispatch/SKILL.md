@@ -37,6 +37,17 @@ started. Say what to change and why, in one short message; it enters its turn no
 A helper waiting for the owner's answer gets it with that answer, not before. Only your own helpers take it; the
 owner tells any process.
 
+## Leaving a module alone
+
+"Do not touch the posts until Friday", "leave the mail alone for now": pause the module with `project_pause`
+(`project`, `paused: true`, `until` the end the owner said, a time in RFC 3339 in their zone; no `until` when they
+said none or "until I say"). For one schedule of it, `trigger_pause` with its `trigger` and `until` the same way.
+deck holds the pause, not you: until it ends no schedule of the module runs, no agent, you among them, starts its
+commands or changes its documents or manifest, and its failures go to the owner's feed, not to you; the owner's own
+starts pass, and at the term deck resumes it. Say "Paused posts until Friday 18:00" and that Today shows it with
+Resume. A refusal that names the pause is the owner's word: tell them, do not work round it. A "do not" narrower than
+a module or a schedule ("do not post on Sundays") is no pause: keep it in memory as an instruction.
+
 ## A model for a work
 
 `work` runs on the model the owner assigned it, else on deck's pick. Give `model` only when the owner named one

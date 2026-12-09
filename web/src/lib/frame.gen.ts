@@ -72,7 +72,7 @@ export interface AttentionGet {
     on_it?: number;
     open?: Action;
     project: string;
-    state: "ask" | "error" | "chat" | "done" | "working";
+    state: "ask" | "error" | "chat" | "done" | "working" | "paused";
   }[];
   line?: string;
   state: "ask" | "error" | "chat" | "done" | "working" | "idle";

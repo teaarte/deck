@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"deck2/internal/access"
 	"deck2/internal/docs"
 	"deck2/internal/fault"
 	"deck2/internal/gateway"
@@ -267,6 +268,10 @@ func (r *Runner) admitIn(ctx context.Context, q *db.Queries, proj db.Project, m 
 			return err
 		}
 		trial = trial || parent.Trial == 1
+	}
+	// A turn's start leaves a paused module alone; the owner's own starts and the module's own runs pass. spec: CMD-021
+	if pr.Paused == 1 && o.Parent != 0 && o.Trigger == 0 && parent.ProjectID != projectID {
+		return registry.Refuse("%s was not started: %s", command, access.LeftText(pr))
 	}
 	if o.Trigger != 0 && !o.Confirmed {
 		t, err := q.GetTrigger(ctx, o.Trigger)

@@ -216,6 +216,8 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 		return noted(note)
 	}
 	switch {
+	case proj.Paused == 1:
+		return untaken(fmt.Sprintf("the owner paused module %s %s", proj.Name, access.Until(proj.PausedUntil)))
 	case mp.Paused == 1:
 		return untaken("it is paused")
 	case mm.Command(command) == nil:

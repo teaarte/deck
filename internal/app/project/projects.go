@@ -29,6 +29,7 @@ type projectView struct {
 	Name          string                `json:"name"`
 	Status        string                `json:"status" enum:"enabled|draft"`
 	Paused        bool                  `json:"paused"`
+	PausedUntil   string                `json:"paused_until,omitempty"`
 	Builtin       bool                  `json:"builtin"`
 	Description   string                `json:"description"`
 	Screens       []manifest.ScreenLink `json:"screens"`
@@ -85,7 +86,7 @@ func (s *Service) projectsList(ctx context.Context, act registry.Actor, in proje
 
 // viewProject is a project as the owner sees it, with its manifest when that loads.
 func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Manifest, err error, lang string) projectView {
-	v := projectView{ID: p.ID, Name: p.Name, Title: p.Name, Status: p.Status, Paused: p.Paused == 1, Builtin: p.Builtin == 1, Screens: []manifest.ScreenLink{},
+	v := projectView{ID: p.ID, Name: p.Name, Title: p.Name, Status: p.Status, Paused: p.Paused == 1, PausedUntil: p.PausedUntil, Builtin: p.Builtin == 1, Screens: []manifest.ScreenLink{},
 		Rights: []string{}, Asks: []string{}, Models: []string{}, Secrets: []string{}, Untrusted: manifest.TrText(words.In(lang), p.Untrusted)}
 	fs, _ := s.St.Q.ListProjectFolders(ctx, p.ID)
 	v.Folders = make([]folderView, 0, len(fs))

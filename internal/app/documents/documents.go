@@ -3,6 +3,7 @@
 package documents
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -207,7 +208,7 @@ func (s *Service) mayChange(ctx context.Context, q *db.Queries, act registry.Act
 	if err != nil {
 		return err
 	}
-	return access.MayChange(ctx, q, act, p)
+	return cmp.Or(access.MayChange(ctx, q, act, p), access.Unpaused(act, p))
 }
 
 type documentGetIn struct {
@@ -444,7 +445,7 @@ func mayWrite(ctx context.Context, q *db.Queries, act registry.Actor, s docs.Sco
 		if err != nil {
 			return err
 		}
-		return access.MayChange(ctx, q, act, p)
+		return cmp.Or(access.MayChange(ctx, q, act, p), access.Unpaused(act, p))
 	}
 	if act.Kind != registry.Agent || kind == docs.KindArtifact || kind == docs.KindMemory {
 		return nil

@@ -20,7 +20,11 @@ SELECT * FROM project WHERE workspace_id = ? ORDER BY name;
 
 
 -- name: SetProjectPaused :exec
-UPDATE project SET paused = ? WHERE id = ?;
+UPDATE project SET paused = ?, paused_until = ? WHERE id = ?;
+
+
+-- name: ListPausesEnded :many
+SELECT * FROM project WHERE paused = 1 AND paused_until != '' AND paused_until <= CAST(sqlc.arg(now) AS TEXT) ORDER BY id;
 
 
 -- name: SetProjectStatus :execrows

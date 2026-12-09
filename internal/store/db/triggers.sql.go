@@ -20,7 +20,7 @@ func (q *Queries) DeleteTrigger(ctx context.Context, id int64) error {
 }
 
 const dueTriggers = `-- name: DueTriggers :many
-SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id FROM "trigger" t JOIN project p ON p.id = t.project_id
+SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id, t.paused_until FROM "trigger" t JOIN project p ON p.id = t.project_id
 WHERE t.kind = 'cron' AND t.next_run_at <= CAST(?1 AS TEXT) AND t.paused = 0 AND p.paused = 0
 ORDER BY t.next_run_at, t.id
 `
@@ -45,6 +45,7 @@ func (q *Queries) DueTriggers(ctx context.Context, now string) ([]Trigger, error
 			&i.Paused,
 			&i.SkipMissed,
 			&i.LastProcessID,
+			&i.PausedUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -60,7 +61,7 @@ func (q *Queries) DueTriggers(ctx context.Context, now string) ([]Trigger, error
 }
 
 const getTrigger = `-- name: GetTrigger :one
-SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id FROM "trigger" WHERE id = ?
+SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until FROM "trigger" WHERE id = ?
 `
 
 func (q *Queries) GetTrigger(ctx context.Context, id int64) (Trigger, error) {
@@ -77,12 +78,13 @@ func (q *Queries) GetTrigger(ctx context.Context, id int64) (Trigger, error) {
 		&i.Paused,
 		&i.SkipMissed,
 		&i.LastProcessID,
+		&i.PausedUntil,
 	)
 	return i, err
 }
 
 const listProjectTriggers = `-- name: ListProjectTriggers :many
-SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id FROM "trigger" WHERE project_id = ? ORDER BY id
+SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until FROM "trigger" WHERE project_id = ? ORDER BY id
 `
 
 func (q *Queries) ListProjectTriggers(ctx context.Context, projectID int64) ([]Trigger, error) {
@@ -105,6 +107,46 @@ func (q *Queries) ListProjectTriggers(ctx context.Context, projectID int64) ([]T
 			&i.Paused,
 			&i.SkipMissed,
 			&i.LastProcessID,
+			&i.PausedUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTriggerPausesEnded = `-- name: ListTriggerPausesEnded :many
+SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until FROM "trigger" WHERE paused = 1 AND paused_until != '' AND paused_until <= CAST(?1 AS TEXT) ORDER BY id
+`
+
+func (q *Queries) ListTriggerPausesEnded(ctx context.Context, now string) ([]Trigger, error) {
+	rows, err := q.db.QueryContext(ctx, listTriggerPausesEnded, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Trigger
+	for rows.Next() {
+		var i Trigger
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Command,
+			&i.Kind,
+			&i.Spec,
+			&i.Params,
+			&i.NextRunAt,
+			&i.Paused,
+			&i.SkipMissed,
+			&i.LastProcessID,
+			&i.PausedUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -120,7 +162,7 @@ func (q *Queries) ListProjectTriggers(ctx context.Context, projectID int64) ([]T
 }
 
 const listWorkspaceTriggers = `-- name: ListWorkspaceTriggers :many
-SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id FROM "trigger" t JOIN project p ON p.id = t.project_id
+SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id, t.paused_until FROM "trigger" t JOIN project p ON p.id = t.project_id
 WHERE p.workspace_id = ?1 AND (CAST(?2 AS INTEGER) = 0 OR t.project_id = CAST(?2 AS INTEGER))
 ORDER BY p.name, t.id
 `
@@ -150,6 +192,7 @@ func (q *Queries) ListWorkspaceTriggers(ctx context.Context, arg ListWorkspaceTr
 			&i.Paused,
 			&i.SkipMissed,
 			&i.LastProcessID,
+			&i.PausedUntil,
 		); err != nil {
 			return nil, err
 		}
@@ -193,16 +236,17 @@ func (q *Queries) SetTriggerNext(ctx context.Context, arg SetTriggerNextParams) 
 }
 
 const setTriggerPaused = `-- name: SetTriggerPaused :exec
-UPDATE "trigger" SET paused = ? WHERE id = ?
+UPDATE "trigger" SET paused = ?, paused_until = ? WHERE id = ?
 `
 
 type SetTriggerPausedParams struct {
-	Paused int64
-	ID     int64
+	Paused      int64
+	PausedUntil string
+	ID          int64
 }
 
 func (q *Queries) SetTriggerPaused(ctx context.Context, arg SetTriggerPausedParams) error {
-	_, err := q.db.ExecContext(ctx, setTriggerPaused, arg.Paused, arg.ID)
+	_, err := q.db.ExecContext(ctx, setTriggerPaused, arg.Paused, arg.PausedUntil, arg.ID)
 	return err
 }
 

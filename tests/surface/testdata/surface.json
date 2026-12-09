@@ -1035,8 +1035,8 @@
     {
       "name": "deck.attention_get",
       "title": "What needs the owner",
-      "description": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each.",
-      "tool": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each.",
+      "description": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a module the owner paused is an item of state paused, with when it ends and Resume.",
+      "tool": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a module the owner paused is an item of state paused, with when it ends and Resume.",
       "callers": [
         "owner",
         "master"
@@ -1204,7 +1204,8 @@
                     "error",
                     "chat",
                     "done",
-                    "working"
+                    "working",
+                    "paused"
                   ],
                   "type": "string"
                 }
@@ -1253,7 +1254,9 @@
         "asks",
         "feed",
         "processes",
-        "health"
+        "health",
+        "projects",
+        "settings"
       ],
       "traits": [
         "fields:fields,lang",
@@ -15895,8 +15898,8 @@
     {
       "name": "deck.project_pause",
       "title": "Pause project",
-      "description": "Pauses or resumes every trigger of a project, including triggers added later.",
-      "tool": "Pauses or resumes every trigger of a project, including triggers added later.",
+      "description": "Pauses or resumes a project, until a time or until the owner resumes it: its triggers, those added later too, do not run, its failures go to the owner's feed rather than to the master, and no agent starts its commands or changes its documents or manifest; the owner's own starts pass.",
+      "tool": "Pauses or resumes a project, until a time or until the owner resumes it: its triggers, those added later too, do not run, its failures go to the owner's feed rather than to the master, and no agent starts its commands or changes its documents or manifest; the owner's own starts pass.",
       "callers": [
         "owner",
         "master"
@@ -15912,6 +15915,11 @@
           "paused": {
             "description": "Pause when true, resume when false",
             "type": "boolean"
+          },
+          "until": {
+            "description": "When the pause ends by itself, RFC 3339; without it the pause holds until the owner resumes",
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -15921,7 +15929,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:paused,project",
+        "fields:paused,project,until",
         "stays"
       ],
       "gate": {
@@ -16321,6 +16329,9 @@
             },
             "paused": {
               "type": "boolean"
+            },
+            "paused_until": {
+              "type": "string"
             },
             "revision": {
               "type": "integer"
@@ -19446,8 +19457,8 @@
     {
       "name": "deck.trigger_pause",
       "title": "Pause trigger",
-      "description": "Pauses or resumes one trigger; a resumed schedule does not catch up its pause.",
-      "tool": "Pauses or resumes one trigger; a resumed schedule does not catch up its pause.",
+      "description": "Pauses or resumes one trigger, until a time or until resumed; a resumed schedule does not catch up its pause.",
+      "tool": "Pauses or resumes one trigger, until a time or until resumed; a resumed schedule does not catch up its pause.",
       "callers": [
         "owner",
         "master"
@@ -19462,6 +19473,11 @@
           "paused": {
             "description": "Pause when true, resume when false",
             "type": "boolean"
+          },
+          "until": {
+            "description": "When the pause ends by itself, RFC 3339; without it the pause holds until resumed",
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -19471,7 +19487,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:paused,trigger",
+        "fields:paused,trigger,until",
         "stays"
       ],
       "gate": {
@@ -19669,6 +19685,9 @@
             "params": {},
             "paused": {
               "type": "boolean"
+            },
+            "paused_until": {
+              "type": "string"
             },
             "price": {
               "type": "string"

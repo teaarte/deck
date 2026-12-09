@@ -28,7 +28,11 @@ UPDATE "trigger" SET last_process_id = ? WHERE id = ?;
 
 
 -- name: SetTriggerPaused :exec
-UPDATE "trigger" SET paused = ? WHERE id = ?;
+UPDATE "trigger" SET paused = ?, paused_until = ? WHERE id = ?;
+
+
+-- name: ListTriggerPausesEnded :many
+SELECT * FROM "trigger" WHERE paused = 1 AND paused_until != '' AND paused_until <= CAST(sqlc.arg(now) AS TEXT) ORDER BY id;
 
 
 -- name: ListProjectTriggers :many

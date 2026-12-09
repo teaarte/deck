@@ -299,7 +299,10 @@ func TestAFailedToolSaysItsType(t *testing.T) {
 	if rs := e.RunsOf("master", "on_error"); len(rs) != 1 {
 		t.Fatalf("the failures of one command within an hour are one event: %d", len(rs))
 	}
-	if got, _ := e.App.Store.Q.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID); !strings.Contains(got.Input, `"type":"network"`) {
+	// The run starts on whichever failure its hand-over reads first; the others reach it as deck's messages.
+	got, _ := e.App.Store.Q.GetProcess(context.Background(), e.RunsOf("master", "on_error")[0].ID)
+	if !strings.Contains(got.Input, `"type":"result.invalid"`) && !strings.Contains(got.Input, `"type":"tool.status"`) &&
+		!strings.Contains(got.Input, `"type":"network"`) {
 		t.Fatalf("a process an http tool failed hands the master its type: %s", got.Input)
 	}
 }

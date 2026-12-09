@@ -719,6 +719,7 @@ func TestAnInputFieldTheRegistryReservesIsAWarningOnReadAndRefusedOnSave(t *test
 	if code, out := e.Call("deck.manifest_save", map[string]any{"project": "web", "manifest": reserved}); code != 422 || !strings.Contains(string(out), `"drawn" is reserved`) {
 		t.Fatalf("a save refuses a reserved field of an input: %d %s", code, out)
 	}
+	// A command input an older deck saved before the registry's fields were warned of.
 	e.PlantRevision("web", "manifest.json", reserved)
 	var read struct{ Warnings []string }
 	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &read)

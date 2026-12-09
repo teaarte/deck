@@ -1551,3 +1551,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `modules` right is `*`, and changes them only when its `modules` right is `*`. `deck.tokens_list` gives `reaches`,
   what each token reaches in the owner's words.
   Modules: nothing.
+- 2026-12-09: a button's `allows` stands for no call that spends money, reads the owner's data, reaches another
+  module or calls a tool of the module with a key: such a call waits for the owner's ask, and a manifest whose `allows`
+  names such a tool is read with a warning and saved only without it. An outward call `allows` lets through goes at
+  once only with the values its manifest writes; one with a value `=` takes from the row waits for the ask.
+  Modules: drop from `allows` the tools with a key and the calls of money, data or other modules; an outward call
+  that needs a value of the row is asked by the run or confirmed in the ask.

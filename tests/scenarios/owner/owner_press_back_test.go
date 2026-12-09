@@ -31,8 +31,9 @@ func TestAPressWhoseCallFailsIsGivenBackForAnotherTry(t *testing.T) {
 		`"tools": {`, `"scripts": [{"name": "apply", "file": "scripts/apply.py", "runtime": "python"}],
   "screens": [{"name": "main", "title": "Notes", "blocks": [{"type": "actions", "title": "Note", "actions": [{"label": "Post", "command": "apply",
     "allows": [{"command": "post", "params": {"id": "a", "text": "hi"}}]}]}]}], "menu": ["main"], "tools": {`).Replace(harness.PostManifest(svc.URL, ""))
+	// A press stands for no tool with a key: this post sends none.
+	m = strings.Replace(m, `"headers": {"X-Key": "$secret.svc"}, `, "", 1)
 	e.Project("notes", m)
-	e.Secret("notes", "svc", "k")
 	e.SaveScript("notes", "scripts/apply.py", postTwice)
 
 	code, out := e.Press(e.RowAction("notes", "main", "notes.apply", nil))

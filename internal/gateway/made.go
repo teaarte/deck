@@ -18,8 +18,9 @@ import (
 // made makes a call a row lets run, cleared, with its line in the journal; one shown after is among the changes made
 // without the owner, with its undo, and a press it took is given back when it fails.
 func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *registry.Command, project int64, input json.RawMessage, v Verdict, params string) (any, error) {
+	var press Allow
 	if v.Name == "pressed" {
-		took, err := g.take(ctx, act, c, input)
+		taken, took, err := g.take(ctx, act, c, input)
 		if err != nil {
 			return nil, err
 		}
@@ -27,6 +28,7 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 			v.Row = Row{"ask", DoAsk, "the owner's press was taken by another call: deck asks them"}
 			return g.request(ctx, act, c, project, input, v)
 		}
+		press = taken
 	}
 	var undo string
 	var back json.RawMessage
@@ -43,7 +45,7 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 	}
 	if err != nil {
 		if v.Name == "pressed" {
-			g.giveBack(ctx, act, c, input)
+			g.giveBack(ctx, act, press)
 		}
 		if err == errMadeAgain {
 			return *l.kept, nil
@@ -81,7 +83,7 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 	}
 	g.after(ctx, call, act, c, project, right, params, l, out, sent, print, err, change)
 	if err != nil && v.Does == DoShow && v.Name == "pressed" {
-		g.giveBack(ctx, act, c, input)
+		g.giveBack(ctx, act, press)
 	}
 	if l.sent && sent.Reached == registry.Lost && err != nil {
 		err = fmt.Errorf("%w; the outcome is unknown and the owner decides whether to repeat it", err)

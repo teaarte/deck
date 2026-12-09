@@ -24,6 +24,8 @@ type Allow struct {
 	Who     string          `json:"who,omitempty"`
 	Subject string          `json:"subject,omitempty"`
 	Print   string          `json:"print,omitempty"`
+	// Row says a value of the call a press named came from the row, not as the manifest writes it.
+	Row bool `json:"row,omitempty"`
 }
 
 // Allows is how a process keeps the calls the owner's press named, and the yes its start gave.
@@ -116,9 +118,16 @@ func (a Allow) names(c *registry.Command, input json.RawMessage) bool {
 	return a.Command == c.Name && !a.Any && a.Right == "" && c.Same(a.Params) == c.Same(input)
 }
 
+// pressed says a press of the owner among allows named this call of c, and whether a value of it came from the row.
+func pressed(allows []Allow, c *registry.Command, input json.RawMessage) (named, row bool) {
+	i := slices.IndexFunc(allows, func(a Allow) bool { return a.names(c, input) })
+	return i >= 0, i >= 0 && allows[i].Row
+}
+
 // take takes the press that named this call of the run of act, once; false when another call took it first.
-func (g *Gateway) take(ctx context.Context, act registry.Actor, c *registry.Command, input json.RawMessage) (bool, error) {
+func (g *Gateway) take(ctx context.Context, act registry.Actor, c *registry.Command, input json.RawMessage) (Allow, bool, error) {
 	took := false
+	var taken Allow
 	err := g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		p, err := q.GetProcess(ctx, act.ProcessID)
 		if err != nil {
@@ -130,14 +139,14 @@ func (g *Gateway) take(ctx context.Context, act registry.Actor, c *registry.Comm
 		if i < 0 {
 			return nil
 		}
-		took = true
+		took, taken = true, as[i]
 		return q.SetProcessAllows(ctx, db.SetProcessAllowsParams{Allows: allowsText(slices.Delete(as, i, i+1)), ID: p.ID})
 	})
-	return took, err
+	return taken, took, err
 }
 
-// giveBack gives a press back to the run whose call it named failed, for another try.
-func (g *Gateway) giveBack(ctx context.Context, act registry.Actor, c *registry.Command, input json.RawMessage) {
+// giveBack gives the press a it took back to the run whose call it named failed, for another try.
+func (g *Gateway) giveBack(ctx context.Context, act registry.Actor, a Allow) {
 	_ = g.st.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
 		p, err := q.GetProcess(ctx, act.ProcessID)
 		if err != nil {
@@ -145,7 +154,7 @@ func (g *Gateway) giveBack(ctx context.Context, act registry.Actor, c *registry.
 		}
 		var as []Allow
 		_ = json.Unmarshal([]byte(p.Allows), &as)
-		return q.SetProcessAllows(ctx, db.SetProcessAllowsParams{Allows: allowsText(append(as, Allow{Command: c.Name, Params: input})), ID: p.ID})
+		return q.SetProcessAllows(ctx, db.SetProcessAllowsParams{Allows: allowsText(append(as, a)), ID: p.ID})
 	})
 }
 

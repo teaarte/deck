@@ -66,7 +66,22 @@ func Test_decide(t *testing.T) {
 		{with(declared, func(f *Facts) { f.Answer = "always"; f.Over = true }), "over", DoAsk, "always past the cap of money per run"},
 		{with(declared, func(f *Facts) { f.Answer = "always"; f.Over = true; f.Shown = true }), "over", DoAsk, "past the cap, shown or not"},
 		{with(declared, func(f *Facts) { f.Answer = Work; f.Over = true }), "for_work", DoRun, "for the work of this process is no always: no cap"},
-		{with(declared, func(f *Facts) { f.Answer = "always"; f.Over = true; f.Pressed = true }), "pressed", DoRun, "the owner's press past the cap"},
+		{with(declared, func(f *Facts) { f.Answer = "always"; f.Over = true; f.Pressed = true; f.Unpressed = true }), "over", DoAsk, "a press stands for no money past the cap"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Unpressed = true; f.Shown = true }), "ask", DoAsk, "a press stands for no money, data, other module or keyed tool"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Unpressed = true; f.Exit = true }), "ask", DoAsk, "a press of a keyed tool asks, its values literal"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Unpressed = true; f.Answer = "always" }), "always", DoRun, "the owner's always stands where a press does not"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Unpressed = true; f.Answer = Work }), "for_work", DoRun, "the owner's yes for the work stands where a press does not"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Unpressed = true; f.Answer = "no" }), "denied", DoRefuse, "no stays no for a press of money"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Exit = true; f.FromRow = true; f.Shown = true }), "ask", DoAsk, "an outward call with an expression value from the row asks"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.FromRow = true; f.Answer = "always"; f.Shown = true }), "always", DoShow, "always stands where a press with a value of the row does not"},
+		{with(declared, func(f *Facts) {
+			f.Pressed = true
+			f.Exit = true
+			f.FromRow = true
+			f.Marked = true
+			f.Answer = "always"
+		}), "marked", DoAsk, "a value from the row on a marked turn's way out asks"},
+		{with(declared, func(f *Facts) { f.Pressed = true; f.Exit = true; f.Shown = true }), "pressed", DoShow, "an outward call with the values its manifest writes goes by the press"},
 		{with(declared, func(f *Facts) { f.Answer = "no"; f.Over = true }), "denied", DoRefuse, "no stays no past the cap"},
 		{with(declared, func(f *Facts) { f.Over = true }), "ask", DoAsk, "past the cap, nothing answered: ask"},
 		{Facts{Needs: true, Cleared: true, Declared: true, Answer: "always", Over: true}, "cleared", DoRun, "the owner's once lets a call past the cap through"},

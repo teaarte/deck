@@ -1,5 +1,11 @@
 package manifest
 
+import (
+	"maps"
+	"slices"
+	"strings"
+)
+
 // Press is a button deck drew for the client: the fields of an Action resolved for one item, with no expression left.
 // Tone and Role come from its verb (verbs.go).
 type Press struct {
@@ -55,4 +61,32 @@ func Answer(verb, command, input string, params map[string]any) *Press {
 func (p *Press) With(params map[string]any) *Press {
 	p.Params = params
 	return p
+}
+
+// Unpressed says a press never stands for a call that needs right: money, the owner's data or other modules.
+// spec: GATE-016
+func Unpressed(right string) bool {
+	return right == Money || right == Data || right == Modules
+}
+
+// Unpressed says a press never stands for a call of the module's own tool name: an HTTP tool with a key or a right
+// of Unpressed, or a tool of its MCP server with such a right.
+func (m *Manifest) Unpressed(name string) bool {
+	if m == nil {
+		return false
+	}
+	for _, t := range m.Tools.HTTP {
+		if t.Name == name {
+			right, _ := ToolRight(t, m.Login(t))
+			return Unpressed(right) || len(toolSecrets(t)) > 0 || m.Login(t) != nil && len(toolSecrets(*m.Login(t))) > 0
+		}
+	}
+	server, tool, ok := strings.Cut(name, ".")
+	s, declared := m.Tools.MCP.Servers[server]
+	return ok && declared && Unpressed(ServerRight(s, tool))
+}
+
+// Literal says every value of the call is one the manifest writes, with no expression over the row or a setting.
+func (w Allowed) Literal() bool {
+	return !slices.ContainsFunc(slices.Collect(maps.Values(w.Params)), func(v string) bool { return strings.HasPrefix(v, "=") })
 }

@@ -101,7 +101,7 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 				}
 				v.Need = &n
 				f.Needs, f.Declared, f.Answer, f.Marked, f.Exit, f.Draft = true, true, manifest.Always, true, true, act.Trial
-				f.Pressed = slices.ContainsFunc(allows, func(a Allow) bool { return a.names(c, input) })
+				f.Pressed, f.FromRow = pressed(allows, c, input)
 				f.Shown = f.Pressed
 			}
 		}
@@ -180,7 +180,10 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	v.Need = &n
 	// An answer is kept for a right on a subject, never for deck's own command a module proposes.
 	v.kept = project != 0 && n.Subject != "" && !n.Asked && f.Declared && !(registry.IsBuiltin(c.Name) && n.Subject == c.Name)
-	f.Pressed = slices.ContainsFunc(allows, func(a Allow) bool { return a.names(c, input) })
+	var row bool
+	f.Pressed, row = pressed(allows, c, input)
+	f.Unpressed = slices.ContainsFunc(needs, func(n registry.Need) bool { return manifest.Unpressed(n.Right) }) ||
+		own && m.Unpressed(strings.TrimPrefix(c.Name, p.Name+"."))
 	f.Exit = g.exit(ctx, act, m, n) || own && m.SendsBody(strings.TrimPrefix(c.Name, p.Name+"."))
 	if f.Answer == manifest.Always && n.Right == manifest.Money && m != nil {
 		if f.Over, v.capped, err = g.over(ctx, act, m, needs); err != nil {
@@ -189,6 +192,7 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	}
 	// What a module does outside deck in the owner's name, what deck can take back and what a press made are shown after.
 	outside := outward(c, n) || n.Right == manifest.Modules && !(registry.IsBuiltin(c.Name) && n.Subject == c.Name)
+	f.FromRow = row && outside
 	f.Shown = outside || c.Gate.Undo != nil || f.Pressed
 	v.Row = decide(*f)
 	return v, nil

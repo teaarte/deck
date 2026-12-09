@@ -21,6 +21,10 @@ type Facts struct {
 	Answer string `json:"answer"`
 	// Pressed says the owner's press named this very call for the run that makes it.
 	Pressed bool `json:"pressed"`
+	// Unpressed says the call needs money, the owner's data or another module, or is a keyed tool of the module.
+	Unpressed bool `json:"unpressed"`
+	// FromRow says the call goes out of deck and a value of it the press named came from the row.
+	FromRow bool `json:"from_row"`
 	// Asked marks a need the owner's answer to the ask of this very call meets: no always, press or answer for the work.
 	Asked bool `json:"asked"`
 	// InForce says what the call would make is so already.
@@ -60,9 +64,10 @@ type Row struct {
 	Text string `json:"text"`
 }
 
-// decide is the one place deck decides whether a call may be made now, by the table of decisions; a call goes by it
-// whoever makes it, the owner (row owner) and a tool of an agent's provider among them.
+// decide is the one place deck decides whether a call may be made now, whoever makes it; a press never stands for an
+// Unpressed call, nor for an outward call with a value from the row. spec: GATE-016
 func decide(f Facts) Row {
+	f.Pressed = f.Pressed && !f.Unpressed && !f.FromRow
 	made := DoRun
 	if f.Shown {
 		made = DoShow

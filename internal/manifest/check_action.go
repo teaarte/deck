@@ -150,6 +150,9 @@ func (c *screenCheck) allows(b Block, a Action, fields []string) error {
 		if w.Command == "" || !c.m.knownAction(w.Command) {
 			return fmt.Errorf("allows %d: unknown command %q: a command of deck or of the module", i, w.Command)
 		}
+		if c.m.Unpressed(w.Command) {
+			c.warn("screen %q: allows %d: a press never stands for %s, which spends money, reads the owner's data, reaches another module or carries a key: the run asks the owner for it", c.screen.Name, i, w.Command)
+		}
 		for k, v := range w.Params {
 			if err := checkValue(v, fields); err != nil {
 				return fmt.Errorf("allows %d: param %q: %w", i, k, err)

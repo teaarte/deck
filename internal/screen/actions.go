@@ -261,7 +261,11 @@ func (r *renderer) allows(as []manifest.Allowed, env map[string]any, failed *err
 				ps[k] = p
 			}
 		}
-		out = append(out, map[string]any{"command": name, "params": ps})
+		call := map[string]any{"command": name, "params": ps}
+		if !w.Literal() {
+			call["row"] = true
+		}
+		out = append(out, call)
 	}
 	b, _ := json.Marshal(out)
 	return string(b)

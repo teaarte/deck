@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"io/fs"
@@ -34,18 +33,7 @@ import (
 	"deck2/tests/harness"
 )
 
-// skip skips a scenario deck fails now, unless -falls asks for it to run.
-func skip(t *testing.T, why string) {
-	t.Helper()
-	if !*falls {
-		t.Skip(why)
-	}
-}
-
-var falls = flag.Bool("falls", false, "run the scenarios of the table of falls deck fails now")
-
-// The table of falls: a fall of deck or a failed transaction at a point of a flow, what deck should do there; a row
-// deck does not hold yet skips naming the session that makes it hold.
+// The table of falls: a fall of deck or a failed transaction at a point of a flow, what deck should do there.
 
 // TestFall01AfterTheCommitOfACallBeforeItsMark: a deck that fell while a turn's call reached outside finds the turn
 // marked by what the call brings and the call in the journal: neither waits for the call to end.

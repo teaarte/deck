@@ -426,9 +426,6 @@ func DeckSecretPath(home string) string {
 	return filepath.Join(deckhome.Layout(home).State(), "secret")
 }
 
-// DeckSecretPath is the file of the secret of this deck.
-func (e *Env) DeckSecretPath() string { return DeckSecretPath(e.Home) }
-
 // listenEvery moves both servers onto every address, on ports of the system.
 func listenEvery(t *testing.T, servers ...*httptest.Server) {
 	for _, ts := range servers {

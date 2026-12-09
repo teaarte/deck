@@ -127,12 +127,6 @@ func TestTheNextModelHearsWhatTheOwnerAnswered(t *testing.T) {
 	}
 }
 
-// silent is a model that takes the call and gives no sign until the turn is taken from it.
-func silent(ctx context.Context, c *harness.Call) provider.Result {
-	<-ctx.Done()
-	return provider.Fail(fault.ModelUnavailable, "cut")
-}
-
 // TestAModelThatGivesNoSignHandsTheTurnOnLongBeforeTheCeiling: a model that took the turn and gave no event for five
 // minutes loses it to the next model of the assignment; one that speaks keeps it.
 func TestAModelThatGivesNoSignHandsTheTurnOnLongBeforeTheCeiling(t *testing.T) {

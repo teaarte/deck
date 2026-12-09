@@ -59,6 +59,7 @@ jobs:
           out=$(gofmt -l cmd internal tests)
           [ -z "$out" ] || { echo "not formatted:"; echo "$out"; exit 1; }
       - run: go vet ./...
+      - run: .github/deadcode.sh
       - run: go test -count=1 ./tests/lint
       - name: The code of sqlc is generated from the queries
         run: |

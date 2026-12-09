@@ -1,10 +1,7 @@
 package harness
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -99,21 +96,6 @@ func ToolNames(s *mcp.ClientSession) []string {
 		out = append(out, t.Name)
 	}
 	return out
-}
-
-// callWith invokes a command over the HTTP API with the given bearer token.
-func (e *Env) callWith(tok, name string, input any) (int, []byte) {
-	e.T.Helper()
-	b, _ := json.Marshal(input)
-	req, _ := http.NewRequest("POST", e.URL+"/api/commands/"+name, bytes.NewReader(b))
-	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		e.T.Fatal(err)
-	}
-	defer resp.Body.Close()
-	out, _ := io.ReadAll(resp.Body)
-	return resp.StatusCode, out
 }
 
 type JournalRow struct {

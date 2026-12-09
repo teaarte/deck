@@ -85,15 +85,6 @@ func (s *Service) Current(ctx context.Context, ws int64) string {
 	return name
 }
 
-// Mood is the style of pictures of the theme a workspace wears.
-func (s *Service) Mood(ctx context.Context, ws int64) string {
-	l, err := s.look(ctx, ws, s.Current(ctx, ws), "")
-	if err != nil {
-		return ""
-	}
-	return l.Mood
-}
-
 func (s *Service) look(ctx context.Context, ws int64, name, lang string) (theme.Look, error) {
 	raw, _, err := s.text(ctx, s.St.Q, ws, name)
 	if err != nil {

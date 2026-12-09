@@ -89,13 +89,6 @@ func (s *Sandbox) Mark(kind, id string) string {
 // Reap kills the boxes a deck before this one left running in its folder, found by their marks.
 func (s *Sandbox) Reap() { reapMarked(s.marked()) }
 
-// End kills what is left of the process group of a command.
-func End(cmd *exec.Cmd) {
-	if cmd != nil && cmd.Process != nil {
-		_ = Kill(cmd, syscall.SIGKILL)
-	}
-}
-
 // Kill sends sig to the process group of a started command.
 func Kill(cmd *exec.Cmd, sig syscall.Signal) error { return syscall.Kill(-cmd.Process.Pid, sig) }
 

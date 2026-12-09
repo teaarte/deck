@@ -119,3 +119,39 @@ func (s *Service) record(ctx context.Context, act registry.Actor, m db.Model, c 
 		slog.Error("model call journal", "connection", c.Name, "err", err)
 	}
 }
+
+// Payer is the account a model spends on: its title, the line of its limits as its card shows it and its place among
+// the accounts. An alias of an unnamed struct, so the journal gives it without importing models.
+type Payer = struct {
+	Account, Limit string
+	Place          int
+}
+
+// Payers give the account each model of the workspace spends on, by the owner's list of accounts: the login of its
+// CLI, else its connection, else its agent. spec: MDL-028
+func (s *Service) Payers(ctx context.Context, act registry.Actor) func(model string) Payer {
+	out, err := s.modelsList(ctx, act, modelsListIn{})
+	of := map[string]Payer{}
+	if err != nil {
+		slog.Error("spend accounts", "err", err)
+	}
+	place := map[string]int{}
+	for i, a := range out.Accounts {
+		place[a.Name] = i
+	}
+	for _, m := range out.Models {
+		for _, name := range []string{m.Login, m.Connection, m.Agent} {
+			if i, ok := place[name]; ok && name != "" {
+				a := out.Accounts[i]
+				of[m.Name] = Payer{Account: a.Title, Limit: a.Limit, Place: i}
+				break
+			}
+		}
+	}
+	return func(model string) Payer {
+		if p, ok := of[model]; ok {
+			return p
+		}
+		return Payer{Place: len(out.Accounts)}
+	}
+}

@@ -18180,8 +18180,8 @@
     {
       "name": "deck.spend_days_list",
       "title": "Spend by day",
-      "description": "Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did.",
-      "tool": "Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did.",
+      "description": "Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did, the account it spends on with the line of its limits.",
+      "tool": "Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did, the account it spends on with the line of its limits.",
       "callers": [
         "owner",
         "master"
@@ -18220,6 +18220,9 @@
       "result": {
         "items": {
           "properties": {
+            "account": {
+              "type": "string"
+            },
             "age": {
               "type": "integer"
             },
@@ -18232,14 +18235,14 @@
             "day": {
               "type": "string"
             },
-            "group": {
-              "type": "string"
-            },
             "icon": {
               "type": "string"
             },
             "input_tokens": {
               "type": "integer"
+            },
+            "limit": {
+              "type": "string"
             },
             "models": {
               "type": "string"
@@ -18297,7 +18300,7 @@
         "processes"
       ],
       "traits": [
-        "brief:day,group,cost_usd",
+        "brief:day,account,cost_usd",
         "fields:by,days,fields,lang",
         "read",
         "stays"

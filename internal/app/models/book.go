@@ -183,19 +183,6 @@ func (b *Book) add(v modelView) {
 	slices.SortStableFunc(b.order, func(x, y string) int { return byProvider(b.models[x], b.models[y]) })
 }
 
-// Groups give the group of a model of a workspace where models are listed, in a language, and the place of the
-// group among them.
-func (s *Service) Groups(ctx context.Context, workspace int64, lang string) func(model string) (string, int) {
-	b := s.book(ctx, workspace, lang)
-	return func(model string) (string, int) {
-		v, ok := b.models[model]
-		if !ok {
-			return "", len(b.order)
-		}
-		return v.Provider, slices.IndexFunc(b.order, func(n string) bool { return byProvider(b.models[n], v) == 0 })
-	}
-}
-
 // providerOf is the group a model stands in where models are listed: the subscriptions, else its connection, else
 // the provider deck was started with, by the name the owner reads it by.
 func providerOf(v modelView, tr, name func(string) string) string {

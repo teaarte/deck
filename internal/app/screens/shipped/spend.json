@@ -25,12 +25,12 @@
     {
       "type": "dialog",
       "name": "breakdown",
-      "title": "By provider and model",
+      "title": "By account and model",
       "icon": "list-details",
       "blocks": [
         {
-          "type": "table",
-          "title": "By provider and model",
+          "type": "list",
+          "title": "By account and model",
           "source": {
             "from": "deck.spend_days_list",
             "input": {
@@ -38,35 +38,15 @@
               "by": "provider"
             }
           },
-          "description": "The last 30 days, as the numbers above.",
-          "columns": [
-            {
-              "label": "Model",
-              "bind": "provider",
-              "logo": "(group ?? '') + ' ' + provider"
-            },
-            {
-              "label": "Provider",
-              "bind": "group ?? ''"
-            },
-            {
-              "label": "Paid, $",
-              "bind": "cost_usd",
-              "format": "money",
-              "currency": "USD"
-            },
-            {
-              "label": "Tokens",
-              "bind": "tokens",
-              "format": "compact"
-            },
-            {
-              "label": "On subscriptions, about $",
-              "bind": "subscription_usd > 0 ? subscription_usd : nil",
-              "format": "money",
-              "currency": "USD"
-            }
-          ]
+          "description": "The last 30 days, as the numbers above; each account with the line of its limits.",
+          "empty": "No model calls",
+          "item": {
+            "title": "provider",
+            "logo": "provider",
+            "text": "models",
+            "meta": "share > 0 ? string(round(share * 100)) + '%' : nil",
+            "group": "(account ?? '') + ((limit ?? '') != '' ? ' · ' + limit : '')"
+          }
         }
       ]
     },
@@ -86,7 +66,7 @@
       "currency": "USD",
       "actions": [
         {
-          "label": "By provider and model",
+          "label": "By account and model",
           "icon": "list-details",
           "screen": "spend",
           "params": {
@@ -113,7 +93,7 @@
       "description": "What the work on the subscriptions of Claude Code and Codex would cost by the prices of their models.",
       "actions": [
         {
-          "label": "By provider and model",
+          "label": "By account and model",
           "icon": "list-details",
           "screen": "spend",
           "params": {
@@ -196,8 +176,8 @@
       ]
     },
     {
-      "type": "table",
-      "title": "By model",
+      "type": "list",
+      "title": "By account and model",
       "icon": "cpu",
       "span": 1,
       "source": {
@@ -207,45 +187,15 @@
           "by": "provider"
         }
       },
+      "description": "Each account with the line of its limits, and what each of its models spent.",
       "empty": "No model calls",
-      "columns": [
-        {
-          "label": "Model",
-          "bind": "provider",
-          "logo": "(group ?? '') + ' ' + provider"
-        },
-        {
-          "label": "Paid, $",
-          "bind": "cost_usd == 0 && subscription_usd > 0 ? nil : cost_usd",
-          "format": "money",
-          "currency": "USD"
-        },
-        {
-          "label": "Tokens",
-          "bind": "tokens",
-          "format": "compact"
-        },
-        {
-          "label": "Share",
-          "bind": "share",
-          "format": "percent"
-        },
-        {
-          "label": "Calls",
-          "bind": "calls",
-          "format": "number"
-        },
-        {
-          "label": "On subscriptions, about $",
-          "bind": "subscription_usd > 0 ? subscription_usd : nil",
-          "format": "money",
-          "currency": "USD"
-        },
-        {
-          "label": "Provider",
-          "bind": "group ?? ''"
-        }
-      ]
+      "item": {
+        "title": "provider",
+        "logo": "provider",
+        "text": "models",
+        "meta": "share > 0 ? string(round(share * 100)) + '%' : nil",
+        "group": "(account ?? '') + ((limit ?? '') != '' ? ' · ' + limit : '')"
+      }
     }
   ]
 }

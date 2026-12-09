@@ -27,8 +27,8 @@ import (
 // Service reads the journal.
 type Service struct {
 	St *store.Store
-	// Groups give the group of a model of a workspace where models are listed, in a language, and its place.
-	Groups func(ctx context.Context, workspace int64, lang string) func(model string) (string, int)
+	// Payers give the account each model of the workspace of an actor spends on (app/models).
+	Payers func(ctx context.Context, act registry.Actor) func(model string) payer
 	// Explain is how the gateway would decide a call now.
 	Explain func(ctx context.Context, act registry.Actor, command string, input json.RawMessage) (gateway.Verdict, error)
 	// Lookup is a command of the registry by its full name.
@@ -121,6 +121,12 @@ func since(now time.Time, period string) string {
 	return store.Time(now.AddDate(0, 0, -days))
 }
 
+// payer is the account a model spends on in the shape app/models declares as Payer.
+type payer = struct {
+	Account, Limit string
+	Place          int
+}
+
 // modelSpent is a model's calls of a period in the shape app/models declares as Spent; Unpriced have no known cost.
 type modelSpent = struct {
 	Model                   string
@@ -180,10 +186,11 @@ type spendDayView struct {
 	Day      string `json:"day,omitempty"`
 	Age      int64  `json:"age"`
 	Provider string `json:"provider,omitempty"`
-	// Group is the group of the model where models are listed, by provider only.
-	Group   string `json:"group,omitempty"`
+	// Account is the title of the account the model spends on and Limit the line of its limits, by provider only.
+	Account string `json:"account,omitempty"`
+	Limit   string `json:"limit,omitempty"`
 	Project string `json:"project,omitempty"`
-	// Title is the project in the owner's words, deck's own work as Deki and deck.
+	// Title is the project in the owner's words, deck's own work and the master's as Deki.
 	Title        string  `json:"title,omitempty"`
 	Calls        int64   `json:"calls"`
 	InputTokens  int64   `json:"input_tokens"`
@@ -198,7 +205,7 @@ type spendDayView struct {
 	Scheduled int64 `json:"scheduled"`
 	// Share is the part of all tokens of the days, from 0 to 1.
 	Share float64 `json:"share"`
-	// Icon is the icon of a project; Models what each model of a project or a day spent, a line each.
+	// Icon is the icon of a project; Models what each model of a project or a day spent, a line each, or a model's own.
 	Icon   string `json:"icon,omitempty"`
 	Models string `json:"models,omitempty"`
 }
@@ -221,14 +228,19 @@ func spentLines(by map[string]*spent, max int) string {
 			lines = append(lines, fmt.Sprintf("… %d more", len(names)-max))
 			break
 		}
-		money := fmt.Sprintf("$%.2f", by[n].cost)
-		// A model on a subscription spends no money: its line says the estimate.
-		if by[n].cost == 0 && by[n].sub > 0 {
-			money = fmt.Sprintf("≈$%.2f", by[n].sub)
-		}
-		lines = append(lines, fmt.Sprintf("%s — %s · %s", n, money, compact(by[n].tokens)))
+		lines = append(lines, n+" — "+by[n].line())
 	}
 	return strings.Join(lines, "\n")
+}
+
+// line is the money and tokens of what a model spent.
+func (s spent) line() string {
+	money := fmt.Sprintf("$%.2f", s.cost)
+	// A model on a subscription spends no money: its line says the estimate.
+	if s.cost == 0 && s.sub > 0 {
+		money = fmt.Sprintf("≈$%.2f", s.sub)
+	}
+	return money + " · " + compact(s.tokens)
 }
 
 // compact is a count of tokens in short, such as 33.6M.
@@ -299,6 +311,10 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 	var total int64
 	models := map[string]map[string]*spent{}
 	for _, r := range rows {
+		if r.Project == registry.Master {
+			// The master is Deki, as deck's own work is.
+			r.Project = ""
+		}
 		total += r.InputTokens + r.OutputTokens
 		key := r.Project
 		if in.By == "" || in.By == "day" {
@@ -347,15 +363,16 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 		}
 	}
 	titles, icons := s.titles(ctx, act, in), s.icons(ctx, act)
-	group := func(string) (string, int) { return "", 0 }
-	if in.By == "provider" && s.Groups != nil {
-		group = s.Groups(ctx, act.Workspace, registry.Lang(ctx))
+	pay := func(string) payer { return payer{} }
+	if in.By == "provider" && s.Payers != nil {
+		pay = s.Payers(ctx, act)
 	}
 	place := map[string]int{}
 	out := make([]spendDayView, 0, len(order))
 	for _, k := range order {
 		row := *by[k]
-		row.Group, place[row.Provider] = group(row.Provider)
+		p := pay(row.Provider)
+		row.Account, row.Limit, place[row.Provider] = p.Account, p.Limit, p.Place
 		if in.By == "project" || in.By == "project_provider" {
 			row.Title, row.Icon = titles(row.Project), icons(row.Project)
 		}
@@ -364,6 +381,8 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 			row.Models = spentLines(models[row.Project], 8)
 		case "", "day":
 			row.Models = spentLines(models[row.Day], 6)
+		case "provider":
+			row.Models = spent{cost: row.CostUSD, sub: row.SubscriptionUSD, tokens: row.Tokens}.line()
 		}
 		if total > 0 {
 			row.Share = math.Round(float64(row.Tokens)*1000/float64(total)) / 1000
@@ -374,7 +393,7 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 		slices.SortFunc(out, func(x, y spendDayView) int {
 			return cmp.Or(cmp.Compare(y.Tokens, x.Tokens), cmp.Compare(y.Runs, x.Runs))
 		})
-		// By model, the models of a provider stand together, the dearest first.
+		// By model, the models of an account stand together, the dearest first.
 		if in.By == "provider" {
 			slices.SortStableFunc(out, func(x, y spendDayView) int {
 				return cmp.Or(cmp.Compare(place[x.Provider], place[y.Provider]), cmp.Compare(y.CostUSD, x.CostUSD))
@@ -406,13 +425,13 @@ func (s *Service) icons(ctx context.Context, act registry.Actor) func(string) st
 	}
 }
 
-// titles give the title of a project by its name in the owner's words; deck's own work is Deki and deck.
+// titles give the title of a project by its name in the owner's words; deck's own work is Deki.
 func (s *Service) titles(ctx context.Context, act registry.Actor, in spendDaysListIn) func(string) string {
 	ws := words.In(registry.Lang(ctx))
 	seen := map[string]string{}
 	return func(name string) string {
 		if name == "" {
-			return manifest.Tr(ws, "Deki and deck")
+			return manifest.Tr(ws, "Deki")
 		}
 		if t, ok := seen[name]; ok {
 			return t
@@ -438,7 +457,7 @@ func (s *Service) Commands() []*registry.Command {
 			"Lists the tokens and cost of model calls by project, command, provider and model, the largest first.",
 			registry.OwnerSide, s.spendList).Brief("project", "command", "model", "cost_usd").On(events.Usage),
 		registry.Read("spend_days_list", "Spend by day",
-			"Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did.",
-			registry.OwnerSide, s.spendDaily).Brief("day", "group", "cost_usd").On(events.Usage, events.Processes),
+			"Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did, the account it spends on with the line of its limits.",
+			registry.OwnerSide, s.spendDaily).Brief("day", "account", "cost_usd").On(events.Usage, events.Processes),
 	)
 }

@@ -1494,3 +1494,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   passkey asks for it in the command's title, and enabling names the module by its title; `deck.project_draft_list`
   gives `screen`, the module's first screen, which the draft's page opens once it is enabled.
   Modules: nothing.
+- 2026-12-09: `deck.spend_days_list` by provider gives each model's `account`, the title of the account it spends on,
+  and `limit`, the line of that account's limits as its card shows it; `group` is gone. By project the master's work
+  and deck's own are one row with no project, Deki.
+  Modules: read `account` where a screen or script read `group` of `spend_days_list`; read the master's spend in the
+  row with no project.

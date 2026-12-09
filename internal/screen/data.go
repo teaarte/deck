@@ -82,7 +82,7 @@ func kindOf(t string) kind {
 		}, shape: (*renderer).media, items: protocol.ListFiles}
 	case "stat":
 		return kind{shape: (*renderer).stat, counts: true,
-			props: func(b manifest.Block, comp map[string]any) { shown(comp, b.Format, b.Currency) }}
+			props: statProps}
 	case "chart":
 		return kind{shape: func(r *renderer, b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
 			v, err := r.chart(b, items)
@@ -270,29 +270,6 @@ func (r *renderer) card(id string, b manifest.Block) (protocol.Data, bool, error
 		return nil, true, err
 	}
 	return protocol.Value(&protocol.Card{Fields: fields, Actions: acts}), true, nil
-}
-
-func (r *renderer) stat(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
-	expr := b.Value
-	if expr == "" {
-		expr = "len(rows)"
-	}
-	v, err := r.eval(expr, map[string]any{"rows": items})
-	if err != nil {
-		return nil, fmt.Errorf("value: %w", err)
-	}
-	if v == nil {
-		return empty(out, b), nil
-	}
-	out.Value(v).Tone(r.tone(b.Tone, map[string]any{"rows": items}))
-	acts, err := r.actions(b.Actions, r.req.Record, r.record)
-	if err != nil {
-		return nil, err
-	}
-	if len(acts) > 0 {
-		out.Actions(acts)
-	}
-	return out, nil
 }
 
 func (r *renderer) media(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {

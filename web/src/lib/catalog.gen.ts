@@ -466,6 +466,16 @@ export interface Data {
   quiet?: boolean;
   value?: unknown;
   /**
+   * the value of a stat for the previous period
+   */
+  previous?: {
+    [k: string]: unknown;
+  };
+  /**
+   * the change of a stat's value from previous as a fraction, 0.12 for +12%; none when previous is zero or no number
+   */
+  change?: number;
+  /**
    * The buttons of a stat; a click on it runs the first that opens a screen.
    */
   actions?: Action[];
@@ -1805,6 +1815,10 @@ export interface StatProps {
   description?: string;
   format?: string;
   currency?: string;
+  /**
+   * the words of the period the change compares, such as for the week
+   */
+  period?: string;
   data?: Data;
 }
 /**

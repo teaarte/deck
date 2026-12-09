@@ -294,6 +294,12 @@ func (s Screen) All() []Block {
 	return append(slices.Clone(s.Blocks), s.Side...)
 }
 
+// Compare is the previous period of a stat: Previous an expression over rows, Label the words of the period.
+type Compare struct {
+	Previous string `json:"previous"`
+	Label    string `json:"label,omitempty"`
+}
+
 type Block struct {
 	Type  string `json:"type"`
 	Title string `json:"title,omitempty"`
@@ -322,7 +328,9 @@ type Block struct {
 	// Empty is the text a block with a source shows when it has no items.
 	Empty string `json:"empty,omitempty"`
 	// Tone is the expression of a stat block over rows: ok, warn, error or muted.
-	Tone    string   `json:"tone,omitempty"`
+	Tone string `json:"tone,omitempty"`
+	// Compare sets beside the value of a stat its change from the previous period.
+	Compare *Compare `json:"compare,omitempty"`
 	Actions []Action `json:"actions,omitempty"`
 	Blocks  []Block  `json:"blocks,omitempty"`
 	Tabs    []Tab    `json:"tabs,omitempty"`

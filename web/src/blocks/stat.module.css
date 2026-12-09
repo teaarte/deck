@@ -63,3 +63,17 @@
   font-size: 13px;
   color: var(--mantine-color-dimmed);
 }
+
+.change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.period {
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+}

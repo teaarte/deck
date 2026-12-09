@@ -324,6 +324,11 @@ func (c *screenCheck) block(where string, b Block) {
 				c.fail("%s tone: %v", where, err)
 			}
 		}
+		if b.Compare != nil {
+			if _, err := compileExpr(b.Compare.Previous, c.withParam([]string{"rows"})); err != nil {
+				c.fail("%s compare previous: %v", where, err)
+			}
+		}
 	}
 	if b.Cards && b.Board != "" {
 		c.fail("%s cards: lays out the items of a list that is no board", where)

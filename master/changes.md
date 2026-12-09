@@ -1478,3 +1478,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `until`, on a paused module, and `trigger_pause` with `paused: false` on a paused trigger, are refused to the master
   and to agents; only the owner resumes or moves a pause.
   Modules: nothing.
+- 2026-12-09: a `stat` may compare its value with the previous period: `"compare": {"previous": "<expression over
+  rows>", "label": "<words of the period>"}`; the screen shows the change (+12% for the week) under the value, in the
+  stat's tone, and its data gives `previous` and `change` (a fraction, none when the previous value is zero).
+  Modules: a stat that counts what the owner follows week by week may add `compare` (skill module-builder).

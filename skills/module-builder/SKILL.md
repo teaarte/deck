@@ -186,7 +186,9 @@ to pick and how they fit.
   history is a `chart`, one point per item in the order of `sort`; `kind` is `line` or `bar`, a missing y is a gap,
   an ISO time x makes a time axis, and only the last 500 points are drawn. Blocks do not group: a total over all
   items is a `stat` (`"value": "sum(rows, .amount)"`), a sum by day is a collection of totals a script writes
-  (an `after` trigger); amounts in several currencies are a total per currency. Files are a `media` block.
+  (an `after` trigger); amounts in several currencies are a total per currency. A `stat` whose number means little
+  alone compares: `"compare": {"previous": "<expression over rows>", "label": "for the week"}` shows the change from
+  the previous period (+12% for the week) in its tone. Files are a `media` block.
   A value in the manifest — action `params`, form `values`, a source's `input` — is fixed text or `=<expression>`
   over the item it is on: `=_id` is a number, so that input field is an `integer`. An action passes every required
   parameter of its command; a choice in a row is one action per option. A button has no `undo`; one whose run makes

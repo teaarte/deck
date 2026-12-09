@@ -90,7 +90,7 @@
     },
     "stat": {
       "description": "One value over the items of a source.",
-      "block": {"description": "Needs source; value is an expression over rows, len(rows) by default. With empty, a source without items shows that text instead of the value, so value can be rows[0].price with no len(rows) > 0 ? ... : '—'; a value that is null is empty too.", "required": ["source"], "properties": {"source": {"$ref": "#/$defs/source"}, "value": {"type": "string", "description": "Expression over rows, the items of the source, such as len(rows) or sum(rows, .amount); len(rows) by default."}, "format": {"$ref": "#/$defs/format"}, "currency": {"$ref": "#/$defs/currency"}, "tone": {"type": "string", "description": "Expression over rows that gives ok, warn, error or muted; any other value is no tone."}, "empty": {"$ref": "#/$defs/empty"}, "actions": {"$ref": "#/$defs/actions", "description": "A click on the stat opens the screen of its first button that opens one, such as the list of what it counts."}}},
+      "block": {"description": "Needs source; value is an expression over rows, len(rows) by default. With empty, a source without items shows that text instead of the value, so value can be rows[0].price with no len(rows) > 0 ? ... : '—'; a value that is null is empty too.", "required": ["source"], "properties": {"source": {"$ref": "#/$defs/source"}, "value": {"type": "string", "description": "Expression over rows, the items of the source, such as len(rows) or sum(rows, .amount); len(rows) by default."}, "format": {"$ref": "#/$defs/format"}, "currency": {"$ref": "#/$defs/currency"}, "tone": {"type": "string", "description": "Expression over rows that gives ok, warn, error or muted; any other value is no tone."}, "compare": {"type": "object", "additionalProperties": false, "required": ["previous"], "description": "The change from the previous period shown under the value, such as +12% for the week, in the tone of the stat.", "properties": {"previous": {"type": "string", "description": "Expression over rows: the value of the previous period, such as sum(filter(rows, .week == 'last'), .amount)."}, "label": {"type": "string", "description": "The words of the period after the change, such as for the week."}}}, "empty": {"$ref": "#/$defs/empty"}, "actions": {"$ref": "#/$defs/actions", "description": "A click on the stat opens the screen of its first button that opens one, such as the list of what it counts."}}},
       "type": "object",
       "additionalProperties": false,
       "required": ["data"],
@@ -102,7 +102,8 @@
         "description": {"type": "string"},
         "format": {"type": "string"},
         "currency": {"type": "string"},
-        "data": {"$ref": "#/$defs/blockData", "description": "value: a number or a text"}
+        "period": {"type": "string", "description": "the words of the period the change compares, such as for the week"},
+        "data": {"$ref": "#/$defs/blockData", "description": "value: a number or a text; previous and change when it compares"}
       }
     },
     "chart": {
@@ -516,6 +517,8 @@
         "more": {"type": "integer", "description": "how many items the limit of the source left out of a list or a table"},
         "quiet": {"type": "boolean", "description": "an empty block that is not the first of its place, which the client leaves out of sight"},
         "value": {},
+        "previous": {"description": "the value of a stat for the previous period"},
+        "change": {"type": "number", "description": "the change of a stat's value from previous as a fraction, 0.12 for +12%; none when previous is zero or no number"},
         "actions": {"type": "array", "description": "The buttons of a stat; a click on it runs the first that opens a screen.", "items": {"$ref": "#/$defs/action"}},
         "files": {"type": "array", "items": {
           "type": "object", "required": ["id"], "additionalProperties": false,

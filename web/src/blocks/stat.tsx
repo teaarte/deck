@@ -1,6 +1,8 @@
 import { Card, Text } from '@mantine/core';
+import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import type { Shown } from '../lib/format';
+import { toneColor, type Shown } from '../lib/format';
+import { locale } from '../lib/i18n';
 import type { Data } from '../lib/catalog.gen';
 import type { BlockPort } from '../screen/port';
 import { press } from '../screen/press';
@@ -12,9 +14,22 @@ import { plain, type BlockProps } from '../protocol/plain';
 import s from './stat.module.css';
 
 // stat is one number with its icon in the color of its tone and its title under it; a click opens what it counts.
-export const statPlain = plain<Shown>('stat', (p, d, port) => <Stat p={p} d={d} port={port} />, { own: true });
+export const statPlain = plain<Stated>('stat', (p, d, port) => <Stat p={p} d={d} port={port} />, { own: true });
 
-function Stat({ p, d, port }: { p: BlockProps & Shown; d?: Data; port?: BlockPort }) {
+type Stated = Shown & { period?: string };
+
+// Change is the move of the value from the previous period, such as +12% for the week, in the tone of the stat.
+function Change({ change, period, tone }: { change: number; period?: string; tone?: string | null }) {
+  const Trend = change < 0 ? IconTrendingDown : IconTrendingUp;
+  const pct = new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(change);
+  return (
+    <Text component="div" className={s.change} c={toneColor(tone) ?? 'dimmed'} data-stat-change={change}>
+      {change !== 0 && <Trend size={14} aria-hidden />}<span>{pct}</span>{period && <span className={s.period}>{period}</span>}
+    </Text>
+  );
+}
+
+function Stat({ p, d, port }: { p: BlockProps & Stated; d?: Data; port?: BlockPort }) {
   const { t } = useTranslation();
   const opens = d?.actions?.find((a) => a.screen);
   const open = () => { if (opens) void press(port, opens); };
@@ -30,6 +45,7 @@ function Stat({ p, d, port }: { p: BlockProps & Shown; d?: Data; port?: BlockPor
       <span className={s.icon}><NamedIcon name={p.icon} fallback={p.title ?? ''} size={18} /></span>
       <div className={s.body}>
         <Text component="div" className={s.value} data-stat>{value}</Text>
+        {d?.state === 'ready' && typeof d.change === 'number' && <Change change={d.change} period={p.period} tone={d.tone} />}
         {p.title && <Text className={s.title} truncate>{p.title}</Text>}
         {p.description && <Text size="xs" c="dimmed" lineClamp={2} data-stat-description>{p.description}</Text>}
         {d?.state === 'error' && <Text size="xs" c="red" lineClamp={3} data-stat-error>{d.error}</Text>}

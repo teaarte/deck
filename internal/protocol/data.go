@@ -101,6 +101,15 @@ func (d Data) Tone(t string) Data {
 	return d
 }
 
+// Compared sets the value of a stat for the previous period and, when changed, its change from it as a fraction.
+func (d Data) Compared(previous any, change float64, changed bool) Data {
+	d["previous"] = previous
+	if changed {
+		d["change"] = change
+	}
+	return d
+}
+
 // Quiet marks an empty block the client leaves out of sight.
 func (d Data) Quiet() Data { d["quiet"] = true; return d }
 

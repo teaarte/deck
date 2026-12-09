@@ -16,15 +16,15 @@ import { go, onMove, onToday, parse, still, useRoute } from './router';
 import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
 
-// Attention is what the island reads of deck's one attention: its state, the line of that state and how many.
-interface Attention { state: 'ask' | 'error' | 'chat' | 'done' | 'working' | 'idle'; line?: string; count: number }
+// State is the state of deck's one attention the island reads, with the line of that state.
+type State = 'ask' | 'error' | 'chat' | 'done' | 'working' | 'idle';
 
 // Line is the first line of Today: what it says and the buttons the server gives it.
 interface Line { kind: string; title: string; text?: string; icon?: string; tone?: string; actions?: Action[] }
 
-// Parts are the island widget's values: the attention, the asks oldest first in deck's one shape, those set aside
+// Parts are the island widget's values: the attention's state and line, the asks oldest first, those set aside
 // marked later, and the line of Today that needs the owner (no agent model, or the first setup). spec: MST-032
-interface Parts { attention?: Attention; asks?: (Ask & { topic?: number; later?: boolean })[]; today?: Line[] }
+interface Parts { state?: State; line?: string; asks?: (Ask & { topic?: number; later?: boolean })[]; today?: Line[] }
 
 // SAID are the states whose line the calm island says beside the date.
 const SAID = new Set(['working', 'done', 'error', 'chat']);
@@ -51,7 +51,7 @@ export function Island() {
   const { t } = useTranslation();
   const phone = usePhone();
   const route = useRoute();
-  const parts = useDeckWidget<Parts>('island');
+  const { parts, actions } = useDeckWidget<Parts>('island');
   // grown is the stack of asks unfolded; went are the asks answered or set aside until asks_list reads them gone.
   const [grown, setGrown] = useState(false);
   const [went, setWent] = useState<number[]>([]);
@@ -62,10 +62,12 @@ export function Island() {
   const pressed = usePressed();
   const [open, setOpen] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
-  const a = parts.attention;
-  const state = a?.state ?? 'idle';
-  const asks = state === 'ask' ? (parts.asks ?? []).filter((x) => !x.later) : [];
-  const words = asks.find((x) => x.topic);
+  // The asks are the one source of what waits: their rows make the count, the cards and the state ask. spec: SCR-036
+  const asks = (parts.asks ?? []).filter((x) => !x.later);
+  const waiting = asks.filter((x) => !went.includes(x.id));
+  const count = waiting.length;
+  const state: State = count > 0 ? 'ask' : !parts.state || parts.state === 'ask' ? 'idle' : parts.state;
+  const words = waiting.find((x) => x.topic);
   const calls = asks.filter((x) => !x.topic);
   const ids = calls.map((x) => x.id).join();
   const left = calls.filter((x) => !went.includes(x.id));
@@ -82,7 +84,9 @@ export function Island() {
     // A new ask takes the front of the folded island; while it shows one, the new waits behind it, counted.
     const front = showing.current ? mine : [...mine, ...fresh.filter((id) => !mine.includes(id))];
     setFirst((f) => [...front, ...f]);
-    if (!open) setGrown(true);
+    // A new ask grows the island only while no other waits; one the owner folded stays a row of the count.
+    const others = calls.some((x) => !fresh.includes(x.id) && !mine.includes(x.id) && !went.includes(x.id));
+    if (!open && (mine.length || !others)) setGrown(true);
   }, [ids, pressed.join(), open]);
   // The line of Today that needs the owner stands only in the folded line; a press grows the island into it.
   const [noted, setNoted] = useState(false);
@@ -166,8 +170,17 @@ export function Island() {
     ro.observe(el);
     return () => { mo.disconnect(); ro.disconnect(); };
   }, []);
-  const line = note ? note.title : SAID.has(state) ? a?.line : undefined;
-  const count = state === 'ask' ? a?.count ?? 0 : 0;
+  const line = note ? note.title : SAID.has(state) ? parts.line : undefined;
+  // Allow all allows once every request the stack holds; those a press may not answer stay. spec: SCR-041
+  const all = actions.find((x) => x.command === 'deck.ask_answer');
+  const allowAll = left.filter((x) => x.kind === 'call' && !x.expired).length > 1 ? all : undefined;
+  const allowed = async () => {
+    const r = await run({ ...allowAll!, params: { ...allowAll!.params, ask: left[0].id, also: left.slice(1).map((x) => x.id) } });
+    if (r.error) return r.error;
+    const got = (r.result as { answered?: number[] } | undefined)?.answered ?? [];
+    setWent((w) => [...w, ...got]);
+    return '';
+  };
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : note ? note.title : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
@@ -180,6 +193,7 @@ export function Island() {
         </button>
         <div className={s.body} inert={!unfolded && !open}>
           <div className={s.inner}>
+            {showAsk && allowAll && <AllowAll act={allowAll} count={count} onPress={allowed} />}
             {showAsk && <AskCard key={ask.id} ask={ask} className={s.card} onGone={() => setWent((l) => [...l, ask.id])} />}
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
@@ -192,6 +206,26 @@ export function Island() {
         </div>
       </div>
     </div>
+  );
+}
+
+// AllowAll is the head of the stack of asks: how many wait and the one press that allows each a press may answer.
+function AllowAll({ act, count, onPress }: { act: Action; count: number; onPress: () => Promise<string> }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const send = async () => {
+    setBusy(true);
+    setError(await onPress());
+    setBusy(false);
+  };
+  return (
+    <Failed error={error} onClose={() => setError('')}>
+      <Group justify="space-between" gap="xs" wrap="nowrap" className={s.card} data-allow-all>
+        <Text size="xs" fw={700} c="dimmed">{t('Waiting for you: {{n}}', { n: count })}</Text>
+        <Button size="xs" variant="light" loading={busy} leftSection={actionIcon(act)} onClick={() => void send()}>{act.label}</Button>
+      </Group>
+    </Failed>
   );
 }
 

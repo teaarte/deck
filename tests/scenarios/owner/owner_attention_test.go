@@ -230,11 +230,11 @@ func TestStoppedRunsLeaveTheIsland(t *testing.T) {
 		Root  string
 		Nodes map[string]struct{ Props struct{ Topics []string } }
 		Data  map[string]struct {
-			Value struct{ Attention view }
+			Value struct{ State, Line string }
 		}
 	}
 	e.Must("deck.widget_get", map[string]any{"widget": "island"}, &island)
-	if at := island.Data[island.Root].Value.Attention; at.State != "idle" || at.Line != "" {
+	if at := island.Data[island.Root].Value; at.State != "idle" || at.Line != "" {
 		t.Fatalf("the island says nothing works: %+v", at)
 	}
 	if topics := island.Nodes[island.Root].Props.Topics; !slices.Contains(topics, events.Processes) {

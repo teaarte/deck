@@ -18,6 +18,7 @@ type islandAsk struct {
 	Kind     string           `json:"kind"`
 	Headline string           `json:"headline"`
 	Topic    int64            `json:"topic"`
+	Later    bool             `json:"later"`
 	Actions  []map[string]any `json:"actions"`
 	// Shown are what the ask's card draws beside its yes, as on Today and in the chat; details fold behind a press.
 	Shown askShown `json:"-"`
@@ -32,7 +33,8 @@ type askShown struct {
 	Details string `json:"details"`
 }
 
-// islandRead is what the island's widget gives: the attention's state and count, the open asks, and the raw data.
+// islandRead is what the island's widget gives: the attention's state, the count of its asks not set aside as the
+// pill counts them, the open asks, and the raw data.
 type islandRead struct {
 	State string
 	Count int64
@@ -49,12 +51,9 @@ func island(e *harness.Env) islandRead {
 	e.Must("deck.widget_get", map[string]any{"widget": "island"}, &m)
 	parts := harness.ChatParts(e.T, m)
 	var r islandRead
-	var a struct {
-		State string
-		Count int64
-	}
-	if err := json.Unmarshal(parts["attention"], &a); err != nil {
-		e.T.Fatalf("the island gives the attention: %v %s", err, m["data"])
+	var state string
+	if err := json.Unmarshal(parts["state"], &state); err != nil {
+		e.T.Fatalf("the island gives the attention's state: %v %s", err, m["data"])
 	}
 	var shown []askShown
 	if json.Unmarshal(parts["asks"], &r.Ask) != nil || json.Unmarshal(parts["asks"], &shown) != nil {
@@ -66,7 +65,12 @@ func island(e *harness.Env) islandRead {
 		folded, _ := json.Marshal(shown[i].Details)
 		raw = strings.ReplaceAll(raw, string(folded), `""`)
 	}
-	r.State, r.Count, r.Raw, r.Nodes = a.State, a.Count, raw, string(m["nodes"])
+	for _, x := range r.Ask {
+		if !x.Later {
+			r.Count++
+		}
+	}
+	r.State, r.Raw, r.Nodes = state, raw, string(m["nodes"])
 	return r
 }
 

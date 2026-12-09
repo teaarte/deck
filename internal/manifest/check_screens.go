@@ -431,7 +431,7 @@ func (m *Manifest) checkWidget(d *Deck, deck bool, fail func(string, ...any)) {
 	if w == nil {
 		return
 	}
-	c := &screenCheck{m: m, catalog: d, screen: &Screen{Name: "widget"}, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
+	c := &screenCheck{m: m, catalog: d, screen: &Screen{Name: "widget"}, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}, deck: deck}
 	c.warn = func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
 	seen := map[string]bool{}
 	for i, o := range w.Out {

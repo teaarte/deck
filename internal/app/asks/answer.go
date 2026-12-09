@@ -27,9 +27,13 @@ type askAnswerIn struct {
 	Answer string  `type:"text" desc:"The answer"`
 	Reason string  `type:"text" opt:"" desc:"Why not, sent with deny to the agent"`
 	Also   []int64 `opt:"" desc:"Other asks of the same subject, answered the same one by one after it"`
+	All    bool    `opt:"" desc:"Allow all: with allow, ask and also may be of any subject, each answered with the asks of its subject; one whose yes is more than one press stays"`
 }
 
 func (s *Service) askAnswer(ctx context.Context, act registry.Actor, in askAnswerIn) (any, error) {
+	if in.All {
+		return s.allowAll(ctx, act, in)
+	}
 	if len(in.Also) == 0 {
 		return s.answerOne(ctx, act, in)
 	}
@@ -66,6 +70,56 @@ func (s *Service) askAnswer(ctx context.Context, act registry.Actor, in askAnswe
 		return nil, last
 	}
 	return map[string]any{"ok": true, "answered": answered, "skipped": skipped}, nil
+}
+
+// allowAll allows once every open request of ask and also, and the others of each one's subject, one after another,
+// each the owner's own answer; a question, sign-in, unknown outcome, module to enable or one set aside stays. spec: SCR-041
+func (s *Service) allowAll(ctx context.Context, act registry.Actor, in askAnswerIn) (any, error) {
+	if in.Answer != "allow" {
+		return nil, registry.Invalid("all takes the answer allow")
+	}
+	open, err := s.St.Q.ListWorkspaceOpenAsks(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	now := s.St.Now()
+	keys := map[int64]string{}
+	var calls []db.Ask
+	for _, q := range open {
+		if key, _ := s.mergedBy(ctx, q); q.Kind == ask.KindCall && !aside(q, now) && !strings.HasPrefix(key, "sign_in\x00") {
+			keys[q.ID] = key
+			calls = append(calls, q)
+		}
+	}
+	answered, skipped := []int64{}, []int64{}
+	done := map[int64]bool{}
+	var last error
+	for _, id := range append([]int64{in.Ask}, in.Also...) {
+		key, ok := keys[id]
+		if !ok {
+			skipped = append(skipped, id)
+			continue
+		}
+		for _, q := range calls {
+			if done[q.ID] || q.ID != id && (key == "" || keys[q.ID] != key) {
+				continue
+			}
+			done[q.ID] = true
+			if _, err := s.answerOne(ctx, act, askAnswerIn{Ask: q.ID, Answer: "allow"}); err != nil {
+				slog.Warn("allow all", "ask", q.ID, "err", err)
+				skipped, last = append(skipped, q.ID), err
+				continue
+			}
+			answered = append(answered, q.ID)
+		}
+	}
+	switch {
+	case len(answered) > 0:
+		return map[string]any{"ok": true, "answered": answered, "skipped": skipped}, nil
+	case last != nil:
+		return nil, last
+	}
+	return nil, registry.Invalid("none of these asks is allowed by one press")
 }
 
 // answerOne answers one thing that waits for the owner.
@@ -302,7 +356,7 @@ func (s *Service) heldBack(ctx context.Context, now time.Time, held map[int64][]
 func (s *Service) answerCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("ask_answer", "Answer",
-			"Answers what waits for the owner: a question with text; a request about a call with allow (once), allow_work (for the work of its process), allow_always or deny (no, which a module that declared the right does not ask again; deny:<reason> tells why); a sign-in of a provider with retry or new_session; an unknown outcome with retry or done. Deny on an expired request clears it.",
+			"Answers what waits for the owner: a question with text; a request about a call with allow (once), allow_work (for the work of its process), allow_always or deny (no, which a module that declared the right does not ask again; deny:<reason> tells why); a sign-in of a provider with retry or new_session; an unknown outcome with retry or done. Deny on an expired request clears it. All with allow allows once each request of ask and also, of any subject; the rest stay.",
 			registry.OwnerOnly, s.askAnswer).Stays().Fresh(s.always),
 	}
 }

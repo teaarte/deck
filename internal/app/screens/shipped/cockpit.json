@@ -4,6 +4,11 @@
   "title": "Today",
   "blocks": [
     {"type": "list", "title": "Decisions", "icon": "gavel", "span": "full", "source": {"from": "deck.asks_list"}, "when": "len(rows) > 0",
+      "head": [
+        {"label": "Allow all", "icon": "checks", "command": "deck.ask_answer",
+          "params": {"ask": "=rows[0].id", "also": "=map(rows[1:], #.id)", "answer": "allow", "all": "true"},
+          "when": "len(filter(rows, #.kind == 'call' && !(#.expired ?? false))) > 1"}
+      ],
       "item": {"title": "(headline ?? '') != '' ? headline : what",
         "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : kind == 'enable' ? 'power' : 'send'",
         "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "expired ? 'muted' : 'warn'"},

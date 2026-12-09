@@ -463,8 +463,8 @@
     {
       "name": "deck.ask_answer",
       "title": "Answer",
-      "description": "Answers what waits for the owner: a question with text; a request about a call with allow (once), allow_work (for the work of its process), allow_always or deny (no, which a module that declared the right does not ask again; deny:\u003creason\u003e tells why); a sign-in of a provider with retry or new_session; an unknown outcome with retry or done. Deny on an expired request clears it.",
-      "tool": "Answers what waits for the owner: a question with text; a request about a call with allow (once), allow_work (for the work of its process), allow_always or deny (no, which a module that declared the right does not ask again; deny:\u003creason\u003e tells why); a sign-in of a provider with retry or new_session; an unknown outcome with retry or done. Deny on an expired request clears it.",
+      "description": "Answers what waits for the owner: a question with text; a request about a call with allow (once), allow_work (for the work of its process), allow_always or deny (no, which a module that declared the right does not ask again; deny:\u003creason\u003e tells why); a sign-in of a provider with retry or new_session; an unknown outcome with retry or done. Deny on an expired request clears it. All with allow allows once each request of ask and also, of any subject; the rest stay.",
+      "tool": "Answers what waits for the owner: a question with text; a request about a call with allow (once), allow_work (for the work of its process), allow_always or deny (no, which a module that declared the right does not ask again; deny:\u003creason\u003e tells why); a sign-in of a provider with retry or new_session; an unknown outcome with retry or done. Deny on an expired request clears it. All with allow allows once each request of ask and also, of any subject; the rest stay.",
       "callers": [
         "owner"
       ],
@@ -492,6 +492,10 @@
               "type": "integer"
             },
             "type": "array"
+          },
+          "all": {
+            "description": "Allow all: with allow, ask and also may be of any subject, each answered with the asks of its subject; one whose yes is more than one press stays",
+            "type": "boolean"
           }
         },
         "required": [
@@ -501,7 +505,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:also,answer,ask,reason",
+        "fields:all,also,answer,ask,reason",
         "fresh",
         "stays"
       ],

@@ -1613,3 +1613,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   without them, `deck.widget_get` naming them in the root's `props.warnings`.
   Modules: a skin `skins/<widget>.json` with those parts is saved again with only `glow`, `particles`, `states` and
   `shader`.
+- 2026-12-09: `deck.ask_answer` takes `all` with the answer `allow`: the owner's "Allow all" of the island and of
+  Today's Decisions allows once every request of `ask` and `also`, of any subject, each the owner's own yes; a question,
+  a sign-in, an unknown outcome and a module to enable stay. Only the owner calls it.
+  Modules: nothing.

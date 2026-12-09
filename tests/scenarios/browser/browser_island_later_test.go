@@ -103,7 +103,7 @@ func TestRealBrowserLaterHidesAnAskEverywhere(t *testing.T) {
 }
 
 // TestRealBrowserTheIslandGrowsOnceForANewAsk: a new ask grows the island once, not again on a move or a reload; a new
-// one pulses the count; an ask a press made opens it, with no card at the screen's foot. spec: SCR-036, SCR-041
+// one while it waits pulses the count; an ask a press made opens it, with no card at the screen's foot. spec: SCR-036, SCR-041
 func TestRealBrowserTheIslandGrowsOnceForANewAsk(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -127,10 +127,11 @@ func TestRealBrowserTheIslandGrowsOnceForANewAsk(t *testing.T) {
 
 	pulse := b.eval(islandEl + `.querySelector('[data-island-count]')?.dataset.pulse ?? ''`)
 	bb := strconv.FormatInt(post("b"), 10)
-	b.until("a newer ask grows it and pulses the count", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask="`+bb+`"]') &&
-		`+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandEl+`.querySelector('[data-island-count]').dataset.pulse !== '`+pulse+`'`)
-	b.press(`[data-island-pill]`)
-	b.until("folded again", `!('grown' in `+islandEl+`.dataset) && `+islandStill)
+	b.until("a newer ask, while one waits, pulses the count", islandEl+`.querySelector('[data-island-count]')?.innerText === '2' &&
+		`+islandEl+`.querySelector('[data-island-count]').dataset.pulse !== '`+pulse+`' && `+islandStill)
+	if got := b.eval(stays); got != "false" {
+		t.Fatal("a newer ask does not grow the island while another waits")
+	}
 
 	b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText.trim().startsWith('Post one')).click(), '')`)
 	b.until("the ask the press made opens the island first", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]') &&

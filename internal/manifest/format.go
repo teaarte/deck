@@ -13,12 +13,10 @@ import (
 // a standard component draws.
 var catalog = func() (c struct {
 	Components map[string]schemas.Component
-	OutField   map[string]any
 }) {
 	raw := schemas.ReadCatalog()
 	c.Components = raw.Components
 	maps.Copy(c.Components, raw.Blocks)
-	raw.Def("outField", &c.OutField)
 	return c
 }()
 
@@ -117,7 +115,6 @@ func format() []byte {
 	}
 	block := defs["block"].(map[string]any)
 	block["type"], block["required"], block["allOf"] = "object", []string{"type"}, branches
-	outTypes(defs)
 	rightEnum(defs)
 	block["properties"] = map[string]any{"type": map[string]any{"enum": Blocks}}
 	out, err := json.Marshal(m)
@@ -125,19 +122,4 @@ func format() []byte {
 		panic(err)
 	}
 	return out
-}
-
-// outTypes gives the out of a widget the types of the protocol's outField (schemas/catalog.json), their one home: an
-// item of an array is typed alike, with no name or title.
-func outTypes(defs map[string]any) {
-	types := maps.Clone(catalog.OutField["properties"].(map[string]any))
-	delete(types, "name")
-	delete(types, "title")
-	types["items"] = map[string]any{"$ref": "#/$defs/outType"}
-	defs["outType"] = map[string]any{"type": "object", "additionalProperties": false, "properties": types,
-		"description": catalog.OutField["description"]}
-	out := defs["out"].(map[string]any)
-	props := maps.Clone(types)
-	maps.Copy(props, out["properties"].(map[string]any))
-	out["properties"], out["additionalProperties"] = props, false
 }

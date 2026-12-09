@@ -68,7 +68,7 @@ func TestTheFormatAndTheSkillKeepToTheirBudget(t *testing.T) {
 }
 
 func TestTheBudgetCatchesGrowth(t *testing.T) {
-	vs, err := lint.Budget("testdata/budget", 19)
+	vs, err := lint.Budget("testdata/budget", 20)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestTheBudgetCatchesGrowth(t *testing.T) {
 		got = append(got, v.String())
 	}
 	want := []string{
-		"internal/manifest/types.go:1: format 19: the format is frozen at 18; a new one is the owner's decision (lint.Frozen)",
+		"internal/manifest/types.go:1: format 20: the format is frozen at 19; a new one is the owner's decision (lint.Frozen)",
 		"schemas/manifest.json:1: 172 fields, 171 at most: a new field takes one out (lint.FormatField)",
 		"skills/module-builder/SKILL.md:1: 8001 words, 8000 at most: what is added takes as much out (lint.SkillWords)",
 	}

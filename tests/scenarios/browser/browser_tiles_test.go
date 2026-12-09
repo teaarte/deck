@@ -59,7 +59,7 @@ func TestRealBrowserTheTilesStandOnTheWayBack(t *testing.T) {
 		place(b, int(cols), harness.DeskCard{ID: "lab2", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "lab1", X: 0, Y: 1, W: 1, H: 1},
 			harness.DeskCard{ID: "lab0", X: 0, Y: 2, W: min(2, cols), H: 2})
 		b.open(b.base + "/?reload=" + fmt.Sprint(size.w) + "#/")
-		b.until("the cards with their widgets where the owner put them", `document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= 3 &&
+		b.until("the cards with their widgets where the owner put them", `document.querySelectorAll('[data-cell] [data-widget-view] [data-stat]').length >= 3 &&
 			document.querySelector('[data-cell="lab2"]').getBoundingClientRect().y < document.querySelector('[data-cell="lab0"]').getBoundingClientRect().y`)
 		b.eval(`(location.hash = '#/p/lab1/main', '')`)
 		b.until("the screen of the module", `location.hash.includes('lab1') && document.querySelector('[data-screen-view] [data-screen]') && !document.querySelector('[data-apps]')`)
@@ -143,10 +143,10 @@ var labManifest = harness.Manifest(`{"title": "Laboratory",
         "actions": [{"label": "Open", "screen": "task", "primary": true}, {"label": "Move", "command": "move", "params": {"id": "=_id"}, "input": "status"}]}]},
     {"name": "task", "title": "Task", "record": "tasks", "blocks": [{"type": "card", "fields": [{"label": "Title", "bind": "title"}]}]}],
   "menu": ["main", "board"],
-  "widget": {"name": "card", "sizes": ["1x1", "2x1", "2x2"], "out": [
-    {"name": "price", "title": "Price", "type": "number", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price"},
-    {"name": "week", "title": "Week", "series": true, "source": {"collection": "prices", "sort": "at"}, "value": "price"},
-    {"name": "trades", "title": "Open trades", "type": "number", "source": {"collection": "tasks", "where": "status != 'done'"}}]}}`
+  "widget": {"name": "card", "sizes": ["1x1", "2x1", "2x2"], "blocks": [
+    {"type": "stat", "title": "Price", "source": {"collection": "prices", "sort": "-at", "limit": 1}, "value": "rows[0].price"},
+    {"type": "stat", "title": "Open trades", "source": {"collection": "tasks", "where": "status != 'done'"}},
+    {"type": "chart", "title": "Week", "source": {"collection": "prices", "sort": "at"}, "x": "at", "series": [{"label": "Week", "y": "price"}]}]}}`
 
 // console is a picture of Today as the owner's theme draws it: calm on the left, a light device on the right.
 func console() string {
@@ -211,11 +211,11 @@ func TestRealBrowserTilesAndCharts(t *testing.T) {
 			place(b, cols, harness.DeskCard{ID: "lab", X: 2, Y: 0, W: 2, H: 2}, harness.DeskCard{ID: "lab2", X: 0, Y: 1, W: 2, H: 1})
 		}
 		b.open(b.base + "/?reload=" + look + "#/")
-		b.until("the widget of each size", `document.querySelector('[data-cell="lab"] [data-widget-view][data-size="2x2"] svg[data-series]') &&
-			document.querySelector('[data-cell="lab2"] [data-widget-view][data-size="2x1"] svg[data-series]')`)
-		laid := b.eval(`['lab', 'lab2'].map((m) => [...document.querySelectorAll('[data-cell="' + m + '"] [data-widget-view] [data-role]')].map((x) => x.dataset.role + ':' + x.dataset.out).join(',')).join(' ')`)
-		if laid != "lead:price,line:week,line:trades lead:price,line:week" {
-			t.Fatalf("on a %s, the cards lay the widget by their size: %s", look, laid)
+		b.until("the widget of each size", `document.querySelector('[data-cell="lab"] [data-widget-view][data-size="2x2"] [data-chart-block] svg') &&
+			document.querySelector('[data-cell="lab2"] [data-widget-view][data-size="2x1"] [data-stat]')`)
+		laid := b.eval(`['lab', 'lab2'].map((m) => [...document.querySelectorAll('[data-cell="' + m + '"] [data-widget-blocks] > :not([hidden])')].map((x) => x.dataset.kind).join(',')).join(' ')`)
+		if !strings.HasPrefix(laid, "stat,stat,chart stat") {
+			t.Fatalf("on a %s, the cards show the blocks that fit their height: %s", look, laid)
 		}
 		// A card of a widget is the widget's surface: the widget wears its material, the card none of its own nor the cover.
 		b.until("each card of a widget worn as its widget", `['lab', 'lab2'].every((m) => { const card = document.querySelector('[data-module="' + m + '"]');

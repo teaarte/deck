@@ -27,7 +27,7 @@ func TestRealBrowserTheDesk(t *testing.T) {
 	}
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 1000})
 	b.Open(e, "")
-	b.until("the cards in cells, the dock under them", `document.querySelector('[data-dock] [data-dock-deki]') && document.querySelector('[data-cell="beta"]') && document.querySelector('[data-cell="shelf"] [data-widget-view] [data-out]')`)
+	b.until("the cards in cells, the dock under them", `document.querySelector('[data-dock] [data-dock-deki]') && document.querySelector('[data-cell="beta"]') && document.querySelector('[data-cell="shelf"] [data-widget-view] [data-stat]')`)
 	before := b.eval(cell("beta"))
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const r = await page.locator('[data-cell="alpha"]').boundingBox();
 		await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); }`})
@@ -63,7 +63,7 @@ func TestRealBrowserTheDesk(t *testing.T) {
 		const h = await page.locator('[data-cell="shelf"] .react-resizable-handle-se').boundingBox();
 		await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
 		await page.mouse.move(h.x + c.width * 1.1, h.y + c.height * 1.1, { steps: 10 }); await page.mouse.up(); }`})
-	b.until("a grown card lays its widget by the larger size", `document.querySelector('[data-cell="shelf"] [data-widget-view][data-size="2x2"] li')`)
+	b.until("a grown card lays its widget by the larger size", `document.querySelector('[data-cell="shelf"] [data-widget-view][data-size="2x2"] [data-kind="list"]:not([hidden])')`)
 	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
 	b.until("the placing closed", `!document.querySelector('[data-apps][data-placing]')`)
 	moved := b.eval(cell("beta"))
@@ -155,7 +155,7 @@ func TestRealBrowserTenWidgetsStayQuick(t *testing.T) {
 	b.Open(e, "#/deck/schedule")
 	b.until("deck open", `document.querySelector('[data-block]')`)
 	b.eval(`(window.t1 = 0, window.t0 = performance.now(), location.hash = '#/',
-		(function wait() { if (document.querySelectorAll('[data-widget-view] [data-role="lead"]').length >= 10 && document.querySelector('[data-dock] [data-dock-deki]')) window.t1 = performance.now(); else requestAnimationFrame(wait) })(), '')`)
+		(function wait() { if (document.querySelectorAll('[data-widget-view] [data-stat]').length >= 10 && document.querySelector('[data-dock] [data-dock-deki]')) window.t1 = performance.now(); else requestAnimationFrame(wait) })(), '')`)
 	b.until("ten widgets and the dock drawn", `window.t1 > 0`)
 	ms := b.eval(`String(Math.round(window.t1 - window.t0))`)
 	t.Logf("ten widgets drawn in %s ms", ms)
@@ -166,7 +166,7 @@ func TestRealBrowserTenWidgetsStayQuick(t *testing.T) {
 	}
 	b.eval(`(window.deckDraws = {}, '')`)
 	e.Must("deck.record_upsert", map[string]any{"project": "shelf3", "collection": "items", "records": harness.Jsonl(map[string]any{"name": "b", "n": 2})}, nil)
-	b.until("the changed card read again", `document.querySelector('[data-module="shelf3"] [data-widget-view] [data-role="lead"]')?.innerText.includes('2')`)
+	b.until("the changed card read again", `document.querySelector('[data-module="shelf3"] [data-widget-view] [data-stat]')?.innerText.includes('2')`)
 	time.Sleep(800 * time.Millisecond)
 	var got map[string]float64
 	_ = json.Unmarshal([]byte(b.eval(`JSON.stringify(window.deckDraws)`)), &got)

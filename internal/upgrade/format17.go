@@ -406,6 +406,6 @@ func raiseAsks(ctx context.Context, tx *sql.Tx, raise func(string) string) error
 	})
 }
 
-// Manifest raises a manifest of format 16 or 17 an import brings from outside to the current one;
+// Manifest raises a manifest of format 16, 17 or 18 an import brings from outside to the current one;
 // any other text as it is. It grants nothing.
-func Manifest(text string) string { return carried(manifest18(manifest17(text))) }
+func Manifest(text string) string { return carried(manifest19(manifest18(manifest17(text)))) }

@@ -35,39 +35,26 @@ const SKINS: Record<string, Skin | undefined> = {
   broken: { look: { glow: 3 } },
 };
 
-// fixture is a widget node of the protocol with a value of every type of out, a field it takes back and a button.
+// fixture is a widget node of the protocol with a stat, a list, a chart and a button, its blocks as its children.
 export function fixture(skin: string): Message {
   return {
     version: 'deck/1',
     root: 'w',
     nodes: {
       w: {
-        id: 'w', kind: 'widget', title: 'Reading',
-        widget: {
-          sizes: ['1x1', '2x2'],
-          out: [
-            { name: 'items', type: 'number' },
-            { name: 'names', type: 'array', items: { name: 'name', type: 'string' } },
-            { name: 'trend', series: true },
-            { name: 'done', type: 'boolean' },
-            { name: 'at', type: 'string', format: 'date-time' },
-            { name: 'state', type: 'string', enum: ['idle', 'busy'] },
-          ],
-          in: { type: 'object', properties: { note: { type: 'string' } } },
-          actions: [{ verb: 'call', label: 'Tell', command: 'web.tell', params: {} }],
-          roles: { '2x2': { items: 'lead', names: 'line', trend: 'line', done: 'line', at: 'line', state: 'line', note: 'line', Tell: 'button' } },
-          ...(SKINS[skin] ? { skin: SKINS[skin] } : {}),
-        },
+        id: 'w', kind: 'widget', title: 'Reading', children: ['b0', 'b1', 'b2', 'b3'],
+        widget: { sizes: ['1x1', '2x2'], ...(SKINS[skin] ? { skin: SKINS[skin] } : {}) },
       },
+      b0: { id: 'b0', kind: 'stat', title: 'Items', props: {} },
+      b1: { id: 'b1', kind: 'list', title: 'Names', props: {} },
+      b2: { id: 'b2', kind: 'chart', title: 'Week', props: {} },
+      b3: { id: 'b3', kind: 'actions', props: {} },
     },
     data: {
-      w: {
-        state: 'ready',
-        value: {
-          items: 42, names: ['alpha', 'beta'], trend: { label: 'week', values: [3, 5, 4, 8, 6] }, done: true,
-          at: '2026-12-07T10:00:00Z', state: 'busy',
-        },
-      },
+      b0: { state: 'ready', value: 42 },
+      b1: { state: 'ready', items: [{ id: 1, title: 'alpha' }, { id: 2, title: 'beta' }] },
+      b2: { state: 'ready', value: { x: [1, 2, 3, 4, 5], series: [{ label: 'week', values: [3, 5, 4, 8, 6] }] } },
+      b3: { state: 'ready', value: [{ verb: 'call', label: 'Tell', command: 'web.tell', params: {} }] },
     },
   };
 }

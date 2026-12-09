@@ -28,8 +28,8 @@ const views17 = `{"version": 17,
       "actions": [{"label": "All", "screen": "main"}]}]}
   ]}`
 
-// TestAStoredWidgetViewBecomesASocket: the views of a card of format 17 become one widget in every revision, a stat a
-// number, a list a list, a chart a series, the smallest view first; an import of format 17 is raised alike.
+// TestAStoredWidgetViewBecomesASocket: the views of format 17 become one widget of blocks in every revision, the
+// smallest view first, its buttons an actions block; an import of format 17 is raised alike.
 func TestAStoredWidgetViewBecomesASocket(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithHome(t.TempDir()))
@@ -40,7 +40,7 @@ func TestAStoredWidgetViewBecomesASocket(t *testing.T) {
 	e.PlantRevision("shelf", "manifest.json", manifest.Canonical(strings.Replace(views17, `"title": "Newest"`, `"title": "Latest"`, 1)))
 	revisions := func() (n, raised int) {
 		// deck shows no revisions of a manifest and their formats.
-		e.SQLRow(`SELECT count(*), coalesce(sum(json_extract(r.text, '$.version') = 18 AND json_type(r.text, '$.widgets') IS NULL), 0)
+		e.SQLRow(`SELECT count(*), coalesce(sum(json_extract(r.text, '$.version') = 19 AND json_type(r.text, '$.widgets') IS NULL), 0)
 			FROM document_revision r JOIN "document" d ON d.id = r.document_id JOIN project p ON p.id = d.project_id
 			WHERE p.name = 'shelf' AND d.kind = 'manifest'`).Scan(&n, &raised)
 		return n, raised
@@ -50,21 +50,20 @@ func TestAStoredWidgetViewBecomesASocket(t *testing.T) {
 	e.Rewind(101)
 	e = e.Restart()
 	if n, raised := revisions(); n != before || raised != n {
-		t.Fatalf("every revision is kept and raised to format 18: %d of %d revisions, %d were there", raised, n, before)
+		t.Fatalf("every revision is kept and raised to format 19: %d of %d revisions, %d were there", raised, n, before)
 	}
 	type socket struct {
-		Name    string
-		Sizes   []string
-		Out     []map[string]any
-		Actions []map[string]any
+		Name   string
+		Sizes  []string
+		Blocks []map[string]any
 	}
 	want := func(list string) socket {
-		return socket{Name: "card", Sizes: []string{"1x1", "2x2"}, Out: []map[string]any{
-			{"name": "items", "title": "Items", "type": "number", "source": map[string]any{"collection": "items"}, "value": "len(rows)"},
-			{"name": strings.ToLower(list), "title": list, "type": "array", "items": map[string]any{"type": "string"},
-				"source": map[string]any{"collection": "items", "sort": "-n", "limit": float64(3)}, "value": "name"},
-			{"name": "count", "title": "Count", "series": true, "source": map[string]any{"collection": "items"}, "value": "n"},
-		}, Actions: []map[string]any{{"label": "All", "screen": "main"}}}
+		return socket{Name: "card", Sizes: []string{"1x1", "2x2"}, Blocks: []map[string]any{
+			{"type": "stat", "title": "Items", "source": map[string]any{"collection": "items"}, "value": "len(rows)"},
+			{"type": "list", "title": list, "source": map[string]any{"collection": "items", "sort": "-n", "limit": float64(3)}, "item": map[string]any{"title": "name"}},
+			{"type": "chart", "title": "Count", "source": map[string]any{"collection": "items"}, "x": "_id", "series": []any{map[string]any{"label": "Count", "y": "n"}}},
+			{"type": "actions", "actions": []any{map[string]any{"label": "All", "screen": "main"}}},
+		}}
 	}
 	read := func(project string) (string, socket) {
 		var doc struct{ Text string }

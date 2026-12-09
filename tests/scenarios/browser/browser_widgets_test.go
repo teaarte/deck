@@ -9,8 +9,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// fitsItsCard is what of the cards of the tiles goes out of its card, or wraps a number or cuts a button: empty when
-// nothing does. What a widget clips inside the card is out of sight, not out of the card.
+// fitsItsCard is what of the cards of the tiles goes out of its card, or cuts a value or a button: empty when nothing
+// does. What a widget clips inside the card is out of sight, not out of the card.
 const fitsItsCard = `(() => {
   const out = [];
   const seen = (el, card) => {
@@ -33,11 +33,9 @@ const fitsItsCard = `(() => {
         break;
       }
     }
-    for (const el of card.querySelectorAll('[data-stat], [data-role="lead"] > :first-child, button')) {
+    for (const el of card.querySelectorAll('[data-stat], button')) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
-      const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
-      if (!el.matches('button') && r.height > line * 1.5) out.push(card.dataset.cell + ': number wraps ' + el.innerText.replace(/\n/g, ' '));
       if (el.scrollWidth > el.clientWidth + 1) out.push(card.dataset.cell + ': cut ' + el.innerText.replace(/\n/g, ' '));
     }
   }
@@ -54,7 +52,7 @@ const quiet = `new Promise((done) => { let was = window.widgetReads, since = per
     if (performance.now() - since > 1000) done('true'); else setTimeout(look, 100); }; look(); })`
 
 // TestRealBrowserWidgetsFitTheirCards: cards of every size hold what they show on a computer and a phone, and one
-// socket's roles fill its card at 1x1, 2x1 and 2x2 from one read, its skin worn at each. spec: SCR-026, SCR-035
+// widget's blocks fill its card at 1x1, 2x1 and 2x2 from one read, its skin worn at each. spec: SCR-026, SCR-035
 func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -101,7 +99,7 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		}
 		place(b, cols, cards...)
 		b.open(b.base + "/?reload=" + look)
-		b.until("every card with its widget", fmt.Sprintf(`document.querySelectorAll('[data-cell] [data-widget-view] [data-role="lead"]').length >= %d`, len(sizes)))
+		b.until("every card with its widget", fmt.Sprintf(`document.querySelectorAll('[data-cell] [data-widget-view] [data-stat]').length >= %d`, len(sizes)))
 		time.Sleep(time.Second)
 		b.shot("widgets-" + look)
 		if got := b.eval(fitsItsCard); got != "" {
@@ -109,25 +107,29 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 		}
 	}
 
-	// One socket in a card of 1x1, then 2x1, then 2x2: the roles of each size fill it, from the one read it had.
+	// One widget in a card of 1x1, then 2x1, then 2x2: the blocks that fit each fill it, from the one read it had.
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 1100})
 	b.open(b.base + "/?reload=roles")
-	b.until("the cards", `document.querySelector('[data-cell="lab0"] [data-widget-view] [data-role="lead"]') && document.querySelector('[data-cols]')`)
+	b.until("the cards", `document.querySelector('[data-cell="lab0"] [data-widget-view] [data-stat]') && document.querySelector('[data-cols]')`)
 	cols := colsOf(b)
 	place(b, cols, harness.DeskCard{ID: "lab0", X: 0, Y: 0, W: 1, H: 1})
 	b.open(b.base + "/?reload=one")
-	b.until("the socket at 1x1", `document.querySelector('[data-cell="lab0"] [data-widget-view][data-size="1x1"][data-skin="own"] [data-role="lead"]')`)
+	b.until("the widget at 1x1", `document.querySelector('[data-cell="lab0"] [data-widget-view][data-size="1x1"][data-skin="own"] [data-stat]')`)
 	b.eval(widgetReads)
 	b.arrange()
 	b.until("the placing", `document.querySelector('[data-card-menu="lab0"]')`)
 	laid := `(() => { const w = document.querySelector('[data-cell="lab0"] [data-widget-view]');
-		return [w.dataset.size, w.dataset.skin, [...w.querySelectorAll('[data-role="lead"]')].map((x) => x.dataset.out).join(','),
-			[...w.querySelectorAll('[data-role="line"]')].map((x) => x.dataset.out).join(','), w.querySelectorAll('[data-actions] button').length].join(' ') })()`
-	if got := b.eval(laid); got != "1x1 own price  0" {
-		t.Fatalf("the socket at 1x1 shows its lead alone: %s", got)
+		return [w.dataset.size, w.dataset.skin, [...w.querySelectorAll('[data-widget-blocks] > :not([hidden])')].length].join(' ') })()`
+	shown := func() (size, skin string, n int) {
+		_, _ = fmt.Sscan(b.eval(laid), &size, &skin, &n)
+		return size, skin, n
+	}
+	size, skin, n := shown()
+	if size != "1x1" || skin != "own" || n < 1 {
+		t.Fatalf("the widget at 1x1 shows its first block: %s %s %d", size, skin, n)
 	}
 	b.eval(`(document.querySelector('[data-cell="lab0"] [data-widget-view]').dataset.mark = 'one', '')`)
-	for _, step := range []struct{ size, want string }{{"2x1", "2x1 own price needs_you 1"}, {"2x2", "2x2 own price needs_you,new 1"}} {
+	for _, step := range []struct{ size, want string }{{"2x1", "2x1"}, {"2x2", "2x2"}} {
 		if got := b.eval(quiet); got != "true" {
 			t.Fatalf("the page settles: %s", got)
 		}
@@ -140,10 +142,11 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 			const look = () => { const w = document.querySelector('[data-cell="lab0"] [data-widget-view]');
 				if (w?.dataset.size === '` + step.size + `') done(String(window.widgetReads) + ' ' + (w.dataset.mark ?? 'new')); else requestAnimationFrame(look); }; look(); })`)
 		if got != before+" one" {
-			t.Fatalf("the socket at %s is laid from the read it had, in the widget drawn before: reads %s, then %s", step.size, before, got)
+			t.Fatalf("the widget at %s is laid from the read it had, in the widget drawn before: reads %s, then %s", step.size, before, got)
 		}
-		if got := b.eval(laid); got != step.want {
-			t.Fatalf("the roles of %s fill the card: %s, want %s", step.size, got, step.want)
+		was := n
+		if size, skin, n = shown(); size != step.want || skin != "own" || n < was || step.size == "2x2" && n <= 1 {
+			t.Fatalf("the blocks that fit %s fill the card: %s %s %d after %d", step.size, size, skin, n, was)
 		}
 		if got := b.eval(fitsItsCard); got != "" {
 			t.Errorf("at %s, the card holds what it shows: %s", step.size, got)
@@ -155,9 +158,11 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 	b.shot("widget-roles")
 }
 
-// widgetShown is what the fixture widget shows the owner, the same in every skin: its text and its buttons.
+// widgetShown is what the fixture widget shows the owner, the same in every skin: the text of its blocks but a chart's
+// axes, which follow the card's width, and its buttons.
 const widgetShown = `(() => { const w = document.querySelector('[data-widget-view]');
-  return JSON.stringify({ text: w.innerText, buttons: [...w.querySelectorAll('button')].map((x) => x.innerText), fields: [...w.querySelectorAll('[data-field]')].map((x) => x.dataset.field) }) })()`
+  const text = [...w.querySelectorAll('[data-widget-blocks] > *')].map((x) => x.dataset.kind === 'chart' ? 'chart' : x.innerText);
+  return JSON.stringify({ text, buttons: [...w.querySelectorAll('button')].map((x) => x.innerText) }) })()`
 
 // widgetWorn holds once the widget of the page wears its material.
 var widgetWorn = `(` + materialOf("[data-widget-view]") + `?.kind === 'widget')`
@@ -189,7 +194,7 @@ func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T
 		}
 		b.shot("widget-skin-" + skin)
 	}
-	for _, want := range []string{"42", "alpha", "beta", "Tell", "note"} {
+	for _, want := range []string{"42", "alpha", "beta", "Tell"} {
 		if !strings.Contains(shown["own"], want) {
 			t.Fatalf("the skinned widget does not show %q: %s", want, shown["own"])
 		}

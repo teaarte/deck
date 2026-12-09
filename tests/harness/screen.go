@@ -109,11 +109,11 @@ var WidgetsOfWork = Manifest(`{"i18n": {"ru": {"Laboratory of setups": "Лабо
     "schema": {"type": "object", "properties": {"name": {"type": "string"}, "n": {"type": "integer"}, "at": {"type": "string"}}, "required": ["name"]}}],
   "screens": [{"name": "item", "title": "Item", "record": "items", "blocks": [{"type": "card", "fields": [{"label": "Name", "bind": "name"}]}]},
     {"name": "all", "title": "All", "blocks": [{"type": "table", "source": {"collection": "items"}, "columns": [{"label": "Name", "bind": "name"}]}]}],
-  "widget": {"name": "card", "sizes": ["1x1", "1x2", "2x1", "2x2"], "out": [
-    {"name": "price", "title": "Price", "type": "number", "source": {"collection": "items", "limit": 1}, "value": "80484.37"},
-    {"name": "needs_you", "title": "Needs you", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "-n", "limit": 2}, "value": "name"},
-    {"name": "new", "title": "New", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "n"}, "value": "name"}],
-    "actions": [{"label": "Open", "screen": "all"}]}}`)
+  "widget": {"name": "card", "sizes": ["1x1", "1x2", "2x1", "2x2"], "blocks": [
+    {"type": "stat", "title": "Price", "source": {"collection": "items", "limit": 1}, "value": "80484.37"},
+    {"type": "list", "title": "Needs you", "source": {"collection": "items", "sort": "-n", "limit": 2}, "item": {"title": "name"}},
+    {"type": "list", "title": "New", "source": {"collection": "items", "sort": "n"}, "item": {"title": "name"}},
+    {"type": "actions", "actions": [{"label": "Open", "screen": "all"}]}]}}`)
 
 type ScreenRow struct {
 	ID      any              `json:"id"`

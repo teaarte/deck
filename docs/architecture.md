@@ -99,13 +99,11 @@ answer.
   sandboxed frame on a second origin. deck's own screens (Today, Schedule, Spend, Files, Settings with its tab Look, the chat, a
   process, a draft, a module's settings, the report of rights, …) are data as well, in `internal/app/screens/shipped/`; what deck says to people is one dictionary, `internal/words/ru.json`.
 - **Tiles and widgets.** The home grid stores one layout per device and number of columns: free sizes in cells,
-  written by the grid and by Settings → Modules alike. A widget is a small screen, not a new kind of data: up to
-  eight views in a manifest, each with a least size (`2x1`) and up to four `stat`, `list` and `chart` blocks, read
-  through the same path and topics as a screen. The card shows the largest view that fits (a phone has two cells
-  across) and refreshes over SSE; the server gives every block of the view, the client lays them in the card's
-  height on the device: a chart grows over the room left, a block without room wraps out of sight and the card
-  names it. For a size without a view, the card's button asks Deki in the chat (`deck.chat_send`, the
-  size in the message's screen) to write one into the manifest, on the model of the role `widget`. Today is deck's own widget of the same blocks.
+  written by the grid and by Settings → Modules alike. A widget is a small screen, not a new kind of data: the
+  `blocks` of a screen and the `sizes` of cards it fits, read through the same path and topics as a screen. The card
+  refreshes over SSE and lays the blocks in its height on the device: those that fit show in their order, a chart
+  grows over the room left, and a widget with no block is the module's cover. The card's shell is the theme's; the
+  card's button asks the master for a skin, on the model of the role `widget`.
 - **Models are settings.** Connections (OpenRouter, Google, Anthropic, Groq, any OpenAI-compatible or local
   server), models with kinds and prices, and assignments with fallbacks are declared once in deck. Each command
   of a module, and each role of the master, has its own model. Subscriptions are shown apart from money paid. A usage

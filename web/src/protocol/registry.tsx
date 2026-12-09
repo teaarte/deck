@@ -69,5 +69,5 @@ export const renderers: Record<string, Renderer> = {
   tabs: (p) => <TabsBody p={p} />,
   dialog: (p, _, port) => <Dialog p={p} port={port} />,
   filter: (p, d) => <SideFilter p={p as NodeProps & FilterProps} d={d} />,
-  widget: (p, d, port) => <WidgetView id={p.id} title={p.title} widget={p.widget as Widget} d={d} port={port} />,
+  widget: (p, _, port) => <WidgetView id={p.id} title={p.title} widget={p.widget as Widget} blocks={p.children} port={port} />,
 };

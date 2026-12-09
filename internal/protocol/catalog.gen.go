@@ -55,43 +55,6 @@ type Node struct {
 // its name, primary and compact.
 type NodeProps map[string]interface{}
 
-// A field of a widget's out, typed by a subset of JSON Schema; a field with series
-// holds a $def series.
-type OutField struct {
-	// An image of that type.
-	ContentMediaType *string `json:"contentMediaType,omitempty,omitzero"`
-
-	// Enum corresponds to the JSON schema field "enum".
-	Enum []interface{} `json:"enum,omitempty,omitzero"`
-
-	// Format corresponds to the JSON schema field "format".
-	Format interface{} `json:"format,omitempty,omitzero"`
-
-	// Items corresponds to the JSON schema field "items".
-	Items *OutField `json:"items,omitempty,omitzero"`
-
-	// Name corresponds to the JSON schema field "name".
-	Name string `json:"name"`
-
-	// The field is a series.
-	Series *bool `json:"series,omitempty,omitzero"`
-
-	// The label of the field, in the owner's language.
-	Title *string `json:"title,omitempty,omitzero"`
-
-	// object only in deck's own widgets: the answer of a read whole, such as the
-	// chat's topic, topics and turn
-	Type *OutFieldType `json:"type,omitempty,omitzero"`
-}
-
-type OutFieldType string
-
-const OutFieldTypeArray OutFieldType = "array"
-const OutFieldTypeBoolean OutFieldType = "boolean"
-const OutFieldTypeNumber OutFieldType = "number"
-const OutFieldTypeObject OutFieldType = "object"
-const OutFieldTypeString OutFieldType = "string"
-
 // A change of one block's data.
 type Patch struct {
 	// The id of the block whose data changes.
@@ -316,15 +279,6 @@ type ScreenData map[string]Data
 // Each node by its id.
 type ScreenNodes map[string]Node
 
-// A named line of numbers, as a chart draws it.
-type Series struct {
-	// Label corresponds to the JSON schema field "label".
-	Label string `json:"label"`
-
-	// Values corresponds to the JSON schema field "values".
-	Values []float64 `json:"values"`
-}
-
 // A block the master shows in its reply in a chat topic (deck.chat_block_show):
 // one of the catalog's, its data in place.
 type Shown map[string]interface{}
@@ -456,24 +410,12 @@ type Whole struct {
 	Command string `json:"command"`
 }
 
-// A widget: the fields deck gives it, those it takes back, its buttons and the
-// place of each for every size.
+// A widget: a small screen whose blocks are the node's children, drawn in a card
+// of one of its sizes; deck's own widgets give their values as the root's data
+// instead.
 type Widget struct {
-	// Actions corresponds to the JSON schema field "actions".
+	// The buttons of deck's own widget, such as the island's Allow all.
 	Actions []manifest.Press `json:"actions,omitempty,omitzero"`
-
-	// The fields it takes back: an object schema of App Intents types, as a command's
-	// input.
-	In WidgetIn `json:"in,omitempty,omitzero"`
-
-	// The fields deck gives it; their order is their priority, what a 1x1 shows
-	// first.
-	Out []OutField `json:"out"`
-
-	// For each size of sizes, the role of each field of out and in and of each
-	// action, keyed out:<name>, in:<name> and action:<index>, with no pixels of one
-	// platform.
-	Roles WidgetRoles `json:"roles,omitempty,omitzero"`
 
 	// Sizes corresponds to the JSON schema field "sizes".
 	Sizes []string `json:"sizes"`
@@ -481,11 +423,3 @@ type Widget struct {
 	// Skin corresponds to the JSON schema field "skin".
 	Skin *Skin `json:"skin,omitempty,omitzero"`
 }
-
-// The fields it takes back: an object schema of App Intents types, as a command's
-// input.
-type WidgetIn map[string]interface{}
-
-// For each size of sizes, the role of each field of out and in and of each action,
-// keyed out:<name>, in:<name> and action:<index>, with no pixels of one platform.
-type WidgetRoles map[string]map[string]string

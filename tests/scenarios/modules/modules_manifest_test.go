@@ -661,19 +661,19 @@ func TestTwoDecksDoNotShareTheirCatalog(t *testing.T) {
 	}
 }
 
-// TestASocketIsCheckedOnSave: a widget's out of a type outside deck's subset, a source that reads nothing and a button
-// of a command the module lacks are each refused with the reason.
+// TestASocketIsCheckedOnSave: a widget's block of a type outside the catalog, a source that reads nothing, a button of
+// a command the module lacks and an out of the format before are each refused with the reason.
 func TestASocketIsCheckedOnSave(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Project("shelf", harness.WidgetsManifest)
-	count := `{"name": "items", "title": "Items", "type": "number", "source": {"collection": "items"}}`
+	count := `{"type": "stat", "title": "Items", "source": {"collection": "items"}}`
 	for _, c := range []struct{ was, now, want string }{
-		{count, `{"name": "items", "type": "money", "source": {"collection": "items"}}`, "/widget/out/0/type"},
-		{count, `{"name": "items", "type": "array", "source": {"collection": "items"}, "value": "name"}`, "items type an array"},
-		{count, `{"name": "items", "type": "number", "source": {"collection": "nothing"}}`, `unknown collection "nothing"`},
-		{count, `{"name": "items", "type": "number", "source": {"from": "deck.nothing_list"}}`, "deck.nothing_list is not a deck command that only reads"},
-		{`"sizes": ["1x1", "2x2"],`, `"sizes": ["1x1", "2x2"], "actions": [{"label": "Go", "command": "nope"}],`, `unknown command "nope"`},
+		{count, `{"type": "gauge", "title": "Items", "source": {"collection": "items"}}`, "/widget/blocks/0"},
+		{count, `{"type": "stat", "title": "Items", "source": {"collection": "nothing"}}`, `unknown collection "nothing"`},
+		{count, `{"type": "stat", "title": "Items", "source": {"from": "deck.nothing_list"}}`, "deck.nothing_list"},
+		{count, count + `, {"type": "actions", "actions": [{"label": "Go", "command": "nope"}]}`, `unknown command "nope"`},
+		{`"blocks": [`, `"out": [{"name": "items", "type": "number", "source": {"collection": "items"}}], "blocks": [`, "out"},
 	} {
 		bad := strings.Replace(harness.WidgetsManifest, c.was, c.now, 1)
 		if bad == harness.WidgetsManifest {

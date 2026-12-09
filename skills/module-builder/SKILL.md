@@ -159,17 +159,11 @@ to pick and how they fit.
   unless a command's work is to change them: then `"writes"` names them (`"personas/style.md"`, a folder `"remotion/"`),
   never the manifest; each change shows to the owner with an undo, and a command that changes documents without
   `writes` is refused at its first save.
-- **The widget** is the module's card on the tiles, a socket: deck gives it the fields of `out`, live, and each
-  client lays them out for every size of `sizes`, so you write no layout. Each `out` has a `title`, the words the
-  card shows beside it (a save refuses one without), and is typed (`type` `number`,
-  `string`, `boolean`, or `array` with `items`; a string takes `format` `date-time`, `enum` or an image's
-  `contentMediaType`; `"series": true` alone is a line of numbers) and read by its `source` as a block reads one:
-  `value` is an expression over `rows`, `len(rows)` by default, and of an array or a series over each item, whose
-  count is the source's `limit`. The order of `out` is its priority: a card of one cell shows the first, so put first
-  what needs the owner. `in` takes fields back, a flat input of App Intents types; `actions` are its buttons, as a
-  screen's with no item. A press on the card opens the module:
-  `"widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [{"name": "waiting", "title": "Waiting", "type": "number", "source": {"collection": "items", "where": "n > 0"}}, {"name": "newest", "title": "Newest", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "-n", "limit": 3}, "value": "name"}]}`.
-  The master's skill `widgets` says what to give for what size.
+- **The widget** is the module's card on the tiles: a screen sized to its card. `blocks` are a screen's blocks,
+  live by the same reads (`custom` for what they cannot draw); `sizes` are the cards it fits. The card shows the
+  blocks that fit its height in their order, so put first what needs the owner; a `chart` takes the room left below.
+  Each `stat`, `list` and `chart` has a `title` (a save refuses one without). A press on the card opens the module:
+  `"widget": {"name": "card", "sizes": ["1x1", "2x2"], "blocks": [{"type": "stat", "title": "Waiting", "source": {"collection": "items", "where": "n > 0"}}, {"type": "list", "title": "Newest", "source": {"collection": "items", "sort": "-n", "limit": 3}, "item": {"title": "name"}}]}`.
 - **The skeleton of a screen**, the owner's design system, so every module reads the same: a screen answers three
   questions in this order, nothing above them. **Does it need me?** A `list` of what waits for the owner, with
   `when` so it is gone when nothing waits, one answer each (`"hold": true`). **What did it make?** The result: a

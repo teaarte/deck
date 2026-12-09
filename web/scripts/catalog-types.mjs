@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const { $defs, components } = JSON.parse(readFileSync(new URL('../../schemas/catalog.json', import.meta.url), 'utf8'));
 // MESSAGES are the $defs of the protocol's messages; the rest are of block data.
-const MESSAGES = ['version', 'message', 'screen', 'patch', 'jsonPatch', 'patchOp', 'node', 'childIds', 'widget', 'outField', 'series', 'skin', 'skinLook', 'amount', 'readState'];
+const MESSAGES = ['version', 'message', 'screen', 'patch', 'jsonPatch', 'patchOp', 'node', 'childIds', 'widget', 'skin', 'skinLook', 'amount', 'readState'];
 const title = (name) => name[0].toUpperCase() + name.slice(1);
 const options = (file) => ({ bannerComment: `// Code generated from schemas/catalog.json by scripts/catalog-types.mjs. DO NOT EDIT.${file}`, additionalProperties: false, unreachableDefinitions: true });
 // shown is what the master writes, which the server reads: the client gets it as block data.

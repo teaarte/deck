@@ -37,7 +37,7 @@ const (
 
 func (m *Manifest) checkScreens(d *Deck, fail func(string, ...any)) {
 	m.checkScreenList(d, false, fail)
-	m.checkWidget(d, false, fail)
+	m.checkWidget(d, fail)
 	for _, name := range m.Menu {
 		switch s := m.Screen(name); {
 		case s == nil:
@@ -424,15 +424,31 @@ func (c *screenCheck) chatOnly(where string, a Action) {
 	}
 }
 
-// checkWidget checks the socket of the card of a project: each out typed and read by its source as a block reads
-// one, its in of App Intents types and its buttons as on a screen with no item; an object out is deck's alone.
-func (m *Manifest) checkWidget(d *Deck, deck bool, fail func(string, ...any)) {
+// checkWidget checks the card of a project as a screen of its blocks; a block that shows values without a title warns.
+func (m *Manifest) checkWidget(d *Deck, fail func(string, ...any)) {
 	w := m.Widget
 	if w == nil {
 		return
 	}
-	c := &screenCheck{m: m, catalog: d, screen: &Screen{Name: "widget"}, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}, deck: deck}
+	c := &screenCheck{m: m, catalog: d, screen: &Screen{Name: "widget", Blocks: w.Blocks}, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
 	c.warn = func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
+	c.params()
+	for i, b := range w.Blocks {
+		where := fmt.Sprintf("widget /blocks/%d", i)
+		// spec: SCR-026
+		if b.Title == "" && slices.Contains([]string{"stat", "list", "chart"}, b.Type) {
+			c.warn("%s %s: needs a title, the words the card shows beside it in the owner's language", where, b.Type)
+		}
+		c.block(where, b)
+	}
+}
+
+// checkOwnWidget checks a widget of deck: each out typed and read by its source as a block reads one, an object the
+// answer of a read of deck whole, its in of App Intents types, its buttons as a screen's with no item.
+func checkOwnWidget(d *Deck, w OwnWidget, fail func(string, ...any)) {
+	m := &Manifest{collections: map[string]*Collection{}, commands: map[string]*Command{}}
+	c := &screenCheck{m: m, catalog: d, screen: &Screen{Name: "widget"}, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}, deck: true}
+	c.warn = fail
 	seen := map[string]bool{}
 	for i, o := range w.Out {
 		where := fmt.Sprintf("widget out %q", o.Name)
@@ -441,22 +457,18 @@ func (m *Manifest) checkWidget(d *Deck, deck bool, fail func(string, ...any)) {
 		}
 		seen[o.Name] = true
 		if o.Type == "object" {
-			m.objectOut(d, deck, where, o, fail)
+			objectOut(d, where, o, fail)
 			continue
 		}
-		if err := o.OutType.check(true); err != nil {
+		if err := o.OutType.check(); err != nil {
 			fail("%s: %v", where, err)
-		}
-		// spec: SCR-026
-		if o.Title == "" && !deck {
-			c.warn("%s: needs a title, the words the card shows beside it in the owner's language; it never shows its name", where)
 		}
 		fields, ok := c.source(fmt.Sprintf("widget /out/%d", i), "stat", o.Source)
 		switch {
 		case !ok:
-		case o.Series || o.Type == "array":
+		case o.Type == "array":
 			if o.Value == "" {
-				fail("%s: an array or a series needs value, an expression over each item", where)
+				fail("%s: an array needs value, an expression over each item", where)
 			} else if _, err := compileField(o.Value, fields); err != nil {
 				fail("%s value: %v", where, err)
 			}
@@ -481,15 +493,13 @@ func (m *Manifest) checkWidget(d *Deck, deck bool, fail func(string, ...any)) {
 }
 
 // objectOut checks an out of deck's own widget that is the answer of a read of deck whole, such as the chat.
-func (m *Manifest) objectOut(d *Deck, deck bool, where string, o Out, fail func(string, ...any)) {
+func objectOut(d *Deck, where string, o Out, fail func(string, ...any)) {
 	src := o.Source
 	_, read := d.Read(src.From)
 	switch {
-	case !deck:
-		fail("%s: an object is a field of deck's own widgets; type number, string, boolean or array, or series", where)
 	case !read:
 		fail("%s source: %s is not a deck command that only reads", where, src.From)
-	case o.Value != "" || o.Items != nil || o.Format != "" || o.Enum != nil || o.ContentMediaType != "" || o.Series:
+	case o.Value != "" || o.Items != nil || o.Format != "" || o.Enum != nil || o.ContentMediaType != "":
 		fail("%s: an object is the answer of its read whole and takes nothing but its source", where)
 	case src.Rows != "" || src.Where != "" || src.Sort != "" || src.Limit < 0 || len(src.Fields) > 0:
 		fail("%s source: an object reads the answer whole, with no rows, where, sort or fields; a limit cuts a list", where)
@@ -498,16 +508,10 @@ func (m *Manifest) objectOut(d *Deck, deck bool, where string, o Out, fail func(
 
 // check refuses a type outside deck's subset: a series alone, an array of one plain type, a format or an image only
 // of a string, an enum of its type.
-func (t OutType) check(top bool) error {
+func (t OutType) check() error {
 	switch {
-	case t.Series && !top:
-		return errors.New("an item of an array is no series")
-	case t.Series && (t.Type != "" || t.Items != nil || t.Format != "" || t.Enum != nil || t.ContentMediaType != ""):
-		return errors.New("a series is a named line of numbers and takes no type of its own")
-	case t.Series:
-		return nil
 	case t.Type == "":
-		return errors.New("needs a type: number, string, boolean or array, or series")
+		return errors.New("needs a type: number, string, boolean or array")
 	case (t.Type == "array") != (t.Items != nil):
 		return errors.New("items type an array, and only an array")
 	case (t.Format != "" || t.ContentMediaType != "") && t.Type != "string":
@@ -526,7 +530,7 @@ func (t OutType) check(top bool) error {
 		if t.Items.Type == "array" {
 			return errors.New("an array holds numbers, strings or booleans, not arrays")
 		}
-		if err := t.Items.check(false); err != nil {
+		if err := t.Items.check(); err != nil {
 			return fmt.Errorf("items: %w", err)
 		}
 	}

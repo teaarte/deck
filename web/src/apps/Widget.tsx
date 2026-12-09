@@ -7,7 +7,7 @@ import { ProtocolView } from '../protocol/ProtocolView';
 import { Store } from '../protocol/store';
 import type { ScreenHost } from '../screen/port';
 import { run } from '../screen/press';
-import { WidgetSize } from '../widgets/WidgetView';
+import { WidgetSize } from '../widgets/size';
 import s from './apps.module.css';
 
 // kept is the last widget of each module read in this tab, so a card drawn again stands at once while it reads anew.
@@ -27,7 +27,7 @@ function put(store: Store, m: Message | undefined) {
 }
 
 // Living is the widget of a module in its card, read once for all its sizes and kept fresh by its topics; the card's
-// size picks the roles it is laid by, so a card that grows reads nothing again. Until a read comes it shows unread.
+// height picks the blocks it shows, so a card that grows reads nothing again. Until a read comes it shows unread.
 export function Living({ project, size, unread }: { project: string; size?: string; unread?: ReactNode }) {
   const lang = useTranslation().i18n.language;
   const key = lang + ' ' + project;

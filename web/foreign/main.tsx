@@ -9,7 +9,7 @@ import { ProtocolView } from '../src/protocol/ProtocolView';
 import { Store } from '../src/protocol/store';
 import type { ScreenHost } from '../src/screen/port';
 import { run } from '../src/screen/press';
-import { WidgetSize } from '../src/widgets/WidgetView';
+import { WidgetSize } from '../src/widgets/size';
 import { fixture } from './widget';
 
 // A screen of deck drawn by the protocol's adapter alone, with deck's registry and surfaces and none of deck's shell;

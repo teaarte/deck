@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "title": "Free models",
   "icon": "gift",
   "rights": [
@@ -1367,48 +1367,53 @@
       "2x1",
       "2x2"
     ],
-    "out": [
+    "blocks": [
       {
-        "name": "strong",
+        "type": "stat",
         "title": "Strong free models",
-        "type": "number",
         "source": {
           "collection": "models",
           "where": "status == 'rated' && (listed ?? true) && score >= 7"
         }
       },
       {
-        "name": "alert",
+        "type": "list",
         "title": "Broke in use",
-        "type": "array",
-        "items": {
-          "type": "string"
-        },
         "source": {
           "collection": "alerts",
           "where": "active",
           "sort": "-day",
           "limit": 1
         },
-        "value": "model"
+        "item": {
+          "title": "model"
+        }
       },
       {
-        "name": "rated",
+        "type": "chart",
         "title": "Rated a day",
-        "series": true,
         "source": {
           "collection": "digests",
           "sort": "day"
         },
-        "value": "rated ?? 0"
-      }
-    ],
-    "actions": [
+        "x": "day",
+        "series": [
+          {
+            "label": "Rated a day",
+            "y": "rated ?? 0"
+          }
+        ]
+      },
       {
-        "label": "Collect now",
-        "command": "collect",
-        "icon": "refresh",
-        "confirm": true
+        "type": "actions",
+        "actions": [
+          {
+            "label": "Collect now",
+            "command": "collect",
+            "icon": "refresh",
+            "confirm": true
+          }
+        ]
       }
     ]
   },

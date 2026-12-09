@@ -2,6 +2,7 @@ package modules
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -83,25 +84,23 @@ func TestFreeModelsRemovesItsSpareModelBrokenForAWeek(t *testing.T) {
 	}
 }
 
-// freeModelsCard is what widget_get gives of the starter's card: its node, skin and the values of its out.
+// freeModelsCard is what widget_get gives of the starter's card: its node, skin, blocks and their data.
 type freeModelsCard struct {
 	Root  string
 	Nodes map[string]struct {
-		Props  struct{ Topics []string }
-		Widget struct {
-			Sizes   []string
-			Out     []struct{ Name, Type, Title string }
-			Actions []map[string]any
-			Skin    *struct{ Look struct{ Glow float64 } }
+		Kind     string
+		Title    string
+		Children []string
+		Props    struct{ Topics []string }
+		Widget   struct {
+			Sizes []string
+			Skin  *struct{ Look struct{ Glow float64 } }
 		}
 	}
 	Data map[string]struct {
 		State string
-		Value struct {
-			Strong float64
-			Alert  []string
-			Rated  struct{ Values []float64 }
-		}
+		Value any
+		Items []struct{ Title string }
 	}
 }
 
@@ -118,21 +117,22 @@ func TestTheFreeModelsCardIsALivingWidget(t *testing.T) {
 		return c
 	}
 	c := read("ru")
-	node, data := c.Nodes[c.Root], c.Data[c.Root]
+	node := c.Nodes[c.Root]
 	w := node.Widget
-	types := []string{}
-	for _, o := range w.Out {
-		types = append(types, o.Name+":"+o.Type)
+	kinds := []string{}
+	for _, id := range node.Children {
+		kinds = append(kinds, c.Nodes[id].Kind)
 	}
-	if !slices.Equal(w.Sizes, []string{"1x1", "2x1", "2x2"}) || !slices.Equal(types, []string{"strong:number", "alert:array", "rated:"}) ||
-		w.Out[0].Title == "" || w.Out[0].Title == "Strong free models" {
-		t.Fatalf("the card is a socket of typed out, in the owner's language: %+v", w)
+	if !slices.Equal(w.Sizes, []string{"1x1", "2x1", "2x2"}) || !slices.Equal(kinds, []string{"stat", "list", "chart", "actions"}) ||
+		c.Nodes[node.Children[0]].Title == "" || c.Nodes[node.Children[0]].Title == "Strong free models" {
+		t.Fatalf("the card is a widget of blocks, in the owner's language: %+v", c)
 	}
+	strong, alert, rated, buttons := node.Children[0], node.Children[1], node.Children[2], node.Children[3]
 	if w.Skin == nil || w.Skin.Look.Glow != 0.35 {
 		t.Fatalf("the card wears the skin the starter ships: %+v", w.Skin)
 	}
-	if data.State != "empty" || !slices.Contains(node.Props.Topics, "collection") {
-		t.Fatalf("a module with no records yet gives an empty card that follows its collections: %+v %v", data, node.Props.Topics)
+	if c.Data[alert].State != "empty" || !slices.Contains(node.Props.Topics, "collection") {
+		t.Fatalf("a module with no records yet gives empty blocks that follow its collections: %+v %v", c.Data, node.Props.Topics)
 	}
 
 	put := func(collection string, recs ...map[string]any) {
@@ -145,19 +145,22 @@ func TestTheFreeModelsCardIsALivingWidget(t *testing.T) {
 		map[string]any{"model": "openrouter/newer", "active": true, "day": "2026-12-05"},
 		map[string]any{"model": "openrouter/fixed", "active": false, "day": "2026-12-06"})
 	put("digests", map[string]any{"day": "2026-12-05", "text": "x", "rated": 3}, map[string]any{"day": "2026-12-04", "text": "x", "rated": 5})
-	v := read("").Data[c.Root].Value
-	if v.Strong != 1 || !slices.Equal(v.Alert, []string{"openrouter/newer"}) || !slices.Equal(v.Rated.Values, []float64{5, 3}) {
-		t.Fatalf("the out is what the module tracks: strong models, the newest alert, rated by day: %+v", v)
+	d := read("").Data
+	if d[strong].Value != 1.0 || len(d[alert].Items) != 1 || d[alert].Items[0].Title != "openrouter/newer" ||
+		!strings.Contains(fmt.Sprint(d[rated].Value), "[5 3]") {
+		t.Fatalf("the blocks are what the module tracks: strong models, the newest alert, rated by day: %+v", d)
 	}
 	put("models", map[string]any{"source": "nvidia", "model_id": "d", "name": "D", "status": "rated", "score": 9})
-	if v := read("").Data[c.Root].Value; v.Strong != 2 {
-		t.Fatalf("a record written changes the out: %+v", v)
+	if d := read("").Data; d[strong].Value != 2.0 {
+		t.Fatalf("a record written changes the blocks: %+v", d[strong])
 	}
 
-	if len(w.Actions) != 1 || w.Actions[0]["command"] != "free-models.collect" {
-		t.Fatalf("one button of its own commands: %+v", w.Actions)
+	acts, _ := read("").Data[buttons].Value.([]any)
+	act, _ := slices.Concat(acts, []any{nil})[0].(map[string]any)
+	if len(acts) != 1 || act["command"] != "free-models.collect" {
+		t.Fatalf("one button of its own commands: %+v", acts)
 	}
-	params, _ := w.Actions[0]["params"].(map[string]any)
+	params, _ := act["params"].(map[string]any)
 	var run struct{ Process int64 }
 	e.Must("free-models.collect", params, &run)
 	if run.Process == 0 {

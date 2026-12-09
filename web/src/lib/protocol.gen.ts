@@ -45,8 +45,6 @@ export interface Protocol {
   node?: Node;
   childIds?: ChildIds;
   widget?: Widget;
-  outField?: OutField;
-  series?: Series;
   skin?: Skin;
   skinLook?: SkinLook;
   amount?: Amount;
@@ -99,7 +97,7 @@ export interface Node {
   widget?: Widget;
 }
 /**
- * A widget: the fields deck gives it, those it takes back, its buttons and the place of each for every size.
+ * A widget: a small screen whose blocks are the node's children, drawn in a card of one of its sizes; deck's own widgets give their values as the root's data instead.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "widget".
@@ -110,51 +108,10 @@ export interface Widget {
    */
   sizes: [string, ...string[]];
   /**
-   * The fields deck gives it; their order is their priority, what a 1x1 shows first.
+   * The buttons of deck's own widget, such as the island's Allow all.
    */
-  out: OutField[];
-  /**
-   * The fields it takes back: an object schema of App Intents types, as a command's input.
-   */
-  in?: {};
   actions?: Action[];
-  /**
-   * For each size of sizes, the role of each field of out and in and of each action, keyed out:<name>, in:<name> and action:<index>, with no pixels of one platform.
-   */
-  roles?: {
-    [k: string]: {
-      [k: string]: string;
-    };
-  };
   skin?: Skin;
-}
-/**
- * A field of a widget's out, typed by a subset of JSON Schema; a field with series holds a $def series.
- *
- * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "outField".
- */
-export interface OutField {
-  name: string;
-  /**
-   * The label of the field, in the owner's language.
-   */
-  title?: string;
-  /**
-   * object only in deck's own widgets: the answer of a read whole, such as the chat's topic, topics and turn
-   */
-  type?: "number" | "string" | "boolean" | "array" | "object";
-  items?: OutField;
-  format?: "date-time";
-  enum?: (string | number)[];
-  /**
-   * An image of that type.
-   */
-  contentMediaType?: string;
-  /**
-   * The field is a series.
-   */
-  series?: boolean;
 }
 /**
  * A widget's look: parameters the client draws, with no CSS of its own; a missing or broken skin is the theme's plain skin.
@@ -225,16 +182,6 @@ export interface PatchOp {
    */
   path: "";
   value: Data;
-}
-/**
- * A named line of numbers, as a chart draws it.
- *
- * This interface was referenced by `Protocol`'s JSON-Schema
- * via the `definition` "series".
- */
-export interface Series {
-  label: string;
-  values: number[];
 }
 /**
  * What the owner has opened on a screen, which an adapter sends with a read.

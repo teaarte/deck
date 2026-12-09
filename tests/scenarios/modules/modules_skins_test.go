@@ -24,24 +24,24 @@ func skinOf(theme string, revision int64, glow float64) string {
 type skinnedMsg struct {
 	Root  string
 	Nodes map[string]struct {
-		Props  struct{ Topics []string }
-		Widget struct {
-			Out     json.RawMessage
-			Roles   json.RawMessage
-			Actions []map[string]any
-			Skin    *struct {
+		Kind     string
+		Children []string
+		Props    struct{ Topics []string }
+		Widget   struct {
+			Sizes []string
+			Skin  *struct {
 				Look struct{ Glow float64 }
 			}
 		}
 	}
 	Data map[string]struct {
 		State string
-		Value map[string]any
+		Value any
 	}
 }
 
 // TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision: the master writes a skin on the owner's word that widget_get
-// carries with the same out and actions; reads start no work; a revision of the worn theme starts one run of the master.
+// carries with the same blocks; reads start no work; a revision of the worn theme starts one run of the master.
 func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
@@ -105,8 +105,8 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],
   "commands": [{"name": "clear", "title": "Clear", "description": "Clears the tasks.", "result": {"type": "object"},
       "executor": {"type": "agent", "prompt": "Clear."}}],
-  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [{"name": "open", "title": "Open", "type": "number", "source": {"collection": "tasks"}}],
-    "actions": [{"label": "Clear", "command": "clear"}]}}`))
+  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "blocks": [{"type": "stat", "title": "Open", "source": {"collection": "tasks"}},
+    {"type": "actions", "actions": [{"label": "Clear", "command": "clear"}]}]}}`))
 	put := func(title string) {
 		e.Must("deck.record_upsert", map[string]any{"project": "tasks", "collection": "tasks", "records": harness.Jsonl(map[string]any{"title": title})}, nil)
 	}
@@ -116,14 +116,15 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 		return m
 	}
 	same := func(a, b skinnedMsg) bool {
-		wa, wb := a.Nodes[a.Root].Widget, b.Nodes[b.Root].Widget
-		for _, acts := range [][]map[string]any{wa.Actions, wb.Actions} {
-			for _, act := range acts {
-				delete(act["params"].(map[string]any), "allows")
+		for _, m := range []skinnedMsg{a, b} {
+			for _, d := range m.Data {
+				acts, _ := d.Value.([]any)
+				for _, act := range acts {
+					delete(act.(map[string]any)["params"].(map[string]any), "allows")
+				}
 			}
 		}
-		return harness.SameJSON(wa.Out, wb.Out) && harness.SameJSON(wa.Roles, wb.Roles) && harness.SameJSON(wa.Actions, wb.Actions) &&
-			harness.SameJSON(a.Data, b.Data)
+		return harness.SameJSON(a.Nodes[a.Root].Children, b.Nodes[b.Root].Children) && harness.SameJSON(a.Data, b.Data)
 	}
 	var th struct {
 		Name, Text string
@@ -177,7 +178,7 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 		t.Fatalf("a skin saved reads the widget again: %v", topics)
 	}
 
-	// Twenty reads start no work, and a record written changes the out with the same skin.
+	// Twenty reads start no work, and a record written changes the blocks with the same skin.
 	e.Settle()
 	before := len(e.Procs())
 	for range 20 {
@@ -188,8 +189,8 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	if n := len(e.Procs()); n != before {
 		t.Fatalf("reads and a record start no work: %d processes, %d before", n, before)
 	}
-	if after.Data[after.Root].Value["open"] != 2.0 || after.Nodes[after.Root].Widget.Skin.Look.Glow != 0.4 {
-		t.Fatalf("a record changes the out, not the skin: %+v", after)
+	if open := after.Nodes[after.Root].Children[0]; after.Data[open].Value != 2.0 || after.Nodes[after.Root].Widget.Skin.Look.Glow != 0.4 {
+		t.Fatalf("a record changes the blocks, not the skin: %+v", after)
 	}
 
 	// A skin of another theme is not worn.
@@ -258,7 +259,7 @@ func TestAWidgetLayerIsKeptByThemeAndSize(t *testing.T) {
 	e := harness.New(t)
 	e.Project("tasks", harness.Manifest(`{"collections": [{"name": "tasks", "description": "A task.", "key": "title", "display": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],
-  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [{"name": "open", "title": "Open", "type": "number", "source": {"collection": "tasks"}}]}}`))
+  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "blocks": [{"type": "stat", "title": "Open", "source": {"collection": "tasks"}}]}}`))
 	var a struct{ Name string }
 	e.Must("deck.theme_get", nil, &a)
 	layers := func() []map[string]string {

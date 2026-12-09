@@ -1622,3 +1622,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   owner alone, with a passkey touched after the ask. The device holds no passkey, so a call that takes a fresh one is
   refused from it.
   Modules: nothing.
+- 2026-12-09, format 19: a module's `widget` is a small screen sized to its card: it keeps `name` and `sizes` and takes
+  `blocks`, any blocks a screen takes (`stat`, `list`, `chart`, `table`, `form`, `actions`, `custom`, …), live by
+  the same reads; `out`, `in` and `actions` are gone. The card shows the blocks that fit its height in their order, a
+  chart takes the room left below, a long value wraps, and a widget with no block shows the module's cover.
+  `deck.widget_get` of a module gives the blocks as the root's children, as `deck.screen_get` gives a screen's; it
+  takes no `in`. The migration rewrote every stored widget: a field a `stat`, a series a `chart`, an array a `list`,
+  the buttons an `actions` block (with an `in`, a `form` of each button's command).
+  Modules: a widget with `out`, `in` or `actions` is written as `blocks`; a title on each stat, list and chart.

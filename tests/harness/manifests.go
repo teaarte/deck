@@ -202,9 +202,9 @@ var CalcManifest = Manifest(`{
 // WidgetsManifest is a module whose widget fits one cell and two by two: a count first, then the newest items.
 var WidgetsManifest = Manifest(`{"collections": [{"name": "items", "description": "An item.", "key": "name", "display": "name",
     "schema": {"type": "object", "properties": {"name": {"type": "string"}, "n": {"type": "integer"}}, "required": ["name"]}}],
-  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [
-    {"name": "items", "title": "Items", "type": "number", "source": {"collection": "items"}},
-    {"name": "newest", "title": "Newest", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "-n"}, "value": "name"}
+  "widget": {"name": "card", "sizes": ["1x1", "2x2"], "blocks": [
+    {"type": "stat", "title": "Items", "source": {"collection": "items"}},
+    {"type": "list", "title": "Newest", "source": {"collection": "items", "sort": "-n"}, "item": {"title": "name"}}
   ]}}`)
 
 // DocsManifest is the web project with a document block on its main screen and one of the record on its page,

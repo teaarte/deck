@@ -21082,8 +21082,8 @@
     {
       "name": "deck.widget_get",
       "title": "Widget",
-      "description": "A widget in deck's protocol: a screen message whose root is the widget node, with the module's skin in the theme deck wears, and whose root data holds the value of each out by name.",
-      "tool": "A widget in deck's protocol: a screen message whose root is the widget node, with the module's skin in the theme deck wears, and whose root data holds the value of each out by name.",
+      "description": "A widget in deck's protocol: a screen message whose root is the widget node, a module's with its blocks as children and its skin in the theme deck wears, deck's own with the value of each out by name as the root's data.",
+      "tool": "A widget in deck's protocol: a screen message whose root is the widget node, a module's with its blocks as children and its skin in the theme deck wears, deck's own with the value of each out by name as the root's data.",
       "callers": [
         "owner",
         "master"
@@ -21105,12 +21105,12 @@
             "type": "string"
           },
           "in": {
-            "description": "What the widget is read with, a JSON object of the fields of its in, such as {\"topic\": 2} of deck's chat",
+            "description": "What deck's own widget is read with, a JSON object of the fields of its in, such as {\"topic\": 2} of deck's chat",
             "format": "json",
             "type": "string"
           },
           "topic": {
-            "description": "Event topics that changed, separated by spaces: only the out fields they change are read and given",
+            "description": "Event topics that changed, separated by spaces: deck's own widget reads and gives only the out fields they change",
             "type": "string"
           }
         },

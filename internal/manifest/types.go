@@ -10,7 +10,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-const FormatVersion = 18
+const FormatVersion = 19
 
 type Manifest struct {
 	Version     int          `json:"version"`
@@ -555,17 +555,23 @@ type Allowed struct {
 	Params  map[string]string `json:"params,omitempty"`
 }
 
-// Widget is a socket: the fields deck gives a widget, live, those it takes back and its buttons, for the sizes it fits.
+// Widget is the card of a module: a small screen of the catalog's blocks for the sizes it fits.
 type Widget struct {
-	Name  string   `json:"name"`
-	Sizes []string `json:"sizes"`
-	// Out is in the order of its priority: what a card of one cell shows first.
+	Name   string   `json:"name"`
+	Sizes  []string `json:"sizes"`
+	Blocks []Block  `json:"blocks"`
+}
+
+// OwnWidget is a widget of deck, such as the island and the chat: the outs a client reads whole, its in and buttons.
+type OwnWidget struct {
+	Name    string          `json:"name"`
+	Sizes   []string        `json:"sizes"`
 	Out     []Out           `json:"out"`
 	In      json.RawMessage `json:"in,omitempty"`
 	Actions []Action        `json:"actions,omitempty"`
 }
 
-// Out is a field deck gives a widget, read by its source; Value is an expression over rows, the items of the source,
+// Out is a field deck gives its own widget, read by its source; Value is an expression over rows, the items of the source,
 // or of an array or a series over each item.
 type Out struct {
 	OutType
@@ -575,20 +581,11 @@ type Out struct {
 	Value  string `json:"value,omitempty"`
 }
 
-// OutType is the type of a field of a widget, deck's subset of JSON Schema; Series is a named line of numbers.
+// OutType is the type of a field of deck's own widget, deck's subset of JSON Schema.
 type OutType struct {
 	Type             string   `json:"type,omitempty"`
 	Items            *OutType `json:"items,omitempty"`
 	Format           string   `json:"format,omitempty"`
 	Enum             []any    `json:"enum,omitempty"`
 	ContentMediaType string   `json:"contentMediaType,omitempty"`
-	Series           bool     `json:"series,omitempty"`
-}
-
-// Size is the columns and rows of cells of a size written as 2x1; false for none.
-func Size(s string) (w, h int, ok bool) {
-	if _, err := fmt.Sscanf(s, "%dx%d", &w, &h); err != nil || w < 1 || h < 1 {
-		return 0, 0, false
-	}
-	return w, h, true
 }

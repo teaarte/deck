@@ -19,7 +19,7 @@ func TestASkinCannotSetTheCardsShell(t *testing.T) {
 	e := harness.New(t)
 	e.Project("tasks", harness.Manifest(`{"collections": [{"name": "tasks", "description": "A task.", "key": "title", "display": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],
-  "widget": {"name": "card", "sizes": ["1x1"], "out": [{"name": "open", "title": "Open", "type": "number", "source": {"collection": "tasks"}}]}}`))
+  "widget": {"name": "card", "sizes": ["1x1"], "blocks": [{"type": "stat", "title": "Open", "source": {"collection": "tasks"}}]}}`))
 	var th struct {
 		Name     string
 		Revision int64

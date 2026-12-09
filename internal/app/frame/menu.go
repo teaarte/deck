@@ -138,7 +138,8 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		ws := manifest.Words(words.In(registry.Lang(ctx)), m, registry.Lang(ctx))
 		e := menuEntry{Project: p.Name, Running: running[p.Name], Asks: asks[p.Name], Errors: failing[p.Name], Fails: fails[p.Name],
 			Draft: p.Status == "draft"}
-		if m.Widget != nil {
+		// spec: SCR-026
+		if m.Widget != nil && len(m.Widget.Blocks) > 0 {
 			e.Widgets, e.Draw = m.Widget.Sizes, look(p.ID)
 		}
 		if c := files.CoverOf(pics, p.ID, theme); c != nil {

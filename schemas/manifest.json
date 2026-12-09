@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["version"],
   "properties": {
-    "version": {"const": 18, "description": "Manifest format version."},
+    "version": {"const": 19, "description": "Manifest format version."},
     "collections": {"type": "array", "items": {"$ref": "#/$defs/collection"}},
     "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}},
     "scripts": {"type": "array", "items": {"$ref": "#/$defs/script"}},
@@ -238,18 +238,12 @@
       }
     },
     "block": {"description": "Built from the block forms of the screen catalog (schemas/catalog.json)."},
-    "widget": {"type": "object", "additionalProperties": false, "required": ["name", "sizes", "out"],
-      "description": "The card of the module on the tiles, a socket: the fields deck gives it, live, the fields it takes back and its buttons. Each client lays them by roles for every size; without a widget the card is the module's cover with its title. A press on the card opens the module.",
+    "widget": {"type": "object", "additionalProperties": false, "required": ["name", "sizes", "blocks"],
+      "description": "The card of the module on the tiles, a small screen sized to its card: the blocks of a screen, live by the same reads, laid in their order; those that fit the card's height show, a chart takes the room left below. Without a widget, or with no block, the card is the module's cover. A press on the card opens the module.",
       "properties": {
         "name": {"$ref": "#/$defs/name"},
         "sizes": {"type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[1-9]x[1-9]$"}, "description": "The sizes of the card it fits, columns x rows of cells, such as 1x1 and 2x2."},
-        "out": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/out"}, "description": "The fields deck gives the widget, each read by its source as a block reads one; their order is their priority, what a 1x1 shows first."},
-        "in": {"$ref": "#/$defs/schema", "description": "The fields it takes back: a flat object schema of App Intents types, as a command's input."},
-        "actions": {"$ref": "#/$defs/actions", "description": "Its buttons, as on a screen with no item: a command of the module or a screen to open."}}},
-    "out": {"type": "object", "required": ["name", "source"],
-      "description": "A field of a widget, typed by deck's subset of JSON Schema (type, items, format, enum, contentMediaType, or series for a named line of numbers). value is an expression over rows, the items of the source, len(rows) by default; of an array or a series, over each item.",
-      "properties": {"name": {"$ref": "#/$defs/name"}, "title": {"type": "string", "minLength": 1, "description": "What the owner reads beside the value; i18n translates it."},
-        "source": {"$ref": "#/$defs/source"}, "value": {"type": "string", "minLength": 1}}},
+        "blocks": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/block"}, "description": "Its blocks, as a screen's, in the order the card shows them."}}},
     "source": {
       "type": "object",
       "additionalProperties": false,

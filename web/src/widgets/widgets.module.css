@@ -1,4 +1,4 @@
-/* A widget: its text, inputs and buttons on the surface its skin wears (theme/surfaces.css). */
+/* A widget: its blocks on the surface its skin wears (theme/surfaces.css). */
 .widget {
   position: relative;
   isolation: isolate;
@@ -12,61 +12,62 @@
   color: var(--mantine-color-text);
 }
 
-.body {
+/* The blocks of a widget, one under another in their order; a chart takes the room left below them. */
+.blocks {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 6px;
   min-height: 0;
   overflow: hidden;
 }
 
-.lead .value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.line {
+.slot {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  flex: none;
+  flex-direction: column;
   min-width: 0;
 }
 
-.line .value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.slot[hidden] {
+  display: none;
 }
 
-.list {
-  margin: 0;
+.slot[data-kind='chart'] {
+  flex: 1 1 auto;
+  min-height: 72px;
+}
+
+.slot[data-kind='chart'] > *,
+.slot[data-kind='chart'] [data-block] > div {
+  flex: 1;
+  min-height: 0;
+}
+
+.slot[data-kind='chart'] [data-chart-block] {
+  flex: 1;
+  min-height: 48px;
+}
+
+/* A block in a card is no card of its own: the card's shell is the theme's, and a long value wraps. */
+.blocks [data-surface='block'] {
+  --surface-fill: transparent;
+  --surface-shadow: none;
+  --surface-glass: 0px;
+  --card-padding: 0;
+
   padding: 0;
-  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.blocks [data-stat] {
   white-space: normal;
-}
-
-.series {
-  display: block;
-  width: 100%;
-  min-width: 80px;
-  height: 36px;
-  color: var(--mantine-primary-color-filled);
-}
-
-.image {
-  display: block;
-  max-width: 100%;
-  max-height: 96px;
-  border-radius: var(--mantine-radius-sm);
+  overflow-wrap: anywhere;
 }
 
 /* Text over a skin of too little contrast stands on the page's own color. */
 .widget[data-backed] .text,
-.widget[data-backed] .value,
-.widget[data-backed] label {
+.widget[data-backed] .blocks {
   width: fit-content;
   max-width: 100%;
   background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);

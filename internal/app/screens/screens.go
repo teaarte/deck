@@ -46,55 +46,65 @@ type widgetGetIn struct {
 	Project string `type:"project" opt:"" desc:"Project name; deck's own widgets without one"`
 	Widget  string `opt:"" desc:"Widget name; a module's one widget without one"`
 	Lang    string `opt:"" desc:"Language of the texts of the widget, such as ru; as written without one"`
-	In      string `type:"json" opt:"" desc:"What the widget is read with, a JSON object of the fields of its in, such as {\"topic\": 2} of deck's chat"`
-	Topic   string `opt:"" desc:"Event topics that changed, separated by spaces: only the out fields they change are read and given"`
+	In      string `type:"json" opt:"" desc:"What deck's own widget is read with, a JSON object of the fields of its in, such as {\"topic\": 2} of deck's chat"`
+	Topic   string `opt:"" desc:"Event topics that changed, separated by spaces: deck's own widget reads and gives only the out fields they change"`
 }
 
 // widgetGet resolves a widget of a module, or of deck without a project, into one message of deck's protocol.
 func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGetIn) (any, error) {
 	req := screen.Request{Deck: s.Deck, Lang: registry.Lang(ctx)}
-	var w *manifest.Widget
 	if in.Project == "" {
 		req.Project.WorkspaceID = act.Workspace
-		w = s.Deck.DeckWidget(in.Widget)
-	} else {
-		p, err := access.Project(ctx, s.St.Q, act, in.Project)
-		if err != nil {
+		w := s.Deck.DeckWidget(in.Widget)
+		if w == nil {
+			return nil, registry.NotFound("no widget %q", in.Widget)
+		}
+		if err := readWith(&req, w, in.In); err != nil {
 			return nil, err
 		}
-		m, err := docs.Manifest(ctx, s.St.Q, p)
-		if err != nil {
-			return nil, err
-		}
-		req.Project, req.Manifest = p, m
-		if m.Widget != nil && (in.Widget == "" || in.Widget == m.Widget.Name) {
-			w = m.Widget
-		}
+		req.Topics = strings.Fields(in.Topic)
+		req.Words = wordsOf(req.Lang, nil)
+		return message(screen.OwnWidget(ctx, s.sources(act), req, w))
 	}
-	if w == nil {
-		return nil, registry.NotFound("no widget %q", in.Widget)
-	}
-	if err := readWith(&req, w, in.In); err != nil {
+	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err != nil {
 		return nil, err
 	}
-	req.Topics = strings.Fields(in.Topic)
-	req.Words = wordsOf(req.Lang, req.Manifest)
+	m, err := docs.Manifest(ctx, s.St.Q, p)
+	if err != nil {
+		return nil, err
+	}
+	w := m.Widget
+	if w == nil || in.Widget != "" && in.Widget != w.Name {
+		return nil, registry.NotFound("no widget %q", in.Widget)
+	}
+	if in.In != "" {
+		return nil, registry.Invalid("widget %q takes no in", w.Name)
+	}
+	req.Project, req.Manifest = p, m
+	req.Words = wordsOf(req.Lang, m)
 	drawn, err := screen.Widget(ctx, s.sources(act), req, w)
 	if err != nil {
 		return nil, registry.NotFound("%v", err)
 	}
-	if in.Project != "" {
-		// A skin saved or a theme put on reads the widget again; a skin never changes its out or actions.
-		root := drawn.Screen.Nodes[drawn.Screen.Root]
-		var warnings []string
-		root.Widget.Skin, warnings = s.Skin(ctx, req.Project, w)
-		if len(warnings) > 0 {
-			root.Props["warnings"] = warnings
-		}
-		topics, _ := root.Props["topics"].([]string)
-		topics = append(slices.Clone(topics), events.Documents, events.Settings)
-		slices.Sort(topics)
-		root.Props["topics"] = slices.Compact(topics)
+	// A skin saved or a theme put on reads the widget again; a skin never changes its blocks.
+	root := drawn.Screen.Nodes[drawn.Screen.Root]
+	var warnings []string
+	root.Widget.Skin, warnings = s.Skin(ctx, req.Project, w)
+	if len(warnings) > 0 {
+		root.Props["warnings"] = warnings
+	}
+	topics, _ := root.Props["topics"].([]string)
+	topics = append(slices.Clone(topics), events.Documents, events.Settings)
+	slices.Sort(topics)
+	root.Props["topics"] = slices.Compact(topics)
+	return message(drawn, nil)
+}
+
+// message is a widget's read as its one message of deck's protocol.
+func message(drawn screen.Drawn, err error) (any, error) {
+	if err != nil {
+		return nil, registry.NotFound("%v", err)
 	}
 	out, err := drawn.Messages()
 	if err != nil {
@@ -103,8 +113,8 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 	return out[0], nil
 }
 
-// readWith puts into req what the widget is read with, refused unless it fits the widget's in.
-func readWith(req *screen.Request, w *manifest.Widget, raw string) error {
+// readWith puts into req what deck's widget is read with, refused unless it fits the widget's in.
+func readWith(req *screen.Request, w *manifest.OwnWidget, raw string) error {
 	req.In = map[string]any{}
 	if raw == "" {
 		return nil
@@ -123,6 +133,6 @@ func readWith(req *screen.Request, w *manifest.Widget, raw string) error {
 
 func (s *Service) widgetCommands() []*registry.Command {
 	return []*registry.Command{registry.Def("widget_get", "Widget",
-		"A widget in deck's protocol: a screen message whose root is the widget node, with the module's skin in the theme deck wears, and whose root data holds the value of each out by name.",
+		"A widget in deck's protocol: a screen message whose root is the widget node, a module's with its blocks as children and its skin in the theme deck wears, deck's own with the value of each out by name as the root's data.",
 		registry.OwnerSide, s.widgetGet).Brings(registry.FromData).Stays().Page()}
 }

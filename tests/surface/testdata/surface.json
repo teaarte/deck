@@ -13100,6 +13100,9 @@
                       ],
                       "type": "string"
                     },
+                    "refused": {
+                      "type": "integer"
+                    },
                     "refused_at": {
                       "type": "string"
                     },
@@ -13116,6 +13119,7 @@
                   "required": [
                     "minute",
                     "quota",
+                    "refused",
                     "text"
                   ],
                   "type": "object"

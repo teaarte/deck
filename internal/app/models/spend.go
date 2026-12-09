@@ -23,6 +23,9 @@ type Spent = struct {
 	Model                   string
 	Calls, Unpriced, Tokens int64
 	CostUSD                 float64
+	// Refused are the calls it refused for a limit, RefusedAt the last of them.
+	Refused   int64
+	RefusedAt string
 }
 
 // price is what a call cost by the price of its model per million of its unit when the API did not say; nil when the
@@ -99,21 +102,24 @@ func (s *Service) answered(ctx context.Context, m db.Model, next string, status 
 }
 
 // record keeps a call of a model made past an agent in the journal of model calls, priced by its model when the
-// API did not say.
+// API did not say; a call the model refused for a limit is kept as refused, with no use and no price.
 func (s *Service) record(ctx context.Context, act registry.Actor, m db.Model, c db.Connection, status int, u *provider.Usage) {
-	if u == nil {
-		if status <= 0 || status >= 400 {
-			return
-		}
+	refused := fault.OfStatus(fault.ModelStatus(status), true) == fault.ModelLimit
+	switch {
+	case refused:
+		u = &provider.Usage{}
+	case u == nil && (status <= 0 || status >= 400):
+		return
+	case u == nil:
 		u = &provider.Usage{}
 	}
-	if u.CostUSD == nil {
+	if u.CostUSD == nil && !refused {
 		u.CostUSD = price(m, *u)
 	}
 	u.Connection, u.RequestModel = c.ID, m.Model
 	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		return process.LogModelCall(ctx, q, process.ModelCall{Workspace: act.Workspace, Project: act.ProjectID, Process: act.ProcessID,
-			Provider: m.Name, Usage: *u, Subscription: m.Subscription != 0}, store.Time(s.St.Now()))
+			Provider: m.Name, Usage: *u, Subscription: m.Subscription != 0, Refused: refused}, store.Time(s.St.Now()))
 	})
 	if err != nil {
 		slog.Error("model call journal", "connection", c.Name, "err", err)

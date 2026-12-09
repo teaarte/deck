@@ -127,21 +127,39 @@ type payer = struct {
 	Place          int
 }
 
-// modelSpent is a model's calls of a period in the shape app/models declares as Spent; Unpriced have no known cost.
+// modelSpent is a model's calls of a period in the shape app/models declares as Spent; Unpriced have no known cost,
+// Refused were refused for a limit, the last at RefusedAt.
 type modelSpent = struct {
 	Model                   string
 	Calls, Unpriced, Tokens int64
 	CostUSD                 float64
+	Refused                 int64
+	RefusedAt               string
 }
 
-// Spend is spend_list by model over a period (day, week or month), in the shape app/models reads.
+// Spend is spend_list by model over a period (day, week or month) with the calls each model refused for a limit, in
+// the shape app/models reads.
 func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) ([]modelSpent, error) {
 	rows, err := s.spendList(ctx, act, spendListIn{Period: period, By: "model"})
-	out := make([]modelSpent, 0, len(rows))
+	if err != nil {
+		return nil, err
+	}
+	refused, err := s.St.Q.RefusalsSince(ctx, db.RefusalsSinceParams{WorkspaceID: act.Workspace, Since: since(s.St.Now(), period)})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]modelSpent, 0, len(rows)+len(refused))
 	for _, r := range rows {
 		out = append(out, modelSpent{Model: r.Provider, Calls: r.Calls, Unpriced: r.Unpriced, Tokens: r.InputTokens + r.OutputTokens, CostUSD: r.CostUSD})
 	}
-	return out, err
+	for _, r := range refused {
+		i := slices.IndexFunc(out, func(m modelSpent) bool { return m.Model == r.Provider })
+		if i < 0 {
+			out, i = append(out, modelSpent{Model: r.Provider}), len(out)
+		}
+		out[i].Refused, out[i].RefusedAt = r.Refused, r.LastAt
+	}
+	return out, nil
 }
 
 // spendList is the tokens and cost of model calls by project, command, provider and model, the largest first.

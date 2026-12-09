@@ -19,8 +19,9 @@ type ModelCall struct {
 	Provider     string
 	Usage        provider.Usage
 	Subscription bool
-	// Command names a call without a process, such as a self-check.
+	// Command names a call without a process, such as a self-check; Refused is a call the model refused for a limit.
 	Command string
+	Refused bool
 }
 
 // LogModelCall is the one writer of the journal of model calls; a call of a provider that counts only the session
@@ -49,7 +50,7 @@ func LogModelCall(ctx context.Context, q *db.Queries, c ModelCall, now string) e
 		ConnectionID: store.ID(u.Connection), Provider: c.Provider, RequestModel: u.RequestModel, ResponseModel: u.Model,
 		InputTokens: u.Input, OutputTokens: u.Output, CacheReadTokens: u.CacheRead, CacheCreationTokens: u.CacheCreation,
 		DurationMs: u.Duration.Milliseconds(), CostUsd: store.Cost(u.CostUSD), CreatedAt: now,
-		SessionCostUsd: store.Cost(u.SessionCostUSD), Subscription: store.Bool(c.Subscription), Command: c.Command})
+		SessionCostUsd: store.Cost(u.SessionCostUSD), Subscription: store.Bool(c.Subscription), Command: c.Command, Refused: store.Bool(c.Refused)})
 }
 
 // usage writes one model call of an agent turn; a model of deck's settings tells whether it is on a subscription.

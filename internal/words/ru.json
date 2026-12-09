@@ -239,6 +239,7 @@
   "%d tokens a minute, %d in the last minute; quota unknown": "%d токенов в минуту, за последнюю минуту — %d; квота неизвестна",
   "paused for a limit": "пауза из-за лимита",
   "paused for a limit till %s": "пауза из-за лимита до %s",
+  "refusals for a limit: %d, the last at %s": "отказов из-за лимита — %d, последний в %s",
   "%s / %s per 1M": "%s / %s за 1M",
   "Decisions": "Решения",
   "All decided": "Всё решено",

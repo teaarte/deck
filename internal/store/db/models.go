@@ -247,6 +247,7 @@ type LlmCall struct {
 	ConnectionID                       sql.NullInt64
 	SessionCostUsd                     sql.NullFloat64
 	Subscription                       int64
+	Refused                            int64
 }
 
 type Mark struct {

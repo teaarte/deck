@@ -2,14 +2,14 @@
 -- A call of a process takes the project and command of the process; one without a process, such as a self-check, its own.
 INSERT INTO llm_call (workspace_id, project_id, process_id, command, connection_id, gen_ai_provider_name, gen_ai_request_model,
     gen_ai_response_model, gen_ai_usage_input_tokens, gen_ai_usage_output_tokens, gen_ai_usage_cache_read_input_tokens,
-    gen_ai_usage_cache_creation_input_tokens, duration_ms, cost_usd, created_at, session_cost_usd, subscription)
+    gen_ai_usage_cache_creation_input_tokens, duration_ms, cost_usd, created_at, session_cost_usd, subscription, refused)
 VALUES (sqlc.arg(workspace_id),
     COALESCE((SELECT p.project_id FROM process p WHERE p.id = sqlc.narg(process_id)), CAST(sqlc.narg(project_id) AS INTEGER)), sqlc.narg(process_id),
     COALESCE((SELECT p.command FROM process p WHERE p.id = sqlc.narg(process_id)), CAST(sqlc.arg(command) AS TEXT)),
     sqlc.narg(connection_id),
     sqlc.arg(provider), sqlc.arg(request_model), sqlc.arg(response_model), sqlc.arg(input_tokens), sqlc.arg(output_tokens),
     sqlc.arg(cache_read_tokens), sqlc.arg(cache_creation_tokens), sqlc.arg(duration_ms), sqlc.narg(cost_usd), sqlc.arg(created_at),
-    sqlc.narg(session_cost_usd), sqlc.arg(subscription));
+    sqlc.narg(session_cost_usd), sqlc.arg(subscription), sqlc.arg(refused));
 
 
 -- name: LastSessionCost :one
@@ -18,7 +18,7 @@ WHERE p.session_id = sqlc.arg(session_id) AND l.session_cost_usd IS NOT NULL ORD
 
 
 -- name: ListTurnCalls :many
-SELECT gen_ai_provider_name, gen_ai_request_model, gen_ai_response_model, cost_usd, subscription FROM llm_call WHERE process_id = ? ORDER BY id;
+SELECT gen_ai_provider_name, gen_ai_request_model, gen_ai_response_model, cost_usd, subscription FROM llm_call WHERE process_id = ? AND refused = 0 ORDER BY id;
 
 
 -- name: SpendByCommand :many
@@ -36,9 +36,16 @@ SELECT CAST(CASE WHEN CAST(sqlc.arg(by_model) AS INTEGER) = 1 THEN 0 ELSE COALES
     CAST(max(c.subscription) AS INTEGER) AS subscription,
     CAST(max(c.created_at) AS TEXT) AS last_at
 FROM llm_call c
-WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.created_at >= sqlc.arg(since)
+WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.created_at >= sqlc.arg(since) AND c.refused = 0
 GROUP BY 1, 2, c.gen_ai_provider_name, c.gen_ai_request_model
 ORDER BY sum(c.gen_ai_usage_input_tokens + c.gen_ai_usage_output_tokens) DESC;
+
+-- name: RefusalsSince :many
+-- The calls each model refused for a limit since a time, and when it last did.
+SELECT c.gen_ai_provider_name AS provider, CAST(count(*) AS INTEGER) AS refused, CAST(max(c.created_at) AS TEXT) AS last_at
+FROM llm_call c
+WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.created_at >= sqlc.arg(since) AND c.refused = 1
+GROUP BY c.gen_ai_provider_name;
 
 -- name: SpendSince :many
 SELECT CAST(substr(c.created_at, 1, 16) AS TEXT) AS minute, c.gen_ai_provider_name AS provider, CAST(COALESCE(j.name, '') AS TEXT) AS project,
@@ -49,19 +56,19 @@ SELECT CAST(substr(c.created_at, 1, 16) AS TEXT) AS minute, c.gen_ai_provider_na
     CAST(COALESCE(sum(CASE WHEN c.subscription = 1 THEN c.cost_usd END), 0) AS REAL) AS subscription_usd,
     CAST(max(c.subscription) AS INTEGER) AS subscription
 FROM llm_call c LEFT JOIN project j ON j.id = c.project_id
-WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.created_at >= sqlc.arg(since)
+WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.created_at >= sqlc.arg(since) AND c.refused = 0
 GROUP BY minute, provider, project;
 
 
 -- name: ListProcessModelCalls :many
 SELECT l.gen_ai_provider_name, l.cost_usd, l.subscription, CAST(coalesce(c.local, 0) AS INTEGER) AS local
-FROM llm_call l LEFT JOIN connection c ON c.id = l.connection_id WHERE l.process_id = ? ORDER BY l.id;
+FROM llm_call l LEFT JOIN connection c ON c.id = l.connection_id WHERE l.process_id = ? AND l.refused = 0 ORDER BY l.id;
 
 
 -- name: RecentRequestTokens :many
 SELECT l.gen_ai_usage_input_tokens + l.gen_ai_usage_cache_read_input_tokens + l.gen_ai_usage_cache_creation_input_tokens AS tokens
 FROM llm_call l JOIN process p ON p.id = l.process_id
-WHERE l.workspace_id = sqlc.arg(workspace_id) AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR p.project_id = sqlc.arg(project_id))
+WHERE l.workspace_id = sqlc.arg(workspace_id) AND l.refused = 0 AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR p.project_id = sqlc.arg(project_id))
     AND (CAST(sqlc.arg(command) AS TEXT) = '' OR p.command = sqlc.arg(command))
 ORDER BY l.id DESC LIMIT 20;
 
@@ -80,4 +87,4 @@ DELETE FROM llm_call WHERE created_at < CAST(sqlc.arg(before) AS TEXT);
 -- name: ProjectSpendSince :one
 SELECT CAST(count(*) AS INTEGER) AS calls, CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd,
     CAST(COALESCE(max(created_at), '') AS TEXT) AS last_at
-FROM llm_call WHERE project_id = sqlc.arg(project_id) AND created_at >= sqlc.arg(since) AND subscription = 0;
+FROM llm_call WHERE project_id = sqlc.arg(project_id) AND created_at >= sqlc.arg(since) AND subscription = 0 AND refused = 0;

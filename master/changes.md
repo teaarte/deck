@@ -1557,3 +1557,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   once only with the values its manifest writes; one with a value `=` takes from the row waits for the ask.
   Modules: drop from `allows` the tools with a key and the calls of money, data or other modules; an outward call
   that needs a value of the row is asked by the run or confirmed in the ask.
+- 2026-12-09: the journal of calls keeps a call a model refused for a limit; `deck.models_list` with a `period` gives a
+  free model's `limit.refused`, its calls of the period refused for a limit, and `limit.refused_at`, the last of them
+  (it was the start of the pause in force). A refused call is not in `deck.spend_list` nor in a model's `use`.
+  Modules: nothing.

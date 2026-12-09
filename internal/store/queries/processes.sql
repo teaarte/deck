@@ -36,7 +36,7 @@ WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = sqlc.arg(
     WHERE t.project_id = CAST(sqlc.arg(master_id) AS INTEGER) AND json_extract(t.input, '$.topic') = CAST(sqlc.arg(topic) AS INTEGER)))
   AND (CAST(sqlc.arg(since) AS TEXT) = '' OR started_at >= CAST(sqlc.arg(since) AS TEXT))
   AND (CAST(sqlc.arg(until) AS TEXT) = '' OR started_at < CAST(sqlc.arg(until) AS TEXT))
-  AND (CAST(sqlc.arg(model) AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL
+  AND (CAST(sqlc.arg(model) AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL AND c.refused = 0
     AND (c.gen_ai_provider_name = CAST(sqlc.arg(model) AS TEXT) OR c.gen_ai_request_model = CAST(sqlc.arg(model) AS TEXT)
       OR c.gen_ai_response_model = CAST(sqlc.arg(model) AS TEXT))))
 ORDER BY id DESC LIMIT sqlc.arg(lim);
@@ -465,7 +465,7 @@ ORDER BY id LIMIT 1;
 -- CROSS JOIN keeps process outer, so the period reads process_episode in order.
 SELECT p.id, j.name AS project, p.command, p.state, p.error_type, p.error, p.provider, p.started_at,
     CAST(p.finished_at AS TEXT) AS finished_at,
-    CAST(COALESCE((SELECT group_concat(DISTINCT c.gen_ai_provider_name) FROM llm_call c WHERE c.process_id = p.id), '') AS TEXT) AS models,
+    CAST(COALESCE((SELECT group_concat(DISTINCT c.gen_ai_provider_name) FROM llm_call c WHERE c.process_id = p.id AND c.refused = 0), '') AS TEXT) AS models,
     CAST(COALESCE(json_extract(p.input, '$.topic'), 0) AS INTEGER) AS topic
 FROM process p CROSS JOIN project j ON j.id = p.project_id
 WHERE j.workspace_id = sqlc.arg(workspace_id)

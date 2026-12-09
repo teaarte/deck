@@ -1199,7 +1199,7 @@ func (q *Queries) ListEpisodeIncidents(ctx context.Context, arg ListEpisodeIncid
 const listEpisodeProcesses = `-- name: ListEpisodeProcesses :many
 SELECT p.id, j.name AS project, p.command, p.state, p.error_type, p.error, p.provider, p.started_at,
     CAST(p.finished_at AS TEXT) AS finished_at,
-    CAST(COALESCE((SELECT group_concat(DISTINCT c.gen_ai_provider_name) FROM llm_call c WHERE c.process_id = p.id), '') AS TEXT) AS models,
+    CAST(COALESCE((SELECT group_concat(DISTINCT c.gen_ai_provider_name) FROM llm_call c WHERE c.process_id = p.id AND c.refused = 0), '') AS TEXT) AS models,
     CAST(COALESCE(json_extract(p.input, '$.topic'), 0) AS INTEGER) AS topic
 FROM process p CROSS JOIN project j ON j.id = p.project_id
 WHERE j.workspace_id = ?1
@@ -1892,7 +1892,7 @@ WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = ?1)
     WHERE t.project_id = CAST(?7 AS INTEGER) AND json_extract(t.input, '$.topic') = CAST(?6 AS INTEGER)))
   AND (CAST(?8 AS TEXT) = '' OR started_at >= CAST(?8 AS TEXT))
   AND (CAST(?9 AS TEXT) = '' OR started_at < CAST(?9 AS TEXT))
-  AND (CAST(?10 AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL
+  AND (CAST(?10 AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL AND c.refused = 0
     AND (c.gen_ai_provider_name = CAST(?10 AS TEXT) OR c.gen_ai_request_model = CAST(?10 AS TEXT)
       OR c.gen_ai_response_model = CAST(?10 AS TEXT))))
 ORDER BY id DESC LIMIT ?11

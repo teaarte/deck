@@ -24,7 +24,7 @@ func (q *Queries) LastSessionCost(ctx context.Context, sessionID string) (float6
 
 const listProcessModelCalls = `-- name: ListProcessModelCalls :many
 SELECT l.gen_ai_provider_name, l.cost_usd, l.subscription, CAST(coalesce(c.local, 0) AS INTEGER) AS local
-FROM llm_call l LEFT JOIN connection c ON c.id = l.connection_id WHERE l.process_id = ? ORDER BY l.id
+FROM llm_call l LEFT JOIN connection c ON c.id = l.connection_id WHERE l.process_id = ? AND l.refused = 0 ORDER BY l.id
 `
 
 type ListProcessModelCallsRow struct {
@@ -63,7 +63,7 @@ func (q *Queries) ListProcessModelCalls(ctx context.Context, processID sql.NullI
 }
 
 const listTurnCalls = `-- name: ListTurnCalls :many
-SELECT gen_ai_provider_name, gen_ai_request_model, gen_ai_response_model, cost_usd, subscription FROM llm_call WHERE process_id = ? ORDER BY id
+SELECT gen_ai_provider_name, gen_ai_request_model, gen_ai_response_model, cost_usd, subscription FROM llm_call WHERE process_id = ? AND refused = 0 ORDER BY id
 `
 
 type ListTurnCallsRow struct {
@@ -106,14 +106,14 @@ func (q *Queries) ListTurnCalls(ctx context.Context, processID sql.NullInt64) ([
 const logModelCall = `-- name: LogModelCall :exec
 INSERT INTO llm_call (workspace_id, project_id, process_id, command, connection_id, gen_ai_provider_name, gen_ai_request_model,
     gen_ai_response_model, gen_ai_usage_input_tokens, gen_ai_usage_output_tokens, gen_ai_usage_cache_read_input_tokens,
-    gen_ai_usage_cache_creation_input_tokens, duration_ms, cost_usd, created_at, session_cost_usd, subscription)
+    gen_ai_usage_cache_creation_input_tokens, duration_ms, cost_usd, created_at, session_cost_usd, subscription, refused)
 VALUES (?1,
     COALESCE((SELECT p.project_id FROM process p WHERE p.id = ?2), CAST(?3 AS INTEGER)), ?2,
     COALESCE((SELECT p.command FROM process p WHERE p.id = ?2), CAST(?4 AS TEXT)),
     ?5,
     ?6, ?7, ?8, ?9, ?10,
     ?11, ?12, ?13, ?14, ?15,
-    ?16, ?17)
+    ?16, ?17, ?18)
 `
 
 type LogModelCallParams struct {
@@ -134,6 +134,7 @@ type LogModelCallParams struct {
 	CreatedAt           string
 	SessionCostUsd      sql.NullFloat64
 	Subscription        int64
+	Refused             int64
 }
 
 // A call of a process takes the project and command of the process; one without a process, such as a self-check, its own.
@@ -156,6 +157,7 @@ func (q *Queries) LogModelCall(ctx context.Context, arg LogModelCallParams) erro
 		arg.CreatedAt,
 		arg.SessionCostUsd,
 		arg.Subscription,
+		arg.Refused,
 	)
 	return err
 }
@@ -183,7 +185,7 @@ func (q *Queries) ProcessSpeed(ctx context.Context, processID sql.NullInt64) (Pr
 const projectSpendSince = `-- name: ProjectSpendSince :one
 SELECT CAST(count(*) AS INTEGER) AS calls, CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd,
     CAST(COALESCE(max(created_at), '') AS TEXT) AS last_at
-FROM llm_call WHERE project_id = ?1 AND created_at >= ?2 AND subscription = 0
+FROM llm_call WHERE project_id = ?1 AND created_at >= ?2 AND subscription = 0 AND refused = 0
 `
 
 type ProjectSpendSinceParams struct {
@@ -216,7 +218,7 @@ func (q *Queries) PurgeOldLLMCalls(ctx context.Context, before string) error {
 const recentRequestTokens = `-- name: RecentRequestTokens :many
 SELECT l.gen_ai_usage_input_tokens + l.gen_ai_usage_cache_read_input_tokens + l.gen_ai_usage_cache_creation_input_tokens AS tokens
 FROM llm_call l JOIN process p ON p.id = l.process_id
-WHERE l.workspace_id = ?1 AND (CAST(?2 AS INTEGER) = 0 OR p.project_id = ?2)
+WHERE l.workspace_id = ?1 AND l.refused = 0 AND (CAST(?2 AS INTEGER) = 0 OR p.project_id = ?2)
     AND (CAST(?3 AS TEXT) = '' OR p.command = ?3)
 ORDER BY l.id DESC LIMIT 20
 `
@@ -250,6 +252,48 @@ func (q *Queries) RecentRequestTokens(ctx context.Context, arg RecentRequestToke
 	return items, nil
 }
 
+const refusalsSince = `-- name: RefusalsSince :many
+SELECT c.gen_ai_provider_name AS provider, CAST(count(*) AS INTEGER) AS refused, CAST(max(c.created_at) AS TEXT) AS last_at
+FROM llm_call c
+WHERE c.workspace_id = ?1 AND c.created_at >= ?2 AND c.refused = 1
+GROUP BY c.gen_ai_provider_name
+`
+
+type RefusalsSinceParams struct {
+	WorkspaceID int64
+	Since       string
+}
+
+type RefusalsSinceRow struct {
+	Provider string
+	Refused  int64
+	LastAt   string
+}
+
+// The calls each model refused for a limit since a time, and when it last did.
+func (q *Queries) RefusalsSince(ctx context.Context, arg RefusalsSinceParams) ([]RefusalsSinceRow, error) {
+	rows, err := q.db.QueryContext(ctx, refusalsSince, arg.WorkspaceID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RefusalsSinceRow
+	for rows.Next() {
+		var i RefusalsSinceRow
+		if err := rows.Scan(&i.Provider, &i.Refused, &i.LastAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const spendByCommand = `-- name: SpendByCommand :many
 SELECT CAST(CASE WHEN CAST(?1 AS INTEGER) = 1 THEN 0 ELSE COALESCE(c.project_id, 0) END AS INTEGER) AS project_id,
     CAST(CASE WHEN CAST(?1 AS INTEGER) = 1 THEN '' ELSE c.command END AS TEXT) AS command,
@@ -264,7 +308,7 @@ SELECT CAST(CASE WHEN CAST(?1 AS INTEGER) = 1 THEN 0 ELSE COALESCE(c.project_id,
     CAST(max(c.subscription) AS INTEGER) AS subscription,
     CAST(max(c.created_at) AS TEXT) AS last_at
 FROM llm_call c
-WHERE c.workspace_id = ?2 AND c.created_at >= ?3
+WHERE c.workspace_id = ?2 AND c.created_at >= ?3 AND c.refused = 0
 GROUP BY 1, 2, c.gen_ai_provider_name, c.gen_ai_request_model
 ORDER BY sum(c.gen_ai_usage_input_tokens + c.gen_ai_usage_output_tokens) DESC
 `
@@ -338,7 +382,7 @@ SELECT CAST(substr(c.created_at, 1, 16) AS TEXT) AS minute, c.gen_ai_provider_na
     CAST(COALESCE(sum(CASE WHEN c.subscription = 1 THEN c.cost_usd END), 0) AS REAL) AS subscription_usd,
     CAST(max(c.subscription) AS INTEGER) AS subscription
 FROM llm_call c LEFT JOIN project j ON j.id = c.project_id
-WHERE c.workspace_id = ?1 AND c.created_at >= ?2
+WHERE c.workspace_id = ?1 AND c.created_at >= ?2 AND c.refused = 0
 GROUP BY minute, provider, project
 `
 

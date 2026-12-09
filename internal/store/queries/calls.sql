@@ -97,7 +97,7 @@ WHERE j.workspace_id = sqlc.arg(workspace_id) AND json_extract(NULLIF(p.opens, '
 GROUP BY p.project_id, subject
 UNION ALL
 SELECT c.project_id, 'money' AS need, '' AS subject, CAST(max(c.created_at) AS TEXT) AS used_at
-FROM llm_call c WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.project_id IS NOT NULL AND c.subscription = 0
+FROM llm_call c WHERE c.workspace_id = sqlc.arg(workspace_id) AND c.project_id IS NOT NULL AND c.subscription = 0 AND c.refused = 0
 GROUP BY c.project_id;
 
 

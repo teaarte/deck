@@ -314,7 +314,7 @@ WHERE j.workspace_id = ?1 AND json_extract(NULLIF(p.opens, ''), '$.login') IS NO
 GROUP BY p.project_id, subject
 UNION ALL
 SELECT c.project_id, 'money' AS need, '' AS subject, CAST(max(c.created_at) AS TEXT) AS used_at
-FROM llm_call c WHERE c.workspace_id = ?1 AND c.project_id IS NOT NULL AND c.subscription = 0
+FROM llm_call c WHERE c.workspace_id = ?1 AND c.project_id IS NOT NULL AND c.subscription = 0 AND c.refused = 0
 GROUP BY c.project_id
 `
 

@@ -95,10 +95,11 @@ type useOf struct {
 }
 
 // freeLimit is what deck knows of the limits of a free model: Quota is unknown, as no provider reports what is
-// left; RefusedAt and Reset are of the last refusal for a limit while its pause stands.
+// left; Refused are its calls of the period refused for a limit, the last at RefusedAt; Reset ends its pause.
 type freeLimit struct {
 	TPM       int64  `json:"tpm,omitempty"`
 	Quota     string `json:"quota" enum:"unknown"`
+	Refused   int64  `json:"refused"`
 	RefusedAt string `json:"refused_at,omitempty"`
 	Reset     string `json:"reset,omitempty"`
 	// Minute is the tokens of its calls in the last minute, to set against TPM; Text says the limits and the pause.
@@ -353,27 +354,32 @@ func (s *Service) used(ctx context.Context, act registry.Actor, period string, m
 		if !m.Free {
 			continue
 		}
-		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown", Minute: minute[m.Name]}
+		m.Limit = &freeLimit{TPM: m.TPM, Quota: "unknown", Minute: minute[m.Name], Refused: r.Refused, RefusedAt: r.RefusedAt}
 		m.Limit.Text = tr("limits unknown")
 		if m.TPM > 0 {
 			m.Limit.Text = fmt.Sprintf(tr("%d tokens a minute, %d in the last minute; quota unknown"), m.TPM, m.Limit.Minute)
 		}
+		if at, err := store.ParseTime(r.RefusedAt); r.Refused > 0 && err == nil {
+			m.Limit.Text += "; " + fmt.Sprintf(tr("refusals for a limit: %d, the last at %s"), r.Refused, clock(at.In(zone), now))
+		}
 		if st := s.Providers.Standing(ctx, act.Workspace, m.Name); st.Err == nil && st.Health.Status == health.Paused {
-			m.Limit.RefusedAt = st.Health.UpdatedAt
 			pause := tr("paused for a limit")
 			if !st.Until.IsZero() {
 				m.Limit.Reset = store.Time(st.Until)
-				at := st.Until.In(zone)
-				layout := "15:04"
-				if at.Sub(now) >= 24*time.Hour {
-					layout = "2006-01-02 15:04"
-				}
-				pause = fmt.Sprintf(tr("paused for a limit till %s"), at.Format(layout))
+				pause = fmt.Sprintf(tr("paused for a limit till %s"), clock(st.Until.In(zone), now))
 			}
 			m.Limit.Text += "; " + pause
 		}
 	}
 	return nil
+}
+
+// clock is a time as the owner reads it beside now: the hour and minute within a day of now, else with its date.
+func clock(at, now time.Time) string {
+	if d := at.Sub(now); d >= 24*time.Hour || d <= -24*time.Hour {
+		return at.Format("2006-01-02 15:04")
+	}
+	return at.Format("15:04")
 }
 
 // dollars is a sum of money as the owner reads it: cents from a dollar up, else to a millionth.

@@ -260,6 +260,105 @@
   right: 8px;
 }
 
+/* Today stands compact, its blocks and rows at one small spacing; other screens keep theirs. spec: SCR-023 */
+.today [data-screen] {
+  position: relative;
+  gap: var(--mantine-spacing-xs);
+}
+
+.today [data-grid] {
+  gap: var(--mantine-spacing-xs);
+}
+
+.today [data-block][data-surface] {
+  --card-padding: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm);
+}
+
+.today [data-block] > :global(.mantine-Stack-root) {
+  gap: var(--mantine-spacing-xs);
+}
+
+/* The screen's head, the button of Done without you, stands on the first block's title line. */
+.today [data-screen-head] {
+  position: absolute;
+  top: calc(var(--mantine-spacing-sm) - 4px);
+  right: var(--mantine-spacing-sm);
+  z-index: 1;
+}
+
+.today [data-grid] > :not(:empty) :is([data-fold], [data-block] > :global(.mantine-Stack-root) > :global(.mantine-Group-root):first-child) {
+  padding-right: 40px;
+}
+
+.today [data-grid] > :not(:empty) ~ * :is([data-fold], [data-block] > :global(.mantine-Stack-root) > :global(.mantine-Group-root):first-child) {
+  padding-right: 0;
+}
+
+/* A row is one line, its buttons at its end; a row narrower than 480px shows them as icons named by their labels. */
+.today [data-block] [data-item]:not([data-cards] > *) {
+  container-type: inline-size;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--mantine-spacing-xs);
+  padding: 6px 0;
+}
+
+.today [data-block] [data-item]:not([data-cards] > *):first-child {
+  padding-top: 0;
+}
+
+.today [data-block] [data-item]:not([data-cards] > *):last-child {
+  padding-bottom: 0;
+}
+
+.today [data-block] [data-item]:not([data-cards] > *) > :global(.mantine-Group-root) {
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+}
+
+.today [data-block] [data-item]:not([data-cards] > *) > :last-child:not(:global(.mantine-Group-root)) {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 100%;
+  padding-left: 0;
+}
+
+.today [data-block] [data-item]:not([data-cards] > *) :global(.deck-grow) > :global(.mantine-Group-root) {
+  flex-wrap: nowrap;
+}
+
+.today [data-block] [data-item]:not([data-cards] > *) :global(.deck-grow) p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 480px) {
+  .today [data-block] [data-item]:not([data-cards] > *) :is([data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) :global(.mantine-Button-label), [data-pill]:has(svg) > :last-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .today [data-block] [data-item]:not([data-cards] > *) [data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) {
+    padding-inline: 8px;
+  }
+
+  .today [data-block] [data-item]:not([data-cards] > *) [data-actions] :global(.mantine-Button-section) {
+    margin-inline: 0;
+  }
+}
+
 .grip {
   flex: none;
   height: 24px;

@@ -1593,3 +1593,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   run after it, and `order` by the next run; `every` of a trigger after another names that command's title. A
   `list` block's `item.cron` says a cron in words before its meta, as a diagram's does.
   Modules: a screen that drew the triggers by `order` as the time of day reads `at`; a list may use `item.cron`.
+- 2026-12-09: a memory fact may be of `type: instruction`, the owner's instruction for a while: `expires` its last
+  day, none until the owner cancels it. deck gives the instructions in force of a module to every turn of it (and
+  the master's about it) beside its index, drops one the day after it ends, and shows them in Today and Settings →
+  Memory with Cancel (`deck.memory_instructions_list`); `deck.memory_map` gives `kinds`, the scheme of memory kinds.
+  Modules: nothing; a fact that says "for a while" moves to `type: instruction` with its `expires`.

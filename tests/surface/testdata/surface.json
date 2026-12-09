@@ -10553,6 +10553,80 @@
       }
     },
     {
+      "name": "deck.memory_instructions_list",
+      "title": "Instructions for a while",
+      "description": "Lists the instructions the owner gave for a while that are in force, each with its module and the last day it holds or none until the owner cancels it.",
+      "tool": "Lists the instructions the owner gave for a while that are in force, each with its module and the last day it holds or none until the owner cancels it.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language of the lines, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "document": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "project": {
+              "type": "string"
+            },
+            "term": {
+              "type": "string"
+            },
+            "until": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "description",
+            "document",
+            "name",
+            "project",
+            "term"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "documents",
+        "projects"
+      ],
+      "traits": [
+        "brief:document,description,term",
+        "fields:fields,lang",
+        "read",
+        "stays",
+        "untooled"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.memory_map",
       "title": "Memory map",
       "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
@@ -10580,6 +10654,155 @@
       },
       "result": {
         "properties": {
+          "kinds": {
+            "items": {
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "choice_groups": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "choice_logos": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "choice_notes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "choice_options": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "choices": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "command": {
+                  "type": "string"
+                },
+                "cron": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "details": {
+                  "type": "string"
+                },
+                "down": {
+                  "type": "string"
+                },
+                "feeds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "index": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "left_out": {
+                  "type": "string"
+                },
+                "logo": {
+                  "type": "string"
+                },
+                "meta": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "models": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "agent",
+                    "text",
+                    "image",
+                    "tts",
+                    "stt",
+                    "music",
+                    "video",
+                    "search",
+                    "widget"
+                  ],
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "feeds",
+                "icon",
+                "id",
+                "text",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "lessons": {
             "items": {
               "properties": {
@@ -10796,6 +11019,9 @@
                 "index_lines": {
                   "type": "integer"
                 },
+                "instructions": {
+                  "type": "integer"
+                },
                 "lessons": {
                   "type": "integer"
                 },
@@ -10814,6 +11040,7 @@
                 "index",
                 "index_limit",
                 "index_lines",
+                "instructions",
                 "lessons",
                 "lines",
                 "project",
@@ -10825,6 +11052,7 @@
           }
         },
         "required": [
+          "kinds",
           "lessons",
           "nodes",
           "projects"
@@ -22364,6 +22592,7 @@
       "deck.manifest_save",
       "deck.mascot_get",
       "deck.mascot_set",
+      "deck.memory_instructions_list",
       "deck.memory_map",
       "deck.memory_search",
       "deck.menu_get",
@@ -22532,6 +22761,7 @@
       "deck.manifest_save",
       "deck.mascot_get",
       "deck.mascot_set",
+      "deck.memory_instructions_list",
       "deck.memory_map",
       "deck.memory_search",
       "deck.menu_get",
@@ -22707,6 +22937,7 @@
       "deck.manifest_save",
       "deck.mascot_get",
       "deck.mascot_set",
+      "deck.memory_instructions_list",
       "deck.memory_map",
       "deck.memory_search",
       "deck.menu_get",

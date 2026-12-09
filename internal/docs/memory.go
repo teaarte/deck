@@ -29,16 +29,20 @@ const (
 	LessonsHeading = "## Lessons"
 	lineLimit      = 400
 	indexBytes     = 32000
-	// MemoryBudget is how many bytes of memory a turn loads in all: the indexes and the lessons of its command; each
-	// part present gets at least MemoryFloor of it.
+	// MemoryBudget is how many bytes of memory a turn loads in all: the indexes, instructions and lessons of its
+	// command; each part present gets up to MemoryFloor of it first.
 	MemoryBudget = 12 << 10
 	MemoryFloor  = MemoryBudget / 4
 )
 
-var memoryTypes = []string{"user", "feedback", "project", "reference", "lesson"}
+var memoryTypes = []string{"user", "feedback", "project", "reference", "lesson", "instruction"}
 
-// Lesson is the type of a fact deck's agents concluded themselves, not the owner's words.
-const Lesson = "lesson"
+const (
+	// Lesson is the type of a fact deck's agents concluded themselves, not the owner's words.
+	Lesson = "lesson"
+	// Instruction is the type of the owner's instruction for a while, in force until its expires. spec: MST-036
+	Instruction = "instruction"
+)
 
 // sourceRef is one reference of the source of a lesson: a process, a topic or an incident of a process.
 var sourceRef = regexp.MustCompile(`^(process:[0-9]+|topic:[0-9]+|incident:[0-9]+\.[a-z_]+)$`)
@@ -140,6 +144,42 @@ func CheckMemory(kind, name, text string) error {
 	return nil
 }
 
+// Held is an instruction of a project's memory in force: its document, revision, frontmatter and whole text.
+type Held struct {
+	ID, Revision int64
+	Fact         Fact
+	Text         string
+}
+
+// InForce are the instructions of a project's memory that have not ended by the day of now, the nearest end first
+// and those with no end last. spec: MST-036
+func InForce(ctx context.Context, q *db.Queries, workspace, project int64, now time.Time) ([]Held, error) {
+	rows, err := q.ListMemoryTexts(ctx, db.ListMemoryTextsParams{WorkspaceID: workspace, ProjectID: store.ID(project)})
+	if err != nil {
+		return nil, err
+	}
+	var out []Held
+	for _, r := range rows {
+		f, err := ParseFact(r.Text)
+		if r.Name == MemoryIndex || err != nil || f.Type != Instruction || f.Expired(now) {
+			continue
+		}
+		out = append(out, Held{ID: r.ID, Revision: r.RevisionID, Fact: f, Text: strings.TrimSpace(r.Text)})
+	}
+	slices.SortStableFunc(out, func(a, b Held) int {
+		switch {
+		case a.Fact.Expires == b.Fact.Expires:
+			return 0
+		case a.Fact.Expires == "":
+			return 1
+		case b.Fact.Expires == "":
+			return -1
+		}
+		return strings.Compare(a.Fact.Expires, b.Fact.Expires)
+	})
+	return out, nil
+}
+
 // IndexLines counts the lines of an index.
 func IndexLines(text string) int {
 	return len(strings.Split(strings.TrimRight(text, "\n"), "\n"))
@@ -204,11 +244,12 @@ func CutIndex(text string) (start, cut string) {
 }
 
 // Share splits MemoryBudget between parts of these sizes in order of importance: each gets what it needs up to
-// MemoryFloor, then what is left goes to them in order.
+// MemoryFloor (less when more than four parts share it), then what is left goes to them in order.
 func Share(needs ...int) []int {
 	out, left := make([]int, len(needs)), MemoryBudget
+	floor := min(MemoryFloor, MemoryBudget/max(len(needs), 1))
 	for i, n := range needs {
-		out[i] = min(n, MemoryFloor)
+		out[i] = min(n, floor)
 		left -= out[i]
 	}
 	for i, n := range needs {

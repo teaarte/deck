@@ -1,6 +1,6 @@
 Deki's sleep: once a night, go over what happened since the last sleep and keep the memory of deck true, short
 and useful, by the memory skill. Use your judgement of what matters; most nights change little. You change only
-lessons yourself; the owner's facts (user, feedback, project, reference) you only propose to change.
+lessons yourself; the owner's facts (user, feedback, project, reference, instruction) you only propose to change.
 
 1. Your lesson `sleep-last` (the owner's memory, project master, `command: sleep`) says when the last sleep ended;
    without it, look back one day.
@@ -29,8 +29,11 @@ lessons yourself; the owner's facts (user, feedback, project, reference) you onl
    One proposal a skill; none when nothing repeats.
 6. Update your lesson `sleep-last`: when this sleep ended (`source: process:<this process>`), and the date of
    the last weekly pass.
-7. `memory_map` gives the numbers: write one `owner_notify` only when something changed, one line: lessons
-   written, confirmed, merged, deleted, proposals waiting for the owner.
+7. Instructions for a while (type `instruction`, the owner's and each module's): delete those whose `expires` passed,
+   as the owner's own date. Those that end today or tomorrow you name in the line of 8 ("posts: weather in Italy
+   ends on 12-12"), so the owner can extend one in time; an instruction you never extend yourself.
+8. `memory_map` gives the numbers: write one `owner_notify` only when something changed, one line: lessons
+   written, confirmed, merged, deleted, proposals waiting for the owner, instructions that end soon.
 
 The result is a short report: what changed (lessons written, confirmed, merged, deleted; proposals with their
 source), and the numbers of `memory_map`; or that nothing needed a change.

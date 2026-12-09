@@ -16,6 +16,7 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/trigger"
@@ -28,7 +29,9 @@ type memoryMapIn struct {
 }
 
 type memoryMap struct {
-	Nodes    []nodeRow   `json:"nodes"`
+	Nodes []nodeRow `json:"nodes"`
+	// Kinds are the kinds of memory deck keeps, each with its count and, for those for a while, the nearest end.
+	Kinds    []nodeRow   `json:"kinds"`
 	Projects []memoryRow `json:"projects"`
 	Lessons  []lessonRow `json:"lessons"`
 }
@@ -60,12 +63,13 @@ var feeds = map[string][]string{"summaries": {"sleep"}, "sleep": {"owner", "proj
 
 // memoryRow is the memory of one project: facts of the owner's words, lessons and lines of its index.
 type memoryRow struct {
-	Project    string `json:"project"`
-	Facts      int    `json:"facts"`
-	Lessons    int    `json:"lessons"`
-	IndexLines int    `json:"index_lines"`
-	IndexLimit int    `json:"index_limit"`
-	Changed    string `json:"changed,omitempty"`
+	Project      string `json:"project"`
+	Facts        int    `json:"facts"`
+	Lessons      int    `json:"lessons"`
+	Instructions int    `json:"instructions"`
+	IndexLines   int    `json:"index_lines"`
+	IndexLimit   int    `json:"index_limit"`
+	Changed      string `json:"changed,omitempty"`
 	// Index is the document of its index, 0 without one; Summary and Lines say the counts in the owner's words.
 	Index   int64  `json:"index"`
 	Summary string `json:"summary"`
@@ -90,7 +94,7 @@ type lessonRow struct {
 func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMapIn) (memoryMap, error) {
 	ws := words.In(registry.Lang(ctx))
 	say := func(format string, a ...any) string { return fmt.Sprintf(manifest.Tr(ws, format), a...) }
-	out := memoryMap{Nodes: []nodeRow{}, Projects: []memoryRow{}, Lessons: []lessonRow{}}
+	out := memoryMap{Nodes: []nodeRow{}, Kinds: []nodeRow{}, Projects: []memoryRow{}, Lessons: []lessonRow{}}
 	if in.Days <= 0 {
 		in.Days = 30
 	}
@@ -198,12 +202,75 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 			Text:    say("Off: %s keep no memory of their own; deck keeps the one", strings.Join(agents, ", ")),
 			Details: strings.Join(off, "; ")},
 	)
+	if out.Kinds, err = s.kinds(ctx, act, ps, out.Projects, len(skills), sums.N, say); err != nil {
+		return out, err
+	}
 	for i, n := range out.Nodes {
 		out.Nodes[i].Feeds = slices.DeleteFunc(slices.Clone(feeds[n.ID]), func(id string) bool {
 			return !slices.ContainsFunc(out.Nodes, func(o nodeRow) bool { return o.ID == id })
 		})
 	}
 	return out, nil
+}
+
+// kinds are the kinds of memory deck keeps, working, episodic, semantic, procedural and for a while, as nodes of one
+// scheme, each its count; for a while counts instructions and pauses in force with the nearest end. spec: MST-036
+func (s *Service) kinds(ctx context.Context, act registry.Actor, ps []db.Project, rows []memoryRow, skills int, topics int64,
+	say func(string, ...any) string) ([]nodeRow, error) {
+	var facts, lessons, held int
+	for _, r := range rows {
+		facts, lessons, held = facts+r.Facts, lessons+r.Lessons, held+r.Instructions
+	}
+	zone := settings.Zone(ctx, s.St.Q, act.Workspace)
+	now := s.St.Now()
+	nearest, pauses := "", 0
+	end := func(day string) {
+		if day != "" && (nearest == "" || day < nearest) {
+			nearest = day
+		}
+	}
+	until := func(paused int64, at string) {
+		if paused == 0 {
+			return
+		}
+		pauses++
+		if t, err := store.ParseTime(at); err == nil {
+			end(t.In(zone).Format(time.DateOnly))
+		}
+	}
+	for _, p := range ps {
+		until(p.Paused, p.PausedUntil)
+		hs, err := docs.InForce(ctx, s.St.Q, p.WorkspaceID, p.ID, now)
+		if err != nil {
+			return nil, err
+		}
+		for _, h := range hs {
+			end(h.Fact.Expires)
+		}
+	}
+	ts, err := s.St.Q.ListWorkspaceTriggers(ctx, db.ListWorkspaceTriggersParams{WorkspaceID: act.Workspace})
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range ts {
+		until(t.Paused, t.PausedUntil)
+	}
+	meta := ""
+	if nearest != "" {
+		meta = say("the nearest ends %s", nearest)
+	}
+	return []nodeRow{
+		{ID: "working", Title: say("Working: the turn"), Icon: "cpu", Feeds: []string{},
+			Text: say("up to %d KB of memory a turn", docs.MemoryBudget>>10), Meta: say("indexes, instructions in force, lessons of its command")},
+		{ID: "episodic", Title: say("Episodic: what happened"), Icon: "history", Feeds: []string{"semantic", "procedural"},
+			Text: say("%d topics summed up", topics), Meta: say("runs, messages, summaries")},
+		{ID: "semantic", Title: say("Semantic: your facts"), Icon: "user-heart", Feeds: []string{"working"},
+			Text: say("%d facts", facts)},
+		{ID: "procedural", Title: say("Procedural: how to work"), Icon: "school", Feeds: []string{"working"},
+			Text: say("%d skills, %d lessons", skills, lessons)},
+		{ID: "for_a_while", Title: say("For a while"), Icon: "hourglass", Feeds: []string{"working"},
+			Text: say("%d instructions, %d pauses", held, pauses), Meta: meta},
+	}, nil
 }
 
 // onEvent is what a node says of a trigger on an event of deck.
@@ -231,6 +298,10 @@ func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, [
 			continue
 		}
 		f, err := docs.ParseFact(r.Text)
+		if err == nil && f.Type == docs.Instruction {
+			row.Instructions++
+			continue
+		}
 		if err != nil || f.Type != docs.Lesson {
 			row.Facts++
 			continue

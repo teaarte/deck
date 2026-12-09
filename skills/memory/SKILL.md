@@ -39,6 +39,8 @@ The owner wants replies of two or three sentences, without greetings.
 
 - `type`: `user` (who the owner is), `feedback` (how to work: a correction or a confirmed way), `project`
   (a goal, a constraint, a decision not visible in deck's data), `reference` (where something lives outside).
+- `type: instruction` is the owner's instruction for a while ("for three days …"): `expires` its last day, none
+  until the owner cancels it; no index line, deck gives it to turns while in force (the dispatch skill).
 - `expires` (a date) only for a fact that stops being true by itself; the sleep removes it after that day.
 - The body is the fact; for `feedback` and `project` add **Why** and **How to apply**.
 

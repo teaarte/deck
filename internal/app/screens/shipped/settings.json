@@ -218,6 +218,16 @@
             ]}]}
       ]},
       {"title": "Memory", "icon": "brain", "blocks": [
+        {"type": "diagram", "title": "Kinds of memory", "icon": "brain", "span": "full", "source": {"from": "deck.memory_map", "rows": "kinds"},
+          "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "links": "feeds"}},
+        {"type": "list", "title": "For a while", "icon": "hourglass", "span": "full", "source": {"from": "deck.memory_instructions_list"},
+          "description": "Instructions you gave for a while; each ends by itself on its day, or when you cancel it.",
+          "empty": "No instructions for a while",
+          "item": {"title": "description", "text": "term", "meta": "project", "icon": "'hourglass'"},
+          "actions": [
+            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
+            {"verb": "cancel", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
+          ]},
         {"type": "diagram", "title": "What feeds what", "icon": "sitemap", "span": "full", "source": {"from": "deck.memory_map", "rows": "nodes"},
           "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "logo": "logo ?? nil", "since": "at ?? nil",
             "details": "details ?? nil", "tone": "tone ?? nil", "links": "feeds", "cron": "cron ?? nil"},

@@ -39,12 +39,16 @@ func (s *Service) Memory(ctx context.Context, p db.Process, again bool) (memory,
 	if err != nil {
 		return memory, lessons, err
 	}
-	out := s.fit(ctx, !again, own, less)
-	if out[0] != "" {
-		memory.Body = master.Text("project_memory", struct{ Project, Index string }{proj.Name, out[0]})
+	held, _, err := s.instructions(ctx, proj, "Instructions the owner gave project "+proj.Name+" for a while, in force now; follow them until each one's expires")
+	if err != nil {
+		return memory, lessons, err
 	}
-	memory.From = sources(out[:1], own)
-	return memory, process.Text{Body: out[1], From: sources(out[1:], less)}, nil
+	out := s.fit(ctx, !again, own, held, less)
+	if out[0] != "" || out[1] != "" {
+		memory.Body = strings.TrimRight(master.Text("project_memory", struct{ Project, Index string }{proj.Name, out[0]})+"\n"+out[1], "\n")
+	}
+	memory.From = sources(out[:2], own, held)
+	return memory, process.Text{Body: out[2], From: sources(out[2:], less)}, nil
 }
 
 // sources are the modules of the parts of the memory a turn gets, those fit gave something of.
@@ -67,19 +71,35 @@ func (s *Service) masterMemory(ctx context.Context, mp db.Project, topic int64, 
 	}
 	var v struct{ Own, Project string }
 	sign = fmt.Sprint(rev)
-	var idx *part
+	held, hsign, err := s.instructions(ctx, mp, "Instructions the owner gave you for a while, in force now; follow them until each one's expires")
+	if err != nil {
+		return memory, lessons, "", err
+	}
+	sign += hsign
+	var idx, cheld *part
 	if cp, ok := s.topicProject(ctx, topic); ok && cp.ID != mp.ID {
 		var crev int64
 		idx, crev, err = s.memoryIndex(ctx, cp, "Memory index of project "+cp.Name+", which this topic is about (document_get with project "+cp.Name+")")
 		if err != nil {
 			return memory, lessons, "", err
 		}
-		sign += fmt.Sprintf("/%d:%d", cp.ID, crev)
+		var csign string
+		cheld, csign, err = s.instructions(ctx, cp, "Instructions the owner gave project "+cp.Name+" for a while, in force now")
+		if err != nil {
+			return memory, lessons, "", err
+		}
+		sign += fmt.Sprintf("/%d:%d", cp.ID, crev) + csign
 	}
-	out := s.fit(ctx, count, own, idx, less)
+	out := s.fit(ctx, count, own, idx, held, cheld, less)
 	v.Own, v.Project = out[0], out[1]
-	return process.Text{Body: master.Text("owner_memory", v), From: sources(out[:2], own, idx)},
-		process.Text{Body: out[2], From: sources(out[2:], less)}, sign, nil
+	body := master.Text("owner_memory", v)
+	for _, h := range out[2:4] {
+		if h != "" {
+			body = strings.TrimRight(body, "\n") + "\n" + h
+		}
+	}
+	return process.Text{Body: body, From: sources(out[:4], own, idx, held, cheld)},
+		process.Text{Body: out[4], From: sources(out[4:], less)}, sign, nil
 }
 
 // topicProject is the project a topic is about, as the list of topics names it: that of the screen of its first
@@ -108,8 +128,9 @@ type part struct {
 	lessons   []string
 	ids       []int64
 	revisions []int64
-	// left is how many lessons were left out before the budget.
-	left int
+	// left is how many lessons were left out before the budget; items names them in a note, lessons by default.
+	left  int
+	items string
 }
 
 func (p *part) size() int {
@@ -163,7 +184,7 @@ func (s *Service) fit(ctx context.Context, count bool, parts ...*part) []string 
 			}
 			out[i] = untrusted.Block(p.label, strings.Join(kept, "\n\n"))
 			if left > 0 {
-				notes = append(notes, fmt.Sprintf("deck left out %d more lessons of this command within the %d KB of memory a turn loads; the rest: memory_search or document_get.", left, docs.MemoryBudget>>10))
+				notes = append(notes, fmt.Sprintf("deck left out %d more %s within the %d KB of memory a turn loads; the rest: memory_search or document_get.", left, cmp.Or(p.items, "lessons of this command"), docs.MemoryBudget>>10))
 			}
 		}
 		if len(notes) > 0 {
@@ -188,6 +209,22 @@ func (s *Service) memoryIndex(ctx context.Context, p db.Project, label string) (
 	}
 	start, cut := docs.CutIndex(row.Text)
 	return &part{label: label, text: start, note: cut, project: p.ID, revisions: []int64{row.RevisionID}}, row.N, nil
+}
+
+// instructions are the owner's instructions in force in the memory of a project, nil when there are none, and a sign
+// that changes when they do. spec: MST-036
+func (s *Service) instructions(ctx context.Context, proj db.Project, label string) (*part, string, error) {
+	held, err := docs.InForce(ctx, s.St.Q, proj.WorkspaceID, proj.ID, s.St.Now())
+	if err != nil || len(held) == 0 {
+		return nil, "", err
+	}
+	p := &part{label: label, lessons: []string{}, project: proj.ID, items: "instructions"}
+	sign := fmt.Sprintf("/i%d", proj.ID)
+	for _, h := range held {
+		p.lessons, p.ids, p.revisions = append(p.lessons, h.Text), append(p.ids, h.ID), append(p.revisions, h.Revision)
+		sign += fmt.Sprintf(":%d", h.Revision)
+	}
+	return p, sign, nil
 }
 
 // lessonsMax is how many lessons of a command a turn of it gets at most.

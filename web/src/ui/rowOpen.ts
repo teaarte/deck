@@ -27,6 +27,8 @@ export function rowOpen(actions: Action[] | undefined, ctx: BlockPort | undefine
     role: tableRow ? undefined : 'link',
     style: { cursor: 'pointer' },
     onClick: (e: { target: EventTarget; currentTarget: EventTarget }) => {
+      // A click from a portal, such as a picker's option, bubbles here through React but is not inside the row.
+      if (!(e.currentTarget as Node).contains(e.target as Node)) return;
       if (inner(e.target) && e.target !== e.currentTarget) return;
       if (window.getSelection()?.toString()) return;
       void press(ctx, act);

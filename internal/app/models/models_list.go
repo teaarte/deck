@@ -7,9 +7,7 @@ import (
 	"deck2/internal/events"
 	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +15,7 @@ import (
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/modelproxy"
+	"deck2/internal/money"
 	"deck2/internal/provider"
 	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
@@ -323,7 +322,7 @@ func (s *Service) used(ctx context.Context, act registry.Actor, period string, m
 	if err != nil {
 		return err
 	}
-	by := map[string]Spent{}
+	by := map[string]money.Spent{}
 	for _, r := range rows {
 		by[r.Model] = r
 	}
@@ -346,7 +345,7 @@ func (s *Service) used(ctx context.Context, act registry.Actor, period string, m
 		case m.Subscription:
 			spend = tr("subscription")
 		case r.Unpriced == 0:
-			spend = dollars(r.CostUSD)
+			spend = money.Dollars(r.CostUSD)
 		}
 		if r.Unpriced == 0 {
 			m.Use.SpendUSD = &r.CostUSD
@@ -381,14 +380,6 @@ func clock(at, now time.Time) string {
 		return at.Format("2006-01-02 15:04")
 	}
 	return at.Format("15:04")
-}
-
-// dollars is a sum of money as the owner reads it: cents from a dollar up, else to a millionth.
-func dollars(f float64) string {
-	if f >= 1 {
-		return fmt.Sprintf("$%.2f", f)
-	}
-	return "$" + strconv.FormatFloat(math.Round(f*1e6)/1e6, 'f', -1, 64)
 }
 
 // shown are the models of a workspace as the owner reads them, each with its state: the built-in providers, the

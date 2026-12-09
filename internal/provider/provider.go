@@ -242,6 +242,9 @@ type Provider interface {
 // Prompter is a provider whose CLI asks deck's permission tool (Request.PermissionMCP) about its own tool calls.
 type Prompter interface{ Prompts() bool }
 
+// Forgetter is a provider whose agent keeps a memory of its own; MemoryOff are the settings deck turns it off with.
+type Forgetter interface{ MemoryOff() []string }
+
 // Prompts says p asks deck's permission tool about its own tool calls; its agent alone sees that tool.
 func Prompts(p Provider) bool {
 	pr, ok := p.(Prompter)

@@ -40,6 +40,8 @@ const memorySetting, memoryVariable = "autoMemoryEnabled", "CLAUDE_CODE_DISABLE_
 
 var MemoryOff = []string{memorySetting + "=false", memoryVariable + "=1"}
 
+func (a *Adapter) MemoryOff() []string { return MemoryOff }
+
 // settings are passed by flag, so they win over the settings of the repo. Outside a box of its own the CLI gets the
 // rules that close deck's folder and the owner's keys to its tools, as it did.
 func (a *Adapter) settings(req provider.Request) map[string]any {

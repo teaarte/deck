@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -18,6 +19,9 @@ import (
 	"deck2/internal/release"
 	"deck2/internal/sandbox"
 )
+
+// nodeLogMax is the size past which a node empties its log at its start.
+const nodeLogMax = 10 << 20
 
 // join is deck -join: it pairs this machine with deck as a node by a code of deck pair --node, installs or removes
 // the service that keeps it connected, or serves deck as its node until a signal.
@@ -112,6 +116,9 @@ func join(args []string) error {
 		return err
 	}
 	defer lock.Close()
+	if err := h.CutNodeLog(nodeLogMax); err != nil {
+		slog.Warn("cut the node's log", "err", err)
+	}
 	j.Version = release.Version
 	back, err := node.ServeBack(j)
 	if err != nil {

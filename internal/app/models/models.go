@@ -13,6 +13,7 @@ import (
 	"deck2/internal/files"
 	"deck2/internal/home"
 	"deck2/internal/manifest"
+	"deck2/internal/money"
 	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
@@ -63,7 +64,7 @@ type Service struct {
 	// Go runs work beside the calls; false once deck stops.
 	Go func(func(context.Context)) bool
 	// Spend is what each model's calls of a period spent, as spend_list gives it by model.
-	Spend func(ctx context.Context, act registry.Actor, period string) ([]Spent, error)
+	Spend func(ctx context.Context, act registry.Actor, period string) ([]money.Spent, error)
 	// Name is the one name of an account the owner reads; Accounts the owner's sign-ins from what a read listed.
 	Name     func(ctx context.Context, workspace int64, account string) string
 	Accounts func(ctx context.Context, act registry.Actor, conns []provider.Connection, agents []provider.Agent,

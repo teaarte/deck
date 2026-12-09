@@ -12,7 +12,7 @@ import (
 // and its lessons open and delete.
 func TestTheMemoryTabMapsMemoryWithButtons(t *testing.T) {
 	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.Idle))
+	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithCLI(harness.NewCLI(t)), harness.WithCodex(harness.NewCodex(t)))
 	e.Project("shop", harness.TestManifest([]string{harness.AgentCommand("collect", "")}, nil))
 	e.Must("deck.document_save", map[string]any{"name": "memory/likes-tea.md", "kind": "memory",
 		"text": harness.Fact("likes-tea", "user", "The owner drinks tea")}, nil)

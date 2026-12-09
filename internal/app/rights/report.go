@@ -13,6 +13,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
+	"deck2/internal/money"
 	"deck2/internal/process"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
@@ -144,7 +145,7 @@ func (s *Service) rightsReport(ctx context.Context, act registry.Actor, in right
 			parts = append(parts, fmt.Sprintf(tr("refused: %d"), r.Refused))
 		}
 		if r.USD > 0 {
-			parts = append(parts, fmt.Sprintf("$%.2f", r.USD))
+			parts = append(parts, money.Dollars(r.USD))
 		}
 		r.Counted = strings.Join(parts, " · ")
 		out = append(out, *r)

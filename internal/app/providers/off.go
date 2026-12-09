@@ -1,11 +1,13 @@
 package providers
 
 import (
+	"cmp"
 	"context"
 
 	"deck2/internal/health"
 	"deck2/internal/modelproxy"
 	"deck2/internal/provider"
+	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store/db"
@@ -40,6 +42,17 @@ func (s *Service) Off(ctx context.Context, workspace int64, name string) string 
 		return health.Off
 	}
 	return ""
+}
+
+// MemoryOff are the settings each agent of deck turns its own memory off with, by the name the owner knows it by.
+func (s *Service) MemoryOff() map[string][]string {
+	out := map[string][]string{"Goose": acp.MemoryOff}
+	for _, pv := range s.Builtin {
+		if f, ok := pv.(provider.Forgetter); ok {
+			out[cmp.Or(cliTitles[pv.Name()], pv.Name())] = f.MemoryOff()
+		}
+	}
+	return out
 }
 
 // acpAgent is the ACP agent a model of deck's settings runs in, such as goose; empty for any other provider.

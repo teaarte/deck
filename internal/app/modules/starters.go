@@ -17,7 +17,7 @@ import (
 )
 
 // Starter is the files of a module deck offers on its first run, by the name of its folder.
-func Starter(name string) ([]docs.File, error) {
+func (s *Service) Starter(name string) ([]docs.File, error) {
 	if d, err := fs.Stat(starters.FS, name); !fs.ValidPath(name) || strings.Contains(name, "/") || err != nil || !d.IsDir() {
 		return nil, registry.NotFound("no starter module %q; deck.starters_list names them", name)
 	}
@@ -80,7 +80,7 @@ func (s *Service) startersList(ctx context.Context, act registry.Actor, in start
 				row.Revision = d.Current
 			}
 		}
-		files, err := Starter(name)
+		files, err := s.Starter(name)
 		if err != nil {
 			return nil, err
 		}

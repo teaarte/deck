@@ -13,6 +13,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
+	"deck2/internal/money"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -134,7 +135,7 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 		for _, d := range spent {
 			sum += d.CostUSD
 		}
-		out = append(out, todayLineView{ID: "spent", Kind: "spent", Title: tr("Spent today: $%.2f", sum), Icon: "coin"})
+		out = append(out, todayLineView{ID: "spent", Kind: "spent", Title: tr("Spent today: %s", money.Dollars(sum)), Icon: "coin"})
 	}
 	var ts []struct {
 		Title        string

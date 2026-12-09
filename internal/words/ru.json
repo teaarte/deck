@@ -865,7 +865,7 @@
   "Decisions wait: %d": "Ждут решения: %d",
   "One failure": "Один сбой",
   "Failures: %d": "Сбоев: %d",
-  "Spent today: $%.2f": "Потрачено сегодня: $%.2f",
+  "Spent today: %s": "Потрачено сегодня: %s",
   "Next: %s": "Дальше: %s",
   "Gives where the cards of the tiles stand on a device for its columns: its own, else the one they are derived from; columns 0 gives the order alone.": "Где стоят карточки плиток на устройстве для его числа колонок: своя раскладка, иначе та, из которой она выводится; колонки 0 — только порядок.",
   "Keeps where the cards of the tiles stand on a device for a number of columns, in cells.": "Запоминает, где стоят карточки плиток на устройстве для числа колонок, в клетках.",

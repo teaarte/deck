@@ -92,7 +92,7 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 		from = "link " + in.Link
 	case in.Starter != "":
 		var err error
-		if files, err = s.Starter(in.Starter); err != nil {
+		if files, err = s.Uploads.Starter(in.Starter); err != nil {
 			return nil, err
 		}
 		from, name = "starter "+in.Starter, in.Starter
@@ -113,7 +113,7 @@ func (s *Service) projectImport(ctx context.Context, act registry.Actor, in proj
 				return nil, err
 			}
 		}
-		if files, skipped, err = s.ReadFolder(top, rel); err != nil {
+		if files, skipped, err = s.Uploads.ReadFolder(top, rel); err != nil {
 			return nil, registry.Invalid("cannot read %s: %v", dir, err)
 		}
 		from, name = dir, filepath.Base(dir)

@@ -14,7 +14,7 @@ import (
 
 // ReadFolder reads the text files of the folder rel of top, never through a link out of top, and leaves hidden
 // entries out; what it cannot take, symbolic links included, is in skipped.
-func ReadFolder(top, rel string) (files []docs.File, skipped []string, err error) {
+func (s *Service) ReadFolder(top, rel string) (files []docs.File, skipped []string, err error) {
 	root, err := os.OpenRoot(top)
 	if err != nil {
 		return nil, nil, err

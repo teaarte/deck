@@ -49,6 +49,14 @@ func (l Layout) Node() string    { return l.state("node") }
 func (l Layout) NodeKey() string { return l.state("node", "joined.json") }
 func (l Layout) NodeLog() string { return l.state("node", "node.log") }
 
+// CutNodeLog empties the node's log past max bytes, in place: launchd keeps it open to append.
+func (l Layout) CutNodeLog(max int64) error {
+	if fi, err := os.Stat(l.NodeLog()); err != nil || fi.Size() <= max {
+		return nil
+	}
+	return os.Truncate(l.NodeLog(), 0)
+}
+
 // NodeAllowed lists what the node lets deck use on its machine, as its owner wrote it.
 func (l Layout) NodeAllowed() string { return l.state("node", "allowed") }
 

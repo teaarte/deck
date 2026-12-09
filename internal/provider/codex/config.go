@@ -36,6 +36,8 @@ func codexHome() string {
 // MemoryOff turns Codex's own memory off.
 var MemoryOff = []string{"features.memories=false"}
 
+func (a *Adapter) MemoryOff() []string { return MemoryOff }
+
 // off are the features of the owner's Codex a session of deck runs without.
 var off = slices.Concat(MemoryOff, []string{"features.plugins=false", "features.apps=false", "features.hooks=false",
 	"features.browser_use=false", "features.computer_use=false", "features.image_generation=false", "features.goals=false",

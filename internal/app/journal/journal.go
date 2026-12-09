@@ -17,6 +17,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
+	"deck2/internal/money"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -127,19 +128,9 @@ type payer = struct {
 	Place          int
 }
 
-// modelSpent is a model's calls of a period in the shape app/models declares as Spent; Unpriced have no known cost,
-// Refused were refused for a limit, the last at RefusedAt.
-type modelSpent = struct {
-	Model                   string
-	Calls, Unpriced, Tokens int64
-	CostUSD                 float64
-	Refused                 int64
-	RefusedAt               string
-}
-
 // Spend is spend_list by model over a period (day, week or month) with the calls each model refused for a limit, in
 // the shape app/models reads.
-func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) ([]modelSpent, error) {
+func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) ([]money.Spent, error) {
 	rows, err := s.spendList(ctx, act, spendListIn{Period: period, By: "model"})
 	if err != nil {
 		return nil, err
@@ -148,14 +139,14 @@ func (s *Service) Spend(ctx context.Context, act registry.Actor, period string) 
 	if err != nil {
 		return nil, err
 	}
-	out := make([]modelSpent, 0, len(rows)+len(refused))
+	out := make([]money.Spent, 0, len(rows)+len(refused))
 	for _, r := range rows {
-		out = append(out, modelSpent{Model: r.Provider, Calls: r.Calls, Unpriced: r.Unpriced, Tokens: r.InputTokens + r.OutputTokens, CostUSD: r.CostUSD})
+		out = append(out, money.Spent{Model: r.Provider, Calls: r.Calls, Unpriced: r.Unpriced, Tokens: r.InputTokens + r.OutputTokens, CostUSD: r.CostUSD})
 	}
 	for _, r := range refused {
-		i := slices.IndexFunc(out, func(m modelSpent) bool { return m.Model == r.Provider })
+		i := slices.IndexFunc(out, func(m money.Spent) bool { return m.Model == r.Provider })
 		if i < 0 {
-			out, i = append(out, modelSpent{Model: r.Provider}), len(out)
+			out, i = append(out, money.Spent{Model: r.Provider}), len(out)
 		}
 		out[i].Refused, out[i].RefusedAt = r.Refused, r.LastAt
 	}
@@ -253,12 +244,12 @@ func spentLines(by map[string]*spent, max int) string {
 
 // line is the money and tokens of what a model spent.
 func (s spent) line() string {
-	money := fmt.Sprintf("$%.2f", s.cost)
+	sum := money.Dollars(s.cost)
 	// A model on a subscription spends no money: its line says the estimate.
 	if s.cost == 0 && s.sub > 0 {
-		money = fmt.Sprintf("≈$%.2f", s.sub)
+		sum = "≈" + money.Dollars(s.sub)
 	}
-	return money + " · " + compact(s.tokens)
+	return sum + " · " + compact(s.tokens)
 }
 
 // compact is a count of tokens in short, such as 33.6M.

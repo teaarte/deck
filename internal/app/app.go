@@ -203,7 +203,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Revised: func(ctx context.Context, ws int64, theme string, n int64) { a.Frame.Reskin(ctx, ws, theme, n) }}
 	a.Triggers = triggers.Service{St: st, Scheduler: a.Scheduler, Gateway: a.Gateway, Works: a.Models.Works, Failures: &a.Processes}
 	a.Documents = documents.Service{St: st, Sandbox: cfg.Sandbox, Missing: a.missingPrograms, Go: a.bg.Go,
-		SaveManifest: a.Projects.Save, Noted: a.Feed.Noted, Works: a.Models.Works, Runner: a.Runner, MemoryOff: providers.MemoryOff}
+		SaveManifest: a.Projects.Save, Noted: a.Feed.Noted, Works: a.Models.Works, Runner: a.Runner, MemoryOff: a.Providers.MemoryOff}
 	a.Snapshots = snapshots.Service{St: st, Emit: a.Bus.Emit, Home: h, Budget: cfg.SnapshotBudget, Still: a.Files.Still,
 		Expire: a.Records.Expire}
 	a.Nodes = node.NewHub(st.Now, func(device int64, online bool) {
@@ -272,7 +272,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Where: a.Providers.Where, ScriptsAt: a.Folders.ScriptsAt,
 		Theme:  a.Themes.Current,
 		Rights: rightLines, Ungranted: a.Rights.Ungranted, GrantDeclared: a.Rights.GrantDeclared, Grant: a.Rights.Grant, TellRights: a.Rights.TellRights,
-		Starter: appmodules.Starter, Uploads: &a.Modules, ReadFolder: appmodules.ReadFolder}
+		Uploads: &a.Modules}
 	a.Rights = rights.Service{St: st, Registry: a.Registry, StopServer: a.Host.Stop}
 	a.Modules = appmodules.Service{St: st, Home: h, Gateway: a.Gateway, Snapshot: a.Snapshots.BeforeDelete, Keep: a.Files.Keep,
 		Lacks: a.Projects.Lacks}

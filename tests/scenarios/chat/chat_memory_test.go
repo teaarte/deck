@@ -373,10 +373,10 @@ func TestARunOfTheScheduleLeavesTheOwnersFactsToTheOwner(t *testing.T) {
 }
 
 // TestTheMemoryMapReadsTheMastersManifest: the map's commands are those the master's triggers start, each with its
-// triggers, and the agents' own memory says the settings each provider turns it off with. spec: DMST-019
+// triggers, and the agents' own memory says the settings each agent deck has turns it off with. spec: DMST-019
 func TestTheMemoryMapReadsTheMastersManifest(t *testing.T) {
 	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.Idle))
+	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithCLI(harness.NewCLI(t)), harness.WithCodex(harness.NewCodex(t)))
 	type node struct {
 		ID, Command, Meta, Details, Icon string
 		Cron                             []string

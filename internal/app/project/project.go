@@ -62,9 +62,6 @@ type Service struct {
 	Grant         func(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project, m *manifest.Manifest, give func(registry.Need) bool) error
 	// TellRights tells the master once what format 17 did to the rights of its modules.
 	TellRights func(ctx context.Context, workspace int64)
-	// Starter and ReadFolder read the files of a module to import, what deck cannot take in skipped.
-	Starter    func(name string) ([]docs.File, error)
-	ReadFolder func(top, rel string) (files []docs.File, skipped []string, err error)
 	Uploads    Uploads
 }
 
@@ -76,8 +73,12 @@ type Secrets interface {
 	Drop(workspace int64, project string) error
 }
 
-// Uploads are the .zip files of modules the owner uploaded or gave a link of.
+// Uploads are the sources of a module to import: a starter, a folder, a .zip the owner uploaded or gave a link of.
 type Uploads interface {
+	// Starter is the files of a module deck offers on its first run.
+	Starter(name string) ([]docs.File, error)
+	// ReadFolder reads the files of a module in a folder, what deck cannot take in skipped.
+	ReadFolder(top, rel string) (files []docs.File, skipped []string, err error)
 	// ReadUpload reads the files of a module to import, what deck cannot take in skipped.
 	ReadUpload(ctx context.Context, act registry.Actor, ref string) (files []docs.File, skipped []string, name string, err error)
 	// RestoreUpload brings back the data of an uploaded .zip into the project made of it.

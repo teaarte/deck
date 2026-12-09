@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { liveRead } from '../lib/live';
 import { widgetTopics } from '../lib/widget';
@@ -27,17 +27,20 @@ function put(store: Store, m: Message | undefined) {
 }
 
 // Living is the widget of a module in its card, read once for all its sizes and kept fresh by its topics; the card's
-// size picks the roles it is laid by, so a card that grows reads nothing again.
-export function Living({ project, size }: { project: string; size?: string }) {
+// size picks the roles it is laid by, so a card that grows reads nothing again. Until a read comes it shows unread.
+export function Living({ project, size, unread }: { project: string; size?: string; unread?: ReactNode }) {
   const lang = useTranslation().i18n.language;
   const key = lang + ' ' + project;
   const [store] = useState(() => put(new Store(), kept.get(key)));
+  const [read, setRead] = useState(() => kept.has(key));
   useEffect(() => {
     put(store, kept.get(key));
-    return liveRead<Message>('deck.widget_get', { project }, (m) => { kept.set(key, m); put(store, m); }, undefined, widgetTopics);
+    setRead(kept.has(key));
+    return liveRead<Message>('deck.widget_get', { project }, (m) => { kept.set(key, m); put(store, m); setRead(true); }, undefined, widgetTopics);
   }, [key, project, store]);
   return (
     <div className={s.living} data-widget-of={project}>
+      {!read && <div className={s.unread} data-widget-unread>{unread}</div>}
       <WidgetSize.Provider value={size}>
         <ProtocolView store={store} host={host} />
       </WidgetSize.Provider>

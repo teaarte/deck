@@ -160,7 +160,8 @@ to pick and how they fit.
   never the manifest; each change shows to the owner with an undo, and a command that changes documents without
   `writes` is refused at its first save.
 - **The widget** is the module's card on the tiles, a socket: deck gives it the fields of `out`, live, and each
-  client lays them out for every size of `sizes`, so you write no layout. Each `out` is typed (`type` `number`,
+  client lays them out for every size of `sizes`, so you write no layout. Each `out` has a `title`, the words the
+  card shows beside it (a save refuses one without), and is typed (`type` `number`,
   `string`, `boolean`, or `array` with `items`; a string takes `format` `date-time`, `enum` or an image's
   `contentMediaType`; `"series": true` alone is a line of numbers) and read by its `source` as a block reads one:
   `value` is an expression over `rows`, `len(rows)` by default, and of an array or a series over each item, whose

@@ -41,11 +41,18 @@
   opacity: 1;
 }
 
+/* A folder's is a button: it wears nothing of the browser's, so its name and modules show through. */
 .open {
   position: absolute;
   inset: 0;
   z-index: 1;
   outline: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -289,20 +296,60 @@
   box-shadow: var(--deck-shadow);
 }
 
-/* Outside the placing a card's menu shows under the pointer; a touch opens it by a long press. */
-.apps:not([data-placing]) .cardMenu:not([data-expanded]) {
-  opacity: 0;
-  transition: opacity var(--deck-duration-press) ease;
+/* A module's menu in an opened folder stands at its item's other corner from the button that takes it out. */
+.opened .cardMenu {
+  top: 2px;
+  right: auto;
+  left: 2px;
 }
 
-.apps:not([data-placing]) .card:is(:hover, :focus-within) .cardMenu {
-  opacity: 1;
+.openedCell {
+  position: relative;
 }
 
-@media (hover: none) {
-  .apps:not([data-placing]) .cardMenu:not([data-expanded]) {
-    pointer-events: none;
-  }
+/* A module's state on its card: what fails, waits and runs, now or next, else that nothing is new. */
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* A widget not read yet: the module's state under its head, so the card is never an empty frame. */
+.unread {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--mantine-spacing-md);
+}
+
+/* An empty desktop: one line of what deck is over the starter modules as cards. */
+.starters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+.starterCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--deck-tile-min), 1fr));
+  gap: var(--deck-tile-gap);
+}
+
+.starter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-height: var(--deck-tile-height);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--deck-block-radius);
+}
+
+.starterAdd {
+  align-self: flex-start;
+  margin-top: auto;
 }
 
 .sizes {

@@ -16,6 +16,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/words"
 )
 
 // card is where a card of the tiles stands, in cells: a project by its name or a folder.
@@ -72,6 +73,37 @@ type layoutView struct {
 	Cards   []card `json:"cards"`
 	// Save is the button that keeps the cards the device placed, given as cards.
 	Save *manifest.Press `json:"save"`
+	// Starters are the modules deck offers while the owner has none, which an empty desktop shows as cards.
+	Starters []starterCard `json:"starters,omitempty"`
+}
+
+// starterCard is a starter module on an empty desktop: its words and the press that adds it as a draft.
+type starterCard struct {
+	Name  string          `json:"name"`
+	Title string          `json:"title"`
+	Icon  string          `json:"icon,omitempty"`
+	Text  string          `json:"text,omitempty"`
+	Add   *manifest.Press `json:"add"`
+}
+
+// starters are the starter modules not added yet, read as deck.starters_list gives them. spec: MOD-025
+func (s *Service) starters(ctx context.Context, act registry.Actor) []starterCard {
+	var rows []struct{ Name, Title, Icon, Description, Status string }
+	if err := s.read(ctx, act, "starters_list", map[string]any{}, &rows); err != nil {
+		slog.Error("layout: read the starters", "workspace", act.Workspace, "err", err)
+		return nil
+	}
+	ws := words.In(registry.Lang(ctx))
+	var out []starterCard
+	for _, r := range rows {
+		if r.Status != "" {
+			continue
+		}
+		out = append(out, starterCard{Name: r.Name, Title: r.Title, Icon: r.Icon, Text: r.Description,
+			Add: &manifest.Press{Label: manifest.Tr(ws, "Add as a draft"), Icon: "download", Command: registry.Deck("project_import"),
+				Params: map[string]any{"starter": r.Name}}})
+	}
+	return out
 }
 
 // layout is the layout of a device for its columns: its own, else its own of the nearest wider grid, then of the
@@ -79,7 +111,7 @@ type layoutView struct {
 func (s *Service) layout(ctx context.Context, act registry.Actor, in layoutGetIn) (layoutView, error) {
 	me := deviceOf(act)
 	out := layoutView{Cards: []card{}, Save: &manifest.Press{Label: "Arrange the tiles", Command: registry.Deck("layout_set"),
-		Params: map[string]any{"columns": in.Columns}, Input: "cards"}}
+		Params: map[string]any{"columns": in.Columns}, Input: "cards"}, Starters: s.starters(ctx, act)}
 	ls, err := s.St.Q.ListLayouts(ctx, act.Workspace)
 	if err != nil {
 		return out, err
@@ -336,7 +368,8 @@ func (s *Service) layoutCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("layout_get", "Layout of the tiles",
 			"Gives where the cards of the tiles stand on a device for its columns: its own, else the one they are derived from; columns 0 gives the order alone.",
-			registry.OwnerSide, s.layout).Brings(registry.FromDeck).On(events.Settings, events.Projects),
+			registry.OwnerSide, s.layout).Brings(registry.FromDeck).On(events.Settings, events.Projects).
+			Follows(registry.Deck("starters_list")),
 		registry.Def("layout_set", "Arrange the tiles",
 			"Keeps where the cards of the tiles stand on a device for a number of columns, in cells.",
 			registry.OwnerSide, s.layoutSet).Brings(registry.FromDeck).Stays(),

@@ -94,6 +94,13 @@ export interface LayoutGet {
   columns: number;
   own: boolean;
   save: Action;
+  starters?: {
+    add: Action;
+    icon?: string;
+    name: string;
+    text?: string;
+    title: string;
+  }[];
 }
 /**
  * This interface was referenced by `Frame`'s JSON-Schema

@@ -1486,3 +1486,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   owner's words by the type of its failure, beside its raw `error`; Health lists a module's screen with a broken
   block as "A block of the screen <name> is broken" until it draws again.
   Modules: nothing.
+- 2026-12-09: a field of a widget's `out` needs a `title`, the words its card shows beside it in the owner's language;
+  a card never shows a field's name. A stored manifest with an `out` without one reads with a warning, and a save
+  refuses it.
+  Modules: give every `out` of the widget a `title`, and its translation in `i18n`.

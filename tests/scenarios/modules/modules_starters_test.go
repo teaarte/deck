@@ -94,6 +94,40 @@ func TestADeckWithModulesOffersNoStarter(t *testing.T) {
 	}
 }
 
+// TestAnEmptyDesktopOffersTheStartersToAdd: the layout of an empty desktop gives the starters with the press that adds
+// one as a draft; one added and a deck with a module of the owner's offer them no more. spec: MOD-025
+func TestAnEmptyDesktopOffersTheStartersToAdd(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	type starter struct {
+		Name, Title string
+		Add         struct {
+			Label, Command string
+			Params         map[string]any
+		}
+	}
+	read := func() []starter {
+		var l struct{ Starters []starter }
+		e.Must("deck.layout_get", map[string]any{"columns": 4}, &l)
+		return l.Starters
+	}
+	ss := read()
+	if len(ss) != 1 || ss[0].Name != "free-models" || ss[0].Title == "" || ss[0].Add.Command != "deck.project_import" || ss[0].Add.Params["starter"] != "free-models" || ss[0].Add.Label == "" {
+		t.Fatalf("an empty desktop offers the starter with its press: %+v", ss)
+	}
+	e.Must(ss[0].Add.Command, ss[0].Add.Params, nil)
+	if ss := read(); len(ss) != 0 {
+		t.Fatalf("a starter added as a draft is offered no more: %+v", ss)
+	}
+	other := harness.New(t)
+	other.Project("notes", harness.PlainManifest)
+	var l struct{ Starters []starter }
+	other.Must("deck.layout_get", map[string]any{"columns": 4}, &l)
+	if len(l.Starters) != 0 {
+		t.Fatalf("a deck with a module of the owner's offers no starter on its desktop: %+v", l.Starters)
+	}
+}
+
 // TestWhatAModuleNeedsReadsInTheOwnersLanguage: in Russian the rights of a draft read in Russian, with the hosts and
 // connections they name as they are, and why in the module's own words.
 func TestWhatAModuleNeedsReadsInTheOwnersLanguage(t *testing.T) {

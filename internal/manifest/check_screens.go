@@ -444,6 +444,10 @@ func (m *Manifest) checkWidget(d *Deck, deck bool, fail func(string, ...any)) {
 		if err := o.OutType.check(true); err != nil {
 			fail("%s: %v", where, err)
 		}
+		// spec: SCR-026
+		if o.Title == "" && !deck {
+			c.warn("%s: needs a title, the words the card shows beside it in the owner's language; it never shows its name", where)
+		}
 		fields, ok := c.source(fmt.Sprintf("widget /out/%d", i), "stat", o.Source)
 		switch {
 		case !ok:

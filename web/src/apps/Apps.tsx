@@ -12,13 +12,16 @@ import { useLiveRead } from '../hooks/useLiveRead';
 import { useStore } from '../lib/store';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
-import { nameHash } from '../lib/format';
 import type { Action } from '../lib/catalog.gen';
+import { formatted, nameHash } from '../lib/format';
+import type { LayoutGet } from '../lib/frame.gen';
 import { press } from '../screen/press';
 import { NamedIcon } from '../ui/NamedIcon';
 import s from './apps.module.css';
 import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, type Cell, type Saved } from './layout';
 import { Living } from './Widget';
+
+type Starter = NonNullable<LayoutGet['starters']>[number];
 
 // hue is a color of a tile without a picture, the same for a name on every device.
 const hue = (name: string) => nameHash(name, 360);
@@ -44,6 +47,41 @@ function Tile({ to, title, cover, color, seed, plain, living, extra, children, d
       <span className={s.body}>{children}</span>
       {extra}
     </div>
+  );
+}
+
+// StateLine is the line of a module's state on its card: what fails, waits and runs, what it does now or runs next,
+// else that nothing is new. spec: SCR-026
+function StateLine({ m }: { m: MenuEntry }) {
+  const { t } = useTranslation();
+  const now = m.doing ? t('Now: {{what}}', { what: m.doing })
+    : m.next ? t('Next: {{what}} {{when}}', { what: m.next.title, when: formatted(m.next.at, { format: 'relative' }) }) : '';
+  const busy = !!(m.errors || m.asks || (m.running && !m.doing));
+  return (
+    <span className={s.state} data-card-state>
+      <NavStatus m={{ ...m, running: m.doing ? 0 : m.running }} words />
+      {(now || !busy) && <Text size="xs" fw={600} c="inherit" lineClamp={1}>{now || t('Nothing new')}</Text>}
+    </span>
+  );
+}
+
+// Starters are the modules deck offers on an empty desktop, as cards under one line of what deck is. spec: MOD-025
+function Starters({ list, onAdded }: { list: Starter[]; onAdded: (label?: string) => (r: { error?: string }) => void }) {
+  const { t } = useTranslation();
+  return (
+    <section className={s.starters} data-starters>
+      <Text size="lg" fw={600}>{t('deck is your panel of digital workers: each module here is one. Start with a module:')}</Text>
+      <div className={s.starterCards}>
+        {list.map((m) => (
+          <div key={m.name} className={s.starter} data-surface="card" data-starter={m.name}>
+            <span className={s.widgetHead}><NamedIcon name={m.icon || 'box'} fallback={m.title} size={24} /><Title order={3} size="h4">{m.title}</Title></span>
+            {m.text && <Text size="sm" c="dimmed" lineClamp={4}>{m.text}</Text>}
+            <Button size="xs" variant="filled" className={s.starterAdd} leftSection={<NamedIcon name={m.add.icon} fallback="" size={14} />}
+              onClick={() => void press(undefined, m.add).then(onAdded(m.add.label))} data-starter-add={m.name}>{m.add.label}</Button>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -133,6 +171,8 @@ export function Apps() {
   // The narrowest grid still has two columns, as a phone: a card across it is two cells wide, a half one.
   const cols = Math.max(2, Math.floor((width + cell.gap) / (cell.min + cell.gap)));
   const saved = useLiveRead<Saved>('deck.layout_get', { columns: cols }, EMPTY, !mounted);
+  // An empty desktop offers the starters in place of the empty grid.
+  const starters = saved !== EMPTY && !menu.projects.length ? saved.starters ?? [] : [];
   // held are the folders of the modules as the owner moved them, kept until deck gives the layout of the last save.
   const [held, setHeld] = useState<Record<string, string>>();
   const inFolder = held ?? foldersOf(saved);
@@ -290,7 +330,7 @@ export function Apps() {
       // A module with a widget is its living widget: its head over the surface its skin wears.
       return (
         <Tile to={entryHref(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
-          <Living project={id} size={fits(p.widgets, w, h)} />
+          <Living project={id} size={fits(p.widgets, w, h)} unread={<StateLine m={p} />} />
           <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={1} lh={1.25}>{p.title}</Text></span>
           {waitsLine}
         </Tile>
@@ -302,7 +342,7 @@ export function Apps() {
         {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
         {waitsLine}
-        <NavStatus m={p} words />
+        <StateLine m={p} />
       </Tile>
     );
   };
@@ -324,6 +364,7 @@ export function Apps() {
           <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck size={14} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
       )}
+      {starters.length > 0 && <Starters list={starters} onAdded={fail} />}
       <div ref={containerRef} className={s.room} data-cols={cols}>
         {mounted && (
           <GridLayout width={span * across + cell.gap * (across - 1)} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
@@ -346,7 +387,7 @@ export function Apps() {
                   <div key={c.i} data-cell={c.i}>
                     <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)}
                       onOpen={() => { if (Date.now() - dragged.current > 400) setShown(name); }}
-                      extra={placing && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize} opened={menuOf === c.i} onOpened={setMenuOf}
+                      extra={placing && <CardMenu id={c.i} of={name === OFF ? t(OFF) : name} size={{ w: c.w, h: c.h, cols, onSize: resize }} opened={menuOf === c.i} onOpened={setMenuOf}
                         folder={name} onRename={(to) => rename(name, to)} onDelete={() => unfold(name)} />} />
                   </div>
                 );
@@ -354,9 +395,9 @@ export function Apps() {
               return (
                 <div key={c.i} data-cell={c.i}>
                   {p && draw(c.i, p, c.w, c.h, placing
-                    ? <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} onSize={resize} pin={p.pin} onPinned={fail(p.pin?.label)}
+                    ? <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin} onPinned={fail(p.pin?.label)}
                       opened={menuOf === c.i} onOpened={setMenuOf} folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />
-                    : p.pin && <CardMenu id={c.i} w={c.w} h={c.h} cols={cols} least={least} pin={p.pin} onPinned={fail(p.pin.label)} opened={menuOf === c.i}
+                    : p.pin && <CardMenu id={c.i} of={p.title} pin={p.pin} onPinned={fail(p.pin.label)} opened={menuOf === c.i}
                       onOpened={setMenuOf} />)}
                 </div>
               );
@@ -365,7 +406,7 @@ export function Apps() {
         )}
       </div>
       <FolderOpen name={shown} placing={placing} modules={menu.projects.filter((m) => shown && inFolder[named(m)] === shown)}
-        onOut={out} onClose={() => setShown(undefined)} />
+        onOut={out} onClose={() => setShown(undefined)} onPinned={fail} />
     </div>
   );
 }
@@ -376,22 +417,25 @@ const OFF = 'More';
 // SIZES are the sizes a card takes from its menu, in cells.
 const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2]];
 
-// CardMenu is the menu of a card: its pin to the dock, whose reply goes to onPinned, and while the owner arranges the
-// cards its size, its folder, or off the home; of a folder, its name and its delete. No drag pins.
-function CardMenu({ id, w, h, cols, least: min, onSize, pin, onPinned, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
-  id: string; w: number; h: number; cols: number; least: { w: number; h: number }; onSize?: (id: string, w: number, h: number) => void;
-  pin?: Action; onPinned?: (r: { error?: string }) => void; opened: boolean; onOpened: (id: string | undefined) => void;
+// Sized is a card's size in cells and how its menu sets another, while the owner arranges the cards.
+interface Sized { w: number; h: number; cols: number; onSize: (id: string, w: number, h: number) => void }
+
+// CardMenu is the menu of a card, named by its module or folder: its pin to the dock, whose reply goes to onPinned,
+// and while the owner arranges the cards its size, its folder, or off the home; of a folder, its name and delete.
+function CardMenu({ id, of, size, pin, onPinned, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
+  id: string; of: string; size?: Sized; pin?: Action; onPinned?: (r: { error?: string }) => void; opened: boolean; onOpened: (id: string | undefined) => void;
   folders?: string[]; onFolder?: (folder: string) => void; onHide?: () => void;
   folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [title, setTitle] = useState(folder ?? '');
-  const sizes = SIZES.filter(([sw, sh]) => sw <= cols && sw >= min.w && sh >= min.h);
+  const sizes = size ? SIZES.filter(([sw, sh]) => sw <= size.cols && sw >= least.w && sh >= least.h) : [];
+  const onSize = size?.onSize;
   return (
     <Menu position="bottom-end" withinPortal shadow="md" closeOnItemClick opened={opened} onChange={(o) => onOpened(o ? id : undefined)}>
       <Menu.Target>
-        <ActionIcon className={s.cardMenu} size={32} variant="default" aria-label={t('Card')} data-card-menu={id}
+        <ActionIcon className={s.cardMenu} size={32} variant="default" aria-label={t('{{name}} menu', { name: of })} data-card-menu={id}
           onPointerDown={(e) => e.stopPropagation()}><IconDots size={16} /></ActionIcon>
       </Menu.Target>
       <Menu.Dropdown miw={200} data-card-menu-list={id}>
@@ -404,8 +448,8 @@ function CardMenu({ id, w, h, cols, least: min, onSize, pin, onPinned, opened, o
         {onSize && (
           <div className={s.sizes}>
             {sizes.map(([sw, sh]) => (
-              <Button key={`${sw}x${sh}`} size="compact-xs" variant={sw === w && sh === h ? 'filled' : 'default'} onClick={() => onSize(id, sw, sh)} data-size={`${sw}x${sh}`}
-                aria-pressed={sw === w && sh === h} aria-label={t('{{w}} by {{h}} cells', { w: sw, h: sh })}>{sw}×{sh}</Button>
+              <Button key={`${sw}x${sh}`} size="compact-xs" variant={sw === size?.w && sh === size?.h ? 'filled' : 'default'} onClick={() => onSize(id, sw, sh)} data-size={`${sw}x${sh}`}
+                aria-pressed={sw === size?.w && sh === size?.h} aria-label={t('{{w}} by {{h}} cells', { w: sw, h: sh })}>{sw}×{sh}</Button>
             ))}
           </div>
         )}
@@ -461,13 +505,15 @@ function FolderTile({ name, modules, onOpen, extra }: { name: string; modules: M
   );
 }
 
-// FolderOpen is a folder opened over the home, its modules each a link; while the owner arranges the cards a module
-// comes out to the cell it is dragged to past the folder's edge, or by its button.
-function FolderOpen({ name, modules, placing, onOut, onClose }: {
+// FolderOpen is a folder opened over the home, its modules each a link with the menu that pins it to the dock; while
+// the owner arranges the cards a module comes out to the cell it is dragged to past the folder's edge, or by its button.
+function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
   name?: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string, at?: { x: number; y: number }) => void; onClose: () => void;
+  onPinned: (label?: string) => (r: { error?: string }) => void;
 }) {
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
+  const [menuOf, setMenuOf] = useState<string>();
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; dx: number; dy: number }>();
   const up = (e: React.PointerEvent) => {
     if (!drag) return;
@@ -493,7 +539,15 @@ function FolderOpen({ name, modules, placing, onOut, onClose }: {
             const id = m.project ?? '';
             const moving = drag?.id === id;
             const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={24} /></span><Text size="sm" fw={600} lineClamp={2} ta="center">{m.title}</Text></>;
-            if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
+            const pin = m.pin && <CardMenu id={id} of={m.title} pin={m.pin} onPinned={onPinned(m.pin.label)} opened={menuOf === id} onOpened={setMenuOf} />;
+            if (!placing) {
+              return (
+                <div key={id} className={s.openedCell}>
+                  <a href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>
+                  {pin}
+                </div>
+              );
+            }
             return (
               <div key={id} className={s.openedItem} data-folder-item={id} data-moving={moving || undefined}
                 style={moving ? { translate: `${drag.dx}px ${drag.dy}px` } : undefined}
@@ -503,6 +557,7 @@ function FolderOpen({ name, modules, placing, onOut, onClose }: {
                 {body}
                 <ActionIcon size="sm" variant="default" className={s.openedOut} onClick={() => onOut(id)} aria-label={t('Out of the folder')} title={t('Out of the folder')}
                   onPointerDown={(e) => e.stopPropagation()} data-out={id}><IconFolderUp size={14} /></ActionIcon>
+                {pin}
               </div>
             );
           })}

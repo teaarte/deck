@@ -20,8 +20,8 @@ func dockOf(b *playwright) string {
 	return strings.Join(v.Dock, ",")
 }
 
-// TestRealBrowserAModuleIsPinnedFromItsCard: the card's menu, by its button or a long touch, pins a module to the dock
-// and unpins it, kept after a reload and on a second page; a drag onto the dock pins nothing: DECK_REAL_BROWSER=1.
+// TestRealBrowserAModuleIsPinnedFromItsCard: the card's menu, by its always shown button or a long touch, pins a module
+// to the dock and unpins it, kept after a reload and on a second page; a drag onto the dock pins nothing.
 func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -36,11 +36,9 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	b.Open(e, "#/")
 	b.until("the cards and the dock with no pins", `document.querySelector('[data-cell="beta"]') && document.querySelector('[data-dock] [data-dock-deki]') && !document.querySelector('[data-dock-pinned]')`)
 	menuBtn := `getComputedStyle(document.querySelector('[data-card-menu="alpha"]')).opacity`
-	if got := b.eval(menuBtn); got != "0" {
-		t.Fatalf("a card's menu stays hidden until the pointer is on its card: %s", got)
+	if got := b.eval(menuBtn); got != "1" {
+		t.Fatalf("a card's menu shows at all times, with no pointer on its card: %s", got)
 	}
-	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.hover('[data-cell="alpha"] [data-app]'); }`})
-	b.until("the card's menu under the pointer", menuBtn+` === '1'`)
 	b.eval(`(document.querySelector('[data-card-menu="alpha"]').click(), '')`)
 	b.until("the card's menu offers the pin outside the placing", `document.querySelector('[data-card-menu-list="alpha"] [data-card-pin="alpha"]')?.innerText.trim() === '`+ru["Pin to dock"]+`'
 		&& !document.querySelector('[data-apps][data-placing]') && !document.querySelector('[data-card-menu-list="alpha"] [data-size]')`)
@@ -59,8 +57,7 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	other.Open(e, "#/")
 	other.until("the pin on a second page", `document.querySelector('[data-dock-pinned="alpha"]')`)
 
-	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.hover('[data-cell="alpha"] [data-app]'); }`})
-	b.until("the card's menu under the pointer again", menuBtn+` === '1'`)
+	b.until("the card's menu again", menuBtn+` === '1'`)
 	b.eval(`(document.querySelector('[data-card-menu="alpha"]').click(), '')`)
 	b.until("the menu of a pinned module offers its unpin", `document.querySelector('[data-card-pin="alpha"][data-pinned]')?.innerText.trim() === '`+ru["Unpin from dock"]+`'`)
 	b.eval(`(document.querySelector('[data-card-pin="alpha"]').click(), '')`)

@@ -110,7 +110,7 @@ func (r *renderer) out(o manifest.Out) (any, int, error) {
 		if len(items) > ChartPoints {
 			items = items[len(items)-ChartPoints:]
 		}
-		s := protocol.Series{Label: r.tr(cmp.Or(o.Title, o.Name)), Values: []float64{}}
+		s := protocol.Series{Label: r.tr(o.Title), Values: []float64{}}
 		for _, it := range items {
 			v, err := r.eval(o.Value, it)
 			if err != nil {

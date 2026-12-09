@@ -52,7 +52,7 @@ function Shown({ f, v }: { f: OutField; v: unknown }) {
     const values = (line.values ?? []).filter((x): x is number => typeof x === 'number');
     return values.length ? <Line label={line.label} values={values} /> : <Text span inherit c="dimmed">—</Text>;
   }
-  if (f.contentMediaType && typeof v === 'string') return <Image at={v} alt={f.name} />;
+  if (f.contentMediaType && typeof v === 'string') return <Image at={v} alt={f.title ?? ''} />;
   if (f.type === 'array' && Array.isArray(v)) {
     const item = f.items ?? { name: f.name };
     return <ul className={s.list}>{v.map((x, i) => <li key={i}><Shown f={item} v={x} /></li>)}</ul>;
@@ -63,8 +63,10 @@ function Shown({ f, v }: { f: OutField; v: unknown }) {
   return <Value v={v} s={{}} />;
 }
 
-// label is what the owner reads beside a field: its title when deck gives one, else its name.
-const label = (f: OutField) => f.title || f.name;
+// Label is the title deck gives a field, in the owner's language; a field with none shows no label, never its name.
+function Label({ f }: { f: OutField }) {
+  return f.title ? <Text className={s.text} size="xs" c="dimmed" truncate>{f.title}</Text> : null;
+}
 
 // WidgetView draws a widget node: its out, in and actions laid by the roles of its size on a surface that wears its
 // skin, or the theme's plain skin when it has none or a broken one.
@@ -106,12 +108,12 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
         {laid.lead.map((f) => (
           <div key={f.name} className={s.lead} data-out={f.name} data-role="lead">
             <div className={s.value}><Shown f={f} v={values[f.name]} /></div>
-            <Text className={s.text} size="xs" c="dimmed" truncate>{label(f)}</Text>
+            <Label f={f} />
           </div>
         ))}
         {laid.lines.map((f) => (
           <div key={f.name} className={s.line} data-out={f.name} data-role="line">
-            <Text className={s.text} size="xs" c="dimmed" truncate>{label(f)}</Text>
+            <Label f={f} />
             <div className={s.value}><Shown f={f} v={values[f.name]} /></div>
           </div>
         ))}

@@ -17,8 +17,8 @@ const ITEM = 48;
 const LINE = 9;
 const PAD = 12;
 
-// GROW is how long, in ms, an icon or divider takes to widen into the dock or narrow out of it.
-const GROW = 240;
+// grow is how long, in ms, an icon or divider takes to widen into the dock or narrow out of it: the theme's token.
+const grow = (el: Element) => parseFloat(getComputedStyle(el).getPropertyValue('--deck-duration-grow')) || 0;
 const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
 // Attention is what the dock reads of deck's one attention: its state, for Deki's pose.
@@ -61,14 +61,14 @@ function useGrow(at: RefObject<HTMLElement | null>, gap: string, leaving: boolea
     const el = at.current;
     if (!el || leaving || still()) return;
     const whole = { width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 };
-    el.animate([none, whole], { duration: GROW, easing: EASE });
+    el.animate([none, whole], { duration: grow(el), easing: EASE });
   }, []);
   useLayoutEffect(() => {
     const el = at.current;
     if (!leaving) return;
     if (!el || still()) return onGone();
     const a = el.animate([{ width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 }, none],
-      { duration: GROW, easing: EASE, fill: 'forwards' });
+      { duration: grow(el), easing: EASE, fill: 'forwards' });
     a.onfinish = onGone;
     return () => a.cancel();
   }, [leaving]);

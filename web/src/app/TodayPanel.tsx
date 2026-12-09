@@ -30,19 +30,19 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
   const focus = Number(route.params?.focus ?? 0);
   const ask = focus ? asks.find((a) => a.id === focus) : undefined;
   const back = () => go({ screen: 'cockpit' });
-  // A question in words is answered in its topic of the chat.
+  // A question in words is answered in its topic of the chat; one with options or a form, here.
   useEffect(() => {
-    if (!ask?.topic) return;
+    if (!ask?.topic || questions(ask)) return;
     openTopic(ask.topic);
     back();
-  }, [ask?.topic]);
+  }, [ask?.topic, ask && questions(ask)]);
   // The card opens at the top of the panel, in view.
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => { if (ask) panel.current?.scrollTo({ top: 0 }); }, [ask?.id]);
   return (
     <>
       <div ref={panel} className={s.today} data-today-panel role="region" aria-label={t('Today')}>
-        {ask && !ask.topic && (
+        {ask && (!ask.topic || questions(ask)) && (
           <div className={s.todayAsk} data-surface="block" data-today-ask={ask.id}>
             <CloseButton size="sm" className={s.todayBack} aria-label={t('Back')} onClick={back} data-today-back />
             {questions(ask) ? (

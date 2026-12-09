@@ -185,7 +185,7 @@ export function Island() {
             {open && (
               <div className={s.sheet}>
                 <div data-surface="panel"><TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday}
-                  asks={(parts.asks ?? []).filter((x) => !x.topic)} /></div>
+                  asks={parts.asks ?? []} /></div>
               </div>
             )}
           </div>

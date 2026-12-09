@@ -105,8 +105,14 @@ func TestRealBrowserMasterShowsBlocks(t *testing.T) {
 				&& m.querySelector('[data-range-value]').value === '100' })()`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		if size.name == "desktop" {
-			b.until("the same form waits on Today, in the words of the reply, its price a slider", `[...document.querySelectorAll('[data-item]')].some((x) =>
-				x.querySelector('[data-question-form]')?.innerText.includes('How much do you offer?') && x.querySelector('[data-field="price"] [data-range-slider]'))`)
+			b.gear()
+			b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="today"]').click(), '')`)
+			b.until("the form's row on Today", decisionRows+`.length === 1`)
+			b.eval(`(` + decisionRows + `[0].click(), '')`)
+			b.until("the same form waits on Today, in the words of the reply, its price a slider", decisionCard+`?.querySelector('[data-question-form]')?.innerText.includes('How much do you offer?') &&
+				`+decisionCard+`.querySelector('[data-field="price"] [data-range-slider]')`)
+			b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
+			b.until("Today folded", `!`+todayPanel)
 		}
 		b.shot("shown-form-" + size.name)
 		b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
@@ -128,8 +134,12 @@ func TestRealBrowserMasterShowsBlocks(t *testing.T) {
 		b.until(size.name+": the options as buttons", `document.querySelectorAll('[data-shown="choice"]:not([data-answered]) button').length === 3`)
 		if size.name == "desktop" {
 			// Answered on Today, the question the chat shows is answered too.
-			item := `[...document.querySelectorAll('[data-item]')].find((x) => x.querySelector('[data-question-at]') && x.innerText.includes('How do we go?'))`
-			b.until("the options wait on Today too", item+`?.querySelector('[data-option="Plane"]')`)
+			b.gear()
+			b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="today"]').click(), '')`)
+			b.until("the options' row on Today", decisionRows+`.length === 1`)
+			b.eval(`(` + decisionRows + `[0].click(), '')`)
+			item := decisionCard
+			b.until("the options wait on Today too", item+`?.innerText.includes('How do we go?') && `+item+`.querySelector('[data-question-at] [data-option="Plane"]')`)
 			b.eval(`(` + item + `.querySelector('[data-option="Plane"]').click(), '')`)
 			b.eval(`([...` + item + `.querySelectorAll('[data-question-at] button')].filter((x) => !x.disabled && x.innerText.trim() !== '').pop().click(), '')`)
 		} else {
@@ -138,7 +148,9 @@ func TestRealBrowserMasterShowsBlocks(t *testing.T) {
 		b.until(size.name+": the option picked stands out", `[...document.querySelectorAll('[data-shown="choice"][data-answered] [data-picked]')].pop()?.innerText.includes('Plane')
 			&& [...document.querySelectorAll('[data-message="owner"]')].pop().innerText.includes('Plane')`)
 		if size.name == "desktop" {
-			b.until("nothing waits on Today", `![...document.querySelectorAll('[data-item]')].some((x) => x.querySelector('[data-question-at], [data-question-form]'))`)
+			b.until("nothing waits on Today", `!`+decisionCard+` && `+decisionRows+`.length === 0`)
+			b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
+			b.until("Today folded", `!`+todayPanel)
 		}
 
 		say("compare")

@@ -1,37 +1,14 @@
 import { colors, paint, type Paint } from './paint';
 import type { Skin, SkinLook } from '../lib/protocol.gen';
 
-const AMOUNTS = ['float', 'glow', 'blur', 'reflection', 'particles'] as const;
 const COLORS = ['fill', 'border'] as const;
-const KEYS = new Set<string>([...AMOUNTS, ...COLORS]);
-const SKIN = new Set(['look', 'states', 'layers', 'shader']);
 
-const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-
-// fits is a look the catalog allows: known keys, amounts from 0 to 1, colors the browser reads.
-function fits(l: unknown): boolean {
-  if (l === undefined) return true;
-  if (!isObject(l)) return false;
-  return Object.entries(l).every(([k, v]) => KEYS.has(k) && ((COLORS as readonly string[]).includes(k)
-    ? typeof v === 'string' && CSS.supports('color', v)
-    : typeof v === 'number' && v >= 0 && v <= 1));
-}
-
-// sound is a skin whose every part the catalog allows; a broken one is not worn at all.
-export function sound(s: unknown): s is Skin {
-  if (!isObject(s) || !Object.keys(s).every((k) => SKIN.has(k))) return false;
-  if (!fits(s.look)) return false;
-  if (s.states !== undefined && !(isObject(s.states) && Object.values(s.states).every((l) => l !== undefined && fits(l)))) return false;
-  if (s.layers !== undefined && !Array.isArray(s.layers)) return false;
-  return s.shader === undefined || typeof s.shader === 'string';
-}
-
-// worn is the look a skin gives in a state, its state's over its own; none when the skin is missing, broken or
-// gives no look, so the widget wears the theme's plain skin.
-export function worn(skin: unknown, state?: string): SkinLook | undefined {
-  if (!sound(skin)) return undefined;
-  const look = { ...skin.look, ...(state ? skin.states?.[state] : undefined) };
-  return Object.keys(look).length ? look : undefined;
+// worn is the look a skin gives in a state, its state's over its own; none when the skin is missing, gives no look
+// or a color the browser cannot read, so the widget wears the theme's plain skin. deck checked the rest of its shape.
+export function worn(skin: Skin | undefined, state?: string): SkinLook | undefined {
+  const look: SkinLook = { ...skin?.look, ...(state ? skin?.states?.[state] : undefined) };
+  if (!Object.keys(look).length) return undefined;
+  return COLORS.every((k) => look[k] === undefined || CSS.supports('color', look[k])) ? look : undefined;
 }
 
 // materialOf is a look worn by CSS on the widget's element: its fill, its glow and border as shadows, its float a shadow

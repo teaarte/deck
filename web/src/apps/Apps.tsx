@@ -214,6 +214,8 @@ export function Apps() {
     q.queue = q.queue.then(async () => {
       const r = save ? await press(undefined, save, { cards: JSON.stringify(cards) }) : {};
       fail(t('The tiles could not be placed'))(r);
+      // A refused last save draws the layout deck keeps again.
+      if (r.error && q.left === 1) { setMoved(undefined); setHeld(undefined); }
     }).finally(() => { q.left--; });
   };
   // resize gives a card a size; the cards it now covers step down to the first free cells under it.
@@ -459,7 +461,7 @@ function CardMenu({ id, of, size, pin, onPinned, opened, onOpened, folders, onFo
             <Menu.Label>{t('Into a folder')}</Menu.Label>
             {(folders ?? []).map((f) => <Menu.Item key={f} leftSection={<IconFolder size={15} />} onClick={() => onFolder(f)} data-into={f}>{f === OFF ? t(OFF) : f}</Menu.Item>)}
             <div className={s.newFolder}>
-              <TextInput size="xs" placeholder={t('New folder')} aria-label={t('New folder')} value={name} onChange={(e) => setName(e.currentTarget.value)} maxLength={40}
+              <TextInput size="xs" placeholder={t('New folder')} aria-label={t('New folder')} value={name} onChange={(e) => setName(e.currentTarget.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) onFolder(name.trim()); }} data-new-folder
                 rightSection={<ActionIcon size="sm" variant="subtle" disabled={!name.trim()} onClick={() => onFolder(name.trim())} aria-label={t('New folder')}><IconFolderPlus size={14} /></ActionIcon>} />
             </div>
@@ -471,7 +473,7 @@ function CardMenu({ id, of, size, pin, onPinned, opened, onOpened, folders, onFo
             <Menu.Divider />
             <Menu.Label>{t('Rename')}</Menu.Label>
             <div className={s.newFolder}>
-              <TextInput size="xs" aria-label={t('Rename')} value={title} onChange={(e) => setTitle(e.currentTarget.value)} maxLength={40}
+              <TextInput size="xs" aria-label={t('Rename')} value={title} onChange={(e) => setTitle(e.currentTarget.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) onRename(title.trim()); }} data-rename-folder={folder}
                 rightSection={<ActionIcon size="sm" variant="subtle" disabled={!title.trim()} onClick={() => onRename(title.trim())} aria-label={t('Rename')}><IconCheck size={14} /></ActionIcon>} />
             </div>

@@ -12,7 +12,7 @@ import { Pending } from '../ui/Pending';
 import { Value } from '../ui/Value';
 import { lay } from './lay';
 import { useShader } from './shader';
-import { contrast, materialOf, sound, worn } from './skin';
+import { contrast, materialOf, worn } from './skin';
 import s from './widgets.module.css';
 
 // WidgetSize is the size of the card a widget is drawn in, such as 2x1; without one it takes its first size.
@@ -78,7 +78,7 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   const values = (d?.value && typeof d.value === 'object' ? d.value : {}) as Record<string, unknown>;
   const state = typeof values.state === 'string' ? values.state : undefined;
   const look = worn(widget.skin, state);
-  const skin = sound(widget.skin) ? widget.skin : undefined;
+  const skin = widget.skin;
   const material = look ? materialOf(look) : undefined;
   // The picture of the skin made for this size, else the one for every size, laid over the fill under the frost.
   const layer = (skin?.layers?.find((l) => l.size === size) ?? skin?.layers?.find((l) => !l.size))?.picture;

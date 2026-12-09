@@ -353,7 +353,7 @@ func TestRealBrowserTileDragAppliesOnDrop(t *testing.T) {
 }
 
 // TestRealBrowserAFolderGivesBackItsItems: a card dropped on a card makes a folder, the opened one gives a card back by a
-// drag, renamed and deleted it leaves its cards on the desktop, a reload keeps it all. spec: SCR-026, DSCR-022
+// drag, deck's refusal of a long name shown, renamed and deleted it leaves its cards, a reload keeps it all. spec: SCR-026, DSCR-022
 func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -429,6 +429,16 @@ func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 	})
 	b.eval(`(document.querySelector('[data-card-menu="folder:Folder"]').click(), '')`)
 	b.until("the folder's menu", `document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`)
+	// A name over deck's 40 characters, typed key by key, is refused by deck, the refusal shown and the old name kept.
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+		const field = page.locator('[data-card-menu-list="folder:Folder"] [data-rename-folder]');
+		await field.fill(''); await field.focus();
+		await page.keyboard.type('` + strings.Repeat("Long", 10) + `s'); await page.keyboard.press('Enter');
+	}`})
+	b.until("deck's refusal of a long name shown, the folder named as before", `(document.querySelector('[data-apps-failed]')?.innerText ?? '').includes('40') &&
+		document.querySelector('[data-folder="Folder"] [data-folder-module="alpha"]')`)
+	b.eval(`(document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]') || document.querySelector('[data-card-menu="folder:Folder"]').click(), '')`)
+	b.until("the folder's menu again", `document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`)
 	b.type_(`document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`, "Seldom")
 	b.eval(`(document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), '')`)
 	b.until("the folder renamed", `document.querySelector('[data-folder="Seldom"] [data-folder-module="alpha"]') && !document.querySelector('[data-folder="Folder"]')`)

@@ -1486,10 +1486,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   owner's words by the type of its failure, beside its raw `error`; Health lists a module's screen with a broken
   block as "A block of the screen <name> is broken" until it draws again.
   Modules: nothing.
-- 2026-12-09: a field of a widget's `out` needs a `title`, the words its card shows beside it in the owner's language;
-  a card never shows a field's name. A stored manifest with an `out` without one reads with a warning, and a save
-  refuses it.
-  Modules: give every `out` of the widget a `title`, and its translation in `i18n`.
+- 2026-12-09: a `stat`, `list` or `chart` block of a widget's `blocks` needs a `title`, the words its card shows
+  beside it in the owner's language; a card never shows a field's name. A stored manifest with such a block without
+  one reads with a warning, and a save refuses it.
+  Modules: give every such block a title, and its translation in `i18n`.
 - 2026-12-09: `deck.project_enable` is titled "Enable module" and its button says so; a call of the owner that takes the
   passkey asks for it in the command's title, and enabling names the module by its title; `deck.project_draft_list`
   gives `screen`, the module's first screen, which the draft's page opens once it is enabled.
@@ -1671,3 +1671,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   says its host beside its label, in a menu too; a row says it after its meta. A call auto mode would answer whose
   undo deck cannot make now waits for the owner.
   Modules: nothing; a save that adds a site asks the owner.
+- 2026-12-10: `deck.assignment_set` of a project's agent turns, with no command, refuses a model on a subscription
+  login the module does not declare in `rights` or the owner said no to, saying why, as it does for a command; one of
+  the workspace still saves.
+  Modules: propose a project's agent model on a login only once the module declares that login.

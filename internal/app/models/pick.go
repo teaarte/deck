@@ -97,19 +97,28 @@ func (s *Service) fit(ctx context.Context, pl *pool, project int64, cmd *manifes
 	if missing := pv.Caps().Missing(cmd.Requires); len(missing) > 0 {
 		return false, fmt.Sprintf("%s lacks %s", pl.label(ctx, pv.Name(), same), strings.Join(missing, ", "))
 	}
-	po := pl.project(ctx, project)
-	if po.gErr != nil {
-		return false, po.gErr.Error()
-	}
-	if why := s.onLogin(ctx, pl, po, pv); why != "" {
+	if why := s.projectFit(ctx, pl, project, pv); why != "" {
 		return false, why
 	}
+	po := pl.project(ctx, project)
 	if most := pl.limit(ctx, pv.Name()); most > 0 && s.Tools != nil {
 		if n := pl.tools(ctx, po.p, cmd) + turnTools(pv, cmd); int64(n) > most {
 			return false, fmt.Sprintf("%s takes at most %d tools a request, and this work gives %d", pl.label(ctx, pv.Name(), same), most, n)
 		}
 	}
 	return true, ""
+}
+
+// projectFit is why no work of a project may run on pv, by its module's login right; empty with no project.
+func (s *Service) projectFit(ctx context.Context, pl *pool, project int64, pv provider.Provider) string {
+	if project == 0 {
+		return ""
+	}
+	po := pl.project(ctx, project)
+	if po.gErr != nil {
+		return po.gErr.Error()
+	}
+	return s.onLogin(ctx, pl, po, pv)
 }
 
 // onLogin is why the module of po may not run on the subscription login of pv, by manifest's check of the login

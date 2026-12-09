@@ -103,7 +103,7 @@ func TestTheIslandsCountIsItsAsks(t *testing.T) {
 	threePosts(t, e)
 	var m map[string]json.RawMessage
 	e.Must("deck.widget_get", map[string]any{"widget": "island"}, &m)
-	if parts := harness.ChatParts(t, m); len(parts) != 5 || parts["count"] != nil || parts["attention"] != nil || string(parts["state"]) != `"ask"` || string(parts["auto"]) != `""` {
+	if parts := harness.ChatParts(t, m); len(parts) != 6 || parts["count"] != nil || parts["attention"] != nil || string(parts["state"]) != `"ask"` || string(parts["auto"]) != `""` {
 		t.Fatalf("the island reads the attention's state and line, no count of it: %s", m["data"])
 	}
 	for n := 3; n >= 0; n-- {

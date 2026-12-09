@@ -22,7 +22,9 @@ func TestANoOnALoginHoldsOverTheCLIsAlways(t *testing.T) {
 	calls := c.Calls()
 	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "both", "command": "work", "models": []string{"claude-code-2"}}, 422,
 		"the owner said no to for module both")
-	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "both", "models": []string{"claude-code-2"}}, nil)
+	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "both", "models": []string{"claude-code-2"}}, 422,
+		"the owner said no to for module both")
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "models": []string{"claude-code-2"}}, nil)
 	e.Refused("both.work", map[string]any{}, 403, "claude-code-2")
 	if c.Calls() != calls {
 		t.Fatalf("the CLI never ran on the login the owner said no to: %d calls, %d before", c.Calls(), calls)

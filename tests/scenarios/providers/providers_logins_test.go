@@ -300,8 +300,9 @@ func TestAnUndeclaredLoginIsHeldAtNoDoor(t *testing.T) {
 	e := harness.New(t, harness.WithCLI(c), harness.WithProvider(down))
 	e.Project("lone", strings.Replace(harness.PlainManifest, `"triggers": []`, `"triggers": [{"command": "work", "cron": "30 * * * *"}]`, 1))
 	undeclared := "which module lone does not declare"
-	// An assignment of the project is no fit of a command: it saves, and no door lets its work on the login.
-	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "lone", "models": []string{"claude-code"}}, nil)
+	// An assignment of the project to the login is refused; one of the workspace saves, and no door lets the work on it.
+	e.Refused("deck.assignment_set", map[string]any{"role": "agent", "project": "lone", "models": []string{"claude-code"}}, 422, undeclared)
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "models": []string{"claude-code"}}, nil)
 	e.Refused("lone.work", map[string]any{}, 403, undeclared)
 	ts := e.Triggers()
 	if len(ts) != 1 {
@@ -309,7 +310,7 @@ func TestAnUndeclaredLoginIsHeldAtNoDoor(t *testing.T) {
 	}
 	e.Refused("deck.trigger_run", map[string]any{"trigger": ts[0].ID}, 403, undeclared)
 
-	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "lone", "models": []string{"fake", "claude-code"}}, nil)
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "models": []string{"fake", "claude-code"}}, nil)
 	id := e.Start("lone", "work", nil)
 	if p := e.WaitState(id, "error", "done", "waiting:provider"); p.State == "done" || p.Provider != "fake" {
 		t.Fatalf("the work starts on the model that fits: %+v", p)

@@ -22,9 +22,9 @@ type State = 'ask' | 'error' | 'chat' | 'done' | 'working' | 'idle';
 // Line is the first line of Today: what it says and the buttons the server gives it.
 interface Line { kind: string; title: string; text?: string; icon?: string; tone?: string; actions?: Action[] }
 
-// Parts are the island widget's values: the attention's state and line, the asks oldest first (later: set aside), the
-// line of Today that needs the owner and auto, the line of auto mode while it is on. spec: MST-032, GATE-041
-interface Parts { state?: State; line?: string; asks?: (Ask & { topic?: number; later?: boolean })[]; today?: Line[]; auto?: string }
+// Parts are the island widget's values: the attention's state and line, a page of the asks oldest first (later: set
+// aside) and waiting, all of them, Today's line that needs the owner and auto, auto mode's line. spec: MST-032, GATE-041
+interface Parts { state?: State; line?: string; asks?: (Ask & { topic?: number; later?: boolean })[]; waiting?: number; today?: Line[]; auto?: string }
 
 // SAID are the states whose line the calm island says beside the date.
 const SAID = new Set(['working', 'done', 'error', 'chat']);
@@ -65,7 +65,8 @@ export function Island() {
   // The asks are the one source of what waits: their rows make the count, the cards and the state ask. spec: SCR-036
   const asks = (parts.asks ?? []).filter((x) => !x.later);
   const waiting = asks.filter((x) => !went.includes(x.id));
-  const count = waiting.length;
+  // The rows are a page; waiting counts them all, less those answered here and not yet read gone.
+  const count = Math.max(waiting.length, (parts.waiting ?? 0) - (asks.length - waiting.length));
   const state: State = count > 0 ? 'ask' : !parts.state || parts.state === 'ask' ? 'idle' : parts.state;
   const words = waiting.find((x) => x.topic);
   const calls = asks.filter((x) => !x.topic);

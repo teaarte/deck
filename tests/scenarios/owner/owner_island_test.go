@@ -33,8 +33,8 @@ type askShown struct {
 	Details string `json:"details"`
 }
 
-// islandRead is what the island's widget gives: the attention's state, the count of its asks not set aside as the
-// pill counts them, the open asks, and the raw data.
+// islandRead is what the island's widget gives: the attention's state, the count of every ask not set aside as the
+// pill counts them, a page of the open asks, and the raw data.
 type islandRead struct {
 	State string
 	Count int64
@@ -65,10 +65,8 @@ func island(e *harness.Env) islandRead {
 		folded, _ := json.Marshal(shown[i].Details)
 		raw = strings.ReplaceAll(raw, string(folded), `""`)
 	}
-	for _, x := range r.Ask {
-		if !x.Later {
-			r.Count++
-		}
+	if err := json.Unmarshal(parts["waiting"], &r.Count); err != nil {
+		e.T.Fatalf("the island counts what waits: %v %s", err, m["data"])
 	}
 	r.State, r.Raw, r.Nodes = state, raw, string(m["nodes"])
 	return r
@@ -192,6 +190,23 @@ func TestTheIslandShowsWhatNeedsTheOwnerFirst(t *testing.T) {
 		r = island(e)
 		return r.State == "ask" && len(r.Ask) == 1 && r.Ask[0].Kind == "question" && r.Ask[0].Topic == topic
 	})
+}
+
+// TestTheIslandCountsEveryAskBeyondItsPage: the island's count is every ask that waits, while its list is a page.
+// spec: SCR-036
+func TestTheIslandCountsEveryAskBeyondItsPage(t *testing.T) {
+	t.Parallel()
+	ag := &harness.SeqAgent{}
+	e := harness.New(t, harness.WithAgent(ag.Script))
+	e.Project("web", strings.Replace(harness.BrowserManifest(`{"read": ["mail.example"]}`), `"executor": {"type": "agent"`, `"runs": "many", "executor": {"type": "agent"`, 1))
+	for i := range 45 {
+		e.Start("web", "browse", harness.Steps(harness.Step{Tool: "browser_login_request",
+			Args: map[string]any{"url": fmt.Sprintf("https://mail%d.example/login", i), "why": "a sign-in form"}}))
+	}
+	e.Until("45 asks wait", func() bool { return len(e.Asks()) == 45 })
+	if r := island(e); r.State != "ask" || r.Count != 45 || len(r.Ask) != 40 {
+		t.Fatalf("the island counts all 45 asks and lists a page of 40: %s %d %d", r.State, r.Count, len(r.Ask))
+	}
 }
 
 // TestTheIslandSaysNoModelCanWorkAsAnAgent: while no model works as an agent the island's read holds the line that

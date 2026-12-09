@@ -236,6 +236,9 @@ func (s *Service) checked(ctx context.Context, workspace int64, in assignmentSet
 				return 0, nil, err
 			}
 			if cmd == nil {
+				if why := s.projectFit(ctx, pl, project, pv); why != "" {
+					return 0, nil, registry.Invalid("model %s does not fit %s: %s", pl.label(ctx, name, same), in.Project, why)
+				}
 				continue
 			}
 			if ok, why := s.fit(ctx, pl, project, cmd, pv); !ok {

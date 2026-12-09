@@ -11,14 +11,14 @@ export function Failed({ error, said, onClose, children }: { error: string; said
       {error ? (
         <Popover.Dropdown p="xs" maw={360} data-failed-press>
           <Group gap={6} wrap="nowrap" align="flex-start">
-            <IconAlertTriangle size={16} color="var(--mantine-color-red-filled)" style={{ flex: 'none', marginTop: 2 }} />
+            <IconAlertTriangle size={16} color="var(--deck-attention-error)" style={{ flex: 'none', marginTop: 2 }} />
             <Text size="sm" c="red" className="deck-wrap">{error}</Text>
           </Group>
         </Popover.Dropdown>
       ) : (
         <Popover.Dropdown p="xs" maw={360} data-press-said>
           <Group gap={6} wrap="nowrap" align="flex-start">
-            <IconCheck size={16} color="var(--mantine-color-green-filled)" style={{ flex: 'none', marginTop: 2 }} />
+            <IconCheck size={16} color="var(--deck-attention-done)" style={{ flex: 'none', marginTop: 2 }} />
             <Text size="sm" className="deck-wrap">{said}</Text>
           </Group>
         </Popover.Dropdown>

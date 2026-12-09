@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -29,7 +30,7 @@ func TestABrokenBlockSaysWhatToDoAndHealthListsIt(t *testing.T) {
 	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "a"}`}, nil)
 
 	tasks := e.Read("work", "board", map[string]any{"lang": "ru"}).Block("Tasks").Data
-	if tasks.String("state") != "error" || tasks.String("hint") != "В экране ошибка: попросите Деки её поправить" ||
+	if tasks.String("state") != "error" || tasks.String("hint") != words.In("ru")["The screen has a mistake: ask Deki to fix it"] || tasks.String("hint") == "" ||
 		!strings.Contains(tasks.String("error"), "note") {
 		t.Fatalf("an expression that fails is the screen's mistake in plain words, its error apart: %s / %s", tasks.String("hint"), tasks.String("error"))
 	}

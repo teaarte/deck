@@ -30,6 +30,9 @@ func (s *Service) projectPause(ctx context.Context, act registry.Actor, in proje
 	if err == nil && !in.Paused && until != "" {
 		err = registry.Invalid("until: a resume takes no term")
 	}
+	if err == nil {
+		err = access.Lift(act, "module "+p.Name, p.Paused, p.PausedUntil, !in.Paused, until)
+	}
 	if err != nil {
 		return nil, err
 	}

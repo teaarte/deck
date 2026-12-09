@@ -314,6 +314,9 @@ func (s *Service) triggerPause(ctx context.Context, act registry.Actor, in trigg
 	if err == nil && !in.Paused && until != "" {
 		err = registry.Invalid("until: a resume takes no term")
 	}
+	if err == nil {
+		err = access.Lift(act, fmt.Sprintf("trigger %d", t.ID), t.Paused, t.PausedUntil, !in.Paused, until)
+	}
 	if err != nil {
 		return nil, err
 	}

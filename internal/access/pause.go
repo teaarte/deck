@@ -53,3 +53,11 @@ func Term(until string, now time.Time) (string, error) {
 	}
 	return store.Time(t), nil
 }
+
+// Lift refuses an actor but the owner the resume of a pause, or a new term of it, while it holds. spec: CMD-021
+func Lift(act registry.Actor, what string, paused int64, term string, resume bool, until string) error {
+	if paused == 0 || act.Kind == registry.Owner || !resume && until == term {
+		return nil
+	}
+	return registry.Refuse("the owner paused %s %s: the owner resumes it or changes its term; tell the owner", what, Until(term))
+}

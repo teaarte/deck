@@ -129,3 +129,79 @@ func TestAPauseWithATermLeavesTheModuleAloneUntilItEnds(t *testing.T) {
 // workManifest is a module with a daily job and a command that fails.
 var workManifest = harness.TestManifest([]string{harness.AgentCommand("job", ""), harness.AgentCommand("bad", "")},
 	[]string{`{"command": "job", "cron": "0 9 * * *"}`})
+
+// TestOnlyTheOwnerLiftsAPause: the master's turn neither resumes a paused module or trigger nor moves its term; the
+// pause holds until the owner resumes it. spec: CMD-021
+func TestOnlyTheOwnerLiftsAPause(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	asked := map[string]string{}
+	var trigger int64
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() != "reply" || !strings.Contains(c.Req.Prompt, "LIFTWORD") {
+			return harness.MasterScript(ctx, c)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		for key, call := range map[string]struct {
+			tool string
+			in   map[string]any
+		}{
+			"resume":  {"project_pause", map[string]any{"project": "work", "paused": false}},
+			"term":    {"project_pause", map[string]any{"project": "work", "paused": true, "until": harness.T0.Add(2 * time.Hour).Format(time.RFC3339)}},
+			"trigger": {"trigger_pause", map[string]any{"trigger": trigger, "paused": false}},
+		} {
+			out, bad := c.Tool(ctx, call.tool, call.in)
+			if bad {
+				out = "refused: " + out
+			}
+			asked[key] = out
+		}
+		return provider.Result{Text: "resumed"}
+	}), harness.WithClock())
+	e.MasterAwake()
+	e.Project("work", workManifest)
+	var ts []struct{ ID int64 }
+	e.Must("deck.triggers_list", map[string]any{"project": "work"}, &ts)
+	if len(ts) != 1 {
+		t.Fatalf("the module has its trigger: %+v", ts)
+	}
+	trigger = ts[0].ID
+	until := harness.T0.Add(48 * time.Hour).Format(time.RFC3339)
+	e.Must("deck.trigger_pause", map[string]any{"trigger": trigger, "paused": true}, nil)
+	e.Must("deck.project_pause", map[string]any{"project": "work", "paused": true, "until": until}, nil)
+
+	e.MasterSaid(e.Say(0, "LIFTWORD resume the module work"), 1)
+	mu.Lock()
+	if len(asked) != 3 {
+		t.Errorf("the master's turn made its three calls: %v", asked)
+	}
+	for key, out := range asked {
+		if !strings.HasPrefix(out, "refused: ") || !strings.Contains(out, "the owner resumes it or changes its term") {
+			t.Errorf("the master's %s of a pause is refused: %s", key, out)
+		}
+	}
+	mu.Unlock()
+	pause := func() (bool, string, bool) {
+		var rows []struct {
+			Paused      bool
+			PausedUntil string `json:"paused_until"`
+		}
+		e.Must("deck.projects_list", map[string]any{"project": "work"}, &rows)
+		var tr []struct {
+			Own bool `json:"own_paused"`
+		}
+		e.Must("deck.triggers_list", map[string]any{"project": "work"}, &tr)
+		return len(rows) == 1 && rows[0].Paused, rows[0].PausedUntil, len(tr) == 1 && tr[0].Own
+	}
+	if paused, term, own := pause(); !paused || term == "" || !own {
+		t.Fatalf("the pauses hold with their term: %v %q %v", paused, term, own)
+	}
+
+	// The owner's resume passes.
+	e.Must("deck.project_pause", map[string]any{"project": "work", "paused": false}, nil)
+	e.Must("deck.trigger_pause", map[string]any{"trigger": trigger, "paused": false}, nil)
+	if paused, term, own := pause(); paused || term != "" || own {
+		t.Fatalf("the owner resumes the pauses: %v %q %v", paused, term, own)
+	}
+}

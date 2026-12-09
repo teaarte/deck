@@ -1474,3 +1474,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.projects_list` and `deck.triggers_list` give `paused_until`; `deck.attention_get` lists each paused module as
   an item of state `paused`, "<module> paused until <time>", with Resume, which Today shows.
   Modules: none; the master pauses a module with a term when the owner says "do not touch X until …" (skill dispatch).
+- 2026-12-09: a pause the owner set holds against agents: `project_pause` with `paused: false`, or with a new
+  `until`, on a paused module, and `trigger_pause` with `paused: false` on a paused trigger, are refused to the master
+  and to agents; only the owner resumes or moves a pause.
+  Modules: nothing.

@@ -161,11 +161,12 @@ LIMIT sqlc.arg(lim);
 DELETE FROM document WHERE id IN (SELECT d.id FROM document d
     JOIN project p ON p.id = d.project_id AND p.builtin = 1
     JOIN chat_topic t ON t.workspace_id = p.workspace_id AND t.deleted_at < sqlc.arg(before)
+    AND p.workspace_id = sqlc.arg(workspace_id)
     WHERE d.name GLOB 'topics/' || t.id || '/*');
 
 
 -- name: PurgeDeletedTopics :exec
-DELETE FROM chat_topic WHERE deleted_at < sqlc.arg(before);
+DELETE FROM chat_topic WHERE workspace_id = sqlc.arg(workspace_id) AND deleted_at < sqlc.arg(before);
 
 
 -- name: DeleteWaitingMessage :execrows

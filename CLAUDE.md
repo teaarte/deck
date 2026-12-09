@@ -103,10 +103,12 @@ hold; look inside a package for the rest.
   through it. `AsPublic` lets a test's service on loopback stand for a public one.
 - `internal/upgrade` — what an older deck left raised to what this one reads: the Go migrations of the base
   (`Migrations` after v0.3.2), the floor of updates (`Floored`: a base before v0.3.2 is refused),
-  a manifest of format 16 or 17 an import brings raised to format 18, the current one (`Manifest`).
+  a manifest of format 16 or later an import brings raised to the current one, `manifest.FormatVersion` (`Manifest`).
 - `internal/modelproxy` — deck's proxy of models: what a call asks (`AskOf`), one `Handler(Policy)` for scripts and
   agent turns, `SendHops` the one loop of fallbacks, the usage of an answer; every connection, a local one too, goes
   through the transport of its `Target` (`app/models` `Service.target`), the place a node's connection takes.
+- `internal/money` — how deck writes a sum (`Dollars`, the rule the client's `format.ts` shares) and what the calls of a
+  model spent (`Spent`).
 - `internal/fault` — the one form of a failure: a type of a closed set, whose it is, text and details; a script
   reports its own as `{"error", "type", "details"}` on stdout with a non-zero exit. One Go type of a failure,
   `*fault.F`: a refusal of a call at its entry is one of a kind `fault.Call…` that only the constructors of `registry`
@@ -136,8 +138,9 @@ hold; look inside a package for the rest.
 - `internal/files` — the files a command input points to and tools answer with (the files service is `app/files`).
 - `internal/home` — the layout of deck's folder, the one check that a path is inside a folder (`Within`, `Real`,
   `Resolve`) and the one way to write a file whole (`WriteFile`, `Create`/`Keep`, `Fresh`).
-- `internal/auth` — signing the owner's devices in: codes of `deck pair`, passkeys by origin, a device for each
-  browser, the sessions of their cookies; no owner token.
+- `internal/auth` — signing the owner's devices in: codes of `deck pair`, passkeys by origin, a device without a
+  passkey by a code the owner approves with a passkey, a device for each browser, the sessions of their cookies; no
+  owner token.
 - `internal/boxes` — the one place the rights of a module become the box of its program (it imports `manifest`, so it
   cannot fold into `sandbox`, a package of the same layer).
 - `internal/node` — a node (`deck -join`): deck's side holds the one connection each node opened, the node's side

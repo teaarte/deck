@@ -64,7 +64,7 @@ SELECT * FROM feed WHERE id = ?;
 UPDATE feed SET undone_at = CAST(sqlc.arg(now) AS TEXT) WHERE id = sqlc.arg(id) AND undone_at IS NULL;
 
 -- name: PurgeOldNotes :exec
-DELETE FROM feed WHERE kind = 'note' AND for_master = 0 AND (read_at IS NOT NULL OR author != 'deck')
+DELETE FROM feed WHERE workspace_id = sqlc.arg(workspace_id) AND kind = 'note' AND for_master = 0 AND (read_at IS NOT NULL OR author != 'deck')
   AND created_at < CAST(sqlc.arg(before) AS TEXT);
 
 -- name: AddMasterNote :exec

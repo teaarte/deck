@@ -62,9 +62,9 @@ var defs = []def{
 	keeping("keep_undo_days", "Days the copy to undo a change made without you stays; the change's line stays after", 7, 365, days),
 	keeping("keep_trigger_runs", "Runs of each trigger kept, the failed ones besides", 100, 10000,
 		[]string{"10", "50", "100", "500", "1000", "10000"}),
-	keeping("keep_deleted_days", "Days a deleted document stays with its revisions", 30, 3650, days),
+	keeping("keep_deleted_days", "Days a deleted document or chat topic stays with its revisions or summary", 30, 3650, days),
 	keeping("keep_topics_days", "Days a chat topic untouched stays whole; after, its summary stays", 365, 3650, days),
-	keeping("keep_runs_days", "Days a run keeps its whole input and result; after, their start", journalKept, 3650, days),
+	keeping("keep_runs_days", "Days a run keeps its whole input and result, and the journal of calls, spend and notes its rows; after, a run's start", journalKept, 3650, days),
 	keeping("keep_transcripts_days", "Days the transcripts of the agents' programs stay", 30, 3650, days),
 	keeping("keep_caches_days", "Days a cache of a module stays untouched", cachesKept, 3650, days),
 }
@@ -105,11 +105,6 @@ func Keep(ctx context.Context, q *db.Queries, workspace, project int64, name str
 		}
 	}
 	return get(ctx, q, workspace, name, 0).(int64)
-}
-
-// Default is the default of a number setting.
-func Default(name string) int64 {
-	return defs[slices.IndexFunc(defs, func(d def) bool { return d.name == name })].of(0).(int64)
 }
 
 // Keeps says a setting is a term of keeping, which a module may set otherwise.

@@ -158,7 +158,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 }
 
 // keyProviders are the providers of models by a key deck knows the address of, then the owner's own server by its
-// address; the master's first-setup skill names the same ones.
+// address; the one home of their addresses.
 var keyProviders = []struct{ name, title, text, url, api string }{
 	{"openrouter", "OpenRouter", "One key for many models, paid and free", "https://openrouter.ai/api/v1", "openai"},
 	{"groq", "Groq", "Fast models with a free key", "https://api.groq.com/openai/v1", "openai"},

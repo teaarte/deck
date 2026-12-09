@@ -22,9 +22,9 @@ type diagramNode struct {
 	Actions []map[string]any `json:"actions"`
 }
 
-// TestMemoryIsOneDiagramOfDecksBlocks: Memory is one diagram, a node opens its one place or none, sleep changes its
-// model by a press with no ask, lessons wait behind a button. spec: MST-022, SCR-034, DMST-019
-func TestMemoryIsOneDiagramOfDecksBlocks(t *testing.T) {
+// TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat: kinds, For a while, then what feeds what, a node opening its
+// one place or none; sleep's model by a press, lessons behind a button. spec: MST-022, SCR-034, DMST-019
+func TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
 	check := harness.NewCatalogCheck(t)

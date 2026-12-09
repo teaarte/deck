@@ -537,12 +537,17 @@ func (q *Queries) MarkFeedUndone(ctx context.Context, arg MarkFeedUndoneParams) 
 }
 
 const purgeOldNotes = `-- name: PurgeOldNotes :exec
-DELETE FROM feed WHERE kind = 'note' AND for_master = 0 AND (read_at IS NOT NULL OR author != 'deck')
-  AND created_at < CAST(?1 AS TEXT)
+DELETE FROM feed WHERE workspace_id = ?1 AND kind = 'note' AND for_master = 0 AND (read_at IS NOT NULL OR author != 'deck')
+  AND created_at < CAST(?2 AS TEXT)
 `
 
-func (q *Queries) PurgeOldNotes(ctx context.Context, before string) error {
-	_, err := q.db.ExecContext(ctx, purgeOldNotes, before)
+type PurgeOldNotesParams struct {
+	WorkspaceID int64
+	Before      string
+}
+
+func (q *Queries) PurgeOldNotes(ctx context.Context, arg PurgeOldNotesParams) error {
+	_, err := q.db.ExecContext(ctx, purgeOldNotes, arg.WorkspaceID, arg.Before)
 	return err
 }
 

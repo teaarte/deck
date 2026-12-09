@@ -3,11 +3,11 @@ import { ActionIcon, Group, Menu, Stack, Text } from '@mantine/core';
 import { IconClock, IconDots, IconHandStop } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useClock } from '../hooks/useClock';
-import type { ChatValue } from '../lib/catalog.gen';
+import type { Action, ChatValue } from '../lib/catalog.gen';
 import { ActionButton } from './actions/ActionButton';
+import { choices } from './actions/ActionInput';
 import { Failed } from './actions/Failed';
-import { askLater, LATER } from './actions/pressStore';
-import { Holding } from './actions/usePress';
+import { Holding, usePress } from './actions/usePress';
 import { actionKeys, useVisibleActions } from './actions/useVisibleActions';
 import { Deadline } from './Deadline';
 import { Details } from './Details';
@@ -16,16 +16,12 @@ import { Details } from './Details';
 // it: heading names its kind, count how many asks of one subject it answers.
 export type Ask = NonNullable<ChatValue['asks']>[number] & { heading?: string; count?: number };
 
-// WHEN are the words of the times Later offers, in the order of LATER; the last is the one it takes by default.
-const WHEN = ['In an hour', 'This evening', 'Tomorrow morning'];
-
 // AskCard is the one card of an ask in the island and the chat: heading, headline, why, mechanics under details, two
 // buttons in view, the rest and Later (set aside on the server) in its menu; onGone tells it went. spec: SCR-041
 export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone?: () => void; className?: string }
   & HTMLAttributes<HTMLDivElement>) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
-  const [error, setError] = useState('');
   const acts = useVisibleActions(ask.actions);
   if (gone) return null;
   const go = () => { setGone(true); onGone?.(); };
@@ -33,11 +29,6 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
   const keys = actionKeys(acts);
   const rest = acts.slice(2);
   const details = [ask.change, ask.details].filter(Boolean).join('\n');
-  const aside = async (i: number) => {
-    const failed = await askLater(ask.id, LATER[i]);
-    setError(failed);
-    if (!failed) go();
-  };
   return (
     <Stack gap={8} className={className} data-ask={ask.id} data-kind={ask.kind} {...attrs}>
       <Group justify="space-between" gap="xs" wrap="nowrap">
@@ -55,30 +46,40 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
       </Stack>
       {details && <Details text={details} />}
       <Holding.Provider value={go}>
-        <Failed error={error} onClose={() => setError('')}>
-          <Group gap={6} data-ask-buttons>
-            {acts.slice(0, 2).map((a, i) => <ActionButton key={keys[i]} act={a} />)}
-            {(rest.length > 0 || later) && (
-              <Menu position="bottom-end" keepMounted closeOnItemClick={false} withinPortal shadow="md">
-                <Menu.Target>
-                  <ActionIcon variant="default" size={30} aria-label={t('More')} data-ask-more><IconDots size={16} /></ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown p={4} miw={200} data-ask-menu={ask.id}>
-                  <Stack gap={2}>
-                    {rest.map((a, i) => <ActionButton key={keys[2 + i]} act={a} inMenu />)}
-                    {later && <Menu.Label data-verb={later.verb}>{later.label}</Menu.Label>}
-                    {later && LATER.map((until, i) => (
-                      <Menu.Item key={until} leftSection={<IconClock size={14} />} data-later={until} data-default={i === LATER.length - 1 || undefined}
-                        onClick={() => void aside(i)}>{t(WHEN[i])}</Menu.Item>
-                    ))}
-                  </Stack>
-                </Menu.Dropdown>
-              </Menu>
-            )}
-          </Group>
-        </Failed>
+        <Group gap={6} data-ask-buttons>
+          {acts.slice(0, 2).map((a, i) => <ActionButton key={keys[i]} act={a} />)}
+          {(rest.length > 0 || later) && (
+            <Menu position="bottom-end" keepMounted closeOnItemClick={false} withinPortal shadow="md">
+              <Menu.Target>
+                <ActionIcon variant="default" size={30} aria-label={t('More')} data-ask-more><IconDots size={16} /></ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown p={4} miw={200} data-ask-menu={ask.id}>
+                <Stack gap={2}>
+                  {rest.map((a, i) => <ActionButton key={keys[2 + i]} act={a} inMenu />)}
+                  {later && <Later act={later} />}
+                </Stack>
+              </Menu.Dropdown>
+            </Menu>
+          )}
+        </Group>
       </Holding.Provider>
     </Stack>
+  );
+}
+
+// Later is the server's Later of an ask in its menu: a time to pick each, the last the one it takes by default.
+function Later({ act }: { act: Action }) {
+  const { send, error, clear } = usePress(act);
+  return (
+    <Failed error={error} onClose={clear}>
+      <Stack gap={2}>
+        <Menu.Label data-verb={act.verb}>{act.label}</Menu.Label>
+        {choices(act).map((c, i, all) => (
+          <Menu.Item key={c.value} leftSection={<IconClock size={14} />} data-later={c.value} data-default={i === all.length - 1 || undefined}
+            onClick={() => void send({ [act.input!]: c.value })}>{c.label}</Menu.Item>
+        ))}
+      </Stack>
+    </Failed>
   );
 }
 

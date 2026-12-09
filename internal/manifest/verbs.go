@@ -35,7 +35,7 @@ var verbs = map[string]button{
 var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
 
 // roles say what the client does with a verb's button: opens is a row's opener, always the yes for good, resumes a
-// message that may go empty, aside sets an ask aside with no call, follows opens the run its call started.
+// message that may go empty, aside the Later of an ask's card, picked in its menu, follows opens the run its call started.
 var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside", "run_again": "follows"}
 
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.

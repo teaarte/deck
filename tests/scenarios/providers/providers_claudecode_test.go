@@ -16,6 +16,7 @@ import (
 	deckhome "deck2/internal/home"
 	"deck2/internal/provider"
 	"deck2/internal/sandbox"
+	"deck2/internal/store"
 	"deck2/tests/harness"
 )
 
@@ -128,16 +129,21 @@ func TestCLIThatDoesNotExitAfterItsResultIsKilled(t *testing.T) {
 			c.Stream(0, "ok.jsonl")
 			c.Before(fmt.Sprintf(`DECK_FAKE_MCP=hold '%s' "$c/alive"%s &
 until [ -e "$c/alive.held" ]; do sleep 0.05; done`, harness.Fakes, tc.out))
-			c.After(tc.after)
+			// The CLI marks when its stream, the result in it, is out.
+			c.After(`: > "$c/streamed"; ` + tc.after)
 			e := harness.New(t, harness.WithCLI(c))
 			p := e.Project("plain", harness.Declared(harness.OnLogin(harness.PlainManifest)))
-			start := time.Now()
 			got := e.WaitState(e.Run(p, "work"), "done", "error")
 			if got.State != "done" || !strings.Contains(string(got.Result), "ok") {
 				t.Fatalf("the result must be kept, got %+v", got)
 			}
-			if d := time.Since(start); d > harness.Within(4*time.Second) {
-				t.Fatalf("took %s", d)
+			// From the result to the end of the run: the linger and the kill, which a loaded machine does not stretch.
+			streamed, err := os.Stat(filepath.Join(c.Dir, "calls", "1", "streamed"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if end, err := store.ParseTime(got.FinishedAt); err != nil || end.Sub(streamed.ModTime()) > harness.Within(2*time.Second) {
+				t.Fatalf("the run ends %v after the result (%v)", end.Sub(streamed.ModTime()), err)
 			}
 			f, err := os.Open(filepath.Join(c.Dir, "calls", "1", "alive"))
 			if err != nil {

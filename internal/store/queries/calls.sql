@@ -58,7 +58,7 @@ ORDER BY id DESC LIMIT sqlc.arg(lim);
 
 
 -- name: PurgeOldToolCalls :exec
-DELETE FROM tool_call WHERE created_at < CAST(sqlc.arg(before) AS TEXT) AND outcome NOT IN ('making', 'started', 'unknown') AND run != 'running'
+DELETE FROM tool_call WHERE tool_call.workspace_id = sqlc.arg(workspace_id) AND created_at < CAST(sqlc.arg(before) AS TEXT) AND outcome NOT IN ('making', 'started', 'unknown') AND run != 'running'
   AND (ask_id IS NULL OR ask_id NOT IN (SELECT id FROM ask WHERE state = 'open'))
   AND (process_id IS NULL OR process_id NOT IN (SELECT id FROM process WHERE finished_at IS NULL));
 

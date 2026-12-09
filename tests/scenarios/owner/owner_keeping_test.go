@@ -276,3 +276,44 @@ func TestKeepingRemovesNoTranscriptThroughALink(t *testing.T) {
 		}
 	}
 }
+
+// TestTheJournalNotesAndDeletedTopicsKeepByTheOwnersTerms: the journal of calls and spend and the feed's notes go by
+// the workspace's keep_runs_days, deleted chat topics by its keep_deleted_days, never by a term of the code. spec: OPS-018
+func TestTheJournalNotesAndDeletedTopicsKeepByTheOwnersTerms(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	id := e.Project("ideas", harness.IdeasManifest)
+	e.Must("deck.setting_set", map[string]any{"name": "keep_runs_days", "value": "365"}, nil)
+	e.Must("deck.setting_set", map[string]any{"name": "keep_deleted_days", "value": "60"}, nil)
+	now := e.Clock.Now()
+	const day = 24 * time.Hour
+	ago := func(d time.Duration) string { return store.Time(now.Add(-d)) }
+	var ws int64
+	// The workspace of the module, which deck shows nowhere.
+	e.SQLRow(`SELECT workspace_id FROM project WHERE id = ?`, id).Scan(&ws)
+	for _, at := range []time.Duration{200 * day, 400 * day} {
+		// A call, a spend and a read note of the past, as months of use leave them.
+		e.SQL(`INSERT INTO tool_call (workspace_id, project_id, tool, need, outcome, created_at) VALUES (?, ?, 'deck.records_list', 'read', 'ok', ?)`,
+			ws, id, ago(at))
+		// Its spend.
+		e.SQL(`INSERT INTO llm_call (workspace_id, project_id, gen_ai_provider_name, created_at) VALUES (?, ?, 'openai', ?)`, ws, id, ago(at))
+		// Its note.
+		e.SQL(`INSERT INTO feed (workspace_id, project_id, kind, author, text, created_at, read_at) VALUES (?, ?, 'note', 'ideas', 'a line', ?, ?)`,
+			ws, id, ago(at), ago(at))
+	}
+	for _, at := range []time.Duration{50 * day, 70 * day} {
+		// A chat topic deleted then.
+		e.SQL(`INSERT INTO chat_topic (workspace_id, title, updated_at, deleted_at) VALUES (?, 'a talk', ?, ?)`, ws, ago(at), ago(at))
+	}
+	e.Clock.Add(day + time.Hour)
+	e.Tick()
+	var calls, spend, notes, topics int64
+	// What the journal, the feed and the chat keep, which deck shows nowhere whole.
+	e.SQLRow(`SELECT (SELECT COUNT(*) FROM tool_call WHERE tool = 'deck.records_list' AND need = 'read'),
+		(SELECT COUNT(*) FROM llm_call WHERE gen_ai_provider_name = 'openai'),
+		(SELECT COUNT(*) FROM feed WHERE kind = 'note' AND text = 'a line'),
+		(SELECT COUNT(*) FROM chat_topic WHERE deleted_at IS NOT NULL)`).Scan(&calls, &spend, &notes, &topics)
+	if got := fmt.Sprintf("calls %d, spend %d, notes %d, deleted topics %d", calls, spend, notes, topics); got != "calls 1, spend 1, notes 1, deleted topics 1" {
+		t.Fatalf("each keeps by the owner's term, the older row gone: %s", got)
+	}
+}

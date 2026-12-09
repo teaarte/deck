@@ -1648,3 +1648,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   running check answers `{"checking", "queued": true}` and runs one more after it; on a node away or with its program
   not installed it is refused with that reason.
   Modules: nothing; the master proposes an instruction from a turn that read a page.
+- 2026-12-09: a run of the master's `skin` that a new revision of the theme starts (its input names `theme`) makes
+  only the skins and their layers and keeps every widget's blocks; only the owner's press ("Refresh all cards", a
+  card's button) remakes a widget. Notes of the feed and the journal of calls and spend go by the workspace's
+  `keep_runs_days`, deleted chat topics by its `keep_deleted_days`.
+  Modules: nothing.

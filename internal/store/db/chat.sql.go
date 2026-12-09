@@ -857,11 +857,16 @@ func (q *Queries) OpenTopicProcess(ctx context.Context, topicID int64) (Process,
 }
 
 const purgeDeletedTopics = `-- name: PurgeDeletedTopics :exec
-DELETE FROM chat_topic WHERE deleted_at < ?1
+DELETE FROM chat_topic WHERE workspace_id = ?1 AND deleted_at < ?2
 `
 
-func (q *Queries) PurgeDeletedTopics(ctx context.Context, before sql.NullString) error {
-	_, err := q.db.ExecContext(ctx, purgeDeletedTopics, before)
+type PurgeDeletedTopicsParams struct {
+	WorkspaceID int64
+	Before      sql.NullString
+}
+
+func (q *Queries) PurgeDeletedTopics(ctx context.Context, arg PurgeDeletedTopicsParams) error {
+	_, err := q.db.ExecContext(ctx, purgeDeletedTopics, arg.WorkspaceID, arg.Before)
 	return err
 }
 
@@ -869,11 +874,17 @@ const purgeTopicSummaries = `-- name: PurgeTopicSummaries :exec
 DELETE FROM document WHERE id IN (SELECT d.id FROM document d
     JOIN project p ON p.id = d.project_id AND p.builtin = 1
     JOIN chat_topic t ON t.workspace_id = p.workspace_id AND t.deleted_at < ?1
+    AND p.workspace_id = ?2
     WHERE d.name GLOB 'topics/' || t.id || '/*')
 `
 
-func (q *Queries) PurgeTopicSummaries(ctx context.Context, before sql.NullString) error {
-	_, err := q.db.ExecContext(ctx, purgeTopicSummaries, before)
+type PurgeTopicSummariesParams struct {
+	Before      sql.NullString
+	WorkspaceID int64
+}
+
+func (q *Queries) PurgeTopicSummaries(ctx context.Context, arg PurgeTopicSummariesParams) error {
+	_, err := q.db.ExecContext(ctx, purgeTopicSummaries, arg.Before, arg.WorkspaceID)
 	return err
 }
 

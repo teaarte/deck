@@ -81,7 +81,7 @@ FROM llm_call WHERE process_id = ? AND connection_id IS NOT NULL AND duration_ms
 
 
 -- name: PurgeOldLLMCalls :exec
-DELETE FROM llm_call WHERE created_at < CAST(sqlc.arg(before) AS TEXT);
+DELETE FROM llm_call WHERE workspace_id = sqlc.arg(workspace_id) AND created_at < CAST(sqlc.arg(before) AS TEXT);
 
 
 -- name: ProjectSpendSince :one

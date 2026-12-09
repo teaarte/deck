@@ -1,0 +1,16 @@
+{
+  "catalog": {
+    "tokens": {
+      "accent": {"var": "--deck-accent"},
+      "glint": {"var": "--deck-glint"}
+    },
+    "classes": {
+      "card": "[data-card]",
+      "ribbon": "[data-ribbon]"
+    },
+    "parts": {
+      "island": {"selector": "[data-island]"},
+      "halo": {"selector": "[data-halo]"}
+    }
+  }
+}

@@ -45,7 +45,7 @@ type skinnedMsg struct {
 func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
-	var layerRefused []string
+	var layerRefused, told []string
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		switch c.Command() {
 		case "reply":
@@ -69,6 +69,9 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 			if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
 				_ = json.Unmarshal([]byte(m[1]), &in)
 			}
+			mu.Lock()
+			told = append(told, fmt.Sprintf("%s|%s", in.Theme, c.Req.Prompt+c.Req.Skills["widgets/SKILL.md"]))
+			mu.Unlock()
 			if in.Revision > 1 || len(in.Projects) != 1 {
 				return provider.Result{Text: "not yet"}
 			}
@@ -227,6 +230,16 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	}
 	if sk := read().Nodes["root"].Widget.Skin; sk == nil || sk.Look.Glow != 0.8 {
 		t.Fatalf("the skin of the revision is worn: %+v", sk)
+	}
+	mu.Lock()
+	run := strings.Join(told, "")
+	mu.Unlock()
+	// The run of a revision, no press of the owner, is told to keep what every widget shows.
+	for _, w := range []string{th.Name + "|", "An input with a theme is a new revision of the theme: make only the skins",
+		"keep every widget's blocks and save no manifest", "save no manifest", "not in a run of a new revision of the theme"} {
+		if !strings.Contains(run, w) {
+			t.Fatalf("a revision's run makes only the skin and keeps the widget (%q): %s", w, run)
+		}
 	}
 	var layered struct {
 		Root  string

@@ -593,13 +593,18 @@ func (q *Queries) MarkToolCallUnknown(ctx context.Context, arg MarkToolCallUnkno
 }
 
 const purgeOldToolCalls = `-- name: PurgeOldToolCalls :exec
-DELETE FROM tool_call WHERE created_at < CAST(?1 AS TEXT) AND outcome NOT IN ('making', 'started', 'unknown') AND run != 'running'
+DELETE FROM tool_call WHERE tool_call.workspace_id = ?1 AND created_at < CAST(?2 AS TEXT) AND outcome NOT IN ('making', 'started', 'unknown') AND run != 'running'
   AND (ask_id IS NULL OR ask_id NOT IN (SELECT id FROM ask WHERE state = 'open'))
   AND (process_id IS NULL OR process_id NOT IN (SELECT id FROM process WHERE finished_at IS NULL))
 `
 
-func (q *Queries) PurgeOldToolCalls(ctx context.Context, before string) error {
-	_, err := q.db.ExecContext(ctx, purgeOldToolCalls, before)
+type PurgeOldToolCallsParams struct {
+	WorkspaceID int64
+	Before      string
+}
+
+func (q *Queries) PurgeOldToolCalls(ctx context.Context, arg PurgeOldToolCallsParams) error {
+	_, err := q.db.ExecContext(ctx, purgeOldToolCalls, arg.WorkspaceID, arg.Before)
 	return err
 }
 

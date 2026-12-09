@@ -150,11 +150,25 @@ func TestRealBrowserTouchesThePasskeyForWhatTrustsForLong(t *testing.T) {
 	b.eval(submit)
 	b.until("the ask to touch the passkey", `document.querySelector('[data-touch="passkey"]')`)
 	b.shot("signin-touch-key")
+	if why := b.eval(`document.querySelector('[data-touch-why]').innerText`); why == "" || strings.HasPrefix(why, "deck: ") {
+		t.Fatalf("the dialog says why in deck's words, without its prefix: %q", why)
+	}
 	b.eval(`([...document.querySelectorAll('[data-touch-key] button')].find((x) => !x.hasAttribute('data-touch')).click(), '')`)
 	b.until("no link without a touch, and deck's word why", `!document.querySelector('[data-touch="passkey"]') && !document.querySelector('[data-outcome="done"]') && document.body.innerText.toLowerCase().includes('passkey')`)
 
 	b.eval(submit)
 	b.until("the ask to touch the passkey again", `document.querySelector('[data-touch="passkey"]')`)
+	// The authenticator holds no passkey for one touch, which then fails.
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+  const { credentials } = await page.deckAuthn.send('WebAuthn.getCredentials', { authenticatorId: page.deckAuthnId });
+  page.deckKept = credentials;
+  await page.deckAuthn.send('WebAuthn.clearCredentials', { authenticatorId: page.deckAuthnId });
+}`})
+	b.press(`[data-touch="passkey"]`)
+	b.until("a touch that failed says try again", `document.querySelector('[data-touch-error]')?.innerText.includes('try again')`)
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+  for (const credential of page.deckKept) await page.deckAuthn.send('WebAuthn.addCredential', { authenticatorId: page.deckAuthnId, credential });
+}`})
 	b.press(`[data-touch="passkey"]`)
 	b.until("the link made after the touch", `!document.querySelector('[data-touch="passkey"]') && document.querySelector('[data-outcome="done"]')?.innerText.includes('#pair=')`)
 	e.Clock.Add(4 * time.Minute)

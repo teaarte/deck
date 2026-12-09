@@ -38,11 +38,15 @@ func TestRefreshAllCardsIsOneRunOfOneStyle(t *testing.T) {
 		}
 		said.Store("skill", c.Req.Skills["widgets/SKILL.md"])
 		said.Store("prompt", c.Req.Prompt)
-		var in struct{ Projects []string }
+		var in struct {
+			Projects []string
+			Theme    string
+		}
 		if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
 			_ = json.Unmarshal([]byte(m[1]), &in)
 		}
 		said.Store("projects", in.Projects)
+		said.Store("theme", in.Theme)
 		var th struct {
 			Name     string
 			Revision int64
@@ -99,6 +103,9 @@ func TestRefreshAllCardsIsOneRunOfOneStyle(t *testing.T) {
 		if !strings.Contains(fmt.Sprint(skill), w) {
 			t.Fatalf("the turn's skill names the widget's format and keeps the shell the theme's (%q): %v", w, skill)
 		}
+	}
+	if v, _ := said.Load("theme"); v != "" {
+		t.Fatalf("the owner's refresh names no theme, so its run may make the widgets: %v", v)
 	}
 	if v, _ := said.Load("prompt"); !strings.Contains(fmt.Sprint(v), "one set in one style") {
 		t.Fatalf("the run's prompt makes the cards one set: %v", v)

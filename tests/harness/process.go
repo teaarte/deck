@@ -107,6 +107,7 @@ type Proc struct {
 	Empty       bool            `json:"empty"`
 	SilentSince string          `json:"silent_since"`
 	Deadline    string          `json:"deadline"`
+	FinishedAt  string          `json:"finished_at"`
 }
 
 // ProcWait is the wait of a process.

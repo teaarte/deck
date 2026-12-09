@@ -144,8 +144,8 @@ func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
 	}
 	e.Until("the token's ask", func() bool { return len(e.Asks()) == 1 })
 	e.Must("deck.ask_later", map[string]any{"ask": e.Asks()[0].ID}, nil)
-	if !shows(phone.Call, `"Set aside"`) || len(rowsOf(e, "Set aside")) != 2 {
-		t.Fatalf("another ask set aside shows Set aside again, with both: %+v", rowsOf(e, "Set aside"))
+	if !shows(phone.Call, `"Set aside"`) || len(e.TodayRows("Set aside")) != 2 {
+		t.Fatalf("another ask set aside shows Set aside again, with both: %+v", e.TodayRows("Set aside"))
 	}
 }
 

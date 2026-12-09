@@ -22,11 +22,12 @@ var (
 	testFunc      = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
 	scenarioFile  = regexp.MustCompile(`^(main|contract_[a-z]+|[a-z]+_[a-z0-9_]+)_test\.go$`)
 	indexID       = regexp.MustCompile(`"b0-`)
+	deckIndex     = regexp.MustCompile(`Screen\("",[^\n]*\)\["b\d+"\]`)
 	jsonKeys      = regexp.MustCompile(`\{\s*"[^"]+"\s*:\s*("[^"]*"|[-0-9.eE]+|%[-+#0-9.]*[a-zA-Z]|true|false|null|\[[^]{}]*\])\s*,\s*"`)
 )
 
-// Tests finds what breaks the conventions of scenarios under root: files by area and topic, the browser's tests in
-// theirs, no manifest version, token header, real switch, base, block id or JSON text by hand, SQL under a comment.
+// Tests finds what breaks the conventions of scenarios and the harness under root: files by area and topic, no manifest
+// version, token header, real switch, base, block id or JSON text by hand, SQL under a comment.
 func Tests(root string) ([]Violation, error) {
 	src, err := os.ReadFile(filepath.Join(root, "internal", "manifest", "types.go"))
 	if err != nil {
@@ -99,7 +100,23 @@ func Tests(root string) ([]Violation, error) {
 		}
 		return nil
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	helpers, _ := filepath.Glob(filepath.Join(root, "tests", "harness", "*.go"))
+	for _, path := range helpers {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return out, err
+		}
+		rel, _ := filepath.Rel(root, path)
+		for i, line := range strings.Split(string(b), "\n") {
+			if deckIndex.MatchString(line) {
+				out = append(out, Violation{filepath.ToSlash(rel), i + 1, "a block of deck's own screen by its position: find it by its title (e.ScreenBlock)"})
+			}
+		}
+	}
+	return out, nil
 }
 
 // commentAbove reports whether the statement at line i, or the call it is part of, has a comment line right above it.

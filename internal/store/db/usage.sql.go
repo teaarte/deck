@@ -207,11 +207,16 @@ func (q *Queries) ProjectSpendSince(ctx context.Context, arg ProjectSpendSincePa
 }
 
 const purgeOldLLMCalls = `-- name: PurgeOldLLMCalls :exec
-DELETE FROM llm_call WHERE created_at < CAST(?1 AS TEXT)
+DELETE FROM llm_call WHERE workspace_id = ?1 AND created_at < CAST(?2 AS TEXT)
 `
 
-func (q *Queries) PurgeOldLLMCalls(ctx context.Context, before string) error {
-	_, err := q.db.ExecContext(ctx, purgeOldLLMCalls, before)
+type PurgeOldLLMCallsParams struct {
+	WorkspaceID int64
+	Before      string
+}
+
+func (q *Queries) PurgeOldLLMCalls(ctx context.Context, arg PurgeOldLLMCallsParams) error {
+	_, err := q.db.ExecContext(ctx, purgeOldLLMCalls, arg.WorkspaceID, arg.Before)
 	return err
 }
 

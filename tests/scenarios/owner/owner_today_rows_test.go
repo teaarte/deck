@@ -35,7 +35,7 @@ func TestTodayListsWhatWaitsAsRowsWithItsProcessesUnder(t *testing.T) {
 	}
 	e.Until("two asks", func() bool { return len(e.Asks()) == 2 })
 
-	rows := rowsOf(e, "Decisions")
+	rows := e.TodayRows("Decisions")
 	if len(rows) != 2 {
 		t.Fatalf("two asks are two rows: %+v", rows)
 	}
@@ -58,11 +58,11 @@ func TestTodayListsWhatWaitsAsRowsWithItsProcessesUnder(t *testing.T) {
 	}
 
 	e.Must("deck.ask_later", map[string]any{"ask": rows[0].ID}, nil)
-	left := rowsOf(e, "Decisions")
+	left := e.TodayRows("Decisions")
 	if len(left) != 1 || fmt.Sprint(left[0].ID) == fmt.Sprint(rows[0].ID) {
 		t.Fatalf("the ask set aside leaves the rows: %+v", left)
 	}
-	aside := rowsOf(e, "Set aside")
+	aside := e.TodayRows("Set aside")
 	if len(aside) != 1 || fmt.Sprint(aside[0].ID) != fmt.Sprint(rows[0].ID) || aside[0].Title != rows[0].Title || len(aside[0].Actions) != 1 {
 		t.Fatalf("the ask set aside is a row of Set aside: %+v", aside)
 	}
@@ -73,12 +73,6 @@ func TestTodayListsWhatWaitsAsRowsWithItsProcessesUnder(t *testing.T) {
 	if b := e.Read("", "cockpit", nil).Find("Decisions"); b != nil {
 		t.Fatalf("nothing waits draws no Decisions: %+v", b)
 	}
-}
-
-// rowsOf are the rows of a list of Today by its title.
-func rowsOf(e *harness.Env, block string) []harness.ListItem {
-	e.T.Helper()
-	return harness.BlockData[[]harness.ListItem](e.T, e.ScreenBlock("", "cockpit", block, nil)["items"])
 }
 
 // TestReadAllClearsWhatWasWithoutAConfirm (SCR-023): Read all asks nothing; a failure's row is its run's title and a

@@ -44,25 +44,22 @@ func (s *Service) Daily(ctx context.Context, now time.Time) {
 	}
 }
 
-// notesKept is how long a note of the feed stays; topicsKept, a deleted chat topic.
-const (
-	notesKept  = 90 * 24 * time.Hour
-	topicsKept = 30 * 24 * time.Hour
-	// thumbsKept is how long a light copy of a picture of a data folder stays; one asked for again is made again.
-	thumbsKept = 30 * 24 * time.Hour
-)
+// thumbsKept is how long a light copy of a picture of a data folder stays; one asked for again is made again.
+const thumbsKept = 30 * 24 * time.Hour
 
 // cleanup removes expired records, files left without an owner, stale uploads, old journal rows and notify
 // lines, caches of modules and old agent work folders, and cuts the input and result of old runs.
 func (s *Service) cleanup(ctx context.Context, now time.Time) {
 	s.Expire(ctx, now)
 	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		deleted := store.At(now.Add(-topicsKept))
-		if err := q.PurgeTopicSummaries(ctx, deleted); err != nil {
+		ws, err := q.ListWorkspaces(ctx)
+		if err != nil {
 			return err
 		}
-		if err := q.PurgeDeletedTopics(ctx, deleted); err != nil {
-			return err
+		for _, w := range ws {
+			if err := purgeWorkspace(ctx, q, w, now); err != nil {
+				return err
+			}
 		}
 		if err := q.PurgeOrphanFiles(ctx); err != nil {
 			return err
@@ -70,13 +67,7 @@ func (s *Service) cleanup(ctx context.Context, now time.Time) {
 		if err := q.PurgeTrash(ctx, now.Add(-24*time.Hour).Unix()); err != nil {
 			return err
 		}
-		if err := q.PurgeStaleUploads(ctx, store.Time(now.Add(-24*time.Hour))); err != nil {
-			return err
-		}
-		// The journal of calls and spend keeps a row by the default term of runs, as it is of no module.
-		journal := store.Time(now.Add(-days(settings.Default("keep_runs_days"))))
-		return errors.Join(q.PurgeOldToolCalls(ctx, journal), q.PurgeOldLLMCalls(ctx, journal),
-			q.PurgeOldNotes(ctx, store.Time(now.Add(-notesKept))))
+		return q.PurgeStaleUploads(ctx, store.Time(now.Add(-24*time.Hour)))
 	})
 	if err != nil {
 		slog.Error("purge files", "err", err)
@@ -106,6 +97,22 @@ func (s *Service) cleanup(ctx context.Context, now time.Time) {
 			_ = os.RemoveAll(filepath.Join(s.Home.Runs(), r.Name()))
 		}
 	}
+}
+
+// purgeWorkspace removes by the workspace's terms of keeping the rows of no module's own: deleted chat topics with
+// their summaries by keep_deleted_days; the journal of calls and spend and the feed's notes by keep_runs_days. spec: OPS-018
+func purgeWorkspace(ctx context.Context, q *db.Queries, ws int64, now time.Time) error {
+	deleted := store.At(now.Add(-days(settings.Keep(ctx, q, ws, 0, "keep_deleted_days"))))
+	if err := q.PurgeTopicSummaries(ctx, db.PurgeTopicSummariesParams{WorkspaceID: ws, Before: deleted}); err != nil {
+		return err
+	}
+	if err := q.PurgeDeletedTopics(ctx, db.PurgeDeletedTopicsParams{WorkspaceID: ws, Before: deleted}); err != nil {
+		return err
+	}
+	journal := store.Time(now.Add(-days(settings.Keep(ctx, q, ws, 0, "keep_runs_days"))))
+	return errors.Join(q.PurgeOldToolCalls(ctx, db.PurgeOldToolCallsParams{WorkspaceID: ws, Before: journal}),
+		q.PurgeOldLLMCalls(ctx, db.PurgeOldLLMCallsParams{WorkspaceID: ws, Before: journal}),
+		q.PurgeOldNotes(ctx, db.PurgeOldNotesParams{WorkspaceID: ws, Before: journal}))
 }
 
 // listedMark marks a workspace whose first pass of the terms of keeping only listed what they remove, by its time.

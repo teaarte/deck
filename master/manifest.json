@@ -322,7 +322,7 @@
       "runs": "many",
       "executor": {
         "type": "agent",
-        "prompt": "Make the cards of the modules of the input one set in one style by the widgets skill: for each, a live widget of blocks from its data and a skin of how it lives, in the theme and revision of the input or else the one deck wears; never the card's shell; a module with nothing live stays as it is. Answer with one short line of how the cards look now.",
+        "prompt": "Make the cards of the modules of the input one set in one style by the widgets skill: for each, a live widget of blocks from its data and a skin of how it lives, in the theme and revision of the input or else the one deck wears; never the card's shell; a module with nothing live stays as it is. An input with a theme is a new revision of the theme: make only the skins and their layers, keep every widget's blocks and save no manifest. Answer with one short line of how the cards look now.",
         "skills": ["widgets"],
         "calls": [
           "deck.manifest_get",

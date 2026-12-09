@@ -271,7 +271,7 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	if q.Kind == ask.KindCall && q.State == ask.StateOpen {
 		r.Actions = append(r.Actions, explain(r.ID, tr))
 	}
-	r.Actions = append(r.Actions, later(ws))
+	r.Actions = append(r.Actions, later(ws, r.ID))
 	r.Details = r.details()
 	if r.account != "" && (q.Kind == ask.KindSignIn || s.signedOut(ctx, r.account)) {
 		r = s.signIn(ctx, q, r, tr, ws)
@@ -306,7 +306,7 @@ func (s *Service) signIn(ctx context.Context, q db.Ask, r askView, tr func(strin
 	sign.Primary = true
 	r.Kind, r.What, r.Why, r.Waits, r.Change, r.Allow = ask.KindSignIn, r.Headline, "", "", "", ""
 	r.Work, r.Always, r.Kept = "", "", false
-	r.Actions = []*manifest.Press{sign, later(ws)}
+	r.Actions = []*manifest.Press{sign, later(ws, r.ID)}
 	return r
 }
 
@@ -340,7 +340,6 @@ func merged(rows []askView) []askView {
 	return out
 }
 
-// later is the last button of every ask: it sets the ask aside where it is shown, and it waits on Today.
 // explainText is the owner's message the Explain button of a request sends.
 const explainText = "Explain this request: what changes, why, which rights and what I risk."
 
@@ -351,9 +350,16 @@ func explain(id int64, tr func(string) string) *manifest.Press {
 	return p
 }
 
-func later(ws map[string]string) *manifest.Press {
-	label, icon := manifest.Verb(ws, "later")
-	return &manifest.Press{Verb: "later", Label: label, Icon: icon}
+// later is the last button of every ask: it sets the ask aside until the time the owner picks, the last the one
+// deck.ask_later takes without one, and it waits on Today. spec: SCR-036
+func later(ws map[string]string, ask int64) *manifest.Press {
+	p := manifest.Answer("later", registry.Deck("ask_later"), "until", map[string]any{"ask": ask})
+	p.Label, p.Icon = manifest.Verb(ws, "later")
+	p.Hold, p.Options = true, []string{LaterHour, LaterEvening, LaterMorning}
+	for _, w := range []string{"In an hour", "This evening", "Tomorrow morning"} {
+		p.Labels = append(p.Labels, manifest.Tr(ws, w))
+	}
+	return p
 }
 
 // details are what a request keeps under its disclosure, never shown at once: its diff, where its text came from, who

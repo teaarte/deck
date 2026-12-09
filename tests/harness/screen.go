@@ -454,8 +454,7 @@ func (e *Env) AllModels(extra map[string]any) []ListItem {
 // changes, the module and who waits under it, its details and its buttons.
 func (e *Env) CockpitItems() []ListItem {
 	e.T.Helper()
-	var rows []ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b0"]["items"], &rows)
+	rows := e.TodayRows("Decisions")
 	var asks []struct {
 		ID                          int64
 		Why, Waits, Change, Details string
@@ -472,7 +471,7 @@ func (e *Env) CockpitItems() []ListItem {
 			rows[i].Text = strings.Join(slices.DeleteFunc([]string{a.Why, a.Waits, a.Change}, func(s string) bool { return s == "" }), "\n")
 			rows[i].Details = a.Details
 			// Later is the card's own menu, not a button of a call.
-			rows[i].Actions = slices.DeleteFunc(a.Actions, func(b map[string]any) bool { return b["command"] == nil && b["screen"] == nil })
+			rows[i].Actions = slices.DeleteFunc(a.Actions, func(b map[string]any) bool { return b["role"] == "aside" })
 			if a.Kind == "question" && len(a.Payload.Questions) > 0 {
 				rows[i].Questions = a.Payload.Questions
 			}
@@ -484,9 +483,28 @@ func (e *Env) CockpitItems() []ListItem {
 // CockpitRunning are the rows of what runs now on Today.
 func (e *Env) CockpitRunning() []ListItem {
 	e.T.Helper()
-	var items []ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b3"]["items"], &items)
-	return items
+	return e.TodayRows("Running")
+}
+
+// TodayRows are the items of Today's block of this title, none while its when hides it; a title Today does not ship
+// or items that do not decode fail the test.
+func (e *Env) TodayRows(title string) []ListItem {
+	e.T.Helper()
+	var shipped struct{ Blocks []struct{ Title string } }
+	raw, err := os.ReadFile(filepath.Join(Root, "internal", "app", "screens", "shipped", "cockpit.json"))
+	if err == nil {
+		err = json.Unmarshal(raw, &shipped)
+	}
+	if err != nil || !slices.ContainsFunc(shipped.Blocks, func(b struct{ Title string }) bool { return b.Title == title }) {
+		e.T.Fatalf("Today ships no block %q: %v", title, err)
+	}
+	if id, _ := e.FindBlock("", "cockpit", title); id == "" {
+		return nil
+	}
+	if raw, ok := e.ScreenBlock("", "cockpit", title, nil)["items"]; ok {
+		return BlockData[[]ListItem](e.T, raw)
+	}
+	return nil
 }
 
 // DialogsOf are the inputs of deck.screen_get that open each dialog of a screen.

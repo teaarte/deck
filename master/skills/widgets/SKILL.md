@@ -19,6 +19,8 @@ any theme is of one family and differs only in what it shows and how that lives.
 - On the owner's word: the card's button or a message, for that one module.
 - On a run of the command `skin`: the owner's "Refresh all cards" while arranging the tiles, or a new revision of the
   theme deck wears. It names every module of the run in `projects`: make all their cards in one pass, as one set.
+- A run of `skin` with `theme` in its input is a new revision of the theme, no press of the owner: make only the skins
+  and their layers (steps 5 and 6); keep every widget's blocks as they are and save no manifest.
 - Never on your own, and never to show a card: a look is made once and worn until the next.
 
 ## How
@@ -30,8 +32,8 @@ any theme is of one family and differs only in what it shows and how that lives.
 3. Decide what is live in it. Live is what changes: a count of what waits for the owner, a value, a trend over its
    records, the newest items, a state, a button the owner presses often. A module with nothing live (no records, no
    value that changes, no command worth a press) stays as it is: save nothing for it, neither widget nor skin.
-4. The widget, by `deck.manifest_format_get` (the `widget` and its blocks), from the module's data to its live part
-   to its actions:
+4. The widget, but not in a run of a new revision of the theme, by `deck.manifest_format_get` (the `widget` and its
+   blocks), from the module's data to its live part to its actions:
    - what waits for the owner first, as a `stat` or a `list` with `when`; then the value or the newest items; a `chart` only when the trend matters; an `actions` block of one or two of the module's own commands;
    - every `stat`, `list` and `chart` has a `title` in the owner's words; a block reads only the module's own
      collections and commands;

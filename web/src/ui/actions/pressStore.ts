@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { call, errorText } from '../../lib/api';
+import { call } from '../../lib/api';
 import catalogSchema from '../../lib/catalogSchema';
 import { liveRead } from '../../lib/live';
 import type { ProcessGet } from '../../lib/frame.gen';
@@ -61,16 +61,3 @@ export function followRun(process: number, onState: (p: RunState) => void, alive
 export const taken = (ids: number[]) => pressed.set(pressed.get().filter((id) => !ids.includes(id)));
 
 export const usePressed = () => useStore(pressed);
-
-// LATER are the times Later sets an ask aside until, the last the one it takes when the owner picks none.
-export const LATER = ['hour', 'evening', 'morning'] as const;
-
-// askLater sets an ask aside on the server until a time of LATER, on every device; it answers why it failed.
-export async function askLater(ask: number, until: (typeof LATER)[number]): Promise<string> {
-  try {
-    await call('deck.ask_later', { ask, until });
-    return '';
-  } catch (e) {
-    return errorText(e);
-  }
-}

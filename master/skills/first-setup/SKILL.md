@@ -25,12 +25,11 @@ deck needs one way to reach models; the owner picks, the first is the recommenda
 
 - **A subscription** of Claude or ChatGPT: Claude Code or Codex sign in on it and work as agents — the master and the
   agent commands of modules need an agent. Step 2.
-- **An OpenRouter key**: one key, many models, paid and free; a connection of `https://openrouter.ai/api/v1`.
-- **A free key** of Groq (`https://api.groq.com/openai/v1`) or NVIDIA (`https://integrate.api.nvidia.com/v1`): free
-  text models with limits.
+- **An OpenRouter key**: one key, many models, paid and free.
+- **A free key** of Groq or NVIDIA: free text models with limits.
 
 A key goes only into the form of its provider, which Add an account opens (`#/deck/settings?tab=Models&dialog=account`)
-and the owner fills in; never ask for a key in the chat. Without a subscription an agent is a strong model of a key
+and the owner fills in, its address set by deck; never ask for a key in the chat. Without a subscription an agent is a strong model of a key
 run by goose (step 3).
 
 ## 2. Agents: found, signed in, self-check

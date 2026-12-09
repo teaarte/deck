@@ -51,3 +51,22 @@ func TestEveryPartOfTheThemeIsDrawn(t *testing.T) {
 		t.Error(v.String())
 	}
 }
+
+func TestTheUndrawnCheckCatchesWhatNoClientDraws(t *testing.T) {
+	vs, err := lint.Undrawn("testdata/undrawn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, v := range vs {
+		got = append(got, v.String())
+	}
+	want := []string{
+		"schemas/theme.json:9: the class ribbon names data-ribbon, which no client file draws",
+		"schemas/theme.json:13: the part halo names data-halo, which no client file draws",
+		"schemas/theme.json:5: the token glint sets --deck-glint, which no client file reads",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}

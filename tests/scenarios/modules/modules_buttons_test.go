@@ -372,3 +372,22 @@ func TestAButtonSaysItsToneAndRole(t *testing.T) {
 		}
 	}
 }
+
+// TestThePartsOfAnItemAreGone: a save refuses a list's item.parts; one an older deck stored is read with a warning.
+func TestThePartsOfAnItemAreGone(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle))
+	parted := strings.Replace(harness.WebNotes, `"item": {"title": "title"}}`, `"item": {"title": "title", "parts": "[]"}}`, 1)
+	if parted == harness.WebNotes {
+		t.Fatal("the fixture lost its list Work")
+	}
+	e.Refused("deck.project_create", map[string]any{"name": "bad", "manifest": parted}, 422, "item parts: gone")
+	e.Project("web", harness.WebNotes)
+	// A list an older deck saved before its item's parts were gone.
+	e.PlantRevision("web", "manifest.json", parted)
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &read)
+	if !slices.ContainsFunc(read.Warnings, func(w string) bool { return strings.Contains(w, "item parts: gone") }) {
+		t.Fatalf("a stored item.parts is a warning on read: %v", read.Warnings)
+	}
+}

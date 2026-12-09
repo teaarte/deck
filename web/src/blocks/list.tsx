@@ -246,11 +246,6 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
       </Group>
       <div className={s.under}>
         {it.details && <Details text={it.details} />}
-        {it.parts && it.parts.length > 0 && (
-          <Stack gap={6} data-parts>
-            {it.parts.map((p) => <Part key={show(p.id)} part={p} />)}
-          </Stack>
-        )}
         {it.questions && <QuestionPicker questions={it.questions} act={answer} quiet={quiet} />}
         {later ? (
           <Group gap={6} wrap="wrap">
@@ -306,21 +301,5 @@ function Letter({ title, className }: { title: string; className: string }) {
   return (
     <span className={`${className} ${s.letter}`} data-letter={[...title.trim()][0]?.toUpperCase() ?? '?'} aria-hidden
       style={{ color: `var(--mantine-color-${color}-7)`, background: `var(--mantine-color-${color}-light)` }} />
-  );
-}
-
-// Part is a part of an item with buttons of its own, such as one request of a work: a press of its own that holds
-// steps the part aside, not the item, once it went through.
-function Part({ part }: { part: NonNullable<Item['parts']>[number] }) {
-  const [held, setHeld] = useState(false);
-  if (held) return null;
-  return (
-    <div className={s.part} data-part={show(part.id)}>
-      <Text fw={600} size="sm">{part.title}</Text>
-      {part.text && <Text size="xs" c="var(--deck-text-2)" className="deck-pre">{part.text}</Text>}
-      <Holding.Provider value={() => setHeld(true)}>
-        <Actions actions={part.actions} max={3} quiet />
-      </Holding.Provider>
-    </div>
   );
 }

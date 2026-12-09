@@ -188,9 +188,9 @@ func TestAYesToTheCallOfATokenRevokedMeanwhileMakesNothing(t *testing.T) {
 	}
 }
 
-// TestAByWorkPartKeepsItsDiffApart: the requests of one work to save two documents are two parts whose text holds no
-// diff and whose diff is a field of its own, which Today shows under the details of its card. spec: SCR-023
-func TestAByWorkPartKeepsItsDiffApart(t *testing.T) {
+// TestEachRequestKeepsItsDiffApart: the requests of one work to save two documents are two rows whose text holds no
+// diff and whose diff is a field of its own, which Today shows under the details of each card. spec: SCR-023
+func TestEachRequestKeepsItsDiffApart(t *testing.T) {
 	t.Parallel()
 	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -220,19 +220,14 @@ func TestAByWorkPartKeepsItsDiffApart(t *testing.T) {
 		t.Fatal("the agent saves")
 	}
 	diffs := []string{"+ Work on the new list.", "+ Keep the list short."}
-	var rows []struct {
-		Parts []struct {
-			ID                int64
-			Title, Text, Diff string
-		}
+	var rows []struct{ Text, Change, Diff string }
+	e.Must("deck.asks_list", nil, &rows)
+	if len(rows) != 2 {
+		t.Fatalf("the two saves of one work are two requests: %+v", rows)
 	}
-	e.Must("deck.asks_list", map[string]any{"by_work": true}, &rows)
-	if len(rows) != 1 || len(rows[0].Parts) != 2 {
-		t.Fatalf("the two saves of one work are one item of two parts: %+v", rows)
-	}
-	for i, p := range rows[0].Parts {
-		if strings.Contains(p.Text, diffs[0]) || strings.Contains(p.Text, diffs[1]) || !strings.Contains(p.Diff, diffs[i]) {
-			t.Fatalf("a part's text holds no diff, its diff field holds its save's: %+v", p)
+	for i, r := range rows {
+		if strings.Contains(r.Text+r.Change, diffs[0]) || strings.Contains(r.Text+r.Change, diffs[1]) || !strings.Contains(r.Diff, diffs[i]) {
+			t.Fatalf("a request's text holds no diff, its diff field holds its save's: %+v", r)
 		}
 	}
 	decisions := e.CockpitItems()

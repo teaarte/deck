@@ -456,8 +456,7 @@ type Item struct {
 	Actions string `json:"actions,omitempty"`
 	// Marks are small labels beside the title, each a text with an icon or the words of a logo; only on deck's screens.
 	Marks string `json:"marks,omitempty"`
-	// Parts are the parts of an item, each a title, text and buttons of its own, such as the requests of one work;
-	// only on deck's screens.
+	// Parts is gone: read only to warn, so a save refuses it.
 	Parts string `json:"parts,omitempty"`
 	// Links is an expression giving the ids of the nodes a node of a diagram leads to; Cron its schedules in cron syntax.
 	Links string `json:"links,omitempty"`

@@ -160,7 +160,6 @@ type Item struct {
 	Cover     *Picture `json:"cover,omitzero"`
 	Questions any      `json:"questions,omitzero"`
 	Marks     any      `json:"marks,omitzero"`
-	Parts     any      `json:"parts,omitzero"`
 	// Links are the ids of the items a node of a diagram leads to; Cron its schedules, which the client says in words.
 	Links   []any    `json:"links,omitzero"`
 	Cron    []string `json:"cron,omitzero"`

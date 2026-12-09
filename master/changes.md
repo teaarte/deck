@@ -1542,3 +1542,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   module" there sends the owner's wish of a new module to you in a new chat topic: ask what it should do and build it
   by the module-builder skill.
   Modules: nothing.
+- 2026-12-09: `deck.asks_list`'s `by_work` is gone, with its items' `parts` and the buttons `allow_all`, `deny_all`
+  and `allow_work_all`: each request is its own row. `deck.ask_answer`'s `also` takes only asks of the same subject. A
+  list's `item.parts` is gone: a manifest with it is read with a warning and saved only without it.
+  Modules: a screen drops `item.parts`; a call of `deck.asks_list` drops `by_work`.

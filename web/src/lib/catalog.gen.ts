@@ -462,15 +462,6 @@ export interface Data {
      * the schedules of a node of a diagram in cron syntax, which the client says in words
      */
     cron?: string[];
-    /**
-     * the parts of the item, each with buttons of its own
-     */
-    parts?: {
-      id: unknown;
-      title: string;
-      text?: string;
-      actions?: Action[];
-    }[];
     actions?: Action[];
   }[];
   /**

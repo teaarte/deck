@@ -487,7 +487,7 @@
             "type": "string"
           },
           "also": {
-            "description": "Other requests of the same process, or asks of the same subject, answered the same one by one after it",
+            "description": "Other asks of the same subject, answered the same one by one after it",
             "items": {
               "type": "integer"
             },
@@ -565,10 +565,6 @@
           "lang": {
             "description": "Language of the sentences of deck, such as ru; English without one",
             "type": "string"
-          },
-          "by_work": {
-            "description": "The requests of one process as one item, each in parts, with buttons that answer them all",
-            "type": "boolean"
           },
           "later": {
             "description": "Those the owner set aside too, each marked later",
@@ -755,142 +751,6 @@
             "module": {
               "type": "string"
             },
-            "parts": {
-              "items": {
-                "properties": {
-                  "actions": {
-                    "items": {
-                      "properties": {
-                        "chat": {
-                          "type": "boolean"
-                        },
-                        "command": {
-                          "type": "string"
-                        },
-                        "confirm": {
-                          "type": "boolean"
-                        },
-                        "download": {
-                          "type": "boolean"
-                        },
-                        "from_block": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "from_items": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "groups": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "hold": {
-                          "type": "boolean"
-                        },
-                        "icon": {
-                          "type": "string"
-                        },
-                        "input": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "labels": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "logos": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "notes": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "options": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "params": {
-                          "type": "object"
-                        },
-                        "parts": {
-                          "type": "string"
-                        },
-                        "pick": {
-                          "type": "string"
-                        },
-                        "primary": {
-                          "type": "boolean"
-                        },
-                        "project": {
-                          "type": "string"
-                        },
-                        "record": {
-                          "type": "integer"
-                        },
-                        "role": {
-                          "type": "string"
-                        },
-                        "screen": {
-                          "type": "string"
-                        },
-                        "stays": {
-                          "type": "boolean"
-                        },
-                        "tone": {
-                          "type": "string"
-                        },
-                        "until": {
-                          "type": "string"
-                        },
-                        "verb": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [],
-                      "type": "object"
-                    },
-                    "type": "array"
-                  },
-                  "diff": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "integer"
-                  },
-                  "text": {
-                    "type": "string"
-                  },
-                  "title": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "actions",
-                  "id",
-                  "title"
-                ],
-                "type": "object"
-              },
-              "type": "array"
-            },
             "payload": {},
             "process": {
               "type": "integer"
@@ -954,7 +814,7 @@
       ],
       "traits": [
         "brief:id,headline,kind",
-        "fields:by_work,fields,lang,later,project",
+        "fields:fields,lang,later,project",
         "read",
         "stays"
       ],
@@ -18741,7 +18601,8 @@
       },
       "topics": [
         "usage",
-        "processes"
+        "processes",
+        "projects"
       ],
       "traits": [
         "brief:day,account,cost_usd",

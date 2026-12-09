@@ -18,7 +18,6 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
-	"deck2/internal/words"
 )
 
 type asksListIn struct {
@@ -26,7 +25,6 @@ type asksListIn struct {
 	Lang    string `opt:"" desc:"Language of the sentences of deck, such as ru; English without one"`
 	// counts reads them only to count them, without why each waits.
 	counts bool
-	ByWork bool `json:"by_work" opt:"" desc:"The requests of one process as one item, each in parts, with buttons that answer them all"`
 	Later  bool `opt:"" desc:"Those the owner set aside too, each marked later"`
 }
 
@@ -77,8 +75,6 @@ type askView struct {
 	Topic int64 `json:"topic,omitempty"`
 	// Waits is why a request waits for the owner, in the owner's words: the row of the table of decisions it takes.
 	Waits string `json:"waits,omitempty"`
-	// Parts are the requests of one process an item of by_work holds, each with its own buttons.
-	Parts []askPart `json:"parts,omitempty"`
 	// Allow is the label of the yes with what it lets happen, for a call, a confirmation or a grant; its button says it.
 	Allow     string          `json:"-"`
 	Where     string          `json:"where"`
@@ -109,120 +105,7 @@ func (s *Service) asksList(ctx context.Context, act registry.Actor, in asksListI
 	rows, err := s.rows(ctx, act, registry.Lang(ctx), !in.counts, func(q db.Ask) bool {
 		return (pid == 0 || q.ProjectID.Int64 == pid) && (in.Later || !aside(q, now))
 	})
-	if err != nil || !in.ByWork {
-		return rows, err
-	}
-	return byWork(rows, words.In(registry.Lang(ctx))), nil
-}
-
-// askPart is a request in an item of by_work: what it is, what a yes allows and why it waits, and its buttons;
-// Diff is the change of a document a yes makes, apart from the text, for the details.
-type askPart struct {
-	ID      int64             `json:"id"`
-	Title   string            `json:"title"`
-	Text    string            `json:"text,omitempty"`
-	Diff    string            `json:"diff,omitempty"`
-	Actions []*manifest.Press `json:"actions"`
-}
-
-func partOf(r askView) askPart {
-	// Later is of the whole item, not of a part.
-	acts := slices.DeleteFunc(slices.Clone(r.Actions), func(a *manifest.Press) bool { return a.Verb == "later" })
-	return askPart{ID: r.ID, Title: cmp.Or(r.Headline, r.What), Text: r.lines(), Diff: r.Diff, Actions: acts}
-}
-
-// lines are what a request says under its headline: why the caller asks, why it waits and what a yes allows.
-func (r askView) lines() string {
-	what := r.Change
-	if what == "" && r.Diff == "" {
-		what = r.Where
-	}
-	return strings.Join(slices.DeleteFunc([]string{r.Why, r.Waits, what}, func(s string) bool { return s == "" }), "\n")
-}
-
-// byWork puts the open requests of one process in one item, in its first one's place: each a part with its own
-// buttons, and buttons that allow, allow for the work or say no to all of them at once.
-func byWork(rows []askView, ws map[string]string) []askView {
-	tr := func(text string) string { return manifest.TrText(ws, text) }
-	at := map[int64]int{}
-	out := make([]askView, 0, len(rows))
-	for _, r := range rows {
-		if r.Kind != ask.KindCall || r.Process == 0 || r.Expired || r.Count > 1 {
-			out = append(out, r)
-			continue
-		}
-		i, ok := at[r.Process]
-		if !ok {
-			at[r.Process] = len(out)
-			out = append(out, r)
-			continue
-		}
-		if len(out[i].Parts) == 0 {
-			out[i].Parts = []askPart{partOf(out[i])}
-		}
-		out[i].Parts = append(out[i].Parts, partOf(r))
-	}
-	for i, r := range out {
-		if len(r.Parts) == 0 {
-			continue
-		}
-		g := r
-		g.What = fmt.Sprintf(tr("This work asks for %d things"), len(r.Parts))
-		g.Change, g.Where, g.Allow, g.Always, g.Kept, g.Waits, g.Why, g.Payload = "", "", "", "", false, "", "", json.RawMessage("null")
-		g.Headline, g.Module, g.Diff, g.Read = "", "", "", ""
-		reads := []string{}
-		for _, p := range rows {
-			if p.Process != r.Process || !slices.ContainsFunc(r.Parts, func(x askPart) bool { return x.ID == p.ID }) {
-				continue
-			}
-			if p.Read != "" && !slices.Contains(reads, p.Read) {
-				reads = append(reads, p.Read)
-			}
-		}
-		g.Read = strings.Join(reads, "\n")
-		var also []int64
-		work := true
-		for _, p := range r.Parts[1:] {
-			also = append(also, p.ID)
-		}
-		for _, p := range r.Parts {
-			work = work && slices.ContainsFunc(p.Actions, func(a *manifest.Press) bool { return a.Verb == "allow_work" })
-		}
-		until := ""
-		for _, p := range r.Parts {
-			for _, a := range p.Actions {
-				if a.Until != "" && (until == "" || a.Until < until) {
-					until = a.Until
-				}
-			}
-		}
-		all := func(verb, answer string, primary bool) *manifest.Press {
-			a := button(r.ID, verb, answer)
-			a.Params["also"] = also
-			a.Until, a.Hold, a.Primary = until, true, primary
-			if label, icon := manifest.Verb(ws, verb); label != "" {
-				a.Label, a.Icon = label, icon
-			}
-			return a
-		}
-		no := all("deny_all", "deny", false)
-		// A no to all refuses these calls, and keeps no no to their rights.
-		no.Params["reason"] = tr("no to the requests of this work")
-		g.Actions = []*manifest.Press{all("allow_all", "allow", true), no}
-		if work {
-			g.Actions = append(g.Actions, all("allow_work_all", gateway.AllowWork, false))
-		}
-		g.Actions = append(g.Actions, later(ws))
-		var diffs []string
-		for _, p := range r.Parts {
-			if p.Diff != "" {
-				diffs = append(diffs, p.Title+"\n"+p.Diff)
-			}
-		}
-		g.Details = joined(strings.Join(diffs, "\n\n"), g.Read, g.By, g.Command)
-		out[i] = g
-	}
-	return out
+	return rows, err
 }
 
 // rows are the open asks and expired confirmations keep holds for, oldest first, in the owner's words.
@@ -344,7 +227,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		c, err := s.Registry.Lookup(ctx, q.WorkspaceID, f.Call.Command)
 		r.Turn = f.As == gateway.AsTurn
 		if err == nil && !r.Turn {
-			r.What = c.Tr(words.In(lang), lang, c.Title)
+			r.What = c.Titled(lang)
 		}
 		var in map[string]any
 		_ = json.Unmarshal(f.Call.Input, &in)

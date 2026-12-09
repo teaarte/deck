@@ -372,15 +372,9 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 			}
 		}
 		line := protocol.Item{ID: it["_id"], Actions: acts}
-		for _, m := range []struct {
-			key, e string
-			at     *any
-		}{{"marks", b.Item.Marks, &line.Marks}, {"parts", b.Item.Parts, &line.Parts}} {
-			if m.e == "" || !r.deck() {
-				continue
-			}
-			if v, err := r.eval(m.e, it); err == nil && v != nil {
-				*m.at = r.markWords(m.key, m.e, v)
+		if b.Item.Marks != "" && r.deck() {
+			if v, err := r.eval(b.Item.Marks, it); err == nil && v != nil {
+				line.Marks = r.markWords(b.Item.Marks, v)
 			}
 		}
 		line.Cover = r.cover(b, it)
@@ -445,9 +439,9 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 }
 
 // markWords says the texts of the marks an item's expression writes in the owner's language.
-func (r *renderer) markWords(key, expr string, v any) any {
+func (r *renderer) markWords(expr string, v any) any {
 	list, ok := v.([]any)
-	if key != "marks" || !ok {
+	if !ok {
 		return v
 	}
 	for _, x := range list {

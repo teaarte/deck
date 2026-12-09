@@ -27,19 +27,10 @@ got = [deck("notes.post", {"id": i, "text": "hi " + i})[0] for i in ["a", "b", "
 print(json.dumps({"got": got}))
 `
 
-// byWorkRow is an item of deck.asks_list with by_work.
-type byWorkRow struct {
+// waitRow is a request of deck.asks_list.
+type waitRow struct {
 	ID      int64
-	Kind    string
-	What    string
 	Waits   string
-	Process int64
-	Parts   []struct {
-		ID      int64
-		Title   string
-		Text    string
-		Actions []map[string]any
-	}
 	Actions []map[string]any
 }
 
@@ -51,9 +42,9 @@ func verbsOf(actions []map[string]any) []string {
 	return out
 }
 
-// TestTheRequestsOfOneWorkAreOneCard: the requests of one process are one item of by_work, a part each with its buttons
-// and why it waits, and buttons that answer all at once; each request opens Rights, where it is decided.
-func TestTheRequestsOfOneWorkAreOneCard(t *testing.T) {
+// TestEachRequestOfAWorkIsItsOwnRow: the requests of one process are a row each that says why it waits and opens
+// Rights, where it is decided; an answer takes along only asks of its subject. spec: SCR-023
+func TestEachRequestOfAWorkIsItsOwnRow(t *testing.T) {
 	t.Parallel()
 	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
 	e := harness.New(t)
@@ -62,52 +53,26 @@ func TestTheRequestsOfOneWorkAreOneCard(t *testing.T) {
 	if p := e.WaitState(e.Start("notes", "run", nil), "done", "error"); !strings.Contains(string(p.Result), "[202,202,202]") {
 		t.Fatalf("each post of the script waits for the owner: %+v", p)
 	}
-	var plain []byWorkRow
+	var plain []waitRow
 	e.Must("deck.asks_list", nil, &plain)
 	if len(plain) != 3 || plain[0].Waits != "Waits for your answer: you have not answered for this right yet" {
-		t.Fatalf("each request says why it waits: %+v", plain)
+		t.Fatalf("each request is a row that says why it waits: %+v", plain)
 	}
 	if v := verbsOf(plain[0].Actions); !strings.Contains(strings.Join(v, " "), "rights") || !strings.Contains(strings.Join(v, " "), "allow_always") {
 		t.Fatalf("a request opens Rights, where it is decided, and offers always: %v", v)
 	}
-	var ru []byWorkRow
+	var ru []waitRow
 	e.In("ru").Must("deck.asks_list", nil, &ru)
 	if len(ru) != 3 || ru[0].Waits == plain[0].Waits || ru[0].Waits == "" {
 		t.Fatalf("why it waits is in the owner's language: %+v", ru)
 	}
-	byWork := func() []byWorkRow {
-		var rows []byWorkRow
-		e.Must("deck.asks_list", map[string]any{"by_work": true}, &rows)
-		return rows
+	if code, out := e.Call("deck.ask_answer", map[string]any{"ask": plain[0].ID, "answer": "allow", "also": []int64{plain[1].ID}}); code != 422 {
+		t.Fatalf("an answer takes along only asks of its subject: %d %s", code, out)
 	}
-	rows := byWork()
-	if len(rows) != 1 || len(rows[0].Parts) != 3 || rows[0].What != "This work asks for 3 things" || !strings.HasPrefix(strings.Join(verbsOf(rows[0].Actions), " "), "allow_all deny_all") {
-		t.Fatalf("the requests of one work are one item with three parts and buttons for all: %+v", rows)
+	for _, r := range plain {
+		e.Answer(r.ID, "allow")
 	}
-	for _, p := range rows[0].Parts {
-		if !strings.Contains(p.Text, "Waits for your answer") || !strings.Contains(strings.Join(verbsOf(p.Actions), " "), "allow") {
-			t.Fatalf("each part says why it waits and has its own buttons: %+v", p)
-		}
-	}
-	e.Answer(rows[0].Parts[0].ID, "allow")
-	e.Until("the one allowed made", func() bool { return len(svc.Requests()) == 1 })
-	if rows = byWork(); len(rows) != 1 || len(rows[0].Parts) != 2 {
-		t.Fatalf("a part answered goes, the rest stay: %+v", rows)
-	}
-	all := rows[0].Actions[0]
-	if code, out := e.Call("deck.ask_answer", all["params"].(map[string]any)); code != 200 {
-		t.Fatalf("allow all: %d %s", code, out)
-	}
-	e.Until("all made", func() bool { return len(svc.Requests()) == 3 && len(byWork()) == 0 })
-
-	e.WaitState(e.Start("notes", "run", nil), "done", "error")
-	rows = byWork()
-	if code, out := e.Call("deck.ask_answer", map[string]any{"ask": rows[0].ID, "answer": "allow_always", "also": []int64{rows[0].Parts[1].ID}}); code != 422 {
-		t.Fatalf("always answers a right one at a time: %d %s", code, out)
-	}
-	if code, out := e.Call("deck.ask_answer", rows[0].Actions[1]["params"].(map[string]any)); code != 200 || len(byWork()) != 0 || len(svc.Requests()) != 3 {
-		t.Fatalf("deny all says no to each: %d %s, %d requests", code, out, len(svc.Requests()))
-	}
+	e.Until("all made", func() bool { return len(svc.Requests()) == 3 })
 }
 
 // TestAProcessSaysWhyItWaits: the page of a process that waits for the owner's answer to a call says why, by the row

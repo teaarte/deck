@@ -26,13 +26,6 @@ export type AsksList = {
   later_until?: string;
   link: string;
   module?: string;
-  parts?: {
-    actions: Action[];
-    diff?: string;
-    id: number;
-    text?: string;
-    title: string;
-  }[];
   payload: unknown;
   process?: number;
   project: string;

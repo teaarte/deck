@@ -122,7 +122,7 @@ func TestJournalShowsTheCallsOfTheGatewayTheSpendFilesAndSnapshots(t *testing.T)
 	harness.WaitEvent(t, stream, events.Event{Topic: "snapshots"})
 }
 
-// TestTheJournalKeepsHalfAYear: the daily cleanup drops calls older than 180 days and notes of the feed older than 90.
+// TestTheJournalKeepsHalfAYear: the daily cleanup drops calls and notes of the feed older than keep_runs_days, 180 by default.
 func TestTheJournalKeepsHalfAYear(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -140,12 +140,12 @@ func TestTheJournalKeepsHalfAYear(t *testing.T) {
 		t.Fatalf("the calls and the line are kept: %d %d", calls, notes)
 	}
 	e.App.Tick(context.Background(), time.Now().Add(91*24*time.Hour))
-	if journal() != calls || len(e.Notes()) != 0 {
-		t.Fatalf("after 91 days the calls stay and the note goes: %d %d", journal(), len(e.Notes()))
+	if journal() != calls || len(e.Notes()) != 1 {
+		t.Fatalf("after 91 days the calls and the note stay: %d %d", journal(), len(e.Notes()))
 	}
 	e.App.Tick(context.Background(), time.Now().Add(3*181*24*time.Hour))
-	if n := journal(); n != 0 {
-		t.Fatalf("after 181 days the calls go: %d", n)
+	if n := journal(); n != 0 || len(e.Notes()) != 0 {
+		t.Fatalf("after 181 days the calls and the note go: %d %d", n, len(e.Notes()))
 	}
 }
 

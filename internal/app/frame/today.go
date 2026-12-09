@@ -209,7 +209,7 @@ func (s *Service) todayCommands() []*registry.Command {
 			registry.OwnerSide, s.today).On(events.Asks, events.Feed, events.Processes, events.Health, events.Usage, events.Triggers, events.Projects, events.Secrets, events.Models, events.Assignments, events.Documents),
 		registry.Read("today_start_list", "What deck needs first",
 			"Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
-			registry.OwnerSide, s.todayStart).Brief("id", "kind", "title").On(events.Health, events.Projects, events.Secrets, events.Models, events.Settings),
+			registry.OwnerOnly, s.todayStart).Brief("id", "kind", "title").On(events.Health, events.Projects, events.Secrets, events.Models, events.Settings),
 	}
 }
 

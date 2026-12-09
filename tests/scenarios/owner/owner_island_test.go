@@ -230,6 +230,11 @@ func TestTheIslandSaysNoModelCanWorkAsAnAgent(t *testing.T) {
 		fmt.Sprint(l.Actions[0]["params"]) != "map[dialog:account tab:Models]" || l.Actions[0]["label"] != "Add an account" {
 		t.Fatalf("while no model works the island says so and its button adds an account: %+v", l)
 	}
+	var start []line
+	e.Must("deck.today_start_list", nil, &start)
+	if len(start) != 1 || start[0].Kind != l.Kind || start[0].Title != l.Title {
+		t.Fatalf("the island's line is the one Today starts with: %+v", start)
+	}
 	// The self-checks of the agents say they work again.
 	e.SQL(`DELETE FROM health WHERE subject LIKE 'provider:%'`)
 	if l := first(); l.Kind != "setup" || l.Title != "Set deck up with Deki" || len(l.Actions) != 1 || l.Actions[0]["command"] != "deck.chat_send" {

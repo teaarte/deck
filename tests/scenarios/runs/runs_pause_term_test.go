@@ -86,22 +86,20 @@ func TestAPauseWithATermLeavesTheModuleAloneUntilItEnds(t *testing.T) {
 	}
 
 	// Today lists the pause with its term and Resume.
-	var att struct {
-		Items []struct {
-			Project, State, Line string
-			Open                 struct{ Command, Verb string }
-		}
+	var paused []struct {
+		Project, State, Line string
+		Open                 struct{ Command, Verb string }
 	}
-	e.Must("deck.attention_get", map[string]any{}, &att)
+	e.Must("deck.project_pauses_list", map[string]any{}, &paused)
 	found := false
-	for _, it := range att.Items {
+	for _, it := range paused {
 		if it.State == "paused" && it.Project == "work" && strings.Contains(it.Line, "work paused until 2026-09-27") &&
 			it.Open.Command == "deck.project_pause" && it.Open.Verb == "resume" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatalf("Today's attention says the module is paused until its term, with Resume: %+v", att.Items)
+		t.Fatalf("Today's paused modules say the module is paused until its term, with Resume: %+v", paused)
 	}
 
 	// At its term the tick resumes it, and its schedule goes on from the next slot.
@@ -118,11 +116,9 @@ func TestAPauseWithATermLeavesTheModuleAloneUntilItEnds(t *testing.T) {
 	e.Clock.Add(31 * time.Minute)
 	e.Tick()
 	e.Until("the schedule to run after the pause", func() bool { return len(e.RunsOf("work", "job")) == 2 })
-	e.Must("deck.attention_get", map[string]any{}, &att)
-	for _, it := range att.Items {
-		if it.State == "paused" {
-			t.Fatalf("a resumed module leaves Today's attention: %+v", it)
-		}
+	e.Must("deck.project_pauses_list", map[string]any{}, &paused)
+	if len(paused) != 0 {
+		t.Fatalf("a resumed module leaves Today's paused modules: %+v", paused)
 	}
 }
 

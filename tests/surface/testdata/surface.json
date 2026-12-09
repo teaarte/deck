@@ -16263,8 +16263,7 @@
       "description": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
       "tool": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
       "callers": [
-        "owner",
-        "master"
+        "owner"
       ],
       "input": {
         "additionalProperties": false,
@@ -19865,8 +19864,7 @@
       "description": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
       "tool": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
       "callers": [
-        "owner",
-        "master"
+        "owner"
       ],
       "input": {
         "additionalProperties": false,
@@ -22379,7 +22377,6 @@
       "deck.project_draft_list",
       "deck.project_import",
       "deck.project_pause",
-      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.projects_list",
@@ -22407,7 +22404,6 @@
       "deck.theme_save",
       "deck.themes_list",
       "deck.today_get",
-      "deck.today_start_list",
       "deck.tokens_list",
       "deck.trigger_pause",
       "deck.trigger_run",
@@ -22722,7 +22718,6 @@
       "deck.project_draft_list",
       "deck.project_import",
       "deck.project_pause",
-      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.projects_list",
@@ -22749,7 +22744,6 @@
       "deck.theme_save",
       "deck.themes_list",
       "deck.today_get",
-      "deck.today_start_list",
       "deck.trigger_pause",
       "deck.trigger_run",
       "deck.triggers_list",
@@ -22880,7 +22874,6 @@
       "mcp__deck__project_draft_list",
       "mcp__deck__project_import",
       "mcp__deck__project_pause",
-      "mcp__deck__project_pauses_list",
       "mcp__deck__project_readiness_get",
       "mcp__deck__project_report",
       "mcp__deck__projects_list",
@@ -22908,7 +22901,6 @@
       "mcp__deck__theme_save",
       "mcp__deck__themes_list",
       "mcp__deck__today_get",
-      "mcp__deck__today_start_list",
       "mcp__deck__tokens_list",
       "mcp__deck__trigger_pause",
       "mcp__deck__trigger_run",
@@ -23057,7 +23049,6 @@
       "project_draft_list",
       "project_import",
       "project_pause",
-      "project_pauses_list",
       "project_readiness_get",
       "project_report",
       "projects_list",
@@ -23085,7 +23076,6 @@
       "theme_save",
       "themes_list",
       "today_get",
-      "today_start_list",
       "tokens_list",
       "trigger_pause",
       "trigger_run",
@@ -23243,7 +23233,6 @@
       "project_draft_list",
       "project_import",
       "project_pause",
-      "project_pauses_list",
       "project_readiness_get",
       "project_report",
       "projects_list",
@@ -23270,7 +23259,6 @@
       "theme_save",
       "themes_list",
       "today_get",
-      "today_start_list",
       "trigger_pause",
       "trigger_run",
       "triggers_list",

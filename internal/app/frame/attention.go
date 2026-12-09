@@ -238,7 +238,7 @@ func (s *Service) attentionCommands() []*registry.Command {
 			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
 		registry.Read("project_pauses_list", "Paused modules",
 			"Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
-			registry.OwnerSide, s.pausesList).Brief("project", "state", "line").On(events.Projects, events.Settings),
+			registry.OwnerOnly, s.pausesList).Brief("project", "state", "line").On(events.Projects, events.Settings),
 	}
 }
 

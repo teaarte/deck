@@ -145,14 +145,14 @@ func TestAMissingLoginAsksOnlyToSignIn(t *testing.T) {
 
 	// The owner signed in: the self-check's row of a login missing goes.
 	e.SQL(`DELETE FROM health WHERE subject = 'provider:claude-code'`)
-	as = oneAsks(e)
-	kinds := map[string]oneAsk{}
-	for _, x := range as {
-		kinds[x.Kind] = x
-	}
-	if len(as) != 2 || kinds["call"].button("allow") == nil || kinds["sign_in"].button("retry") == nil {
-		t.Fatalf("once signed in, the work's request of the right comes, and the stopped turn goes on: %+v", as)
-	}
+	e.Until("once signed in, the work's request of the right comes, and the stopped turn goes on", func() bool {
+		as = oneAsks(e)
+		kinds := map[string]oneAsk{}
+		for _, x := range as {
+			kinds[x.Kind] = x
+		}
+		return len(as) == 2 && kinds["call"].button("allow") != nil && kinds["sign_in"].button("retry") != nil
+	})
 }
 
 // TestAnAsksHeadlineIsDecksLineOfTheCall: an ask heads with deck's line of the call, the host it goes to among it and

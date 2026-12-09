@@ -94,11 +94,15 @@ type triggerView struct {
 	LastTone string `json:"last_tone,omitempty"`
 	// Work is the model that does the work of an agent or a model command, with the models that could.
 	provider.Work
-	// Order puts the schedule in the order of a day: each command by the time of day it runs, then the commands that
-	// run after it, Step deep in its chain; At is that time of day, empty for a chain no schedule starts.
+	// Order puts the schedule in the order of an agenda: each command by its next run, then the commands that run
+	// after it, Step deep in its chain; At is the time of day it runs, empty for a chain no schedule starts.
 	Order string `json:"order"`
 	Step  int    `json:"step"`
 	At    string `json:"at,omitempty"`
+	// Day is the heading of the agenda it stands under, the day of its chain's next run in the owner's words and zone.
+	Day string `json:"day"`
+	// Leads are the triggers that run after this one's command ends.
+	Leads []int64 `json:"leads,omitempty"`
 	// Held is a command after another whose chain's schedule is paused or of a draft: it does not run either.
 	Held bool `json:"held,omitempty"`
 }
@@ -158,7 +162,13 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 			}
 		}
 		if t.Kind == trigger.KindAfter {
-			v.Every = fmt.Sprintf(tr("after %s"), t.Spec)
+			after := t.Spec
+			if m != nil {
+				if c := m.Command(t.Spec); c != nil {
+					after = cmp.Or(manifest.Tr(manifest.Words(ws, m, registry.Lang(ctx)), c.Title), t.Spec)
+				}
+			}
+			v.Every = fmt.Sprintf(tr("after %s"), after)
 		}
 		key := fmt.Sprint(t.ProjectID, ".", t.Command)
 		w, ok := works[key]
@@ -202,13 +212,13 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 		}
 		out = append(out, v)
 	}
-	ordered(out, s.St.Now().In(settings.Zone(ctx, s.St.Q, act.Workspace)))
+	ordered(out, s.St.Now().In(settings.Zone(ctx, s.St.Q, act.Workspace)), tr)
 	return out, nil
 }
 
-// ordered gives each trigger its place in a day: a schedule by the time of day of its next run on the clock of now's zone,
-// a trigger after another command under the schedule its chain starts from, a step deeper each link.
-func ordered(ts []triggerView, now time.Time) {
+// ordered gives each trigger its place in an agenda: a schedule by its next run on the clock of now's zone, under the
+// heading of its day, a trigger after another command under the schedule its chain starts from, a step deeper each link.
+func ordered(ts []triggerView, now time.Time, tr func(string) string) {
 	// The first slot of a day of a cron is the time of day it runs; that of a command with several, its earliest.
 	day := func(t triggerView) string {
 		y, m, d := now.Date()
@@ -222,10 +232,17 @@ func ordered(ts []triggerView, now time.Time) {
 		}
 		return at.In(now.Location()).Format("15:04")
 	}
+	// A schedule that runs comes by its next run; one paused or of a draft after them all, by its time of day.
+	key := func(t triggerView) string {
+		if at, err := time.Parse(time.RFC3339Nano, t.NextRunAt); err == nil && !t.Paused && !t.Draft {
+			return "0|" + at.UTC().Format(time.RFC3339)
+		}
+		return "2|" + cmp.Or(day(t), "~")
+	}
 	byCommand := map[string]int{}
 	for i, t := range ts {
 		k := t.Project + "." + t.Command
-		if j, ok := byCommand[k]; ok && (ts[j].Kind == trigger.KindCron && (t.Kind != trigger.KindCron || day(ts[j]) <= day(t))) {
+		if j, ok := byCommand[k]; ok && (ts[j].Kind == trigger.KindCron && (t.Kind != trigger.KindCron || key(ts[j]) <= key(t))) {
 			continue
 		}
 		byCommand[k] = i
@@ -244,17 +261,51 @@ func ordered(ts []triggerView, now time.Time) {
 			path = append([]string{root.Command}, path...)
 		}
 		t.Step = len(path) - 1
-		at := ""
+		at, k := "", "1|~"
 		if root.Kind == trigger.KindCron {
-			at = day(*root)
+			at, k = day(*root), key(*root)
 		}
 		if t.Step == 0 {
 			t.At = at
 		} else {
 			t.Held = root.Paused || root.Draft
 		}
-		t.Order = cmp.Or(at, "~") + "|" + root.Project + "|" + strings.Join(path, "|")
+		t.Day = agendaDay(*root, k, now, tr)
+		t.Order = k + "|" + root.Project + "|" + strings.Join(path, "|")
 	}
+	for _, t := range ts {
+		if j, ok := byCommand[t.Project+"."+t.Spec]; ok && t.Kind == trigger.KindAfter {
+			ts[j].Leads = append(ts[j].Leads, t.ID)
+		}
+	}
+}
+
+// weekdays are the names of the days of the week, Sunday first as time.Weekday counts them.
+var weekdays = []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
+
+// agendaDay is the heading of a chain whose start is root, of the agenda key k: the day of its next run, today,
+// tomorrow, a weekday of the week, or later; else that it is paused or waits for another command.
+func agendaDay(root triggerView, k string, now time.Time, tr func(string) string) string {
+	switch {
+	case strings.HasPrefix(k, "2|"):
+		return tr("Paused or a draft")
+	case !strings.HasPrefix(k, "0|"):
+		return tr("After another command")
+	}
+	at, _ := time.Parse(time.RFC3339Nano, root.NextRunAt)
+	at = at.In(now.Location())
+	y, m, d := now.Date()
+	ay, am, ad := at.Date()
+	days := int(time.Date(ay, am, ad, 0, 0, 0, 0, time.UTC).Sub(time.Date(y, m, d, 0, 0, 0, 0, time.UTC)).Hours() / 24)
+	switch {
+	case days <= 0:
+		return tr("Today")
+	case days == 1:
+		return tr("Tomorrow")
+	case days < 7:
+		return tr(weekdays[at.Weekday()])
+	}
+	return tr("In a week or later")
 }
 
 type triggerRunIn struct {

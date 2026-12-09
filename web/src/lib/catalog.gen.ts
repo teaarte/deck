@@ -459,7 +459,7 @@ export interface Data {
      */
     links?: unknown[];
     /**
-     * the schedules of a node of a diagram in cron syntax, which the client says in words
+     * the schedules of a line of a list or a node of a diagram in cron syntax, which the client says in words
      */
     cron?: string[];
     actions?: Action[];

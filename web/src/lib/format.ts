@@ -1,4 +1,6 @@
-import cronstrue from 'cronstrue/i18n';
+import cronstrue from 'cronstrue';
+// Only the owner's two languages: English is cronstrue's own, Russian its one locale loaded.
+import 'cronstrue/locales/ru';
 import i18n, { locale } from './i18n';
 
 // Shown is how the catalog says to show a value: its format and the currency of money.

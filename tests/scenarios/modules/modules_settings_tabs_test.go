@@ -75,8 +75,8 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	if where["Commands"] != nil || where["Advanced"] != nil {
 		t.Fatalf("no second list of the commands and no tab of the rest: %v", where)
 	}
-	for _, c := range v.Block("What runs by itself").Fields["columns"].([]any) {
-		if c.(map[string]any)["label"] == "Model" {
+	for _, a := range v.Block("What runs by itself").Actions() {
+		if a["command"] == "deck.assignment_set" {
 			t.Fatal("a work's model is set on Models, not in the schedule's rows")
 		}
 	}

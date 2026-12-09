@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "adjustments",
   "title": "Settings",
-  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string", "pause": "string"},
+  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string", "pause": "string", "trigger": "integer"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "General", "icon": "box", "blocks": [
@@ -70,18 +70,23 @@
             ]}
       ]},
       {"title": "Runs by itself", "icon": "repeat", "blocks": [
-          {"type": "table", "title": "What runs by itself", "icon": "repeat", "source": {"from": "deck.triggers_list", "sort": "order"},
-            "description": "In the order of a day: each command by the time it runs, and under it the commands that run after it, in their order.",
-            "columns": [
-              {"label": "What", "bind": "step > 0 ? repeat('\u00a0\u00a0', step - 1) + '↳ ' + title : title"},
-              {"label": "When", "bind": "kind == 'cron' ? spec : every ?? spec", "format": "cron"},
-              {"label": "Result", "bind": "paused || draft || (held ?? false) ? word : last_word ?? ''", "format": "tag",
-                "tone": "paused || draft || (held ?? false) ? 'muted' : (failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "(failure ?? '') != '' ? failure : last_at ?? nil"}
-            ],
+          {"type": "dialog", "name": "pause-trigger", "title": "Pause trigger", "icon": "player-pause", "when": "(param.trigger ?? 0) != 0", "blocks": [
+            {"type": "form", "command": "deck.trigger_pause", "values": {"trigger": "=param.trigger", "paused": "=true"}, "fixed": ["trigger", "paused"],
+              "description": "It does not run by itself until the time you set, or until you resume it."}]},
+          {"type": "list", "title": "What runs by itself", "icon": "repeat", "source": {"from": "deck.triggers_list", "sort": "order"},
+            "description": "By the day of the next run, each command with those that run after it; what is paused or a draft at the end.",
+            "empty": "Nothing runs by itself yet: a module's schedule shows here",
+            "item": {"group": "day", "title": "step > 0 ? repeat('\u00a0\u00a0', step - 1) + '↳ ' + title : title",
+              "cron": "kind == 'cron' ? spec : nil",
+              "meta": "join(filter([every ?? '', paused || draft || (held ?? false) ? word : '', last_word ?? ''], # != ''), ' · ')",
+              "since": "paused || draft || (held ?? false) ? nil : next_at",
+              "tone": "(failure ?? '') != '' ? 'error' : paused || draft || (held ?? false) ? 'muted' : ''",
+              "icon": "step > 0 ? 'corner-down-right' : 'clock'",
+              "details": "(failure ?? '') != '' ? failure + ' · ' + command : command"},
             "actions": [
               {"verb": "run_now", "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
-              {"verb": "pause", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "true"}, "when": "!paused && !draft"},
-              {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "when": "own_paused"},
+              {"verb": "pause", "screen": "settings", "params": {"dialog": "pause-trigger", "trigger": "=id"}, "when": "step == 0 && !paused && !draft"},
+              {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
               {"verb": "open", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"}
             ]}
       ]},

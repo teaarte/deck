@@ -3,7 +3,7 @@ import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconArrowRight, IconCheck, IconChevronRight, IconPointFilled } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './list.module.css';
-import { relative, show, tagColor, when } from '../lib/format';
+import { formatted, relative, show, tagColor, when } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
@@ -168,7 +168,7 @@ function Done({ text }: { text?: string }) {
 }
 
 // chip is an item drawn as a chip: no words under its title and one button beside its way to open.
-const chip = (it: Item) => !it.text && !it.meta && !it.questions && (it.actions ?? []).filter((a) => !isOpener(it.actions)(a)).length === 1;
+const chip = (it: Item) => !it.text && !it.meta && !it.cron?.length && !it.questions && (it.actions ?? []).filter((a) => !isOpener(it.actions)(a)).length === 1;
 
 // Chips are items in a row: what runs, each with its icon, how long and its one button, such as Stop.
 function Chips({ items }: { items: Item[] }) {
@@ -214,6 +214,8 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
   const opens = rowOpen(it.actions, ctx);
   const until = (it.actions ?? []).map((a) => a.until).filter(Boolean).sort()[0];
   const thumb = small && (it.cover || lettered);
+  // The schedules of a line are said in words before its meta.
+  const meta = [...(it.cron ?? []).map((c) => formatted(c, { format: 'cron' })), it.meta].filter(Boolean).join(' · ');
   const marked = thumb ? (
     <span className={s.thumb} data-thumb>
       {it.cover ? <Cover cover={it.cover} className={s.thumbCover} /> : <Letter title={it.title} className={s.thumbCover} />}
@@ -234,11 +236,11 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
             })}
           </Group>
           {it.text && <Text size="sm" c="var(--deck-text-2)" lh={1.45} className="deck-pre">{it.text}</Text>}
-          {(it.meta || it.since || until) && (
+          {(meta || it.since || until) && (
             <Group gap={8} wrap="wrap" mt={2}>
               {until && <Deadline until={until} />}
               {it.since && <Since at={it.since} />}
-              {it.meta && <Text size="xs" c="dimmed" className={s.meta}>{it.meta}</Text>}
+              {meta && <Text size="xs" c="dimmed" className={s.meta}>{meta}</Text>}
             </Group>
           )}
         </Stack>

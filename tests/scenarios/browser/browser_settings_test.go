@@ -126,9 +126,9 @@ func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
 	rows := history + `?.querySelectorAll('tbody tr:not([data-row-more])').length`
 	b.until("every run in the History", rows+` === 3`)
 	b.pick(`[data-filter="model"]`, "big")
-	b.until("the model in the address and only its runs", `location.hash.includes('model=big') && `+rows+` === 2 && !`+history+`.innerText.includes('small')`)
+	b.until("the model in the address and only its runs", `location.hash.includes('model=big') && `+rows+` === 2 && ![...`+history+`.querySelectorAll('tbody')].some((x) => x.innerText.includes('small'))`)
 	b.eval(`(location.reload(), '')`)
 	b.until("the filter and its runs after a reload", `location.hash.includes('model=big') && `+rows+` === 2
-		&& document.querySelector('[data-filter="model"]')?.value === 'big'`)
+		&& document.querySelector('[data-filter="model"]')?.dataset.value === 'big'`)
 	b.shot("runs-filter-reload")
 }

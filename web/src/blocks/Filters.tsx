@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Group, Select, TextInput } from '@mantine/core';
+import { Chip, Group, Text, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -8,24 +8,39 @@ import { keepParam } from '../screen/place';
 import type { Data } from '../lib/catalog.gen';
 import type { BlockPort } from '../screen/port';
 
-type Filter = NonNullable<Data['filters']>[number];
+type Picked = NonNullable<Data['filters']>[number];
+
+const ALL = '\u0000all';
+
+// Filter is the one pick of a filter, of a block or of the side panel: its values as chips, All first, one picked.
+export function Filter({ f, label, onPick, attrs }: { f: Picked; label?: string; onPick: (v: string) => void; attrs?: Record<string, string> }) {
+  const { t } = useTranslation();
+  return (
+    <Group gap={6} wrap="wrap" data-value={f.value ?? ''} {...attrs}>
+      {label && <Text size="xs" c="dimmed" fw={600}>{label}</Text>}
+      <Chip.Group value={f.value || ALL} onChange={(v) => onPick(v === ALL ? '' : v)}>
+        <Chip size="xs" value={ALL} data-chip-value="">{t('All')}</Chip>
+        {f.options.map((o, i) => <Chip key={o} size="xs" value={o} data-chip-value={o}>{f.labels?.[i] ?? o}</Chip>)}
+      </Chip.Group>
+    </Group>
+  );
+}
 
 // Filters narrow a block by the values its source has and by the words the owner types; a pick reads the block
 // again with it, or, of a param of the screen, goes into the address, which reads the screen again in place.
-export function Filters({ filters, port }: { filters?: Filter[]; port?: BlockPort }) {
+export function Filters({ filters, port }: { filters?: Picked[]; port?: BlockPort }) {
   const { t } = useTranslation();
   const route = useRoute();
   if (!filters?.length || !port) return null;
-  const pick = (field: string, value: string | null) => {
-    if (!filters.find((f) => f.field === field)?.param) return port.read('filter', { field, value: value ?? '' });
+  const pick = (field: string, value: string) => {
+    if (!filters.find((f) => f.field === field)?.param) return port.read('filter', { field, value });
     keepParam(route, field);
     setParam(field, value || null);
   };
   return (
-    <Group gap="xs">
+    <Group gap="sm" wrap="wrap">
       {filters.map((f) => f.search ? <Search key={f.field} value={f.value ?? ''} onSearch={(v) => pick(f.field, v)} placeholder={t('Search')} /> : (
-        <Select key={f.field} size="xs" w={180} clearable placeholder={t('Any {{field}}', { field: f.label ?? f.field })} data={f.options.map((o, i) => ({ value: o, label: f.labels?.[i] ?? o }))}
-          value={f.value || null} onChange={(v) => pick(f.field, v)} data-filter={f.field} />
+        <Filter key={f.field} f={f} label={f.label} onPick={(v) => pick(f.field, v)} attrs={{ 'data-filter': f.field }} />
       ))}
     </Group>
   );

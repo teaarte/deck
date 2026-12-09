@@ -20448,6 +20448,9 @@
             "command": {
               "type": "string"
             },
+            "day": {
+              "type": "string"
+            },
             "description": {
               "type": "string"
             },
@@ -20498,6 +20501,12 @@
             },
             "last_word": {
               "type": "string"
+            },
+            "leads": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
             },
             "left_out": {
               "type": "string"
@@ -20580,6 +20589,7 @@
           },
           "required": [
             "command",
+            "day",
             "draft",
             "id",
             "kind",

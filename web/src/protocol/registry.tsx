@@ -1,5 +1,5 @@
 import { useContext, useEffect, type ReactNode } from 'react';
-import { Alert, Select, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Alert, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { setParam } from '../app/router';
 import type { Data, FilterProps, ScreenProps } from '../lib/catalog.gen';
@@ -7,6 +7,7 @@ import type { Widget } from '../lib/protocol.gen';
 import type { BlockPort } from '../screen/port';
 import { Pending } from '../ui/Pending';
 import { Picks } from '../blocks/side';
+import { Filter } from '../blocks/Filters';
 import { actionsPlain } from '../blocks/actions';
 import { appearancePlain } from '../blocks/appearance';
 import { cardPlain } from '../blocks/card';
@@ -28,22 +29,15 @@ import type { NodeProps } from './ProtocolView';
 // Renderer draws a node of its kind with its data and the port of its block.
 export type Renderer = (p: NodeProps, d: Data | undefined, port: BlockPort | undefined) => ReactNode;
 
-const ALL = '\u0000all';
-
-// Filter is a pick of the side panel that sets a param of the screen in its address; the screen is read again with it.
-function Filter({ p, d }: { p: NodeProps & FilterProps; d?: Data }) {
-  const { t } = useTranslation();
+// SideFilter is a pick of the side panel that sets a param of the screen in its address; the screen is read again.
+function SideFilter({ p, d }: { p: NodeProps & FilterProps; d?: Data }) {
   const mark = useContext(Picks);
   const f = d?.filters?.[0];
   const value = f?.value || null;
   useEffect(() => mark(p.param, !!value), [mark, p.param, value]);
   if (!f) return <Pending />;
   // All is a pick of its own: a filter with a default starts on it, and all stays picked in the address.
-  return (
-    <Select size="sm" label={f.label || p.title} value={value ?? ALL} comboboxProps={{ withinPortal: true }} allowDeselect={false}
-      data={[{ value: ALL, label: t('All') }, ...f.options.map((o, i) => ({ value: o, label: f.labels?.[i] ?? o }))]}
-      onChange={(v) => setParam(f.field, v === ALL ? '' : v)} data-side-filter={f.field} />
-  );
+  return <Filter f={f} label={f.label || p.title} onPick={(v) => setParam(f.field, v)} attrs={{ 'data-side-filter': f.field }} />;
 }
 
 // Unknown stands for a node of a kind this client does not know: the web client of a newer deck may.
@@ -74,6 +68,6 @@ export const renderers: Record<string, Renderer> = {
   columns: (p) => <Columns p={p} />,
   tabs: (p) => <TabsBody p={p} />,
   dialog: (p, _, port) => <Dialog p={p} port={port} />,
-  filter: (p, d) => <Filter p={p as NodeProps & FilterProps} d={d} />,
+  filter: (p, d) => <SideFilter p={p as NodeProps & FilterProps} d={d} />,
   widget: (p, d, port) => <WidgetView id={p.id} title={p.title} widget={p.widget as Widget} d={d} port={port} />,
 };

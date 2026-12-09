@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -12,7 +11,6 @@ import (
 
 	"deck2/internal/fault"
 	"deck2/internal/provider"
-	"deck2/master"
 	"deck2/tests/harness"
 )
 
@@ -84,103 +82,6 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 	}
 }
 
-// TestScheduleIsATimeline: Schedule draws the triggers in the master's custom block, no table of them left; its
-// buttons run, pause and resume a trigger or a module, each only on the owner's press. spec: SCR-024, DSCR-020
-func TestScheduleIsATimeline(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())
-	e.Project("alpha", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
-	shipped, err := fs.ReadFile(master.FS, "custom/schedule.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, b := range e.Read("", "schedule", map[string]any{"tab": "Schedule"}).Kind("table") {
-		if b.Title != "History" && b.Title != "Calls of the gateway" {
-			t.Fatalf("no table of triggers is left on the Schedule tab: %+v", b)
-		}
-	}
-
-	v := harness.BlockData[struct {
-		HTML    string           `json:"html"`
-		Items   []map[string]any `json:"items"`
-		Actions []map[string]any `json:"actions"`
-	}](t, e.ScreenBlock("", "schedule", "What runs by itself", map[string]any{"tab": "Schedule"})["value"])
-	if v.HTML != string(shipped) {
-		t.Fatalf("the block is the HTML the master ships: %.80q", v.HTML)
-	}
-	var job map[string]any
-	for _, it := range v.Items {
-		if it["project"] == "alpha" {
-			job = it
-		}
-		if it["params"] != nil || it["spec"] != nil {
-			t.Fatalf("the block gets only the fields it draws: %+v", it)
-		}
-	}
-	if job == nil || job["title"] != "job" || job["next_at"] == "" || job["kind"] != "cron" {
-		t.Fatalf("the block has every trigger with its next run: %+v", v.Items)
-	}
-	commands := map[string]bool{}
-	button := func(command, paused string) map[string]any {
-		for _, a := range v.Actions {
-			p, _ := a["params"].(map[string]any)
-			if a["command"] == command && (paused == "" || fmt.Sprint(p["paused"]) == paused) {
-				return a
-			}
-		}
-		t.Fatalf("no button %s %s: %+v", command, paused, v.Actions)
-		return nil
-	}
-	for _, a := range v.Actions {
-		commands[a["command"].(string)] = true
-		if p, _ := a["params"].(map[string]any); a["stays"] != nil || p["allows"] != nil {
-			t.Fatalf("a button of deck's own custom block waits for the owner as any custom block's: %+v", a)
-		}
-	}
-	for _, c := range []string{"deck.trigger_run", "deck.trigger_pause", "deck.project_pause"} {
-		if !commands[c] {
-			t.Fatalf("the block runs now, pauses a trigger and a module: %+v", v.Actions)
-		}
-	}
-	state := func() (own, project bool) {
-		var ts []struct {
-			Own     bool `json:"own_paused"`
-			Project bool `json:"project_paused"`
-		}
-		e.Must("deck.triggers_list", map[string]any{"project": "alpha"}, &ts)
-		return ts[0].Own, ts[0].Project
-	}
-	if own, _ := state(); own {
-		t.Fatal("the block's trigger_pause without the owner's press is not done")
-	}
-	press := func(a map[string]any, fill map[string]any) {
-		t.Helper()
-		params := map[string]any{}
-		for k, val := range a["params"].(map[string]any) {
-			params[k] = val
-		}
-		for _, k := range a["from_block"].([]any) {
-			params[k.(string)] = fill[k.(string)]
-		}
-		if code, out := e.Press(map[string]any{"command": a["command"], "params": params}); code >= 300 {
-			t.Fatalf("the owner's press of %s: %d %s", a["command"], code, out)
-		}
-	}
-	trigger := map[string]any{"trigger": job["id"]}
-	press(button("deck.trigger_pause", "true"), trigger)
-	if own, _ := state(); !own {
-		t.Fatal("the pause the owner pressed is done")
-	}
-	press(button("deck.trigger_pause", "false"), trigger)
-	press(button("deck.project_pause", "true"), map[string]any{"project": "alpha"})
-	if own, project := state(); own || !project {
-		t.Fatalf("the owner resumes the trigger and pauses its whole module from the schedule: %v %v", own, project)
-	}
-	press(button("deck.project_pause", "false"), map[string]any{"project": "alpha"})
-	press(button("deck.trigger_run", ""), trigger)
-	e.Until("the run the owner pressed", func() bool { return e.CountOf("job") == 1 })
-}
-
 // TestTheScheduleSaysWhatATriggerDoes: a trigger's row gives what its command does and its module; the command's name
 // shows only under details. spec: SCR-024, SCR-034
 func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
@@ -192,27 +93,16 @@ func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
     "description": "Reads the feeds and keeps what is new.", "input": {"type": "object", "properties": {}},
     "executor": {"type": "agent", "prompt": "Gather."}, "result": {"type": "object", "properties": {}}}],
   "triggers": [{"command": "gather_feeds", "cron": "0 9 * * *"}]}`))
-	timeline := func() map[string]any {
-		items := harness.BlockData[struct {
-			Items []map[string]any `json:"items"`
-		}](t, e.ScreenBlock("", "schedule", "What runs by itself", nil)["value"]).Items
-		i := slices.IndexFunc(items, func(it map[string]any) bool { return it["project"] == "reader" })
-		if i < 0 {
-			t.Fatalf("the timeline has the trigger: %+v", items)
+	items := e.View("", "schedule", nil).Block("What runs by itself").Items()
+	i := slices.IndexFunc(items, func(it harness.ListItem) bool { return it.Title == "Gather the news" })
+	if i < 0 || items[i].Text != "Morning reader" || items[i].Details != "gather_feeds" || strings.Contains(items[i].Meta, "gather_feeds") {
+		t.Fatalf("the schedule says what the trigger does and its module, the command's name only under details: %+v", items)
+	}
+	var it map[string]any
+	for _, a := range items[i].Actions {
+		if a["verb"] == "run_now" {
+			it = map[string]any{"id": a["params"].(map[string]any)["trigger"]}
 		}
-		return items[i]
-	}
-	it := timeline()
-	if it["title"] != "Gather the news" || it["project_title"] != "Morning reader" || it["description"] != "Reads the feeds and keeps what is new." {
-		t.Fatalf("the timeline says what the trigger does and its module: %+v", it)
-	}
-	shipped, err := fs.ReadFile(master.FS, "custom/schedule.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	html := string(shipped)
-	if strings.Count(html, "t.command") != 2 || !strings.Contains(html, `<details class="more"><summary>⋯</summary><code>${esc(t.command)}</code></details>`) {
-		t.Fatal("the timeline draws the command's name only under details; it passes it to a button else")
 	}
 
 	e.Must("deck.trigger_run", map[string]any{"trigger": it["id"]}, nil)

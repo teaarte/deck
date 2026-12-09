@@ -26,11 +26,6 @@ func TestRealBrowserTheSidePanelOfAScreen(t *testing.T) {
 
 	b := Open(t)
 	rows := `[...document.querySelectorAll('[data-grid] tbody tr')].filter((x) => x.offsetParent).length`
-	pick := func(value string) {
-		b.eval(`(document.querySelector('[data-side-filter="coin"]').click(), '')`)
-		b.until("the coins offered", `[...document.querySelectorAll('[role=option]')].some((o) => o.innerText.trim() === '`+value+`')`)
-		b.eval(`([...document.querySelectorAll('[role=option]')].find((o) => o.innerText.trim() === '` + value + `').click(), '')`)
-	}
 
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
 	b.Open(e, "#/p/lab/lab")
@@ -38,14 +33,14 @@ func TestRealBrowserTheSidePanelOfAScreen(t *testing.T) {
 		return !!s && !!g && s.offsetParent && s.getBoundingClientRect().right <= g.getBoundingClientRect().left })()`)
 	b.until("every trade", rows+` === 3`)
 	b.eval(`(document.querySelector('[data-side]').dataset.mark = 'kept', '')`)
-	pick("COIN")
+	b.pick(`[data-side] [data-side-filter="coin"]`, "COIN")
 	b.until("the pick in the address and the blocks narrowed", `location.hash.includes('coin=COIN') && `+rows+` === 2`)
 	if got := b.eval(`String(document.querySelector('[data-side]')?.dataset.mark === 'kept')`); got != "true" {
 		t.Fatal("a pick reads the screen again in place, the panel stays")
 	}
 	b.shot("side")
 	b.open(b.base + "/#/p/lab/lab?coin=ETH")
-	b.until("a link with a pick opens the screen narrowed", rows+` === 1 && document.querySelector('[data-side-filter="coin"]').value === 'ETH'`)
+	b.until("a link with a pick opens the screen narrowed", rows+` === 1 && document.querySelector('[data-side-filter="coin"]').dataset.value === 'ETH'`)
 
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.open(b.base + "/#/p/lab/lab")
@@ -54,7 +49,7 @@ func TestRealBrowserTheSidePanelOfAScreen(t *testing.T) {
 	b.shot("side-phone")
 	b.eval(`(document.querySelector('[data-side-open]').click(), '')`)
 	b.until("the sheet with the filters", `document.querySelector('[data-side-sheet] [data-side-filter="coin"]')?.offsetParent`)
-	pick("ETH")
+	b.pick(`[data-side-sheet] [data-side-filter="coin"]`, "ETH")
 	b.until("the pick narrows the blocks behind the sheet", `location.hash.includes('coin=ETH') && [...document.querySelectorAll('[data-grid] tbody tr')].length === 1`)
 	b.until("the sheet stays open and counts the pick", `document.querySelector('[data-side-sheet] [data-side-filter="coin"]')?.offsetParent && document.querySelector('[data-side-open]').innerText.includes('1')`)
 	b.shot("side-phone-sheet")
@@ -77,15 +72,14 @@ func TestRealBrowserAFilterStartsOnItsDefault(t *testing.T) {
 	rows := `[...document.querySelectorAll('[data-grid] tbody tr')].filter((x) => x.offsetParent).length`
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
 	b.Open(e, "#/p/lab/lab")
-	b.until("the default picked", rows+` === 2 && document.querySelector('[data-side-filter="coin"]').value === 'COIN'`)
-	b.eval(`(document.querySelector('[data-side-filter="coin"]').click(), '')`)
-	b.until("all offered first", `[...document.querySelectorAll('[role=option]')][0]?.innerText.trim() === 'All'`)
-	b.eval(`([...document.querySelectorAll('[role=option]')][0].click(), '')`)
-	b.until("all picked, kept in the address", `/[?&]coin=(&|$)/.test(location.hash) && `+rows+` === 3 && document.querySelector('[data-side-filter="coin"]').value === 'All'`)
+	b.until("the default picked", rows+` === 2 && document.querySelector('[data-side-filter="coin"]').dataset.value === 'COIN'`)
+	b.until("all offered first", `document.querySelector('[data-side-filter="coin"] label')?.innerText.trim() === 'All'`)
+	b.eval(`(document.querySelector('[data-side-filter="coin"] label').click(), '')`)
+	b.until("all picked, kept in the address", `/[?&]coin=(&|$)/.test(location.hash) && `+rows+` === 3 && document.querySelector('[data-side-filter="coin"]').dataset.value === ''`)
 	b.shot("side-default-all")
 	b.call("browser_navigate", map[string]any{"url": "about:blank"})
 	b.open(b.base + "/#/p/lab/lab?coin=")
-	b.until("a reload stays on all", rows+` === 3 && document.querySelector('[data-side-filter="coin"]').value === 'All'`)
+	b.until("a reload stays on all", rows+` === 3 && document.querySelector('[data-side-filter="coin"]').dataset.value === ''`)
 }
 
 // TestRealBrowserAWorkTellsItsTopic: the line deck writes into a topic when a work started from it ends shows its

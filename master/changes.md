@@ -1585,3 +1585,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-09: a theme sets the corners of the calm island by the token `island-calm-radius` (0, xs..xl or a length);
   without it the island stays a pill, half of `island-calm`. `island-open` still sets the corners of the island grown.
   Modules: nothing.
+- 2026-12-09: Schedule → Schedule and a module's Settings → Runs by itself draw what runs by itself with deck's
+  blocks: a list by the day of the next run, how often in words, the commands after each under it, chips of module
+  and state over it, and the block of nodes and links "What starts what" while a chain exists; run now, pause with
+  its term and resume press as every button, with no ask. `custom/schedule.html` is gone from the master. Each row of
+  `deck.triggers_list` has `day`, the heading of its day in the owner's words and zone, `leads`, the triggers that
+  run after it, and `order` by the next run; `every` of a trigger after another names that command's title. A
+  `list` block's `item.cron` says a cron in words before its meta, as a diagram's does.
+  Modules: a screen that drew the triggers by `order` as the time of day reads `at`; a list may use `item.cron`.

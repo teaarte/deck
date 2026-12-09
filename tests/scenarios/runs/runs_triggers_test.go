@@ -370,28 +370,20 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	e.Project("alpha", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
 	e.Project("beta", harness.TestManifest([]string{harness.AgentCommand("sync", "")}, []string{`{"command": "sync", "cron": "0 10 * * *"}`}))
 	check.View(t, e.Read("", "schedule", nil))
-	// The schedule is a custom block: its items are the triggers, its buttons get the field of the item they act on.
-	block := func() (items, acts []map[string]any) {
-		v := harness.BlockData[struct {
-			Items   []map[string]any `json:"items"`
-			Actions []map[string]any `json:"actions"`
-		}](t, e.View("", "schedule", nil).Block("What runs by itself").Data["value"])
-		for _, it := range v.Items {
-			if it["project"] != "master" {
-				items = append(items, it)
-			}
-		}
-		return items, v.Actions
-	}
-	find := func(project string) map[string]any {
-		items, _ := block()
+	// The schedule is deck's list: a line a trigger, its buttons acting on it.
+	block := func() []harness.ListItem { return e.View("", "schedule", nil).Block("What runs by itself").Items() }
+	find := func(project string) harness.ListItem {
+		t.Helper()
+		var ts []struct{ ID int64 }
+		e.Must("deck.triggers_list", map[string]any{"project": project}, &ts)
+		items := block()
 		for _, it := range items {
-			if it["project"] == project {
+			if fmt.Sprint(it.ID) == fmt.Sprint(ts[0].ID) {
 				return it
 			}
 		}
 		t.Fatalf("no trigger of %s in %+v", project, items)
-		return nil
+		return harness.ListItem{}
 	}
 	state := func(project string) (word, last, next string) {
 		var ts []struct {
@@ -402,55 +394,44 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		e.Must("deck.triggers_list", map[string]any{"project": project}, &ts)
 		return ts[0].Word, ts[0].LastWord, ts[0].NextRunAt
 	}
-	press := func(it map[string]any, verb string, out any) {
+	button := func(it harness.ListItem, verb string) map[string]any {
 		t.Helper()
-		_, acts := block()
-		for _, a := range acts {
-			if a["verb"] != verb {
-				continue
+		for _, a := range it.Actions {
+			if a["verb"] == verb || a["label"] == verb {
+				return a
 			}
-			params := map[string]any{}
-			for k, v := range a["params"].(map[string]any) {
-				params[k] = v
-			}
-			for _, k := range a["from_block"].([]any) {
-				field := k.(string)
-				if field == "trigger" {
-					field = "id"
-				}
-				params[k.(string)] = it[field]
-			}
-			code, body := e.Press(map[string]any{"command": a["command"], "params": params})
-			if code != 200 || out != nil && json.Unmarshal(body, out) != nil {
-				t.Fatalf("%s: %d %s", a["command"], code, body)
-			}
-			return
 		}
-		t.Fatalf("the schedule has no %s: %+v", verb, acts)
+		t.Fatalf("the line has no %s: %+v", verb, it.Actions)
+		return nil
 	}
-	items, acts := block()
+	press := func(a map[string]any, out any) {
+		t.Helper()
+		code, body := e.Press(a)
+		if code != 200 || out != nil && json.Unmarshal(body, out) != nil {
+			t.Fatalf("%s: %d %s", a["command"], code, body)
+		}
+	}
 	job := find("alpha")
-	if len(items) != 2 || job["title"] != "job" || job["model"] != "fake" || job["next_at"] == "" {
-		t.Fatalf("every trigger of every project with its command, when next and its model: %+v", items)
+	if n := len(slices.DeleteFunc(block(), func(it harness.ListItem) bool { return it.Text == "master" })); n != 2 || job.Title != "job" || job.Since == "" {
+		t.Fatalf("every trigger of every project with what it runs and when next: %+v", block())
 	}
-	if i := slices.IndexFunc(acts, func(a map[string]any) bool { return a["verb"] == "model" }); i < 0 ||
-		fmt.Sprint(acts[i]["command"], " ", acts[i]["from_block"]) != "deck.assignment_set [role project command model]" {
-		t.Fatalf("the model of a trigger is picked in its row: %+v", acts)
+	if model := button(job, "Change the model"); model["command"] != "deck.assignment_set" || model["input"] != "model" {
+		t.Fatalf("the model of a trigger is picked in its line: %+v", model)
 	}
 	_, _, next := state("alpha")
 
 	var started struct{ Process int64 }
-	press(job, "run_now", &started)
+	press(button(job, "run_now"), &started)
 	e.WaitState(started.Process, "done")
 	if _, last, now := state("alpha"); last != "done" || now != next {
 		t.Fatalf("run now starts the command and keeps its slot: %s %s", last, now)
 	}
-	if find("alpha")["last_process"] != float64(started.Process) {
-		t.Fatalf("the trigger links its last run: %+v", find("alpha"))
+	if open := button(find("alpha"), "open"); fmt.Sprint(open["record"]) != fmt.Sprint(started.Process) {
+		t.Fatalf("the trigger links its last run: %+v", open)
 	}
 
 	e.Must("deck.project_pause", map[string]any{"project": "alpha", "paused": true}, nil)
-	if word, _, _ := state("alpha"); word != "module paused" || find("alpha")["word"] != "module paused" || find("alpha")["project_paused"] != true {
+	if word, _, _ := state("alpha"); word != "module paused" || !strings.Contains(find("alpha").Meta, "module paused") || button(find("alpha"), "Resume project") == nil {
 		t.Fatalf("a paused project's triggers say why: %s %+v", word, find("alpha"))
 	}
 	e.Clock.Add(26 * time.Hour)
@@ -461,18 +442,23 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		t.Fatalf("a paused project runs nothing on schedule, only what the owner ran: %d", n)
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "alpha", "paused": false}, nil)
-	press(find("alpha"), "pause", nil)
+	if pause := button(find("alpha"), "pause"); pause["screen"] != "schedule" {
+		t.Fatalf("pause opens the dialog of its term: %+v", pause)
+	}
+	var alpha []struct{ ID int64 }
+	e.Must("deck.triggers_list", map[string]any{"project": "alpha"}, &alpha)
+	press(map[string]any{"command": "deck.trigger_pause", "params": map[string]any{"trigger": alpha[0].ID, "paused": true}}, nil)
 	if word, _, _ := state("alpha"); word != "paused" {
 		t.Fatalf("a trigger pauses alone: %s", word)
 	}
-	press(find("alpha"), "resume", nil)
+	press(button(find("alpha"), "resume"), nil)
 	if word, _, _ := state("alpha"); word != "on" {
 		t.Fatalf("a trigger resumes: %s", word)
 	}
 
 	history := e.FilterBlock("", "schedule", "History", map[string]any{"project": "alpha"})
 	hrows := harness.BlockData[[]harness.ScreenRow](t, history["rows"])
-	if len(hrows) != 1 || hrows[0].Cells[4] != "alpha" || !strings.Contains(string(history["filters"]), `"value":"alpha"`) {
+	if len(hrows) != 1 || hrows[0].Cells[6] != "alpha" || !strings.Contains(string(history["filters"]), `"value":"alpha"`) {
 		t.Fatalf("the history filters by project: %+v %s", hrows, history["filters"])
 	}
 	if states := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(states) != 0 {
@@ -700,52 +686,46 @@ func TestAScheduleThatFailedIsFixedByALaterRunOfTheSameWork(t *testing.T) {
 	}
 }
 
-// TestTheScheduleReadsInTheOrderOfADay: what runs by itself stands by the time of day it runs, each command followed
-// by the commands that run after it, in their order.
+// TestTheScheduleReadsInTheOrderOfADay: what runs by itself stands by its next run under the heading of its day, each
+// command followed by the commands that run after it, in their order; what is paused at the end.
 func TestTheScheduleReadsInTheOrderOfADay(t *testing.T) {
 	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.Ok))
+	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())
 	e.Project("day", harness.TestManifest(
 		[]string{harness.AgentCommand("late", ""), harness.AgentCommand("early", ""), harness.AgentCommand("then", harness.ProcessField), harness.AgentCommand("last", harness.ProcessField),
 			harness.AgentCommand("aside", harness.ProcessField), harness.AgentCommand("night", ""), harness.AgentCommand("after_night", harness.ProcessField)},
 		[]string{`{"command": "late", "cron": "0 18 * * *"}`, `{"command": "early", "cron": "0 7 * * *"}`, `{"command": "early", "cron": "0 20 * * *"}`,
 			`{"command": "last", "after": "then"}`, `{"command": "then", "after": "early"}`, `{"command": "aside", "after": "early"}`,
 			`{"command": "night", "cron": "0 23 * * *"}`, `{"command": "after_night", "after": "night"}`}))
-	var ts []struct {
-		ID      int64
-		Command string
+	type row struct {
+		ID           int64
+		Command, Day string
+		Order        string
+		Step         int
+		Paused, Held bool
 	}
+	var ts []row
 	e.Must("deck.triggers_list", map[string]any{"project": "day"}, &ts)
 	for _, tr := range ts {
 		if tr.Command == "night" {
 			e.Must("deck.trigger_pause", map[string]any{"trigger": tr.ID, "paused": true}, nil)
 		}
 	}
-	items := harness.BlockData[struct {
-		Items []struct {
-			Project, Title string
-			Step           int
-			Paused, Held   bool
+	e.Must("deck.triggers_list", map[string]any{"project": "day"}, &ts)
+	slices.SortStableFunc(ts, func(a, b row) int { return strings.Compare(a.Order, b.Order) })
+	var got []string
+	for _, tr := range ts {
+		name := tr.Command
+		if tr.Step > 0 {
+			name = strings.Repeat("\u00a0\u00a0", tr.Step-1) + "↳ " + name
 		}
-	}](t, e.ScreenBlock("", "schedule", "What runs by itself", nil)["value"]).Items
-	rows := func(off bool) []string {
-		var got []string
-		for _, it := range items {
-			if it.Project != "day" || (it.Paused || it.Held) != off {
-				continue
-			}
-			if it.Step > 0 {
-				it.Title = strings.Repeat("\u00a0\u00a0", it.Step-1) + "↳ " + it.Title
-			}
-			got = append(got, it.Title)
-		}
-		return got
+		got = append(got, tr.Day+": "+name)
 	}
-	if got, want := rows(false), []string{"early", "↳ aside", "↳ then", "\u00a0\u00a0↳ last", "late", "early"}; !slices.Equal(got, want) {
-		t.Fatalf("the schedule goes by the time of day, a chain under its earliest schedule, deeper steps further in: %q, not %q", got, want)
-	}
-	if got, want := rows(true), []string{"night", "↳ after_night"}; !slices.Equal(got, want) {
-		t.Fatalf("a command after a paused schedule stands with it: %q, not %q", got, want)
+	// The clock stands at 08:00: early runs at 20:00 today before 07:00 tomorrow, its chain under the run that comes first.
+	want := []string{"Today: late", "Today: early", "Today: ↳ aside", "Today: ↳ then", "Today: \u00a0\u00a0↳ last", "Tomorrow: early",
+		"Paused or a draft: night", "Paused or a draft: ↳ after_night"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the schedule goes by the next run under its day, a chain under its first schedule, what is paused last: %q, not %q", got, want)
 	}
 }
 

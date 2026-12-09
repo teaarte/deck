@@ -29,9 +29,11 @@ const empty = (v: unknown) => text(v).trim() === '' || (Array.isArray(v) && v.le
 
 // DataTable is a table block: the first columns in each line, the rest and the long texts in the row opened under
 // it, no column every row leaves empty, its own search unless deck searches it, sort, pages, the buttons of each row.
-export function DataTable({ columns, rows, searched }: { columns: Column[]; rows: Row[]; searched?: boolean }) {
+export function DataTable({ columns, rows: fresh, searched }: { columns: Column[]; rows: Row[]; searched?: boolean }) {
   const { t } = useTranslation();
   const phone = usePhone();
+  const [over, setOver] = useState(false);
+  const rows = useSteady(fresh, over);
   const v = useTableView(rows);
   const { ref: sized, width } = useElementSize();
   const box = useRef<HTMLDivElement>(null);
@@ -59,7 +61,8 @@ export function DataTable({ columns, rows, searched }: { columns: Column[]; rows
     return icon ? <span className={s.iconCell}><NamedIcon name={icon} fallback={text(r.cells[j])} size={16} />{value}</span> : value;
   };
   return (
-    <div data-table ref={ref} data-narrow={narrow || undefined}>
+    <div data-table ref={ref} data-narrow={narrow || undefined} data-steady={over || undefined}
+      onPointerEnter={(e) => setOver(e.pointerType === 'mouse')} onPointerLeave={() => setOver(false)}>
       {rows.length > 10 && !searched && (
         <TextInput size="xs" mb="sm" maw={280} leftSection={<IconSearch size={14} />} placeholder={t('Search')}
           value={v.query} onChange={(e) => v.search(e.currentTarget.value)} data-table-search />
@@ -137,4 +140,16 @@ export function DataTable({ columns, rows, searched }: { columns: Column[]; rows
       )}
     </div>
   );
+}
+
+// useSteady keeps the rows in their places while the pointer is over the table: a row takes its new values, a new
+// row waits until the pointer leaves, so a press lands on the row it aimed at.
+function useSteady(fresh: Row[], over: boolean): Row[] {
+  const held = useRef(fresh);
+  if (!over) {
+    held.current = fresh;
+    return fresh;
+  }
+  const now = new Map(fresh.map((r) => [show(r.id), r]));
+  return held.current.map((r) => now.get(show(r.id)) ?? r);
 }

@@ -104,14 +104,17 @@ func TestRealBrowserGlass(t *testing.T) {
 	}
 	b.shot("glass-light")
 
-	b.pick(`[data-filter="source"]`, "web")
+	// A filter is chips; the select of the look opens the dropdown.
+	b.open(b.base + "/#/deck/settings?tab=Look")
+	b.until("the select of the scheme", `document.querySelector('[data-look="scheme"]')`)
+	b.eval(`(document.querySelector('[data-look="scheme"]').click(), '')`)
 	b.until("the glass dropdown of a select", `document.querySelector('.mantine-Select-dropdown')`)
 	if got := style(".mantine-Select-dropdown", "backgroundColor") + " " + style(".mantine-Select-dropdown", "backdropFilter"); got != "rgba(255, 255, 255, 0.84) none" {
 		t.Fatalf("the dropdown of a select floats in the dialog's material, with no blur: %s", got)
 	}
+	b.eval(`(document.querySelector('[data-look="scheme"]').click(), '')`)
+	b.until("the dropdown closed", `!document.querySelector('.mantine-Select-dropdown')?.offsetParent`)
 
-	b.open(b.base + "/#/deck/settings?tab=Look")
-	b.until("the appearance tab", `document.querySelector('[data-look="scheme"]')`)
 	b.look("scheme", "dark")
 	b.until("the dark scheme", `document.documentElement.dataset.mantineColorScheme === 'dark'`)
 	b.open(b.base + "/#/p/web/main")

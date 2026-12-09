@@ -313,6 +313,13 @@ func (b *playwright) file(el, name, content string) {
 // pick opens a select and clicks the option with the label in the list of that select.
 func (b *playwright) pick(sel, label string) {
 	b.t.Helper()
+	// A filter is chips: its chip of the label is pressed.
+	chip := fmt.Sprintf(`[...document.querySelectorAll(%q + ' label')].find((x) => x.innerText.trim() === %q)`, sel, label)
+	if b.eval(fmt.Sprintf(`String(!!document.querySelector(%q)?.querySelector('input[type=radio]'))`, sel)) == "true" {
+		b.until("the chip "+label, chip)
+		b.eval(fmt.Sprintf(`(%s.click(), '')`, chip))
+		return
+	}
 	b.eval(fmt.Sprintf(`(document.querySelector(%q).click(), '')`, sel))
 	opt := fmt.Sprintf(`(() => { const id = document.querySelector(%q).getAttribute('aria-controls'); const box = id && document.getElementById(id);
 		return [...(box || document).querySelectorAll('[role=option]')].find((o) => o.innerText.trim() === %q) })()`, sel, label)

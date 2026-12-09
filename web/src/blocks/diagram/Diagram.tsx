@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Text } from '@mantine/core';
 import type { Data } from '../../lib/catalog.gen';
-import { formatted } from '../../lib/format';
 import { Line } from '../list';
 import s from './diagram.module.css';
 
@@ -55,11 +54,10 @@ export function Diagram({ items }: { items: Node[] }) {
     return () => seen.disconnect();
   }, [items]);
   const node = (n: Node) => {
-    const cron = (n.cron ?? []).map((c) => formatted(c, { format: 'cron' }));
     const leads = to(n).map((t) => titles.get(t)).filter(Boolean);
     return (
       <div key={key(n.id)} className={s.node} data-node={key(n.id)} data-tone={n.tone}>
-        <Line it={{ ...n, meta: [...cron, n.meta].filter(Boolean).join(' · ') || undefined }} quiet />
+        <Line it={n} quiet />
         {leads.length > 0 && <Text size="xs" c="dimmed" className={s.leads} data-leads>→ {leads.join(', ')}</Text>}
       </div>
     );

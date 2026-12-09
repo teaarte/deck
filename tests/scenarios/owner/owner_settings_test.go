@@ -788,7 +788,7 @@ func TestHealthShowsTheModelOfAFailingScheduleAndTheWorkOfAModel(t *testing.T) {
 		t.Fatalf("a failing schedule says the model it runs on: %+v", feed)
 	}
 	items := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Broken now", nil)["items"])
-	i := slices.IndexFunc(items, func(it harness.ListItem) bool { return it.Title == "The schedule of daily.work did not start" })
+	i := slices.IndexFunc(items, func(it harness.ListItem) bool { return it.Title == "The schedule of work did not start" })
 	button := func(command string) map[string]any {
 		if i >= 0 {
 			for _, a := range items[i].Actions {

@@ -48,7 +48,7 @@
         "details": "kind == 'failure' ? join(filter([error ?? '', (process ?? 0) != 0 ? '#' + string(process) + ((error_type ?? '') != '' ? ' · ' + error_type : '') : ''], # != ''), '\\n') : len(parts ?? []) > 1 ? join(map(parts, #.project + ': ' + #.text), '\\n') : ''"},
       "actions": [
         {"verb": "undo", "command": "deck.feed_undo", "params": {"entry": "=id"}, "when": "can_undo"},
-        {"verb": "retry", "command": "deck.process_retry", "params": {"process": "=process"}, "when": "kind == 'failure' && (retry ?? false)"},
+        {"verb": "run_again", "command": "deck.process_retry", "params": {"process": "=process"}, "when": "kind == 'failure' && (retry ?? false)"},
         {"verb": "open", "screen": "=screen", "project": "=deck_screen ? '' : project", "record": "=record", "when": "kind != 'failure' && screen != ''"},
         {"verb": "open", "screen": "process", "record": "=process", "when": "kind == 'failure' && (process ?? 0) != 0"},
         {"verb": "open", "screen": "deck/settings", "params": {"tab": "Health"}, "when": "kind == 'failure' && (check ?? '') != ''"},

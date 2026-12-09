@@ -200,8 +200,9 @@
             "marks": "(running ?? false) ? [{'text': 'Runs…', 'icon': 'loader'}] : nil", "details": "error"},
           "actions": [
             {"label": "Check again", "icon": "refresh", "primary": true, "command": "deck.provider_check", "params": {"provider": "=trimPrefix(check, 'provider:')"}, "when": "self_check ?? false"},
-            {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.process_retry", "params": {"process": "=process"}, "when": "(retry ?? false) && !(running ?? false)"},
-            {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=trigger"}, "when": "(trigger ?? 0) != 0 && (process ?? 0) == 0 && !(running ?? false)"},
+            {"verb": "run_again", "primary": true, "command": "deck.process_retry", "params": {"process": "=process"}, "when": "(retry ?? false) && !(running ?? false)"},
+            {"verb": "run_again", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=trigger"}, "when": "(trigger ?? 0) != 0 && (process ?? 0) == 0 && !(running ?? false)"},
+            {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models"}, "when": "sign_in ?? false"},
             {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project != '' ? project : nil", "command": "=command ?? nil"},
               "input": "model", "options": "=choice_options", "groups": "=choice_groups", "when": "len(choices ?? []) > 0"},
             {"verb": "open", "screen": "process", "record": "=process", "when": "(process ?? 0) != 0"},
@@ -216,7 +217,7 @@
         {"type": "dialog", "name": "checks", "title": "All checks", "icon": "list-check", "blocks": [
           {"type": "table", "title": "Everything deck checks", "icon": "list-check", "source": {"from": "deck.health_list"}, "filter": ["kind", "status", "project"],
             "columns": [
-              {"label": "What", "bind": "subject == kind ? kind : subject"},
+              {"label": "What", "bind": "title"},
               {"label": "Status", "bind": "error != '' ? error : status", "format": "tag", "details": "text ?? ''", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : 'warn'"},
               {"label": "Since", "bind": "updated_at", "format": "relative"},
               {"label": "Does", "bind": "join(places ?? [], ', ')"}

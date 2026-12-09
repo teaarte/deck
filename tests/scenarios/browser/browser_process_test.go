@@ -54,7 +54,7 @@ func TestRealBrowserTheProcessPageReadsQuietly(t *testing.T) {
 }
 
 // TestRealBrowserTheProcessPageActs: on a desk and a phone a failed process offers to change the model and run again,
-// its input and result folded, nothing past the edge.
+// its details folded, nothing past the edge; Run again opens the new run.
 func TestRealBrowserTheProcessPageActs(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -80,9 +80,11 @@ func TestRealBrowserTheProcessPageActs(t *testing.T) {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/process/"+fmt.Sprint(failed))
 		b.until(size.name+": change the model and run again", `[...document.querySelectorAll('[data-block] button')].some((x) => x.innerText.trim() === 'Change the model') &&
-			[...document.querySelectorAll('[data-block] button')].some((x) => x.innerText.trim() === 'Retry')`)
-		b.until(size.name+": input and result folded", `[...document.querySelectorAll('[data-fold=closed]')].some((x) => x.innerText.includes('Input and result'))`)
+			[...document.querySelectorAll('[data-block] button')].some((x) => x.innerText.trim() === 'Run again')`)
+		b.until(size.name+": details folded", `[...document.querySelectorAll('[data-fold=closed]')].some((x) => x.innerText.includes('Details'))`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("process-" + size.name)
 	}
+	b.eval(`([...document.querySelectorAll('[data-block] button')].find((x) => x.innerText.trim() === 'Run again').click(), '')`)
+	b.until("Run again opens the new run", `location.hash.startsWith('#/deck/process/') && location.hash !== '#/deck/process/`+fmt.Sprint(failed)+`'`)
 }

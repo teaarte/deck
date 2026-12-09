@@ -315,6 +315,7 @@ export interface ProcessGet {
   slot_ahead?: number;
   speed?: number;
   started_at: string;
+  started_by?: string;
   state: "running" | "waiting" | "done" | "error" | "interrupted" | "stopped";
   submitted_at?: string;
   subscription_usd?: number;

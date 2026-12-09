@@ -195,9 +195,9 @@ func Undo(project string) string { return OfUndo + ":" + project }
 // FailingCheck is a failing check the owner has not read, as the owner's feed lists it, with the work it stands for:
 // the model of a command or its cron trigger, and the choices of that work.
 type FailingCheck struct {
-	Subject, Kind, Project, Error, UpdatedAt string
-	SelfCheck                                bool
-	Role, Command, Model                     string
-	Choices, ChoiceGroups, ChoiceLabels      []string
-	Trigger                                  int64
+	Subject, Title, Kind, Project, Error, UpdatedAt string
+	SelfCheck                                       bool
+	Role, Command, Model                            string
+	Choices, ChoiceGroups, ChoiceLabels             []string
+	Trigger                                         int64
 }

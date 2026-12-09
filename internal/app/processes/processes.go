@@ -147,8 +147,10 @@ type processView struct {
 	RecordTitle string `json:"record_title,omitempty"`
 	// Title is the title of its command, the way the owner reads it.
 	Title string `json:"title,omitempty"`
-	Since string `json:"since,omitempty"`
-	Long  bool   `json:"long,omitempty"`
+	// StartedBy says what started it: a schedule, a work, a chat or a run it stands in for; empty when none of them did.
+	StartedBy string `json:"started_by,omitempty"`
+	Since     string `json:"since,omitempty"`
+	Long      bool   `json:"long,omitempty"`
 	process.Shown
 	// Retry marks a failed process the owner may run again: the owner is among the callers of its command.
 	Retry bool `json:"retry,omitempty"`
@@ -500,6 +502,7 @@ func (s *Service) processGet(ctx context.Context, act registry.Actor, in process
 		}
 	}
 	v.Terminal = s.terminal(ctx, p)
+	s.origin(ctx, act, p, project.Name, &v)
 	if p.ReadUntrusted != "" {
 		from := untrusted.FromOf(p.ReadFrom)
 		v.Read, v.Trust = p.ReadUntrusted, from.Trust()

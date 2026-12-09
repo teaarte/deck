@@ -340,7 +340,8 @@ func (r *renderer) loadRecord() error {
 			return fmt.Errorf("no process %d", r.req.Record)
 		}
 		rec["_id"] = r.req.Record
-		r.record, r.recordTitle = rec, fmt.Sprintf("#%d %v", r.req.Record, rec["command"])
+		// The page of a run is named by the title of its command; its number is among its details.
+		r.record, r.recordTitle = rec, fmt.Sprint(cmp.Or(rec["title"], rec["command"]))
 		return nil
 	}
 	if r.req.Screen.Record == manifest.DocumentRecord {

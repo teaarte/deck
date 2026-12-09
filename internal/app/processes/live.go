@@ -1,6 +1,7 @@
 package processes
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -11,13 +12,50 @@ import (
 	"strings"
 
 	"deck2/internal/access"
+	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/trigger"
 	"deck2/internal/untrusted"
+	"deck2/internal/words"
 )
+
+// origin gives the page of a run its title, the title of its command, and what started it in the owner's words.
+func (s *Service) origin(ctx context.Context, act registry.Actor, p db.Process, project string, v *processView) {
+	ws := words.In(registry.Lang(ctx))
+	tr := func(phrase string) string { return manifest.Tr(ws, phrase) }
+	title := func(command string) string {
+		if c, err := s.Lookup(ctx, act.Workspace, project+"."+command); err == nil {
+			return cmp.Or(c.Tr(ws, registry.Lang(ctx), c.Title), command)
+		}
+		return command
+	}
+	v.Title = title(p.Command)
+	if p.FollowsID.Valid {
+		v.StartedBy = tr("In place of an earlier run that did not work")
+		return
+	}
+	if p.TriggerID.Valid {
+		if t, err := s.St.Q.GetTrigger(ctx, p.TriggerID.Int64); err == nil && t.Kind == trigger.KindAfter {
+			v.StartedBy = fmt.Sprintf(tr("After %s"), title(t.Spec))
+		} else {
+			v.StartedBy = tr("Its schedule")
+		}
+		return
+	}
+	if p.ParentID.Valid {
+		if parent, err := s.St.Q.GetProcess(ctx, p.ParentID.Int64); err == nil {
+			v.StartedBy = fmt.Sprintf(tr("The work %s"), title(parent.Command))
+		}
+		return
+	}
+	if t, err := s.St.Q.TopicOfProcess(ctx, p.ID); err == nil {
+		v.StartedBy = fmt.Sprintf(tr("The chat %s"), untrusted.Line(t.Title, 120))
+	}
+}
 
 // terminal is how the owner goes on with the session of an agent process in a terminal: the folder of its turn
 // and the command of its provider; empty when there is no session to go on with.

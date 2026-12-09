@@ -52,9 +52,9 @@ func TestABrokenBlockSaysWhatToDoAndHealthListsIt(t *testing.T) {
 		return out
 	}
 	e.Until("Health to list both screens", func() bool { return len(broken()) == 2 })
-	if got := broken()["screen:work.board"]; !strings.HasPrefix(got, "A block of the screen board is broken | ") ||
+	if got := broken()["screen:work.board"]; !strings.HasPrefix(got, "A block of the screen Board is broken | ") ||
 		!strings.Contains(got, `"Tasks"`) {
-		t.Fatalf("Health says which screen broke and keeps the block's error under details: %q", got)
+		t.Fatalf("Health names the broken screen by its title and keeps the block's error under details: %q", got)
 	}
 
 	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "a", "note": "!"}`}, nil)

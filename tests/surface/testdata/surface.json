@@ -9747,6 +9747,9 @@
             "text": {
               "type": "string"
             },
+            "title": {
+              "type": "string"
+            },
             "trigger": {
               "type": "integer"
             },
@@ -9770,6 +9773,7 @@
             "self_check",
             "status",
             "subject",
+            "title",
             "updated_at",
             "version"
           ],
@@ -14674,6 +14678,9 @@
           "started_at": {
             "type": "string"
           },
+          "started_by": {
+            "type": "string"
+          },
           "state": {
             "enum": [
               "running",
@@ -15553,6 +15560,9 @@
               "type": "number"
             },
             "started_at": {
+              "type": "string"
+            },
+            "started_by": {
               "type": "string"
             },
             "state": {

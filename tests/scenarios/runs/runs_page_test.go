@@ -49,7 +49,7 @@ func TestTheProcessPageSaysHowFastAndOffersAnotherModel(t *testing.T) {
 	if got.Speed <= 0 || got.Calls != 1 {
 		t.Fatalf("a process says how fast its model answered: %+v", got)
 	}
-	if acts := card(ok)["actions"]; harness.HasVerb(toActs(acts), "model") || harness.HasVerb(toActs(acts), "retry") {
+	if acts := card(ok)["actions"]; harness.HasVerb(toActs(acts), "model") || harness.HasVerb(toActs(acts), "run_again") {
 		t.Fatalf("a process that went well offers no other model: %+v", acts)
 	}
 
@@ -58,7 +58,7 @@ func TestTheProcessPageSaysHowFastAndOffersAnotherModel(t *testing.T) {
 	e.WaitState(failed, "error")
 	acts := toActs(card(failed)["actions"])
 	model := harness.Verb(t, acts, "model")
-	if model["command"] != "deck.assignment_set" || fmt.Sprint(model["options"]) != "[groq/fact-model groq/spare]" || !harness.HasVerb(acts, "retry") {
+	if model["command"] != "deck.assignment_set" || fmt.Sprint(model["options"]) != "[groq/fact-model groq/spare]" || !harness.HasVerb(acts, "run_again") {
 		t.Fatalf("a failed process offers another model of its command and to run it again: %+v", acts)
 	}
 	params := model["params"].(map[string]any)
@@ -110,8 +110,8 @@ func TestTheProcessPageGivesEachCallOneLineWithItsEnd(t *testing.T) {
 		t.Fatalf("the whole text, a long one too, one line a call with its input, its end under the same id: %d %d %d %d", msg, whole, call, end)
 	}
 
-	if b := e.Read("", "process", map[string]any{"record": id}).Find("Input and result"); b == nil || b.Fields["collapsed"] != true {
-		t.Fatal("the page keeps the input and result under a folded card")
+	if b := e.Read("", "process", map[string]any{"record": id}).Find("Details"); b == nil || b.Fields["collapsed"] != true {
+		t.Fatal("the page keeps the input, result and the number under a folded card")
 	}
 }
 

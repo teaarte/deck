@@ -159,7 +159,7 @@
             ]},
           {"type": "list", "title": "Checks", "icon": "heartbeat", "cards": true, "when": "len(rows) > 0", "source": {"from": "deck.health_list", "input": {"problems": true}},
             "description": "What deck checks of the module and fails now, with why.",
-            "item": {"title": "subject == kind ? kind : subject", "text": "error != '' ? error : text ?? ''", "since": "updated_at",
+            "item": {"title": "title", "text": "error != '' ? error : text ?? ''", "since": "updated_at",
               "tone": "status == 'error' ? 'error' : 'warn'", "icon": "'alert-triangle'"},
             "actions": [
               {"verb": "check", "command": "deck.program_check", "when": "hasPrefix(subject, 'command:')"}

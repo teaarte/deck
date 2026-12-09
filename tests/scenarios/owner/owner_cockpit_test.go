@@ -453,8 +453,8 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	for _, a := range fails[0].Actions {
 		verbs = append(verbs, fmt.Sprint(a["verb"]))
 	}
-	if !slices.Equal(verbs, []string{"retry", "open", "mark_read"}) {
-		t.Fatalf("a failure is retried, opened or marked read: %v", verbs)
+	if !slices.Equal(verbs, []string{"run_again", "open", "mark_read"}) {
+		t.Fatalf("a failure is run again, opened or marked read: %v", verbs)
 	}
 	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
 	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 {

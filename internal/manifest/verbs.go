@@ -18,7 +18,7 @@ var verbs = map[string]button{
 	"mark": {"Mark", "bookmark"}, "new_session": {"New session", "message-plus"}, "continue": {"Continue", "player-play"},
 	"sign_in": {"Sign in", "login"}, "signed_in": {"Signed in", "check"}, "undo": {"Undo", "arrow-back-up"},
 	"stop": {"Stop", "player-stop"}, "check": {"Check", "stethoscope"}, "open": {"Open", "arrow-up-right"},
-	"run_now": {"Run now", "player-play"}, "pause": {"Pause", "player-pause"}, "restore": {"Bring back", "arrow-back-up"},
+	"run_now": {"Run now", "player-play"}, "run_again": {"Run again", "player-play"}, "pause": {"Pause", "player-pause"}, "restore": {"Bring back", "arrow-back-up"},
 	"resume": {"Resume", "player-play"}, "turn_off": {"Turn off", "power"}, "turn_on": {"Enable", "power"},
 	"send": {"Send", "send"}, "rework": {"Send back for rework", "repeat"}, "enable": {"Enable module", "player-play"},
 	"review": {"Review and enable", "eye-check"}, "export": {"Export", "file-export"}, "revoke": {"Revoke", "ban"},
@@ -34,9 +34,9 @@ var verbs = map[string]button{
 // tones are how a verb's button stands; danger for a press that takes something away.
 var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
 
-// roles say what the client does with a verb's button: opens is a row's opener, always the yes for good beside an
-// ask's yes and no, resumes a message that may go empty, aside sets an ask aside where it is shown, with no call.
-var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside"}
+// roles say what the client does with a verb's button: opens is a row's opener, always the yes for good, resumes a
+// message that may go empty, aside sets an ask aside with no call, follows opens the run its call started.
+var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside", "run_again": "follows"}
 
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.
 func Verb(ws map[string]string, name string) (label, icon string) {

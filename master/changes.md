@@ -1524,3 +1524,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-09: `deck.chat_get` of a topic without messages gives `access` ({title, text, actions}) while no model can
   answer yet: deck's line of it and the button that adds an account.
   Modules: nothing.
+- 2026-12-09: the verb `run_again` is the button "Run again": its call names the run it started, which the client opens
+  (role `follows`); deck's screens use it for `deck.process_retry` where they said Retry. `deck.process_get` gives
+  `title`, the title of its command, and `started_by`, what started it in words; `deck.health_list` gives each row
+  `title`, the title of the command or screen it checks.
+  Modules: a button that runs a failed run again names the verb `run_again`.

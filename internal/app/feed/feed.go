@@ -374,7 +374,7 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		h := fnv.New32a()
 		h.Write([]byte(c.Project + "\x00" + c.Subject))
 		out = append(out, feedView{ID: -(int64(1)<<40 + int64(h.Sum32())), Kind: FeedFailure, Project: c.Project, Author: "deck",
-			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject)), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
+			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject, c.Title)), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
 			Error: c.Error, Check: c.Subject, DeckScreen: true, SelfCheck: c.SelfCheck, Role: c.Role, Command: c.Command,
 			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, ChoiceOptions: options(c.Choices, c.ChoiceLabels), Trigger: c.Trigger,
 			Open:    manifest.Open("settings", 0).With(map[string]any{"tab": "Health"}),
@@ -441,24 +441,22 @@ func checkHint(kind string) string {
 }
 
 // failingCheck says what a failing check means for the owner by its kind, naming what it checks.
-func failingCheck(kind, subject string) string {
-	_, name, _ := strings.Cut(subject, ":")
+func failingCheck(kind, subject, title string) string {
 	switch kind {
 	case "provider", "model":
-		return fmt.Sprintf("The model %s does not answer", name)
+		return fmt.Sprintf("The model %s does not answer", title)
 	case "agent":
-		return fmt.Sprintf("The agent %s does not work", name)
+		return fmt.Sprintf("The agent %s does not work", title)
 	case "command":
-		return fmt.Sprintf("%s cannot run", name)
+		return fmt.Sprintf("%s cannot run", title)
 	case "trigger":
-		return fmt.Sprintf("The schedule of %s did not start", name)
+		return fmt.Sprintf("The schedule of %s did not start", title)
 	case "secret":
-		return fmt.Sprintf("The secret %s is not set", name)
+		return fmt.Sprintf("The secret %s is not set", title)
 	case health.OfUndo:
-		return fmt.Sprintf("An undo of a change of %s failed", name)
+		return fmt.Sprintf("An undo of a change of %s failed", title)
 	case health.OfScreen:
-		_, screen, _ := strings.Cut(name, ".")
-		return fmt.Sprintf("A block of the screen %s is broken", screen)
+		return fmt.Sprintf("A block of the screen %s is broken", title)
 	}
 	return fmt.Sprintf("The check %s fails", subject)
 }

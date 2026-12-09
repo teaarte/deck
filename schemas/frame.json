@@ -2225,6 +2225,9 @@
         "started_at": {
           "type": "string"
         },
+        "started_by": {
+          "type": "string"
+        },
         "state": {
           "enum": [
             "running",

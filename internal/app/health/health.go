@@ -2,6 +2,7 @@
 package health
 
 import (
+	"cmp"
 	"context"
 	"deck2/internal/events"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"sync"
 
 	"deck2/internal/access"
+	"deck2/internal/docs"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
@@ -34,6 +36,8 @@ type healthRow struct {
 	Verdict   string  `json:"verdict,omitempty"`
 	Speed     float64 `json:"speed,omitempty"`
 	UpdatedAt string  `json:"updated_at"`
+	// Title is what the row checks in the owner's words: the title of a command or screen, else its name or kind.
+	Title string `json:"title"`
 	// SelfCheck marks a provider deck can check again.
 	SelfCheck bool `json:"self_check"`
 	// Seen marks a failing check the owner read since it last changed.
@@ -83,9 +87,9 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	if err != nil {
 		return nil, err
 	}
-	ids := map[string]int64{}
+	ids, byName := map[string]int64{}, map[string]db.Project{}
 	for _, p := range ps {
-		ids[p.Name] = p.ID
+		ids[p.Name], byName[p.Name] = p.ID, p
 	}
 	ts, err := s.St.Q.ListWorkspaceTriggers(ctx, db.ListWorkspaceTriggersParams{WorkspaceID: act.Workspace})
 	if err != nil {
@@ -95,9 +99,17 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	works := sync.OnceValue(func() func(int64, string) provider.Work { return s.Works(ctx, act.Workspace, registry.Lang(ctx)) })
 	places := sync.OnceValue(func() map[string]provider.Placed { return s.Places(ctx, act.Workspace) })
 	ws := words.In(registry.Lang(ctx))
+	titles := map[string]func(kind, name string) string{}
 	out := make([]healthView, 0, len(rows))
 	for _, r := range rows {
 		r.Error, r.Text = manifest.TrText(ws, r.Error), manifest.TrText(ws, r.Text)
+		if _, ok := titles[r.Project]; !ok {
+			titles[r.Project] = s.titles(ctx, byName[r.Project], ws)
+		}
+		r.Title = titles[r.Project](string(r.Kind), health.Name(r.Subject))
+		if r.Title == "" {
+			r.Title = manifest.Tr(ws, r.Subject)
+		}
 		if r.Speed > 0 {
 			speed := manifest.TrText(ws, fmt.Sprintf("the model answered at %.0f tokens/s", r.Speed))
 			r.Text = strings.TrimPrefix(r.Text+"; "+speed, "; ")
@@ -119,6 +131,25 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// titles names what a check of a project checks by the titles of its manifest, in the owner's language.
+func (s *Service) titles(ctx context.Context, p db.Project, ws map[string]string) func(kind, name string) string {
+	m, err := docs.Manifest(ctx, s.St.Q, p)
+	if p.ID == 0 || err != nil {
+		return func(_, name string) string { return name }
+	}
+	mws := manifest.Words(ws, m, registry.Lang(ctx))
+	return func(kind, name string) string {
+		own := strings.TrimPrefix(name, p.Name+".")
+		switch c, sc := m.Command(own), m.Screen(own); {
+		case (kind == health.OfCommand || kind == health.OfTrigger) && c != nil:
+			return cmp.Or(manifest.Tr(mws, c.Title), manifest.Tr(mws, c.Description), own)
+		case kind == health.OfScreen && sc != nil:
+			return cmp.Or(manifest.Tr(mws, sc.Title), own)
+		}
+		return own
+	}
 }
 
 func (s *Service) list(ctx context.Context, act registry.Actor, in healthListIn) ([]healthRow, error) {
@@ -249,7 +280,7 @@ func (s *Service) FailingChecks(ctx context.Context, act registry.Actor, project
 	vs, err := s.views(ctx, act, rows, false)
 	var out []health.FailingCheck
 	for _, v := range vs {
-		out = append(out, health.FailingCheck{Subject: v.Subject, Kind: string(v.Kind), Project: v.Project, Error: v.Error,
+		out = append(out, health.FailingCheck{Subject: v.Subject, Title: v.Title, Kind: string(v.Kind), Project: v.Project, Error: v.Error,
 			UpdatedAt: v.UpdatedAt, SelfCheck: v.SelfCheck, Role: v.Role, Command: v.Command, Model: v.Model, Choices: v.Choices,
 			ChoiceGroups: v.ChoiceGroups, ChoiceLabels: labels(v.ChoiceOptions), Trigger: v.Trigger})
 	}

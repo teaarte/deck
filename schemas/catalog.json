@@ -323,7 +323,7 @@
         "verb": {"type": "string"},
         "icon": {"type": "string", "description": "Name of a Tabler icon on the button."},
         "tone": {"enum": ["danger"], "description": "How the button stands, from its verb: danger takes something away."},
-        "role": {"enum": ["opens", "always", "resumes", "aside"], "description": "What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call."},
+        "role": {"enum": ["opens", "always", "resumes", "aside", "follows"], "description": "What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started."},
         "primary": {"type": "boolean"},
         "command": {"type": "string"},
         "params": {"type": "object"},

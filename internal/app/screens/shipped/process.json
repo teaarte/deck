@@ -5,6 +5,8 @@
   "record": "process",
   "blocks": [
     {"type": "card", "fields": [
+      {"label": "Started by", "bind": "(started_by ?? '') == '' ? nil : started_by"},
+      {"label": "Error", "bind": "(error ?? '') == '' ? nil : split(error, '\\n')[0]"},
       {"label": "State", "bind": "word", "format": "tag", "tone": "tone ?? ''"},
       {"label": "Module", "bind": "project", "format": "tag"},
       {"label": "Model", "bind": "provider", "format": "logo"},
@@ -13,9 +15,7 @@
       {"label": "Waits until", "bind": "wait?.until ?? nil", "format": "relative"},
       {"label": "Folder held until", "bind": "held_until ?? nil", "format": "relative"},
       {"label": "Speed, tokens a second", "bind": "(speed ?? 0) == 0 ? nil : speed", "format": "number"},
-      {"label": "Read from outside", "bind": "(why ?? '') == '' ? nil : why", "format": "tag", "tone": "valued ?? false ? 'warn' : 'muted'"},
-      {"label": "Error", "bind": "error"},
-      {"label": "Failure type", "bind": "(error_type ?? '') == '' ? nil : error_type + ' · ' + whose", "format": "tag", "tone": "'error'"}
+      {"label": "Read from outside", "bind": "(why ?? '') == '' ? nil : why", "format": "tag", "tone": "valued ?? false ? 'warn' : 'muted'"}
     ],
     "actions": [
       {"verb": "model", "primary": true, "command": "deck.assignment_set", "params": {"role": "=work.role", "project": "=project", "command": "=command"},
@@ -26,13 +26,19 @@
       {"verb": "rights", "screen": "settings", "project": "=project", "params": {"tab": "Rights"}, "when": "(why_waits ?? '') != ''"},
       {"verb": "open", "screen": "process", "record": "=held_by", "when": "(held_by ?? 0) != 0"},
       {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=trust"}, "when": "(trust ?? '') != ''"},
-      {"verb": "retry", "command": "deck.process_retry", "params": {"process": "=id"}, "when": "retry ?? false"},
+      {"label": "Open what started it", "icon": "arrow-up-right", "screen": "process", "record": "=follows", "when": "(follows ?? 0) != 0"},
+      {"label": "Open what started it", "icon": "arrow-up-right", "screen": "schedule", "params": {"project": "=project", "command": "=command"}, "when": "(follows ?? 0) == 0 && (trigger ?? 0) != 0"},
+      {"label": "Open what started it", "icon": "arrow-up-right", "screen": "process", "record": "=parent", "when": "(follows ?? 0) == 0 && (trigger ?? 0) == 0 && (parent ?? 0) != 0"},
+      {"verb": "run_again", "command": "deck.process_retry", "params": {"process": "=id"}, "when": "retry ?? false"},
+      {"label": "Open the new run", "icon": "arrow-up-right", "screen": "process", "record": "=followed_by[len(followed_by) - 1]", "when": "len(followed_by ?? []) > 0"},
       {"verb": "stop", "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
     ]},
-    {"type": "card", "title": "Input and result", "icon": "braces", "collapsed": true, "fields": [
+    {"type": "card", "title": "Details", "icon": "braces", "collapsed": true, "fields": [
+      {"label": "Number", "bind": "'#' + string(id)"},
+      {"label": "Failure type", "bind": "(error_type ?? '') == '' ? nil : error_type + ' · ' + whose", "format": "tag", "tone": "'error'"},
+      {"label": "The whole error", "bind": "(error_details ?? '') == '' && len(split(error ?? '', '\\n')) < 2 ? nil : trim(error + '\\n\\n' + (error_details ?? ''))"},
       {"label": "Input", "bind": "input == nil ? nil : toJSON(input)"},
       {"label": "Result", "bind": "result == nil ? nil : toJSON(result)"},
-      {"label": "Details", "bind": "(error_details ?? '') == '' ? nil : error_details"},
       {"label": "Read from outside", "bind": "(read ?? '') == '' ? nil : read"},
       {"label": "Continues", "bind": "(follows ?? 0) == 0 ? nil : '#' + string(follows)"},
       {"label": "Continued by", "bind": "len(followed_by ?? []) == 0 ? nil : join(map(followed_by, '#' + string(#)), ', ')"}

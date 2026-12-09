@@ -8,7 +8,7 @@ import { watchRun } from '../ui/actions/pressStore';
 export interface Done { result?: unknown; effect?: Effect }
 
 // act does what a pressed button means and gives the answer of its call, made with the key of the press; a failed call
-// throws. A chat button opens its topic, a download button downloads its file.
+// throws. A chat button opens its topic, a download button downloads its file, a following one opens the run it started.
 export async function act(c: Action, key?: string): Promise<Done> {
   if (c.chat && !c.command && !c.screen) {
     openTopic('new');
@@ -23,6 +23,7 @@ export async function act(c: Action, key?: string): Promise<Done> {
   const done = { result: data, effect };
   const o = outcome(done);
   if (o.started) void watchRun(o.started);
+  if (c.role === 'follows' && o.started) go({ screen: 'process', record: o.started });
   if (c.chat && o.topic) openTopic(o.topic);
   if (c.download && o.file) saveBlob(await fetchFile('/api/files/' + o.file.id), o.file.name);
   return done;

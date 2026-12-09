@@ -1224,7 +1224,6 @@
   "you are here": "вы здесь",
   "Revoke this browser: you sign out, but its passkey can sign it back in": "Отозвать этот браузер: вы выйдете, но его ключ доступа может впустить его снова",
   "Speed, tokens a second": "Скорость, токенов в секунду",
-  "Input and result": "Ввод и результат",
   "Arrange the desktop": "Расставить рабочий стол",
   "Drag a card to any cell or onto another to make a folder; its corner and its menu set its size": "Перетащите карточку в любую клетку или на другую — будет папка; размер — за угол или в её меню",
   "Drag a card out of the folder to put it on the home": "Перетащите карточку из папки, чтобы вернуть её на главный",
@@ -1574,5 +1573,15 @@
   "Then sign in with its account, give it work and check it on its card in Accounts.": "Затем войдите в его аккаунт, дайте ему работу и проверьте на его карточке в «Аккаунтах».",
   "Fill this in": "Заполните это поле",
   "All models": "Все модели",
-  "Where it works": "Где работает"
+  "Where it works": "Где работает",
+  "Started by": "Что запустило",
+  "Open what started it": "Открыть, что запустило",
+  "Open the new run": "Открыть новый запуск",
+  "Number": "Номер",
+  "The whole error": "Ошибка целиком",
+  "In place of an earlier run that did not work": "Вместо прежнего запуска, который не сработал",
+  "After %s": "После «%s»",
+  "Its schedule": "Его расписание",
+  "The work %s": "Работа «%s»",
+  "The chat %s": "Чат «%s»"
 }

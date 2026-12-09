@@ -19,8 +19,9 @@ owner what else is worth doing; do not do that yourself.
    Good findings: a command that keeps failing, a module whose summary shows work piling up, what waits for the
    owner for days, a follow-up the owner asked for in a topic and nobody did.
 5. When nothing is worth it, write nothing.
-6. Then adapt each enabled module by the adapt-modules skill: its changes are lines of their own with their undo, not
-   findings of the note.
+6. Then adapt each enabled module by the adapt-modules skill: what it would hide or remove waits for the owner's yes
+   to its one question, and nothing of that changes without it; its changes are lines of their own with their undo,
+   not findings of the note.
 
 The result is one short line: how many findings you wrote and how many modules you changed, or that there was
 nothing to tell.

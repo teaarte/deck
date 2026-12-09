@@ -1603,3 +1603,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   owner's marks `seen_pauses` and `seen_aside` of `deck.setting_set` are Today's and not listed by
   `deck.settings_list`.
   Modules: nothing.
+- 2026-12-09: the master's daily review hides or removes an unused screen, tab or button of a module only after the
+  owner's yes: it asks once, one question for all modules, with "Do all", "Keep all" and each part, and changes
+  nothing while no answer came.
+  Modules: nothing.

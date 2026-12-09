@@ -1,6 +1,6 @@
 ---
 name: adapt-modules
-description: Adapts each module to how the owner uses it — the tasks the owner sets it again and again, and the screens, tabs and buttons left unused for weeks, hidden first and removed later — by changes of its manifest the owner can undo, each told as one line of the feed; and after an update of deck brings each module's manifest, scripts and prompts in line with the new lines of the master's changes.md. Use in the master's daily review.
+description: Adapts each module to how the owner uses it — the tasks the owner sets it again and again, and the screens, tabs and buttons left unused for weeks, hidden first and removed later, each only after the owner's yes to one question — by changes of its manifest the owner can undo, each told as one line of the feed; and after an update of deck brings each module's manifest, scripts and prompts in line with the new lines of the master's changes.md. Use in the master's daily review.
 ---
 
 # Adapting modules to their use
@@ -34,7 +34,7 @@ with `old` and `new` (only the part that changes), the reason in the owner's wor
 follows. A change of a prompt or a script, or one that needs a new right, a host, a key, a paid model or a new
 program, is offered in `owner_notify`, never made.
 
-## 3. Hide what is not used, remove it later
+## 3. Hide what is not used, remove it later, after the owner's yes
 
 Judge by weeks of use, never by a day: a monthly report or an emergency stop is used rarely and stays.
 
@@ -53,6 +53,14 @@ Judge by weeks of use, never by a day: a monthly report or an emergency stop is 
   `hold`, the command such a button calls, or a command a trigger runs (`on`, `cron`, `after`). Never touch what the owner
   brought back after you hid it (a later revision of the owner puts it back): it stays until the owner says so.
 - What the owner's memory says to keep, you keep.
+
+Ask before you hide or remove anything. First gather, over all modules, each part you would hide or remove; then ask
+the owner once, by your question tool, one question for all of them: each part a line with its module, what you would
+do (hide or remove) and the weeks it was not used; the options "Do all", "Keep all" and each part, the owner may pick
+several. When the parts are more than the options the tool takes, number the lines and let the owner name the numbers
+in their own answer. Then save only what the answer allows, by the saves above; "Keep all", no answer, or an answer you
+cannot read changes nothing. Save each part the owner kept in the owner's memory by the memory skill, so you do not
+ask about it again. While a question of an earlier review still waits for the owner (`asks_list`), do not ask again.
 
 ## 4. Undo
 

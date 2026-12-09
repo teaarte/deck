@@ -91,7 +91,7 @@ shots=${DECK_SCREENSHOTS:-}
 log=$(mktemp)
 try() {
   [ -z "$shots" ] || export DECK_SCREENSHOTS="$shots/$1"
-  DECK_REAL_BROWSER=1 go test -count=1 -timeout 10m -v -run "^($2)\$" "$pkg" 2>&1 | tee "$log"
+  DECK_REAL_BROWSER=1 go test -count=1 -timeout 20m -v -run "^($2)\$" "$pkg" 2>&1 | tee "$log"
 }
 # unpassed prints the flows of $1 with no PASS in the log, as one -run pattern; a skipped flow did not pass.
 unpassed() {

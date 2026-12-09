@@ -12,6 +12,7 @@ import { appearancePlain } from '../blocks/appearance';
 import { cardPlain } from '../blocks/card';
 import { chartPlain } from '../blocks/chart';
 import { customPlain } from '../blocks/custom';
+import { diagramPlain } from '../blocks/diagram';
 import { documentPlain } from '../blocks/document';
 import { formPlain } from '../blocks/form';
 import { listPlain } from '../blocks/list';
@@ -63,7 +64,7 @@ export function Unknown({ kind }: { kind: string }) {
 // PLAIN are deck's blocks of the catalog, each drawn in its frame.
 const PLAIN: Plain<any>[] = [
   tablePlain, listPlain, cardPlain, statPlain, chartPlain, mediaPlain, actionsPlain, logPlain, formPlain, customPlain, documentPlain,
-  appearancePlain,
+  appearancePlain, diagramPlain,
 ];
 
 // renderers are the one registry of the adapter: each kind of node, a block or a container, by its renderer.

@@ -10696,8 +10696,8 @@
     {
       "name": "deck.memory_map",
       "title": "Memory map",
-      "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), and the agents' own memory (off) with the settings that turn it off; each part says the address of the screen of deck that shows its facts.",
-      "tool": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), and the agents' own memory (off) with the settings that turn it off; each part says the address of the screen of deck that shows its facts.",
+      "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
+      "tool": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
       "callers": [
         "owner",
         "master"
@@ -10776,11 +10776,68 @@
                 "at": {
                   "type": "string"
                 },
+                "choice_groups": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "choice_logos": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "choice_notes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "choice_options": {
+                  "items": {
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "choices": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "command": {
                   "type": "string"
                 },
+                "cron": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "details": {
                   "type": "string"
+                },
+                "down": {
+                  "type": "string"
+                },
+                "feeds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 "icon": {
                   "type": "string"
@@ -10788,14 +10845,55 @@
                 "id": {
                   "type": "string"
                 },
+                "index": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "left_out": {
+                  "type": "string"
+                },
+                "logo": {
+                  "type": "string"
+                },
                 "meta": {
                   "type": "string"
                 },
-                "open": {
+                "model": {
                   "type": "string"
                 },
-                "paused": {
-                  "type": "boolean"
+                "models": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "agent",
+                    "text",
+                    "image",
+                    "tts",
+                    "stt",
+                    "music",
+                    "video",
+                    "search",
+                    "widget"
+                  ],
+                  "type": "string"
                 },
                 "text": {
                   "type": "string"
@@ -10806,14 +10904,14 @@
                 "tone": {
                   "type": "string"
                 },
-                "trigger": {
-                  "type": "integer"
+                "why": {
+                  "type": "string"
                 }
               },
               "required": [
+                "feeds",
                 "icon",
                 "id",
-                "open",
                 "text",
                 "title"
               ],
@@ -10880,7 +10978,8 @@
         "projects",
         "triggers",
         "assignments",
-        "models"
+        "models",
+        "health"
       ],
       "traits": [
         "fields:days,fields",

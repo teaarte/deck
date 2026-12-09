@@ -161,7 +161,10 @@ type Item struct {
 	Questions any      `json:"questions,omitzero"`
 	Marks     any      `json:"marks,omitzero"`
 	Parts     any      `json:"parts,omitzero"`
-	Actions   []any    `json:"actions"`
+	// Links are the ids of the items a node of a diagram leads to; Cron its schedules, which the client says in words.
+	Links   []any    `json:"links,omitzero"`
+	Cron    []string `json:"cron,omitzero"`
+	Actions []any    `json:"actions"`
 }
 
 // File is a line of a media block: the file it names, or why there is none.

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -15,6 +14,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/manifest"
+	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
@@ -33,23 +33,30 @@ type memoryMap struct {
 	Lessons  []lessonRow `json:"lessons"`
 }
 
-// nodeRow is one part of memory as its card shows it: what it holds, how it runs, when it last changed or ran.
+// nodeRow is one part of memory as its node shows it: what it holds, how it runs, when it last changed or ran, and
+// the parts it writes into.
 type nodeRow struct {
-	ID      string `json:"id"`
-	Title   string `json:"title"`
-	Text    string `json:"text"`
-	Meta    string `json:"meta,omitempty"`
-	Details string `json:"details,omitempty"`
-	Icon    string `json:"icon"`
-	Tone    string `json:"tone,omitempty"`
-	At      string `json:"at,omitempty"`
-	// Command is the command of the master the node is; Trigger its schedule, which the owner runs now.
-	Command string `json:"command,omitempty"`
-	Trigger int64  `json:"trigger,omitempty"`
-	Paused  bool   `json:"paused,omitempty"`
-	// Open is the address of the screen of deck that shows its facts.
-	Open string `json:"open"`
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Text    string   `json:"text"`
+	Meta    string   `json:"meta,omitempty"`
+	Details string   `json:"details,omitempty"`
+	Icon    string   `json:"icon"`
+	Tone    string   `json:"tone,omitempty"`
+	At      string   `json:"at,omitempty"`
+	Feeds   []string `json:"feeds"`
+	// Project and Command are the master and its command the node is; Cron its schedules; Index the document of the
+	// owner's index of facts.
+	Project string   `json:"project,omitempty"`
+	Command string   `json:"command,omitempty"`
+	Cron    []string `json:"cron,omitempty"`
+	Index   int64    `json:"index,omitempty"`
+	// Work is who does the command's work, with the models the owner may pick.
+	provider.Work
 }
+
+// feeds are the parts of memory each part writes into, by the ids of the nodes; sleep and on_error are the master's.
+var feeds = map[string][]string{"summaries": {"sleep"}, "sleep": {"owner", "projects", "skills"}, "on_error": {"projects"}}
 
 // memoryRow is the memory of one project: facts of the owner's words, lessons and lines of its index.
 type memoryRow struct {
@@ -145,19 +152,14 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 			edited++
 		}
 	}
-	files := "#/deck/files?path=" + url.QueryEscape(mp.Name+"/documents")
-	index := files
-	if owner.Index != 0 {
-		index = fmt.Sprintf("#/p/%s/document/%d", url.PathEscape(mp.Name), owner.Index)
-	}
 	out.Nodes = append(out.Nodes,
-		nodeRow{ID: "owner", Title: manifest.Tr(ws, "The owner's memory"), Icon: "user-heart", At: owner.Changed, Open: index,
+		nodeRow{ID: "owner", Title: manifest.Tr(ws, "The owner's memory"), Icon: "user-heart", At: owner.Changed, Project: mp.Name, Index: owner.Index,
 			Text: say("%d facts, %d lessons", owner.Facts, owner.Lessons), Meta: say("%d of %d index lines", owner.IndexLines, docs.IndexLimit)},
-		nodeRow{ID: "projects", Title: manifest.Tr(ws, "Memory of modules"), Icon: "apps", Open: "#/deck/files",
+		nodeRow{ID: "projects", Title: manifest.Tr(ws, "Memory of modules"), Icon: "apps",
 			Text: say("%d facts, %d lessons", facts, lessons), Meta: say("%d modules", len(out.Projects)-1)},
-		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest, Open: files,
+		nodeRow{ID: "summaries", Title: manifest.Tr(ws, "Summaries of topics"), Icon: "messages", At: sums.Newest,
 			Text: say("%d topics summed up", sums.N)},
-		nodeRow{ID: "skills", Title: manifest.Tr(ws, "Skills"), Icon: "school", Open: files,
+		nodeRow{ID: "skills", Title: manifest.Tr(ws, "Skills"), Icon: "school",
 			Text: say("%d skills, %d changed by you", len(skills), edited)},
 	)
 	m, err := docs.Manifest(ctx, s.St.Q, mp)
@@ -165,6 +167,10 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 		return out, err
 	}
 	seen := map[string]bool{}
+	work := func(projectID int64, command string) provider.Work { return provider.Work{} }
+	if s.Works != nil {
+		work = s.Works(ctx, act.Workspace, registry.Lang(ctx))
+	}
 	for _, t := range m.Triggers {
 		if seen[t.Command] || m.Command(t.Command) == nil {
 			continue
@@ -176,7 +182,10 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 		}
 		kind, _ := trigger.Identity(t)
 		n.Icon = cmpOr(icons[kind], "bolt")
-		n.Open = "#/deck/schedule?" + url.Values{"tab": {"Runs"}, "project": {mp.Name}, "command": {t.Command}}.Encode()
+		n.Work = work(mp.ID, t.Command)
+		if n.Label != "" {
+			n.Text = n.Label
+		}
 		out.Nodes = append(out.Nodes, n)
 	}
 	memoryOff := s.MemoryOff()
@@ -185,10 +194,15 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 		off = append(off, a+": "+strings.Join(memoryOff[a], ", "))
 	}
 	out.Nodes = append(out.Nodes,
-		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted", Open: "#/deck/settings?tab=Models",
+		nodeRow{ID: "cli", Title: manifest.Tr(ws, "Own memory of the agents"), Icon: "brain", Tone: "muted",
 			Text:    say("Off: %s keep no memory of their own; deck keeps the one", strings.Join(agents, ", ")),
 			Details: strings.Join(off, "; ")},
 	)
+	for i, n := range out.Nodes {
+		out.Nodes[i].Feeds = slices.DeleteFunc(slices.Clone(feeds[n.ID]), func(id string) bool {
+			return !slices.ContainsFunc(out.Nodes, func(o nodeRow) bool { return o.ID == id })
+		})
+	}
 	return out, nil
 }
 
@@ -231,15 +245,10 @@ func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, [
 // commandNode is a command a trigger of the master starts: its models, its triggers and its last run.
 func (s *Service) commandNode(ctx context.Context, mp db.Project, m *manifest.Manifest, name, since string,
 	say func(string, ...any) string) (nodeRow, error) {
-	n := nodeRow{ID: name, Title: name, Command: mp.Name + "." + name}
+	n := nodeRow{ID: name, Title: name, Project: mp.Name, Command: name}
 	cmd := m.Command(name)
 	if cmd.Title != "" {
 		n.Title = manifest.Tr(manifest.Words(words.In(registry.Lang(ctx)), m, registry.Lang(ctx)), cmd.Title)
-	}
-	if s.Fits != nil {
-		if models := s.Fits(ctx, mp.ID, cmd); len(models) > 0 {
-			n.Text = strings.Join(models, " → ")
-		}
 	}
 	ts, err := s.St.Q.ListProjectTriggers(ctx, mp.ID)
 	if err != nil {
@@ -251,15 +260,15 @@ func (s *Service) commandNode(ctx context.Context, mp db.Project, m *manifest.Ma
 			continue
 		}
 		kind, spec := trigger.Identity(t)
-		row, stored := trigger.Find(ts, t)
-		if kind == trigger.KindCron && stored {
-			n.Trigger, n.Paused = row.ID, row.Paused == 1
+		row, _ := trigger.Find(ts, t)
+		if kind == trigger.KindCron {
+			n.Cron = append(n.Cron, spec)
 		}
 		switch {
 		case kind == trigger.KindCron && (row.Paused == 1 || mp.Paused == 1):
-			meta = append(meta, say("at %s, paused", spec))
+			meta = append(meta, say("paused"))
 		case kind == trigger.KindCron:
-			meta = append(meta, say("at %s", spec))
+			// The client says the schedule in words from cron.
 		case kind == trigger.KindAfter:
 			meta = append(meta, say("after %s", spec))
 		case onEvent[kind] != "":
@@ -304,7 +313,7 @@ func tone(on bool, t string) string {
 func (s *Service) mapCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("memory_map", "Memory map",
-			"The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (models, triggers, last run), and the agents' own memory (off) with the settings that turn it off; each part says the address of the screen of deck that shows its facts.",
-			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models),
+			"The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
+			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models, events.Health),
 	}
 }

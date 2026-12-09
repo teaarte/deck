@@ -16,9 +16,9 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
-	"deck2/internal/home"
 	"deck2/internal/manifest"
 	"deck2/internal/process"
+	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
 	"deck2/internal/store"
@@ -38,9 +38,8 @@ type Service struct {
 	SaveManifest func(ctx context.Context, act registry.Actor, p db.Project, raw []byte, reason string, revertTo, ifRevision int64) (any, error)
 	// Go runs work beside the calls; false once deck stops.
 	Go func(func(context.Context)) bool
-	// Home is where the picture of the memory map is written; Fits are the models a command starts on, in order.
-	Home home.Layout
-	Fits func(ctx context.Context, projectID int64, cmd *manifest.Command) []string
+	// Works looks up who does the work of a command, on the models of a workspace, in a language.
+	Works func(ctx context.Context, workspace int64, lang string) func(projectID int64, command string) provider.Work
 	// MemoryOff are the settings each agent turns its own memory off with, by the name the owner knows it by.
 	MemoryOff func() map[string][]string
 }

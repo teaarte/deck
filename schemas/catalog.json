@@ -73,6 +73,21 @@
         "data": {"$ref": "#/$defs/blockData", "description": "items: [{id, title, text, meta, cover, details, questions, lane, kind, actions}], board: {field, lanes}, head: the buttons of its head"}
       }
     },
+    "diagram": {
+      "description": "Nodes of a source and the links between them, such as what feeds what: a node stands left of the nodes it leads to, a node with no link apart below; on a phone one column, each node saying where it leads.",
+      "block": {"description": "Needs source and item, whose title, text and meta are expressions over each node and links the ids of the nodes it leads to; a press on a node opens the screen of its primary button, its other buttons stand on it.", "required": ["source", "item"], "properties": {"source": {"$ref": "#/$defs/source"}, "item": {"type": "object", "additionalProperties": false, "required": ["title"], "description": "Expressions of each node.", "properties": {"title": {"type": "string"}, "text": {"type": "string"}, "meta": {"type": "string"}, "since": {"type": "string", "description": "Expression giving an ISO 8601 time the node counts from, shown beside meta as how long ago."}, "icon": {"type": "string", "description": "Expression giving the name of a Tabler icon of the node."}, "logo": {"type": "string", "description": "Expression giving words that name a model, its maker or provider; the client draws its mark in place of the icon."}, "details": {"type": "string"}, "tone": {"$ref": "#/$defs/tone"}, "links": {"type": "string", "description": "Expression giving the ids of the nodes this one leads to, a list, such as feeds; an id no node has draws no link."}, "cron": {"type": "string", "description": "Expression giving a schedule in cron syntax, or a list of them, which the client says in words in the owner's language before meta."}}}, "actions": {"$ref": "#/$defs/actions"}, "empty": {"$ref": "#/$defs/empty"}}},
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data"],
+      "properties": {
+        "title": {"type": "string"},
+        "icon": {"type": "string"},
+        "span": {"enum": [1, 2, "full"], "default": "full"},
+        "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
+        "description": {"type": "string"},
+        "data": {"$ref": "#/$defs/blockData", "description": "items: [{id, title, text, meta, icon, logo, details, tone, links, cron, actions}]"}
+      }
+    },
     "card": {
       "description": "Fields of the record of a record page.",
       "block": {"description": "Shows the record of a record page; takes no source, only fields and actions; a field with no value (null or empty text) is not shown; a field with markdown shows its value as markdown.", "properties": {"source": {"allOf": [{"$ref": "#/$defs/source"}, {"required": ["from"]}], "deck_only": true, "description": "A read of deck whose result, or its first row, the card shows instead of the record of the page."}, "fields": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["label", "bind"], "properties": {"label": {"type": "string"}, "bind": {"type": "string", "description": "Expression over the fields of the record."}, "markdown": {"type": "boolean"}, "format": {"$ref": "#/$defs/format"}, "currency": {"$ref": "#/$defs/currency"}, "tone": {"$ref": "#/$defs/tone"}}}}, "actions": {"$ref": "#/$defs/actions"}}},
@@ -512,6 +527,7 @@
             "questions": {"type": "array", "items": {"$ref": "#/$defs/question"}},
             "marks": {"type": "array", "description": "small labels beside the title", "items": {"type": "object", "required": ["text"], "additionalProperties": false,
               "properties": {"text": {"type": "string"}, "icon": {"type": "string"}, "logo": {"type": "string"}, "used": {"type": "integer", "minimum": 0, "maximum": 100, "description": "the percent of a limit used, drawn as a bar under its text"}}}},
+            "links": {"type": "array", "description": "the ids of the items a node of a diagram leads to"}, "cron": {"type": "array", "items": {"type": "string"}, "description": "the schedules of a node of a diagram in cron syntax, which the client says in words"},
             "parts": {"type": "array", "description": "the parts of the item, each with buttons of its own", "items": {"type": "object", "required": ["id", "title"], "additionalProperties": false,
               "properties": {"id": {}, "title": {"type": "string"}, "text": {"type": "string"}, "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}}}},
             "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}

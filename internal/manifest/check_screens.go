@@ -257,7 +257,7 @@ func (c *screenCheck) block(where string, b Block) {
 				}
 			}
 		}
-	case "table", "list", "stat", "log", "chart", "media":
+	case "table", "list", "diagram", "stat", "log", "chart", "media":
 		var ok bool
 		switch {
 		case b.Type == "media" && b.Source == nil && c.screen.Record != "":
@@ -302,7 +302,7 @@ func (c *screenCheck) block(where string, b Block) {
 		if b.Item != nil {
 			for _, p := range []struct{ name, e string }{{"title", b.Item.Title}, {"text", b.Item.Text}, {"meta", b.Item.Meta},
 				{"since", b.Item.Since}, {"icon", b.Item.Icon}, {"details", b.Item.Details}, {"questions", b.Item.Questions},
-				{"tone", b.Item.Tone}, {"file", b.Item.File}, {"kind", b.Item.Kind}, {"group", b.Item.Group}, {"cover", b.Item.Cover}, {"actions", b.Item.Actions}, {"marks", b.Item.Marks}, {"parts", b.Item.Parts}} {
+				{"tone", b.Item.Tone}, {"file", b.Item.File}, {"kind", b.Item.Kind}, {"group", b.Item.Group}, {"cover", b.Item.Cover}, {"actions", b.Item.Actions}, {"marks", b.Item.Marks}, {"parts", b.Item.Parts}, {"links", b.Item.Links}, {"cron", b.Item.Cron}} {
 				if _, err := compileField(p.e, fields); p.e != "" && err != nil {
 					c.fail("%s item %s: %v", where, p.name, err)
 				}

@@ -459,6 +459,9 @@ type Item struct {
 	// Parts are the parts of an item, each a title, text and buttons of its own, such as the requests of one work;
 	// only on deck's screens.
 	Parts string `json:"parts,omitempty"`
+	// Links is an expression giving the ids of the nodes a node of a diagram leads to; Cron its schedules in cron syntax.
+	Links string `json:"links,omitempty"`
+	Cron  string `json:"cron,omitempty"`
 }
 
 type Tab struct {

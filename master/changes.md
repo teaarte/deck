@@ -1529,3 +1529,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `title`, the title of its command, and `started_by`, what started it in words; `deck.health_list` gives each row
   `title`, the title of the command or screen it checks.
   Modules: a button that runs a failed run again names the verb `run_again`.
+- 2026-12-09: the catalog has the block `diagram`, nodes of a source and the links between them, which any module's
+  screen may use: its `item` takes `links` (the ids of the items a node leads to) and `cron` (schedules the client
+  says in words). Settings → Memory is one `diagram` of `deck.memory_map`; `custom/memory-map.html` is gone, and its
+  `FEEDS` are the nodes' `feeds`. A node of `deck.memory_map` gives `feeds`, `project`, `command` (the name alone, no
+  longer `master.<name>`), `cron`, `index` and the work of its command (`role`, `model`, `choices`, `choice_options`,
+  …); `open`, `trigger` and `paused` are gone, and its `meta` no longer says the cron.
+  Modules: a screen that shows what leads to what may draw it as a `diagram` instead of a `custom` block.

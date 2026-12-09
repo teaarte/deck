@@ -104,6 +104,8 @@ func kindOf(t string) kind {
 		}}
 	case "list":
 		return kind{shape: (*renderer).list, items: protocol.ListItems, paged: true}
+	case "diagram":
+		return kind{shape: (*renderer).list, items: protocol.ListItems}
 	}
 	return kind{}
 }
@@ -346,12 +348,12 @@ func (r *renderer) table(b manifest.Block, items []map[string]any, out protocol.
 
 func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.Data) (protocol.Data, error) {
 	lines := make([]protocol.Item, 0, len(items))
-	var values, labels []string
+	var picks, labels []string
 	if b.Board != "" {
 		lanes := []protocol.Lane{}
 		for _, v := range r.lanes(b) {
 			lanes = append(lanes, protocol.Lane{Value: v, Label: r.tr(v)})
-			values, labels = append(values, v), append(labels, r.tr(v))
+			picks, labels = append(picks, v), append(labels, r.tr(v))
 		}
 		out.Board(protocol.Board{Field: b.Board, Lanes: lanes})
 	}
@@ -360,7 +362,7 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 		// The button that moves a card picks its lane among those of the board.
 		for _, a := range r.rowActions(b, it) {
 			if b.Board != "" && a.Input == b.Board && a.Options == nil {
-				a.Options, a.Labels = values, labels
+				a.Options, a.Labels = picks, labels
 			}
 			acts = append(acts, a)
 		}
@@ -382,6 +384,20 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 			}
 		}
 		line.Cover = r.cover(b, it)
+		if b.Item.Links != "" {
+			v, err := r.eval(b.Item.Links, it)
+			if err != nil {
+				return nil, fmt.Errorf("item links: %w", err)
+			}
+			line.Links, _ = v.([]any)
+		}
+		if b.Item.Cron != "" {
+			v, err := r.eval(b.Item.Cron, it)
+			if err != nil {
+				return nil, fmt.Errorf("item cron: %w", err)
+			}
+			line.Cron = values(v)
+		}
 		if v, ok := it[b.Board]; b.Board != "" && ok && v != nil {
 			line.Lane = fmt.Sprint(v)
 		}

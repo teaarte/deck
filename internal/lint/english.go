@@ -32,7 +32,6 @@ var Russian = map[string]string{
 var RussianTests = []string{
 	"tests/scenarios/browser/browser_chat_test.go",
 	"tests/scenarios/browser/browser_language_test.go",
-	"tests/scenarios/browser/browser_memory_test.go",
 	"tests/scenarios/browser/browser_requests_test.go",
 	"tests/scenarios/browser/browser_shell_test.go",
 	"tests/scenarios/browser/browser_widgets_test.go",

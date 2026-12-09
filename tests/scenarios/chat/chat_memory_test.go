@@ -377,7 +377,10 @@ func TestARunOfTheScheduleLeavesTheOwnersFactsToTheOwner(t *testing.T) {
 func TestTheMemoryMapReadsTheMastersManifest(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
-	type node struct{ ID, Command, Meta, Details, Icon string }
+	type node struct {
+		ID, Command, Meta, Details, Icon string
+		Cron                             []string
+	}
 	nodes := func() map[string]node {
 		var m struct{ Nodes []node }
 		e.Must("deck.memory_map", nil, &m)
@@ -388,8 +391,8 @@ func TestTheMemoryMapReadsTheMastersManifest(t *testing.T) {
 		return out
 	}
 	ns := nodes()
-	for name, on := range map[string]string{"sleep": "at 30 3 * * *", "review": "at 30 10 * * *", "on_error": "on a failure"} {
-		if n := ns[name]; n.Command != "master."+name || !strings.Contains(n.Meta, on) {
+	for name, on := range map[string]string{"sleep": "30 3 * * *", "review": "30 10 * * *", "on_error": "on a failure"} {
+		if n := ns[name]; n.Command != name || !strings.Contains(n.Meta+strings.Join(n.Cron, ","), on) {
 			t.Fatalf("%s is listed with its trigger %q: %+v", name, on, n)
 		}
 	}
@@ -420,7 +423,7 @@ func TestTheMemoryMapReadsTheMastersManifest(t *testing.T) {
 	// The master's manifest as an edit of it leaves it, its triggers not yet stored.
 	e.PlantRevision("master", "manifest.json", string(edited))
 	ns = nodes()
-	if _, ok := ns["review"]; ok || !strings.Contains(ns["sleep"].Meta, "at 30 3 * * *") || !strings.Contains(ns["sleep"].Meta, "at 0 15 * * *") {
+	if _, ok := ns["review"]; ok || strings.Join(ns["sleep"].Cron, ",") != "30 3 * * *,0 15 * * *" {
 		t.Fatalf("the map follows the triggers of the master's manifest: review %+v, sleep %+v", ns["review"], ns["sleep"])
 	}
 }

@@ -39,6 +39,7 @@ export interface Catalog {
   ScreenProps?: ScreenProps;
   TableProps?: TableProps;
   ListProps?: ListProps;
+  DiagramProps?: DiagramProps;
   CardProps?: CardProps;
   StatProps?: StatProps;
   ChartProps?: ChartProps;
@@ -453,6 +454,14 @@ export interface Data {
        */
       used?: number;
     }[];
+    /**
+     * the ids of the items a node of a diagram leads to
+     */
+    links?: unknown[];
+    /**
+     * the schedules of a node of a diagram in cron syntax, which the client says in words
+     */
+    cron?: string[];
     /**
      * the parts of the item, each with buttons of its own
      */
@@ -1799,6 +1808,21 @@ export interface ListProps {
   description?: string;
   cards?: boolean;
   focus?: boolean;
+  data?: Data;
+}
+/**
+ * This interface was referenced by `Catalog`'s JSON-Schema
+ * via the `definition` "DiagramProps".
+ */
+export interface DiagramProps {
+  title?: string;
+  icon?: string;
+  span?: 1 | 2 | "full";
+  /**
+   * The block stands folded under its title, which opens it; for what is seldom needed.
+   */
+  collapsed?: boolean;
+  description?: string;
   data?: Data;
 }
 /**

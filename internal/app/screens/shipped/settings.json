@@ -228,43 +228,25 @@
             ]}]}
       ]},
       {"title": "Memory", "icon": "brain", "blocks": [
-        {"type": "custom", "title": "What feeds what", "icon": "sitemap", "span": "full", "document": "custom/memory-map.html",
-          "source": {"from": "deck.memory_map", "rows": "nodes"},
+        {"type": "diagram", "title": "What feeds what", "icon": "sitemap", "span": "full", "source": {"from": "deck.memory_map", "rows": "nodes"},
+          "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "logo": "logo ?? nil", "since": "at ?? nil",
+            "details": "details ?? nil", "tone": "tone ?? nil", "links": "feeds", "cron": "cron ?? nil"},
           "actions": [
-            {"verb": "run_now", "command": "deck.trigger_run", "from_block": ["trigger"]},
-            {"verb": "pause", "command": "deck.trigger_pause", "params": {"paused": "true"}, "from_block": ["trigger"]},
-            {"verb": "resume", "command": "deck.trigger_pause", "params": {"paused": "false"}, "from_block": ["trigger"]}
-          ]},
-        {"type": "list", "title": "Parts of memory", "icon": "brain", "span": "full", "cards": true, "source": {"from": "deck.memory_map", "rows": "nodes"},
-          "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "since": "at ?? nil", "details": "details ?? nil", "tone": "tone ?? nil"},
-          "actions": [
-            {"verb": "run_now", "confirm": true, "command": "deck.trigger_run", "params": {"trigger": "=trigger"}, "when": "(trigger ?? 0) != 0"}
-          ]},
-        {"type": "list", "title": "Who sleeps and reviews", "icon": "moon", "cards": true,
-          "source": {"from": "deck.models_list", "rows": "work", "where": "project == 'master' && (command == 'sleep' || command == 'review')"},
-          "description": "The models of sleep and the daily review; sleep starts on a free model first.",
-          "empty": "Sleep and review have no model yet",
-          "item": {"title": "title", "text": "label ?? model ?? ''", "meta": "price ?? ''", "logo": "logo ?? model ?? ''",
-            "details": "(why ?? '') != '' ? why : (left_out ?? '') != '' ? left_out : len(labels ?? []) > 1 ? join(labels[1:], ' → ') : nil",
-            "tone": "(why ?? '') != '' ? 'warn' : nil"},
-          "actions": [
+            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=index", "when": "id == 'owner' && (index ?? 0) != 0"},
+            {"verb": "open", "primary": true, "screen": "files", "when": "id == 'projects'"},
+            {"verb": "open", "primary": true, "screen": "schedule", "params": {"tab": "Runs", "project": "=project", "command": "=command"}, "when": "(command ?? '') != ''"},
             {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"},
-              "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-            {"verb": "fallbacks", "screen": "settings", "params": {"tab": "Models", "dialog": "assign", "role": "=role", "project": "=project", "command": "=command", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"}
+              "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"}
           ]},
-        {"type": "list", "title": "Memory of each module", "icon": "database", "cards": true, "source": {"from": "deck.memory_map", "rows": "projects"},
-          "item": {"title": "project", "text": "summary", "meta": "lines", "since": "changed ?? nil", "icon": "'database'"},
-          "actions": [
-            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=index", "when": "index != 0"}
-          ]},
-        {"type": "list", "title": "Lessons", "icon": "bulb", "span": "full", "source": {"from": "deck.memory_map", "rows": "lessons"}, "filter": ["project", "command"],
-          "description": "What deck's agents concluded from their runs, not your words; delete what you do not want.",
-          "empty": "No lessons yet",
-          "item": {"title": "name", "text": "description", "meta": "join(filter([project, counts], # != ''), ' · ')", "since": "changed", "details": "join(filter([command ?? '', source ?? ''], # != ''), ' · ')", "icon": "'bulb'"},
-          "actions": [
-            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
-            {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
-          ]}
+        {"type": "dialog", "name": "lessons", "title": "Lessons", "icon": "bulb", "blocks": [
+          {"type": "list", "title": "Lessons", "icon": "bulb", "span": "full", "source": {"from": "deck.memory_map", "rows": "lessons"}, "filter": ["project", "command"],
+            "description": "What deck's agents concluded from their runs, not your words; delete what you do not want.",
+            "empty": "No lessons yet",
+            "item": {"title": "name", "text": "description", "meta": "join(filter([project, counts], # != ''), ' · ')", "since": "changed", "details": "join(filter([command ?? '', source ?? ''], # != ''), ' · ')", "icon": "'bulb'"},
+            "actions": [
+              {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
+              {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
+            ]}]}
       ]},
       {"title": "Devices", "icon": "devices", "blocks": [
         {"type": "dialog", "name": "pair", "title": "Pair a device", "icon": "qrcode", "blocks": [

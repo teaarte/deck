@@ -1,0 +1,63 @@
+.map {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 18px 56px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.alone {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.map + .alone {
+  margin-top: 18px;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--deck-text-2, var(--mantine-color-dimmed));
+}
+
+.node {
+  position: relative;
+  z-index: 1;
+  padding: 2px 14px;
+  border: 1px solid var(--deck-line, var(--mantine-color-default-border));
+  border-radius: var(--deck-block-radius);
+  background: var(--deck-fill, var(--mantine-color-default-hover));
+}
+
+.leads {
+  display: none;
+  padding-bottom: 10px;
+}
+
+@media (max-width: 560px) {
+  .map {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+
+  .lines {
+    display: none;
+  }
+
+  .leads {
+    display: block;
+  }
+}

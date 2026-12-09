@@ -173,7 +173,7 @@ to pick and how they fit.
 - **Screens** are lists of blocks from the catalog (`schemas/catalog.json`; in `manifest_format_get` each block
   type has its fields and its rules in `description`, and a refusal names the JSON path and the
   schema rule, such as `missing property 'item'` or `additional properties 'source' not allowed`): `table`, `list`, `card` (the
-  record of a record page), `stat`, `chart`, `media`, `actions`, `form`, `custom`, `dialog` (a button that opens
+  record of a record page), `stat`, `chart`, `media`, `diagram`, `actions`, `form`, `custom`, `dialog` (a button that opens
   blocks in a window) and `columns`/`tabs` to lay them out. A screen longer than a screenful is split into `tabs`
   by meaning (the work, its models, its access, its health). A screen shows the owner what to do or decide: raw
   payloads, code, prompts, ids and command names go under an item's `details`, a `collapsed` block or a `dialog`;
@@ -189,7 +189,9 @@ to pick and how they fit.
   items is a `stat` (`"value": "sum(rows, .amount)"`), a sum by day is a collection of totals a script writes
   (an `after` trigger); amounts in several currencies are a total per currency. A `stat` whose number means little
   alone compares: `"compare": {"previous": "<expression over rows>", "label": "for the week"}` shows the change from
-  the previous period (+12% for the week) in its tone. Files are a `media` block.
+  the previous period (+12% for the week) in its tone. Files are a `media` block. What leads to what (steps, a
+  pipeline) is a `diagram`: `"item": {"title": "title", "links": "next ?? []"}`, `links` the ids of the items it
+  leads to, `cron` a schedule the client says in words.
   A value in the manifest — action `params`, form `values`, a source's `input` — is fixed text or `=<expression>`
   over the item it is on: `=_id` is a number, so that input field is an `integer`. An action passes every required
   parameter of its command; a choice in a row is one action per option. A button has no `undo`; one whose run makes

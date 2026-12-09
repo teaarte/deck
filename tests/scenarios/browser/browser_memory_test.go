@@ -1,13 +1,16 @@
 package browser
 
 import (
+	"fmt"
 	"testing"
+
+	"deck2/internal/words"
 
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserMemoryTab opens Settings → Memory: the picture of what feeds what in its frame and the cards of
-// memory with the lesson of a module, on a desktop and on a phone, in English and in Russian.
+// TestRealBrowserMemoryTab opens Settings → Memory: one diagram of deck's block, its nodes linked by curves on a
+// desktop and saying where they lead on a phone, the lessons behind their button, in English and in Russian.
 func TestRealBrowserMemoryTab(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -22,21 +25,19 @@ func TestRealBrowserMemoryTab(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/deck/settings?tab=Memory")
-	b.until("the picture in its frame", `document.querySelector('iframe[data-custom]')`)
-	b.untilInFrame("the node of sleep in the picture", `document.querySelector('[data-node="sleep"]')`)
-	b.until("the card of a lesson", `[...document.querySelectorAll('[data-item]')].some((r) => r.innerText.includes('site-waits') && r.querySelector('[data-verb="delete"], [data-more]'))`)
-	b.until("the card of sleep", `[...document.querySelectorAll('[data-item]')].some((r) => r.innerText.includes('Sleep') && r.innerText.includes('30 3'))`)
+	b.until("the diagram of deck's own block", `document.querySelector('[data-diagram]') && !document.querySelector('iframe[data-custom]')`)
+	b.until("sleep linked to what it feeds", `document.querySelector('[data-node="sleep"]') && Number(document.querySelector('[data-links]')?.dataset.links) >= 3`)
+	b.until("sleep says its schedule in words", `document.querySelector('[data-node="sleep"]').innerText.includes('03:30')`)
 	b.shot("memory-desktop")
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
-	b.until("the picture on a phone", `document.querySelector('iframe[data-custom]')`)
+	b.until("a node says where it leads on a phone", `[...document.querySelectorAll('[data-leads]')].some((x) => x.offsetParent !== null)`)
 	b.shot("memory-phone")
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	b.press(`[data-dialog-open="lessons"]`)
+	b.until("the lesson behind it", `[...document.querySelectorAll('[data-dialog="lessons"] [data-item]')].some((r) => r.innerText.includes('site-waits'))`)
 
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
-	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/deck/settings?tab=Memory")
-	b.untilInFrame("the picture in Russian", `document.body.innerText.includes('Собственная')`)
+	b.until("the diagram in Russian", fmt.Sprintf(`document.querySelector('[data-diagram]')?.innerText.includes(%q)`, words.In("ru")["Own memory of the agents"]))
 	b.shot("memory-desktop-ru")
-	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
-	b.until("the picture on a phone", `document.querySelector('iframe[data-custom]')`)
-	b.shot("memory-phone-ru")
 }

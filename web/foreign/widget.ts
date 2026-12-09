@@ -1,7 +1,7 @@
 import type { Message, Skin } from '../src/lib/protocol.gen';
 
 const OWN: Skin = {
-  look: { fill: 'rgba(20, 40, 110, 0.85)', border: '#8fb4ff', glow: 0.6, float: 0.5, blur: 0.3, reflection: 0.5, particles: 0.4 },
+  look: { glow: 0.6, particles: 0.4 },
   states: { busy: { glow: 1 } },
 };
 
@@ -9,7 +9,7 @@ const OWN: Skin = {
 const LAYER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC';
 
 // SKINS are the looks the fixture widget wears by the page's widget param: its own skin, none, a broken one, its own
-// with a picture for 2x2, and its own with a shader that draws, one that loops and one that does not compile.
+// with deck's picture for 2x2, and its own with a shader that draws, one that loops and one that does not compile.
 const SKINS: Record<string, Skin | undefined> = {
   own: OWN,
   layered: { ...OWN, layers: [{ size: '2x2', picture: LAYER }] },
@@ -32,7 +32,7 @@ const SKINS: Record<string, Skin | undefined> = {
   },
   uncompiled: { ...OWN, shader: 'void main() {\n  color = vec4(missing, 1.0);\n}' },
   none: undefined,
-  broken: { look: { fill: 'no color', glow: 3 } },
+  broken: { look: { glow: 3 } },
 };
 
 // fixture is a widget node of the protocol with a value of every type of out, a field it takes back and a button.

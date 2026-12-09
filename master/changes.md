@@ -1607,3 +1607,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   owner's yes: it asks once, one question for all modules, with "Do all", "Keep all" and each part, and changes
   nothing while no answer came.
   Modules: nothing.
+- 2026-12-09: a card's shell (fill, border, blur, radius, shadow) is the theme's alone: a skin's `look` and `states`
+  take only `glow` and `particles`, a skin has no `layers` (deck keeps those, `deck.widget_layer_set`), and a skin that
+  sets `fill`, `border`, `blur`, `float`, `reflection` or `layers` is refused on save; one stored before is worn
+  without them, `deck.widget_get` naming them in the root's `props.warnings`.
+  Modules: a skin `skins/<widget>.json` with those parts is saved again with only `glow`, `particles`, `states` and
+  `shader`.

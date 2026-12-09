@@ -1,5 +1,5 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Group, Stack, Text, useComputedColorScheme } from '@mantine/core';
+import { createContext, useContext, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Group, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { Field } from '../blocks/form/Field';
 import type { Schema } from '../blocks/form/schema';
@@ -12,15 +12,11 @@ import { Pending } from '../ui/Pending';
 import { Value } from '../ui/Value';
 import { lay } from './lay';
 import { useShader } from './shader';
-import { contrast, materialOf, worn } from './skin';
+import { materialOf, worn } from './skin';
 import s from './widgets.module.css';
 
 // WidgetSize is the size of the card a widget is drawn in, such as 2x1; without one it takes its first size.
 export const WidgetSize = createContext<string | undefined>(undefined);
-
-// AA is the least contrast of text over a skin; below it the text gets a backing of the page's color. The plain skin
-// is the theme's, whose contrast deck checks on save.
-const AA = 4.5;
 
 type Series = { label?: string; values?: (number | null)[] };
 
@@ -80,18 +76,12 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   const look = worn(widget.skin, state);
   const skin = widget.skin;
   const material = look ? materialOf(look) : undefined;
-  // The picture of the skin made for this size, else the one for every size, laid over the fill under the frost.
+  // The picture deck keeps for this size, else the one for every size, laid over the fill under the glow.
   const layer = (skin?.layers?.find((l) => l.size === size) ?? skin?.layers?.find((l) => !l.size))?.picture;
   const over = [material?.['--surface-over'], layer && `url(${JSON.stringify(layer)}) center / cover no-repeat`].filter(Boolean);
   const style = (over.length ? { ...material, '--surface-over': over.join(', ') } : material) as CSSProperties | undefined;
-  const lookKey = JSON.stringify(material ?? null);
   const [given, setGiven] = useState<Record<string, unknown>>({});
   const ref = useRef<HTMLDivElement>(null);
-  const [backed, setBacked] = useState(false);
-  const scheme = useComputedColorScheme('light');
-  useLayoutEffect(() => {
-    setBacked(!!material && !!ref.current && contrast(ref.current) < AA);
-  }, [lookKey, scheme]);
   const states = Object.keys(skin?.states ?? {});
   const first = widget.out.find((f) => f.type === 'number');
   const amount = first && typeof values[first.name] === 'number' ? (values[first.name] as number) : 0;
@@ -123,7 +113,7 @@ export function WidgetView({ id, title, widget, d, port }: { id: string; title?:
   return (
     <Port.Provider value={port}>
       <div ref={ref} className={s.widget} style={style} data-surface="widget" data-widget-view={id} data-size={size}
-        data-skin={look ? 'own' : 'plain'} data-state={state} data-backed={backed || shader.at === 'drawing' || !!layer || undefined}
+        data-skin={look ? 'own' : 'plain'} data-state={state} data-backed={shader.at === 'drawing' || !!layer || undefined}
         data-layer={layer}
         data-shader={shader.at} data-shader-why={shader.why} data-shader-ms={shader.ms}>
         {title && <Text className={s.text} fw={600} size="sm" truncate data-widget-title>{title}</Text>}

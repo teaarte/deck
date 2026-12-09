@@ -31,8 +31,8 @@ type Service struct {
 	ScreenFailed func(ctx context.Context, p db.Project, revision int64, name string, errs []string)
 	ScreenDrawn  func(ctx context.Context, p db.Project, name string, good []string)
 	File         func(ctx context.Context, p db.Project, ref any) (map[string]any, error)
-	// Skin is the skin of a module's widget in the theme deck wears, nil for the theme's plain one.
-	Skin func(ctx context.Context, p db.Project, w *manifest.Widget) *protocol.Skin
+	// Skin is the skin of a module's widget in the theme deck wears, nil for the theme's plain one, with its warnings.
+	Skin func(ctx context.Context, p db.Project, w *manifest.Widget) (*protocol.Skin, []string)
 	// Used hears a read of a module's screen, whole or not, with the tabs it showed.
 	Used func(act registry.Actor, project int64, screen string, whole bool, tabs []string)
 }
@@ -86,7 +86,11 @@ func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGe
 	if in.Project != "" {
 		// A skin saved or a theme put on reads the widget again; a skin never changes its out or actions.
 		root := drawn.Screen.Nodes[drawn.Screen.Root]
-		root.Widget.Skin = s.Skin(ctx, req.Project, w)
+		var warnings []string
+		root.Widget.Skin, warnings = s.Skin(ctx, req.Project, w)
+		if len(warnings) > 0 {
+			root.Props["warnings"] = warnings
+		}
 		topics, _ := root.Props["topics"].([]string)
 		topics = append(slices.Clone(topics), events.Documents, events.Settings)
 		slices.Sort(topics)

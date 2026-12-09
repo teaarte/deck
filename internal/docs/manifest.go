@@ -5,8 +5,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"maps"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -160,8 +163,54 @@ var skinSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
 	return schemas.CompileWith(schemas.Skin, "mem://deck/skin.json", map[string][]byte{"mem://deck/catalog.json": schemas.Catalog})
 })
 
-// CheckSkin refuses a skin its schema does not take, with the reason.
+// shellParts are the parts of a look that would set the card's shell: its fill, border, blur, float and reflection.
+var shellParts = []string{"fill", "border", "blur", "float", "reflection"}
+
+// ShellWarning is deck's phrase for a skin that sets the card's shell, naming the parts.
+func ShellWarning(parts []string) string {
+	return "the card's shell is the theme's alone, a skin cannot set it: take out " + strings.Join(parts, ", ")
+}
+
+// SkinShell is a skin with the parts that set the card's shell taken out (layers too), and those parts by path.
+func SkinShell(text string) (string, []string) {
+	var sk map[string]any
+	if json.Unmarshal([]byte(text), &sk) != nil || sk == nil {
+		return text, nil
+	}
+	var parts []string
+	cut := func(look any, at string) {
+		l, _ := look.(map[string]any)
+		for _, k := range shellParts {
+			if _, ok := l[k]; ok {
+				delete(l, k)
+				parts = append(parts, at+k)
+			}
+		}
+	}
+	cut(sk["look"], "look.")
+	states, _ := sk["states"].(map[string]any)
+	for _, name := range slices.Sorted(maps.Keys(states)) {
+		cut(states[name], "states."+name+".")
+	}
+	if _, ok := sk["layers"]; ok {
+		delete(sk, "layers")
+		parts = append(parts, "layers")
+	}
+	if len(parts) == 0 {
+		return text, nil
+	}
+	clean, err := json.Marshal(sk)
+	if err != nil {
+		return text, parts
+	}
+	return string(clean), parts
+}
+
+// CheckSkin refuses a skin its schema does not take, or one that sets the card's shell, with the reason.
 func CheckSkin(text string) error {
+	if _, parts := SkinShell(text); len(parts) > 0 {
+		return registry.Invalid("%s", ShellWarning(parts))
+	}
 	sch, err := skinSchema()
 	if err != nil {
 		return err

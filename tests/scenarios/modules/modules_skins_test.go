@@ -17,7 +17,7 @@ import (
 
 // skinOf is the skin of a widget: its theme and revision, and a glow.
 func skinOf(theme string, revision int64, glow float64) string {
-	return fmt.Sprintf(`{"theme": %q, "revision": %d, "look": {"fill": "rgba(40, 90, 200, 0.3)", "glow": %g}, "states": {"late": {"glow": 1}}}`, theme, revision, glow)
+	return fmt.Sprintf(`{"theme": %q, "revision": %d, "look": {"glow": %g}, "states": {"late": {"glow": 1}}}`, theme, revision, glow)
 }
 
 // skinnedMsg is what widget_get gives that a skin may touch: the node of the widget and the data of its root.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "deck skin",
-  "description": "The look of a module's widget in one theme, the document skins/<widget>.json of the module: the parameters the client draws, with no CSS of its own. It is made for the theme and the revision of the theme it names; deck wears it while that theme is worn, a revision before too, until a new one is saved. A skin never changes what the widget shows or does: a missing or broken skin is the theme's plain one. Its parts are those of the catalog's skin.",
+  "description": "The look of a module's widget in one theme, the document skins/<widget>.json of the module: the parameters the client draws, with no CSS of its own. It is made for the theme and the revision of the theme it names; deck wears it while that theme is worn, a revision before too, until a new one is saved. A skin never changes what the widget shows or does: a missing or broken skin is the theme's plain one. It makes the widget live, its glow, particles, states and shader; the card's shell (fill, border, blur, radius, shadow) is the theme's alone, and picture layers are deck's (deck.widget_layer_set).",
   "type": "object",
   "additionalProperties": false,
   "required": ["theme", "revision"],
@@ -10,7 +10,6 @@
     "revision": {"type": "integer", "minimum": 0, "description": "The revision of the theme it is made in; 0 for a theme deck ships that the owner has not changed."},
     "look": {"$ref": "catalog.json#/$defs/skin/properties/look"},
     "states": {"$ref": "catalog.json#/$defs/skin/properties/states"},
-    "layers": {"$ref": "catalog.json#/$defs/skin/properties/layers"},
     "shader": {"$ref": "catalog.json#/$defs/skin/properties/shader"}
   }
 }

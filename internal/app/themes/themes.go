@@ -376,24 +376,28 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeNameIn) (
 	return out, nil
 }
 
-// Skin is the skin of a module's widget in the theme the workspace wears, made in any revision of it, with the picture
-// layers of that theme; nil without either, so the widget wears the theme's plain skin.
-func (s *Service) Skin(ctx context.Context, p db.Project, w *manifest.Widget) *protocol.Skin {
+// Skin is the skin of a module's widget in the worn theme, any revision of it, with that theme's picture layers; nil
+// without either. A stored skin that sets the card's shell is worn without those parts, with the warning.
+func (s *Service) Skin(ctx context.Context, p db.Project, w *manifest.Widget) (*protocol.Skin, []string) {
 	theme := s.Current(ctx, p.WorkspaceID)
 	var sk struct {
 		Theme string `json:"theme"`
 		protocol.Skin
 	}
+	var warnings []string
 	text, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindDoc, docs.SkinName(w.Name))
+	text, shell := docs.SkinShell(text)
 	worn := err == nil && text != "" && docs.CheckSkin(text) == nil && json.Unmarshal([]byte(text), &sk) == nil && sk.Theme == theme
 	if !worn {
 		sk.Skin = protocol.Skin{}
+	} else if len(shell) > 0 {
+		warnings = []string{docs.ShellWarning(shell)}
 	}
 	sk.Layers = s.layers(ctx, p, w, theme)
 	if !worn && len(sk.Layers) == 0 {
-		return nil
+		return nil, nil
 	}
-	return &sk.Skin
+	return &sk.Skin, warnings
 }
 
 // skinFormat is the schema of a skin whole: the parts of the catalog it refers to are its own $defs.

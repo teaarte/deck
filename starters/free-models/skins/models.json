@@ -2,11 +2,6 @@
   "theme": "juce",
   "revision": 0,
   "look": {
-    "fill": "rgba(46, 160, 110, 0.22)",
-    "border": "rgba(46, 160, 110, 0.55)",
-    "float": 0.3,
-    "glow": 0.35,
-    "blur": 0.5,
-    "reflection": 0.2
+    "glow": 0.35
   }
 }

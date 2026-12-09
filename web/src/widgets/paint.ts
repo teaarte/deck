@@ -22,23 +22,3 @@ export function paint(css: string): Paint | undefined {
   const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
   return of(r, g, b, a / 255);
 }
-
-// colors are the colors a fill shows: the one of a color, the stops of a gradient that are not clear.
-export function colors(css: string): Paint[] {
-  const m = /^[a-z-]*gradient\((.*)\)$/s.exec(css.trim());
-  if (!m) return [paint(css)].filter((p): p is Paint => !!p);
-  const parts: string[] = [];
-  let depth = 0;
-  let from = 0;
-  for (let i = 0; i < m[1].length; i++) {
-    const ch = m[1][i];
-    if (ch === '(') depth++;
-    else if (ch === ')') depth--;
-    else if (ch === ',' && depth === 0) {
-      parts.push(m[1].slice(from, i));
-      from = i + 1;
-    }
-  }
-  parts.push(m[1].slice(from));
-  return parts.map((p) => paint(p.trim().replace(/(\s+-?[\d.]+(%|px|deg|turn|rad))+$/, ''))).filter((p): p is Paint => !!p && p.alpha > 0);
-}

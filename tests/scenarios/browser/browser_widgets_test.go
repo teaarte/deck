@@ -77,7 +77,7 @@ func TestRealBrowserWidgetsFitTheirCards(t *testing.T) {
 	}
 	e.Must("deck.theme_get", nil, &th)
 	e.Must("deck.document_save", map[string]any{"project": "lab0", "name": "skins/card.json", "kind": "doc", "reason": "by hand",
-		"text": fmt.Sprintf(`{"theme": %q, "revision": %d, "look": {"fill": "rgba(40, 90, 200, 0.3)", "glow": 0.4}}`, th.Name, th.Revision)}, nil)
+		"text": fmt.Sprintf(`{"theme": %q, "revision": %d, "look": {"glow": 0.4}}`, th.Name, th.Revision)}, nil)
 	b := Open(t)
 	for _, phone := range []bool{false, true} {
 		width, height, look := 1400, 1100, "computer"
@@ -163,7 +163,7 @@ const widgetShown = `(() => { const w = document.querySelector('[data-widget-vie
 var widgetWorn = `(` + materialOf("[data-widget-view]") + `?.kind === 'widget')`
 
 // TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons: a fixture widget on the foreign page shows the same
-// text and buttons in its skin, none and a broken one, on the surface its skin wears; its button presses through the port.
+// text and buttons in its skin, none and a broken one, on the theme's material; its button presses through the port.
 func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -197,8 +197,8 @@ func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T
 	if shown["none"] != shown["own"] || shown["broken"] != shown["own"] {
 		t.Fatalf("a widget shows other text or buttons without its skin:\nown    %s\nnone   %s\nbroken %s", shown["own"], shown["none"], shown["broken"])
 	}
-	if fill["none"] == fill["own"] || fill["broken"] != fill["none"] {
-		t.Fatalf("the plain skin is not the material worn without a skin: own %q, none %q, broken %q", fill["own"], fill["none"], fill["broken"])
+	if fill["own"] != fill["none"] || fill["broken"] != fill["none"] {
+		t.Fatalf("a skin changes the theme's material: own %q, none %q, broken %q", fill["own"], fill["none"], fill["broken"])
 	}
 	// A picture of the skin is laid over the surface at the size it was made for, and the text over it is backed.
 	b.OpenVia(at, e, "&widget=layered&size=2x2")
@@ -209,7 +209,8 @@ func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T
 	b.until("no picture at 1x1, which it was not made for", `document.querySelector('[data-widget-view][data-size="1x1"]:not([data-layer])') && `+widgetWorn+` &&
 		!getComputedStyle(document.querySelector('[data-widget-view]')).backgroundImage.includes('url(')`)
 	b.OpenVia(at, e, "&widget=own&size=2x2")
-	b.until("the dark skin under light text gets the backing", `document.querySelector('[data-widget-view][data-backed]')`)
+	b.until("the skin's glow inside the card", `document.querySelector('[data-widget-view][data-skin="own"]:not([data-backed])') &&
+		getComputedStyle(document.querySelector('[data-widget-view]')).backgroundImage.includes('radial-gradient')`)
 	b.eval(`([...document.querySelectorAll('[data-widget-view] button')].find((x) => x.innerText === 'Tell').click(), '')`)
 	b.until("the widget's button presses through the port", `JSON.parse(document.querySelector('[data-foreign-heard]').innerText).some((x) => x.press && x.press.command === 'web.tell')`)
 }

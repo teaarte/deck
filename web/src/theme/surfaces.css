@@ -85,7 +85,7 @@
   --surface-shadow: none;
 }
 
-/* A widget without its skin wears the theme's plain one; a skin sets these on the widget itself. */
+/* A widget wears the theme's material, its skin or none; a skin lays only its glow inside, by --surface-over. */
 [data-surface='widget'] {
   --surface-fill: var(--deck-widget-card, var(--deck-block-bg, var(--mantine-color-body)));
   --surface-radius: var(--deck-block-radius, 16px);

@@ -171,7 +171,7 @@ export interface Skin {
     [k: string]: SkinLook;
   };
   /**
-   * Picture layers an adapter may skip.
+   * The picture layers deck keeps for the theme (deck.widget_layer_set), which an adapter may skip; no part of a skin's document.
    */
   layers?: {
     /**
@@ -189,24 +189,13 @@ export interface Skin {
   shader?: string;
 }
 /**
- * The parameters of a skin, each from 0 to 1 but the material's colors.
+ * How a widget lives, each from 0 to 1: its glow in the theme's accent and its particles. The card's shell (fill, border, blur, radius, shadow) is the theme's alone.
  *
  * This interface was referenced by `Protocol`'s JSON-Schema
  * via the `definition` "skinLook".
  */
 export interface SkinLook {
-  /**
-   * The translucent fill of the material, a CSS color.
-   */
-  fill?: string;
-  /**
-   * The border of the material, a CSS color.
-   */
-  border?: string;
-  float?: Amount;
   glow?: Amount;
-  blur?: Amount;
-  reflection?: Amount;
   particles?: Amount;
 }
 /**

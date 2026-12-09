@@ -332,7 +332,8 @@ type Shown map[string]interface{}
 // A widget's look: parameters the client draws, with no CSS of its own; a missing
 // or broken skin is the theme's plain skin.
 type Skin struct {
-	// Picture layers an adapter may skip.
+	// The picture layers deck keeps for the theme (deck.widget_layer_set), which an
+	// adapter may skip; no part of a skin's document.
 	Layers []SkinLayersElem `json:"layers,omitempty,omitzero"`
 
 	// Look corresponds to the JSON schema field "look".
@@ -354,28 +355,15 @@ type SkinLayersElem struct {
 	Size *string `json:"size,omitempty,omitzero"`
 }
 
-// The parameters of a skin, each from 0 to 1 but the material's colors.
+// How a widget lives, each from 0 to 1: its glow in the theme's accent and its
+// particles. The card's shell (fill, border, blur, radius, shadow) is the theme's
+// alone.
 type SkinLook struct {
-	// Blur corresponds to the JSON schema field "blur".
-	Blur *Amount `json:"blur,omitempty,omitzero"`
-
-	// The border of the material, a CSS color.
-	Border *string `json:"border,omitempty,omitzero"`
-
-	// The translucent fill of the material, a CSS color.
-	Fill *string `json:"fill,omitempty,omitzero"`
-
-	// Float corresponds to the JSON schema field "float".
-	Float *Amount `json:"float,omitempty,omitzero"`
-
 	// Glow corresponds to the JSON schema field "glow".
 	Glow *Amount `json:"glow,omitempty,omitzero"`
 
 	// Particles corresponds to the JSON schema field "particles".
 	Particles *Amount `json:"particles,omitempty,omitzero"`
-
-	// Reflection corresponds to the JSON schema field "reflection".
-	Reflection *Amount `json:"reflection,omitempty,omitzero"`
 }
 
 // The look by the widget's state, over look.

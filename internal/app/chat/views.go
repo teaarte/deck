@@ -146,6 +146,15 @@ type chatView struct {
 	Transcribe *manifest.Press `json:"transcribe"`
 	// Suggest are what a new topic may ask of the module of the owner's screen.
 	Suggest []suggestView `json:"suggest"`
+	// Access says, on a topic without messages, that no model can answer yet, with the button that adds an account.
+	Access *accessView `json:"access,omitempty"`
+}
+
+// accessView is the line that no model can answer yet and its buttons.
+type accessView struct {
+	Title   string            `json:"title"`
+	Text    string            `json:"text,omitempty"`
+	Actions []*manifest.Press `json:"actions"`
 }
 
 // topicsView are the topics of the chat widget, and the models the master's replies may go on with its own, which a
@@ -356,6 +365,15 @@ func (s *Service) chat(ctx context.Context, act registry.Actor, in chatGetIn) (c
 	}
 	if len(v.Messages) == 0 {
 		v.Suggest = s.suggest(ctx, act.Workspace, in.Project, registry.Lang(ctx))
+		if s.Access != nil {
+			title, text, acts, ok, err := s.Access(ctx, act)
+			if err != nil {
+				return v, err
+			}
+			if ok {
+				v.Access = &accessView{Title: title, Text: text, Actions: acts}
+			}
+		}
 	}
 	return v, nil
 }

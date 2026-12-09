@@ -65,6 +65,8 @@ type Service struct {
 	Sign func(command, calls string) string
 	// Decisions are what processes wait for the owner to decide but their questions, each with its buttons.
 	Decisions func(ctx context.Context, act registry.Actor, processes []int64, lang string) (any, error)
+	// Access is the line that no model can answer yet with its buttons; ok false while one can.
+	Access func(ctx context.Context, act registry.Actor) (title, text string, acts []*manifest.Press, ok bool, err error)
 	// ConfirmTTL is deck's own term of a question a process shows in a topic when the owner set no confirm_hours.
 	ConfirmTTL time.Duration
 

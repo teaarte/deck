@@ -10,8 +10,6 @@
       "input": {"topic": "=param.topic == nil ? '' : param.topic == 0 ? 'new' : string(param.topic)", "project": "=param.project ?? ''"}}},
     {"name": "topics", "type": "object", "source": {"from": "deck.chat_topics_list"}},
     {"name": "turn", "type": "object", "source": {"from": "deck.chat_turn_get",
-      "input": {"topic": "=param.topic == nil ? '' : param.topic == 0 ? 'new' : string(param.topic)"}}},
-    {"name": "access", "type": "array", "items": {"type": "object"}, "source": {"from": "deck.today_get", "where": "kind == 'access'", "limit": 1},
-      "value": "{title: title, text: text ?? '', actions: actions ?? []}"}
+      "input": {"topic": "=param.topic == nil ? '' : param.topic == 0 ? 'new' : string(param.topic)"}}}
   ]
 }

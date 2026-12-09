@@ -1407,6 +1407,14 @@ export interface ChatValue {
     text: string;
   }[];
   /**
+   * of a topic without messages while no model can answer yet: deck's line of it and the button that adds an account
+   */
+  access?: {
+    title: string;
+    text?: string;
+    actions: Action[];
+  };
+  /**
    * what the turn going on and the processes it started wait for the owner to decide, its questions apart: items of deck.asks_list with their buttons in their order, later last
    */
   asks?: {

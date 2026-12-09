@@ -1521,3 +1521,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   request of a call the button Explain (a `deck.chat_send` with `chat`) before later; Today lists what waits as rows,
   each opening its card, those set aside under Set aside, and a process that waits for the owner under its ask.
   Modules: nothing.
+- 2026-12-09: `deck.chat_get` of a topic without messages gives `access` ({title, text, actions}) while no model can
+  answer yet: deck's line of it and the button that adds an account.
+  Modules: nothing.

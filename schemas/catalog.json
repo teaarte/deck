@@ -422,6 +422,8 @@
         "choose": {"$ref": "#/$defs/action"}, "transcribe": {"$ref": "#/$defs/action", "description": "Turns a recording of the owner, given as its input, into text."},
         "suggest": {"type": "array", "description": "of a topic without messages: commands of the module of the owner's screen, as texts to put in the field", "items": {"type": "object", "additionalProperties": false, "required": ["icon", "text"], "properties": {
           "icon": {"type": "string"}, "text": {"type": "string"}}}},
+        "access": {"type": "object", "additionalProperties": false, "required": ["title", "actions"], "description": "of a topic without messages while no model can answer yet: deck's line of it and the button that adds an account",
+          "properties": {"title": {"type": "string"}, "text": {"type": "string"}, "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}}},
         "asks": {"type": "array", "description": "what the turn going on and the processes it started wait for the owner to decide, its questions apart: items of deck.asks_list with their buttons in their order, later last", "items": {"type": "object", "required": ["id", "kind", "what", "actions"], "properties": {
           "id": {"type": "integer"}, "kind": {"type": "string"}, "project": {"type": "string"}, "who": {"type": "string"}, "what": {"type": "string"}, "change": {"type": "string"}, "why": {"type": "string"}, "where": {"type": "string"},
           "headline": {"type": "string", "description": "the module the call changes and what changes, the first line of the request"}, "waits": {"type": "string"},

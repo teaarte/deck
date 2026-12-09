@@ -38,6 +38,23 @@ type todayLineView struct {
 	Actions []*manifest.Press `json:"actions,omitempty"`
 }
 
+// accessLine is the line that no model can work as an agent yet, with the button that adds an account.
+func accessLine(tr func(string, ...any) string) (string, string, []*manifest.Press) {
+	return tr("No model can work as an agent yet"), tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"),
+		[]*manifest.Press{{Label: tr("Add an account"), Icon: "user-plus", Screen: "settings", Params: map[string]any{"tab": "Models", "dialog": "account"}}}
+}
+
+// Access is the line of Today that no model can work as an agent yet in the language of ctx; ok false while one can.
+func (s *Service) Access(ctx context.Context, act registry.Actor) (title, text string, acts []*manifest.Press, ok bool, err error) {
+	works, err := s.AgentWorks(ctx, act)
+	if err != nil || works {
+		return "", "", nil, false, err
+	}
+	ws := words.In(registry.Lang(ctx))
+	title, text, acts = accessLine(func(str string, a ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), a...) })
+	return title, text, acts, true, nil
+}
+
 // today are the lines of the card of Today, read by the reads of deck as the caller.
 func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) ([]todayLineView, error) {
 	ws := words.In(registry.Lang(ctx))
@@ -48,10 +65,8 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 		return nil, err
 	}
 	if !works {
-		out = append(out, todayLineView{ID: "access", Kind: "access", Title: tr("No model can work as an agent yet"),
-			Text: tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"), Icon: "key", Tone: "warn",
-			Actions: []*manifest.Press{{Label: tr("Add an account"), Icon: "user-plus", Screen: "settings",
-				Params: map[string]any{"tab": "Models", "dialog": "account"}}}})
+		title, text, acts := accessLine(tr)
+		out = append(out, todayLineView{ID: "access", Kind: "access", Title: title, Text: text, Icon: "key", Tone: "warn", Actions: acts})
 	} else if set, err := s.moduleSetUp(ctx, act); err != nil {
 		return nil, err
 	} else if !set {

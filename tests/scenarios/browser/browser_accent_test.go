@@ -13,6 +13,9 @@ const filledShown = `String([...document.querySelectorAll('.mantine-Button-root[
 	if (x.closest('[data-island]') && !x.closest('[data-today-panel]')) return false;
 	return x.checkVisibility() && r.width > 0 && r.bottom > 0 && r.top < innerHeight }).length)`
 
+// filledNames are the labels of the filled buttons in the window, for a failure to name them.
+const filledNames = `[...document.querySelectorAll('.mantine-Button-root[data-variant="filled"]')].filter((x) => x.checkVisibility()).map((x) => x.innerText).join(', ')`
+
 // TestRealBrowserOneAccent: one filled button at most on Today and the chat, Deki in the dock waits for decisions,
 // clouds only in moments: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserOneAccent -v.
 func TestRealBrowserOneAccent(t *testing.T) {
@@ -35,7 +38,7 @@ func TestRealBrowserOneAccent(t *testing.T) {
 		b.Open(e, fmt.Sprintf("&theme=juce&scheme=light#/deck/cockpit?focus=%d", e.Asks()[0].ID))
 		b.until("two decisions on Today, the card of the first open", decisionRows+`.length === 2 && `+decisionCard)
 		if got := b.eval(filledShown); got != "1" {
-			t.Fatalf("the cockpit fills its first decision alone on a %s: %s", size.name, got)
+			t.Fatalf("the cockpit fills its first decision alone on a %s: %s (%s)", size.name, got, b.eval(filledNames))
 		}
 		b.until("the clouds of juce on the cockpit", backdropPictures+` === 'wide'`)
 		b.shot("accent-cockpit-" + size.name)

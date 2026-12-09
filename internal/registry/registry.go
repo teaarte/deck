@@ -66,7 +66,7 @@ type Subject struct {
 	// Module is the module whose prompt, skill, script or manifest the call rewrites; zero for the workspace's and for
 	// a custom block.
 	Module int64 `json:"-"`
-	// Widens marks a save of a manifest that declares a right, or a subject of one, the module does not declare now.
+	// Widens marks a save of a manifest that declares a right, a subject of one or a url the module does not declare now.
 	Widens bool `json:"-"`
 	// Diff are the lines of the change of a document, Cut when they stop short of its end.
 	Diff []string `json:"diff,omitempty"`

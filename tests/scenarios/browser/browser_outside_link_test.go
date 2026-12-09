@@ -11,19 +11,23 @@ import (
 const opensRecorded = `(() => { window.opened = []; const o = window.open;
   window.open = (...a) => { window.opened.push(a.join(' ')); return o.apply(window, a); }; return '' })()`
 
-// TestRealBrowserAWidgetRowOpensItsSiteInANewTab: a widget's row shows the host of its site, a LAN one too; a press opens
-// it in a new tab with noopener and noreferrer, calls nothing of deck, and deck's page stays. spec: SCR-043
+// TestRealBrowserAWidgetRowOpensItsSiteInANewTab: a widget's row says the host of its site after its meta, a LAN one too;
+// a press opens it in a new tab, calls nothing of deck; on a phone a button and a table row say their host. spec: SCR-043
 func TestRealBrowserAWidgetRowOpensItsSiteInANewTab(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
 	e := harness.New(t)
 	e.Project("sites", harness.Manifest(`{"collections": [{"name": "sites", "description": "A site.", "key": "name", "display": "name",
-    "schema": {"type": "object", "properties": {"name": {"type": "string"}, "url": {"type": "string"}}, "required": ["name"]}}],
+    "schema": {"type": "object", "properties": {"name": {"type": "string"}, "url": {"type": "string"}, "note": {"type": "string"}}, "required": ["name"]}}],
+  "screens": [{"name": "main", "title": "Sites", "blocks": [
+      {"type": "table", "title": "All", "source": {"collection": "sites"}, "columns": [{"label": "Name", "bind": "name"}],
+        "actions": [{"label": "Visit", "url": "=url", "primary": true}]},
+      {"type": "actions", "actions": [{"label": "Docs", "url": "https://example.com/docs"}]}]}],
   "widget": {"name": "card", "sizes": ["2x2"], "blocks": [
-      {"type": "list", "title": "Sites", "source": {"collection": "sites"}, "item": {"title": "name"},
+      {"type": "list", "title": "Sites", "source": {"collection": "sites"}, "item": {"title": "name", "meta": "note"},
         "actions": [{"label": "Visit", "url": "=url", "primary": true}]}]}}`))
 	e.Must("deck.record_upsert", map[string]any{"project": "sites", "collection": "sites",
-		"records": harness.Jsonl(map[string]any{"name": "Mail", "url": "https://mail.example/inbox"},
+		"records": harness.Jsonl(map[string]any{"name": "Mail", "url": "https://mail.example/inbox", "note": "work"},
 			map[string]any{"name": "Photos", "url": "http://192.168.1.10:2283/"})}, nil)
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 1100})
@@ -38,9 +42,9 @@ func TestRealBrowserAWidgetRowOpensItsSiteInANewTab(t *testing.T) {
 	}
 	rows := `[...document.querySelectorAll('[data-cell="sites"] [data-widget-view] [data-opens]')]`
 	b.until("both rows", rows+`.length === 2`)
-	if got := b.eval(rows + `.map((r) => r.title + ' ' + r.innerText.replace(/\s+/g, ' ')).join('; ')`); !strings.Contains(got, "mail.example Mail mail.example") ||
+	if got := b.eval(rows + `.map((r) => r.title + ' ' + r.innerText.replace(/\s+/g, ' ')).join('; ')`); !strings.Contains(got, "mail.example Mail work · mail.example") ||
 		!strings.Contains(got, "192.168.1.10:2283 Photos 192.168.1.10:2283") {
-		t.Fatalf("a row says the host its press leads to, of the owner's network too: %s", got)
+		t.Fatalf("a row says the host its press leads to after its meta, of the owner's network too: %s", got)
 	}
 	before := b.eval(`location.href`)
 	b.eval(opensRecorded)
@@ -62,5 +66,19 @@ func TestRealBrowserAWidgetRowOpensItsSiteInANewTab(t *testing.T) {
 	}
 	if got := b.eval(`window.calls + ''`); got != "0" {
 		t.Fatalf("the press calls nothing of deck: %s calls", got)
+	}
+
+	// On a phone, with no hover, a button and a row of a table say their host in their text.
+	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
+	b.open(b.base + "/#/p/sites/main")
+	button := `[...document.querySelectorAll('button')].find((x) => x.innerText.includes('Docs'))`
+	b.until("the button of the docs", button)
+	if got := b.eval(button + `.innerText.replace(/\s+/g, ' ')`); !strings.Contains(got, "example.com") {
+		t.Fatalf("a button says the host it leads to on a phone: %q", got)
+	}
+	trs := `[...document.querySelectorAll('tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ')).join('; ')`
+	b.until("the rows of the table", `document.querySelectorAll('tbody tr').length === 2`)
+	if got := b.eval(trs); !strings.Contains(got, "Mail mail.example") || !strings.Contains(got, "Photos 192.168.1.10:2283") {
+		t.Fatalf("a row of a table says the host it leads to on a phone: %s", got)
 	}
 }

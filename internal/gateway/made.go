@@ -37,6 +37,10 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 		if undo, back, ok = c.Gate.Undo(ctx, act.Workspace, input); !ok {
 			undo = ""
 		}
+		if !ok && v.Name == "auto" {
+			v.Row = Row{"ask", DoAsk, "auto mode says yes only to what deck can take back, and deck cannot make the undo of this call: deck asks the owner"}
+			return g.request(ctx, act, c, project, input, v)
+		}
 	}
 	right := needOf(v.Need)
 	l, err := g.before(ctx, call, act, c, project, input, v, right, params)

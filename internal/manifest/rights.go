@@ -376,8 +376,15 @@ func (m *Manifest) RunUSD(n registry.Need) float64 {
 	return cap
 }
 
-// Widens says next declares a right on a subject m does not, or a higher cap of money per run, or none where m has one.
+// Widens says next declares a right on a subject m does not, a higher cap of money per run or none where m has one, or
+// a url m has not: a way out of deck a press takes with no call to it.
 func (m *Manifest) Widens(next *Manifest) bool {
+	had := m.urls()
+	for u := range next.urls() {
+		if !had[u] {
+			return true
+		}
+	}
 	for _, d := range next.Rights {
 		for _, s := range d.What {
 			n := registry.Need{Right: d.Right, Who: d.Who, Subject: s}
@@ -390,6 +397,32 @@ func (m *Manifest) Widens(next *Manifest) bool {
 		}
 	}
 	return false
+}
+
+// urls are the urls of the buttons of m's screens and widget, fixed or expressions, as m writes them.
+func (m *Manifest) urls() map[string]bool {
+	out := map[string]bool{}
+	var walk func(blocks []Block)
+	walk = func(blocks []Block) {
+		for _, b := range blocks {
+			for _, a := range append(slices.Clone(b.Actions), b.Head...) {
+				if a.URL != "" {
+					out[a.URL] = true
+				}
+			}
+			walk(b.Blocks)
+			for _, t := range b.Tabs {
+				walk(t.Blocks)
+			}
+		}
+	}
+	for _, s := range m.Screens {
+		walk(s.All())
+	}
+	if m.Widget != nil {
+		walk(m.Widget.Blocks)
+	}
+	return out
 }
 
 // Others are the data subjects of the module that are not its own services: other modules, memory, everything.

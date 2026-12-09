@@ -8,7 +8,7 @@ import { show, text, type Shown } from '../../lib/format';
 import { usePhone } from '../../hooks/usePhone';
 import { Actions } from '../../ui/actions/Actions';
 import { ActionsMenu } from '../../ui/actions/ActionsMenu';
-import { opens as isOpener, rowOpen } from '../../ui/rowOpen';
+import { opener as openerOf, opens as isOpener, rowOpen, site } from '../../ui/rowOpen';
 import { Value } from '../../ui/Value';
 import { NamedIcon } from '../../ui/NamedIcon';
 import { Logo } from '../../ui/logo/Logo';
@@ -89,6 +89,8 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
               const open = !!opened[key];
               const flip = () => setOpened((o) => ({ ...o, [key]: !o[key] }));
               const opener = rowOpen(r.actions, ctx, true);
+              // A row that opens a site says its host under its first cell.
+              const host = site(openerOf(r.actions)?.url);
               const click = 'onClick' in opener ? opener : more(r) ? { style: { cursor: 'pointer' }, onClick: (e: { target: EventTarget }) => {
                 if ((e.target as HTMLElement).closest('button, a, input, textarea, [role="button"], [role="combobox"]') || window.getSelection()?.toString()) return;
                 flip();
@@ -105,7 +107,12 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
                         )}
                       </Table.Td>
                     )}
-                    {main.map((j) => <Table.Td key={j}>{pickOf(r, j) ? cell(r, j) : <Cell>{cell(r, j)}</Cell>}</Table.Td>)}
+                    {main.map((j, n) => (
+                      <Table.Td key={j}>
+                        {pickOf(r, j) ? cell(r, j) : <Cell>{cell(r, j)}</Cell>}
+                        {n === 0 && host && <Text size="xs" c="dimmed" data-site>{host}</Text>}
+                      </Table.Td>
+                    ))}
                     {acts && <Table.Td className={s.rowActions}>{narrow ? <ActionsMenu actions={own(r)} /> : <Actions actions={own(r)} max={2} lead={phone} quiet={i > 0} />}</Table.Td>}
                   </Table.Tr>
                   {open && (

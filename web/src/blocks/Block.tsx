@@ -13,6 +13,7 @@ import type { BlockPort } from '../screen/port';
 import { Actions } from '../ui/actions/Actions';
 import { Around, Small } from './around';
 import { Filters } from './Filters';
+import { ScreenLead } from '../screen/lead';
 
 export type Span = 1 | 2 | 'full';
 
@@ -33,6 +34,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   // A title the tab or the dialog around says already is not said again.
   const named = title !== useContext(Around) ? title : undefined;
   const small = useContext(Small);
+  const { quiet } = useContext(ScreenLead);
   tally('block');
   let body: ReactNode;
   const own = data?.state === 'empty' ? empty?.(data) : undefined;
@@ -116,7 +118,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
               <IconTitle order={3} className={s.blockTitle} title={named} icon={icon} size={18} block />
             ) : <span />}
             <Group gap="xs">
-              {!!data?.head?.length && <Actions actions={data.head} />}
+              {!!data?.head?.length && <Actions actions={data.head} quiet={quiet} />}
               {old && <Badge color="yellow" variant="light" title={t('The live connection is down; this may be old')} data-stale>{t('Out of date')}</Badge>}
             </Group>
           </Group>

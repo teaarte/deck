@@ -4,6 +4,7 @@ import type { Action } from '../../lib/catalog.gen';
 import { ConfirmModal } from './ConfirmModal';
 import { Failed } from './Failed';
 import { usePress } from './usePress';
+import { site } from '../rowOpen';
 
 // ActionIconButton is a button of a screen drawn as an icon alone, its label in the tooltip; it asks first when it
 // has a confirmation. A button that takes an input is an ActionButton.
@@ -13,7 +14,7 @@ export function ActionIconButton({ act, icon, color = 'gray', variant = 'subtle'
   return (
     <>
       <Failed error={error} onClose={clear}>
-        <Tooltip label={label}>
+        <Tooltip label={[label, site(act.url)].filter(Boolean).join(' · ')}>
           <ActionIcon size={28} color={color} variant={variant} loading={busy} aria-label={label} data-verb={act.verb}
             onClick={(e) => { e.stopPropagation(); if (act.confirm) setAsking(true); else void send(); }}>
             {icon}

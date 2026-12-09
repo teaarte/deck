@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@mantine/core';
+import { Button, Text } from '@mantine/core';
 import type { Action } from '../../lib/catalog.gen';
 import { ActionInput } from './ActionInput';
 import { ConfirmModal } from './ConfirmModal';
@@ -7,6 +7,9 @@ import { Failed } from './Failed';
 import { usePress } from './usePress';
 import { NamedIcon } from '../NamedIcon';
 import { site } from '../rowOpen';
+
+// host is the site an outside button leads to, said beside its label in a menu and on a phone too.
+const host = (act: Action) => site(act.url) ? <Text span fz="xs" opacity={0.75} data-site>{site(act.url)}</Text> : undefined;
 
 // actionIcon is the icon a button of the server names, none without one.
 export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon} fallback={act.label ?? ''} size={14} stroke={2} /> : undefined;
@@ -41,7 +44,7 @@ export function ActionButton({ act, params, inMenu, quiet }: { act: Action; para
     <Failed error={error} said={said} onClose={clear}>
       <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu}
         color={inMenu && act.tone === 'danger' ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
-        title={inMenu ? undefined : site(act.url) || label} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
+        rightSection={host(act)} title={inMenu ? undefined : label} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
     </Failed>
   );
   if (!act.confirm) return button;

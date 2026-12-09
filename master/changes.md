@@ -1666,3 +1666,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   text from outside too, its revision keeping that mark), a line of Done without you with it; a way out of any turn,
   money, a right, a secret, a delete, a sign-in, a question and an enable still wait.
   Modules: nothing; a work that saves one instruction several times asks the owner once.
+- 2026-12-10: a save of a manifest that adds a `url` of a button or a row, or changes one, fixed or an expression, is a
+  widening as a new right is: For this work and auto mode never answer it, the owner does. A button that opens a site
+  says its host beside its label, in a menu too; a row says it after its meta. A call auto mode would answer whose
+  undo deck cannot make now waits for the owner.
+  Modules: nothing; a save that adds a site asks the owner.

@@ -182,6 +182,7 @@ function Chip({ it }: { it: Item }) {
     <div className={s.chip} data-chip data-tone={it.tone} title={it.details} {...rowOpen(it.actions, ctx)}>
       {it.icon && <span className={s.chipIcon}><NamedIcon name={it.icon} fallback={it.title} size={15} /></span>}
       <Text size="sm" fw={600} truncate>{it.title}</Text>
+      {site(opener(it.actions)?.url) && <Text size="xs" c="dimmed" truncate data-site>{site(opener(it.actions)?.url)}</Text>}
       {it.marks?.map((m, i) => <Pill key={i} mark={m} />)}
       {it.since && <Since at={it.since} />}
       {act && <ActionIconButton act={act} icon={actionIcon(act)} variant="default" />}
@@ -214,8 +215,8 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
   const opens = rowOpen(it.actions, ctx);
   const until = (it.actions ?? []).map((a) => a.until).filter(Boolean).sort()[0];
   const thumb = small && (it.cover || lettered);
-  // The schedules of a line are said in words before its meta; a line of no meta that opens a site says its host.
-  const meta = [...(it.cron ?? []).map((c) => formatted(c, { format: 'cron' })), it.meta || site(opener(it.actions)?.url)].filter(Boolean).join(' · ');
+  // The schedules of a line are said in words before its meta; a line that opens a site says its host after it.
+  const meta = [...(it.cron ?? []).map((c) => formatted(c, { format: 'cron' })), it.meta, site(opener(it.actions)?.url)].filter(Boolean).join(' · ');
   const marked = thumb ? (
     <span className={s.thumb} data-thumb>
       {it.cover ? <Cover cover={it.cover} className={s.thumbCover} /> : <Letter title={it.title} className={s.thumbCover} />}

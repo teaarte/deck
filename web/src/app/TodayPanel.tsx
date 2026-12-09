@@ -18,6 +18,9 @@ const SWIPE = 40;
 // UNTITLED draws Today under no heading of its own.
 const UNTITLED = { untitled: true };
 
+// UNDER_CARD is Today under the card of an ask, which holds the one accent.
+const UNDER_CARD = { untitled: true, quiet: true };
+
 // questions are the questions a module's ask puts to the owner, answered by picking.
 const questions = (a: TodayAsk) => (a.questions?.length ? a.questions : undefined);
 
@@ -33,6 +36,7 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
   const mascot = useMascot();
   const focus = Number(route.params?.focus ?? 0);
   const ask = focus ? asks.find((a) => a.id === focus) : undefined;
+  const carded = !!ask && (!ask.topic || !!questions(ask));
   const back = () => go({ screen: 'cockpit' });
   // A question in words is answered in its topic of the chat; one with options or a form, here.
   useEffect(() => {
@@ -46,7 +50,7 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
   return (
     <>
       <div ref={panel} className={s.today} data-today-panel role="region" aria-label={t('Today')}>
-        {ask && (!ask.topic || questions(ask)) && (
+        {carded && (
           <div className={s.todayAsk} data-surface="block" data-today-ask={ask.id}>
             <CloseButton size="sm" className={s.todayBack} aria-label={t('Back')} onClick={back} data-today-back />
             {questions(ask) ? (
@@ -59,7 +63,7 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
             ) : <AskCard key={ask.id} ask={ask} onGone={back} />}
           </div>
         )}
-        <ScreenLead.Provider value={UNTITLED}><ScreenView route={route} /></ScreenLead.Provider>
+        <ScreenLead.Provider value={carded ? UNDER_CARD : UNTITLED}><ScreenView route={route} /></ScreenLead.Provider>
         {mascot && !asks.some((a) => !a.later) && <div className={s.todayDeki} data-today-deki><Deki pose="done" size={150} /></div>}
       </div>
       {phone && (

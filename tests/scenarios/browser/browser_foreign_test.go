@@ -45,12 +45,13 @@ func TestRealBrowserAScreenFromTheProtocolAlone(t *testing.T) {
 	b.shot("foreign-tabs")
 }
 
-// foreignPage builds the foreign page and serves it with deck's API on an origin deck lets in; it gives its address.
+// foreignPage builds the foreign page by deck's vite config, icons included, and serves it with deck's API on an
+// origin deck lets in; it gives its address.
 func foreignPage(t *testing.T, e *harness.Env) string {
 	t.Helper()
 	dir := filepath.Join(harness.Root, "web")
 	out := t.TempDir()
-	build := exec.Command(filepath.Join(dir, "node_modules/.bin/vite"), "build", "foreign", "--outDir", out, "--emptyOutDir")
+	build := exec.Command(filepath.Join(dir, "node_modules/.bin/vite"), "build", "foreign", "--config", "vite.config.ts", "--outDir", out, "--emptyOutDir")
 	build.Dir = dir
 	if b, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("the foreign page builds: %v\n%s", err, b)

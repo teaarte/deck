@@ -16827,6 +16827,15 @@
               },
               "type": "array"
             },
+            "state": {
+              "enum": [
+                "works",
+                "paused",
+                "waits for you",
+                "failed"
+              ],
+              "type": "string"
+            },
             "status": {
               "enum": [
                 "enabled",
@@ -16860,6 +16869,7 @@
             "rights",
             "screens",
             "secrets",
+            "state",
             "status",
             "title",
             "untrusted"
@@ -16875,7 +16885,10 @@
         "files",
         "settings",
         "models",
-        "health"
+        "health",
+        "asks",
+        "feed",
+        "secrets"
       ],
       "traits": [
         "brief:id,name,status",

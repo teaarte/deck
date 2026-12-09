@@ -211,10 +211,9 @@ func pressIn(scope, verb string) string {
 		b.click(); return '' })()`
 }
 
-// reviewAndEnable presses Review and enable on the row of a draft in Settings, then Enable on the page of what it
-// may do.
+// reviewAndEnable presses the line of a draft in Settings, which opens the page of what it may do, then Enable there.
 func (b *playwright) reviewAndEnable(name string) {
-	b.eval(pressIn(itemOf(name, "draft"), "review"))
+	b.eval(pressIn(itemOf(name, ""), "review"))
 	b.until("the page of what "+name+" may do", `location.hash.startsWith('#/deck/draft') && document.querySelector('[data-verb="enable"]')`)
 	b.eval(`(document.querySelector('[data-verb="enable"]').click(), '')`)
 }

@@ -7,8 +7,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserCodeProject walks the owner's way to a code project in the real browser: create a project, import
-// the code example, enable it, give it a repo folder, mark a task ready on its page and press Run.
+// TestRealBrowserCodeProject walks the owner's way to a code project in the real browser: import the code example,
+// enable it, give it a repo folder, mark a task ready on its page and press Run.
 func TestRealBrowserCodeProject(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -26,20 +26,16 @@ func TestRealBrowserCodeProject(t *testing.T) {
 		b.eval(`(document.querySelector('[data-form="` + cmd + `"] [data-submit]').click(), '')`)
 	}
 
-	b.until("the create button", `document.querySelector('[data-dialog-open="create-project"]')`)
-	b.eval(`(document.querySelector('[data-dialog-open="create-project"]').click(), '')`)
-	b.until("the create form", form("deck.project_create", "name"))
-	b.type_(form("deck.project_create", "name"), "notes")
-	b.type_(form("deck.project_create", "prompt"), "Notes of the owner.")
-	submit("deck.project_create")
+	e.Must("deck.project_create", map[string]any{"name": "notes", "prompt": "Notes of the owner."}, nil)
 	b.until("the new project in the list", itemOf("notes", ""))
 
+	b.until("the import button", `document.querySelector('[data-dialog-open="import-project"]')`)
 	b.eval(`(document.querySelector('[data-dialog-open="import-project"]').click(), '')`)
 	b.until("the import form", form("deck.project_import", "folder"))
 	b.type_(form("deck.project_import", "folder"), module)
 	b.type_(form("deck.project_import", "name"), "code")
 	submit("deck.project_import")
-	b.until("the imported draft", itemOf("code", "draft"))
+	b.until("the imported draft", itemOf("code", "waits for you"))
 	b.reviewAndEnable("code")
 	e.Until("the enabled project", func() bool { return e.ProjectRow("code").Status == "enabled" })
 	b.open(b.base + "/#/deck/settings?tab=Modules")

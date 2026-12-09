@@ -184,12 +184,12 @@ func TestRealBrowserSettings(t *testing.T) {
 		b.eval(`(` + find + `.click(), '')`)
 	}
 	b.open(b.base + "/#/deck/settings?tab=Modules")
-	b.until("the projects tab", itemOf("notes", "enabling grants"))
+	b.until("the projects tab", itemOf("notes", "waits for you"))
 	b.reviewAndEnable("notes")
 	e.Until("the enabled draft", func() bool { return e.ProjectRow("notes").Status == "enabled" })
 	b.shot("settings-draft")
 	b.open(b.base + "/#/deck/settings?tab=Modules")
-	b.until("the enabled draft", itemOf("notes", "")+" && !"+itemOf("notes", "draft"))
+	b.until("the enabled draft", itemOf("notes", "")+" && !"+itemOf("notes", "waits for you"))
 	if p := e.ProjectRow("notes"); p.Status != "enabled" {
 		t.Fatalf("enable on the projects tab turns the draft on: %+v", p)
 	}
@@ -315,8 +315,8 @@ func TestRealBrowserSettings(t *testing.T) {
 	}
 	b.shot("settings-phone")
 
-	b.open(b.base + "/#/deck/settings?tab=Modules")
-	tab("Modules")
+	b.open(b.base + "/#/p/notes/settings")
+	b.until("the settings of the module", itemOf("notes", ""))
 	if names, _ := e.SideMenu(); !slices.Contains(names, "notes") {
 		t.Fatalf("the project is in the menu before the delete: %v", names)
 	}
@@ -328,7 +328,7 @@ func TestRealBrowserSettings(t *testing.T) {
 		t.Fatalf("nothing is deleted before the owner says yes: %+v", still)
 	}
 	b.eval(`(document.querySelector('[data-confirm-yes]').click(), '')`)
-	b.until("the deleted project gone from the tab", `![...document.querySelectorAll('[data-item]')].some((x) => x.innerText.includes('notes ·'))`)
+	e.Until("the deleted project", func() bool { var ps []harness.ProjectV; e.ProjectsOf(&ps); return len(ps) == 1 })
 	if names, _ := e.SideMenu(); slices.Contains(names, "notes") {
 		t.Fatalf("the deleted project is gone from the menu: %v", names)
 	}

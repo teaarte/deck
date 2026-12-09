@@ -93,14 +93,11 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
 }
 
 function Items({ items, cards }: { items: Item[]; cards?: boolean }) {
-  const line = (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} />;
+  // Items look alike: when one wears a cover, one without gets the placeholder of its letter; a line wears it small.
+  const lettered = items.some((it) => it.cover);
+  const line = (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} lettered={lettered} small={!cards} />;
   if (items.some((it) => it.group)) return <Groups items={items} cards={cards} line={line} />;
-  if (cards) {
-    // Cards look alike: when one wears a cover, one without gets the placeholder of its letter.
-    const lettered = items.some((it) => it.cover);
-    const card = (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} lettered={lettered} />;
-    return <div className={s.cards} data-cards>{items.map(card)}</div>;
-  }
+  if (cards) return <div className={s.cards} data-cards>{items.map(line)}</div>;
   return <Virtual items={items} row={56} gap={0} className={s.items} render={line} />;
 }
 
@@ -204,7 +201,7 @@ function mark(it: Item) {
 }
 
 // Line is one item of a list; later is the way to put it last, in a focus list.
-export function Line({ it, big, quiet, max, later, lettered }: { it: Item; big?: boolean; quiet?: boolean; max?: number; later?: () => void; lettered?: boolean }) {
+export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item; big?: boolean; quiet?: boolean; max?: number; later?: () => void; lettered?: boolean; small?: boolean }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
   const answer = it.questions ? it.actions?.find((a) => a.input) : undefined;
@@ -216,11 +213,16 @@ export function Line({ it, big, quiet, max, later, lettered }: { it: Item; big?:
   const rest = (it.actions ?? []).filter((a) => a !== answer && !own(a) && !badges.includes(a));
   const opens = rowOpen(it.actions, ctx);
   const until = (it.actions ?? []).map((a) => a.until).filter(Boolean).sort()[0];
-  const marked = mark(it);
+  const thumb = small && (it.cover || lettered);
+  const marked = thumb ? (
+    <span className={s.thumb} data-thumb>
+      {it.cover ? <Cover cover={it.cover} className={s.thumbCover} /> : <Letter title={it.title} className={s.thumbCover} />}
+    </span>
+  ) : mark(it);
   return (
     <div className={s.item} data-item data-tone={it.tone} data-big={big || undefined} data-marked={marked ? true : undefined}
       title={it.since ? when(it.since)?.toLocaleString(locale()) : undefined} {...opens}>
-      {it.cover ? <Cover cover={it.cover} className={s.cover} /> : lettered && <Letter title={it.title} />}
+      {!small && (it.cover ? <Cover cover={it.cover} className={s.cover} /> : lettered && <Letter title={it.title} className={s.cover} />)}
       <Group gap={12} wrap="nowrap" align="flex-start">
         {marked}
         <Stack gap={2} miw={0} className="deck-grow">
@@ -297,14 +299,13 @@ function Badged({ mark, act }: { mark: Mark; act: Action }) {
   );
 }
 
-// Letter stands for the cover of a card without one: the first letter of its title on a color of its name.
-function Letter({ title }: { title: string }) {
+// Letter stands for the cover of an item without one: the first letter of its title on a color of its name, drawn
+// by CSS so it is no text of the item.
+function Letter({ title, className }: { title: string; className: string }) {
   const color = tagColor(title);
   return (
-    <span className={`${s.cover} ${s.letter}`} data-letter aria-hidden
-      style={{ color: `var(--mantine-color-${color}-7)`, background: `var(--mantine-color-${color}-light)` }}>
-      {[...title.trim()][0]?.toUpperCase() ?? '?'}
-    </span>
+    <span className={`${className} ${s.letter}`} data-letter={[...title.trim()][0]?.toUpperCase() ?? '?'} aria-hidden
+      style={{ color: `var(--mantine-color-${color}-7)`, background: `var(--mantine-color-${color}-light)` }} />
   );
 }
 

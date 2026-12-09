@@ -2,14 +2,16 @@ package project
 
 import (
 	"context"
-	"deck2/internal/events"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"deck2/internal/docs"
+	"deck2/internal/events"
 	"deck2/internal/files"
+	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -49,6 +51,8 @@ type projectView struct {
 	Cover *files.Cover `json:"cover,omitempty"`
 	// Meta is one line of its state, folders and what enabling a draft grants, in the language asked for.
 	Meta string `json:"meta"`
+	// State is its state in one phrase, which a screen says in the owner's language. spec: SCR-025
+	State string `json:"state" enum:"works|paused|waits for you|failed"`
 	// Untrusted is what wrote text from outside deck into its data, which marks the turns that read it; empty when none.
 	Untrusted string `json:"untrusted"`
 	// Missing are the agents, models and folders it uses that no machine has; WaitsFor is the node, off now, that alone
@@ -75,13 +79,54 @@ func (s *Service) projectsList(ctx context.Context, act registry.Actor, in proje
 	ms, failed := docs.All(ctx, s.St.Q, ps)
 	pics, _ := s.St.Q.ListWorkspacePictures(ctx, db.ListWorkspacePicturesParams{WorkspaceID: act.Workspace, Slot: files.CoverSlot})
 	theme := s.Theme(ctx, act.Workspace)
+	needs := s.attention(ctx, act)
 	out := make([]projectView, 0, len(ps))
 	for _, p := range ps {
 		v := s.viewProject(ctx, p, ms[p.ID], failed[p.ID], registry.Lang(ctx))
 		v.Cover = files.CoverOf(pics, p.ID, theme)
+		v.State = s.state(p, v, needs[p.Name])
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+// attention is the first state of what needs the owner of each project, by deck.attention_get, the one home of it;
+// none when the caller may not read it.
+func (s *Service) attention(ctx context.Context, act registry.Actor) map[string]string {
+	got, err := s.Gateway.Call(ctx, gateway.Call{Who: act, Command: registry.Deck("attention_get"), Input: json.RawMessage(`{}`), Inside: true})
+	if err != nil {
+		return nil
+	}
+	var view struct {
+		Items []struct{ Project, State string }
+	}
+	if b, err := json.Marshal(got); err != nil || json.Unmarshal(b, &view) != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, it := range view.Items {
+		if out[it.Project] == "" {
+			out[it.Project] = it.State
+		}
+	}
+	return out
+}
+
+// state is a project's state in one phrase: failed when its manifest does not load, its runs or checks fail or no
+// machine has what it needs; waits for you for a draft, an ask, a secret not set or a node off. spec: SCR-025
+func (s *Service) state(p db.Project, v projectView, need string) string {
+	switch {
+	case v.ManifestError != "":
+		return "failed"
+	case v.Paused:
+		return "paused"
+	case v.Status == store.ProjectDraft || need == "ask" || v.WaitsFor != "" ||
+		slices.ContainsFunc(v.Secrets, func(k string) bool { return !s.Secrets.Has(p.WorkspaceID, p.Name, k) }):
+		return "waits for you"
+	case need == "error" || len(v.Missing) > 0:
+		return "failed"
+	}
+	return "works"
 }
 
 // viewProject is a project as the owner sees it, with its manifest when that loads.
@@ -191,7 +236,8 @@ func (s *Service) projectsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("projects_list", "List projects",
 			"Lists projects with their description (the first line of the md prompt), screens, folders, what enabling a draft grants, what no node has and the node off it waits for.",
-			registry.OwnerSide, s.projectsList).Brief("id", "name", "status").On(events.Projects, events.Folders, events.Documents, events.Files, events.Settings, events.Models, events.Health),
+			registry.OwnerSide, s.projectsList).Brief("id", "name", "status").On(events.Projects, events.Folders, events.Documents, events.Files, events.Settings, events.Models, events.Health,
+			events.Asks, events.Feed, events.Secrets),
 		registry.Def("project_create", "Create module",
 			"Creates a project from its name, an md prompt and a manifest; without a manifest it is empty.",
 			registry.OwnerSide, s.projectCreate).Brings(registry.FromDeck).Stays(),

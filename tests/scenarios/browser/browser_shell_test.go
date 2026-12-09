@@ -254,8 +254,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.open(b.base + "/#/deck/settings?tab=Modules")
 	b.look("theme", "pixel")
-	b.open(b.base + "/#/deck/settings?tab=Modules")
-	b.until("the projects of settings in pixels", `document.documentElement.dataset.deckTheme === 'pixel' && document.querySelector('[data-item] [data-actions]')`)
+	b.open(b.base + "/#/p/web/settings")
+	b.until("the settings of a module in pixels", `document.documentElement.dataset.deckTheme === 'pixel' && document.querySelector('[data-item] [data-actions]')`)
 	if got := b.eval(`(() => { const bs = [...document.querySelector('[data-item] [data-actions]').children].map((x) => x.getBoundingClientRect());
 		return String(bs.every((r, i) => i === 0 || r.left - bs[i - 1].right >= 6)) })()`); got != "true" {
 		t.Fatalf("the hard shadow of a pixel button leaves room before the next one: %s", got)

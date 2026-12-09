@@ -166,8 +166,8 @@ func TestRealBrowserShowcase(t *testing.T) {
 	}
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 540})
 	b.open(b.base + "/#/deck/settings?tab=Modules")
-	b.until("the draft in the modules", itemOf("Weekly mailer", "draft"))
-	b.eval(pressIn(itemOf("Weekly mailer", "draft"), "review"))
+	b.until("the draft in the modules", itemOf("Weekly mailer", "waits for you"))
+	b.eval(pressIn(itemOf("Weekly mailer", ""), "review"))
 	b.until("the page of what the draft may do", `location.hash.startsWith('#/deck/draft') && document.querySelector('[data-verb="enable"]') && document.body.innerText.includes('What it may do once enabled')`)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 580})
 	b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Rights').click(), '')`)

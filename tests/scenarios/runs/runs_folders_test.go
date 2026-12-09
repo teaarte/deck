@@ -75,8 +75,8 @@ func TestAgentCommandWorksInTheProjectFolder(t *testing.T) {
 	}
 	var items []harness.ListItem
 	_ = json.Unmarshal(e.SettingsBlock("Modules", nil)["items"], &items)
-	if len(items) != 2 || items[0].Meta != "" || strings.Contains(fmt.Sprint(items[1].Actions), "project_delete") {
-		t.Fatalf("the card of a module that runs says only its name: %+v", items)
+	if len(items) != 2 || items[0].Meta != "works" || strings.Contains(fmt.Sprint(items[1].Actions), "project_delete") {
+		t.Fatalf("the line of a module that runs says only its name and that it works: %+v", items)
 	}
 	if own := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("code", "settings", "Module", nil)["items"]); len(own) != 1 || !strings.Contains(own[0].Meta, "folders: my-repo, notes") {
 		t.Fatalf("the settings of the module show its folders: %+v", own)
@@ -270,9 +270,7 @@ func TestCodexAgentInTheProjectFolderMayWriteItsGit(t *testing.T) {
 func TestTheProjectsTabCreatesAProjectAndGivesItAFolder(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
-	for _, title := range []string{"Create module", "Import module"} {
-		e.SettingsBlock(title, nil)
-	}
+	e.SettingsBlock("Import module", nil)
 	e.Must("deck.project_create", map[string]any{"name": "notes", "prompt": "Notes of the owner.\n"}, nil)
 	var list []struct{ Name, Status, Description string }
 	e.ProjectsOf(&list)

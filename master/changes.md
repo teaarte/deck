@@ -1536,3 +1536,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   longer `master.<name>`), `cron`, `index` and the work of its command (`role`, `model`, `choices`, `choice_options`,
   …); `open`, `trigger` and `paused` are gone, and its `meta` no longer says the cron.
   Modules: a screen that shows what leads to what may draw it as a `diagram` instead of a `custom` block.
+- 2026-12-09: `deck.projects_list` gives each module its `state` in one phrase: `works`, `paused`, `waits for you`
+  (a draft, an ask, a secret not set or its node off) or `failed` (its manifest, its runs or checks, or no machine has
+  what it needs). Settings → Modules is a list of a module's name and state, the line opening its settings; "Create
+  module" there sends the owner's wish of a new module to you in a new chat topic: ask what it should do and build it
+  by the module-builder skill.
+  Modules: nothing.

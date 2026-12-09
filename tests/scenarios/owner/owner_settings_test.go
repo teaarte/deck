@@ -29,7 +29,7 @@ import (
 )
 
 // TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme: a module in Settings and in Files shows the cover its card
-// wears in the theme in use, with buttons to draw another and to take it off.
+// wears in the theme in use; its settings draw another and take it off.
 func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -51,14 +51,15 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 	var cards []card
 	_ = json.Unmarshal(e.SettingsBlock("Modules", nil)["items"], &cards)
 	i := slices.IndexFunc(cards, func(c card) bool { return c.Title == "notes" })
-	if m := slices.IndexFunc(cards, func(c card) bool { return c.Title != "notes" }); m < 0 || cards[m].Cover["light"] != "/deki/chill.webp" || cards[i].Text != "" || cards[i].Meta != "" {
-		t.Fatalf("a card of a module says only its name, the master's wears Deki: %+v", cards)
+	if m := slices.IndexFunc(cards, func(c card) bool { return c.Title != "notes" }); m < 0 || cards[m].Cover["light"] != "/deki/chill.webp" || cards[i].Text != "" || cards[i].Meta != "works" {
+		t.Fatalf("a line of a module says only its name and state, the master's wears Deki: %+v", cards)
 	}
 	if i < 0 || len(m.Projects) != 1 || cards[i].Cover["light"] != m.Projects[0].Cover || !strings.HasPrefix(cards[i].Cover["color"], "#") {
 		t.Fatalf("the card of the module wears the cover of its tile: %+v %+v", cards, m)
 	}
-	if !hasLabel(cards[i].Actions, "Draw a cover") || !hasLabel(cards[i].Actions, "Take off the cover") || !slices.ContainsFunc(cards[i].Actions, func(a map[string]any) bool { return a["verb"] == "pause" }) {
-		t.Fatalf("a module card pauses, draws its cover anew and takes it off: %+v", cards[i].Actions)
+	own := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"]), "notes")
+	if !hasLabel(own.Actions, "Draw the cover for this theme") || harness.Verb(t, own.Actions, "pause") == nil {
+		t.Fatalf("the settings of a module pause it and draw its cover anew: %+v", own.Actions)
 	}
 	var files []card
 	_ = json.Unmarshal(e.ScreenBlock("", "files", "Modules", nil)["files"], &files)
@@ -72,66 +73,16 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 	if wall := e.Screen("wall", "wall", nil)["b0"]; strings.Contains(string(wall["items"]), "example.com") {
 		t.Fatalf("a screen of a module names no address of a cover: %s", wall["items"])
 	}
-	off := cards[i].Actions[slices.IndexFunc(cards[i].Actions, func(a map[string]any) bool { return a["label"] == "Take off the cover" })]
-	e.Must(fmt.Sprint(off["command"]), off["params"], nil)
+	var ps []struct {
+		Name  string
+		Cover struct{ Theme string }
+	}
+	e.Must("deck.projects_list", map[string]any{"project": "notes"}, &ps)
+	e.Must("deck.project_cover_set", map[string]any{"project": "notes", "theme": ps[0].Cover.Theme, "remove": true}, nil)
 	cards = nil
 	_ = json.Unmarshal(e.SettingsBlock("Modules", nil)["items"], &cards)
 	if i := slices.IndexFunc(cards, func(c card) bool { return c.Title == "notes" }); cards[i].Cover != nil {
 		t.Fatalf("a cover taken off is gone from the card: %+v", cards[i])
-	}
-}
-
-// TestModulesTabShowsModulesAlike: Settings → Modules shows each module by its name and cover alone, a badge of its
-// secrets opening their form, no table of secrets or arranging of tiles. spec: SCR-025
-func TestModulesTabShowsModulesAlike(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t)
-	e.Must("deck.project_create", map[string]any{"name": "mail", "manifest": harness.PostManifest("https://api.example", ""),
-		"prompt": "Posts the notes of the owner to a service.\n\nMore."}, nil)
-	e.GiveAtUse("mail")
-	e.Project("notes", harness.FilesManifest())
-	if id, _ := e.FindBlock("", "settings", "Secrets of the modules"); id != "" {
-		t.Fatal("Modules has no table of the modules' secrets")
-	}
-	block := e.SettingsBlock("Modules", nil)
-	if raw := string(block["head"]) + string(block["items"]); strings.Contains(raw, "Arrange the tiles") || strings.Contains(raw, "Posts the notes") {
-		t.Fatalf("Modules arranges no tiles and binds no description: %s", raw)
-	}
-	type card struct {
-		Title, Icon string
-		Cover       map[string]string
-		Marks       []struct{ Text, Icon string }
-		Actions     []map[string]any
-	}
-	var cards []card
-	_ = json.Unmarshal(block["items"], &cards)
-	find := func(name string) int { return slices.IndexFunc(cards, func(c card) bool { return c.Title == name }) }
-	m, n := find("mail"), find("notes")
-	if m < 0 || n < 0 {
-		t.Fatalf("both modules are cards: %+v", cards)
-	}
-	for _, i := range []int{m, n} {
-		if cards[i].Icon != "" || cards[i].Cover != nil {
-			t.Fatalf("a module without a cover binds no icon, its letter stands in the client: %+v", cards[i])
-		}
-	}
-	if len(cards[n].Marks) != 0 || hasLabel(cards[n].Actions, "Secrets") {
-		t.Fatalf("a module without secrets wears no badge: %+v", cards[n])
-	}
-	if len(cards[m].Marks) != 1 || cards[m].Marks[0].Text != "1" {
-		t.Fatalf("a module with a secret wears a badge of how many: %+v", cards[m].Marks)
-	}
-	i := slices.IndexFunc(cards[m].Actions, func(a map[string]any) bool { return a["label"] == "Secrets" })
-	if i < 0 {
-		t.Fatalf("the badge is a button of the card: %+v", cards[m].Actions)
-	}
-	a := cards[m].Actions[i]
-	params, _ := a["params"].(map[string]any)
-	if a["icon"] != cards[m].Marks[0].Icon || a["screen"] != "settings" || a["project"] != "mail" || params["dialog"] != "secret" || params["name"] != "svc" {
-		t.Fatalf("the badge opens the secret form of its module: %+v", a)
-	}
-	if e.ScreenForm("mail", "settings", "deck.secret_set") == nil {
-		t.Fatal("the settings of the module hold the secret form the badge opens")
 	}
 }
 
@@ -210,9 +161,10 @@ func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {
 	}
 	press := func(a map[string]any) { t.Helper(); e.Must(a["command"].(string), a["params"], nil) }
 	notes := harness.FindItem(t, items(), "notes")
-	if notes.Title != "notes" || !strings.HasPrefix(notes.Meta, "draft") || strings.Contains(notes.Meta, "autonomy") ||
-		!strings.Contains(notes.Meta, "enabling grants: "+strings.Join(e.ProjectRow("notes").Rights, "; ")) {
-		t.Fatalf("a draft shows the rights enabling grants: %+v", notes)
+	own := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"]), "notes")
+	if notes.Meta != "waits for you" || !strings.HasPrefix(own.Meta, "draft") || strings.Contains(own.Meta, "autonomy") ||
+		!strings.Contains(own.Meta, "enabling grants: "+strings.Join(e.ProjectRow("notes").Rights, "; ")) {
+		t.Fatalf("a draft waits for the owner, its settings show the rights enabling grants: %+v %+v", notes, own)
 	}
 	enable := func(review map[string]any) map[string]any {
 		t.Helper()
@@ -220,7 +172,7 @@ func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {
 		params, _ := json.Marshal(map[string]string{"project": fmt.Sprint(p["project"]), "revision": fmt.Sprint(p["revision"])})
 		return e.Button("", review["screen"].(string), map[string]any{"params": string(params)}, "deck.project_enable", nil)
 	}
-	stale := enable(harness.Verb(t, notes.Actions, "review"))
+	stale := enable(harness.Verb(t, notes.Actions, "open"))
 	if stale["params"].(map[string]any)["revision"] != float64(e.ManifestRevision("notes")) {
 		t.Fatalf("enable on the page of what a draft may do carries the revision the row shows: %+v", stale)
 	}
@@ -228,14 +180,15 @@ func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {
 	e.Must("deck.manifest_save", map[string]any{"project": "notes", "old": []string{`"title": "Work"`}, "new": []string{`"title": "Work again"`}}, nil)
 	notes = harness.FindItem(t, items(), "notes")
 	e.Refused(stale["command"].(string), stale["params"], 409, "look at its rights again")
-	press(enable(harness.Verb(t, notes.Actions, "review")))
+	press(enable(harness.Verb(t, notes.Actions, "open")))
 	notes = harness.FindItem(t, items(), "notes")
-	if notes.Meta != "" || harness.HasVerb(notes.Actions, "review") {
-		t.Fatalf("an enabled project has no enable button and asks for nothing: %+v", notes)
+	if notes.Meta != "works" || harness.Verb(t, notes.Actions, "open")["screen"] != "settings" {
+		t.Fatalf("an enabled project works and opens its settings: %+v", notes)
 	}
-	press(harness.Verb(t, harness.FindItem(t, items(), "notes").Actions, "pause"))
-	if notes = harness.FindItem(t, items(), "notes"); !strings.HasPrefix(notes.Meta, "enabled, paused") || !harness.HasVerb(notes.Actions, "resume") {
-		t.Fatalf("a paused project says so and resumes: %+v", notes)
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true}, nil)
+	own = harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"]), "notes")
+	if notes = harness.FindItem(t, items(), "notes"); notes.Meta != "paused" || !strings.HasPrefix(own.Meta, "enabled, paused") || !harness.HasVerb(own.Actions, "resume") {
+		t.Fatalf("a paused project says so and its settings resume it: %+v %+v", notes, own)
 	}
 }
 

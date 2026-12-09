@@ -141,10 +141,9 @@ func TestASecretSetBeforeItsManifestNamesItIsSeen(t *testing.T) {
 	if !slices.ContainsFunc(rows[i].Actions, func(a map[string]any) bool { return a["command"] == "deck.secret_delete" }) {
 		t.Fatalf("a secret set has a delete button: %+v", rows[i].Actions)
 	}
-	// Settings → Modules has no table of secrets, a badge on the module's card instead. spec: SCR-025
-	if raw := string(e.SettingsBlock("Modules", nil)["items"]); !strings.Contains(raw, `"icon":"key"`) ||
-		strings.Contains(raw, "early-value") || strings.Contains(raw, "named-value") {
-		t.Fatalf("the card of a module with secrets wears a badge and no value: %s", raw)
+	// Settings → Modules has no table of secrets and no value of one. spec: SCR-025
+	if raw := string(e.SettingsBlock("Modules", nil)["items"]); strings.Contains(raw, "early-value") || strings.Contains(raw, "named-value") {
+		t.Fatalf("the line of a module with secrets shows no value: %s", raw)
 	}
 	e.Must("deck.secret_delete", map[string]any{"project": "mail", "name": "early"}, nil)
 	e.Must("deck.secrets_list", map[string]any{"project": "mail"}, &listed)

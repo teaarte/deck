@@ -73,7 +73,7 @@ models assigned to image — then set each with `deck.theme_image_set`
 ## Covers
 
 A cover is the picture of a module's card, one for the light scheme and one for the dark, kept for a theme. The
-owner's buttons ask for them in the chat: "Draw a cover" of a module — the module is the `project` of the screen of
+owner's buttons ask for them in the chat: "Draw the cover for this theme" on a module's settings — the module is the `project` of the screen of
 the message — and "Draw the missing covers" in Settings → Look, for every module but the built-in ones that has none in the
 theme in use (`deck.projects_list` with `fields` `["name", "builtin"]`, then `deck.project_covers_list` of each with `fields` `["theme", "scheme", "file"]`: a theme and scheme without a cover). Draw each in
 the `mood` of the theme in use (`deck.theme_get`), with what the owner wished, by `deck.model_call` of kind image as

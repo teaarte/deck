@@ -132,12 +132,12 @@ func TestProjectDeleteTakesASnapshotAndLeavesNothingOfTheProject(t *testing.T) {
 	e.Refused("deck.project_delete", map[string]any{"project": "nowhere"}, 404, "nowhere")
 }
 
-// TestProjectsTabDeletesAfterAYes: the delete button of a project asks the owner first.
+// TestProjectsTabDeletesAfterAYes: the delete button on the settings of a project asks the owner first.
 func TestProjectsTabDeletesAfterAYes(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Project("web", harness.WebNotes)
-	del := harness.Verb(t, harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules", nil)["items"]), "web").Actions, "delete")
+	del := harness.Verb(t, harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("web", "settings", "Module", nil)["items"]), "web").Actions, "delete")
 	if del["confirm"] != true || del["command"] != "deck.project_delete" {
 		t.Fatalf("delete asks the owner first: %+v", del)
 	}

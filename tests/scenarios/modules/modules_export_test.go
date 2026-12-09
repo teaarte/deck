@@ -219,9 +219,9 @@ func TestAModuleExportedToAZipImportsAsADraftWithWhatItMayDo(t *testing.T) {
 	e.Must("deck.document_save", map[string]any{"project": "links", "record": up.IDs[0], "name": "notes.md", "kind": "doc", "text": "data of a record"}, nil)
 	e.Secret("links", "feed", "s3cret-feed-value")
 
-	a := e.RowAction("", "settings", "deck.project_export", map[string]any{"project": "links"})
+	a := e.RowAction("links", "settings", "deck.project_export", map[string]any{"project": "links"})
 	if a == nil || a["download"] != true {
-		t.Fatalf("a module's row in Settings exports it to a file the browser downloads: %v", a)
+		t.Fatalf("the settings of a module export it to a file the browser downloads: %v", a)
 	}
 	code, out := e.Press(a)
 	var ex struct {

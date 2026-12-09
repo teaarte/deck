@@ -477,9 +477,12 @@ func TestTileWaitsForItsNode(t *testing.T) {
 	if c, ok := cardOf(e, "far"); ok {
 		t.Fatalf("a module whose agent no node has gets no card: %+v", c)
 	}
-	far := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules", nil)["items"]), "far")
+	if far := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules", nil)["items"]), "far"); far.Meta != "failed" {
+		t.Fatalf("Settings → Modules says a module no machine can run failed: %+v", far)
+	}
+	far := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("far", "settings", "Module", nil)["items"]), "far")
 	if !strings.Contains(far.Meta, "no node has: claude-code@Studio") {
-		t.Fatalf("Settings → Modules names what the module lacks: %+v", far)
+		t.Fatalf("the settings of the module name what it lacks: %+v", far)
 	}
 
 	n.Start()

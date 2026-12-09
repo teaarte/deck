@@ -336,6 +336,29 @@ button.pill:hover {
   color: var(--mantine-color-text);
 }
 
+/* A line's cover or letter stands in place of its icon, a small square. */
+.thumb {
+  display: inline-flex;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.thumbCover {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+.thumbCover.letter {
+  font-size: 16px;
+}
+
+.letter::before {
+  content: attr(data-letter);
+}
+
 .letter {
   display: flex;
   align-items: center;

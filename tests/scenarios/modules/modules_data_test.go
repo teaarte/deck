@@ -33,9 +33,9 @@ func TestAModuleTravelsWithItsDataAndItsDataIsReset(t *testing.T) {
 		}
 	}
 
-	export := e.RowAction("", "settings", "deck.project_export", map[string]any{"project": "links", "data": "true"})
+	export := e.RowAction("links", "settings", "deck.project_export", map[string]any{"project": "links", "data": "true"})
 	if export == nil || export["download"] != true {
-		t.Fatalf("Settings → Modules exports a module with its data: %v", export)
+		t.Fatalf("the settings of a module export it with its data: %v", export)
 	}
 	var ex struct {
 		File int64

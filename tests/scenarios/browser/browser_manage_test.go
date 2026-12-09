@@ -57,7 +57,7 @@ func TestRealBrowserTheScreensOfManagement(t *testing.T) {
 		b.until("the tabs Accounts and All models, adding an account behind a button", `[...document.querySelectorAll('[role=tab]')].some((x) => x.offsetParent && x.innerText.trim() === 'All models') && document.querySelector('[data-dialog-open="account"]')`)
 		b.shot("manage-models" + size.name)
 		b.open(b.base + "/#/deck/settings?tab=Modules")
-		b.until("the modules as cards", `document.querySelector('[data-cards] [data-item]')`)
+		b.until("the modules as a list", `document.querySelector('[data-item]')`)
 		fits("Modules")
 		b.shot("manage-modules" + size.name)
 		b.open(b.base + "/#/deck/schedule")

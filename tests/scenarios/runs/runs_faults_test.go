@@ -75,7 +75,7 @@ sys.exit(1)
 		t.Fatalf("three of the same failure are one row, the newest, counted: %+v", rows)
 	}
 	var items []harness.ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b2"]["items"], &items)
+	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b3"]["items"], &items)
 	items = slices.DeleteFunc(items, func(it harness.ListItem) bool { return !strings.Contains(it.Meta, "site is down") })
 	if len(items) != 1 || !strings.Contains(items[0].Meta, "×3") || !strings.Contains(items[0].Details, "network") {
 		t.Fatalf("the cockpit line says how many, its details the type: %+v", items)

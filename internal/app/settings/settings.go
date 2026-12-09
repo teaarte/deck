@@ -86,7 +86,7 @@ func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in sett
 type settingsListIn struct {
 	Lang string `opt:"" desc:"Language of the titles, such as ru; English without one"`
 	// spec: OPS-018
-	Module string `opt:"" desc:"A module: its terms of keeping alone, its own or the workspace's"`
+	Module string `opt:"" desc:"A module, for its terms of keeping"`
 }
 
 func (s *Service) settingsList(ctx context.Context, act registry.Actor, in settingsListIn) ([]settings.View, error) {

@@ -14,7 +14,7 @@ import (
 type projectPauseIn struct {
 	Project string `type:"project" desc:"Project name"`
 	Paused  bool   `desc:"Pause when true, resume when false"`
-	Until   string `type:"datetime" opt:"" desc:"When the pause ends by itself, RFC 3339; without it the pause holds until the owner resumes"`
+	Until   string `type:"datetime" opt:"" desc:"When the pause ends; none holds it until resumed"`
 }
 
 // projectPause pauses a project, its triggers, those it gets later too, until a term or until resumed. spec: CMD-021
@@ -97,7 +97,7 @@ func (s *Service) Resume(ctx context.Context, now time.Time) {
 func (s *Service) pauseCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("project_pause", "Pause project",
-			"Pauses or resumes a project, until a time or until the owner resumes it: its triggers, those added later too, do not run, its failures go to the owner's feed rather than to the master, and no agent starts its commands or changes its documents or manifest; the owner's own starts pass.",
+			"Pauses or resumes a project until a time or until resumed; deck leaves a paused project to the owner.",
 			registry.OwnerSide, s.projectPause).Brings(registry.FromDeck).Stays(),
 	}
 }

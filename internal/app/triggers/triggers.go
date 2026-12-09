@@ -297,7 +297,7 @@ func (s *Service) triggerRun(ctx context.Context, act registry.Actor, in trigger
 type triggerPauseIn struct {
 	Trigger int64  `desc:"Trigger id"`
 	Paused  bool   `desc:"Pause when true, resume when false"`
-	Until   string `type:"datetime" opt:"" desc:"When the pause ends by itself, RFC 3339; without it the pause holds until resumed"`
+	Until   string `type:"datetime" opt:"" desc:"When the pause ends; none holds it until resumed"`
 }
 
 // triggerPause pauses one trigger until a term or until resumed; a cron trigger that goes on again skips the runs of
@@ -346,7 +346,7 @@ func (s *Service) Commands() []*registry.Command {
 			"Lists triggers with their next run, pause, the state of their last run and the model an agent command starts on.",
 			registry.Everyone, s.triggersList).Brief("id", "title", "paused").On(events.Triggers, events.Processes, events.Models, events.Assignments, events.Projects, events.Documents, events.Health),
 		registry.Def("trigger_pause", "Pause trigger",
-			"Pauses or resumes one trigger, until a time or until resumed; a resumed schedule does not catch up its pause.",
+			"Pauses or resumes one trigger until a time or until resumed; a resumed schedule skips its pause.",
 			registry.OwnerSide, s.triggerPause).Brings(registry.FromDeck).Stays(),
 		registry.Def("trigger_run", "Run now",
 			"Starts the command of a schedule trigger now with its params; its schedule stays, a run still going is returned, and only the owner starts one of a paused trigger or project.",

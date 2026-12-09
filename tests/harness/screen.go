@@ -460,7 +460,7 @@ func (e *Env) CockpitItems() []ListItem {
 func (e *Env) CockpitRunning() []ListItem {
 	e.T.Helper()
 	var items []ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b1"]["items"], &items)
+	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b2"]["items"], &items)
 	return items
 }
 

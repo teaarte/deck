@@ -365,7 +365,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -575,7 +575,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -1035,8 +1035,8 @@
     {
       "name": "deck.attention_get",
       "title": "What needs the owner",
-      "description": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a module the owner paused is an item of state paused, with when it ends and Resume.",
-      "tool": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a module the owner paused is an item of state paused, with when it ends and Resume.",
+      "description": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a paused module is an item of state paused.",
+      "tool": "Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a paused module is an item of state paused.",
       "callers": [
         "owner",
         "master"
@@ -1049,7 +1049,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -1578,7 +1578,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -1709,7 +1709,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -1847,7 +1847,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -4361,7 +4361,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -5418,7 +5418,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -6382,7 +6382,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -6608,7 +6608,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -6902,7 +6902,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -7071,7 +7071,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -7471,7 +7471,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -7845,7 +7845,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -7986,7 +7986,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -8208,7 +8208,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -8882,7 +8882,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -9043,7 +9043,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -9182,7 +9182,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -9357,7 +9357,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -9437,7 +9437,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -9715,7 +9715,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -9947,7 +9947,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10041,7 +10041,7 @@
             "type": "array"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10132,7 +10132,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10173,7 +10173,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10301,7 +10301,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10443,7 +10443,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10658,7 +10658,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -10744,7 +10744,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -12015,7 +12015,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -12320,7 +12320,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -13393,7 +13393,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -13736,7 +13736,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -13811,7 +13811,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -13899,7 +13899,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -14108,7 +14108,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -14565,7 +14565,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -14658,7 +14658,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -14991,7 +14991,7 @@
             "type": "boolean"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -15537,7 +15537,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -15688,7 +15688,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -15898,8 +15898,8 @@
     {
       "name": "deck.project_pause",
       "title": "Pause project",
-      "description": "Pauses or resumes a project, until a time or until the owner resumes it: its triggers, those added later too, do not run, its failures go to the owner's feed rather than to the master, and no agent starts its commands or changes its documents or manifest; the owner's own starts pass.",
-      "tool": "Pauses or resumes a project, until a time or until the owner resumes it: its triggers, those added later too, do not run, its failures go to the owner's feed rather than to the master, and no agent starts its commands or changes its documents or manifest; the owner's own starts pass.",
+      "description": "Pauses or resumes a project until a time or until resumed; deck leaves a paused project to the owner.",
+      "tool": "Pauses or resumes a project until a time or until resumed; deck leaves a paused project to the owner.",
       "callers": [
         "owner",
         "master"
@@ -15917,7 +15917,7 @@
             "type": "boolean"
           },
           "until": {
-            "description": "When the pause ends by itself, RFC 3339; without it the pause holds until the owner resumes",
+            "description": "When the pause ends; none holds it until resumed",
             "format": "date-time",
             "type": "string"
           }
@@ -15958,7 +15958,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -16043,7 +16043,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -16235,7 +16235,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -16500,7 +16500,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -16666,7 +16666,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -16739,7 +16739,7 @@
             "type": "integer"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -16951,7 +16951,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17140,7 +17140,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17663,7 +17663,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17727,7 +17727,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17825,11 +17825,11 @@
             "type": "string"
           },
           "module": {
-            "description": "A module: its terms of keeping alone, its own or the workspace's",
+            "description": "A module, for its terms of keeping",
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17891,7 +17891,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17941,7 +17941,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -17993,7 +17993,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -18071,7 +18071,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -18203,7 +18203,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -18308,7 +18308,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -18441,7 +18441,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -18485,7 +18485,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -18840,7 +18840,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -19036,7 +19036,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -19380,7 +19380,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -19457,8 +19457,8 @@
     {
       "name": "deck.trigger_pause",
       "title": "Pause trigger",
-      "description": "Pauses or resumes one trigger, until a time or until resumed; a resumed schedule does not catch up its pause.",
-      "tool": "Pauses or resumes one trigger, until a time or until resumed; a resumed schedule does not catch up its pause.",
+      "description": "Pauses or resumes one trigger until a time or until resumed; a resumed schedule skips its pause.",
+      "tool": "Pauses or resumes one trigger until a time or until resumed; a resumed schedule skips its pause.",
       "callers": [
         "owner",
         "master"
@@ -19475,7 +19475,7 @@
             "type": "boolean"
           },
           "until": {
-            "description": "When the pause ends by itself, RFC 3339; without it the pause holds until resumed",
+            "description": "When the pause ends; none holds it until resumed",
             "format": "date-time",
             "type": "string"
           }
@@ -19547,7 +19547,7 @@
             "type": "string"
           },
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },
@@ -19830,7 +19830,7 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "description": "Only these fields of the result or each row: a.b, also in a's JSON text, or a list a's item named b",
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
             "items": {
               "type": "string"
             },

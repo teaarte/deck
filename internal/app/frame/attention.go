@@ -152,11 +152,6 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 			}
 		}
 	}
-	paused, err := s.paused(ctx, act)
-	if err != nil {
-		return nil, err
-	}
-	v.Items = append(v.Items, paused...)
 	v.Asks, v.Errors, v.Chat, v.Done, v.Working = a.count(stateAsk), a.count(stateError), a.count(stateChat), a.count(stateDone),
 		a.count(stateWorking)
 	v.State = stateIdle
@@ -164,6 +159,11 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 		v.State, v.Line = v.Items[0].State, v.Items[0].Line
 		v.Count = a.count(v.State)
 	}
+	paused, err := s.paused(ctx, act)
+	if err != nil {
+		return nil, err
+	}
+	v.Items = append(v.Items, paused...)
 	return a, nil
 }
 
@@ -229,7 +229,7 @@ func (s *Service) attentionGet(ctx context.Context, act registry.Actor, _ attent
 func (s *Service) attentionCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("attention_get", "What needs the owner",
-			"Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a module the owner paused is an item of state paused, with when it ends and Resume.",
+			"Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a paused module is an item of state paused.",
 			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health, events.Projects, events.Settings).
 			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
 	}

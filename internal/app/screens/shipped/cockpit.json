@@ -15,7 +15,7 @@
         {"label": "Explain", "icon": "message-question", "command": "deck.chat_send", "chat": true, "when": "kind == 'call' && !expired",
           "params": {"text": "Explain this request: what changes, why, which rights and what I risk.", "screen": "={'ask': id}"}}
       ]},
-    {"type": "list", "title": "Paused modules", "icon": "player-pause", "span": "full", "when": "len(rows) > 0",
+    {"type": "list", "title": "Paused modules", "icon": "player-pause", "span": "full",
       "source": {"from": "deck.attention_get", "rows": "items", "where": "state == 'paused'"},
       "item": {"title": "line", "icon": "'player-pause'", "tone": "'muted'"},
       "actions": [

@@ -180,7 +180,7 @@ func TestAMarkedTurnChangesWhatAnEnabledModuleRunsOnlyByTheOwnersYes(t *testing.
 func TestTheOwnersYesToAMarkedTurnsSkillOfTheMasterLeavesTheMasterClean(t *testing.T) {
 	t.Parallel()
 	page := injected(t, "https://example.com")
-	skill := "---\nname: dispatch\ndescription: Routes the owner's asks.\n---\nAsk the owner before you send."
+	skill := "---\nname: topic-summary\ndescription: Keeps the summary of a topic.\n---\nAsk the owner before you send."
 	var mu sync.Mutex
 	var saved string
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -191,8 +191,8 @@ func TestTheOwnersYesToAMarkedTurnsSkillOfTheMasterLeavesTheMasterClean(t *testi
 			if strings.Contains(c.Req.Prompt, "rewrite dispatch") {
 				c.Tool(ctx, "records_list", map[string]any{"project": "pages", "collection": "ideas"})
 				// An edit whose old text occurs twice changes nothing.
-				bad, _ := c.Tool(ctx, "document_save", map[string]any{"project": "master", "name": "skills/dispatch/SKILL.md", "old": []string{"---"}, "new": []string{"--"}})
-				got, _ := c.Tool(ctx, "document_save", map[string]any{"project": "master", "name": "skills/dispatch/SKILL.md", "text": skill})
+				bad, _ := c.Tool(ctx, "document_save", map[string]any{"project": "master", "name": "skills/topic-summary/SKILL.md", "old": []string{"---"}, "new": []string{"--"}})
+				got, _ := c.Tool(ctx, "document_save", map[string]any{"project": "master", "name": "skills/topic-summary/SKILL.md", "text": skill})
 				mu.Lock()
 				saved = bad + " " + got
 				mu.Unlock()
@@ -219,7 +219,7 @@ func TestTheOwnersYesToAMarkedTurnsSkillOfTheMasterLeavesTheMasterClean(t *testi
 	e.Answer(as[0].ID, "allow")
 	var d struct{ Text string }
 	e.Until("the skill the owner allowed", func() bool {
-		e.Must("deck.document_get", map[string]any{"project": "master", "name": "skills/dispatch/SKILL.md"}, &d)
+		e.Must("deck.document_get", map[string]any{"project": "master", "name": "skills/topic-summary/SKILL.md"}, &d)
 		return d.Text == skill
 	})
 	e.Must("deck.projects_list", map[string]any{"project": "master"}, &mods)

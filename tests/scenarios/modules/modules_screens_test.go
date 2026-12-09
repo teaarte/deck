@@ -374,7 +374,7 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 	if got := paths("notes", "main", "asks"); !slices.Equal(got, of("notes", "main", "Waiting here")) {
 		t.Fatalf("asks reads the asks block: %v", got)
 	}
-	for topic, want := range map[string][]string{"feed": {"What was"}, "asks": {"Decisions", "Running", "What was"}, "processes": {"Running", "What was"}} {
+	for topic, want := range map[string][]string{"feed": {"Paused modules", "What was"}, "asks": {"Decisions", "Paused modules", "Running", "What was"}, "processes": {"Paused modules", "Running", "What was"}} {
 		if got := paths("", "cockpit", topic); !slices.Equal(got, of("", "cockpit", want...)) {
 			t.Fatalf("%s reads the lists of Today that show it, which stay on it while empty: %v", topic, got)
 		}

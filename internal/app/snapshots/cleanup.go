@@ -271,10 +271,8 @@ func (s *Service) listKept(ctx context.Context, ws int64, projects []db.Project,
 			return nil
 		}
 		return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(now), ProjectID: projects[master].ID, Text: fmt.Sprintf(
-			"From tomorrow the terms of keeping remove: %d copies to undo changes made without you, %d runs of triggers, "+
-				"%d old runs kept as their summaries, %d deleted documents, %d chat topics kept as their summaries, "+
-				"%d payloads of closed asks, %d transcripts of agents; "+
-				"Settings, Keeping sets the terms", n.undo, n.runs, n.shrunk, n.documents, n.topics, n.asks, n.transcripts)})
+			"From tomorrow the terms of keeping remove: %d copies to undo changes made without you, %d runs of triggers, %d old runs kept as their summaries, %d deleted documents, %d chat topics kept as their summaries, %d payloads of closed asks, %d transcripts of agents; Settings, Keeping sets the terms",
+			n.undo, n.runs, n.shrunk, n.documents, n.topics, n.asks, n.transcripts)})
 	})
 	if err != nil {
 		slog.Error("list what the terms of keeping remove", "workspace", ws, "err", err)

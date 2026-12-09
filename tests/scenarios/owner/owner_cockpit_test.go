@@ -294,7 +294,7 @@ func TestTheCockpitSaysHowManyFailuresItLeftOut(t *testing.T) {
 		e.WaitState(e.Start("clips", fmt.Sprintf("cut%d", i), nil), "error")
 	}
 	var more int
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b2"]["more"], &more)
+	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b3"]["more"], &more)
 	if more != 2 {
 		t.Fatalf("the cockpit shows 20 and says 2 more: %d", more)
 	}
@@ -323,7 +323,7 @@ func TestTheStateOfARunIsSaidInTheLanguageOfTheOwner(t *testing.T) {
 	id := e.Start("clips", "cut", map[string]any{"clip": "b"})
 	e.WaitState(id, "running")
 	var running []harness.ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", map[string]any{"lang": "ru"})["b1"]["items"], &running)
+	_ = json.Unmarshal(e.Screen("", "cockpit", map[string]any{"lang": "ru"})["b2"]["items"], &running)
 	if len(running) != 1 || running[0].Text != "" || running[0].Details != "" || running[0].Since == "" {
 		t.Fatalf("a running run says since when, with no mechanics under its details: %+v", running)
 	}
@@ -347,7 +347,7 @@ func TestALineOfTheCockpitSaysWhenItHappened(t *testing.T) {
 	e.Project("clips", cutModule)
 	e.WaitState(e.Start("clips", "cut", map[string]any{"clip": "a"}), "error")
 	var failed []harness.ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b2"]["items"], &failed)
+	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b3"]["items"], &failed)
 	if len(failed) != 1 || failed[0].Since == "" {
 		t.Fatalf("a failure says when it happened: %+v", failed)
 	}
@@ -437,7 +437,7 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	for _, text := range []string{"one", "two", "three"} {
 		e.Must("deck.owner_notify", map[string]any{"project": "films", "text": text}, nil)
 	}
-	feed := e.Screen("", "cockpit", nil)["b2"]
+	feed := e.Screen("", "cockpit", nil)["b3"]
 	items := harness.BlockData[[]harness.ListItem](t, feed["items"])
 	head := harness.BlockData[[]map[string]any](t, feed["head"])
 	var fails []harness.ListItem
@@ -460,13 +460,13 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 {
 		t.Fatalf("the feed is read and its failure closed: %+v", h)
 	}
-	if feed := e.Screen("", "cockpit", nil)["b2"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
+	if feed := e.Screen("", "cockpit", nil)["b3"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
 		t.Fatalf("What was lists nothing read or closed: %s %s", feed["head"], feed["items"])
 	}
 	if runs := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(runs) != 2 {
 		t.Fatalf("the history of the schedule keeps both failed runs: %+v", runs)
 	}
-	notes := harness.BlockData[[]harness.ScreenRow](t, e.Screen("", "cockpit", map[string]any{"dialog": "changes"})["b3-1"]["rows"])
+	notes := harness.BlockData[[]harness.ScreenRow](t, e.Screen("", "cockpit", map[string]any{"dialog": "changes"})["b4-1"]["rows"])
 	if len(notes) != 3 || notes[0].Cells[2] != "read" {
 		t.Fatalf("the history keeps the notes, read: %+v", notes)
 	}
@@ -799,7 +799,7 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 		e.Must("deck.owner_notify", map[string]any{"project": "films", "text": text}, nil)
 	}
 
-	feed := e.Screen("", "cockpit", nil)["b2"]
+	feed := e.Screen("", "cockpit", nil)["b3"]
 	items := harness.BlockData[[]harness.ListItem](t, feed["items"])
 	head := harness.BlockData[[]map[string]any](t, feed["head"])
 	if len(items) != 5 || len(head) != 1 || head[0]["verb"] != "read_all" {
@@ -820,7 +820,7 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 	if !strings.Contains(params, `"closed": 2`) {
 		t.Fatalf("read all says in its line how many failures it closed: %q", params)
 	}
-	if feed := e.Screen("", "cockpit", nil)["b2"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
+	if feed := e.Screen("", "cockpit", nil)["b3"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
 		t.Fatalf("What was is clear after read all: %s %s", feed["head"], feed["items"])
 	}
 	if r := island(e); r.State != "idle" {

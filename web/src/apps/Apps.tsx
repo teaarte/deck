@@ -145,6 +145,8 @@ function useSettled(width: number, ref: React.RefObject<HTMLDivElement | null>) 
 const EMPTY: Saved = { columns: 0, own: false, cards: [] };
 // While a card moves or grows it may lie over others, which stay in place; the layout settles on release.
 const OVER = getCompactor(null, true);
+// SIDES are the edges and corners a card is resized by, as a window is.
+const SIDES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const;
 const NARROW = '(max-width: 36em)';
 
 // pointOf is where on the screen a press of the mouse or a touch ended.
@@ -362,7 +364,7 @@ export function Apps() {
       {failed && <Text size="sm" c="red" className="deck-wrap" data-apps-failed>{failed}</Text>}
       {placing && (
         <div className={s.placingBar}>
-          <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its corner and its menu set its size')}</Text>
+          <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its edges and its menu set its size')}</Text>
           <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck size={14} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
       )}
@@ -372,7 +374,7 @@ export function Apps() {
           <GridLayout width={span * across + cell.gap * (across - 1)} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
             gridConfig={{ cols: across, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
             dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out], [data-widget-draw]' }}
-            resizeConfig={{ enabled: placing, handles: ['se'] }}
+            resizeConfig={{ enabled: placing, handles: SIDES }}
             onDrag={(_l, _o, item, _p, e) => { dragged.current = Date.now(); hover(item ? target(item.i, e) : undefined); }}
             onDragStop={(layout, _, item, _p, e) => {
               const at = item && target(item.i, e);

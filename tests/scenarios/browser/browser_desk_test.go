@@ -47,7 +47,7 @@ func TestRealBrowserTheDesk(t *testing.T) {
 		}
 		return false
 	})
-	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const h = await page.locator('[data-cell="beta"] .react-resizable-handle').boundingBox();
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const h = await page.locator('[data-cell="beta"] .react-resizable-handle-se').boundingBox();
 		await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
 		await page.mouse.move(h.x + 260, h.y + 40, { steps: 10 }); await page.mouse.up(); }`})
 	e.Until("the grown card kept", func() bool {
@@ -60,7 +60,7 @@ func TestRealBrowserTheDesk(t *testing.T) {
 	})
 	b.until("a card of a widget offers Deki's look, one without a widget does not", `document.querySelector('[data-cell="shelf"] [data-widget-draw]') && !document.querySelector('[data-cell="beta"] [data-widget-draw]')`)
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const c = await page.locator('[data-cell="shelf"]').boundingBox();
-		const h = await page.locator('[data-cell="shelf"] .react-resizable-handle').boundingBox();
+		const h = await page.locator('[data-cell="shelf"] .react-resizable-handle-se').boundingBox();
 		await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
 		await page.mouse.move(h.x + c.width * 1.1, h.y + c.height * 1.1, { steps: 10 }); await page.mouse.up(); }`})
 	b.until("a grown card lays its widget by the larger size", `document.querySelector('[data-cell="shelf"] [data-widget-view][data-size="2x2"] li')`)

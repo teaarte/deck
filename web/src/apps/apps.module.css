@@ -244,34 +244,52 @@
   opacity: 1;
 }
 
-/* The corner a card grows by: an arc along the card's own corner, plain to see while the owner arranges the cards. */
-.room :global(.react-resizable-handle) {
+/* A card grows by any edge or corner, as a window does: strips along its sides, the cursor telling which, no mark. */
+.room :global(.react-grid-item > .react-resizable-handle) {
   z-index: 7;
-  width: 32px;
-  height: 32px;
+  margin: 0;
   background: none;
+  transform: none;
   touch-action: none;
 }
 
-.apps[data-placing] .room :global(.react-resizable-handle) {
-  opacity: 1;
+.room :global(.react-grid-item > .react-resizable-handle::after) {
+  content: none;
 }
 
-.room :global(.react-resizable-handle::after) {
-  right: 5px;
-  bottom: 5px;
-  width: 18px;
-  height: 18px;
-  border-right: 3px solid var(--mantine-primary-color-filled);
-  border-bottom: 3px solid var(--mantine-primary-color-filled);
-  border-radius: 0 0 max(6px, calc(var(--deck-block-radius) - 5px)) 0;
-  filter: drop-shadow(0 0 1.5px var(--mantine-color-body));
-  transition: scale var(--deck-duration-press) ease-out;
+.room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-n),
+.room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-s) {
+  left: 9px;
+  width: calc(100% - 18px);
+  height: 10px;
 }
 
-.room :global(.react-resizable-handle:hover::after),
-.room :global(.react-grid-item.resizing > .react-resizable-handle::after) {
-  scale: 1.15;
+.room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-e),
+.room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-w) {
+  top: 9px;
+  width: 10px;
+  height: calc(100% - 18px);
+}
+
+.room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-n, .react-resizable-handle-ne, .react-resizable-handle-nw)) {
+  top: -5px;
+}
+
+.room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-s, .react-resizable-handle-se, .react-resizable-handle-sw)) {
+  bottom: -5px;
+}
+
+.room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-e, .react-resizable-handle-ne, .react-resizable-handle-se)) {
+  right: -5px;
+}
+
+.room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-w, .react-resizable-handle-nw, .react-resizable-handle-sw)) {
+  left: -5px;
+}
+
+.room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-ne, .react-resizable-handle-nw, .react-resizable-handle-se, .react-resizable-handle-sw)) {
+  width: 14px;
+  height: 14px;
 }
 
 .apps:not([data-placing]) .room :global(.react-resizable-handle) {

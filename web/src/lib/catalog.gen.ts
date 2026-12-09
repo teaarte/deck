@@ -448,6 +448,10 @@ export interface Data {
       text: string;
       icon?: string;
       logo?: string;
+      /**
+       * the percent of a limit used, drawn as a bar under its text
+       */
+      used?: number;
     }[];
     /**
      * the parts of the item, each with buttons of its own

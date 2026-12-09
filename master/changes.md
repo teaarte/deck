@@ -1504,3 +1504,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   responsibility (General, Models, Runs by itself, Access, Rights, Keeping, Health); its Health lists its failed runs
   by their titles, each opening deck's run screen.
   Modules: nothing; the master sets a module's term with `project`.
+- 2026-12-09: Settings → Models is two tabs, Accounts (`sub=Accounts`) and All models (`sub=All models`); the table
+  Sign in to agents and the list Who does what are gone. An account signs in in the dialog
+  `#/deck/settings?tab=Models&dialog=signin&login=<account>`, a key of a known provider is added in `dialog=key`, the
+  owner's own server in `dialog=server`, and `dialog=connections` with a `name` edits an account. In
+  `deck.models_list` an account has `group` (subscription, key, server, agent) and the windows of a subscription's
+  limit as `quotas` ({text, used}), an add of kind key `url` and `api`, and a model `account`, the name of its account.
+  A work's model is set in its module's settings.
+  Modules: nothing; the master sends the owner to an account's sign-in by its dialog (skill first-setup).

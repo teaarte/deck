@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconAlertTriangle, IconArrowRight, IconCheck, IconChevronRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -272,10 +272,13 @@ function Since({ at, inline }: { at: string; inline?: boolean }) {
 
 type Mark = NonNullable<Item['marks']>[number];
 
-// Pill is a small label beside the title of a line: a host a run reaches with its icon, a login with its mark.
+// Pill is a small label beside the title of a line: a host a run reaches with its icon, a login with its mark; one
+// of a limit fills as a bar by the share of it used.
 function Pill({ mark }: { mark: Mark }) {
+  const bar = typeof mark.used === 'number' ? { '--used': `${mark.used}%` } as CSSProperties : undefined;
   return (
-    <span className={s.pill} data-pill={mark.text}>
+    <span className={s.pill} data-pill={mark.text} data-used={mark.used} data-full={(mark.used ?? 0) >= 90 || undefined} style={bar}
+      role={bar ? 'meter' : undefined} aria-valuenow={mark.used} aria-valuemin={bar ? 0 : undefined} aria-valuemax={bar ? 100 : undefined}>
       {mark.logo ? <Logo names={mark.logo} size={13} /> : mark.icon ? <NamedIcon name={mark.icon} fallback={mark.text} size={13} /> : null}
       <span className={s.pillText}>{mark.text}</span>
     </span>

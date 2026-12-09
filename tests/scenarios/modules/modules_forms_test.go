@@ -68,13 +68,13 @@ func TestFormFieldsOfferValuesFromASourceAndProjectFieldsTheProjects(t *testing.
 		t.Fatalf("every agent command of the project has its model picker: %v", cmds)
 	}
 	var add harness.FormV
-	for _, d := range e.Screen("", "settings", map[string]any{"tab": "Models", "dialog": "connections", "params": `{"create":"key"}`}) {
+	for _, d := range e.Screen("", "settings", map[string]any{"tab": "Models", "dialog": "server", "params": `{"create":"server","name":"server"}`}) {
 		if strings.Contains(string(d["value"]), `"name":"deck.connection_set"`) {
 			add = harness.BlockData[harness.FormV](t, d["value"])
 		}
 	}
 	if len(add.Commands) != 1 {
-		t.Fatal("the form of a connection opens with create key")
+		t.Fatal("the form of the owner's own server opens with create server")
 	}
 	if add.Commands[0].Input.Properties["key"]["writeOnly"] != true || add.Commands[0].Input.Properties["key_secret"] != nil {
 		t.Fatalf("the key of a connection is typed in a hidden field, not picked from secrets: %+v", add.Commands[0].Input.Properties)

@@ -29,8 +29,8 @@ deck needs one way to reach models; the owner picks, the first is the recommenda
 - **A free key** of Groq (`https://api.groq.com/openai/v1`) or NVIDIA (`https://integrate.api.nvidia.com/v1`): free
   text models with limits.
 
-A key goes only into the form of a connection (`connection_set`, `#/deck/settings?tab=Models&dialog=connections&create=key`),
-which the owner fills in; never ask for a key in the chat. Without a subscription an agent is a strong model of a key
+A key goes only into the form of its provider, which Add an account opens (`#/deck/settings?tab=Models&dialog=account`)
+and the owner fills in; never ask for a key in the chat. Without a subscription an agent is a strong model of a key
 run by goose (step 3).
 
 ## 2. Agents: found, signed in, self-check
@@ -38,10 +38,10 @@ run by goose (step 3).
 The rows of kind `provider` and `agent` of health: claude-code, codex, goose.
 
 - `ok` — done.
-- `needs_login` of claude-code or codex — the sign-in is by a link: the owner opens Settings → Models
-  (`[Sign in](#/deck/settings?tab=Models)`) and presses the sign-in of that agent (`deck.agent_login`, only the owner
-  starts it); the page gives a code to enter there, or one to hand back. The self-check runs after it; read health
-  again.
+- `needs_login` of claude-code or codex — the sign-in is by a link: the owner opens the account's sign-in
+  (`[Sign in](#/deck/settings?tab=Models&sub=Accounts&dialog=signin&login=claude-code)`, `login=codex` for Codex)
+  and presses Sign in there (`deck.agent_login`, only the owner starts it); the page gives a code to enter there, or
+  one to hand back. The self-check runs after it; read health again.
 - not found — the program is missing: step 6 gives the command. One working agent is enough; say which one the owner
   has and that the other is optional.
 

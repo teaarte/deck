@@ -71,28 +71,32 @@ func TestAModelPickerOffersTheModelsOfItsWorkWithTheirMarkAndNote(t *testing.T) 
 	}
 
 	e.Must("deck.assignment_set", map[string]any{"role": "tts", "models": []string{"local-voice"}}, nil)
+	var work struct {
+		Work []struct {
+			Title       string
+			Choices     []string
+			ChoiceLogos []string `json:"choice_logos"`
+			ChoiceNotes []string `json:"choice_notes"`
+		}
+	}
+	e.Must("deck.models_list", nil, &work)
 	pickers := 0
-	for _, it := range harness.BlockData[[]harness.ListItem](e.T, e.SettingsBlock("Who does what", nil)["items"]) {
-		for _, a := range it.Actions {
-			if a["verb"] != "model" {
-				continue
-			}
-			pickers++
-			opts, _ := a["options"].([]any)
-			logos, _ := a["logos"].([]any)
-			notes, _ := a["notes"].([]any)
-			if len(opts) == 0 || len(logos) != len(opts) || len(notes) != len(opts) {
-				t.Fatalf("the picker of the model of %q gives the mark and note of each option: %+v", it.Title, a)
-			}
-			for i, o := range opts {
-				if o == "local-voice" && notes[i] != "free" {
-					t.Fatalf("the note of a model in the picker is its note: %+v", a)
-				}
+	for _, w := range work.Work {
+		if len(w.Choices) == 0 {
+			continue
+		}
+		pickers++
+		if len(w.ChoiceLogos) != len(w.Choices) || len(w.ChoiceNotes) != len(w.Choices) {
+			t.Fatalf("the picker of the model of %q gives the mark and note of each option: %+v", w.Title, w)
+		}
+		for i, o := range w.Choices {
+			if o == "local-voice" && w.ChoiceNotes[i] != "free" {
+				t.Fatalf("the note of a model in the picker is its note: %+v", w)
 			}
 		}
 	}
 	if pickers == 0 {
-		t.Fatal("Who does what has pickers of models")
+		t.Fatal("the works have pickers of models")
 	}
 }
 

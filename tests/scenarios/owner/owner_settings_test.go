@@ -379,8 +379,8 @@ func TestSettingsModelsAddAndRemoveOnTheScreen(t *testing.T) {
 		t.Fatalf("a model in an ACP agent has a self-check and its button, under its connection: %+v", added)
 	}
 	remove := harness.Verb(t, added.Actions, "remove")
-	if remove["confirm"] != true || added.Meta != "agent, with tools" {
-		t.Fatalf("an added model in an agent says so and is removed after a yes: %+v", added)
+	if remove["confirm"] != true || added.Meta != "ollama · agent, with tools" {
+		t.Fatalf("an added model in an agent says so beside its account and is removed after a yes: %+v", added)
 	}
 	edit := harness.Verb(t, added.Actions, "edit")["params"].(map[string]any)
 	if edit["dialog"] != "model" || edit["model"] != "small" || edit["connection"] != "ollama" || edit["agent"] != "goose" {
@@ -929,7 +929,7 @@ func TestTheSettingsOfAModuleAreCardsThatChangeItsModelFoldersAndOpenItsFiles(t 
 		t.Fatalf("a folder is a card with its edit: %+v", items)
 	}
 
-	if quiet := string(e.SettingsBlock("Sign in to agents", nil)["quiet"]); quiet != "true" {
+	if quiet := string(e.SettingsBlock("Automation tokens", nil)["quiet"]); quiet != "true" {
 		t.Fatalf("an empty block below another stays out of sight: %s", quiet)
 	}
 	if quiet := string(e.SettingsBlock("Waiting for you", nil)["quiet"]); quiet == "true" {

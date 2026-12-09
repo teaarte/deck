@@ -392,25 +392,22 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		return ids
 	}
 	memory := at("What feeds what", "Parts of memory", "Who sleeps and reviews", "Memory of each module", "Lessons")
-	for topic, signIns := range map[string][]string{"health": at("Sign in to agents"), "models": nil} {
+	for _, topic := range []string{"health", "models"} {
 		mem := memory
 		if topic == "health" {
 			mem = at("Who sleeps and reviews")
 		}
-		want := slices.Concat(at("Waiting for you", "Accounts"), signIns, at("Who does what", "Modules", "Broken now", "Checks that pass"), mem, at("deck"))
+		want := slices.Concat(at("Waiting for you", "Accounts", "Modules", "Broken now", "Checks that pass"), mem, at("deck"))
 		slices.Sort(want)
 		if got := paths("", "settings", topic); !slices.Equal(got, want) {
-			t.Fatalf("%s reads what is broken and passes, the work, the sign-ins and the models, the modules, the memory and the version: %v", topic, got)
+			t.Fatalf("%s reads what is broken and passes, the accounts, the modules, the memory and the version: %v", topic, got)
 		}
 		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, at("Everything deck checks")[0]) {
 			t.Fatalf("%s reads every check in its open dialog: %v", topic, got)
 		}
 		models := at("Models")[0]
-		if shut := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `[]`}).Paths(); slices.Contains(shut, models) {
-			t.Fatalf("%s reads no collapsed block the owner did not open: %v", topic, shut)
-		}
-		if open := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "open": `["` + models + `"]`}).Paths(); !slices.Contains(open, models) {
-			t.Fatalf("%s reads the models once opened: %v", topic, open)
+		if shown := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "sub": "All models"}).Paths(); !slices.Contains(shown, models) {
+			t.Fatalf("%s reads the models once their tab is shown: %v", topic, shown)
 		}
 	}
 	if got := paths("", "settings", "documents"); !slices.Contains(got, at("Modules")[0]) {

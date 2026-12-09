@@ -7,12 +7,12 @@ import { fromLocal, isFile, kind, toLocal, type Schema } from './schema';
 export type Choice = { value: unknown; label: string; note?: string; logo?: string; icon?: string; group?: string };
 
 // Field is the input of one property by its schema: offered values, files, an enum, or by its type.
-export function Field({ name, schema, value, files, readOnly, required, choices, onValue, onFiles }: {
-  name: string; schema: Schema; value: unknown; files: File[]; readOnly: boolean; required: boolean; choices?: Choice[];
+export function Field({ name, schema, value, files, readOnly, required, choices, error, onValue, onFiles }: {
+  name: string; schema: Schema; value: unknown; files: File[]; readOnly: boolean; required: boolean; choices?: Choice[]; error?: string;
   onValue: (v: unknown) => void; onFiles: (f: File[]) => void;
 }) {
   const label = schema.title || name;
-  const common = { label, description: schema.description, required, disabled: readOnly, 'data-field': name };
+  const common = { label, description: schema.description, required, error, disabled: readOnly, 'data-field': name, 'data-wrong': error ? true : undefined };
   const t = kind(schema);
   const facts = new Map((choices ?? []).map((c) => [String(c.value), { ...c, via: c.group }]));
   // offered are the choices for a picker, under the headings of their groups.

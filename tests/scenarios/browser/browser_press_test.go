@@ -134,8 +134,8 @@ func TestRealBrowserTenQuickPressesEachGetAnAnswer(t *testing.T) {
 	}
 }
 
-// TestRealBrowserFallbacksOpenAtOnce: the dialog of the fallbacks of a work opens from the screen as it is, reading only
-// the dialog, and closes without reading the screen again.
+// TestRealBrowserFallbacksOpenAtOnce: the dialog of the fallbacks of a work opens from its module's settings as they
+// are, reading only the dialog, and closes without reading the screen again.
 func TestRealBrowserFallbacksOpenAtOnce(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -144,9 +144,10 @@ func TestRealBrowserFallbacksOpenAtOnce(t *testing.T) {
 	for _, m := range []string{"qwen", "gemma"} {
 		e.Must("deck.model_set", map[string]any{"connection": "openrouter", "model": m, "kind": "text", "call_usd": 0.01}, nil)
 	}
+	e.Project("plain", harness.PlainManifest)
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
-	b.Open(e, "#/deck/settings?tab=Models")
+	b.Open(e, "#/p/plain/settings?tab=Models")
 	b.until("the fallbacks of a work", `document.querySelector('[data-verb="fallbacks"]')`)
 	b.eval(`(() => { window.reads = 0; const f = window.fetch;
 		window.fetch = (u, o) => { if (String(u).includes('deck.screen_get') && !String(o?.body ?? '').includes('"block"')) window.reads++; return f(u, o) }; return '' })()`)
@@ -160,7 +161,7 @@ func TestRealBrowserFallbacksOpenAtOnce(t *testing.T) {
 	}
 	b.eval(`(document.querySelector('.mantine-Modal-close').click(), '')`)
 	b.until("the dialog closed", `!document.querySelector('[data-form="deck.assignment_set"]')`)
-	if got := b.eval(`String(window.reads) + ' ' + location.hash`); got != "0 #/deck/settings?tab=Models" {
+	if got := b.eval(`String(window.reads) + ' ' + location.hash`); got != "0 #/p/plain/settings?tab=Models" {
 		t.Fatalf("opening and closing the dialog reads no screen whole and leaves the address as it was: %s", got)
 	}
 }

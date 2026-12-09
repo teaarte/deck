@@ -39,7 +39,9 @@ type Account struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
 	// By is what it signs in by: a login of a CLI, an ACP agent or a connection reached by its key.
-	Type  string `json:"by" enum:"cli|acp|key"`
+	Type string `json:"by" enum:"cli|acp|key"`
+	// Group is the heading of its card: a subscription, a key of an API, the owner's own server or an agent.
+	Group string `json:"group" enum:"subscription|key|server|agent"`
 	Agent string `json:"agent,omitempty"`
 	Logo  string `json:"logo"`
 	// Status is its last check; Line says it in one line, Error in full.
@@ -56,10 +58,18 @@ type Account struct {
 	GiveGroups []string `json:"give_groups"`
 	GiveNotes  []string `json:"give_notes"`
 	Limit      string   `json:"limit,omitempty"`
-	Builtin    bool     `json:"builtin"`
-	Removable  bool     `json:"removable"`
+	// Quotas are the windows of a subscription's limit, each in words and the percent of it used.
+	Quotas    []Quota `json:"quotas,omitempty"`
+	Builtin   bool    `json:"builtin"`
+	Removable bool    `json:"removable"`
 	// Connection is the connection of an account of type key, as its form edits it.
 	Connection *Connection `json:"connection,omitempty"`
+}
+
+// Quota is one window of a subscription's limit as the owner reads it: "5 hours: 44 percent used, resets at 16:40".
+type Quota struct {
+	Text string `json:"text"`
+	Used int    `json:"used"`
 }
 
 // AccountAdd is a kind of account the owner may add now, with the name the next one of it takes; Taken are the
@@ -73,6 +83,9 @@ type AccountAdd struct {
 	Logo    string   `json:"logo"`
 	Name    string   `json:"name,omitempty"`
 	Modules string   `json:"modules,omitempty"`
+	// URL and API are the address and the API a provider of keys is reached by; none for the owner's own server.
+	URL string `json:"url,omitempty"`
+	API string `json:"api,omitempty"`
 }
 
 // Ledger is what a read of the models tells the accounts: the models, the works of the modules and who works on a

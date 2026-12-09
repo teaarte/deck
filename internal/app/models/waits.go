@@ -126,7 +126,7 @@ func waits(out *modelsView, tr func(string) string) []waitView {
 			}
 		}
 	}
-	// A model down with no other that could take all its work waits in Who does what, a work at a time.
+	// A model down with no other that could take all its work waits in its modules' settings, a work at a time.
 	w = slices.DeleteFunc(w, func(d waitView) bool { return d.Kind == "down" && len(d.Choices) == 0 })
 	away := map[string]int{}
 	for i := range out.Connections {

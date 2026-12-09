@@ -1,5 +1,5 @@
 import { createContext, useContext, useRef, useState } from 'react';
-import { Alert, Button, Group, Loader, Select, Stack, Text } from '@mantine/core';
+import { Alert, Button, Collapse, Group, Loader, Select, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { DialogClose } from '../../screen/dialogContext';
 import { outcome } from '../../screen/act';
@@ -15,6 +15,26 @@ import { Result } from './Result';
 import { buildInput, type Schema } from './schema';
 import { useFormValues } from './useFormValues';
 import { FINAL, followRun, watchRun, type RunState } from '../../ui/actions/pressStore';
+
+// blank says a field holds nothing the owner gave: no text, no item, no file.
+const blank = (v: unknown, files?: File[]) => (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) && !files?.length;
+
+// atFields are the fields a refusal of the input names, each with what it says of it: "missing property 'model'" or
+// "tpm: got string, want number" after "input of <command>: ".
+export function atFields(error: string, fields: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const [, said] = error.split(/input of [\w.]+: /);
+  for (const part of (said ?? '').split('; ')) {
+    const missing = /^missing propert(?:y|ies) (.+)$/.exec(part);
+    if (missing) {
+      for (const n of fields) if (missing[1].includes(`'${n}'`)) out[n] = '';
+      continue;
+    }
+    const at = /^(\w+)(?:\/\S*)?: (.+)$/.exec(part);
+    if (at && fields.includes(at[1])) out[at[1]] = at[2];
+  }
+  return out;
+}
 
 type FormCommand = Omit<Generated['commands'][number], 'input' | 'result'> & { input?: Schema; result?: Schema };
 export type FormValue = Omit<Generated, 'commands'> & { commands: FormCommand[] };
@@ -40,6 +60,9 @@ export function Form({ value }: { value: FormValue }) {
   const [out, setOut] = useState<Outcome>();
   // failed is why the press of run or keep did not go through.
   const [failed, setFailed] = useState({ at: '', error: '' });
+  // wrong are the fields to fix before the call goes, each with what is wrong; more opens the folded fields.
+  const [wrong, setWrong] = useState<Record<string, string>>({});
+  const [more, setMore] = useState(false);
   const running = useRef(false);
   // key is the key of a submit until it gets an answer, so a submit again after a lost one is the same call.
   const key = useRef(new Kept());
@@ -50,9 +73,24 @@ export function Form({ value }: { value: FormValue }) {
   // An edit of a record sends the fields as the JSON of one; so does an answer in the chat, which edits nothing.
   const edit = !!value.send?.input && value.record !== undefined;
   const project = cmd?.project ?? value.project;
+  // A form of more than five fields shows those it needs, the required ones and the ones given a value; the rest fold.
+  const given = (value.values ?? {}) as Record<string, unknown>;
+  const folds = !edit && !still && fields.length > 5;
+  const main = folds ? fields.filter((n) => required.has(n) || !blank(given[n])) : fields;
+  const rest = fields.filter((n) => !main.includes(n));
+  const mark = (marks: Record<string, string>) => {
+    setWrong(Object.fromEntries(Object.entries(marks).map(([n, why]) => [n, why || t('Fill this in')])));
+    if (Object.keys(marks).some((n) => rest.includes(n))) setMore(true);
+  };
 
   const submit = async () => {
     if (!cmd || running.current) return;
+    const empty = edit || still ? [] : fields.filter((n) => required.has(n) && blank(form.values[n], form.files[n]));
+    if (empty.length) {
+      mark(Object.fromEntries(empty.map((n) => [n, ''])));
+      return;
+    }
+    setWrong({});
     running.current = true;
     setFailed({ at: '', error: '' });
     setBusy(true);
@@ -67,7 +105,9 @@ export function Form({ value }: { value: FormValue }) {
         : await press(ctx, { command: cmd.name }, data, k);
       key.current.answered(sent.lost);
       if (sent.error) {
-        setFailed({ at: 'run', error: sent.error });
+        const at = atFields(sent.error, fields);
+        if (Object.keys(at).length) mark(at);
+        else setFailed({ at: 'run', error: sent.error });
         return;
       }
       const res = sent.result;
@@ -102,6 +142,13 @@ export function Form({ value }: { value: FormValue }) {
     }
   };
 
+  const unmark = (name: string) => { if (wrong[name] !== undefined) setWrong(({ [name]: _, ...others }) => others); };
+  const field = (name: string) => cmd && (
+    <Field key={cmd.name + name} name={name} schema={props[name]} value={form.values[name]} files={form.files[name] ?? []}
+      readOnly={still || ro.has(name)} required={required.has(name) && !edit && !still} choices={value.choices?.[name]}
+      error={wrong[name]} onValue={(v) => { unmark(name); form.edit(name, v); }} onFiles={(f) => { unmark(name); form.attach(name, f); }} />
+  );
+
   return (
     <Stack gap="sm" data-form={cmd?.name ?? ''}>
       {value.commands.length > 1 && (
@@ -109,11 +156,15 @@ export function Form({ value }: { value: FormValue }) {
           value={picked || null} onChange={(v) => { setPicked(v ?? ''); form.reset(); setOut(undefined); }} data-pick />
       )}
       {cmd?.description && <Text size="sm" c="dimmed">{cmd.description}</Text>}
-      {cmd && fields.map((name) => [name, props[name]] as const).map(([name, s]) => (
-        <Field key={cmd.name + name} name={name} schema={s} value={form.values[name]} files={form.files[name] ?? []}
-          readOnly={still || ro.has(name)} required={required.has(name) && !edit && !still} choices={value.choices?.[name]}
-          onValue={(v) => form.edit(name, v)} onFiles={(f) => form.attach(name, f)} />
-      ))}
+      {cmd && main.map(field)}
+      {cmd && rest.length > 0 && (
+        <>
+          <Button variant="subtle" size="compact-sm" onClick={() => setMore((o) => !o)} data-folded={!more} style={{ alignSelf: 'flex-start' }}>
+            {t('More')} ({rest.length})
+          </Button>
+          <Collapse expanded={more}><Stack gap="sm">{rest.map(field)}</Stack></Collapse>
+        </>
+      )}
       {cmd && !still && (
         <Group>
           <Failed error={failed.at === 'run' ? failed.error : ''} onClose={() => setFailed({ at: '', error: '' })}>

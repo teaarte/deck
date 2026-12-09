@@ -35,7 +35,7 @@
             ]}
       ]},
       {"title": "Models", "icon": "cpu", "blocks": [
-          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "when": "(param.role ?? '') != ''", "blocks": [
+          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "blocks": [
             {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
               "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
               "fixed": ["model", "assignments"],
@@ -52,7 +52,7 @@
               "details": "(why ?? '') != '' ? why : (left_out ?? '') != '' ? left_out : nil",
               "tone": "(why ?? '') != '' ? 'warn' : nil"},
             "actions": [
-              {"verb": "fallbacks", "primary": true, "screen": "settings", "params": {"dialog": "assign", "role": "=role", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
+              {"verb": "fallbacks", "primary": true, "screen": "settings", "params": {"tab": "Models", "dialog": "assign", "role": "=role", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
               {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''"},
                 "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
               {"label": "Use the default", "icon": "arrow-back-up", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''", "models": "=[]"}, "when": "own"},

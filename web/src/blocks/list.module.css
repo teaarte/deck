@@ -324,6 +324,14 @@ button.pill {
   cursor: pointer;
 }
 
+.pill[data-used] {
+  background: linear-gradient(to right, var(--mantine-color-blue-light) var(--used), var(--mantine-color-default-hover) var(--used));
+}
+
+.pill[data-full] {
+  background: linear-gradient(to right, var(--mantine-color-red-light) var(--used), var(--mantine-color-default-hover) var(--used));
+}
+
 button.pill:hover {
   color: var(--mantine-color-text);
 }

@@ -12620,6 +12620,15 @@
                   },
                   "type": "array"
                 },
+                "group": {
+                  "enum": [
+                    "subscription",
+                    "key",
+                    "server",
+                    "agent"
+                  ],
+                  "type": "string"
+                },
                 "idle": {
                   "type": "string"
                 },
@@ -12634,6 +12643,24 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "quotas": {
+                  "items": {
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "used": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "used"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
                 },
                 "removable": {
                   "type": "boolean"
@@ -12660,6 +12687,7 @@
                 "give",
                 "give_groups",
                 "give_notes",
+                "group",
                 "line",
                 "logo",
                 "name",
@@ -12676,6 +12704,9 @@
           "adds": {
             "items": {
               "properties": {
+                "api": {
+                  "type": "string"
+                },
                 "by": {
                   "enum": [
                     "cli",
@@ -12706,6 +12737,9 @@
                   "type": "string"
                 },
                 "title": {
+                  "type": "string"
+                },
+                "url": {
                   "type": "string"
                 }
               },
@@ -12921,6 +12955,9 @@
           "models": {
             "items": {
               "properties": {
+                "account": {
+                  "type": "string"
+                },
                 "agent": {
                   "type": "string"
                 },
@@ -13109,6 +13146,7 @@
                 }
               },
               "required": [
+                "account",
                 "builtin",
                 "connection",
                 "free",

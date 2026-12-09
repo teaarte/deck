@@ -5,14 +5,19 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
+	"deck2/internal/store"
+	"deck2/internal/store/db"
 	"deck2/internal/words"
 )
 
@@ -48,19 +53,29 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	for _, c := range conns {
 		switch v, ok := seat[c.Name]; {
 		case c.API == "cli" && ok && v.Login == c.Name:
-			a := provider.Account{Name: c.Name, Type: "cli", Agent: c.Agent, Logo: c.Agent, Status: v.Status, Error: v.Error,
+			a := provider.Account{Name: c.Name, Type: "cli", Group: "subscription", Agent: c.Agent, Logo: c.Agent, Status: v.Status, Error: v.Error,
 				Builtin: c.Name == c.Agent, Removable: c.Name != c.Agent}
 			if g, ok := agent[c.Name]; ok && a.Builtin {
 				a.Status, a.Error = g.Status, g.Error
 				a.Line = g.Version
 			}
 			if h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Limit(c.Name)); err == nil {
-				a.Limit = tr(h.Error)
+				a.Limit, a.Quotas = tr(h.Error), quotas(h, settings.Zone(ctx, s.St.Q, act.Workspace), s.St.Now(), tr)
+				if len(a.Quotas) > 0 {
+					texts := make([]string, len(a.Quotas))
+					for i, q := range a.Quotas {
+						texts[i] = q.Text
+					}
+					a.Limit = strings.Join(texts, "; ")
+				}
 			}
 			accounts = append(accounts, a)
 		case c.API != "cli":
 			cv := c
-			a := provider.Account{Name: c.Name, Type: "key", Logo: c.Name + " " + c.URL, Removable: c.Models == 0, Connection: &cv}
+			a := provider.Account{Name: c.Name, Type: "key", Group: "key", Logo: c.Name + " " + c.URL, Removable: c.Models == 0, Connection: &cv}
+			if c.Local || c.Node != "" {
+				a.Group = "server"
+			}
 			for _, m := range seats {
 				if m.Connection == c.Name && m.Status == health.Error && a.Error == "" {
 					a.Status, a.Error = health.Error, m.Error
@@ -81,14 +96,18 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		if g.Builtin {
 			continue
 		}
-		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
+		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Group: "agent", Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
 			Line: g.Version, Removable: g.Own})
 	}
 	for i := range accounts {
 		a := &accounts[i]
 		a.Title = s.Name(ctx, act.Workspace, a.Name)
 		if a.Type != "key" {
-			a.Line = stateLine(a.Status, a.Error, a.Line, a.Limit, tr)
+			limit := a.Limit
+			if len(a.Quotas) > 0 {
+				limit = ""
+			}
+			a.Line = stateLine(a.Status, a.Error, a.Line, limit, tr)
 		}
 		var mine []provider.Seat
 		for _, m := range seats {
@@ -104,9 +123,9 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			continue
 		}
 		add := provider.AccountAdd{Kind: pv.Name(), Type: "cli", Title: cmp.Or(cliTitles[pv.Name()], pv.Name()), Logo: pv.Name(),
-			Text: tr("A subscription: sign in with its account")}
+			Text: tr("Another subscription beside the first, with its own sign-in")}
 		if g.Status == health.NeedsLogin || g.Status == "" {
-			add.Name = pv.Name()
+			add.Name, add.Text = pv.Name(), tr("A subscription: sign in with its account")
 		}
 		for n := 2; add.Name == ""; n++ {
 			if name := fmt.Sprintf("%s-%d", pv.Name(), n); !taken[name] {
@@ -117,10 +136,64 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		add.Modules = willWork(on, pv.Name(), add.Name, add.Title, tr)
 		adds = append(adds, add)
 	}
+	for _, k := range keyProviders {
+		add := provider.AccountAdd{Kind: "key", Type: "key", Title: k.title, Text: tr(k.text), Logo: k.name + " " + k.url, URL: k.url, API: k.api}
+		if k.url == "" {
+			add.Title, add.Logo = tr(k.title), "server"
+		}
+		for n := 1; add.Name == ""; n++ {
+			name := k.name
+			if n > 1 {
+				name = fmt.Sprintf("%s-%d", k.name, n)
+			}
+			if !taken[name] {
+				add.Name = name
+			}
+		}
+		adds = append(adds, add)
+	}
 	adds = append(adds,
-		provider.AccountAdd{Kind: "key", Type: "key", Title: tr("A provider by its key"), Text: tr("An API on the web or a server of your own, by its address and key"), Logo: "key"},
 		provider.AccountAdd{Kind: "acp", Type: "acp", Title: tr("An ACP agent"), Text: tr("Your own agent by its command; it runs on a model of a connection"), Logo: "acp"})
 	return accounts, adds
+}
+
+// keyProviders are the providers of models by a key deck knows the address of, then the owner's own server by its
+// address; the master's first-setup skill names the same ones.
+var keyProviders = []struct{ name, title, text, url, api string }{
+	{"openrouter", "OpenRouter", "One key for many models, paid and free", "https://openrouter.ai/api/v1", "openai"},
+	{"groq", "Groq", "Fast models with a free key", "https://api.groq.com/openai/v1", "openai"},
+	{"nvidia", "NVIDIA", "Models with a free key for development", "https://integrate.api.nvidia.com/v1", "openai"},
+	{"server", "Your own server", "A server of models of yours, by its address", "", ""},
+}
+
+// quotaPart is one window in the row Answered writes of a subscription's quota.
+var quotaPart = regexp.MustCompile(`^(.+): (\d+) percent used, resets at (\S+)$`)
+
+// quotas are the windows of the row of a subscription's quota, in words in the owner's time zone; none for a row of
+// another state.
+func quotas(h db.Health, zone *time.Location, now time.Time, tr func(string) string) []provider.Quota {
+	if h.Status != health.OK {
+		return nil
+	}
+	var out []provider.Quota
+	for _, part := range strings.Split(h.Error, "; ") {
+		m := quotaPart.FindStringSubmatch(part)
+		if m == nil {
+			return nil
+		}
+		at, err := store.ParseTime(m[3])
+		if err != nil {
+			return nil
+		}
+		at = at.In(zone)
+		when := at.Format("15:04")
+		if y, mo, d := at.Date(); y != now.In(zone).Year() || mo != now.In(zone).Month() || d != now.In(zone).Day() {
+			when = at.Format("02.01 15:04")
+		}
+		used, _ := strconv.Atoi(m[2])
+		out = append(out, provider.Quota{Text: tr(fmt.Sprintf(quotaOne, m[1], used, when)), Used: min(100, used)})
+	}
+	return out
 }
 
 // worksFor says an account does the work of a model: the model of its login, of its connection or in its agent.

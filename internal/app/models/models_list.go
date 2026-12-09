@@ -65,6 +65,8 @@ type modelView struct {
 	// by the name of its account.
 	Provider string `json:"provider"`
 	Label    string `json:"label"`
+	// Account is the name of the account it works through: its login, its connection, or the CLI it is.
+	Account string `json:"account"`
 	// Node is the node an agent runs on, such as claude-code@Mac on Mac; empty for one of deck's machine.
 	Node string `json:"node,omitempty"`
 	// Projects is how many modules some work of goes to it, deck's own defaults apart; Places that work, first or as a
@@ -222,6 +224,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 		m := &out.Models[i]
 		m.Provider, m.Roles, m.Note, m.Logo = providerOf(*m, tr, func(a string) string { return b.pool.name(ctx, a) }), Roles(*m), Note(*m, tr), LogoOf(*m)
 		m.Label = b.pool.label(ctx, m.Name, tr)
+		m.Account = b.pool.name(ctx, cmp.Or(m.Login, m.Connection, m.Name))
 	}
 	rows, err := s.St.Q.ListAssignments(ctx, act.Workspace)
 	if err != nil {

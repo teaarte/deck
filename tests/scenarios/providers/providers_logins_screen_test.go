@@ -56,7 +56,7 @@ func TestTheOwnerAddsASecondLoginInSettings(t *testing.T) {
 		t.Fatalf("Waiting for you asks to sign in to the login its work goes to: %+v", list.Waits)
 	}
 	var l harness.SignInRow
-	code, out := e.Press(e.Button("", "settings", nil, "deck.agent_login", map[string]any{"provider": "claude-code-2"}))
+	code, out := e.Press(e.Button("", "settings", map[string]any{"tab": "Models", "dialog": "signin", "params": `{"login": "claude-code-2"}`}, "deck.agent_login", map[string]any{"provider": "claude-code-2"}))
 	if err := json.Unmarshal(out, &l); code != 200 || err != nil || !l.Paste || l.URL == "" {
 		t.Fatalf("Sign in on the login starts the sign-in of the login: %d %s", code, out)
 	}

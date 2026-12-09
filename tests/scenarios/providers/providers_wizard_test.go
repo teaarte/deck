@@ -72,14 +72,29 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		}
 		return out
 	}
-	// pick is the first step: the kind of account picked opens the steps of the account it names.
+	// pick is the first step: the kind of account picked opens the sign-in of its first login that needs one, else the
+	// steps of the account it names.
 	pick := func(kind string) map[string]any {
 		t.Helper()
-		first := e.Button("", "settings", in("What to add", at(nil)), "", map[string]any{"dialog": "account", "adding": kind})
-		p := harness.Merge(first["params"].(map[string]any), nil)
-		delete(p, "tab")
-		delete(p, "dialog")
-		return p
+		for _, it := range rows("What to add", at(nil)) {
+			if it.Logo == kind {
+				p := harness.Merge(it.Actions[0]["params"].(map[string]any), nil)
+				if p["login"] != nil {
+					p["account"] = p["login"]
+				}
+				delete(p, "tab")
+				delete(p, "sub")
+				delete(p, "dialog")
+				return p
+			}
+		}
+		t.Fatalf("no kind %s to add", kind)
+		return nil
+	}
+	// signin is the read of the sign-in dialog of an account.
+	signin := func(name string) map[string]any {
+		b, _ := json.Marshal(map[string]any{"login": name})
+		return map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "params": string(b)}
 	}
 	// account is the row of an account in the one list, where the wizard ends.
 	account := func(name string) []harness.ListItem {
@@ -97,9 +112,11 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	walk := func(p map[string]any, signIn func(), work string, checked func() bool) {
 		t.Helper()
 		name := p["account"].(string)
-		step := rows("Add the account", at(p))
-		if len(step) != 1 || harness.Verb(t, step[0].Actions, "continue")["screen"] != "settings" {
-			t.Fatalf("the wizard's last step leads to the one list: %+v", step)
+		if p["adding"] != nil {
+			step := rows("Add the account", at(p))
+			if len(step) != 1 || harness.Verb(t, step[0].Actions, "sign_in")["params"].(map[string]any)["login"] != name {
+				t.Fatalf("the wizard's last step opens the sign-in of the account: %+v", step)
+			}
 		}
 		acc := account(name)
 		if len(acc) != 1 {
@@ -108,12 +125,15 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		if acc[0].Tone == "ok" || !harness.HasVerb(acc[0].Actions, "sign_in") || harness.HasVerb(acc[0].Actions, "check") {
 			t.Fatalf("an account not signed in offers its sign-in and no check yet: %+v", acc)
 		}
-		var l harness.SignInRow
-		if err := json.Unmarshal(press(harness.Verb(t, acc[0].Actions, "sign_in"), nil), &l); err != nil || l.URL == "" {
-			t.Fatalf("Sign in of the wizard gives the link: %+v %v", l, err)
+		if harness.Verb(t, acc[0].Actions, "sign_in")["params"].(map[string]any)["login"] != name {
+			t.Fatalf("Sign in on the card opens the account's sign-in: %+v", acc)
 		}
-		if b := harness.BlockData[[]harness.ScreenRow](t, one("Sign in to agents", models)["rows"]); !strings.Contains(fmt.Sprint(b), l.URL) {
-			t.Fatalf("the one table of sign-ins shows the link of the account: %+v", b)
+		var l harness.SignInRow
+		if err := json.Unmarshal(press(e.Button("", "settings", signin(name), "deck.agent_login", map[string]any{"provider": name}), nil), &l); err != nil || l.URL == "" {
+			t.Fatalf("Sign in of the dialog gives the link: %+v %v", l, err)
+		}
+		if b := harness.BlockData[[]harness.ScreenRow](t, e.Read("", "settings", signin(name)).Block("The link and the code").Data["rows"]); !strings.Contains(fmt.Sprint(b), l.URL) {
+			t.Fatalf("the sign-in dialog shows the link of the account: %+v", b)
 		}
 		signIn()
 		e.Until("the sign-in of "+name+" to end", func() bool { return len(signIns(e)) == 0 })
@@ -140,14 +160,14 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	code := func(name, code string) func() {
 		return func() {
-			a := e.Button("", "settings", in("Sign in to agents", at(map[string]any{"adding": "claude-code", "account": name})), "deck.agent_login_finish", map[string]any{"provider": name})
+			a := e.Button("", "settings", signin(name), "deck.agent_login_finish", map[string]any{"provider": name})
 			press(a, map[string]any{"code": code})
 		}
 	}
 	claudeChecked := func() bool { return true }
 
 	first := pick("claude-code")
-	if first["account"] != "claude-code" || first["adding"] != "claude-code" {
+	if first["account"] != "claude-code" || first["adding"] != nil {
 		t.Fatalf("the first Claude Code account is the CLI's own login while it needs a sign-in: %v", first)
 	}
 	if b, _ := json.Marshal(e.Screen("", "settings", at(first))); strings.Contains(string(b), `"command":"deck.connection_set"`) {
@@ -219,8 +239,8 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	e.Refused("deck.account_rename", map[string]any{"name": "nobody", "title": "x"}, 404, "no account")
 	var l harness.SignInRow
-	if err := json.Unmarshal(press(e.Button("", "settings", in("Accounts", models), "deck.agent_login", map[string]any{"provider": "claude-code-2"}), nil), &l); err != nil || !l.Paste {
-		t.Fatalf("the list signs an account in again: %+v %v", l, err)
+	if err := json.Unmarshal(press(e.Button("", "settings", signin("claude-code-2"), "deck.agent_login", map[string]any{"provider": "claude-code-2"}), nil), &l); err != nil || !l.Paste {
+		t.Fatalf("the sign-in dialog signs an account in again: %+v %v", l, err)
 	}
 	e.Must("deck.agent_login_finish", map[string]any{"provider": "claude-code-2", "code": "good-code-3"}, nil)
 	e.Until("the sign-in again to end", func() bool { return len(signIns(e)) == 0 })

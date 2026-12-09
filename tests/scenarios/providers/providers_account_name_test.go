@@ -1,7 +1,6 @@
 package providers
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -66,20 +65,6 @@ func TestTheNameTheOwnerGaveShowsWhereverTheAccountShows(t *testing.T) {
 	said = slices.Concat(said, []string{own.Label}, own.Labels, own.ChoiceGroups, chain.Labels)
 	for _, o := range slices.Concat(own.ChoiceOptions, chain.ChoiceOptions) {
 		said = append(said, o.Label)
-	}
-	rows := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Who does what", nil)["items"])
-	i := slices.IndexFunc(rows, func(r harness.ListItem) bool { return r.Group == "own" })
-	if i < 0 || rows[i].Text != "Personal" {
-		t.Fatalf("the row of the work on the login says its title: %+v", rows)
-	}
-	pick := harness.Verb(t, rows[i].Actions, "model")
-	options, _ := pick["options"].([]any)
-	labels, _ := pick["labels"].([]any)
-	if j := slices.Index(options, any("claude-code-2")); j < 0 || len(labels) != len(options) || labels[j] != "Personal" {
-		t.Fatalf("the picker of the row offers the login by its title, its value the login: %+v", pick)
-	}
-	for _, l := range labels {
-		said = append(said, fmt.Sprint(l))
 	}
 	for _, a := range list.Accounts {
 		if a.Name == "claude-code-2" {

@@ -30,8 +30,8 @@ func withQuota(t *testing.T, status string, fiveHour, week float64) string {
 	return strings.Join(ls, "\n") + "\n"
 }
 
-// TestTheQuotaOfASubscriptionShowsAndANearlySpentOneHandsNewTurnsOn: the windows a turn of a CLI tells show in the
-// row of its subscription and in Settings → Models; at 98 % new turns go to the next model until the window resets.
+// TestTheQuotaOfASubscriptionShowsAndANearlySpentOneHandsNewTurnsOn: spec: MDL-045. A CLI's windows show on its row
+// and card in words with the share used; at 98 % new turns go to the next model until the window resets.
 func TestTheQuotaOfASubscriptionShowsAndANearlySpentOneHandsNewTurnsOn(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -52,9 +52,29 @@ func TestTheQuotaOfASubscriptionShowsAndANearlySpentOneHandsNewTurnsOn(t *testin
 		t.Fatalf("the row of the subscription shows its windows: %v", h)
 	}
 	var out struct {
-		Models []struct{ Name, Status, Error string }
+		Models   []struct{ Name, Status, Error string }
+		Accounts []struct {
+			Name   string
+			Quotas []struct {
+				Text string
+				Used int
+			}
+		}
 	}
 	e.Must("deck.models_list", map[string]any{}, &out)
+	shownOn := 0
+	for _, a := range out.Accounts {
+		if a.Name == "claude-code" {
+			shownOn++
+		}
+		if q := a.Quotas; a.Name == "claude-code" && (len(q) != 2 || q[0].Used != 62 || q[1].Used != 40 ||
+			!strings.HasPrefix(q[0].Text, "5 hours: 62 percent used, resets at ") || strings.Contains(q[0].Text+q[1].Text, "T")) {
+			t.Fatalf("the card of the subscription shows each window in words and the share used, for its bar: %+v", q)
+		}
+	}
+	if shownOn != 1 {
+		t.Fatalf("the subscription has its card: %+v", out.Accounts)
+	}
 	shown := ""
 	for _, m := range out.Models {
 		if m.Name == "claude-code" {

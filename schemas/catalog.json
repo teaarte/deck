@@ -509,7 +509,7 @@
             "logo": {"type": "string", "description": "words naming a model, its maker or provider; the client draws the mark of the first it knows in place of the icon, else the first letter"},
             "questions": {"type": "array", "items": {"$ref": "#/$defs/question"}},
             "marks": {"type": "array", "description": "small labels beside the title", "items": {"type": "object", "required": ["text"], "additionalProperties": false,
-              "properties": {"text": {"type": "string"}, "icon": {"type": "string"}, "logo": {"type": "string"}}}},
+              "properties": {"text": {"type": "string"}, "icon": {"type": "string"}, "logo": {"type": "string"}, "used": {"type": "integer", "minimum": 0, "maximum": 100, "description": "the percent of a limit used, drawn as a bar under its text"}}}},
             "parts": {"type": "array", "description": "the parts of the item, each with buttons of its own", "items": {"type": "object", "required": ["id", "title"], "additionalProperties": false,
               "properties": {"id": {}, "title": {"type": "string"}, "text": {"type": "string"}, "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}}}},
             "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}}

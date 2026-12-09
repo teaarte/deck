@@ -52,13 +52,13 @@ func TestAgentsAreFoundWithTheirVersion(t *testing.T) {
 	if got := found(gone); got != "|missing" {
 		t.Fatalf("the models list shows an agent that is not installed: %s", got)
 	}
-	if accounts := harness.BlockData[[]harness.ListItem](t, gone.SettingsBlock("Accounts", nil)["items"]); !strings.Contains(fmt.Sprint(accounts), "not installed") {
-		t.Fatalf("the accounts show an agent that is not installed: %+v", accounts)
+	if accounts := harness.BlockData[[]harness.ListItem](t, gone.SettingsBlock("Accounts", nil)["items"]); strings.Contains(fmt.Sprint(accounts), "not installed") {
+		t.Fatalf("the accounts hide an agent that is not installed: %+v", accounts)
 	}
 }
 
-// TestTheModelsAndConnectionsTabsShowWhatRunsTheModels: Models lists who does what, the models with an error in a
-// line and in full on demand, and its dialog the connections with whether each keeps a key; Advanced the agents.
+// TestTheModelsAndConnectionsTabsShowWhatRunsTheModels: models_list says who does what; Models lists the models with
+// an error in a line and in full on demand, and the accounts with whether each keeps a key.
 func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
@@ -87,13 +87,20 @@ func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 		t.Fatalf("a model changed without its kind and price keeps them: %+v", kept)
 	}
 
-	rows := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Who does what", nil)["items"])
-	i := slices.IndexFunc(rows, func(r harness.ListItem) bool { return r.Group == "deck" && r.Title == "image" })
-	if i < 0 || rows[i].Text != "router/x/pic" || rows[i].Meta != "$0.04 a call" || rows[i].Logo != "x/pic router" || !harness.HasVerb(rows[i].Actions, "remove") {
-		t.Fatalf("the assignments show which models do which work and which one does it now: %+v", rows)
+	type workRow struct {
+		Kind, Role, Project, Label, Price, Logo string
+		Own                                     bool
+		Choices                                 []string
+		ChoiceGroups                            []string `json:"choice_groups"`
 	}
-	if pick := harness.Verb(t, rows[i].Actions, "model"); fmt.Sprint(pick["options"]) != "[router/x/pic]" || fmt.Sprint(pick["groups"]) != "[router · paid]" {
-		t.Fatalf("the models a row picks from stand under their provider: %+v", pick)
+	var work struct{ Work []workRow }
+	e.Must("deck.models_list", nil, &work)
+	i := slices.IndexFunc(work.Work, func(w workRow) bool { return w.Kind == "default" && w.Role == "image" })
+	if i < 0 || work.Work[i].Label != "router/x/pic" || work.Work[i].Price != "$0.04 a call" || work.Work[i].Logo != "x/pic router" || !work.Work[i].Own {
+		t.Fatalf("the assignments say which models do which work and which one does it now: %+v", work.Work)
+	}
+	if w := work.Work[i]; fmt.Sprint(w.Choices) != "[router/x/pic]" || fmt.Sprint(w.ChoiceGroups) != "[router · paid]" {
+		t.Fatalf("the models a work picks from stand under their provider: %+v", w)
 	}
 	var acp *harness.ListItem
 	models := e.AllModels(nil)

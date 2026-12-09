@@ -208,32 +208,32 @@ func TestRealBrowserSettings(t *testing.T) {
 	b.until("the whole error on demand", agent+`.querySelector('[data-details][aria-expanded=true]') && `+agent+`.innerText.includes('exit status 1')`)
 	b.shot("settings-agents")
 
-	// The wizard: pick Claude Code, add the account it names, then sign in to it on its row of the one list.
+	// The wizard: pick Claude Code, add the account it names when its first login is signed in, then sign in to it in
+	// its own dialog, where the link comes.
 	wizard := `document.querySelector('[data-dialog="account"]')`
 	inWizard := func(part string) string {
 		return `[...(` + wizard + `?.querySelectorAll('[data-item]') ?? [])].find((x) => x.innerText.includes('` + part + `'))`
 	}
 	b.until("the button of the wizard", `document.querySelector('[data-dialog-open="account"]')`)
 	b.eval(`(document.querySelector('[data-dialog-open="account"]').click(), '')`)
-	b.until("the kinds of account to add", inWizard("Claude Code")+` && `+inWizard("A provider by its key"))
+	b.until("the kinds of account to add", inWizard("Claude Code")+` && `+inWizard("OpenRouter")+` && `+inWizard("Your own server"))
 	if got := b.eval(`String(!` + inWizard("Codex") + `)`); got != "true" {
 		t.Fatal("the wizard offers no CLI this deck does not run")
 	}
-	b.eval(pressIn(inWizard("Claude Code"), "continue"))
+	b.eval(`((r) => ((r.querySelector('[data-verb="sign_in"]') ?? r.querySelector('[data-verb="continue"]')).click(), ''))(` + inWizard("Claude Code") + `)`)
+	signin := `document.querySelector('[data-dialog="signin"]')`
 	add := `[...(` + wizard + `?.querySelectorAll('button') ?? [])].find((x) => x.innerText.trim() === 'Add the account')`
-	next := inWizard("claude-code") + `?.querySelector('[data-verb="continue"]')`
-	b.until("the account to add or the step to its row", add+` || `+next)
+	b.until("the sign-in of the account, or the account to add", signin+` || `+add)
 	if b.eval(`String(!!(`+add+`))`) == "true" {
 		b.eval(`(` + add + `.click(), '')`)
+		b.until("the step to the account's sign-in", wizard+`?.querySelector('[data-verb="sign_in"]')`)
+		b.eval(`(` + wizard + `.querySelector('[data-verb="sign_in"]').click(), '')`)
 	}
-	b.until("the step to the account's row", next)
+	b.until("the sign-in dialog of the account", signin+`?.querySelector('[data-verb="sign_in"]')`)
 	b.shot("settings-account-wizard")
-	name := regexp.MustCompile(`claude-code(-\d+)?`).FindString(b.eval(inWizard("claude-code") + `.innerText`))
-	b.eval(`(` + next + `.click(), '')`)
-	own := itemOf(name, "") + `?.querySelector('[data-verb="sign_in"]')`
-	b.until("the account "+name+" in the one list with its sign-in", `!`+inWizard("Claude Code")+` && `+own)
-	b.eval(pressIn(itemOf(name, ""), "sign_in"))
-	b.until("the link of the sign-in beside the list", `document.querySelector('a[href*="claude.com"]')`)
+	b.eval(`(` + signin + `.querySelector('[data-verb="sign_in"]').click(), '')`)
+	b.until("the link of the sign-in in its dialog", signin+`?.querySelector('a[href*="claude.com"]')`)
+	b.eval(`(` + signin + `.querySelector('.mantine-Modal-close').click(), '')`)
 
 	tab("Advanced")
 	create := `[...document.querySelectorAll('button, a')].find((x) => x.offsetParent && x.innerText.trim() === 'Create a token')`
@@ -271,7 +271,7 @@ func TestRealBrowserSettings(t *testing.T) {
 		b.until("the tab "+name+" drawn", `document.querySelector('[role=tabpanel]:not([hidden]) [data-block]')`)
 		b.shot("settings-" + strings.ToLower(name))
 	}
-	for name, at := range map[string]string{"schedule-runs": "schedule?tab=Runs", "spend": "spend", "files": "files", "settings-connections": "settings?tab=Models&dialog=connections&create=key"} {
+	for name, at := range map[string]string{"schedule-runs": "schedule?tab=Runs", "spend": "spend", "files": "files", "settings-key": "settings?tab=Models&dialog=key&create=key&name=openrouter&api=openai&url=https://openrouter.ai/api/v1"} {
 		b.open(b.base + "/#/deck/" + at)
 		b.until("the screen "+at, `document.querySelector('[data-block]')`)
 		b.shot(name)

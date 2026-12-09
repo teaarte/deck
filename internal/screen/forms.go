@@ -151,7 +151,7 @@ func (r *renderer) formValues(v *protocol.Form, values map[string]string, cmd ma
 }
 
 // fix moves the values of the fixed fields of a form apart and drops those fields from the input it shows, so the
-// owner neither sees nor changes them; the form sends them with what the owner fills in.
+// owner neither sees nor changes them; the form sends them, but an empty text, with what the owner fills in.
 func fix(v *protocol.Form, fixed []string, cmd map[string]any) {
 	got := v.Values
 	if len(fixed) == 0 || got == nil {
@@ -168,7 +168,9 @@ func fix(v *protocol.Form, fixed []string, cmd map[string]any) {
 		if !ok {
 			continue
 		}
-		out[name] = val
+		if val != "" {
+			out[name] = val
+		}
 		delete(got, name)
 		delete(props, name)
 		if req, ok := in["required"].([]any); ok {

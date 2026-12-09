@@ -93,19 +93,12 @@ func TestTheModelsTabSaysFirstWhatWaitsForTheOwner(t *testing.T) {
 		}
 	}
 
-	tab := e.Read("", "settings", map[string]any{"tab": "Models", "block": "b0", "open": "[]"}).Data
-	signIns, _ := e.FindBlock("", "settings", "Sign in to agents")
-	for _, title := range []string{"Models"} {
-		id, _ := e.FindBlock("", "settings", title)
-		if id == "" || signIns == "" || tab[id] != nil || tab[signIns] == nil {
-			t.Fatalf("a tab shown reads its blocks but %s, collapsed: %v", title, id)
-		}
-		folded := e.Read("", "settings", map[string]any{"tab": "Models", "open": "[]"}).Data[id]
-		if folded != nil {
-			t.Fatalf("%s stands collapsed, its data read once it is opened: %s", title, folded)
-		}
-		if opened := e.Read("", "settings", map[string]any{"tab": "Models", "open": `["` + id + `"]`}).Data[id]; opened == nil {
-			t.Fatalf("%s opened is read: %v", title, id)
-		}
+	accounts, _ := e.FindBlock("", "settings", "Accounts")
+	models, _ := e.FindBlock("", "settings", "Models")
+	if tab := e.Read("", "settings", map[string]any{"tab": "Models"}).Data; accounts == "" || models == "" || tab[accounts] == nil || tab[models] != nil {
+		t.Fatalf("Models shows Accounts first and reads All models only once it is shown: %v %v", accounts, models)
+	}
+	if shown := e.Read("", "settings", map[string]any{"tab": "Models", "sub": "All models"}).Data[models]; shown == nil {
+		t.Fatal("All models shown reads its models")
 	}
 }

@@ -20,8 +20,8 @@ func TestRealBrowserEditsAConnection(t *testing.T) {
 	b.until("the form filled with the connection", `[...document.querySelectorAll('input')].some((x) => x.offsetParent && x.value === 'http://127.0.0.1:8178/inference')`)
 }
 
-// TestRealBrowserTheModelsTabActsFirst: on a desk and a phone what waits stands first with its button and the mark
-// of its model, the rest collapsed and opening with the marks; nothing goes past the edge of a phone.
+// TestRealBrowserTheModelsTabActsFirst: on a desk and a phone what waits stands first, with its button and mark, above
+// the tabs Accounts and All models, whose cards wear the marks; nothing goes past the edge.
 func TestRealBrowserTheModelsTabActsFirst(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -38,19 +38,13 @@ func TestRealBrowserTheModelsTabActsFirst(t *testing.T) {
 		b.Open(e, "#/deck/settings?tab=Models")
 		waits := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('Add the key of anthropic'))`
 		b.until(size.name+": the connection without a key waits on top, with its button and mark", waits+` && `+waits+`.querySelector('[data-logo] svg') && `+waits+`.querySelector('button')`)
-		b.until(size.name+": what waits stands above who does what", `(() => {
+		b.until(size.name+": what waits stands above the accounts", `(() => {
 			const t = (s) => [...document.querySelectorAll('[data-block]')].find((x) => x.offsetParent && x.innerText.toUpperCase().includes(s));
-			const w = t('WAITING FOR YOU'), d = t('WHO DOES WHAT');
-			return w && d && w.getBoundingClientRect().top < d.getBoundingClientRect().top;
+			const w = t('WAITING FOR YOU'), a = [...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('Your servers') || x.offsetParent && x.innerText.includes('searxng'));
+			return w && a && w.getBoundingClientRect().top < a.getBoundingClientRect().top;
 		})()`)
-		if size.name == "desktop" {
-			b.until("the rest stands collapsed", `[...document.querySelectorAll('[data-fold=closed]')].some((x) => x.innerText.trim().toUpperCase().startsWith('MODELS'))`)
-		}
-		b.eval(`((f) => (f.dataset.fold === 'closed' && f.click(), ''))([...document.querySelectorAll('[data-fold]')].find((x) => x.innerText.trim().toUpperCase().startsWith('MODELS')))`)
+		b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.offsetParent && x.innerText.trim() === 'All models').click(), '')`)
 		b.until(size.name+": the models open with the mark of their maker", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('claude-haiku') && x.querySelector('[data-logo] svg'))`)
-		if size.name == "desktop" {
-			b.until("a card of who does what wears the mark of its model", `[...document.querySelectorAll('[data-block]')].find((x) => x.innerText.toUpperCase().includes('WHO DOES WHAT'))?.querySelector('[data-item] [data-logo] svg')`)
-		}
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("models-" + size.name)
 	}

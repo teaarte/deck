@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"strings"
 )
 
 const claimProcess = `-- name: ClaimProcess :execrows
@@ -949,10 +950,15 @@ SELECT CAST(json_extract(t.input, '$.topic') AS INTEGER) AS topic,
     CAST(MAX(EXISTS (SELECT 1 FROM ask a WHERE a.process_id = p.id AND a.state = 'open')) AS INTEGER) AS waits,
     CAST(COALESCE(group_concat(NULLIF(p.opens, ''), char(10)), '') AS TEXT) AS opens
 FROM process p JOIN process t ON t.id IN (p.id, p.parent_id)
-WHERE p.finished_at IS NULL AND p.state NOT IN ('done', 'error', 'stopped', 'interrupted')
-  AND t.project_id = ?1 AND json_extract(t.input, '$.topic') IS NOT NULL
+WHERE p.finished_at IS NULL AND p.state NOT IN (/*SLICE:finals*/?)
+  AND t.project_id = ?2 AND json_extract(t.input, '$.topic') IS NOT NULL
 GROUP BY 1
 `
+
+type ListBusyTopicsParams struct {
+	Finals   []string
+	MasterID int64
+}
 
 type ListBusyTopicsRow struct {
 	Topic int64
@@ -961,10 +967,21 @@ type ListBusyTopicsRow struct {
 	Opens string
 }
 
-// The topics of a master whose reply or a process a reply started has not ended (the states that end one are
+// The topics of a master whose reply or a process a reply started has not ended (finals, the states that end one, are
 // process.Final): when the first of them began and whether one waits for the owner.
-func (q *Queries) ListBusyTopics(ctx context.Context, masterID int64) ([]ListBusyTopicsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listBusyTopics, masterID)
+func (q *Queries) ListBusyTopics(ctx context.Context, arg ListBusyTopicsParams) ([]ListBusyTopicsRow, error) {
+	query := listBusyTopics
+	var queryParams []interface{}
+	if len(arg.Finals) > 0 {
+		for _, v := range arg.Finals {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:finals*/?", strings.Repeat(",?", len(arg.Finals))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:finals*/?", "NULL", 1)
+	}
+	queryParams = append(queryParams, arg.MasterID)
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -1673,13 +1690,14 @@ SELECT p.id, p.project_id, p.command, p.kind, p.state, p.provider, p.session_id,
     CAST(EXISTS (SELECT 1 FROM ask a WHERE a.process_id = p.id AND a.state = 'open') AS INTEGER) AS waits
 FROM process p JOIN project j ON j.id = p.project_id
 WHERE p.parent_id IN (SELECT t.id FROM process t WHERE t.project_id = ?1 AND json_extract(t.input, '$.topic') = CAST(?2 AS INTEGER))
-  AND p.state NOT IN ('done', 'error', 'stopped', 'interrupted')
-ORDER BY p.id DESC LIMIT ?3
+  AND p.state NOT IN (/*SLICE:finals*/?)
+ORDER BY p.id DESC LIMIT ?4
 `
 
 type ListOpenTopicProcessesParams struct {
 	MasterID int64
 	Topic    int64
+	Finals   []string
 	Lim      int64
 }
 
@@ -1690,9 +1708,22 @@ type ListOpenTopicProcessesRow struct {
 }
 
 // The processes the replies of a topic started that have not ended, newest first, and whether one waits for the owner.
-// The states that end a process are process.Final.
+// finals are the states that end a process, process.Final.
 func (q *Queries) ListOpenTopicProcesses(ctx context.Context, arg ListOpenTopicProcessesParams) ([]ListOpenTopicProcessesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listOpenTopicProcesses, arg.MasterID, arg.Topic, arg.Lim)
+	query := listOpenTopicProcesses
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.MasterID)
+	queryParams = append(queryParams, arg.Topic)
+	if len(arg.Finals) > 0 {
+		for _, v := range arg.Finals {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:finals*/?", strings.Repeat(",?", len(arg.Finals))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:finals*/?", "NULL", 1)
+	}
+	queryParams = append(queryParams, arg.Lim)
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}

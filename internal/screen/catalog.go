@@ -2,7 +2,6 @@ package screen
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 
 	"deck2/internal/manifest"
@@ -16,18 +15,8 @@ type component struct {
 }
 
 var components = func() map[string]component {
-	var c struct {
-		Components map[string]struct {
-			Properties map[string]struct {
-				Default any `json:"default"`
-			} `json:"properties"`
-		} `json:"components"`
-	}
-	if err := json.Unmarshal(schemas.Catalog, &c); err != nil {
-		panic("catalog components: " + fmt.Sprint(err))
-	}
 	out := map[string]component{}
-	for name, comp := range c.Components {
+	for name, comp := range schemas.ReadCatalog().Components {
 		x := component{props: map[string]bool{}, span: 1}
 		for p, s := range comp.Properties {
 			x.props[p] = true

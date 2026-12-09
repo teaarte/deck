@@ -32,15 +32,12 @@ type screenGetIn struct {
 
 // stateInput is the input of screen_get with state of the protocol's readState, in place of the JSON text Def makes.
 func stateInput(in json.RawMessage) json.RawMessage {
-	var cat struct {
-		Defs map[string]map[string]any `json:"$defs"`
-	}
-	var s map[string]any
-	if json.Unmarshal(schemas.Catalog, &cat) != nil || cat.Defs["readState"] == nil || json.Unmarshal(in, &s) != nil {
-		panic("screens: the readState of the catalog")
+	var s, state map[string]any
+	schemas.ReadCatalog().Def("readState", &state)
+	if json.Unmarshal(in, &s) != nil {
+		panic("screens: the input of screen_get")
 	}
 	props := s["properties"].(map[string]any)
-	state := cat.Defs["readState"]
 	state["description"] = props["state"].(map[string]any)["description"]
 	props["state"] = state
 	out, _ := json.Marshal(s)
@@ -123,27 +120,14 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 // a read of a block opened.
 func tabsShown(sc manifest.Screen, block string, picked ...string) []string {
 	var out []string
-	for prefix, bs := range map[string][]manifest.Block{"b": sc.Blocks, "s": sc.Side} {
-		eachTab(bs, prefix, func(panel, title string) {
-			if (block == "" || block == panel) && slices.Contains(picked, title) && !slices.Contains(out, title) {
-				out = append(out, title)
-			}
-		})
-	}
-	return out
-}
-
-// eachTab visits the tabs of blocks and of those inside them with the ids of their panels in deck's protocol, as
-// screen.Render names them.
-func eachTab(bs []manifest.Block, prefix string, f func(panel, title string)) {
-	for i, b := range bs {
-		id := fmt.Sprintf("%s%d", prefix, i)
-		eachTab(b.Blocks, id+"-", f)
+	for id, b := range screen.Walk(&sc) {
 		for j, t := range b.Tabs {
-			f(fmt.Sprintf("%s-%d", id, j), t.Title)
-			eachTab(t.Blocks, fmt.Sprintf("%s-%d-", id, j), f)
+			if (block == "" || block == screen.TabID(id, j)) && slices.Contains(picked, t.Title) && !slices.Contains(out, t.Title) {
+				out = append(out, t.Title)
+			}
 		}
 	}
+	return out
 }
 
 // CheckScreens resolves each screen of a manifest as act on the data there is now, a record page on the newest

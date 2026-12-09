@@ -92,11 +92,13 @@ func (m *Manifest) compileCommands(fail func(string, ...any)) {
 		m.commands[c.Name] = c
 		var err error
 		if len(c.Input) > 0 {
-			if slices.Contains(ObjectOf(c.Input).Fields(), registry.RetryKey) {
-				fail("command %q input: %q is reserved: deck adds it to every command", c.Name, registry.RetryKey)
-			}
-			if slices.Contains(ObjectOf(c.Input).Fields(), registry.AllowsKey) {
-				m.warnings = append(m.warnings, fmt.Sprintf("command %q input: %q is reserved: deck takes it for the calls a button allows", c.Name, registry.AllowsKey))
+			for _, f := range slices.Sorted(slices.Values(ObjectOf(c.Input).Fields())) {
+				switch {
+				case f == registry.RetryKey:
+					fail("command %q input: %q is reserved: deck adds it to every command", c.Name, f)
+				case registry.Reserved(f):
+					m.warnings = append(m.warnings, fmt.Sprintf("command %q input: %q is reserved: deck takes it out of every call", c.Name, f))
+				}
 			}
 			if err := schemas.CheckInput(c.Input); err != nil {
 				fail("command %q input: parameters must use App Intents types: %v", c.Name, err)

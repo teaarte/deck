@@ -72,7 +72,7 @@ func (s *Service) running(ctx context.Context, workspace, topic int64, tr func(s
 		}
 		return v
 	}
-	rows, _ := s.St.Q.ListOpenTopicProcesses(ctx, db.ListOpenTopicProcessesParams{MasterID: m.ID, Topic: topic, Lim: openLook})
+	rows, _ := s.St.Q.ListOpenTopicProcesses(ctx, db.ListOpenTopicProcessesParams{MasterID: m.ID, Topic: topic, Finals: process.Final, Lim: openLook})
 	for _, r := range rows {
 		v := view(r.Process, r.Project)
 		if r.Waits == 1 {
@@ -104,7 +104,7 @@ func (s *Service) busy(ctx context.Context, workspace int64) map[int64]db.ListBu
 	if err != nil {
 		return out
 	}
-	rows, _ := s.St.Q.ListBusyTopics(ctx, m.ID)
+	rows, _ := s.St.Q.ListBusyTopics(ctx, db.ListBusyTopicsParams{Finals: process.Final, MasterID: m.ID})
 	for _, r := range rows {
 		out[r.Topic] = r
 	}

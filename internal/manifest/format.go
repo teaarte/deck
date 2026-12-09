@@ -9,31 +9,16 @@ import (
 	"deck2/schemas"
 )
 
-type blockForm struct {
-	Description string         `json:"description"`
-	DeckOnly    bool           `json:"deck_only"`
-	Block       map[string]any `json:"block"`
-	Properties  map[string]any `json:"properties"`
-}
-
 // catalog is the screen catalog: each component with a block form is a block type, and so is each container block
 // a standard component draws.
 var catalog = func() (c struct {
-	Components map[string]blockForm
+	Components map[string]schemas.Component
 	OutField   map[string]any
 }) {
-	var raw struct {
-		Components map[string]blockForm `json:"components"`
-		Blocks     map[string]blockForm `json:"blocks"`
-		Defs       struct {
-			OutField map[string]any `json:"outField"`
-		} `json:"$defs"`
-	}
-	if err := json.Unmarshal(schemas.Catalog, &raw); err != nil {
-		panic(err)
-	}
-	c.Components, c.OutField = raw.Components, raw.Defs.OutField
+	raw := schemas.ReadCatalog()
+	c.Components = raw.Components
 	maps.Copy(c.Components, raw.Blocks)
+	raw.Def("outField", &c.OutField)
 	return c
 }()
 

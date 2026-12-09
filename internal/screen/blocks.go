@@ -16,7 +16,7 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 	ids := make([]string, 0, len(bs))
 	before := false
 	for i, b := range bs {
-		id := fmt.Sprintf("%s%d", prefix, i)
+		id := blockID(prefix, i)
 		holds, err := r.holds(id, b)
 		if !holds {
 			continue
@@ -127,7 +127,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 	case "columns":
 		n := r.node(id, "columns", b.Title, b.Description)
 		r.inRow++
-		n.Children = r.blocks(id+"-", b.Blocks)
+		n.Children = r.blocks(inside(id), b.Blocks)
 		r.inRow--
 		r.spanned(id, b, n)
 		return
@@ -142,7 +142,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 		}
 		row := r.inRow
 		r.dialogs, r.inRow = append(r.dialogs, b.Name), 0
-		r.grid(n, r.blocks(id+"-", b.Blocks))
+		r.grid(n, r.blocks(inside(id), b.Blocks))
 		r.dialogs, r.inRow = r.dialogs[:len(r.dialogs)-1], row
 		return
 	case "tabs":
@@ -151,7 +151,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 		r.tabs++
 		defer func() { r.tabs-- }()
 		for j, t := range b.Tabs {
-			tid := fmt.Sprintf("%s-%d", id, j)
+			tid := TabID(id, j)
 			n.Children = append(n.Children, tid)
 			panel := r.node(tid, "screen", t.Title, "")
 			panel.Props["key"] = keys[j]
@@ -166,7 +166,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 			if j != shown {
 				r.hidden++
 			}
-			r.grid(panel, r.blocks(tid+"-", raw[j].Blocks))
+			r.grid(panel, r.blocks(inside(tid), raw[j].Blocks))
 			r.inRow, r.hidden = row, hidden
 		}
 		r.spanned(id, b, n)
@@ -251,7 +251,7 @@ func (r *renderer) closed(id string) bool {
 
 // within says whether the read is of one block and id is that block or inside it.
 func (r *renderer) within(id string) bool {
-	return r.req.Block != "" && (id == r.req.Block || strings.HasPrefix(id, r.req.Block+"-"))
+	return r.req.Block != "" && (id == r.req.Block || strings.HasPrefix(id, inside(r.req.Block)))
 }
 
 // wanted says whether the data of the block of id is read now: it is in no closed dialog or hidden tab and, when the
@@ -267,24 +267,14 @@ func (r *renderer) wanted(id string) bool {
 // folded says a block is collapsed and not opened, so its data waits for a read of it or of a block inside it; a read
 // of a block around it, such as a tab shown, leaves it folded.
 func (r *renderer) folded(id string, b manifest.Block) bool {
-	return b.Collapsed && !r.every && !r.req.Open[id] && r.req.Block != id && !strings.HasPrefix(r.req.Block, id+"-")
+	return b.Collapsed && !r.every && !r.req.Open[id] && r.req.Block != id && !strings.HasPrefix(r.req.Block, inside(id))
 }
 
 // whenUnder says whether a block of id or inside it shows by a when, which may change what the screen holds.
-func whenUnder(bs []manifest.Block, prefix, id string) bool {
-	for i, b := range bs {
-		bid := fmt.Sprintf("%s%d", prefix, i)
-		inside := bid == id || strings.HasPrefix(bid, id+"-")
-		if !inside && !strings.HasPrefix(id, bid+"-") {
-			continue
-		}
-		if inside && b.When != "" || whenUnder(b.Blocks, bid+"-", id) {
+func whenUnder(s *manifest.Screen, id string) bool {
+	for bid, b := range Walk(s) {
+		if b.When != "" && (bid == id || strings.HasPrefix(bid, inside(id))) {
 			return true
-		}
-		for j, t := range b.Tabs {
-			if whenUnder(t.Blocks, fmt.Sprintf("%s-%d-", bid, j), id) {
-				return true
-			}
 		}
 	}
 	return false

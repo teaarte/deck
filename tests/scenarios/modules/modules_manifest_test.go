@@ -704,3 +704,29 @@ func TestASocketIsCheckedOnSave(t *testing.T) {
 		t.Fatalf("the skill's widget example warns: %v", read.Warnings)
 	}
 }
+
+// TestAnInputFieldTheRegistryReservesIsAWarningOnReadAndRefusedOnSave: the registry takes drawn, from_frame and
+// allows out of every call, so a command input that declares one is warned of when read and refused on save.
+func TestAnInputFieldTheRegistryReservesIsAWarningOnReadAndRefusedOnSave(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("web", harness.WebNotes)
+	reserved := strings.Replace(harness.WebNotes, `"properties": {"title": {"type": "string"}, "n": {"type": "integer"},`,
+		`"properties": {"title": {"type": "string"}, "n": {"type": "integer"}, "drawn": {"type": "string"}, "from_frame": {"type": "string"},`, 1)
+	if reserved == harness.WebNotes {
+		t.Fatal("the fixture lost the input of its command score")
+	}
+	if code, out := e.Call("deck.manifest_save", map[string]any{"project": "web", "manifest": reserved}); code != 422 || !strings.Contains(string(out), `"drawn" is reserved`) {
+		t.Fatalf("a save refuses a reserved field of an input: %d %s", code, out)
+	}
+	e.PlantRevision("web", "manifest.json", reserved)
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "web"}, &read)
+	for _, f := range []string{registry.DrawnKey, registry.FrameKey} {
+		if !slices.ContainsFunc(read.Warnings, func(w string) bool {
+			return strings.Contains(w, fmt.Sprintf("command %q input: %q is reserved", "score", f))
+		}) {
+			t.Fatalf("a stored input with %s is a warning on read: %v", f, read.Warnings)
+		}
+	}
+}

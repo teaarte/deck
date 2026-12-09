@@ -124,11 +124,11 @@ type Request struct {
 
 // Topics are the event topics after which a client reads blocks again; any other topic means the whole screen.
 var Topics = func() []string {
-	var c struct{ Topics []string }
-	if err := json.Unmarshal(schemas.Catalog, &c); err != nil || len(c.Topics) == 0 {
-		panic("catalog topics: " + fmt.Sprint(err))
+	ts := schemas.ReadCatalog().Topics
+	if len(ts) == 0 {
+		panic("catalog topics: none")
 	}
-	return c.Topics
+	return ts
 }()
 
 // Drawn is a resolved screen: its nodes, the data of the blocks read by block id, whether the read drew the screen
@@ -175,7 +175,7 @@ func Render(ctx context.Context, src Sources, req Request) (Drawn, error) {
 	}
 	// A read of the window of a dialog, its id with -in, is a read of the dialog.
 	req.Block = strings.TrimSuffix(req.Block, "-in")
-	if req.Block != "" && (whenUnder(req.Screen.Blocks, "b", req.Block) || whenUnder(req.Screen.Side, "s", req.Block)) {
+	if req.Block != "" && whenUnder(req.Screen, req.Block) {
 		req.Block = ""
 	}
 	r, err := resolve(ctx, src, req, false)
@@ -243,9 +243,9 @@ func resolve(ctx context.Context, src Sources, req Request, every bool) (*render
 	if req.Screen.Icon != "" {
 		root.Props["icon"] = req.Screen.Icon
 	}
-	r.grid(root, r.blocks("b", req.Screen.Blocks))
+	r.grid(root, r.blocks(mainPrefix, req.Screen.Blocks))
 	if len(req.Screen.Side) > 0 {
-		root.Props["side"] = r.blocks("s", req.Screen.Side)
+		root.Props["side"] = r.blocks(sidePrefix, req.Screen.Side)
 	}
 	return r, nil
 }

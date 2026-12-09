@@ -407,13 +407,8 @@ func (s *Service) Skin(ctx context.Context, p db.Project, w *manifest.Widget) *p
 
 // skinFormat is the schema of a skin whole: the parts of the catalog it refers to are its own $defs.
 func skinFormat(context.Context, registry.Actor, struct{}) (json.RawMessage, error) {
-	var c struct {
-		Defs map[string]json.RawMessage `json:"$defs"`
-	}
+	c := schemas.ReadCatalog()
 	var sk map[string]json.RawMessage
-	if err := json.Unmarshal(schemas.Catalog, &c); err != nil {
-		return nil, err
-	}
 	if err := json.Unmarshal(bytes.ReplaceAll(schemas.Skin, []byte(`"catalog.json#/`), []byte(`"#/`)), &sk); err != nil {
 		return nil, err
 	}

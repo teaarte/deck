@@ -34,7 +34,7 @@
   max-height: calc(100dvh * 2 / 3 - max(var(--deck-gap), env(safe-area-inset-top)));
   overflow: hidden;
   border: 0;
-  border-radius: calc(var(--deck-island-calm) / 2);
+  border-radius: var(--deck-island-calm-radius);
   color: var(--deck-island-text);
   background: var(--deck-island);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);

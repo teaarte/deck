@@ -36,7 +36,7 @@ asks, as a theme of its own name.
 5. The attention and the sizes are tokens too: `attention-ask` (what waits for the owner: the island's dot, the
    dock's badge; the device's accent by default, and a warn chip or stat wears the accent's light), `attention-error`,
    `attention-done` (the dot after a work and of a running module, 3:1 on body), the island's `island-calm`,
-   `island-open` and `island-grown`, `dock`, `chip`, `stat-icon`, and the durations `duration-press`, `duration-hover`,
+   `island-calm-radius` (its corners while calm, a pill by default), `island-open` and `island-grown`, `dock`, `chip`, `stat-icon`, and the durations `duration-press`, `duration-hover`,
    `duration-chevron`, `duration-grow`, `duration-travel` and `duration-island-grow`. The island stays black.
 6. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
    catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,

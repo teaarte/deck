@@ -1582,3 +1582,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `$1.00`, `$0.00`), two digits of its own below a cent (`$0.004`). The format's `right` says an own HTTP tool that
   posts takes the owner's passkey for an answer of always, as it did.
   Modules: nothing.
+- 2026-12-09: a theme sets the corners of the calm island by the token `island-calm-radius` (0, xs..xl or a length);
+  without it the island stays a pill, half of `island-calm`. `island-open` still sets the corners of the island grown.
+  Modules: nothing.

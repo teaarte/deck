@@ -254,7 +254,7 @@ func (b *bare) fromBinary(v string) {
 	b.ctr, b.exe, b.home, b.origin = "deck-bin", "/srv/bin/deck", "/srv/home", "http://deck.localhost:7700"
 	cookie := b.signIn()
 	b.keep(cookie)
-	held := b.rightsOf(cookie)
+	held, before := b.rightsOf(cookie), b.manifestText(cookie)
 	b.logins()
 	var ver struct {
 		Version, Variant, Latest string
@@ -291,7 +291,13 @@ func (b *bare) fromBinary(v string) {
 		return b.deck("deck", "sh", "-c", "test ! -e /srv/bin/deck.old && test ! -e "+home.Layout(b.home).Update()).Run() == nil
 	})
 	b.kept(cookie, false)
-	b.rights(cookie, held)
+	// The refused binary never opened the base: the old one serves its own manifest, byte for byte, and its rights.
+	if got := b.manifestText(cookie); got != before {
+		t.Fatalf("the manifest of the module is the one of %s before the update:\n%s\nnot:\n%s", v, before, got)
+	}
+	if got := b.rightsOf(cookie); !maps.Equal(got, held) {
+		t.Fatalf("the module holds the rights it held before the update, %v: %v", held, got)
+	}
 	b.devices(cookie)
 	b.calm()
 }
@@ -418,15 +424,21 @@ func (b *bare) rightsOf(cookie string) map[string]string {
 	return got
 }
 
+// manifestText is the text of the kept module's manifest.
+func (b *bare) manifestText(cookie string) string {
+	var doc struct{ Text string }
+	_ = json.Unmarshal(b.must(cookie, "deck.document_get", map[string]any{"project": "kept", "name": "manifest.json"}), &doc)
+	return doc.Text
+}
+
 // rights checks the manifest is of the current format and the module holds the rights it held before the update.
 func (b *bare) rights(cookie string, held map[string]string) {
 	t := b.t
 	t.Helper()
-	var doc struct{ Text string }
-	_ = json.Unmarshal(b.must(cookie, "deck.document_get", map[string]any{"project": "kept", "name": "manifest.json"}), &doc)
-	if !strings.Contains(doc.Text, fmt.Sprintf(`"version": %d`, manifest.FormatVersion)) || strings.Contains(doc.Text, `"domains"`) ||
-		strings.Contains(doc.Text, `"class"`) {
-		t.Fatalf("the manifest of the module is of format %d: %s", manifest.FormatVersion, doc.Text)
+	text := b.manifestText(cookie)
+	if !strings.Contains(text, fmt.Sprintf(`"version": %d`, manifest.FormatVersion)) || strings.Contains(text, `"domains"`) ||
+		strings.Contains(text, `"class"`) {
+		t.Fatalf("the manifest of the module is of format %d: %s", manifest.FormatVersion, text)
 	}
 	if got := b.rightsOf(cookie); !maps.Equal(got, held) {
 		t.Fatalf("the module holds the rights it held before the update, %v: %v", held, got)

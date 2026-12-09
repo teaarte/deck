@@ -4,4 +4,6 @@
   border-radius: 0;
   color: #fff;
   background: rgb(0 0 0 / 0.3);
+  min-height: 44px;
+  min-width: calc(44px);
 }

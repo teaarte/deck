@@ -70,7 +70,7 @@
 }
 
 .place[data-phone] .card :is(button, [data-details]) {
-  min-height: 44px;
+  min-height: calc(44px);
 }
 
 /* Text and buttons on the black are light, whatever the theme's scheme. */

@@ -21,10 +21,11 @@ var (
 	jsxRadius  = regexp.MustCompile(`\bradius=`)
 	jsRadius   = regexp.MustCompile(`borderRadius\s*:\s*['"]?\d`)
 	digit      = regexp.MustCompile(`\d`)
+	touchFloor = regexp.MustCompile(`min-(?:height|width)\s*:\s*44px`)
 )
 
-// Unthemed finds in the client what a theme cannot change: colors, numbers of a border-radius and radius="…" of
-// Mantine in *.module.css and *.tsx outside the files of the theme and the palette.
+// Unthemed finds in *.module.css and *.tsx outside the theme's files what a theme cannot change: colors, a number of a
+// border-radius, radius="…" of Mantine, and a 44px touch floor out of calc, which the Look's scale shrinks.
 func Unthemed(root string) ([]Violation, error) {
 	var out []Violation
 	src := filepath.Join(root, "web", "src")
@@ -48,6 +49,9 @@ func Unthemed(root string) ([]Violation, error) {
 			}
 			if m := cssRadius.FindStringSubmatch(line); css && m != nil && digit.MatchString(m[1]) && !strings.Contains(m[1], "var(") && strings.TrimSpace(m[1]) != "0" {
 				out = append(out, Violation{rel, i + 1, "a border-radius of its own, not of the theme"})
+			}
+			if css && touchFloor.MatchString(line) {
+				out = append(out, Violation{rel, i + 1, "a touch floor the Look's small font shrinks: write calc(44px)"})
 			}
 			if tsx && (jsxRadius.MatchString(line) || jsRadius.MatchString(line)) {
 				out = append(out, Violation{rel, i + 1, "a radius of its own, not of the theme"})

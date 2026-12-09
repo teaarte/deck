@@ -32,6 +32,7 @@ func TestTheUnthemedCheckCatchesValues(t *testing.T) {
 		"web/src/app/a.module.css:2: a border-radius of its own, not of the theme",
 		"web/src/app/a.module.css:5: a color of its own, not of the theme",
 		"web/src/app/a.module.css:6: a color of its own, not of the theme",
+		"web/src/app/a.module.css:7: a touch floor the Look's small font shrinks: write calc(44px)",
 		"web/src/app/b.tsx:1: a radius of its own, not of the theme",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {

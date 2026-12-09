@@ -77,7 +77,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: calc(44px);
   padding: 8px 14px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--deck-block-radius);
@@ -120,7 +120,7 @@
   align-items: center;
   gap: var(--mantine-spacing-xs);
   min-width: 0;
-  min-height: 44px;
+  min-height: calc(44px);
   padding: 4px var(--mantine-spacing-xs) 4px 6px;
   border-radius: var(--deck-panel-radius);
   background: var(--deck-fill, var(--mantine-color-default-hover));

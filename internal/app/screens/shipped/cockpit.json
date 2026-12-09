@@ -20,7 +20,7 @@
         {"verb": "open", "screen": "cockpit", "params": {"focus": "=string(id)"}}
       ]},
     {"type": "list", "title": "Paused modules", "icon": "player-pause", "span": "full",
-      "source": {"from": "deck.attention_get", "rows": "items", "where": "state == 'paused'"},
+      "source": {"from": "deck.project_pauses_list"},
       "item": {"title": "line", "icon": "'player-pause'", "tone": "'muted'"},
       "actions": [
         {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}}

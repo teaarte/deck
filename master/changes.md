@@ -1572,3 +1572,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   its calls. Only the master's reader `master.research` reads its pages by one answer for the work; a module's agent
   that only searches and reads pages asks for each page once its turn is marked, as before.
   Modules: drop from `allows` the tools of an MCP server that gets a `$secret`.
+- 2026-12-09: `deck.today_start_list` lists the line Today starts with while deck cannot work yet (`access`: no model
+  works as an agent; `setup`: no module set up), empty once both are; the island reads it instead of `deck.today_get`.
+  `deck.project_pauses_list` lists the paused modules, the items of state `paused` of `deck.attention_get`; Today's
+  Paused modules reads it. `deck.attention_get` no longer follows the topic `settings`.
+  Modules: a widget or screen that reads `deck.today_get` only for its first line reads `deck.today_start_list`.

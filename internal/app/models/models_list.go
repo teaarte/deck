@@ -427,11 +427,32 @@ func (s *Service) AgentWorks(ctx context.Context, act registry.Actor) (bool, err
 		return false, err
 	}
 	pl := s.pool(act.Workspace)
-	return slices.ContainsFunc(s.shown(ctx, act, models), func(m modelView) bool {
+	works := func(m modelView) bool {
+		if m.Agent == "" || !m.Builtin && m.Subscription && m.Login != m.Name {
+			return false
+		}
 		r := pl.Standing(ctx, m.Name)
-		return m.Agent != "" && (m.Builtin || !m.Subscription || m.Login == m.Name) && r.Off == "" && r.Health.Status != health.Missing &&
-			(r.Up || r.Err == nil && r.Health.Status == health.Checking)
-	}), nil
+		return r.Off == "" && r.Health.Status != health.Missing && (r.Up || r.Err == nil && r.Health.Status == health.Checking)
+	}
+	var base []modelView
+	for _, pv := range s.Builtin {
+		v := modelView{Name: pv.Name(), Agent: pv.Name(), Builtin: true}
+		if l, ok := pv.(provider.Subscribed); ok {
+			v.Subscription, v.Login = true, l.OnLogin()
+		}
+		base = append(base, v)
+	}
+	for _, r := range models {
+		v := modelView{Name: r.Model.Name, Agent: r.Model.Agent, Subscription: r.Model.Subscription != 0}
+		if r.Connection.Api == "cli" {
+			v.Login = r.Connection.Name
+		}
+		base = append(base, v)
+	}
+	if slices.ContainsFunc(base, works) {
+		return true, nil
+	}
+	return slices.ContainsFunc(s.onNodes(ctx, pl, base), works), nil
 }
 
 type placed struct {

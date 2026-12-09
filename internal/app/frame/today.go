@@ -47,35 +47,20 @@ func accessLine(tr func(string, ...any) string) (string, string, []*manifest.Pre
 
 // Access is the line of Today that no model can work as an agent yet in the language of ctx; ok false while one can.
 func (s *Service) Access(ctx context.Context, act registry.Actor) (title, text string, acts []*manifest.Press, ok bool, err error) {
-	works, err := s.AgentWorks(ctx, act)
-	if err != nil || works {
+	lines, err := s.start(ctx, act)
+	if err != nil || len(lines) == 0 || lines[0].Kind != "access" {
 		return "", "", nil, false, err
 	}
-	ws := words.In(registry.Lang(ctx))
-	title, text, acts = accessLine(func(str string, a ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), a...) })
-	return title, text, acts, true, nil
+	return lines[0].Title, lines[0].Text, lines[0].Actions, true, nil
 }
 
 // today are the lines of the card of Today, read by the reads of deck as the caller.
 func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) ([]todayLineView, error) {
 	ws := words.In(registry.Lang(ctx))
 	tr := func(str string, a ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), a...) }
-	out := []todayLineView{}
-	works, err := s.AgentWorks(ctx, act)
+	out, err := s.start(ctx, act)
 	if err != nil {
 		return nil, err
-	}
-	if !works {
-		title, text, acts := accessLine(tr)
-		out = append(out, todayLineView{ID: "access", Kind: "access", Title: title, Text: text, Icon: "key", Tone: "warn", Actions: acts})
-	} else if set, err := s.moduleSetUp(ctx, act); err != nil {
-		return nil, err
-	} else if !set {
-		// spec: MST-032
-		out = append(out, todayLineView{ID: "setup", Kind: "setup", Title: tr("Set deck up with Deki"),
-			Text: tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you"), Icon: "sparkles",
-			Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
-				Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}})
 	}
 	a, err := s.attention(ctx, act)
 	if err != nil {
@@ -164,6 +149,36 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 	return out, nil
 }
 
+// start is the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set
+// up; none once both are. spec: MST-032
+func (s *Service) start(ctx context.Context, act registry.Actor) ([]todayLineView, error) {
+	ws := words.In(registry.Lang(ctx))
+	tr := func(str string, a ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), a...) }
+	works, err := s.AgentWorks(ctx, act)
+	if err != nil {
+		return nil, err
+	}
+	if !works {
+		title, text, acts := accessLine(tr)
+		return []todayLineView{{ID: "access", Kind: "access", Title: title, Text: text, Icon: "key", Tone: "warn", Actions: acts}}, nil
+	}
+	if set, err := s.moduleSetUp(ctx, act); err != nil || set {
+		return []todayLineView{}, err
+	}
+	return []todayLineView{{ID: "setup", Kind: "setup", Title: tr("Set deck up with Deki"),
+		Text: tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you"), Icon: "sparkles",
+		Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
+			Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}}}, nil
+}
+
+type todayStartListIn struct {
+	Lang string `opt:"" desc:"Language of the line, such as ru; English without one"`
+}
+
+func (s *Service) todayStart(ctx context.Context, act registry.Actor, _ todayStartListIn) ([]todayLineView, error) {
+	return s.start(ctx, act)
+}
+
 // moduleSetUp says the owner has set up a module of their own: one not built in and no longer a draft.
 func (s *Service) moduleSetUp(ctx context.Context, act registry.Actor) (bool, error) {
 	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
@@ -192,6 +207,9 @@ func (s *Service) todayCommands() []*registry.Command {
 		registry.Read("today_get", "Today in brief",
 			"Lists the lines of the card of Today, the most pressing first: what waits for the owner, what failed, what runs, what the day cost and what runs next.",
 			registry.OwnerSide, s.today).On(events.Asks, events.Feed, events.Processes, events.Health, events.Usage, events.Triggers, events.Projects, events.Secrets, events.Models, events.Assignments, events.Documents),
+		registry.Read("today_start_list", "What deck needs first",
+			"Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
+			registry.OwnerSide, s.todayStart).Brief("id", "kind", "title").On(events.Health, events.Projects, events.Secrets, events.Models, events.Settings),
 	}
 }
 

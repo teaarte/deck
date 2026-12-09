@@ -226,12 +226,19 @@ func (s *Service) attentionGet(ctx context.Context, act registry.Actor, _ attent
 	return a.view, nil
 }
 
+func (s *Service) pausesList(ctx context.Context, act registry.Actor, _ attentionGetIn) ([]attentionItem, error) {
+	return s.paused(ctx, act)
+}
+
 func (s *Service) attentionCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("attention_get", "What needs the owner",
 			"Gives what waits for the owner, fails, ends and runs, by project, with the one state they make (ask, error, chat, done, working or idle) and what opens each; a paused module is an item of state paused.",
-			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health, events.Projects, events.Settings).
+			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health, events.Projects).
 			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
+		registry.Read("project_pauses_list", "Paused modules",
+			"Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
+			registry.OwnerSide, s.pausesList).Brief("project", "state", "line").On(events.Projects, events.Settings),
 	}
 }
 

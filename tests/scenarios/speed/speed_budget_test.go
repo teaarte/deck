@@ -14,12 +14,15 @@ import (
 	"deck2/tests/harness"
 )
 
-// budget is the statements of the base a read of the owner's pages may take on a large deck, about half again its least
-// (twice for press to fresh, as events time it); its time goes to the log, as a loaded machine makes it ten times as long.
+// budget is the statements of the base a read of the owner's pages may take on a large deck: the frame's a fifth over
+// its least, the rest half again (twice for press to fresh); its time goes to the log, as load makes it ten times as long.
 var budget = map[string]int64{
 	"dock":           170,
-	"cockpit":        105,
+	"cockpit":        46,
 	"apps":           125,
+	"island":         60,
+	"chat":           485,
+	"widgets":        162,
 	"health_list":    660,
 	"triggers_list":  670,
 	"press to fresh": 540,
@@ -118,6 +121,17 @@ func TestTheOwnersPagesReadWithinTheirBudgetOnALargeDeck(t *testing.T) {
 				return err
 			}
 			return call(e, "deck.layout_get", map[string]any{"columns": 4})
+		},
+		"island": func() error { return call(e, "deck.widget_get", map[string]any{"widget": "island"}) },
+		// The chat of no topic: empty, so it reads whether a model works as an agent.
+		"chat": func() error { return call(e, "deck.widget_get", map[string]any{"widget": "chat"}) },
+		"widgets": func() error {
+			for i := range 15 {
+				if err := call(e, "deck.widget_get", map[string]any{"project": fmt.Sprintf("mod%d", i)}); err != nil {
+					return err
+				}
+			}
+			return nil
 		},
 		"health_list":   func() error { return call(e, "deck.health_list", nil) },
 		"triggers_list": func() error { return call(e, "deck.triggers_list", nil) },

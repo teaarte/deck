@@ -1115,8 +1115,7 @@
         "feed",
         "processes",
         "health",
-        "projects",
-        "settings"
+        "projects"
       ],
       "traits": [
         "fields:fields,lang",
@@ -16259,6 +16258,191 @@
       }
     },
     {
+      "name": "deck.project_pauses_list",
+      "title": "Paused modules",
+      "description": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
+      "tool": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language of the lines, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "line": {
+              "type": "string"
+            },
+            "on_it": {
+              "type": "integer"
+            },
+            "open": {
+              "properties": {
+                "chat": {
+                  "type": "boolean"
+                },
+                "command": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "boolean"
+                },
+                "download": {
+                  "type": "boolean"
+                },
+                "from_block": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "from_items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "groups": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "hold": {
+                  "type": "boolean"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "input": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "logos": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "notes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "options": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "params": {
+                  "type": "object"
+                },
+                "parts": {
+                  "type": "string"
+                },
+                "pick": {
+                  "type": "string"
+                },
+                "primary": {
+                  "type": "boolean"
+                },
+                "project": {
+                  "type": "string"
+                },
+                "record": {
+                  "type": "integer"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "screen": {
+                  "type": "string"
+                },
+                "stays": {
+                  "type": "boolean"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string"
+                },
+                "verb": {
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "project": {
+              "type": "string"
+            },
+            "state": {
+              "enum": [
+                "ask",
+                "error",
+                "chat",
+                "done",
+                "working",
+                "paused"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "count",
+            "line",
+            "project",
+            "state"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "projects",
+        "settings"
+      ],
+      "traits": [
+        "brief:project,state,line",
+        "fields:fields,lang",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.project_readiness_get",
       "title": "What a module needs",
       "description": "Sums up what a module needs to work: the rights enabling it grants, the secrets it names and whether they are set, the programs its scripts miss with how to install them, and its work no model of deck takes.",
@@ -19676,6 +19860,208 @@
       }
     },
     {
+      "name": "deck.today_start_list",
+      "title": "What deck needs first",
+      "description": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
+      "tool": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "lang": {
+            "description": "Language of the line, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "actions": {
+              "items": {
+                "properties": {
+                  "chat": {
+                    "type": "boolean"
+                  },
+                  "command": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "download": {
+                    "type": "boolean"
+                  },
+                  "from_block": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "from_items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "groups": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "hold": {
+                    "type": "boolean"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "labels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "logos": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "notes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "options": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "parts": {
+                    "type": "string"
+                  },
+                  "pick": {
+                    "type": "string"
+                  },
+                  "primary": {
+                    "type": "boolean"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "integer"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "screen": {
+                    "type": "string"
+                  },
+                  "stays": {
+                    "type": "boolean"
+                  },
+                  "tone": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "verb": {
+                    "type": "string"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "access",
+                "setup",
+                "asks",
+                "failures",
+                "running",
+                "opens",
+                "calm",
+                "day",
+                "asked",
+                "spent",
+                "next"
+              ],
+              "type": "string"
+            },
+            "since": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "icon",
+            "id",
+            "kind",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "health",
+        "projects",
+        "secrets",
+        "models",
+        "settings"
+      ],
+      "traits": [
+        "brief:id,kind,title",
+        "fields:fields,lang",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.token_create",
       "title": "Create automation token",
       "description": "Creates a token for a terminal agent, Shortcuts or a script, with the owner's fresh passkey: it calls the commands of deck it lists, reads the data of the modules data names, and calls the commands of the modules modules names, where deck's commands act for it too; no other module.",
@@ -21993,6 +22379,7 @@
       "deck.project_draft_list",
       "deck.project_import",
       "deck.project_pause",
+      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.projects_list",
@@ -22020,6 +22407,7 @@
       "deck.theme_save",
       "deck.themes_list",
       "deck.today_get",
+      "deck.today_start_list",
       "deck.tokens_list",
       "deck.trigger_pause",
       "deck.trigger_run",
@@ -22171,6 +22559,7 @@
       "deck.project_export",
       "deck.project_import",
       "deck.project_pause",
+      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.project_reset",
@@ -22218,6 +22607,7 @@
       "deck.theme_use",
       "deck.themes_list",
       "deck.today_get",
+      "deck.today_start_list",
       "deck.token_create",
       "deck.token_delete",
       "deck.token_revoke",
@@ -22332,6 +22722,7 @@
       "deck.project_draft_list",
       "deck.project_import",
       "deck.project_pause",
+      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.projects_list",
@@ -22358,6 +22749,7 @@
       "deck.theme_save",
       "deck.themes_list",
       "deck.today_get",
+      "deck.today_start_list",
       "deck.trigger_pause",
       "deck.trigger_run",
       "deck.triggers_list",
@@ -22488,6 +22880,7 @@
       "mcp__deck__project_draft_list",
       "mcp__deck__project_import",
       "mcp__deck__project_pause",
+      "mcp__deck__project_pauses_list",
       "mcp__deck__project_readiness_get",
       "mcp__deck__project_report",
       "mcp__deck__projects_list",
@@ -22515,6 +22908,7 @@
       "mcp__deck__theme_save",
       "mcp__deck__themes_list",
       "mcp__deck__today_get",
+      "mcp__deck__today_start_list",
       "mcp__deck__tokens_list",
       "mcp__deck__trigger_pause",
       "mcp__deck__trigger_run",
@@ -22663,6 +23057,7 @@
       "project_draft_list",
       "project_import",
       "project_pause",
+      "project_pauses_list",
       "project_readiness_get",
       "project_report",
       "projects_list",
@@ -22690,6 +23085,7 @@
       "theme_save",
       "themes_list",
       "today_get",
+      "today_start_list",
       "tokens_list",
       "trigger_pause",
       "trigger_run",
@@ -22847,6 +23243,7 @@
       "project_draft_list",
       "project_import",
       "project_pause",
+      "project_pauses_list",
       "project_readiness_get",
       "project_report",
       "projects_list",
@@ -22873,6 +23270,7 @@
       "theme_save",
       "themes_list",
       "today_get",
+      "today_start_list",
       "trigger_pause",
       "trigger_run",
       "triggers_list",

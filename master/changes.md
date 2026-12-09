@@ -1658,3 +1658,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   calls nothing of deck; a row of a list or table whose `primary` button has one opens it on a press of the row, in
   screens and widgets, and shows its host. A url of another scheme is warned of on read and refused on save.
   Modules: a button that opened a screen only to show a link may name the site's `url` instead.
+- 2026-12-09: a request to save again a module's prompt, skill, script or manifest that is there, widening none of its
+  rights, offers For this work, a turn's that read text from outside too: after that yes the work's saves of the same
+  instruction are made without asking. New `deck.auto_mode_set` (the owner alone, a fresh passkey to turn it on, for
+  `hours` or until off) and `deck.auto_mode_get`: while auto mode is on, deck says yes once by itself to a request
+  whose change stays in deck and has an undo (a save of a module's instruction widening no right, a turn's that read
+  text from outside too, its revision keeping that mark), a line of Done without you with it; a way out of any turn,
+  money, a right, a secret, a delete, a sign-in, a question and an enable still wait.
+  Modules: nothing; a work that saves one instruction several times asks the owner once.

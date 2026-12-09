@@ -35,7 +35,10 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	f.Tool, f.Target, f.Changes, f.Sets, f.Reason, f.Need = v.Subject.Print, v.Subject.Where, v.Subject.Changes, v.Subject.Sets, why, v.Need
 	f.Diff, f.Cut = v.Subject.Diff, v.Subject.Cut
 	f.Document, f.Revision = v.Subject.Document, v.Subject.Revision
-	f.Offers = offers(act, v)
+	if v.Facts.Instructs && undoes(c, v.Subject) {
+		f.Rewrites = v.Subject.Where
+	}
+	f.Offers = offers(act, v, f.Rewrites != "")
 	f.Reads = v.Facts.Marked && v.Facts.Exit && v.Facts.Reads
 	f.Shown = shownOf(ctx, f.Needs())
 	marked := v.Facts.Marked && (v.Facts.Exit || v.Facts.Instructs)
@@ -102,7 +105,7 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	}
 	if marked {
 		return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s waits for the owner's yes to this very call (ask %d): this turn read text from outside deck (%s) and holds something of value, "+
-			"so its ways out and its changes of what an enabled module runs go only with the owner's yes to each, whatever the owner allowed always. It was not made yet. Go on with other work, and do not ask the owner about it: "+
+			"so its ways out and its changes of what an enabled module runs go only with the owner's yes, whatever the owner allowed always; a yes for this work lets its saves of the same instruction go. It was not made yet. Go on with other work, and do not ask the owner about it: "+
 			"once they answer, deck makes exactly this call if allowed and tells you the result.", c.Name, a.ID, read), Link: ask.Link(a.ID)}, nil
 	}
 	if v.Facts.Over {
@@ -122,13 +125,14 @@ func (f *Frozen) marks(p db.Process) bool {
 }
 
 // offers are the answers beside once the owner may give to a call: for the work of its process, always and a no that
-// is kept.
-func offers(act registry.Actor, v Verdict) []string {
+// is kept; rewrites marks a save of an instruction deck can undo, which a work saves again.
+func offers(act registry.Actor, v Verdict, rewrites bool) []string {
 	var out []string
 	marked := v.Facts.Marked && v.Facts.Exit || v.Facts.Over
 	// A reader of the web is asked once for its work, on its first page. spec: MST-024
 	work := !marked || v.Facts.Reads && !v.Facts.Over
-	if act.ProcessID != 0 && !v.Facts.Draft && v.Need != nil && !v.Need.Asked && work {
+	// A save of an instruction deck can undo is asked once for its work, a marked turn's too. spec: GATE-014
+	if act.ProcessID != 0 && !v.Facts.Draft && (rewrites || v.Need != nil && !v.Need.Asked && work) {
 		out = append(out, Work)
 	}
 	if v.kept && !v.Facts.Draft && !marked {
@@ -197,6 +201,8 @@ func (g *Gateway) keep(ctx context.Context, owner registry.Actor, a db.Ask, f Fr
 func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string][]netip.Addr) error {
 	var add []Allow
 	switch {
+	case answer == AllowWork && f.Rewrites != "":
+		add = []Allow{{Command: f.Call.Command, Right: Rewrites, Subject: f.Rewrites}}
 	case answer == AllowWork && f.Reads:
 		add = []Allow{{Command: f.Call.Command, Any: true}}
 	case (answer == AllowWork || answer == "allow" && f.As == AsStart) && f.Need != nil:

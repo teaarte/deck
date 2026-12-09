@@ -376,6 +376,22 @@ func (m *Manifest) RunUSD(n registry.Need) float64 {
 	return cap
 }
 
+// Widens says next declares a right on a subject m does not, or a higher cap of money per run, or none where m has one.
+func (m *Manifest) Widens(next *Manifest) bool {
+	for _, d := range next.Rights {
+		for _, s := range d.What {
+			n := registry.Need{Right: d.Right, Who: d.Who, Subject: s}
+			if !m.Declares(n) {
+				return true
+			}
+			if was := m.RunUSD(n); d.Right == Money && was > 0 && (d.RunUSD == 0 || d.RunUSD > was) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Others are the data subjects of the module that are not its own services: other modules, memory, everything.
 func (m *Manifest) Others() []string {
 	return slices.DeleteFunc(m.DataOf(), m.service)

@@ -5,9 +5,11 @@
   "blocks": [
     {"type": "list", "title": "Decisions", "icon": "gavel", "span": "full", "source": {"from": "deck.asks_list"}, "when": "len(rows) > 0",
       "head": [
-        {"label": "Allow all", "icon": "checks", "command": "deck.ask_answer",
+        {"label": "Allow all", "icon": "checks", "primary": true, "command": "deck.ask_answer",
           "params": {"ask": "=rows[0].id", "also": "=map(rows[1:], #.id)", "answer": "allow", "all": "true"},
-          "when": "len(filter(rows, #.kind == 'call' && !(#.expired ?? false))) > 1"}
+          "when": "len(filter(rows, #.kind == 'call' && !(#.expired ?? false))) > 1"},
+        {"label": "Auto mode", "icon": "bolt", "command": "deck.auto_mode_set", "params": {"on": "true"},
+          "when": "any(rows, #.kind == 'call')"}
       ],
       "item": {"title": "(headline ?? '') != '' ? headline : what",
         "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : kind == 'enable' ? 'power' : 'send'",
@@ -102,6 +104,11 @@
       "actions": [
         {"label": "Add as a draft", "icon": "download", "primary": true, "command": "deck.project_import", "params": {"starter": "=name"}, "when": "status == ''"},
         {"label": "What it can do", "icon": "shield-check", "primary": true, "screen": "draft", "params": {"project": "=name", "revision": "=revision"}, "when": "status == 'draft'"}
+      ]},
+    {"type": "list", "title": "Auto mode", "icon": "bolt", "span": "full", "source": {"from": "deck.auto_mode_get", "rows": "items"}, "when": "len(rows) > 0",
+      "item": {"title": "line", "icon": "'bolt'", "tone": "'warn'"},
+      "actions": [
+        {"label": "Turn off", "icon": "bolt-off", "command": "deck.auto_mode_set", "params": {"on": "false"}}
       ]}
   ]
 }

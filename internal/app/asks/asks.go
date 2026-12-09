@@ -49,5 +49,5 @@ type Failures interface {
 
 // Commands are the commands of asks.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.listCommands(), s.processAsksCommands(), s.answerCommands(), s.laterCommands())
+	return slices.Concat(s.listCommands(), s.processAsksCommands(), s.answerCommands(), s.laterCommands(), s.autoCommands())
 }

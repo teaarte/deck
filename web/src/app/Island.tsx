@@ -22,9 +22,9 @@ type State = 'ask' | 'error' | 'chat' | 'done' | 'working' | 'idle';
 // Line is the first line of Today: what it says and the buttons the server gives it.
 interface Line { kind: string; title: string; text?: string; icon?: string; tone?: string; actions?: Action[] }
 
-// Parts are the island widget's values: the attention's state and line, the asks oldest first, those set aside
-// marked later, and the line of Today that needs the owner (no agent model, or the first setup). spec: MST-032
-interface Parts { state?: State; line?: string; asks?: (Ask & { topic?: number; later?: boolean })[]; today?: Line[] }
+// Parts are the island widget's values: the attention's state and line, the asks oldest first (later: set aside), the
+// line of Today that needs the owner and auto, the line of auto mode while it is on. spec: MST-032, GATE-041
+interface Parts { state?: State; line?: string; asks?: (Ask & { topic?: number; later?: boolean })[]; today?: Line[]; auto?: string }
 
 // SAID are the states whose line the calm island says beside the date.
 const SAID = new Set(['working', 'done', 'error', 'chat']);
@@ -181,16 +181,20 @@ export function Island() {
     setWent((w) => [...w, ...got]);
     return '';
   };
+  const off = parts.auto ? actions.find((x) => x.command === 'deck.auto_mode_set') : undefined;
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : note ? note.title : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
       <div ref={box} className={s.island} data-island={state} data-grown={unfolded || undefined} data-today={open || undefined}>
-        <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
-          aria-label={label} data-island-pill>
-          {!unfolded && <span className={s.dot} data-state={state} aria-hidden />}
-          {!unfolded && line && <span className={s.line} data-island-line>{line}</span>}
-          {count > 0 ? <span key={pulse} className={s.count} data-island-count data-pulse={pulse || undefined}>{count}</span> : <TodayDate />}
-        </button>
+        <div className={s.head}>
+          <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
+            aria-label={label} data-island-pill>
+            {!unfolded && <span className={s.dot} data-state={state} aria-hidden />}
+            {!unfolded && line && <span className={s.line} data-island-line>{line}</span>}
+            {count > 0 ? <span key={pulse} className={s.count} data-island-count data-pulse={pulse || undefined}>{count}</span> : <TodayDate />}
+          </button>
+          {off && !unfolded && !open && <AutoOff act={off} line={parts.auto!} />}
+        </div>
         <div className={s.body} inert={!unfolded && !open}>
           <div className={s.inner}>
             {showAsk && allowAll && <AllowAll act={allowAll} count={count} onPress={allowed} />}
@@ -221,10 +225,33 @@ function AllowAll({ act, count, onPress }: { act: Action; count: number; onPress
   };
   return (
     <Failed error={error} onClose={() => setError('')}>
-      <Group justify="space-between" gap="xs" wrap="nowrap" className={s.card} data-allow-all>
-        <Text size="xs" fw={700} c="dimmed">{t('Waiting for you: {{n}}', { n: count })}</Text>
-        <Button size="xs" variant="light" loading={busy} leftSection={actionIcon(act)} onClick={() => void send()}>{act.label}</Button>
+      <Group justify="space-between" gap="xs" wrap="nowrap" className={s.stackHead} data-allow-all>
+        <Text size="xs" fw={700} c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>
+        <Button size="sm" variant="filled" className={s.allowAll} loading={busy} leftSection={actionIcon(act)} onClick={() => void send()}>{act.label}</Button>
       </Group>
+    </Failed>
+  );
+}
+
+// AutoOff says beside the calm island that auto mode is on; one press turns it off, after which every request asks.
+function AutoOff({ act, line }: { act: Action; line: string }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const send = async () => {
+    setBusy(true);
+    const r = await run(act);
+    setBusy(false);
+    setError(r.error ?? '');
+  };
+  return (
+    <Failed error={error} onClose={() => setError('')}>
+      <button type="button" className={s.auto} title={line} aria-label={`${line} · ${act.label}`} disabled={busy} onClick={() => void send()}
+        data-island-auto>
+        <NamedIcon name="bolt" fallback="A" size={14} />
+        <span>{t('Auto mode')}</span>
+        <NamedIcon name="x" fallback="x" size={12} />
+      </button>
     </Failed>
   );
 }

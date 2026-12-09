@@ -116,7 +116,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
               <IconTitle order={3} className={s.blockTitle} title={named} icon={icon} size={18} block />
             ) : <span />}
             <Group gap="xs">
-              {!!data?.head?.length && <Actions actions={data.head} quiet />}
+              {!!data?.head?.length && <Actions actions={data.head} />}
               {old && <Badge color="yellow" variant="light" title={t('The live connection is down; this may be old')} data-stale>{t('Out of date')}</Badge>}
             </Group>
           </Group>

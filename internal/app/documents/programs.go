@@ -15,11 +15,11 @@ import (
 	"deck2/internal/store/db"
 )
 
-// docChanged lists a change made without the owner of a script, or of a document an agent writes by the writes of its
-// manifest, undone by returning to the revision before n.
+// docChanged lists a change made without the owner of a script, of a document an agent writes by its manifest's writes or
+// of one auto mode let a save write, undone by returning to the revision before n.
 func (s *Service) docChanged(ctx context.Context, q *db.Queries, act registry.Actor, d db.Document, n int64, reason string) error {
 	byWrites := act.Kind == registry.Agent && d.Kind != docs.KindArtifact && d.Kind != docs.KindMemory
-	if d.Kind != docs.KindScript && !byWrites || !d.ProjectID.Valid || d.RecordID.Valid {
+	if d.Kind != docs.KindScript && !byWrites && !docs.Shown(ctx) || !d.ProjectID.Valid || d.RecordID.Valid {
 		return nil
 	}
 	prev := db.Document{ID: d.ID, Current: n - 1}

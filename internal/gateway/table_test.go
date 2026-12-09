@@ -101,6 +101,20 @@ func Test_decide(t *testing.T) {
 		{Facts{Owner: true, Needs: true, Declared: true, Over: true, Answer: "always"}, "owner", DoRun, "the owner's call past the cap of a run"},
 		{Facts{Needs: true, Cleared: true, Declared: true, Answer: "no"}, "cleared", DoRun, "the owner's once to this very call past a kept no"},
 		{Facts{Needs: true, Cleared: true, Draft: true}, "cleared", DoRun, "the owner's once to a tool call of a draft"},
+		{Facts{Marked: true, Instructs: true, Answer: Work}, "for_work", DoRun, "the owner's yes for the work to save the instruction again"},
+		{Facts{Marked: true, Instructs: true, Undoes: true, Auto: true}, "auto", DoRun, "auto mode says yes to a marked turn's save deck can take back"},
+		{Facts{Marked: true, Instructs: true, Auto: true}, "instructs", DoAsk, "auto mode answers no change deck cannot take back"},
+		{Facts{Marked: true, Instructs: true, Undoes: true}, "instructs", DoAsk, "auto mode off: a marked turn's save asks"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true }), "auto", DoShow, "auto mode says yes to what deck can take back, shown after"},
+		{with(declared, func(f *Facts) { f.Undoes = true }), "ask", DoAsk, "auto mode off: ask"},
+		{with(declared, func(f *Facts) { f.Auto = true }), "ask", DoAsk, "auto mode answers nothing deck cannot take back"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Marked = true; f.Exit = true }), "ask", DoAsk, "auto mode answers no marked turn"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Marked = true }), "ask", DoAsk, "auto mode answers no marked turn, a way out or not"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Asked = true }), "ask", DoAsk, "auto mode does not meet an asked need"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Unpressed = true }), "ask", DoAsk, "auto mode answers no money, data or other module"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Over = true }), "ask", DoAsk, "auto mode answers nothing past the cap"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Answer = "no" }), "denied", DoRefuse, "auto mode keeps the owner's no"},
+		{with(declared, func(f *Facts) { f.Undoes = true; f.Auto = true; f.Draft = true; f.Looks = true }), "draft_tool", DoAsk, "auto mode answers no draft"},
 	} {
 		got := decide(row.facts)
 		if got.Name != row.name || got.Does != row.does || got.Text == "" {

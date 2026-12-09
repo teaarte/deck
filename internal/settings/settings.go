@@ -153,6 +153,32 @@ func ConfirmTTL(ctx context.Context, q *db.Queries, workspace int64, ttl time.Du
 	return time.Duration(get(ctx, q, workspace, "confirm_hours", ttl).(int64)) * time.Hour
 }
 
+// autoKey keeps auto mode of a workspace: the end of its term in RFC 3339, or "on" until the owner turns it off.
+const autoKey = "auto_mode"
+
+// Auto says auto mode of a workspace is on at now, and until when; a zero until is on until the owner turns it off.
+// spec: GATE-041
+func Auto(ctx context.Context, q *db.Queries, workspace int64, now time.Time) (until time.Time, on bool) {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: autoKey})
+	if v == "on" {
+		return time.Time{}, true
+	}
+	t, err := time.Parse(time.RFC3339, v)
+	return t, err == nil && now.Before(t)
+}
+
+// SetAuto turns auto mode of a workspace on until a time, zero for until turned off, or off.
+func SetAuto(ctx context.Context, q *db.Queries, workspace int64, on bool, until time.Time) error {
+	value := ""
+	switch {
+	case on && until.IsZero():
+		value = "on"
+	case on:
+		value = until.UTC().Format(time.RFC3339)
+	}
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: autoKey, Value: value})
+}
+
 // The owner's choices kept beside the settings of the list: the theme a workspace wears, the built-in providers it
 // turned off and the names of its accounts.
 const themeKey = "theme"

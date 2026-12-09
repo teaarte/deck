@@ -59,6 +59,9 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 	if l.revision != nil {
 		run = docs.Marking(run, *l.revision)
 	}
+	if v.Name == "auto" && v.Does == DoRun {
+		run = docs.Showing(run)
+	}
 	if l.numbers {
 		run = registry.OnlyNumbers(run)
 	}
@@ -67,8 +70,11 @@ func (g *Gateway) made(ctx context.Context, call Call, act registry.Actor, c *re
 	if err == nil && v.Does == DoShow {
 		what := cmp.Or(v.Subject.Where, untrusted.Cut(Canonical(input), 300))
 		text, short := fmt.Sprintf("%s made without you: %s", c.Name, what), fmt.Sprintf("%s made without you", c.Name)
-		if v.Name == "pressed" {
+		switch v.Name {
+		case "pressed":
 			text, short = fmt.Sprintf("%s by your press: %s", c.Name, what), fmt.Sprintf("%s by your press", c.Name)
+		case "auto":
+			text, short = fmt.Sprintf("%s made without you by auto mode: %s", c.Name, what), fmt.Sprintf("%s made by auto mode", c.Name)
 		}
 		change = &db.AddFeedParams{CreatedAt: store.Time(g.st.Now()), WorkspaceID: act.Workspace, ProjectID: cmp.Or(project, act.ProjectID),
 			Author: act.Author(), Text: text, Actions: "[]", Params: "{}", ProcessID: store.ID(act.ProcessID), What: short}

@@ -1141,6 +1141,100 @@
       }
     },
     {
+      "name": "deck.auto_mode_get",
+      "title": "Auto mode",
+      "description": "Gives auto mode of the workspace: one item with its line and when it ends (empty: until turned off) while it is on, none while it is off.",
+      "tool": "Gives auto mode of the workspace: one item with its line and when it ends (empty: until turned off) while it is on, none while it is off.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "items": {
+            "items": {
+              "properties": {
+                "line": {
+                  "type": "string"
+                },
+                "until": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line",
+                "until"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "topics": [
+        "settings"
+      ],
+      "traits": [
+        "fields:fields",
+        "read",
+        "stays",
+        "untooled"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
+      "name": "deck.auto_mode_set",
+      "title": "Auto mode",
+      "description": "Turns auto mode of the workspace on, for some hours or until turned off, or off. While it is on, deck says yes once by itself to a request whose change stays in deck and can be taken back, a save of a module's instruction widening no right among them, each a line of Done without you with its undo; what a turn that read text from outside saves keeps its mark. A way out of any turn, money, a right, a secret, a delete, a sign-in, a question and a module to enable still wait for the owner. Turning it on takes the owner's fresh passkey.",
+      "tool": "Turns auto mode of the workspace on, for some hours or until turned off, or off. While it is on, deck says yes once by itself to a request whose change stays in deck and can be taken back, a save of a module's instruction widening no right among them, each a line of Done without you with its undo; what a turn that read text from outside saves keeps its mark. A way out of any turn, money, a right, a secret, a delete, a sign-in, a question and a module to enable still wait for the owner. Turning it on takes the owner's fresh passkey.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "description": "Turn auto mode on, or off",
+            "type": "boolean"
+          },
+          "hours": {
+            "description": "Hours auto mode stays on; until the owner turns it off without one",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:hours,on",
+        "fresh",
+        "stays",
+        "untokened"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.browser_click",
       "title": "browser_click",
       "description": "Acts on the page.",
@@ -22871,6 +22965,7 @@
       "deck.asks_list",
       "deck.assignment_set",
       "deck.attention_get",
+      "deck.auto_mode_get",
       "deck.call_explain",
       "deck.chat_block_show",
       "deck.chat_get",
@@ -23016,6 +23111,8 @@
       "deck.asks_list",
       "deck.assignment_set",
       "deck.attention_get",
+      "deck.auto_mode_get",
+      "deck.auto_mode_set",
       "deck.browser_login",
       "deck.browser_login_finish",
       "deck.call_explain",
@@ -23218,6 +23315,7 @@
       "deck.asks_list",
       "deck.assignment_set",
       "deck.attention_get",
+      "deck.auto_mode_get",
       "deck.call_explain",
       "deck.chat_block_show",
       "deck.chat_get",

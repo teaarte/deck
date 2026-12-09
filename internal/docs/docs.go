@@ -190,6 +190,17 @@ type Mark struct {
 
 type markKey struct{}
 
+type showKey struct{}
+
+// Showing is ctx whose saves of a module's documents are lines of Done without you with their undo, whoever saves.
+func Showing(ctx context.Context) context.Context { return context.WithValue(ctx, showKey{}, true) }
+
+// Shown says the saves of ctx are lines of Done without you.
+func Shown(ctx context.Context) bool {
+	v, _ := ctx.Value(showKey{}).(bool)
+	return v
+}
+
 // Marking is ctx whose saves of documents carry m. spec: GATE-018, DGATE-011
 func Marking(ctx context.Context, m Mark) context.Context {
 	return context.WithValue(ctx, markKey{}, m)

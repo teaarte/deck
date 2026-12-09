@@ -9,6 +9,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -77,12 +78,19 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 			// would mark what it writes is refused first when its command refuses the change.
 			v.Subject = c.Gate.Subject(ctx, registry.At{Workspace: act.Workspace, Project: project, Look: look}, input)
 			f.Marked, f.Instructs = marked, marked && v.Subject.Instructs
-			if f.Instructs && v.Subject.Module != 0 {
+			if f.Instructs {
 				allows, err := g.allowsOf(ctx, act)
 				if err != nil {
 					return v, err
 				}
-				f.Builds = slices.ContainsFunc(allows, func(a Allow) bool { return a.builds(v.Subject.Module) })
+				f.Builds = v.Subject.Module != 0 && slices.ContainsFunc(allows, func(a Allow) bool { return a.builds(v.Subject.Module) })
+				f.Undoes = undoes(c, v.Subject)
+				if f.Undoes && slices.ContainsFunc(allows, func(a Allow) bool { return a.rewrites(c.Name, v.Subject.Where) }) {
+					f.Answer = Work
+				}
+				if f.Undoes {
+					_, f.Auto = settings.Auto(ctx, g.st.Q, act.Workspace, g.st.Now())
+				}
 			}
 			if v.err = v.Subject.Refused; v.err != nil {
 				f.Refused = v.err.Error()
@@ -202,13 +210,31 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	outside := outward(c, n) || n.Right == manifest.Modules && !(registry.IsBuiltin(c.Name) && n.Subject == c.Name)
 	f.FromRow = row && outside
 	f.Shown = outside || c.Gate.Undo != nil || f.Pressed
+	f.Undoes = c.Gate.Undo != nil && !slices.ContainsFunc(needs, func(n registry.Need) bool { return !proposes(c, n) || n.Asked })
+	if f.Undoes {
+		_, f.Auto = settings.Auto(ctx, g.st.Q, act.Workspace, g.st.Now())
+	}
 	v.Row = decide(*f)
 	return v, nil
 }
 
+// saves are deck's commands that save a document or a manifest as a new revision, which the owner can return from.
+var saves = []string{registry.Deck("document_save"), registry.Deck("manifest_save")}
+
+// undoes says a call of c saves again a module's instruction that is there, widening none of its rights: deck keeps the
+// revision it replaces.
+func undoes(c *registry.Command, sub registry.Subject) bool {
+	return slices.Contains(saves, c.Name) && sub.Instructs && sub.Module != 0 && sub.Document != 0 && !sub.Widens
+}
+
 // outward says a need is to send outside deck, not on deck's own command a module proposes to the owner.
 func outward(c *registry.Command, n registry.Need) bool {
-	return n.Right == manifest.Send && !(registry.IsBuiltin(c.Name) && n.Subject == c.Name)
+	return n.Right == manifest.Send && !proposes(c, n)
+}
+
+// proposes says a need is the one on deck's own command a module proposes to the owner, which stays in deck.
+func proposes(c *registry.Command, n registry.Need) bool {
+	return n.Right == manifest.Send && registry.IsBuiltin(c.Name) && n.Subject == c.Name
 }
 
 // exit says a right is a way out whose subject the call chooses, or data on a tool that sends a body: not a network host

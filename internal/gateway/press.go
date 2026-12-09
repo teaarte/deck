@@ -42,6 +42,14 @@ func (a Allow) builds(module int64) bool {
 	return a.Right == Instructs && a.Command == "" && a.Subject == strconv.FormatInt(module, 10)
 }
 
+// Rewrites is the right of an Allow that is the owner's yes for a work to save one instruction again, by its place.
+const Rewrites = "rewrites"
+
+// rewrites says the yes is for the work's saves of the instruction at where by command.
+func (a Allow) rewrites(command, where string) bool {
+	return a.Right == Rewrites && a.Command == command && a.Subject == where
+}
+
 // Started is the yes to change what project (a work of the master: the module named by its input) runs, given by the
 // owner's own start: a press of a button deck drew, or a clean turn of their word whose module holds modules on it.
 func (g *Gateway) Started(ctx context.Context, act registry.Actor, project int64, names string) (yes []Allow, own bool, err error) {

@@ -44,6 +44,10 @@ type Facts struct {
 	Instructs bool `json:"instructs"`
 	// Builds says the owner's start of the work said yes to its changes of what the module it builds runs.
 	Builds bool `json:"builds"`
+	// Undoes says what the call makes stays in deck and deck can take it back: no way out, money, right, secret or delete.
+	Undoes bool `json:"undoes"`
+	// Auto says the owner turned on auto mode of the workspace, which answers once a call that Undoes.
+	Auto bool `json:"auto"`
 	// Over says the run has spent the most its module declares of the money the call spends: always covers no more.
 	Over bool `json:"over"`
 }
@@ -80,6 +84,11 @@ func decide(f Facts) Row {
 		return Row{"owner", DoRun, "the owner's own call"}
 	case f.Marked && f.Instructs && f.Builds && !f.Cleared:
 		return Row{"builds", DoRun, "the owner's start of this work said yes to its changes of what the module it builds runs"}
+	case f.Marked && f.Instructs && f.Answer == Work && !f.Cleared:
+		return Row{"for_work", DoRun, "the owner allowed this work to save this instruction again"}
+	case f.Marked && f.Instructs && f.Undoes && f.Auto && !f.Cleared:
+		// A save that stays in deck and keeps the revision it replaces; what it saves keeps the turn's mark. spec: GATE-041
+		return Row{"auto", DoRun, "auto mode, which the owner turned on, said yes once to a save deck can take back"}
 	case f.Marked && f.Instructs && !f.Cleared:
 		return Row{"instructs", DoAsk, "this turn read text from outside deck and holds something of value: it changes what an enabled module runs only with the owner's yes to this very change"}
 	case f.Cleared:
@@ -112,6 +121,9 @@ func decide(f Facts) Row {
 		return Row{"pressed", made, "the owner's press named this very call"}
 	case f.InForce:
 		return Row{"in_force", DoUnchanged, "what it would make is so already, so nobody is asked"}
+	case f.Auto && f.Undoes && !f.Marked && !f.Draft && !f.Asked && !f.Over && !f.Unpressed:
+		// spec: GATE-041
+		return Row{"auto", DoShow, "auto mode, which the owner turned on, said yes once to what deck can take back"}
 	}
 	return Row{"ask", DoAsk, "the owner has not answered for this right: deck asks them"}
 }

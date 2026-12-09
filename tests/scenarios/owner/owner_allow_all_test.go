@@ -54,8 +54,9 @@ func TestAllowAllAnswersEveryOnePressAskAndLeavesTheRest(t *testing.T) {
 	}
 
 	head := harness.BlockData[[]map[string]any](t, e.ScreenBlock("", "cockpit", "Decisions", nil)["head"])
-	if len(head) != 1 || head[0]["label"] != "Allow all" || head[0]["command"] != "deck.ask_answer" || head[0]["confirm"] != nil {
-		t.Fatalf("Decisions' head has one Allow all, asking nothing more: %+v", head)
+	if len(head) != 2 || head[0]["label"] != "Allow all" || head[0]["command"] != "deck.ask_answer" || head[0]["confirm"] != nil ||
+		head[0]["primary"] != true || head[1]["command"] != "deck.auto_mode_set" {
+		t.Fatalf("Decisions' head has one Allow all in the accent, asking nothing more, then Auto mode: %+v", head)
 	}
 	params, _ := head[0]["params"].(map[string]any)
 	if also, _ := params["also"].([]any); params["answer"] != "allow" || params["all"] != true || len(also) != 4 {
@@ -94,15 +95,15 @@ func TestAllowAllAnswersEveryOnePressAskAndLeavesTheRest(t *testing.T) {
 	}
 }
 
-// TestTheIslandsCountIsItsAsks: the island gives no count of the attention; the pill counts the asks it gives, the
-// same rows as Today's Decisions, after each answer. spec: SCR-036, DSCR-032
+// TestTheIslandsCountIsItsAsks: the island gives no count of the attention, nor a line of auto mode while it is off; the
+// pill counts the asks it gives, the same rows as Today's Decisions, after each answer. spec: SCR-036, DSCR-032
 func TestTheIslandsCountIsItsAsks(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	threePosts(t, e)
 	var m map[string]json.RawMessage
 	e.Must("deck.widget_get", map[string]any{"widget": "island"}, &m)
-	if parts := harness.ChatParts(t, m); len(parts) != 4 || parts["count"] != nil || parts["attention"] != nil || string(parts["state"]) != `"ask"` {
+	if parts := harness.ChatParts(t, m); len(parts) != 5 || parts["count"] != nil || parts["attention"] != nil || string(parts["state"]) != `"ask"` || string(parts["auto"]) != `""` {
 		t.Fatalf("the island reads the attention's state and line, no count of it: %s", m["data"])
 	}
 	for n := 3; n >= 0; n-- {

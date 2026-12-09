@@ -3,7 +3,8 @@
   "name": "island",
   "sizes": ["4x1"],
   "actions": [
-    {"label": "Allow all", "icon": "checks", "command": "deck.ask_answer", "params": {"answer": "allow", "all": "true"}}
+    {"label": "Allow all", "icon": "checks", "command": "deck.ask_answer", "params": {"answer": "allow", "all": "true"}},
+    {"label": "Turn off", "icon": "bolt-off", "command": "deck.auto_mode_set", "params": {"on": "false"}}
   ],
   "out": [
     {"name": "state", "type": "string", "source": {"from": "deck.attention_get", "rows": "items"}, "value": "len(rows) == 0 ? 'idle' : rows[0].state == 'paused' ? 'idle' : rows[0].state"},
@@ -11,6 +12,7 @@
     {"name": "asks", "type": "array", "items": {"type": "object"}, "source": {"from": "deck.asks_list", "limit": 40, "input": {"later": true, "fields": ["id", "kind", "project",
       "what", "headline", "heading", "count", "why", "waits", "change", "where", "diff", "details", "topic", "expires_at", "expired", "later", "payload", "actions"]}},
       "value": "{id: id, kind: kind, project: project, what: what, headline: headline ?? '', heading: heading ?? '', count: count ?? 0, why: why ?? '', waits: waits ?? '', change: change ?? '', where: where ?? '', diff: diff ?? '', details: details ?? '', topic: topic ?? 0, expires_at: expires_at ?? '', expired: expired ?? false, later: later ?? false, questions: kind == 'question' ? payload?.questions : nil, actions: actions}"},
+    {"name": "auto", "type": "string", "source": {"from": "deck.auto_mode_get", "rows": "items"}, "value": "len(rows) == 0 ? '' : rows[0].line"},
     {"name": "today", "type": "array", "items": {"type": "object"}, "source": {"from": "deck.today_start_list", "limit": 1},
       "value": "{kind: kind, title: title, text: text ?? '', icon: icon, tone: tone ?? '', actions: actions ?? []}"}
   ]

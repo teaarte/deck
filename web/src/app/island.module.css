@@ -69,13 +69,14 @@
   --island-width: calc(100vw - var(--deck-gap) * 2);
 }
 
-.place[data-phone] .card :is(button, [data-details]) {
+.place[data-phone] :is(.card, .stackHead) :is(button, [data-details]) {
   min-height: calc(44px);
 }
 
 /* Text and buttons on the black are light, whatever the theme's scheme. */
 .pill,
-.card {
+.card,
+.stackHead {
   --mantine-color-text: var(--deck-island-text);
   --mantine-color-dimmed: color-mix(in srgb, var(--deck-island-text) 60%, transparent);
   --deck-text-2: color-mix(in srgb, var(--deck-island-text) 75%, transparent);
@@ -109,6 +110,49 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* The pill and the mark of auto mode stand on one line at the top of the capsule. */
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.auto {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: var(--deck-chip);
+  margin-right: 10px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--deck-round-radius);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--mantine-primary-color-contrast);
+  background: var(--mantine-primary-color-filled);
+  cursor: pointer;
+}
+
+/* The head of a stack of asks: how many wait and Allow all, which keeps its whole label in the primary accent; the
+   count beside it gives way first. spec: SCR-041 */
+.stackHead {
+  padding: 0 16px;
+}
+
+.allowAll {
+  flex: none;
+  max-width: 100%;
+}
+
+.allowAll :global(.mantine-Button-label) {
+  overflow: visible;
 }
 
 .dot {

@@ -115,7 +115,11 @@ func (s *Service) manifestSubject(ctx context.Context, at registry.At, input jso
 	if err != nil || s.edited(ctx, p, &in) != nil {
 		return registry.Subject{}
 	}
-	return docs.Rewrites(ctx, s.St.Q, docs.ProjectScope(p), docs.KindManifest, docs.ManifestName, in.Manifest, false)
+	sub := docs.Rewrites(ctx, s.St.Q, docs.ProjectScope(p), docs.KindManifest, docs.ManifestName, in.Manifest, false)
+	cur, _, err := docs.Rights(ctx, s.St.Q, p.ID)
+	next, perr := manifest.Parse([]byte(in.Manifest), s.Deck)
+	sub.Widens = err != nil || perr != nil || cur.Widens(next)
+	return sub
 }
 
 // manifestKeeps is the manifest an expired or stale save keeps. spec: GATE-015

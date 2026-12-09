@@ -123,19 +123,40 @@ func TestAttentionIsOneRead(t *testing.T) {
 	e.WaitState(slow, "done")
 	want("nothing left", "idle", counts{0, 0, 0})
 
-	req, _ := http.NewRequest("POST", e.URL+"/api/commands/deck.attention_get", strings.NewReader("{}"))
+	topics := topicsOf(e, "deck.attention_get")
+	for _, topic := range []string{events.Asks, events.Feed, events.Processes, events.Health} {
+		if !slices.Contains(topics, topic) {
+			t.Fatalf("the read names the topics that change it: %v", topics)
+		}
+	}
+}
+
+// topicsOf are the topics a read names in its header Deck-Topics, those an open screen rereads it by.
+func topicsOf(e *harness.Env, command string) []string {
+	e.T.Helper()
+	req, _ := http.NewRequest("POST", e.URL+"/api/commands/"+command, strings.NewReader("{}"))
 	e.Sign(req)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Fatal(err)
+		e.T.Fatal(err)
 	}
 	defer resp.Body.Close()
 	var body json.RawMessage
 	_ = json.NewDecoder(resp.Body).Decode(&body)
-	topics := strings.Split(resp.Header.Get("Deck-Topics"), ",")
-	for _, topic := range []string{events.Asks, events.Feed, events.Processes, events.Health} {
-		if !slices.Contains(topics, topic) {
-			t.Fatalf("the read names the topics that change it: %v", topics)
+	return strings.Split(resp.Header.Get("Deck-Topics"), ",")
+}
+
+// TestAReadFollowsTheReadsItsDataComesFrom: the state of a module in Settings comes from attention_get and the account
+// of a model's spend from models_list, so each read names their topics and an open screen rereads. spec: MOD-010, MDL-028
+func TestAReadFollowsTheReadsItsDataComesFrom(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	for command, want := range map[string][]string{
+		"deck.projects_list":   {events.Processes, events.Asks, events.Feed, events.Health},
+		"deck.spend_days_list": {events.Usage, events.Models, events.Assignments, events.Health},
+	} {
+		if got := topicsOf(e, command); slices.ContainsFunc(want, func(topic string) bool { return !slices.Contains(got, topic) }) {
+			t.Fatalf("%s follows the topics of its data, %v: %v", command, want, got)
 		}
 	}
 }

@@ -166,7 +166,7 @@ func (s *Service) spendList(ctx context.Context, act registry.Actor, in spendLis
 		}
 		title := r.Command
 		if c, err := s.Lookup(ctx, act.Workspace, names[r.ProjectID]+"."+r.Command); r.Command != "" && err == nil {
-			title = c.Tr(words.In(lang), lang, c.Title)
+			title = cmp.Or(c.Titled(lang), r.Command)
 		}
 		out = append(out, SpendView{Project: names[r.ProjectID], Command: r.Command, Title: title, Provider: r.Provider, Model: r.Model, Calls: r.Calls,
 			Unpriced: r.Unpriced, InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, CacheReadTokens: r.CacheReadTokens, CostUSD: r.CostUsd,
@@ -458,6 +458,7 @@ func (s *Service) Commands() []*registry.Command {
 			registry.OwnerSide, s.spendList).Brief("project", "command", "model", "cost_usd").On(events.Usage),
 		registry.Read("spend_days_list", "Spend by day",
 			"Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did, the account it spends on with the line of its limits.",
-			registry.OwnerSide, s.spendDaily).Brief("day", "account", "cost_usd").On(events.Usage, events.Processes),
+			registry.OwnerSide, s.spendDaily).Brief("day", "account", "cost_usd").On(events.Usage, events.Processes, events.Projects).
+			Follows(registry.Deck("models_list")),
 	)
 }

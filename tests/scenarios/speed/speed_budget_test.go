@@ -14,15 +14,15 @@ import (
 	"deck2/tests/harness"
 )
 
-// budget is the statements of the base a read of the owner's pages may take on a large deck; its time goes to the log,
-// as a machine other work loads makes it ten times as long.
+// budget is the statements of the base a read of the owner's pages may take on a large deck, about half again its least
+// (twice for press to fresh, as events time it); its time goes to the log, as a loaded machine makes it ten times as long.
 var budget = map[string]int64{
-	"dock":           140,
-	"cockpit":        470,
-	"apps":           100,
-	"health_list":    450,
-	"triggers_list":  460,
-	"press to fresh": 1550,
+	"dock":           170,
+	"cockpit":        105,
+	"apps":           125,
+	"health_list":    660,
+	"triggers_list":  670,
+	"press to fresh": 540,
 }
 
 // bigModule is a module of a large deck: two agent commands and one of a model, a collection and a schedule.

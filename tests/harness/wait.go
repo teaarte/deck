@@ -32,7 +32,7 @@ func Within(d time.Duration) time.Duration {
 	return d
 }
 
-// Until polls until ok holds and fails the test with what when the wait of a test passes first.
+// Until polls until ok holds, the pauses growing, and fails the test with what when the wait of a test passes first.
 func Until(t testing.TB, what string, ok func() bool) {
 	t.Helper()
 	until(t, wait, what, ok)
@@ -47,13 +47,16 @@ func UntilWithin(t testing.TB, d time.Duration, what string, ok func() bool) {
 func until(t testing.TB, d time.Duration, what string, ok func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(Within(d))
-	for !ok() {
+	for pause := 20 * time.Millisecond; !ok(); pause = min(pause*3/2, maxPause) {
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting for %s", what)
 		}
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(pause)
 	}
 }
+
+// maxPause is the longest pause between two checks of a wait: its checks read deck and so load the machine.
+const maxPause = 250 * time.Millisecond
 
 // Until is the one wait of a test on deck.
 func (e *Env) Until(what string, ok func() bool) {

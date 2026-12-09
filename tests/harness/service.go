@@ -67,8 +67,8 @@ type Service struct {
 }
 
 type seenRequest struct {
-	Method, Path, Body string
-	Header             http.Header
+	Method, Host, Path, Body string
+	Header                   http.Header
 }
 
 // ServiceOption changes how NewService stands its service.
@@ -90,7 +90,7 @@ func NewService(t *testing.T, h func(w http.ResponseWriter, r *http.Request, n i
 		b, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewReader(b))
 		s.mu.Lock()
-		s.seen = append(s.seen, seenRequest{Method: r.Method, Path: r.URL.RequestURI(), Body: string(b), Header: r.Header.Clone()})
+		s.seen = append(s.seen, seenRequest{Method: r.Method, Host: r.Host, Path: r.URL.RequestURI(), Body: string(b), Header: r.Header.Clone()})
 		n := len(s.seen)
 		s.mu.Unlock()
 		h(w, r, n)

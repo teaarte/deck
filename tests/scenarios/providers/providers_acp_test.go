@@ -591,8 +591,12 @@ func TestAProviderTakesItsOwnSelfCheckCeiling(t *testing.T) {
 	}))
 
 	e.MustAgentModel(map[string]any{"name": "acp", "url": llm.URL + "/v1", "model": "m", "agent": "goose", "check_minutes": 1})
-	// Past deck's ceiling of a second the check must still run.
-	time.Sleep(2500 * time.Millisecond)
+	// The ceiling counts again from the model's answer: past deck's second from it the check must still run.
+	e.Until("the check's model to answer", func() bool {
+		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
+		return err == nil && h.Status == "checking" && len(llm.Chats()) > 0
+	})
+	time.Sleep(1500 * time.Millisecond)
 	h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:acp")
 	if err != nil || h.Status != "checking" {
 		t.Fatalf("the self-check of a provider with a minute still runs past deck's second: %+v %v", h, err)

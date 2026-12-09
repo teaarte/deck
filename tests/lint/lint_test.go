@@ -198,13 +198,14 @@ func TestRulesOfTestsCatchViolations(t *testing.T) {
 		"tests/scenarios/runs/runs_ids_test.go:4: a block by its index id",
 		"tests/scenarios/runs/runs_ids_test.go:5: JSON of two keys compared as text",
 		"tests/scenarios/runs/runs_ids_test.go:7: JSON of two keys compared as text",
+		"tests/scenarios/runs/runs_ids_test.go:13: JSON of two keys compared as text",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("missing violation %q in:\n%s", want, all)
 		}
 	}
-	if len(vs) != 12 {
-		t.Errorf("want exactly 12 violations, got %d:\n%s", len(vs), all)
+	if len(vs) != 13 {
+		t.Errorf("want exactly 13 violations, got %d:\n%s", len(vs), all)
 	}
 }
 

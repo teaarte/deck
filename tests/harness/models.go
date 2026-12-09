@@ -5,12 +5,9 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
-
-	"deck2/internal/egress"
 )
 
 // Assigned are the models of a role of a project as the owner reads them.
@@ -146,8 +143,8 @@ type ModelsOutConnection struct {
 // FakeModels is an API of models that answers each path with what its script gives and keeps what it got.
 type FakeModels struct {
 	URL   string
+	svc   *Service
 	mu    sync.Mutex
-	got   []ModelCall
 	path  map[string]func(n int, body map[string]any) (int, string, string)
 	chat  func(n int, req ChatRequest) ChatReply
 	chats []ChatRequest
@@ -176,14 +173,11 @@ type ModelCall struct {
 
 func NewModels(t *testing.T, path map[string]func(n int, body map[string]any) (int, string, string)) *FakeModels {
 	f := &FakeModels{path: path}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	f.svc = NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
 		b, _ := io.ReadAll(r.Body)
 		var body map[string]any
 		_ = json.Unmarshal(b, &body)
-		model, _ := body["model"].(string)
 		f.mu.Lock()
-		f.got = append(f.got, ModelCall{Path: r.URL.Path, Host: r.Host, Auth: r.Header.Get("Authorization"), Model: model, Header: r.Header.Get("X-Deck-Model"), Body: body})
-		n := len(f.got)
 		chat := f.chat
 		if chat != nil && r.URL.Path == "/v1/chat/completions" {
 			var req ChatRequest
@@ -211,17 +205,22 @@ func NewModels(t *testing.T, path map[string]func(n int, body map[string]any) (i
 		w.Header().Set("Content-Type", ct)
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, text)
-	}))
-	t.Cleanup(srv.Close)
-	egress.AsPublic(t, srv.Listener.Addr().String())
-	f.URL = srv.URL
+	})
+	f.URL = f.svc.URL
 	return f
 }
 
+// Calls are the requests the API got, in their order.
 func (f *FakeModels) Calls() []ModelCall {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]ModelCall{}, f.got...)
+	var out []ModelCall
+	for _, r := range f.svc.Requests() {
+		var body map[string]any
+		_ = json.Unmarshal([]byte(r.Body), &body)
+		model, _ := body["model"].(string)
+		path, _, _ := strings.Cut(r.Path, "?")
+		out = append(out, ModelCall{Path: path, Host: r.Host, Auth: r.Header.Get("Authorization"), Model: model, Header: r.Header.Get("X-Deck-Model"), Body: body})
+	}
+	return out
 }
 
 // Chat has /v1/chat/completions answer by script, n counting its requests.

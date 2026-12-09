@@ -22,7 +22,7 @@ var (
 	testFunc      = regexp.MustCompile(`(?m)^func (Test\w+)\(`)
 	scenarioFile  = regexp.MustCompile(`^(main|contract_[a-z]+|[a-z]+_[a-z0-9_]+)_test\.go$`)
 	indexID       = regexp.MustCompile(`"b0-`)
-	jsonKeys      = regexp.MustCompile(`\{"[^"]+":[^,{}]*,"`)
+	jsonKeys      = regexp.MustCompile(`\{\s*"[^"]+"\s*:\s*("[^"]*"|[-0-9.eE]+|%[-+#0-9.]*[a-zA-Z]|true|false|null|\[[^]{}]*\])\s*,\s*"`)
 )
 
 // Tests finds what breaks the conventions of scenarios under root: files by area and topic, the browser's tests in

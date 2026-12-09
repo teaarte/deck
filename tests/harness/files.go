@@ -8,7 +8,6 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -153,11 +152,9 @@ def can_read(path):
         return False
 `
 
-func Served(t *testing.T) *httptest.Server {
+func Served(t *testing.T) *Service {
 	t.Helper()
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("hello")) }))
-	t.Cleanup(s.Close)
-	return s
+	return NewService(t, func(w http.ResponseWriter, _ *http.Request, _ int) { _, _ = w.Write([]byte("hello")) }, Private())
 }
 
 // OwnerHome is a home of the owner outside the temp folders, which the Linux sandbox empties anyway.

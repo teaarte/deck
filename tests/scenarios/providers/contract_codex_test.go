@@ -451,13 +451,20 @@ func TestCodexStopInterruptsTheTurn(t *testing.T) {
 	c := harness.NewCodex(t)
 	lines := codexLines(t, "ok.jsonl")
 	end := strings.Replace(lines[len(lines)-1], `"status": "completed"`, `"status": "interrupted"`, 1)
-	// The stop comes while codex has the prompt and has not yet said the id of its turn.
-	slow := append(slices.Clone(lines[:5]), `{"shell": "sleep 2"}`, lines[5])
+	// The stop comes while codex has the prompt and has not yet said the id of its turn: codex holds its answer until
+	// deck has taken the stop.
+	stopped := filepath.Join(c.Dir, "stopped")
+	slow := append(slices.Clone(lines[:5]), `{"shell": "until [ -f `+stopped+` ]; do sleep 0.05; done"}`, lines[5])
 	c.StreamText(1, strings.Join(append(slow, `{"reply": "turn/interrupt", "result": {}}`, end), "\n"))
 	e := harness.New(t, harness.WithCodex(c))
 	id := e.Run(e.Project("paint", harness.OnLogin(harness.ColorManifest)), "work")
-	e.Until("the turn to run", func() bool { return c.Calls() >= 1 && c.Call(1).Request("turn/start") != nil })
+	e.Until("deck to send the prompt", func() bool {
+		return e.Proc(id).State == "running" && c.Calls() >= 1 && c.Call(1).Request("turn/start") != nil
+	})
 	e.Must("deck.process_stop", map[string]any{"process": id}, nil)
+	if err := os.WriteFile(stopped, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if got := e.WaitState(id, "stopped", "done", "error"); got.State != "stopped" {
 		t.Fatalf("want the process stopped: %+v", got)
 	}

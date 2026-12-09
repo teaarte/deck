@@ -380,10 +380,11 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		}
 	}
 	// at names a settings block by its title, so a block added before it moves no id the test holds.
+	settings := e.Shown("", "settings")
 	at := func(titles ...string) []string {
 		var ids []string
 		for _, title := range titles {
-			id, _ := e.FindBlock("", "settings", title)
+			id, _ := settings.Find(title)
 			if id == "" {
 				t.Fatalf("settings has no block %q", title)
 			}

@@ -620,12 +620,32 @@ func (e *Env) FilterBlock(project, screen, title string, filter map[string]any) 
 // a when in a tab is drawn only with its tab shown.
 func (e *Env) FindBlock(project, screen, title string) (string, map[string]any) {
 	e.T.Helper()
+	return e.Shown(project, screen).Find(title)
+}
+
+// Shown is a screen for many lookups of its blocks: read once, and once with each tab shown when a lookup needs it.
+type Shown struct {
+	e               *Env
+	project, screen string
+	reads           []*View
+	tabs            []*Tab
+}
+
+// Shown reads a screen for lookups of its blocks by title.
+func (e *Env) Shown(project, screen string) *Shown {
+	e.T.Helper()
 	all := e.Read(project, screen, nil)
-	if b := all.Find(title); b != nil {
-		return b.ID, b.In
-	}
-	for _, t := range all.everyTab() {
-		if b := e.Read(project, screen, t.In).Find(title); b != nil {
+	return &Shown{e: e, project: project, screen: screen, reads: []*View{all}, tabs: all.everyTab()}
+}
+
+// Find is the id of the block with this title and the tabs and dialog that show it, "" for none.
+func (s *Shown) Find(title string) (string, map[string]any) {
+	s.e.T.Helper()
+	for i := 0; i <= len(s.tabs); i++ {
+		if i == len(s.reads) {
+			s.reads = append(s.reads, s.e.Read(s.project, s.screen, s.tabs[i-1].In))
+		}
+		if b := s.reads[i].Find(title); b != nil {
 			return b.ID, b.In
 		}
 	}

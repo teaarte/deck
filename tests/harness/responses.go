@@ -1,12 +1,10 @@
 package harness
 
 import (
-	"deck2/internal/egress"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -27,10 +25,7 @@ type fakeResponses struct {
 
 func NewResponses(t *testing.T) *fakeResponses {
 	f := &fakeResponses{t: t, seen: map[string]bool{}}
-	srv := httptest.NewServer(f)
-	t.Cleanup(srv.Close)
-	egress.AsPublic(t, srv.Listener.Addr().String())
-	f.URL = srv.URL + "/v1"
+	f.URL = NewService(t, func(w http.ResponseWriter, r *http.Request, _ int) { f.ServeHTTP(w, r) }).URL + "/v1"
 	return f
 }
 

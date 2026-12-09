@@ -10,4 +10,6 @@ func TestByIndexAndText(t *testing.T) {
 	}
 	if strings.Contains(raw, `"title":"Films"`) {
 	}
+	if string(got.Result) == `{"a": 1, "b": 2}` {
+	}
 }

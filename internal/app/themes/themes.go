@@ -165,6 +165,9 @@ func useButton(name string) *manifest.Press {
 }
 
 func (s *Service) theme(ctx context.Context, act registry.Actor, in themeGetIn) (lookView, error) {
+	if err := access.Workspace(act); err != nil {
+		return lookView{}, err
+	}
 	cur := s.Current(ctx, act.Workspace)
 	name := in.Name
 	if name == "" {
@@ -202,6 +205,9 @@ type themesListIn struct {
 }
 
 func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn) ([]themeView, error) {
+	if err := access.Workspace(act); err != nil {
+		return nil, err
+	}
 	ds, err := s.St.Q.ListDocuments(ctx, db.ListDocumentsParams{WorkspaceID: act.Workspace, Kind: docs.KindTheme})
 	if err != nil {
 		return nil, err

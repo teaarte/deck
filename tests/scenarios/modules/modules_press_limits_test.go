@@ -2,6 +2,7 @@ package modules
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -85,6 +86,38 @@ func TestAPressDoesNotPayOrReadTheModulesKey(t *testing.T) {
 	}
 	if out := pressed(t, e, "peek"); !strings.Contains(out, "waiting") || len(svc.To("/peek")) != 0 || asked(e) != 2 {
 		t.Fatalf("a press sends no key of the module: the call waits for the owner: %s, %d requests, %d asks", out, len(svc.To("/peek")), asked(e))
+	}
+}
+
+// TestAPressDoesNotStandForAKeyedMCPServer: a tool of the module's MCP server that gets a key waits for the owner
+// on a press, as a keyed HTTP tool does; a button that lets it through is refused on save and warned of on read.
+func TestAPressDoesNotStandForAKeyedMCPServer(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	keyed := func(buttons string) string {
+		return harness.ScriptManifest("main", "", fmt.Sprintf(`, "tools": {"mcp": {"servers": {"fake": {"command": %q,
+    "env": {"DECK_FAKE_MCP": "project", "TOKEN": "$secret.svc"}, "toolFilter": ["send"]}}}},
+  "rights": [{"right": "send", "what": ["fake.send"], "why": "sends messages"}],
+  "screens": [{"name": "main", "title": "Items", "blocks": [{"type": "table", "title": "Items", "source": {"collection": "items"},
+    "columns": [{"label": "Name", "bind": "name"}], "actions": [%s]}]}], "menu": ["main"]`, harness.Fakes, buttons))
+	}
+	send := pressOf("send", "shop.fake.send", `{"to": "a"}`, `{"command": "fake.send", "params": {"to": "a"}}`)
+	e.Refused("deck.project_create", map[string]any{"name": "shop", "manifest": keyed(send)}, 422, "a press never stands for fake.send")
+	var p struct{ ID int64 }
+	e.Must("deck.project_create", map[string]any{"name": "shop", "manifest": keyed("")}, &p)
+	e.Names[p.ID] = "shop"
+	e.Secret("shop", "svc", "k")
+	e.SaveScript("shop", "scripts/main.py", harness.PressScript)
+	// A button an older deck saved, before a press stood for no keyed MCP server.
+	e.PlantRevision("shop", "manifest.json", keyed(send))
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "shop"}, &read)
+	if !slices.ContainsFunc(read.Warnings, func(w string) bool { return strings.Contains(w, "a press never stands for fake.send") }) {
+		t.Fatalf("a stored button that lets a keyed MCP tool through is a warning on read: %v", read.Warnings)
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "shop", "collection": "items", "records": `{"name": "a"}`}, nil)
+	if out := pressed(t, e, "send"); !strings.Contains(out, "waiting") || asked(e) != 1 {
+		t.Fatalf("a press sends nothing through a keyed MCP server: the call waits for the owner: %s, %d asks", out, asked(e))
 	}
 }
 

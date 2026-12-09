@@ -187,6 +187,41 @@ func TestKeyed(t *testing.T) {
 	}
 }
 
+func TestUnpressed(t *testing.T) {
+	m := &Manifest{Tools: Tools{
+		HTTP: []HTTPTool{{Name: "open", Method: "GET", URL: "https://api.example/x"},
+			{Name: "keyed", Method: "GET", URL: "https://api.example/x", Headers: map[string]string{"Authorization": "$secret.token"}},
+			{Name: "pay", Method: "POST", URL: "https://api.example/p", Right: Money}},
+	}}
+	m.Tools.MCP.Servers = map[string]MCPServer{
+		"plain": {Command: "srv", Right: map[string]string{"read": Data}},
+		"env":   {Command: "srv", Env: map[string]string{"TOKEN": "$secret.token"}},
+		"url":   {URL: "https://mcp.example/$secret.token"},
+	}
+	for _, row := range []struct {
+		name      string
+		unpressed bool
+		what      string
+	}{
+		{"open", false, "an HTTP tool with no key and the right send"},
+		{"keyed", true, "an HTTP tool that sends a key"},
+		{"pay", true, "an HTTP tool of money"},
+		{"plain.post", false, "a tool of an MCP server with no key, send by default"},
+		{"plain.read", true, "a tool of an MCP server named data"},
+		{"env.post", true, "a tool of an MCP server given a key in its environment"},
+		{"url.post", true, "a tool of an MCP server with a key in its address"},
+		{"none.post", false, "a server the manifest does not declare"},
+		{"missing", false, "no tool of the module"},
+	} {
+		if got := m.Unpressed(row.name); got != row.unpressed {
+			t.Errorf("Unpressed(%s) = %v, want %v: %s", row.name, got, row.unpressed, row.what)
+		}
+	}
+	if (*Manifest)(nil).Unpressed("x.y") {
+		t.Errorf("a missing manifest has no tool a press cannot stand for")
+	}
+}
+
 func TestFreeText(t *testing.T) {
 	for _, row := range []struct {
 		schema string

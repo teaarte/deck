@@ -142,7 +142,7 @@ func (f *finds) pages(ctx context.Context, page func(skip, lim int64) ([]db.Sear
 // mayFind is a hit the actor reads: a process of a project it is within, a document as document_get gives it.
 func (s *Service) mayFind(ctx context.Context, act registry.Actor, r db.SearchMemoryRow) bool {
 	if r.ProjectID == 0 {
-		return true
+		return access.Workspace(act) == nil
 	}
 	p, err := s.St.Q.GetProject(ctx, r.ProjectID)
 	if err != nil {

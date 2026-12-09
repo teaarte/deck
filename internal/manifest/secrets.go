@@ -68,8 +68,11 @@ func (m *Manifest) Keys() []string {
 }
 
 // serverSecrets are the secrets MCP servers of a manifest get in their environment.
-func serverSecrets(m *Manifest) []string {
-	b, _ := json.Marshal(m.Tools.MCP)
+func serverSecrets(m *Manifest) []string { return secretRefs(m.Tools.MCP) }
+
+// secretRefs are the names of $secret.<name> in v as JSON.
+func secretRefs(v any) []string {
+	b, _ := json.Marshal(v)
 	var out []string
 	for _, s := range SecretRef.FindAllSubmatch(b, -1) {
 		out = append(out, string(s[1]))
@@ -79,11 +82,7 @@ func serverSecrets(m *Manifest) []string {
 
 // toolSecrets are the secrets an HTTP tool sends: $secret.<name> in its request and the names in auth.
 func toolSecrets(t HTTPTool) []string {
-	b, _ := json.Marshal([]any{t.URL, t.Headers, t.Body})
-	var out []string
-	for _, s := range SecretRef.FindAllSubmatch(b, -1) {
-		out = append(out, string(s[1]))
-	}
+	out := secretRefs([]any{t.URL, t.Headers, t.Body})
 	a := t.AuthOf()
 	for _, n := range []string{a.Secret, a.ClientID, a.ClientSecret, a.Kept()} {
 		if n != "" {

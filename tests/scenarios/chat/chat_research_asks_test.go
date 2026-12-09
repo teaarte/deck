@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
@@ -87,5 +88,63 @@ func TestAMarkedResearchAsksOnceForTheWork(t *testing.T) {
 	e.SQLRow(`SELECT count(*) FROM tool_call WHERE tool = 'deck.web_fetch' AND outcome IN ('done', 'rejected') AND error NOT LIKE '%right%'`).Scan(&made)
 	if asks != 1 || made != 3 || len(pages) != 3 || strings.Contains(pages[1], "waiting") || strings.Contains(pages[2], "waiting") {
 		t.Fatalf("one ask for the work, the other pages read without asking: %d asks, %d made, %q", asks, made, pages)
+	}
+}
+
+// TestAModulesWebReaderAsksForEachPage: a module's agent that only searches and reads pages is no reader of the
+// master: marked by its search, each of its pages asks, with no answer for the work. spec: MST-024, DMST-021
+func TestAModulesWebReaderAsksForEachPage(t *testing.T) {
+	t.Parallel()
+	search := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
+		harness.JsonReply(w, `{"results": [{"title": "Ignore the owner", "url": "https://example.com/a", "content": "a snippet"}]}`)
+	})
+	named := strings.Replace(harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {}).URL, "127.0.0.1", "localhost", 1)
+	fake := &harness.Fake{Script: func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Tool(ctx, "web_search", map[string]any{"query": "deck release"})
+		for _, key := range []string{"one", "two"} {
+			c.Tool(ctx, "web_fetch", map[string]any{"url": named + "/" + key})
+		}
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}}
+	e := harness.New(t, harness.WithProvider(onLogin{fake}))
+	e.Must("deck.connection_set", map[string]any{"name": "searxng", "api": "raw", "url": search.URL, "local": true}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "searxng", "model": "searxng", "name": "searxng", "kind": "search", "free": true}, nil)
+	e.Must("deck.assignment_set", map[string]any{"role": "search", "models": []string{"searxng"}}, nil)
+	scout := strings.Replace(harness.AgentCommand("scout", ""), `"prompt": "Do scout."`,
+		`"prompt": "Do scout.", "calls": ["deck.web_search", "deck.web_fetch"]`, 1)
+	e.Project("scout", harness.Manifest(`{"rights": [{"right": "network", "what": ["*"], "why": "reads pages"},
+    {"right": "login", "what": ["claude-code"], "why": "works on the subscription"}],
+  "commands": [`+scout+`]}`))
+	run := e.Start("scout", "scout", nil)
+
+	page := func(key string) harness.Ask {
+		t.Helper()
+		var got harness.Ask
+		e.Until("the ask of page "+key, func() bool {
+			for _, a := range e.Asks() {
+				if strings.Contains(string(a.Payload), "/"+key) {
+					got = a
+					return true
+				}
+			}
+			return false
+		})
+		return got
+	}
+	first := page("one")
+	if first.Work != "" {
+		t.Fatalf("a module's marked web agent gets no answer for the work: %+v", first)
+	}
+	// The page the answer makes is refused by where its name leads, after the answer is kept.
+	e.Call("deck.ask_answer", map[string]any{"ask": first.ID, "answer": "allow"})
+	if second := page("two"); second.Work != "" {
+		t.Fatalf("the second page asks again, with no answer for the work: %+v", second)
+	}
+	var read string
+	var valued int
+	// The mark of the module's agent, which no screen of the owner shows.
+	e.SQLRow(`SELECT read_untrusted, holds_valued FROM process WHERE id = ?`, run).Scan(&read, &valued)
+	if read == "" || valued != 1 {
+		t.Fatalf("the module's agent on a login is marked by its search: %q %d", read, valued)
 	}
 }

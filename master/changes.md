@@ -1566,3 +1566,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   and until a yes its calls there are refused. A name granted at enabling or on the Rights screen reaches its local
   address only after such a request. An agent's shell reaches a granted local name of `who: agent` through its door.
   Modules: nothing.
+- 2026-12-09: an automation token whose `data` right is not `*` finds no document of the workspace by
+  `deck.memory_search` and reads no theme (`deck.themes_list`, `deck.theme_get` are refused). A tool of a module's
+  MCP server given a `$secret` (in its `env` or `url`) is a tool with a key: a button's `allows` stands for none of
+  its calls. Only the master's reader `master.research` reads its pages by one answer for the work; a module's agent
+  that only searches and reads pages asks for each page once its turn is marked, as before.
+  Modules: drop from `allows` the tools of an MCP server that gets a `$secret`.

@@ -70,7 +70,7 @@ func Unpressed(right string) bool {
 }
 
 // Unpressed says a press never stands for a call of the module's own tool name: an HTTP tool with a key or a right
-// of Unpressed, or a tool of its MCP server with such a right.
+// of Unpressed, or a tool of its MCP server with such a right or a server given a key.
 func (m *Manifest) Unpressed(name string) bool {
 	if m == nil {
 		return false
@@ -83,7 +83,7 @@ func (m *Manifest) Unpressed(name string) bool {
 	}
 	server, tool, ok := strings.Cut(name, ".")
 	s, declared := m.Tools.MCP.Servers[server]
-	return ok && declared && Unpressed(ServerRight(s, tool))
+	return ok && declared && (Unpressed(ServerRight(s, tool)) || len(secretRefs(s)) > 0)
 }
 
 // Literal says every value of the call is one the manifest writes, with no expression over the row or a setting.

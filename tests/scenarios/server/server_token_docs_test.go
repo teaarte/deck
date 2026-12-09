@@ -17,7 +17,22 @@ func TestATokenReadsWorkspaceDocumentsOnlyWithEveryModule(t *testing.T) {
 	var d struct{ ID int64 }
 	e.Must("deck.document_get", map[string]any{"name": skill}, &d)
 	e.Must("deck.document_save", map[string]any{"project": "notes", "name": "notes/plan.md", "kind": "doc", "text": "a plan"}, nil)
-	deck := []string{"deck.document_get", "deck.documents_list", "deck.document_save"}
+	e.Must("deck.document_save", map[string]any{"name": "skills/zephyrine/SKILL.md", "kind": "skill", "text": "---\nname: zephyrine\ndescription: Zephyrine steps.\n---\nzephyrine steps"}, nil)
+	deck := []string{"deck.document_get", "deck.documents_list", "deck.document_save", "deck.memory_search", "deck.themes_list", "deck.theme_get"}
+	found := func(tok string) bool {
+		t.Helper()
+		var hits []struct{ Name string }
+		e.As(tok).Must("deck.memory_search", map[string]any{"query": "zephyrine"}, &hits)
+		return len(hits) > 0
+	}
+	themes := func(tok string, want int) {
+		t.Helper()
+		for _, c := range []string{"deck.themes_list", "deck.theme_get"} {
+			if code, out := e.As(tok).Call(c, map[string]any{}); code != want {
+				t.Fatalf("%s answers %d, not %d: %s", c, code, want, out)
+			}
+		}
+	}
 	refused := func(tok string, in map[string]any, want string) {
 		t.Helper()
 		if code, out := e.As(tok).Call("deck.document_get", in); code != 403 || !strings.Contains(string(out), want) {
@@ -38,11 +53,19 @@ func TestATokenReadsWorkspaceDocumentsOnlyWithEveryModule(t *testing.T) {
 		t.Fatalf("a token whose data names one module lists no document of the workspace: %d %s", code, out)
 	}
 	reads(reader, map[string]any{"project": "notes", "name": "notes/plan.md"})
+	if found(reader) {
+		t.Fatal("a token whose data names one module finds no skill of the workspace by memory_search")
+	}
+	themes(reader, 403)
 
 	_, all := e.TokenWith(map[string]any{"name": "all", "commands": deck, "data": []string{"*"}})
 	reads(all, map[string]any{"name": skill})
 	reads(all, map[string]any{"document": d.ID})
 	e.As(all).Must("deck.documents_list", map[string]any{}, nil)
+	if !found(all) {
+		t.Fatal("a token of data * finds a skill of the workspace by memory_search")
+	}
+	themes(all, 200)
 	if code, out := e.As(all).Call("deck.document_save", map[string]any{"name": "notes/mine.md", "kind": "doc", "text": "x"}); code != 403 ||
 		!strings.Contains(string(out), "only when its modules right is *") {
 		t.Fatalf("data * reads the workspace's documents and changes none: %d %s", code, out)

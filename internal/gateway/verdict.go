@@ -232,12 +232,15 @@ func (g *Gateway) exit(ctx context.Context, act registry.Actor, m *manifest.Mani
 	return err != nil || !cm.HoldsMarked(granted, n)
 }
 
-// reads says the turn of act is a reader of the web: its command is an agent of manifest.Command.WebOnly.
-// spec: MST-024
+// reads says the turn of act is the master's reader of the web: a command of the built-in project that is an agent
+// of manifest.Command.WebOnly. spec: MST-024
 func (g *Gateway) reads(ctx context.Context, act registry.Actor) (bool, error) {
 	p, live, err := g.turn(ctx, act)
 	if err != nil || !live || act.ProjectID == 0 {
 		return false, err
+	}
+	if proj, err := g.st.Q.GetProject(ctx, act.ProjectID); err != nil || proj.Builtin != 1 {
+		return false, none(err)
 	}
 	m, _, err := docs.Rights(ctx, g.st.Q, act.ProjectID)
 	if err != nil {

@@ -33,40 +33,6 @@ func TestTheFirstRunSearchesThroughSearXNGBesideDeck(t *testing.T) {
 			t.Fatalf("a deck with its search does not warn of none: %+v", h)
 		}
 	}
-	// A base migrated before, run again: the setup stays one.
-	e.Rewind(88)
-	e = e.Restart()
-	if c, m, _, assigned := searchSetUp(e); c != 1 || m != 1 || assigned != `["searxng"]` {
-		t.Fatalf("the setup of search is made once: %d connections, %d models, %q", c, m, assigned)
-	}
-}
-
-// TestTheFirstRunLeavesTheSearchOfTheOwnerAlone: a deck where the owner set up a search of their own, or removed the
-// one of SearXNG, gets none back from an update.
-func TestTheFirstRunLeavesTheSearchOfTheOwnerAlone(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t)
-	e.Must("deck.connection_set", map[string]any{"name": "mine", "api": "raw", "url": "http://127.0.0.1:8888", "local": true}, nil)
-	e.Must("deck.model_set", map[string]any{"connection": "mine", "model": "mine", "name": "mine", "kind": "search", "free": true}, nil)
-	e.Must("deck.assignment_set", map[string]any{"role": "search", "models": []string{"mine"}}, nil)
-	e.Must("deck.model_delete", map[string]any{"name": "searxng"}, nil)
-	e.Must("deck.connection_delete", map[string]any{"name": "searxng"}, nil)
-	// A base of a deck before SearXNG beside it.
-	e.Rewind(88)
-	e = e.Restart()
-	if c, m, _, assigned := searchSetUp(e); c != 0 || m != 0 || assigned != `["mine"]` {
-		t.Fatalf("an update leaves the owner's search alone: %d connections, %d models, %q", c, m, assigned)
-	}
-
-	// The owner's own connection named searxng stays as the owner set it, with no search assigned.
-	e.Must("deck.assignment_set", map[string]any{"role": "search", "models": []string{}}, nil)
-	e.Must("deck.connection_set", map[string]any{"name": "searxng", "api": "raw", "url": "http://127.0.0.1:8888", "local": true}, nil)
-	// A base of a deck before SearXNG beside it, again.
-	e.Rewind(88)
-	e = e.Restart()
-	if c, m, url, assigned := searchSetUp(e); c != 1 || m != 0 || url != "http://127.0.0.1:8888" || assigned != "" {
-		t.Fatalf("an update leaves the owner's connection searxng alone: %d connections, %d models, %q, %q", c, m, url, assigned)
-	}
 }
 
 // TestASearchBesideDeckThatIsNotThereSaysHowToGetIt: a deck without SearXNG beside it, as the binary or an older

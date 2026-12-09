@@ -70,11 +70,6 @@ func TestMemorySearchFindsAWordInItsOtherForms(t *testing.T) {
 	fact("tree-plain", "Елка стоит до февраля")
 	fact("stack", "Servers are written in Go behind port 7700 with API v2 and good tests")
 	fact("old", "Старые заметки хранятся в архиве")
-	// A base of a deck before the trigram index: its facts not in this index yet.
-	e.SQL(`DELETE FROM memory_fts`)
-	// The migration of the trigram index builds it from the facts again.
-	e.Rewind(68)
-	e = e.Restart()
 
 	found := func(q string, want ...string) {
 		t.Helper()

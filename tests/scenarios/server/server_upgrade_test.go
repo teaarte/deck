@@ -15,6 +15,7 @@ import (
 	"deck2/internal/app"
 	deckhome "deck2/internal/home"
 	"deck2/internal/registry"
+	"deck2/internal/upgrade"
 	"deck2/tests/harness"
 )
 
@@ -113,21 +114,79 @@ func TestAnOlderDeckStartsNotOnABaseANewerOneMigrated(t *testing.T) {
 	t.Logf("%s", out)
 }
 
-// TestABaseOfADeckBeforeV02DoesNotStart: deck updates from v0.2.0 on; a base of v0.1 is refused before it is touched,
-// with the way through v0.3.2, and keeps no snapshot.
-func TestABaseOfADeckBeforeV02DoesNotStart(t *testing.T) {
+// TestABaseOfADeckBeforeV032DoesNotStart: deck updates from v0.3.2 on; a base of v0.3.2 opens, one of v0.3.1 is
+// refused before it is touched, with the way through v0.3.2, and keeps no snapshot. spec: OPS-014, DOPS-013
+func TestABaseOfADeckBeforeV032DoesNotStart(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	home := e.App.Cfg.Home
-	// The last migration of v0.1.1, which deck shows nowhere.
-	e.SQL(`DELETE FROM goose_db_version WHERE version_id > 53`)
+	// The base of v0.3.2: its last migration is 90.
+	e.Rewind(91)
+	e = e.Restart()
+	// The migrations of a base v0.3.1 left, its last 80, which deck shows nowhere.
+	e.SQL(`DELETE FROM goose_db_version WHERE version_id > 80`)
+	// The last migrations of v0.3.1 as its base lists them.
+	e.SQL(`INSERT INTO goose_db_version (version_id, is_applied) VALUES (79, 1), (80, 1)`)
 	e.Stop()
 	_, err := app.New(app.Config{Home: home}, &harness.Fake{})
-	if err == nil || !strings.Contains(err.Error(), "before v0.2.0 (migration 53)") || !strings.Contains(err.Error(), "update it to v0.3.2 first") {
-		t.Fatalf("a base of v0.1 is refused with the way through v0.3.2: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "before v0.3.2 (migration 80)") || !strings.Contains(err.Error(), "update it to v0.3.2 first") {
+		t.Fatalf("a base of v0.3.1 is refused with the way through v0.3.2: %v", err)
 	}
-	if snaps, _ := filepath.Glob(filepath.Join(deckhome.Layout(home).State(), "backups", "update-*")); len(snaps) != 0 {
-		t.Fatalf("a refused base keeps no snapshot: %v", snaps)
+	snaps, _ := filepath.Glob(filepath.Join(deckhome.Layout(home).State(), "backups", "update-*"))
+	if len(snaps) != 1 {
+		t.Fatalf("the base of v0.3.2 was kept once as it opened, the refused one not: %v", snaps)
+	}
+}
+
+// oldWhy is a why format 17 of v0.3.2 wrote for a right it carried over from format 16.
+const oldWhy = "its domains in format 16"
+
+// TestAStartRewritesWhatV032Wrote: a message of deck that named its ask or run in its key keeps them in its state, and a
+// why of v0.3.2's format 17 becomes the one deck writes now. spec: OPS-014, MOD-004
+func TestAStartRewritesWhatV032Wrote(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("old", harness.Manifest(`{"rights": [{"right": "network", "what": ["example.com"], "why": "`+oldWhy+`"}]}`))
+	// A topic and the messages of deck v0.3.2 wrote in it, which deck shows nowhere.
+	e.SQL(`INSERT INTO chat_topic (id, workspace_id, title) VALUES (900, 1, 'older')`)
+	// The messages with their ask and run in their keys, as v0.3.2 wrote them.
+	e.SQL(`INSERT INTO chat_message (topic_id, role, text, context, process_id, retry_key) VALUES
+		(900, 'deck', 'waits', '{"state":"waiting"}', 7, 'deck:7:ask:12'),
+		(900, 'deck', 'done', '', 7, 'deck:7:end:2026-11-01T00:00:00.000Z')`)
+	// The base before the migration that rewrites them.
+	e.Rewind(108)
+	e = e.Restart()
+	var ask int64
+	var state, run string
+	// The state of the messages, which deck shows nowhere.
+	e.SQLRow(`SELECT json_extract(context, '$.ask'), json_extract(context, '$.state') FROM chat_message WHERE text = 'waits'`).Scan(&ask, &state)
+	// The state of the message of the end, which deck shows nowhere.
+	e.SQLRow(`SELECT json_extract(context, '$.run') FROM chat_message WHERE text = 'done'`).Scan(&run)
+	if ask != 12 || state != "waiting" || run != "2026-11-01T00:00:00.000Z" {
+		t.Fatalf("the ask and the run of the key are in the state: %d %q %q", ask, state, run)
+	}
+	var doc struct{ Text string }
+	e.Must("deck.document_get", map[string]any{"project": "old", "name": "manifest.json"}, &doc)
+	if strings.Contains(doc.Text, oldWhy) || !strings.Contains(doc.Text, upgrade.Carried) {
+		t.Fatalf("the why of v0.3.2 is the one deck writes now: %s", doc.Text)
+	}
+}
+
+// TestAnImportOfV032GetsTheWhysDeckWritesNow: a module exported by v0.3.2 in format 17 imports with the why deck writes
+// for a right carried over, not the one v0.3.2 wrote. spec: MOD-004, DMOD-004
+func TestAnImportOfV032GetsTheWhysDeckWritesNow(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	dir := t.TempDir()
+	m := `{"version": 17, "rights": [{"right": "network", "what": ["example.com"], "why": "` + oldWhy + `"}]}`
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(m), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.Must("deck.project_import", map[string]any{"folder": dir, "name": "exported"}, nil)
+	var doc struct{ Text string }
+	e.Must("deck.document_get", map[string]any{"project": "exported", "name": "manifest.json"}, &doc)
+	if strings.Contains(doc.Text, oldWhy) || !strings.Contains(doc.Text, upgrade.Carried) {
+		t.Fatalf("the module of v0.3.2 is stored with the why deck writes now: %s", doc.Text)
 	}
 }
 

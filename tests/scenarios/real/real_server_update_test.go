@@ -35,25 +35,19 @@ import (
 	"deck2/tests/harness"
 )
 
-// releases are the released versions of deck from the floor of updates, v0.2.0, oldest first; an owner updates from
+// releases are the released versions of deck from the floor of updates, v0.3.2, oldest first; an owner updates from
 // any of them.
-var releases = []string{"v0.2.0", "v0.2.1", "v0.2.2", "v0.3.0", "v0.3.1", "v0.3.2"}
+var releases = []string{"v0.3.2"}
 
 // candidateVersion is the version the binary of this tree is released as in the test, newer than every release.
 const candidateVersion = "v0.4.0"
 
-// format17 says release v reads manifests of format 17, as v0.3.2 does; the releases before it read format 16.
-func format17(v string) bool { return v >= "v0.3.2" }
-
-// keptManifest is a module of the format release v reads with records, its domain, an internal HTTP tool that names a
-// secret and an external one the owner never allowed; in format 17 as this tree raises the one of format 16.
-func keptManifest(v string) string {
-	if format17(v) {
-		// The module has no views, so format 18 changed only its number.
-		current := fmt.Sprintf(`"version": %d`, manifest.FormatVersion)
-		return strings.Replace(upgrade.Manifest(keptManifest16()), current, `"version": 17`, 1)
-	}
-	return keptManifest16()
+// keptManifest is a module of format 17, which the releases read, with records, its domain, an internal HTTP tool that
+// names a secret and an external one the owner never allowed, as this tree raises the one of format 16.
+func keptManifest() string {
+	// The module has no views, so format 18 changed only its number.
+	current := fmt.Sprintf(`"version": %d`, manifest.FormatVersion)
+	return strings.Replace(upgrade.Manifest(keptManifest16()), current, `"version": 17`, 1)
 }
 
 // keptManifest16 is the module of keptManifest in format 16.
@@ -156,14 +150,9 @@ func (b *bare) fromImage(v string) {
 	}
 	b.in("docker", "tag", "ghcr.io/teaarte/deck:"+v, "ghcr.io/teaarte/deck:latest")
 	b.compose("up", "-d")
-	if v == "v0.2.0" {
-		// deck pair of v0.2.0 as root wrote a code its deck did not read; its owners ran it as deck.
-		b.pairAs = "deck"
-	}
 	cookie := b.signIn()
-	b.pairAs = ""
-	b.keep(cookie, v)
-	held := b.held(cookie, v)
+	b.keep(cookie)
+	held := b.rightsOf(cookie)
 	b.logins()
 	b.codex("deck", home.Layout(b.home).Login("codex"))
 
@@ -264,8 +253,8 @@ func (b *bare) fromBinary(v string) {
 		"--entrypoint", "/srv/bin/deck", "ghcr.io/teaarte/deck:candidate")
 	b.ctr, b.exe, b.home, b.origin = "deck-bin", "/srv/bin/deck", "/srv/home", "http://deck.localhost:7700"
 	cookie := b.signIn()
-	b.keep(cookie, v)
-	held := b.held(cookie, v)
+	b.keep(cookie)
+	held := b.rightsOf(cookie)
 	b.logins()
 	var ver struct {
 		Version, Variant, Latest string
@@ -317,10 +306,10 @@ func (b *bare) put(path string, data []byte) {
 	}
 }
 
-// keep puts in a deck of version v what its owner keeps: a module with records, a secret it names and a document.
-func (b *bare) keep(cookie, v string) {
+// keep puts in a deck of a release what its owner keeps: a module with records, a secret it names and a document.
+func (b *bare) keep(cookie string) {
 	b.t.Helper()
-	b.must(cookie, "deck.project_create", map[string]any{"name": "kept", "manifest": keptManifest(v)})
+	b.must(cookie, "deck.project_create", map[string]any{"name": "kept", "manifest": keptManifest()})
 	b.must(cookie, "deck.record_upsert", map[string]any{"project": "kept", "collection": "items",
 		"records": "{\"name\": \"first\", \"size\": 1}\n{\"name\": \"second\", \"size\": 2}"})
 	b.must(cookie, "deck.secret_set", map[string]any{"project": "kept", "name": "key", "value": keptSecret})
@@ -418,15 +407,6 @@ func (b *bare) secret(sealed bool) string {
 	return v
 }
 
-// held are the rights the module of a release of format 17 holds before the update, by "right subject"; nil before it.
-func (b *bare) held(cookie, v string) map[string]string {
-	b.t.Helper()
-	if !format17(v) {
-		return nil
-	}
-	return b.rightsOf(cookie)
-}
-
 // rightsOf are the answers to the rights of the kept module, by "right subject".
 func (b *bare) rightsOf(cookie string) map[string]string {
 	var rows []struct{ Right, Who, Subject, Answer string }
@@ -438,8 +418,7 @@ func (b *bare) rightsOf(cookie string) map[string]string {
 	return got
 }
 
-// rights checks the manifest is of the current format and the rights its old fields stood for, or from a release of
-// format 17 the rights held before: what the owner granted is always, the external tool never allowed asks at first use.
+// rights checks the manifest is of the current format and the module holds the rights it held before the update.
 func (b *bare) rights(cookie string, held map[string]string) {
 	t := b.t
 	t.Helper()
@@ -449,13 +428,8 @@ func (b *bare) rights(cookie string, held map[string]string) {
 		strings.Contains(doc.Text, `"class"`) {
 		t.Fatalf("the manifest of the module is of format %d: %s", manifest.FormatVersion, doc.Text)
 	}
-	got := b.rightsOf(cookie)
-	want := map[string]string{"network example.com": "always", "data get": "always", "send put": ""}
-	if held != nil {
-		want = held
-	}
-	if !maps.Equal(got, want) {
-		t.Fatalf("the module holds the rights its old manifest stood for, %v: %v", want, got)
+	if got := b.rightsOf(cookie); !maps.Equal(got, held) {
+		t.Fatalf("the module holds the rights it held before the update, %v: %v", held, got)
 	}
 }
 

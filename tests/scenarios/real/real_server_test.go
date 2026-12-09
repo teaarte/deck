@@ -73,8 +73,6 @@ type bare struct {
 	caddy string
 	// ctr is the container of a deck run as a binary, not by compose; exe its binary there and home its folder.
 	ctr, exe, home string
-	// pairAs is the user deck pair runs as, root's as README runs it when empty.
-	pairAs string
 }
 
 // candidate is deck's image and the test as a model, built once for every bare docker of the run.
@@ -279,7 +277,7 @@ func (b *bare) signIn() string {
 func (b *bare) pair() string {
 	b.t.Helper()
 	// As README runs it: as root, which writes the code as the user of deck.
-	out, err := b.deck(b.pairAs, b.exe, "pair").CombinedOutput()
+	out, err := b.deck("", b.exe, "pair").CombinedOutput()
 	m := regexp.MustCompile(regexp.QuoteMeta(b.origin) + `/#pair=([A-Za-z0-9_-]+)`).FindStringSubmatch(string(out))
 	if err != nil || m == nil {
 		b.t.Fatalf("deck pair prints a link of %s: %v %s", b.origin, err, out)

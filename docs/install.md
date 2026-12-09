@@ -259,17 +259,15 @@ snapshot is back ([restoring a snapshot](#restoring-a-snapshot)).
 
 ### Updating from an older release
 
-Every release from v0.2.0 on updates to the current one with its data: modules and their records, secrets, documents,
-the logins of the CLIs and paired devices (a test updates each released image from v0.2.0 and the v0.3.2 binary).
+Every release from v0.3.2 on updates to the current one with its data: modules and their records, secrets, documents,
+the logins of the CLIs and paired devices (a test updates the released image and binary of v0.3.2).
 Before updating, keep a copy of the volume or a snapshot (Settings → Advanced): an older deck is not tested on a
 database a newer one migrated. The floor rises only by a decision of its own, not with every minor release.
 
-- **From v0.1.** A database of v0.1 is refused at start, before anything touches it, with the advice in the log.
-  Update to v0.3.2 first, as the README of v0.3.2 says (its image copies the logins of v0.1's volume `agents` into
-  deck's), start it once, then update on. A binary of v0.1 updates to v0.3.2 by hand first.
-- **The image, from v0.2.** Update with the install line, which downloads the new `compose.yaml`: after v0.3.1 it runs
-  SearXNG beside deck, the search the update assigns. `docker compose pull` alone leaves it out, and the health of
-  `model:searxng` says so at the first search.
+- **From before v0.3.2.** A database of an older release is refused at start, before anything touches it, with the
+  advice in the log. Update to v0.3.2 first, as the README of v0.3.2 says (its image copies the logins of v0.1's volume
+  `agents` into deck's), start it once, then update on. A binary older than v0.3.2 updates to v0.3.2 by hand first.
+- **The image, from v0.3.2.** Update with the install line, which downloads the new `compose.yaml`.
 - **The image `deck:local`, built from a checkout.** `sh install.sh` in the checkout: it pulls master, builds
   `deck:local` and restarts deck with it (Settings → Health, the row `update`, says the same).
 - **A released binary.** Settings → Advanced → **Update**: deck checks the signed `release.json`, takes the same build

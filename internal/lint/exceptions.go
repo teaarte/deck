@@ -63,7 +63,7 @@ var exceptions = map[string][]string{
 		"internal/app/signins/agent_login.go#Service.agentLogin", "internal/auth/auth.go#ErrSignIn",
 		"internal/auth/browser.go#ErrUnknown", "internal/auth/codes.go#WriteCode", "internal/auth/passkey.go#relying",
 		"internal/egress/node.go#NodeConn", "internal/egress/node.go#dialLoopback", "internal/files/files.go#Save",
-		"internal/files/light.go#Thumb", "internal/home/home.go#Open", "internal/modelproxy/hops.go#queued",
+		"internal/files/light.go#Thumb", "internal/modelproxy/hops.go#queued",
 		"internal/node/hub.go#Hub.Probe",
 	},
 }

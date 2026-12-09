@@ -13,15 +13,15 @@ import (
 )
 
 // Migrations are the Go migrations of the base, by version.
-var Migrations = append([]*goose.Migration{}, masterSleep, format17, frozen, format18, theme19, incident)
+var Migrations = append([]*goose.Migration{}, frozen, format18, theme19, incident, older)
 
-// Floor is the last migration of v0.2.0, the oldest release a base updates from.
-const Floor = 64
+// Floor is the last migration of v0.3.2, the oldest release a base updates from.
+const Floor = 90
 
-// Floored refuses a base of a deck older than v0.2.0: it updates to v0.3.2 first.
+// Floored refuses a base of a deck older than v0.3.2: it updates to v0.3.2 first.
 func Floored(from, _ int64, _ func(string) error) error {
 	if from < Floor {
-		return fmt.Errorf("the base was left by a deck before v0.2.0 (migration %d): update it to v0.3.2 first, then to this "+
+		return fmt.Errorf("the base was left by a deck before v0.3.2 (migration %d): update it to v0.3.2 first, then to this "+
 			"release (docs/install.md, \"Updating from an older release\")", from)
 	}
 	return nil

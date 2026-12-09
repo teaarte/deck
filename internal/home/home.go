@@ -124,7 +124,7 @@ func (l Layout) Secrets(workspace int64) string { return l.state("secrets", fmt.
 // Keys holds the API keys of the connections of a workspace, a file each, apart from the secrets of modules.
 func (l Layout) Keys(workspace int64) string { return l.state("keys", fmt.Sprint(workspace)) }
 
-// Open makes deck's folder ready: mode 700, of the current layout, with state/ and the folder of runs.
+// Open makes deck's folder ready: mode 700, with state/ and the folder of runs.
 func Open(dir string) (Layout, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
@@ -133,26 +133,12 @@ func Open(dir string) (Layout, error) {
 		return "", err
 	}
 	l := Layout(dir)
-	if old := l.Old(); len(old) > 0 {
-		return "", fmt.Errorf("deck: %s holds a deck of an older layout (%s); move it away and start again, deck makes state/ and work/", dir, strings.Join(old, ", "))
-	}
 	for _, d := range []string{l.State(), l.Runs()} {
 		if err := os.MkdirAll(d, 0o700); err != nil {
 			return "", err
 		}
 	}
 	return l, nil
-}
-
-// Old lists what deck kept in its folder before state/ and work/; deck does not start on such a folder.
-func (l Layout) Old() []string {
-	var out []string
-	for _, n := range []string{"deck.db", "token", "secrets", "files", "projects", "runs", "backups", "mcp"} {
-		if _, err := os.Stat(filepath.Join(string(l), n)); err == nil {
-			out = append(out, n)
-		}
-	}
-	return out
 }
 
 // Runs holds a folder per run of an agent or a script: the files it hands back in results, its work and its log in

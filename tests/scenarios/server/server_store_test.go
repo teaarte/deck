@@ -93,19 +93,6 @@ func TestAWriteOutsideATransactionFailsLoudly(t *testing.T) {
 	_, _ = e.App.Store.Q.SetHealth(context.Background(), db.SetHealthParams{Subject: "x", Status: "ok"})
 }
 
-// TestADeckOfAnOlderLayoutDoesNotStart: a folder with deck's files outside state/ and work/ is refused, so nothing of
-// it lies open next to the folders agents work in.
-func TestADeckOfAnOlderLayoutDoesNotStart(t *testing.T) {
-	t.Parallel()
-	home := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, "deck.db"), []byte("old"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.New(app.Config{Home: home}, &harness.Fake{}); err == nil || !strings.Contains(err.Error(), "older layout (deck.db)") {
-		t.Fatalf("deck does not start on a folder of the older layout: %v", err)
-	}
-}
-
 // TestAReadWhileATransactionIsOpenDoesNotWait: reads go past the one writer, so a long transaction (a snapshot,
 // a manifest saved) holds no screen, and a read of another context inside a transaction does not stall deck.
 func TestAReadWhileATransactionIsOpenDoesNotWait(t *testing.T) {

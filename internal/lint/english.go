@@ -14,17 +14,17 @@ import (
 
 // Russian are the files that keep Russian, each with why; a folder ends in /. The list only shrinks.
 var Russian = map[string]string{
-	"install.sh":                       "a Russian yes to the installer's question",
-	"internal/app/documents/search.go": "Russian endings and the letter yo of the search of memory",
-	"internal/store/migrations/00068_memory_trigram.sql": "the Russian yo folded in the index of memory",
-	"web/src/settings/Appearance.tsx":                    "the name of the Russian language in Russian",
-	"web/dist/":                                          "the build of the client: ru.json and libraries",
-	"skills/module-builder/SKILL.md":                     "examples of a module's translations",
-	"starters/free-models/custom/grid.html":              "the Russian words of the module's own block",
-	"tests/harness/manifests.go":                         "modules with Russian translations",
-	"tests/harness/screen.go":                            "a module with Russian translations",
-	"tests/lint/testdata/bad/internal/words/ru.json":     "a dictionary of the check of words",
-	"tests/lint/testdata/english/":                       "the planted lines of the check of this check",
+	"install.sh":                                     "a Russian yes to the installer's question",
+	"internal/app/documents/search.go":               "Russian endings and the letter yo of the search of memory",
+	"internal/store/migrations/00090_base.sql":       "the Russian yo folded in the index of memory",
+	"web/src/settings/Appearance.tsx":                "the name of the Russian language in Russian",
+	"web/dist/":                                      "the build of the client: ru.json and libraries",
+	"skills/module-builder/SKILL.md":                 "examples of a module's translations",
+	"starters/free-models/custom/grid.html":          "the Russian words of the module's own block",
+	"tests/harness/manifests.go":                     "modules with Russian translations",
+	"tests/harness/screen.go":                        "a module with Russian translations",
+	"tests/lint/testdata/bad/internal/words/ru.json": "a dictionary of the check of words",
+	"tests/lint/testdata/english/":                   "the planted lines of the check of this check",
 }
 
 // RussianTests are the scenario tests of the Russian locale, of Russian text and of a cut of letters wider than a

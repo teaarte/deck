@@ -129,16 +129,8 @@ func (s *Service) tell(ctx context.Context, p db.Process) error {
 }
 
 // stillAsks says the ask a message of a waiting work told of is still open.
-func (s *Service) stillAsks(ctx context.Context, m db.ChatMessage, it toldState) bool {
-	id := it.Ask
-	if id == 0 {
-		// A message an older deck wrote names its ask in its key.
-		var process int64
-		if _, err := fmt.Sscanf(m.RetryKey, "deck:%d:ask:%d", &process, &id); err != nil {
-			return true
-		}
-	}
-	a, err := s.St.Q.GetAsk(ctx, id)
+func (s *Service) stillAsks(ctx context.Context, it toldState) bool {
+	a, err := s.St.Q.GetAsk(ctx, it.Ask)
 	return err != nil || a.State == ask.StateOpen
 }
 
@@ -150,15 +142,6 @@ func workKey(p db.Process) string {
 // runOf names the run of a work: its start, or the last time it went on.
 func runOf(p db.Process) string {
 	return cmp.Or(p.ReopenedAt.String, p.StartedAt)
-}
-
-// toldRun is the run a message of deck tells of; a message an older deck wrote names it in its key.
-func toldRun(m db.ChatMessage, it toldState) string {
-	if it.Run != "" {
-		return it.Run
-	}
-	run, _ := strings.CutPrefix(m.RetryKey, fmt.Sprintf("deck:%d:end:", m.ProcessID))
-	return run
 }
 
 // toldView is how a work started from the topic ended or what it waits for, in the owner's words.
@@ -181,7 +164,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 	var it toldState
 	_ = json.Unmarshal([]byte(m.Context), &it)
 	proj, _ := s.St.Q.GetProject(ctx, p.ProjectID)
-	if !slices.Contains(process.Final, it.State) && !s.stillAsks(ctx, m, it) {
+	if !slices.Contains(process.Final, it.State) && !s.stillAsks(ctx, it) {
 		// The owner answered what this message told the work waits for: it tells how the work stands now.
 		at := p
 		if slices.Contains(process.Final, p.State) {
@@ -191,7 +174,7 @@ func (s *Service) told(ctx context.Context, m db.ChatMessage, ws map[string]stri
 		return &toldView{procView: procView{ID: p.ID, Project: proj.Name, Command: p.Command, State: at.State, Open: openProcess(p.ID, tr),
 			Shown: process.Show(at, "", false, tr)}}
 	}
-	run := toldRun(m, it)
+	run := it.Run
 	live := slices.Contains(process.Final, it.State) && p.ReopenedAt.Valid && run != runOf(p) &&
 		!slices.Contains(process.Final, p.State)
 	if live {

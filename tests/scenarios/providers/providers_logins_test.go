@@ -200,49 +200,6 @@ func TestRemovingASecondLoginLeavesTheFirst(t *testing.T) {
 	}
 }
 
-// TestTheOwnersLoginRunsAsBeforeAfterTheMigrationOfLogins: a base from before logins were connections migrates its
-// built-in CLIs into logins of their own name; the owner's sign-in stays where it was and its turns run on it.
-func TestTheOwnersLoginRunsAsBeforeAfterTheMigrationOfLogins(t *testing.T) {
-	t.Parallel()
-	c := harness.NewCLI(t)
-	c.ChecksPass()
-	c.Stream(0, "ok.jsonl")
-	c.Models("models.jsonl")
-	e := harness.New(t, harness.WithCLI(c))
-	h := deckhome.Layout(e.App.Cfg.Home)
-	if err := os.MkdirAll(h.Login("claude"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(h.Login("claude"), ".credentials.json"), []byte("owner\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	e.Must("deck.model_set", map[string]any{"connection": "claude-code", "model": "opus", "name": "opus"}, nil)
-	// The base of a deck before logins were connections, to be migrated.
-	e.Rewind(89)
-	e = e.Restart()
-	var agent string
-	// The CLI of a connection, which deck shows nowhere.
-	e.SQLRow(`SELECT agent FROM connection WHERE workspace_id = 1 AND name = 'claude-code'`).Scan(&agent)
-	if agent != "claude-code" {
-		t.Fatalf("the built-in CLI is a login of its own name: %q", agent)
-	}
-	e.Project("plain", harness.OnLogin(harness.PlainManifest))
-	for _, model := range []string{"claude-code", "opus"} {
-		e.UseModels("plain.work", model)
-		id := e.Start("plain", "work", nil)
-		if p := e.WaitState(id, "done", "error"); p.State != "done" {
-			t.Fatalf("%s runs after the migration: %+v", model, p)
-		}
-		env := c.Call(c.Calls()).Env["CLAUDE_CONFIG_DIR"]
-		if env != "" && (lastLogin(c) != "owner" || strings.Contains(env, "claude.")) {
-			t.Fatalf("%s runs on the owner's sign-in in its old place: %q %q", model, env, lastLogin(c))
-		}
-	}
-	if _, err := os.Stat(filepath.Join(e.App.Cfg.Home, "agents", "claude.claude-code")); !os.IsNotExist(err) {
-		t.Fatalf("no folder of a login is made for the built-in one: %v", err)
-	}
-}
-
 // workOf is the work card of a command in models_list.
 func workOf(e *harness.Env, project, command string) (w struct {
 	Project, Command, Model, Why string

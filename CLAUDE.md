@@ -31,7 +31,7 @@ the spec, plans, reviews and session journals; `docs/` keeps only what README li
   `security_opt` lines of `compose.yaml`, needs docker):
   `DECK_LINUX=1 go test ./tests/linux -v`
 - deck's image from `compose.yaml` on a bare docker (docker in docker, Codex on a model of the test), and its update
-  from every release from the floor v0.2.0 (the images v0.2.0–v0.3.2 and the binary of v0.3.2 over the air): `DECK_SERVER=1 go test ./tests/scenarios/real -run TestServer -v`; `compose.yaml` needs
+  from every release from the floor v0.3.2 (its image and its binary over the air): `DECK_SERVER=1 go test ./tests/scenarios/real -run TestServer -v`; `compose.yaml` needs
   `seccomp.json` beside it and the AppArmor profile `deck-box.apparmor` loaded on a host with AppArmor
 - Regenerate SQL code after editing `internal/store/queries/*.sql` (one file per area) or migrations: `sqlc generate`
 - Regenerate the Codex protocol types from the installed CLI: `go generate ./internal/provider/codex`
@@ -71,7 +71,7 @@ hold; look inside a package for the rest.
   the reserved fields of an input (`retry_key`, `allows`) only the registry adds and takes out.
 - `internal/store` — SQLite: one writer (`Tx`; no network or waiting inside), four readers apart that stay open with their pages; a committed write
   publishes the topic of its table (`changes.go`; a table is in a scope or `silent`); SQL goose migrations from the base
-  `00043_base.sql`, the Go ones given to `Open` by `internal/upgrade`; sqlc queries one file per area (`db/` is generated); deck's one clock `Store.Now` (`clock.go`:
+  `00090_base.sql` (the schema of v0.3.2), the Go ones given to `Open` by `internal/upgrade`; sqlc queries one file per area (`db/` is generated); deck's one clock `Store.Now` (`clock.go`:
   `Wall` for the world outside and a deck without a base, `Start` a stopwatch for a wait or a meter in real time).
 - `internal/events` — the bus: a topic with the project and workspace it changed in; no event is dropped. deck's own
   observers only `Follow` it: beside the commits, merged by workspace with the projects changed. Topics are its
@@ -101,8 +101,8 @@ hold; look inside a package for the rest.
   of a URL a manifest names only when public (`With`); `Proxy` of the Door, `Fetch` a page — new outbound HTTP goes
   through it. `AsPublic` lets a test's service on loopback stand for a public one.
 - `internal/upgrade` — what an older deck left raised to what this one reads: the Go migrations of the base
-  (`Migrations`: the sleep of the master, format 17), the floor of updates (`Floored`: a base before v0.2.0 is refused),
-  a manifest of format 16 an import brings raised to 17 (`Manifest`).
+  (`Migrations` after v0.3.2), the floor of updates (`Floored`: a base before v0.3.2 is refused),
+  a manifest of format 16 or 17 an import brings raised to the current one (`Manifest`).
 - `internal/modelproxy` — deck's proxy of models: what a call asks (`AskOf`), one `Handler(Policy)` for scripts and
   agent turns, `SendHops` the one loop of fallbacks, the usage of an answer; every connection, a local one too, goes
   through the transport of its `Target` (`app/models` `Service.target`), the place a node's connection takes.

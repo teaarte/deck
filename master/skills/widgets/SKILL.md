@@ -34,7 +34,7 @@ any theme is of one family and differs only in what it shows and how that lives.
    value that changes, no command worth a press) stays as it is: save nothing for it, neither widget nor skin.
 4. The widget, but not in a run of a new revision of the theme, by `deck.manifest_format_get` (the `widget` and its
    blocks), from the module's data to its live part to its actions:
-   - what waits for the owner first, as a `stat` or a `list` with `when`; then the value or the newest items; a `chart` only when the trend matters; an `actions` block of one or two of the module's own commands;
+   - what waits for the owner first, as a `stat` or a `list` with `when`; then the value or the newest items; a `chart` only when the trend matters; an `actions` block of one or two of the module's own commands; sites the owner opens often, the services of the owner's own network too, as a `list` whose `primary` button has `"url": "=<field>"`, which a press of the row opens in a new tab;
    - every `stat`, `list` and `chart` has a `title` in the owner's words; a block reads only the module's own
      collections and commands;
    - one style across the set: the same blocks for the same kind of data, the same titles and order.

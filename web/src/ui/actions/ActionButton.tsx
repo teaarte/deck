@@ -6,6 +6,7 @@ import { ConfirmModal } from './ConfirmModal';
 import { Failed } from './Failed';
 import { usePress } from './usePress';
 import { NamedIcon } from '../NamedIcon';
+import { site } from '../rowOpen';
 
 // actionIcon is the icon a button of the server names, none without one.
 export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon} fallback={act.label ?? ''} size={14} stroke={2} /> : undefined;
@@ -40,7 +41,7 @@ export function ActionButton({ act, params, inMenu, quiet }: { act: Action; para
     <Failed error={error} said={said} onClose={clear}>
       <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu}
         color={inMenu && act.tone === 'danger' ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
-        title={inMenu ? undefined : label} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
+        title={inMenu ? undefined : site(act.url) || label} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
     </Failed>
   );
   if (!act.confirm) return button;

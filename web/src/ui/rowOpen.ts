@@ -2,16 +2,26 @@ import type { Action } from '../lib/catalog.gen';
 import type { BlockPort } from '../screen/port';
 import { press } from '../screen/press';
 
-// opener is the button a click on a row presses: the move to a screen of its primary button, else of its opener.
+// opener is the button a click on a row presses: the move to a screen or the outside site of its primary button,
+// else the move of its opener.
 export const opener = (actions: Action[] | undefined) =>
-  actions?.find((a) => a.primary && a.screen) ?? actions?.find((a) => a.role === 'opens' && a.screen);
+  actions?.find((a) => a.primary && (a.screen || a.url)) ?? actions?.find((a) => a.role === 'opens' && a.screen);
+
+// site is the host an outside url leads to, which a button or a row shows; '' for none.
+export const site = (url: string | undefined) => {
+  try {
+    return url ? new URL(url).host : '';
+  } catch {
+    return '';
+  }
+};
 
 // opens says a button is the row's plain opener, its open or a move to the page of its own record, which the row
 // itself presses and so stands nowhere as a button; a call to act, as Add the key, stays one.
 export const opens = (actions: Action[] | undefined) => {
   const act = opener(actions);
   const params = (act?.params ?? {}) as Record<string, unknown>;
-  const plain = !!act && (act.role === 'opens' || !act.verb && act.record != null && !params.dialog && !params.tab);
+  const plain = !!act && (act.role === 'opens' || !!act.url || !act.verb && act.record != null && !params.dialog && !params.tab);
   return (a: Action) => plain && a === act;
 };
 
@@ -25,6 +35,7 @@ export function rowOpen(actions: Action[] | undefined, ctx: BlockPort | undefine
     'data-opens': true,
     tabIndex: 0,
     role: tableRow ? undefined : 'link',
+    title: site(act.url) || undefined,
     style: { cursor: 'pointer' },
     onClick: (e: { target: EventTarget; currentTarget: EventTarget }) => {
       // A click from a portal, such as a picker's option, bubbles here through React but is not inside the row.

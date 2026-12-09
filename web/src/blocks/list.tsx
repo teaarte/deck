@@ -19,7 +19,7 @@ import { Details } from '../ui/Details';
 import { NamedIcon } from '../ui/NamedIcon';
 import { Logo } from '../ui/logo/Logo';
 import { QuestionPicker } from '../ui/QuestionPicker';
-import { opens as isOpener, rowOpen } from '../ui/rowOpen';
+import { opener, opens as isOpener, rowOpen, site } from '../ui/rowOpen';
 import type { Action, Data } from '../lib/catalog.gen';
 import { press, useBlockContext } from '../screen/press';
 import { plain } from '../protocol/plain';
@@ -214,8 +214,8 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
   const opens = rowOpen(it.actions, ctx);
   const until = (it.actions ?? []).map((a) => a.until).filter(Boolean).sort()[0];
   const thumb = small && (it.cover || lettered);
-  // The schedules of a line are said in words before its meta.
-  const meta = [...(it.cron ?? []).map((c) => formatted(c, { format: 'cron' })), it.meta].filter(Boolean).join(' · ');
+  // The schedules of a line are said in words before its meta; a line of no meta that opens a site says its host.
+  const meta = [...(it.cron ?? []).map((c) => formatted(c, { format: 'cron' })), it.meta || site(opener(it.actions)?.url)].filter(Boolean).join(' · ');
   const marked = thumb ? (
     <span className={s.thumb} data-thumb>
       {it.cover ? <Cover cover={it.cover} className={s.thumbCover} /> : <Letter title={it.title} className={s.thumbCover} />}

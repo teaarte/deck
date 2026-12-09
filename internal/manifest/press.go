@@ -23,6 +23,8 @@ type Press struct {
 	Project string `json:"project,omitempty"`
 	Screen  string `json:"screen,omitempty"`
 	Record  int64  `json:"record,omitempty"`
+	// URL is the outside site the client opens in a new tab, with no call to deck.
+	URL string `json:"url,omitempty"`
 	// Stays is a command of a custom block's button that needs no right; FromBlock and FromItems as in Action.
 	Stays     bool     `json:"stays,omitempty"`
 	FromBlock []string `json:"from_block,omitempty"`

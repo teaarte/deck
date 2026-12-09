@@ -1653,3 +1653,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   card's button) remakes a widget. Notes of the feed and the journal of calls and spend go by the workspace's
   `keep_runs_days`, deleted chat topics by its `keep_deleted_days`.
   Modules: nothing.
+- 2026-12-09: a button may name `url`, a site of http or https on any host (the owner's local services too), fixed
+  or `=<expression>` over the item, instead of a command or a screen: the owner's press opens it in a new tab and
+  calls nothing of deck; a row of a list or table whose `primary` button has one opens it on a press of the row, in
+  screens and widgets, and shows its host. A url of another scheme is warned of on read and refused on save.
+  Modules: a button that opened a screen only to show a link may name the site's `url` instead.

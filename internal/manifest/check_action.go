@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -78,7 +79,7 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 	if a.Undo != nil {
 		c.warn("screen %q: a button's undo is gone, deck offers no Undo after a press; save the manifest without it", c.screen.Name)
 	}
-	switch n := btoi(a.Command != "") + btoi(a.Screen != ""); {
+	switch n := btoi(a.Command != "") + btoi(a.Screen != "") + btoi(a.URL != ""); {
 	case a.Chat && (a.Screen != "" || n == 0 && len(a.Params) > 0):
 		return errors.New("chat opens the topic its command made; a screen opens without it")
 	case n == 0 && a.Chat:
@@ -86,7 +87,15 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 	case a.Download && a.Command == "":
 		return errors.New("download takes the file the result of a command names; the button calls a command")
 	case n != 1:
-		return errors.New("a button has a command or a screen")
+		return errors.New("a button has a command, a screen or a url")
+	case a.URL != "":
+		if err := checkValue(a.URL, fields); err != nil {
+			return fmt.Errorf("url: %w", err)
+		}
+		if err := Outside(a.URL); err != nil && !strings.HasPrefix(a.URL, "=") {
+			c.warn("screen %q: %v", c.screen.Name, err)
+		}
+		return nil
 	case a.Command != "" && c.deck:
 		if !registry.IsBuiltin(a.Command) {
 			return errors.New("a button of a deck screen calls a deck command")
@@ -192,6 +201,14 @@ func (c *screenCheck) deckScreen(name string, a Action) error {
 		if _, ok := target.Params[k]; !ok && k != "tab" && k != "dialog" {
 			return fmt.Errorf("screen deck/%s takes params %s, not %q", name, strings.Join(append(slices.Sorted(maps.Keys(target.Params)), "tab", "dialog"), ", "), k)
 		}
+	}
+	return nil
+}
+
+// Outside checks the address of a site a button opens: http or https, on any host, the owner's own network too.
+func Outside(raw string) error {
+	if u, err := url.Parse(raw); err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Hostname() == "" {
+		return fmt.Errorf("url %q: a site a button opens is an address of http or https", raw)
 	}
 	return nil
 }

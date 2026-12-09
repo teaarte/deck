@@ -78,7 +78,7 @@ export interface Picture {
   dark_color?: string;
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  *
  * This interface was referenced by `Catalog`'s JSON-Schema
  * via the `definition` "action".
@@ -112,6 +112,10 @@ export interface Action {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
@@ -549,7 +553,7 @@ export interface Data {
   attach?: string;
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action1 {
   label?: string;
@@ -580,6 +584,10 @@ export interface Action1 {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
@@ -638,7 +646,7 @@ export interface Action1 {
   download?: boolean;
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action2 {
   label?: string;
@@ -669,6 +677,10 @@ export interface Action2 {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
@@ -807,7 +819,7 @@ export interface FormValue {
   };
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action3 {
   label?: string;
@@ -838,6 +850,10 @@ export interface Action3 {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
@@ -929,7 +945,7 @@ export interface DocumentValue {
   }[];
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action4 {
   label?: string;
@@ -960,6 +976,10 @@ export interface Action4 {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
@@ -1018,7 +1038,7 @@ export interface Action4 {
   download?: boolean;
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action5 {
   label?: string;
@@ -1049,6 +1069,10 @@ export interface Action5 {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
@@ -1453,7 +1477,7 @@ export interface ChatValue {
   }[];
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action6 {
   label?: string;
@@ -1485,6 +1509,10 @@ export interface Action6 {
   screen?: string;
   record?: number;
   /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
+  /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
   stays?: boolean;
@@ -1542,7 +1570,7 @@ export interface Action6 {
   download?: boolean;
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action7 {
   label?: string;
@@ -1574,6 +1602,10 @@ export interface Action7 {
   screen?: string;
   record?: number;
   /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
+  /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */
   stays?: boolean;
@@ -1631,7 +1663,7 @@ export interface Action7 {
   download?: boolean;
 }
 /**
- * A button: a command call or a move to a screen. verb names a built-in label the client translates.
+ * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
  */
 export interface Action8 {
   label?: string;
@@ -1662,6 +1694,10 @@ export interface Action8 {
   project?: string;
   screen?: string;
   record?: number;
+  /**
+   * A site of http or https the client opens in a new tab, with no reference to deck's page and no call to deck, its host shown; a row whose primary button it is opens it on a press of the row.
+   */
+  url?: string;
   /**
    * The command of a custom block's button needs no right of deck's catalog; the host asks the owner before one that may.
    */

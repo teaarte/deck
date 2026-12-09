@@ -219,7 +219,8 @@ to pick and how they fit.
   MCP Apps names — a fixed color breaks in the dark scheme.
   List screens in `menu`. A record page is a screen with `"record": "<collection>"`; a row's button `{"label",
   "screen": "<that page>"}` opens it. `"screen": "deck/settings"` with `params` `tab` and `dialog` opens a form of
-  deck filled. The pipeline of a record is a table over `{"from": "deck.processes_list", "input": {"record": "=_id"}}`.
+  deck filled. A button's `"url"` (http or https on any host, the owner's local services too, or `=<field>` of
+  the item) opens the site in a new tab and calls nothing; a row whose `primary` button has one opens it on a press. The pipeline of a record is a table over `{"from": "deck.processes_list", "input": {"record": "=_id"}}`.
   A screen declares the `params` it takes (`{"n": "integer"}`) and reads them as `param.<name>`; give an optional
   one a default with `??`. The side panel `side` holds `filter` blocks that set a param of the screen, read by
   every block of it (`"where": "param.coin == nil || coin == param.coin"`).

@@ -10,8 +10,12 @@ export type { Reply } from './port';
 export const useBlockContext = () => useContext(Port);
 
 // press sends a button with what the owner gave it and the key of the press through the port of its block and gives
-// the reply; a button outside a screen acts by itself.
+// the reply; a button outside a screen acts by itself, and one of an outside site opens it in a new tab.
 export async function press(port: BlockPort | undefined, a: Action, input?: Record<string, unknown>, key = newKey()): Promise<Reply> {
+  if (a.url) {
+    window.open(a.url, '_blank', 'noopener,noreferrer');
+    return {};
+  }
   if (port) return port.press(a, input, key);
   return run(input ? { ...a, params: { ...a.params, ...input } } : a, key);
 }

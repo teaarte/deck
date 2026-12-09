@@ -128,6 +128,11 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 	}
 	act.Until = text(value(a.Until))
 	switch {
+	case a.URL != "":
+		// An address an expression gives that is not of http or https leaves the item without the button.
+		if act.URL = text(value(a.URL)); manifest.Outside(act.URL) != nil {
+			return nil, failed
+		}
 	case a.Command == "" && a.Chat:
 	case strings.HasPrefix(a.Screen, "deck/") && !r.deck():
 		act.Screen = strings.TrimPrefix(a.Screen, "deck/")

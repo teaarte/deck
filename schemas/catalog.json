@@ -484,6 +484,7 @@
       "properties": {
         "state": {"enum": ["ready", "empty", "error"]},
         "error": {"type": "string"},
+        "hint": {"type": "string", "description": "what broke in a block that failed and what to do, in the owner's words"},
         "empty": {"type": "string", "description": "the text of an empty block"},
         "tone": {"$ref": "#/$defs/tone"},
         "filters": {"type": "array", "description": "Choices the owner narrows the block by; the client sends the picked ones back to deck.screen_get.", "items": {

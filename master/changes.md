@@ -1482,3 +1482,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   rows>", "label": "<words of the period>"}`; the screen shows the change (+12% for the week) under the value, in the
   stat's tone, and its data gives `previous` and `change` (a fraction, none when the previous value is zero).
   Modules: a stat that counts what the owner follows week by week may add `compare` (skill module-builder).
+- 2026-12-09: the data of a block that failed in `screen_get` carries `hint`, what broke and what to do in the
+  owner's words by the type of its failure, beside its raw `error`; Health lists a module's screen with a broken
+  block as "A block of the screen <name> is broken" until it draws again.
+  Modules: nothing.

@@ -344,6 +344,10 @@ export interface Data {
   state: "ready" | "empty" | "error";
   error?: string;
   /**
+   * what broke in a block that failed and what to do, in the owner's words
+   */
+  hint?: string;
+  /**
    * the text of an empty block
    */
   empty?: string;

@@ -24,7 +24,7 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 		ids = append(ids, id)
 		r.block(id, b)
 		if _, ok := r.data[id]; ok && err != nil {
-			r.data[id] = protocol.Error("when: " + err.Error())
+			r.data[id] = r.broken(fmt.Errorf("when: %w", err))
 		}
 		// A block with nothing in it that is not the first of its place stands out of sight: an empty one is of no
 		// use but to say why a screen is empty.
@@ -188,7 +188,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 		return
 	}
 	if err != nil {
-		r.data[id] = protocol.Error(err.Error())
+		r.data[id] = r.broken(err)
 		r.errs = append(r.errs, name+": "+err.Error())
 		return
 	}

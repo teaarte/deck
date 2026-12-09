@@ -1526,5 +1526,19 @@
   "Dock": "Док",
   "More modules: {{n}}": "Ещё модули: {{n}}",
   "In its words: %s": "Его словами: %s",
-  "%s, to %s": "%s, на %s"
+  "%s, to %s": "%s, на %s",
+  "The module may not read what this block shows: give it the right in Rights": "Модулю нельзя читать то, что показывает этот блок: дайте ему право в Правах",
+  "What this block reads is gone: ask Deki to fix the screen": "Того, что читает этот блок, больше нет: попросите Деки поправить экран",
+  "The screen asks for its data in a wrong way: ask Deki to fix the screen": "Экран неверно просит свои данные: попросите Деки поправить экран",
+  "The internet did not answer: open the screen again later": "Интернет не ответил: откройте экран позже",
+  "The read took too long: open the screen again later, or ask Deki to look": "Чтение заняло слишком долго: откройте экран позже или попросите Деки посмотреть",
+  "The model hit its limit: open the screen again later, or change the model": "Модель упёрлась в лимит: откройте экран позже или смените модель",
+  "The model did not answer: open the screen again later, or change the model": "Модель не ответила: откройте экран позже или смените модель",
+  "The command behind this block failed: ask Deki to look": "Команда, из которой этот блок берёт данные, упала: попросите Деки посмотреть",
+  "A program this block needs is missing: ask Deki to set it up": "Нет программы, нужной этому блоку: попросите Деки её поставить",
+  "The screen has a mistake: ask Deki to fix it": "В экране ошибка: попросите Деки её поправить",
+  "deck could not read this block: open the screen again later": "deck не смог прочитать этот блок: откройте экран позже",
+  "This block is broken": "Этот блок сломан",
+  "Open the screen: the block says what to do": "Откройте экран: блок скажет, что делать",
+  "A block of the screen %s is broken": "Сломан блок на экране %s"
 }

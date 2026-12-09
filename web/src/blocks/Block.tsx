@@ -1,11 +1,12 @@
 import { useContext, useRef, useState, type ReactNode } from 'react';
-import { Alert, Anchor, Badge, Card, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Anchor, Badge, Card, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle, IconChevronRight, IconInbox } from '@tabler/icons-react';
 import type { Data } from '../lib/catalog.gen';
 import s from './blocks.module.css';
 import { IconTitle } from '../ui/IconTitle';
 import { Pending } from '../ui/Pending';
+import { Details } from '../ui/Details';
 import { useLive } from '../lib/events';
 import { tally } from '../lib/tally';
 import type { BlockPort } from '../screen/port';
@@ -38,7 +39,18 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   // An empty block the server says is of no use stands out of sight.
   if (data?.state === 'empty' && data.quiet) return null;
   if (!data) body = <Pending text={t('Loading…')} />;
-  else if (data.state === 'error') body = <Alert color="red" icon={<IconAlertTriangle size={18} />} title={t('The source failed')}>{data.error}</Alert>;
+  else if (data.state === 'error') {
+    // A broken block says what broke and what to do in plain words; the error itself stays folded.
+    body = (
+      <Stack gap={6} align="flex-start" data-broken>
+        <Group gap={8} wrap="nowrap" align="flex-start">
+          <IconAlertTriangle size={18} stroke={1.5} color="var(--mantine-color-red-filled)" />
+          <Text size="sm" lh={1.5} data-broken-hint>{data.hint || t('This block is broken')}</Text>
+        </Group>
+        {data.error && <Details text={data.error} />}
+      </Stack>
+    );
+  }
   else if (own) body = own;
   else if (data.state === 'empty') {
     body = (

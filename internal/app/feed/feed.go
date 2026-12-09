@@ -405,6 +405,8 @@ func checkHint(kind string) string {
 		return "Set it"
 	case health.OfUndo:
 		return "Return the document from its history"
+	case health.OfScreen:
+		return "Open the screen: the block says what to do"
 	}
 	return "See the details, or ask Deki"
 }
@@ -425,6 +427,9 @@ func failingCheck(kind, subject string) string {
 		return fmt.Sprintf("The secret %s is not set", name)
 	case health.OfUndo:
 		return fmt.Sprintf("An undo of a change of %s failed", name)
+	case health.OfScreen:
+		_, screen, _ := strings.Cut(name, ".")
+		return fmt.Sprintf("A block of the screen %s is broken", screen)
 	}
 	return fmt.Sprintf("The check %s fails", subject)
 }

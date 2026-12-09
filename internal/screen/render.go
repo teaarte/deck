@@ -1,15 +1,18 @@
 package screen
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 
 	"deck2/internal/events"
+	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/protocol"
 	"deck2/internal/store/db"
@@ -18,6 +21,45 @@ import (
 
 // OwnerOnly is the error of a read only the owner may make, read by another; its block says so and is no failure.
 var OwnerOnly = errors.New("only the owner sees this")
+
+// hints say what broke and what to do by the type of a block's failure, refused by deck's status of a refusal.
+var hints = map[string]string{
+	fault.RightsDenied:     "The module may not read what this block shows: give it the right in Rights",
+	fault.InputInvalid:     "The screen asks for its data in a wrong way: ask Deki to fix the screen",
+	fault.Network:          "The internet did not answer: open the screen again later",
+	fault.Timeout:          "The read took too long: open the screen again later, or ask Deki to look",
+	fault.ModelLogin:       "The sign-in of the model ended: sign in again in Models",
+	fault.ModelLimit:       "The model hit its limit: open the screen again later, or change the model",
+	fault.ModelUnavailable: "The model did not answer: open the screen again later, or change the model",
+	fault.ScriptFailed:     "The command behind this block failed: ask Deki to look",
+	fault.ResultInvalid:    "The command behind this block failed: ask Deki to look",
+	fault.TaskFailed:       "The command behind this block failed: ask Deki to look",
+	fault.ToolStatus:       "The command behind this block failed: ask Deki to look",
+	fault.ProgramMissing:   "A program this block needs is missing: ask Deki to set it up",
+}
+
+var refused = map[int]string{
+	http.StatusForbidden:           hints[fault.RightsDenied],
+	http.StatusNotFound:            "What this block reads is gone: ask Deki to fix the screen",
+	http.StatusUnprocessableEntity: hints[fault.InputInvalid],
+}
+
+// broken is the data of a block that failed: the raw error, and what broke and what to do by its type; a failure
+// with none is the screen's own mistake, such as an expression.
+func (r *renderer) broken(err error) protocol.Data {
+	hint := "The screen has a mistake: ask Deki to fix it"
+	if f := fault.Failure(err); f != nil {
+		hint = cmp.Or(hints[f.Type], deckFailed)
+	} else if fault.Refusal(err) != nil {
+		hint = cmp.Or(refused[fault.Status(err)], deckFailed)
+	}
+	d := protocol.Error(err.Error())
+	d["hint"] = r.tr(hint)
+	return d
+}
+
+// deckFailed is the hint of a failure no other says.
+const deckFailed = "deck could not read this block: open the screen again later"
 
 // Sources reads what a screen shows: records, the commands its blocks read and commands of forms; the screen itself
 // touches no store.

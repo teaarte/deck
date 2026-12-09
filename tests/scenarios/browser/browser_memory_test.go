@@ -38,6 +38,7 @@ func TestRealBrowserMemoryTab(t *testing.T) {
 
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
 	b.Open(e, "#/deck/settings?tab=Memory")
-	b.until("the diagram in Russian", fmt.Sprintf(`document.querySelector('[data-diagram]')?.innerText.includes(%q)`, words.In("ru")["Own memory of the agents"]))
+	// The kinds of memory stand before the diagram of what feeds what.
+	b.until("the diagram in Russian", fmt.Sprintf(`[...document.querySelectorAll('[data-diagram]')].some((d) => d.innerText.includes(%q))`, words.In("ru")["Own memory of the agents"]))
 	b.shot("memory-desktop-ru")
 }

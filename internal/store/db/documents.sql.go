@@ -651,6 +651,52 @@ func (q *Queries) ListSkillFiles(ctx context.Context, arg ListSkillFilesParams) 
 	return items, nil
 }
 
+const listWorkspaceMemoryInstructions = `-- name: ListWorkspaceMemoryInstructions :many
+SELECT d.id, d.name, r.text, r.id AS revision_id, p.name AS project FROM document d
+JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+JOIN project p ON p.id = d.project_id
+WHERE d.workspace_id = ? AND d.record_id IS NULL AND d.kind = 'memory' AND d.deleted_at IS NULL
+  AND r.text LIKE '%instruction%'
+ORDER BY p.name, d.id
+`
+
+type ListWorkspaceMemoryInstructionsRow struct {
+	ID         int64
+	Name       string
+	Text       string
+	RevisionID int64
+	Project    string
+}
+
+func (q *Queries) ListWorkspaceMemoryInstructions(ctx context.Context, workspaceID int64) ([]ListWorkspaceMemoryInstructionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listWorkspaceMemoryInstructions, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWorkspaceMemoryInstructionsRow
+	for rows.Next() {
+		var i ListWorkspaceMemoryInstructionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Text,
+			&i.RevisionID,
+			&i.Project,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markOfText = `-- name: MarkOfText :one
 SELECT untrusted, read_from FROM document_revision WHERE document_id = ? AND text = ? AND untrusted != ''
 ORDER BY n DESC LIMIT 1

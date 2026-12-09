@@ -123,6 +123,14 @@ WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.project_id = sqlc.arg(projec
   AND d.kind = 'memory' AND d.deleted_at IS NULL
 ORDER BY r.created_at DESC, r.id DESC;
 
+-- name: ListWorkspaceMemoryInstructions :many
+SELECT d.id, d.name, r.text, r.id AS revision_id, p.name AS project FROM document d
+JOIN document_revision r ON r.document_id = d.id AND r.n = d.current
+JOIN project p ON p.id = d.project_id
+WHERE d.workspace_id = ? AND d.record_id IS NULL AND d.kind = 'memory' AND d.deleted_at IS NULL
+  AND r.text LIKE '%instruction%'
+ORDER BY p.name, d.id;
+
 -- name: CountMemoryRead :exec
 INSERT INTO memory_read (document_id, reads, last_read_at) VALUES (?, 1, ?)
 ON CONFLICT (document_id) DO UPDATE SET reads = reads + 1, last_read_at = excluded.last_read_at;

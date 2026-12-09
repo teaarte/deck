@@ -31,24 +31,18 @@ type heldListIn struct {
 // spec: MST-036
 func (s *Service) held(ctx context.Context, act registry.Actor, _ heldListIn) ([]heldRow, error) {
 	ws := words.In(registry.Lang(ctx))
-	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
+	hs, err := docs.InWorkspace(ctx, s.St.Q, act.Workspace, s.St.Now())
 	if err != nil {
 		return nil, err
 	}
 	out := []heldRow{}
-	for _, p := range ps {
-		hs, err := docs.InForce(ctx, s.St.Q, p.WorkspaceID, p.ID, s.St.Now())
-		if err != nil {
-			return nil, err
+	for _, h := range hs {
+		term := manifest.Tr(ws, "until you cancel")
+		if h.Fact.Expires != "" {
+			term = fmt.Sprintf(manifest.Tr(ws, "until %s"), h.Fact.Expires)
 		}
-		for _, h := range hs {
-			term := manifest.Tr(ws, "until you cancel")
-			if h.Fact.Expires != "" {
-				term = fmt.Sprintf(manifest.Tr(ws, "until %s"), h.Fact.Expires)
-			}
-			out = append(out, heldRow{Document: h.ID, Project: p.Name, Name: h.Fact.Name, Description: untrusted.Cut(h.Fact.Description, 200),
-				Until: h.Fact.Expires, Term: term})
-		}
+		out = append(out, heldRow{Document: h.ID, Project: h.Project, Name: h.Fact.Name, Description: untrusted.Cut(h.Fact.Description, 200),
+			Until: h.Fact.Expires, Term: term})
 	}
 	return out, nil
 }

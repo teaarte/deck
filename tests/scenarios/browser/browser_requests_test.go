@@ -55,7 +55,8 @@ func TestRealBrowserARequestInWords(t *testing.T) {
 		if !strings.Contains(today, "Назначить модели") || strings.ContainsAny(today, "{}") || strings.Contains(today, "assignment_set") {
 			t.Fatalf("Today on a %s says what it asks and why in words, the call only under its details: %s", size.name, today)
 		}
-		if menu := b.eval(visibleText + `('[data-today-panel] [data-screen-head]')`); !strings.Contains(menu, "Today") {
+		// Today has no heading of its own; its block of decisions is titled in the client's language.
+		if menu := b.eval(visibleText + `('[data-today-panel]')`); !strings.Contains(menu, "Decisions") || strings.Contains(menu, "Решения") {
 			t.Fatalf("the client on a %s stays in the English of the settings: %s", size.name, menu)
 		}
 		b.shot("request-today-" + size.name)

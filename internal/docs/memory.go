@@ -1,6 +1,7 @@
 package docs
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"regexp"
@@ -149,6 +150,8 @@ type Held struct {
 	ID, Revision int64
 	Fact         Fact
 	Text         string
+	// Project is the name of its module, set by InWorkspace.
+	Project string
 }
 
 // InForce are the instructions of a project's memory that have not ended by the day of now, the nearest end first
@@ -160,24 +163,50 @@ func InForce(ctx context.Context, q *db.Queries, workspace, project int64, now t
 	}
 	var out []Held
 	for _, r := range rows {
-		f, err := ParseFact(r.Text)
-		if r.Name == MemoryIndex || err != nil || f.Type != Instruction || f.Expired(now) {
-			continue
-		}
-		out = append(out, Held{ID: r.ID, Revision: r.RevisionID, Fact: f, Text: strings.TrimSpace(r.Text)})
+		out = held(out, Held{ID: r.ID, Revision: r.RevisionID, Text: r.Text}, r.Name, now)
+	}
+	slices.SortStableFunc(out, byEnd)
+	return out, nil
+}
+
+// InWorkspace are the instructions in force of every module of a workspace in one read, by module name and in
+// each the nearest end first. spec: MST-036
+func InWorkspace(ctx context.Context, q *db.Queries, workspace int64, now time.Time) ([]Held, error) {
+	rows, err := q.ListWorkspaceMemoryInstructions(ctx, workspace)
+	if err != nil {
+		return nil, err
+	}
+	var out []Held
+	for _, r := range rows {
+		out = held(out, Held{ID: r.ID, Revision: r.RevisionID, Text: r.Text, Project: r.Project}, r.Name, now)
 	}
 	slices.SortStableFunc(out, func(a, b Held) int {
-		switch {
-		case a.Fact.Expires == b.Fact.Expires:
-			return 0
-		case a.Fact.Expires == "":
-			return 1
-		case b.Fact.Expires == "":
-			return -1
-		}
-		return strings.Compare(a.Fact.Expires, b.Fact.Expires)
+		return cmp.Or(strings.Compare(a.Project, b.Project), byEnd(a, b))
 	})
 	return out, nil
+}
+
+// held appends h when its document is an instruction that has not ended by the day of now.
+func held(out []Held, h Held, name string, now time.Time) []Held {
+	f, err := ParseFact(h.Text)
+	if name == MemoryIndex || err != nil || f.Type != Instruction || f.Expired(now) {
+		return out
+	}
+	h.Fact, h.Text = f, strings.TrimSpace(h.Text)
+	return append(out, h)
+}
+
+// byEnd orders instructions by their end, the nearest first and those with no end last.
+func byEnd(a, b Held) int {
+	switch {
+	case a.Fact.Expires == b.Fact.Expires:
+		return 0
+	case a.Fact.Expires == "":
+		return 1
+	case b.Fact.Expires == "":
+		return -1
+	}
+	return strings.Compare(a.Fact.Expires, b.Fact.Expires)
 }
 
 // IndexLines counts the lines of an index.
@@ -244,10 +273,16 @@ func CutIndex(text string) (start, cut string) {
 }
 
 // Share splits MemoryBudget between parts of these sizes in order of importance: each gets what it needs up to
-// MemoryFloor (less when more than four parts share it), then what is left goes to them in order.
+// MemoryFloor (less when more than four parts present share it), then what is left goes to them in order.
 func Share(needs ...int) []int {
 	out, left := make([]int, len(needs)), MemoryBudget
-	floor := min(MemoryFloor, MemoryBudget/max(len(needs), 1))
+	present := 0
+	for _, n := range needs {
+		if n > 0 {
+			present++
+		}
+	}
+	floor := min(MemoryFloor, MemoryBudget/max(present, 1))
 	for i, n := range needs {
 		out[i] = min(n, floor)
 		left -= out[i]

@@ -168,7 +168,7 @@
       {"title": "Rights", "icon": "shield-check", "blocks": [
         {"type": "dialog", "name": "trust", "title": "Trust the data of a module", "icon": "shield-check", "blocks": [
           {"type": "form", "command": "deck.project_trust", "values": {"project": "=param.project"}}]},
-        {"type": "list", "title": "Revoke?", "icon": "clock-off", "span": "full", "when": "len(rows) > 0",
+        {"type": "list", "title": "Revoke?", "icon": "clock-off", "span": "full", "empty": "No right has gone unused for 14 days yet",
           "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "!(builtin ?? false) && answer == 'always' && unused_days >= 14"},
           "description": "Given and unused for 14 days or more.",
           "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "when": "len(rows) > 0", "params": {"project": "=len(rows) > 0 && all(rows, .project == rows[0].project) ? rows[0].project : ''"}}],

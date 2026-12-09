@@ -20,6 +20,8 @@ type rightRow struct {
 	Right, Who, Subject, Says, Why, Answer string
 	Declared                               bool
 	Key                                    bool `json:"key"`
+	// Subjects are those of the like rights folded into the row.
+	Subjects []string
 }
 
 func rightsOf(e *harness.Env, project string) []rightRow {
@@ -30,7 +32,9 @@ func rightsOf(e *harness.Env, project string) []rightRow {
 }
 
 func answerOf(rows []rightRow, right, subject string) (string, bool) {
-	i := slices.IndexFunc(rows, func(r rightRow) bool { return r.Right == right && r.Subject == subject })
+	i := slices.IndexFunc(rows, func(r rightRow) bool {
+		return r.Right == right && (r.Subject == subject || slices.Contains(r.Subjects, subject))
+	})
 	if i < 0 {
 		return "", false
 	}

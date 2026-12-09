@@ -17236,8 +17236,7 @@
       "description": "Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
       "tool": "Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
       "callers": [
-        "owner",
-        "master"
+        "owner"
       ],
       "input": {
         "additionalProperties": false,
@@ -21883,7 +21882,6 @@
       "deck.record_update",
       "deck.record_upsert",
       "deck.records_list",
-      "deck.right_groups_list",
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",
@@ -22223,7 +22221,6 @@
       "deck.record_update",
       "deck.record_upsert",
       "deck.records_list",
-      "deck.right_groups_list",
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",
@@ -22380,7 +22377,6 @@
       "mcp__deck__record_update",
       "mcp__deck__record_upsert",
       "mcp__deck__records_list",
-      "mcp__deck__right_groups_list",
       "mcp__deck__rights_list",
       "mcp__deck__screen_capture",
       "mcp__deck__screen_get",
@@ -22556,7 +22552,6 @@
       "record_update",
       "record_upsert",
       "records_list",
-      "right_groups_list",
       "rights_list",
       "screen_capture",
       "screen_get",
@@ -22741,7 +22736,6 @@
       "record_update",
       "record_upsert",
       "records_list",
-      "right_groups_list",
       "rights_list",
       "screen_capture",
       "screen_get",

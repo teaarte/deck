@@ -130,8 +130,9 @@ func TestTheRevokeCardIsTrueAboutUnusedRights(t *testing.T) {
 	e.Project("reach", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["a.example"], "why": "reads the news"}`,
 		`{"right": "send", "what": ["work"], "why": "acts for you"}`))
 	tab := map[string]any{"tab": "Rights"}
-	if b := e.View("", "settings", tab).Find("Revoke?"); b != nil {
-		t.Fatalf("a right given today is not offered to revoke, and the card says nothing of it: %+v", b)
+	revoke := e.SettingsBlock("Revoke?", tab)
+	if got := harness.BlockData[[]harness.ListItem](t, revoke["items"]); len(got) != 0 || !strings.Contains(string(revoke["empty"]), "No right has gone unused for 14 days yet") {
+		t.Fatalf("a right given today is not offered to revoke, and the card says so truly: %+v %s", got, revoke["empty"])
 	}
 	var rows []struct{ Right, Answer, State string }
 	e.Must("deck.rights_list", map[string]any{"project": "reach"}, &rows)

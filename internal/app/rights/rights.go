@@ -522,7 +522,7 @@ func (s *Service) rightsCommands() []*registry.Command {
 			registry.OwnerSide, s.rightsList).Brief("key", "title", "state").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Read("right_groups_list", "Rights by group",
 			"Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
-			registry.OwnerSide, s.rightGroups).Brief("right", "title", "text").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
+			registry.OwnerOnly, s.rightGroups).Brief("right", "title", "text").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Def("right_set", "Answer a right",
 			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always),

@@ -1443,6 +1443,7 @@
   "Given and unused for 14 days or more.": "Выданы и не используются 14 дней и больше.",
   "Revoke them all": "Отозвать все",
   "Revoke the unused": "Отозвать неиспользуемые",
+  "No right has gone unused for 14 days yet": "Пока ни одно право не простаивает 14 дней",
   "Rights by group": "Права по группам",
   "given: %d · unused 14 days or more: %d": "выдано: %d · не используются 14 дней и больше: %d",
   "%s and %d more": "%s и ещё %d",

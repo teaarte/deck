@@ -1598,3 +1598,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the master's about it) beside its index, drops one the day after it ends, and shows them in Today and Settings →
   Memory with Cancel (`deck.memory_instructions_list`); `deck.memory_map` gives `kinds`, the scheme of memory kinds.
   Modules: nothing; a fact that says "for a while" moves to `type: instruction` with its `expires`.
+- 2026-12-09: `deck.processes_list` marks an open run with `asking` while an ask of it waits for the owner and is not
+  set aside; `deck.asks_list` with `later` marks a set-aside ask the owner said Got it to on Today with `seen`; the
+  owner's marks `seen_pauses` and `seen_aside` of `deck.setting_set` are Today's and not listed by
+  `deck.settings_list`. Modules: nothing.

@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"strconv"
@@ -235,8 +236,50 @@ func SetDock(ctx context.Context, q *db.Queries, workspace int64, ids []int64) e
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: dockKey, Value: string(raw)})
 }
 
+// Marks are what the owner said Got it to on Today, a key each, hidden until it changes; settings_list leaves them
+// out. spec: SCR-023
+const (
+	SeenPauses = "seen_pauses"
+	SeenAside  = "seen_aside"
+)
+
+// marks are the names of the marks; maxMark bounds the text of one.
+var marks = []string{SeenPauses, SeenAside}
+
+const maxMark = 8000
+
+// Seen are the keys a mark of the workspace holds.
+func Seen(ctx context.Context, q *db.Queries, workspace int64, mark string) map[string]bool {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: "setting:" + mark})
+	out := map[string]bool{}
+	for _, k := range strings.Fields(v) {
+		out[k] = true
+	}
+	return out
+}
+
+// PauseSeen is the key of a module's pause in the mark SeenPauses: its name and the end of its pause.
+func PauseSeen(name, until string) string { return name + "@" + until }
+
+// Unsee takes a key out of a mark, so what it stood for shows again.
+func Unsee(ctx context.Context, q *db.Queries, workspace int64, mark, key string) error {
+	seen := Seen(ctx, q, workspace, mark)
+	if !seen[key] {
+		return nil
+	}
+	delete(seen, key)
+	keys := slices.Sorted(maps.Keys(seen))
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: "setting:" + mark, Value: strings.Join(keys, " ")})
+}
+
 // Value is the stored text of a setting given as text, checked against its definition.
 func Value(name, text string) (string, error) {
+	if slices.Contains(marks, name) {
+		if len(text) > maxMark {
+			return "", registry.Invalid("%s is at most %d characters", name, maxMark)
+		}
+		return strings.Join(strings.Fields(text), " "), nil
+	}
 	i := slices.IndexFunc(defs, func(d def) bool { return d.name == name })
 	if i < 0 {
 		return "", registry.Invalid("no setting %q; deck.settings_list names them", name)
@@ -322,11 +365,11 @@ func ListOf(ctx context.Context, q *db.Queries, workspace, project int64, lang s
 	return out
 }
 
-// Names are the names of the settings.
+// Names are the names of the settings and of the marks.
 func Names() []string {
-	out := make([]string, 0, len(defs))
+	out := make([]string, 0, len(defs)+len(marks))
 	for _, d := range defs {
 		out = append(out, d.name)
 	}
-	return out
+	return append(out, marks...)
 }

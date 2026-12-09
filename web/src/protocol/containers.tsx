@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react';
-import { Badge, Button, Group, Modal, Stack, Tabs, Text } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Modal, Stack, Tabs, Text, Tooltip } from '@mantine/core';
 import s from '../blocks/blocks.module.css';
 import { Around } from '../blocks/around';
 import { Side } from '../blocks/side';
@@ -30,7 +30,7 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const lead = useContext(ScreenLead);
   const inTab = useContext(InTab);
   // A title the tab of the frame already says is not said again; the lead takes its place.
-  const titled = !!p.title && !(root && lead.place === p.title);
+  const titled = !!p.title && !(root && (lead.place === p.title || (lead.untitled && !inTab)));
   // The frame's lead stands once, under the screen's head, not again under each tab's.
   const under = root && !inTab && lead.under;
   useEffect(() => {
@@ -112,8 +112,8 @@ export function TabsBody({ p }: { p: NodeProps }) {
 }
 
 // Dialog is a button that opens its blocks in a window, which asks for them once it is open; the open one is in the
-// address by its name.
-export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: boolean; icon?: string }; port?: BlockPort }) {
+// address by its name. A compact one is its icon alone and opens a wide window.
+export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: boolean; icon?: string; compact?: boolean }; port?: BlockPort }) {
   const title = p.title ?? '';
   const name = String(p.name ?? '');
   const route = useRoute();
@@ -125,9 +125,17 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
   }, [open, name, port]);
   return (
     <>
-      <Button variant={p.primary ? 'filled' : 'default'} data-dialog-open={name} onClick={() => setParam('dialog', name)}
-        leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size={16} /> : undefined}>{title}</Button>
-      <Modal opened={open} onClose={close} size="lg" data-dialog={name} className={s.dialog} classNames={{ content: s.dialogWindow }}
+      {p.compact && p.icon ? (
+        <Tooltip label={title}>
+          <ActionIcon variant={p.primary ? 'filled' : 'default'} size="lg" aria-label={title} data-dialog-open={name} onClick={() => setParam('dialog', name)}>
+            <NamedIcon name={p.icon} fallback={title} size={18} />
+          </ActionIcon>
+        </Tooltip>
+      ) : (
+        <Button variant={p.primary ? 'filled' : 'default'} data-dialog-open={name} onClick={() => setParam('dialog', name)}
+          leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size={16} /> : undefined}>{title}</Button>
+      )}
+      <Modal opened={open} onClose={close} size={p.compact ? 'xl' : 'lg'} data-dialog={name} className={s.dialog} classNames={{ content: s.dialogWindow }}
         title={<Group gap={8}>{p.icon && <NamedIcon name={p.icon} fallback={title} size={20} />}<Text fw={700} size="lg">{title}</Text></Group>}>
         <DialogClose.Provider value={close}>
           <Port.Provider value={port}>

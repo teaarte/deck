@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"deck2/internal/events"
 	"deck2/internal/fault"
@@ -40,6 +41,8 @@ type attentionItem struct {
 	Count   int64           `json:"count"`
 	OnIt    int64           `json:"on_it,omitempty"`
 	Open    *manifest.Press `json:"open,omitempty"`
+	// pause is the key of a paused module's pause, which changes when its pause does.
+	pause string
 }
 
 // attentionView is the one attention of deck: its state, the line and count of that state, the count of each state
@@ -183,7 +186,7 @@ func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionIt
 		if t, err := store.ParseTime(p.PausedUntil); err == nil {
 			line = fmt.Sprintf(manifest.TrText(ws, "%s paused until %s"), p.Name, t.In(zone).Format("2006-01-02 15:04"))
 		}
-		out = append(out, attentionItem{Project: p.Name, State: statePaused, Line: line, Count: 1,
+		out = append(out, attentionItem{Project: p.Name, State: statePaused, Line: line, Count: 1, pause: settings.PauseSeen(p.Name, p.PausedUntil),
 			Open: manifest.Call("resume", registry.Deck("project_pause"), map[string]any{"project": p.Name, "paused": false})})
 	}
 	return out, nil
@@ -226,8 +229,33 @@ func (s *Service) attentionGet(ctx context.Context, act registry.Actor, _ attent
 	return a.view, nil
 }
 
-func (s *Service) pausesList(ctx context.Context, act registry.Actor, _ attentionGetIn) ([]attentionItem, error) {
-	return s.paused(ctx, act)
+// pauseRow is a paused module on Today; Seen is the mark that hides it with those the owner already said Got it to.
+type pauseRow struct {
+	attentionItem
+	Seen string `json:"seen"`
+}
+
+// pausesList are the paused modules Today shows: one the owner said Got it to stays hidden until its pause changes.
+// spec: SCR-023
+func (s *Service) pausesList(ctx context.Context, act registry.Actor, _ attentionGetIn) ([]pauseRow, error) {
+	items, err := s.paused(ctx, act)
+	if err != nil {
+		return nil, err
+	}
+	seen := settings.Seen(ctx, s.St.Q, act.Workspace, settings.SeenPauses)
+	var hidden []string
+	out := []pauseRow{}
+	for _, it := range items {
+		if seen[it.pause] {
+			hidden = append(hidden, it.pause)
+		} else {
+			out = append(out, pauseRow{attentionItem: it})
+		}
+	}
+	for i := range out {
+		out[i].Seen = strings.Join(append(slices.Clone(hidden), out[i].pause), " ")
+	}
+	return out, nil
 }
 
 func (s *Service) attentionCommands() []*registry.Command {
@@ -237,7 +265,7 @@ func (s *Service) attentionCommands() []*registry.Command {
 			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health, events.Projects).
 			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
 		registry.Read("project_pauses_list", "Paused modules",
-			"Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
+			"Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
 			registry.OwnerSide, s.pausesList).Brief("project", "state", "line").Untooled().On(events.Projects, events.Settings),
 	}
 }

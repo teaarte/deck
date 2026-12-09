@@ -30,6 +30,7 @@ export type AsksList = {
   process?: number;
   project: string;
   read?: string;
+  seen?: boolean;
   text: string;
   topic?: number;
   turn?: boolean;
@@ -248,6 +249,7 @@ export interface MenuGet {
  */
 export interface ProcessGet {
   ask?: number;
+  asking?: boolean;
   calls?: number;
   command: string;
   cost_usd?: number;

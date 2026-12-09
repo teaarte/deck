@@ -254,8 +254,8 @@ func TestTodayShowsWhatToDecideNotTheMechanics(t *testing.T) {
 		t.Fatalf("one sign that the work goes to the internet: %+v", r.Marks)
 	}
 	i = slices.IndexFunc(r.Actions, func(a map[string]any) bool { return a["verb"] == "pause" })
-	if i < 0 || r.Actions[i]["command"] != "deck.trigger_pause" || slices.ContainsFunc(r.Actions, func(a map[string]any) bool { return a["verb"] == "stop" }) {
-		t.Fatalf("the row pauses the trigger that started it; stop stays on the process: %+v", r.Actions)
+	if i < 0 || r.Actions[i]["command"] != "deck.trigger_pause" || !slices.ContainsFunc(r.Actions, func(a map[string]any) bool { return a["command"] == "deck.process_stop" }) {
+		t.Fatalf("the row pauses the trigger that started it and stops its run: %+v", r.Actions)
 	}
 	var ru []row
 	_ = json.Unmarshal(e.ScreenBlock("", "cockpit", "Running", map[string]any{"lang": "ru"})["items"], &ru)

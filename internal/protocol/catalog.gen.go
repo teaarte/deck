@@ -41,7 +41,7 @@ type Node struct {
 	Kind string `json:"kind"`
 
 	// The fields of a block as its kind declares them in components, and of a dialog
-	// its name and primary.
+	// its name, primary and compact.
 	Props NodeProps `json:"props,omitempty,omitzero"`
 
 	// Title corresponds to the JSON schema field "title".
@@ -52,7 +52,7 @@ type Node struct {
 }
 
 // The fields of a block as its kind declares them in components, and of a dialog
-// its name and primary.
+// its name, primary and compact.
 type NodeProps map[string]interface{}
 
 // A field of a widget's out, typed by a subset of JSON Schema; a field with series

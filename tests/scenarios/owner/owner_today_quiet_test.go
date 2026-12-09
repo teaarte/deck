@@ -1,0 +1,180 @@
+package owner
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"deck2/internal/provider"
+	"deck2/tests/harness"
+)
+
+// askingEnv is deck with a module whose run waits on its call for the owner, and the run.
+func askingEnv(t *testing.T) (*harness.Env, int64) {
+	t.Helper()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
+	var n atomic.Int64
+	e := harness.New(t, harness.WithClock(), harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		out, _ := c.Tool(ctx, "notes__post", map[string]any{"id": fmt.Sprint(n.Add(1)), "text": "hi", "why": "the owner asked to post it"})
+		return provider.Result{Text: out, Structured: json.RawMessage(`{}`)}
+	}))
+	e.Project("notes", harness.ManifestWith(harness.PostManifest(svc.URL, ""), `"title": "Notes"`))
+	e.Secret("notes", "svc", "k")
+	run := e.Start("notes", "work", nil)
+	e.Until("the run's ask", func() bool { return len(e.Asks()) == 1 })
+	return e, run
+}
+
+// titles are the titles of the blocks of Today in their order, its dialog left out.
+func titles(e *harness.Env) []string {
+	e.T.Helper()
+	var out []string
+	for _, b := range e.Read("", "cockpit", nil).Blocks {
+		if b.Kind != "dialog" {
+			out = append(out, b.Title)
+		}
+	}
+	return out
+}
+
+// TestTodayDrawsNoEmptyBlockAndNoTitle (SCR-023): with nothing in them Decisions, Set aside, Running and What was are
+// not drawn; once asks come, Decisions stands first and Set aside second.
+func TestTodayDrawsNoEmptyBlockAndNoTitle(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	for _, b := range []string{"Decisions", "Set aside", "Running", "What was"} {
+		if slices.Contains(titles(e), b) {
+			t.Fatalf("an empty %s is not drawn: %v", b, titles(e))
+		}
+	}
+	if v := e.Read("", "cockpit", nil); v.Shows("All decided") || v.Shows("Nothing new") {
+		t.Fatalf("no text stands for an empty block: %v", titles(e))
+	}
+
+	e, _ = askingEnv(t)
+	_, tok := e.Token("terminal", "notes.*")
+	if code, out := e.As(tok).Call("notes.post", map[string]any{"id": "b", "text": "by the token"}); code != 200 {
+		t.Fatalf("the token's call waits for the owner: %d %s", code, out)
+	}
+	e.Until("two asks", func() bool { return len(e.Asks()) == 2 })
+	e.Must("deck.ask_later", map[string]any{"ask": e.Asks()[1].ID}, nil)
+	e.Must("deck.owner_notify", map[string]any{"project": "notes", "text": "a note"}, nil)
+	got := titles(e)
+	if len(got) < 3 || got[0] != "Decisions" || got[1] != "Set aside" || !slices.Contains(got, "What was") {
+		t.Fatalf("Decisions first, Set aside second, then the rest: %v", got)
+	}
+}
+
+// TestGotItHidesAPausedModuleUntilItsPauseChanges (SCR-023): Got it hides a paused module until its pause changes, and
+// Set aside until another ask is set aside, on every device of the owner.
+func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
+	t.Parallel()
+	e, _ := askingEnv(t)
+	phone := e.Device("phone")
+	shows := func(call func(string, any) (int, []byte), block string) bool {
+		t.Helper()
+		code, out := call("deck.screen_get", map[string]any{"screen": "cockpit"})
+		if code != 200 {
+			t.Fatalf("Today: %d %s", code, out)
+		}
+		return bytes.Contains(out, []byte(block))
+	}
+
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true}, nil)
+	resume := e.Button("", "cockpit", nil, "deck.project_pause", map[string]any{"project": "notes"})
+	gotIt := e.Button("", "cockpit", nil, "deck.setting_set", map[string]any{"name": "seen_pauses", "value": "notes@"})
+	if resume == nil || gotIt["label"] != "Got it" {
+		t.Fatalf("a paused module has Resume and Got it: %+v %+v", resume, gotIt)
+	}
+	if code, out := e.Press(gotIt); code != 200 {
+		t.Fatalf("Got it: %d %s", code, out)
+	}
+	if shows(e.Call, "notes paused until") || shows(phone.Call, "notes paused until") {
+		t.Fatal("Got it hides the paused module on every device")
+	}
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true}, nil)
+	if !shows(phone.Call, "notes paused until") {
+		t.Fatal("paused again after a resume, the module shows again")
+	}
+	if code, out := e.Press(gotIt); code != 200 {
+		t.Fatalf("Got it again: %d %s", code, out)
+	}
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true,
+		"until": e.Clock.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)}, nil)
+	if !shows(phone.Call, "notes paused until") {
+		t.Fatal("a change of its pause shows the module again")
+	}
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)
+
+	e.Must("deck.ask_later", map[string]any{"ask": e.Asks()[0].ID}, nil)
+	aside := e.Button("", "cockpit", nil, "deck.setting_set", map[string]any{"name": "seen_aside"})
+	if code, out := e.Press(aside); code != 200 {
+		t.Fatalf("Got it of Set aside: %d %s", code, out)
+	}
+	if shows(e.Call, `"Set aside"`) || shows(phone.Call, `"Set aside"`) {
+		t.Fatal("Got it hides Set aside on every device")
+	}
+	_, tok := e.Token("terminal", "notes.*")
+	if code, out := e.As(tok).Call("notes.post", map[string]any{"id": "b", "text": "by the token"}); code != 200 {
+		t.Fatalf("the token's call waits for the owner: %d %s", code, out)
+	}
+	e.Until("the token's ask", func() bool { return len(e.Asks()) == 1 })
+	e.Must("deck.ask_later", map[string]any{"ask": e.Asks()[0].ID}, nil)
+	if !shows(phone.Call, `"Set aside"`) || len(rowsOf(e, "Set aside")) != 2 {
+		t.Fatalf("another ask set aside shows Set aside again, with both: %+v", rowsOf(e, "Set aside"))
+	}
+}
+
+// TestEveryRunTheIslandNamesIsInTodayWithStop (SCR-023, SCR-036): a run whose ask is set aside is named by the pill
+// and stands in Running with what it waits for, its opener and Stop; Stop ends it and the pill leaves it.
+func TestEveryRunTheIslandNamesIsInTodayWithStop(t *testing.T) {
+	t.Parallel()
+	e, run := askingEnv(t)
+	if r := e.CockpitRunning(); len(r) != 0 {
+		t.Fatalf("a run under its ask in Decisions is not in Running: %+v", r)
+	}
+	e.Must("deck.ask_later", map[string]any{"ask": e.Asks()[0].ID}, nil)
+
+	var pill struct {
+		State, Line string
+		Working     int64
+	}
+	e.Must("deck.attention_get", nil, &pill)
+	if pill.State != "working" || pill.Line == "" {
+		t.Fatalf("the pill names the run: %+v", pill)
+	}
+	rows := e.CockpitRunning()
+	i := slices.IndexFunc(rows, func(r harness.ListItem) bool { return fmt.Sprint(r.ID) == fmt.Sprint(run) })
+	if i < 0 || rows[i].Title != pill.Line || rows[i].Text == "" {
+		t.Fatalf("the run the pill names is in Running with what it waits for: %q %+v", pill.Line, rows)
+	}
+	var open, stop map[string]any
+	for _, a := range rows[i].Actions {
+		switch {
+		case a["screen"] == "process":
+			open = a
+		case a["command"] == "deck.process_stop":
+			stop = a
+		}
+	}
+	if open == nil || stop == nil || fmt.Sprint(stop["params"].(map[string]any)["process"]) != fmt.Sprint(run) {
+		t.Fatalf("a Running row opens its run and has Stop: %+v", rows[i].Actions)
+	}
+	if code, out := e.Press(stop); code != 200 {
+		t.Fatalf("Stop: %d %s", code, out)
+	}
+	e.Until("the pill leaves the run", func() bool {
+		e.Must("deck.attention_get", nil, &pill)
+		return pill.Working == 0 && pill.State != "working"
+	})
+	if r := e.CockpitRunning(); len(r) != 0 {
+		t.Fatalf("a stopped run leaves Running: %+v", r)
+	}
+}

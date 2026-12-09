@@ -181,6 +181,9 @@
           "read": {
             "type": "string"
           },
+          "seen": {
+            "type": "boolean"
+          },
           "text": {
             "type": "string"
           },
@@ -1885,6 +1888,9 @@
       "properties": {
         "ask": {
           "type": "integer"
+        },
+        "asking": {
+          "type": "boolean"
         },
         "calls": {
           "type": "integer"

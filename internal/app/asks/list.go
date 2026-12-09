@@ -15,6 +15,7 @@ import (
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -87,6 +88,8 @@ type askView struct {
 	// Later marks an ask the owner set aside until LaterUntil; only a read that asks for those gives it.
 	Later      bool   `json:"later,omitempty"`
 	LaterUntil string `json:"later_until,omitempty"`
+	// Seen marks one set aside the owner said Got it to on Today, keyed by its id and later_until.
+	Seen bool `json:"seen,omitempty"`
 	// Link is the address where the owner answers it: Today with it first.
 	Link string `json:"link"`
 	// Details are the mechanics under the disclosure: the diff, where the text came from, who asks, the call whole.
@@ -105,6 +108,12 @@ func (s *Service) asksList(ctx context.Context, act registry.Actor, in asksListI
 	rows, err := s.rows(ctx, act, registry.Lang(ctx), !in.counts, func(q db.Ask) bool {
 		return (pid == 0 || q.ProjectID.Int64 == pid) && (in.Later || !aside(q, now))
 	})
+	if in.Later && err == nil {
+		seen := settings.Seen(ctx, s.St.Q, act.Workspace, settings.SeenAside)
+		for i, r := range rows {
+			rows[i].Seen = r.Later && seen[fmt.Sprintf("%d@%s", r.ID, r.LaterUntil)]
+		}
+	}
 	return rows, err
 }
 
@@ -402,7 +411,7 @@ func confirmFields(in map[string]any) string {
 func (s *Service) listCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("asks_list", "Waiting for you",
-			"Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
-			registry.OwnerSide, s.asksList).Brief("id", "headline", "kind").On(events.Asks, events.Projects),
+			"Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them; seen marks one set aside the owner said Got it to on Today.",
+			registry.OwnerSide, s.asksList).Brief("id", "headline", "kind").On(events.Asks, events.Projects, events.Settings),
 	}
 }

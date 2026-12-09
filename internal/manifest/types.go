@@ -338,9 +338,11 @@ type Block struct {
 	Span Span `json:"span,omitzero"`
 	// Part is the part of the device an appearance block shows: its look or its pushes.
 	Part string `json:"part,omitempty"`
-	// Name opens a dialog from the address of its screen; Primary paints its button in the accent.
+	// Name opens a dialog from the address of its screen; Primary paints its button in the accent; Compact makes its
+	// button its icon alone and its window wide.
 	Name    string `json:"name,omitempty"`
 	Primary bool   `json:"primary,omitempty"`
+	Compact bool   `json:"compact,omitempty"`
 	// Filter names the fields of a table or list the owner narrows it by.
 	Filter []string `json:"filter,omitempty"`
 	// Search names the fields the words the owner types are looked for in.

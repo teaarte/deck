@@ -12,7 +12,7 @@
     "dialog": {
       "description": "A button that opens its blocks in a window over the screen; ?dialog=<name> in the address of the screen opens it too, and a form in it closes it once its call went through.",
       "drawn": "a node of kind dialog: its button, and its window once open",
-      "block": {"description": "Needs title (the label of its button), name and at least one block in blocks; primary paints its button in the accent.", "required": ["title", "name", "blocks"], "properties": {"name": {"$ref": "#/$defs/name"}, "primary": {"type": "boolean"}, "blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
+      "block": {"description": "Needs title (the label of its button), name and at least one block in blocks; primary paints its button in the accent.", "required": ["title", "name", "blocks"], "properties": {"name": {"$ref": "#/$defs/name"}, "primary": {"type": "boolean"}, "compact": {"deck_only": true, "type": "boolean", "description": "Its button is its icon alone, its title its label and tooltip, and its window is wide."}, "blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
     },
     "tabs": {
       "description": "Blocks in tabs.",
@@ -294,7 +294,7 @@
       "properties": {"id": {"type": "string"}, "kind": {"type": "string", "description": "One of deck's blocks of components, a container columns, tabs or dialog, or widget."},
         "title": {"type": "string"}, "description": {"type": "string"},
         "children": {"$ref": "#/$defs/childIds"},
-        "props": {"type": "object", "description": "The fields of a block as its kind declares them in components, and of a dialog its name and primary."},
+        "props": {"type": "object", "description": "The fields of a block as its kind declares them in components, and of a dialog its name, primary and compact."},
         "widget": {"$ref": "#/$defs/widget"}}},
     "widget": {"type": "object", "additionalProperties": false, "required": ["sizes", "out"], "description": "A widget: the fields deck gives it, those it takes back, its buttons and the place of each for every size.",
       "properties": {"sizes": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[1-9][0-9]*x[1-9][0-9]*$", "description": "Columns by rows of cells, such as 1x1."}},

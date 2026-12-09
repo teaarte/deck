@@ -101,8 +101,10 @@ type processView struct {
 	Provider string `json:"provider,omitempty"`
 	// Terminal goes on with the session of the process in a terminal.
 	Terminal string `json:"terminal,omitempty"`
-	// Ask and Question are what an open process waits for the owner to answer.
+	// Ask and Question are what an open process waits for the owner to answer; Asking, an ask of it waits for the
+	// owner and is not set aside.
 	Ask      int64  `json:"ask,omitempty"`
+	Asking   bool   `json:"asking,omitempty"`
 	Question string `json:"question,omitempty"`
 	// HeldBy is the process that holds the folder a waiting one waits for, HeldAsk what that one waits for the owner
 	// to answer and HeldUntil the term of its wait.

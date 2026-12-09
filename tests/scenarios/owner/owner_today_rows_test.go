@@ -70,8 +70,8 @@ func TestTodayListsWhatWaitsAsRowsWithItsProcessesUnder(t *testing.T) {
 		e.Must("deck.ask_answer", map[string]any{"ask": r.ID, "answer": "deny"}, nil)
 	}
 	e.Until("nothing waits", func() bool { return len(e.Asks()) == 0 })
-	if d := e.ScreenBlock("", "cockpit", "Decisions", nil); string(d["state"]) != `"empty"` || string(d["empty"]) != `"All decided"` {
-		t.Fatalf("all decided while nothing waits: %s %s", d["state"], d["empty"])
+	if b := e.Read("", "cockpit", nil).Find("Decisions"); b != nil {
+		t.Fatalf("nothing waits draws no Decisions: %+v", b)
 	}
 }
 
@@ -117,8 +117,8 @@ func TestReadAllClearsWhatWasWithoutAConfirm(t *testing.T) {
 		}
 	}
 	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
-	if left := rowsOf(e, "What was"); len(left) != 0 {
-		t.Fatalf("Read all clears the notes and the failures: %+v", left)
+	if left := e.Read("", "cockpit", nil).Find("What was"); left != nil {
+		t.Fatalf("Read all clears the notes and the failures, and What was goes: %+v", left)
 	}
 }
 

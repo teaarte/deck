@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { CloseButton, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { openTopic } from '../chat/chatStore';
+import { ScreenLead } from '../screen/lead';
 import { ScreenView } from '../screen/ScreenView';
 import { Holding } from '../ui/actions/usePress';
 import { AskCard, type Ask } from '../ui/AskCard';
@@ -13,6 +14,9 @@ import s from './island.module.css';
 
 // SWIPE is how far up a finger moves on the sheet's grip to fold it, in pixels.
 const SWIPE = 40;
+
+// UNTITLED draws Today under no heading of its own.
+const UNTITLED = { untitled: true };
 
 // questions are the questions a module's ask puts to the owner, answered by picking.
 const questions = (a: TodayAsk) => (a.questions?.length ? a.questions : undefined);
@@ -55,7 +59,7 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
             ) : <AskCard key={ask.id} ask={ask} onGone={back} />}
           </div>
         )}
-        <ScreenView route={route} />
+        <ScreenLead.Provider value={UNTITLED}><ScreenView route={route} /></ScreenLead.Provider>
         {mascot && !asks.some((a) => !a.later) && <div className={s.todayDeki} data-today-deki><Deki pose="done" size={150} /></div>}
       </div>
       {phone && (

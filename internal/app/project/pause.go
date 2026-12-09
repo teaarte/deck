@@ -7,6 +7,7 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -45,7 +46,8 @@ func (s *Service) projectPause(ctx context.Context, act registry.Actor, in proje
 	return map[string]any{"ok": true}, nil
 }
 
-// setPaused writes a project's pause; a resume moves its cron triggers past the slots of the pause.
+// setPaused writes a project's pause; a resume moves its cron triggers past the slots of the pause and forgets the
+// owner's Got it to it.
 func (s *Service) setPaused(ctx context.Context, q *db.Queries, project int64, paused bool, until string) error {
 	flag := int64(0)
 	if paused {
@@ -53,6 +55,11 @@ func (s *Service) setPaused(ctx context.Context, q *db.Queries, project int64, p
 	}
 	if err := q.SetProjectPaused(ctx, db.SetProjectPausedParams{Paused: flag, PausedUntil: until, ID: project}); err != nil || paused {
 		return err
+	}
+	if p, err := q.GetProject(ctx, project); err == nil {
+		if err := settings.Unsee(ctx, q, p.WorkspaceID, settings.SeenPauses, settings.PauseSeen(p.Name, "")); err != nil {
+			return err
+		}
 	}
 	ts, err := q.ListProjectTriggers(ctx, project)
 	if err != nil {

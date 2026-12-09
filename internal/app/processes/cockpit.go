@@ -56,6 +56,10 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, p db.Process, v
 		v.Since = cmp.Or(p.ReopenedAt.String, p.StartedAt)
 		v.Long = s.long(ctx, p, v.Since)
 		asks, _ := s.St.Q.ListOpenAsksOfProcess(ctx, p.ID)
+		now := store.Time(s.St.Now())
+		v.Asking = slices.ContainsFunc(asks, func(a db.Ask) bool {
+			return a.State == ask.StateOpen && !(a.LaterUntil.Valid && a.LaterUntil.String > now)
+		})
 		i := slices.IndexFunc(asks, holds)
 		// A parked process waits for every open ask, a frozen call too.
 		if i < 0 && process.Waits(p, process.WaitAnswer) {

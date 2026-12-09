@@ -460,13 +460,13 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 {
 		t.Fatalf("the feed is read and its failure closed: %+v", h)
 	}
-	if feed := e.Screen("", "cockpit", nil)["b4"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
-		t.Fatalf("What was lists nothing read or closed: %s %s", feed["head"], feed["items"])
+	if feed, ok := e.Screen("", "cockpit", nil)["b4"]; ok {
+		t.Fatalf("What was lists nothing read or closed, and is not drawn: %s %s", feed["head"], feed["items"])
 	}
 	if runs := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(runs) != 2 {
 		t.Fatalf("the history of the schedule keeps both failed runs: %+v", runs)
 	}
-	notes := harness.BlockData[[]harness.ScreenRow](t, e.Screen("", "cockpit", map[string]any{"dialog": "changes"})["b5-1"]["rows"])
+	notes := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "cockpit", "Notes", nil)["rows"])
 	if len(notes) != 3 || len(notes[0].Cells) != 3 || notes[0].Cells[0] != "three" {
 		t.Fatalf("the history keeps the notes, the module and when, with no column of read: %+v", notes)
 	}
@@ -820,8 +820,8 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 	if !strings.Contains(params, `"closed": 2`) {
 		t.Fatalf("read all says in its line how many failures it closed: %q", params)
 	}
-	if feed := e.Screen("", "cockpit", nil)["b4"]; feed["head"] != nil || len(harness.BlockData[[]harness.ListItem](t, feed["items"])) != 0 {
-		t.Fatalf("What was is clear after read all: %s %s", feed["head"], feed["items"])
+	if feed, ok := e.Screen("", "cockpit", nil)["b4"]; ok {
+		t.Fatalf("What was is clear after read all, and not drawn: %s %s", feed["head"], feed["items"])
 	}
 	if r := island(e); r.State != "idle" {
 		t.Fatalf("the island has no error or done left: %+v", r.State)

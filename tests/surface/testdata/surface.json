@@ -548,8 +548,8 @@
     {
       "name": "deck.asks_list",
       "title": "Waiting for you",
-      "description": "Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
-      "tool": "Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them.",
+      "description": "Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them; seen marks one set aside the owner said Got it to on Today.",
+      "tool": "Lists what waits for the owner, oldest first: questions, requests about calls that need a right, unknown outcomes, sign-ins and modules to enable, with who asks, what and where, and the link of the screen that answers them; a request gives in deck's words what a yes allows and, apart, why the caller asks in its own. Requests that expired stay until the owner clears them; seen marks one set aside the owner said Got it to on Today.",
       "callers": [
         "owner",
         "master"
@@ -761,6 +761,9 @@
             "read": {
               "type": "string"
             },
+            "seen": {
+              "type": "boolean"
+            },
             "text": {
               "type": "string"
             },
@@ -810,7 +813,8 @@
       },
       "topics": [
         "asks",
-        "projects"
+        "projects",
+        "settings"
       ],
       "traits": [
         "brief:id,headline,kind",
@@ -14665,6 +14669,9 @@
           "ask": {
             "type": "integer"
           },
+          "asking": {
+            "type": "boolean"
+          },
           "calls": {
             "type": "integer"
           },
@@ -15548,6 +15555,9 @@
           "properties": {
             "ask": {
               "type": "integer"
+            },
+            "asking": {
+              "type": "boolean"
             },
             "calls": {
               "type": "integer"
@@ -16488,8 +16498,8 @@
     {
       "name": "deck.project_pauses_list",
       "title": "Paused modules",
-      "description": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
-      "tool": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
+      "description": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
+      "tool": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
       "callers": [
         "owner",
         "master"
@@ -16634,6 +16644,9 @@
             "project": {
               "type": "string"
             },
+            "seen": {
+              "type": "string"
+            },
             "state": {
               "enum": [
                 "ask",
@@ -16650,6 +16663,7 @@
             "count",
             "line",
             "project",
+            "seen",
             "state"
           ],
           "type": "object"
@@ -18639,7 +18653,9 @@
               "keep_topics_days",
               "keep_runs_days",
               "keep_transcripts_days",
-              "keep_caches_days"
+              "keep_caches_days",
+              "seen_pauses",
+              "seen_aside"
             ],
             "type": "string"
           },

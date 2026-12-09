@@ -137,6 +137,9 @@ func (r *renderer) block(id string, b manifest.Block) {
 		if b.Primary {
 			n.Props["primary"] = true
 		}
+		if b.Compact {
+			n.Props["compact"] = true
+		}
 		if b.Icon != "" {
 			n.Props["icon"] = b.Icon
 		}

@@ -374,9 +374,10 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 	if got := paths("notes", "main", "asks"); !slices.Equal(got, of("notes", "main", "Waiting here")) {
 		t.Fatalf("asks reads the asks block: %v", got)
 	}
-	for topic, want := range map[string][]string{"feed": {"What was"}, "asks": {"Decisions", "Running", "What was"}, "processes": {"Running", "What was"}} {
-		if got := paths("", "cockpit", topic); !slices.Equal(got, of("", "cockpit", want...)) {
-			t.Fatalf("%s reads the lists of Today that show it, which stay on it while empty: %v", topic, got)
+	// Today's lists show only while they have a row, so a topic that changes one draws Today whole.
+	for _, topic := range []string{"feed", "asks", "processes"} {
+		if v := e.Read("", "cockpit", map[string]any{"topic": topic}); !v.Whole {
+			t.Fatalf("%s draws Today whole, as its lists come and go: %+v", topic, v)
 		}
 	}
 	// at names a settings block by its title, so a block added before it moves no id the test holds.

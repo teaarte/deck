@@ -386,16 +386,12 @@ func (m *Manifest) Services() []string {
 	return slices.DeleteFunc(m.DataOf(), func(s string) bool { return !m.service(s) })
 }
 
-// checkRights warns of rights outside the catalog, subjects deck cannot read, an agent's network beside a login or
-// beside the data of others, a tool or a model command whose right is not declared, and an undo that names nothing.
+// checkRights warns of subjects deck cannot read, an agent's network beside a login or beside the data of others, a
+// tool or a model command whose right is not declared, and an undo that names nothing.
 func (m *Manifest) checkRights() {
 	warn := func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
 	var agentNet bool
 	for i, d := range m.Rights {
-		if _, ok := RightOf(d.Right); !ok {
-			warn("rights[%d]: %q is no right of deck's catalog: network, login, data, files, money, send or modules", i, d.Right)
-			continue
-		}
 		if d.Who != "" && d.Right != Network {
 			warn("rights[%d]: who is only of network", i)
 		}

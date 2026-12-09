@@ -501,7 +501,7 @@ func (a *App) aside(ctx context.Context, running *atomic.Bool, now time.Time, wo
 func rightLines(p db.Project, m *manifest.Manifest, gs []db.RightGrant, tr func(string) string) []project.RightLine {
 	var out []project.RightLine
 	for _, r := range rights.RightRows(p, m, gs, tr, nil) {
-		out = append(out, project.RightLine{Right: r.Right, Subject: r.Subject, Says: r.Says, Why: r.Why, Answer: r.Answer, Declared: r.Declared, Key: r.Key})
+		out = append(out, project.RightLine{Right: string(r.Right), Subject: r.Subject, Says: r.Says, Why: r.Why, Answer: r.Answer, Declared: r.Declared, Key: r.Key})
 	}
 	return out
 }

@@ -27,7 +27,7 @@ type modelSetIn struct {
 	Connection   string  `desc:"Connection the model is reached through"`
 	Model        string  `desc:"The model's name in the API, such as google/gemini-3.1-flash-lite-image"`
 	Name         string  `opt:"" desc:"How deck names the model in assignments and calls; connection/model when left out"`
-	Kind         string  `enum:"text|image|tts|stt|music|video|search" opt:"" desc:"What the model makes, or search for a search service such as SearXNG; text when the catalog says nothing"`
+	Kind         string  `opt:"" desc:"What the model makes, or search for a search service such as SearXNG; text when the catalog says nothing"`
 	InputUSD     float64 `json:"input_usd" opt:"" desc:"USD per million input tokens, or of the unit"`
 	OutputUSD    float64 `json:"output_usd" opt:"" desc:"USD per million output tokens; a model priced per character or second has none"`
 	Unit         string  `enum:"token|char|second" opt:"" desc:"What the price per million counts: tokens, characters deck sends, or seconds of a recording the API reports; tokens for a new model"`
@@ -50,7 +50,7 @@ type modelSetIn struct {
 func (s *Service) modelCommands() []*registry.Command {
 	c := registry.Def("model_set", "Set model",
 		"Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
-		registry.Everyone, s.modelSet).Brings(registry.FromDeck)
+		registry.Everyone, s.modelSet).Brings(registry.FromDeck).Enum("kind", modelproxy.Kinds...)
 	// A model sets prices and what is free: money, which only the owner's answer to its request changes.
 	c.Gate.Needs = gateway.Itself(c.Name, true)
 	c.Gate.Subject = func(_ context.Context, _ registry.At, input json.RawMessage) registry.Subject {

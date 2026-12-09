@@ -29,8 +29,8 @@ type rightsReportIn struct {
 // reportRow is a line of the report of a module: a right of the catalog on one subject it used in the period, in
 // deck's words, how many times, how many calls of it were refused and when the last was.
 type reportRow struct {
-	Right   string `json:"right" enum:"network|login|data|files|money|send|modules|outside"`
-	Subject string `json:"subject"`
+	Right   reportRight `json:"right"`
+	Subject string      `json:"subject"`
 	// Group is the right in the owner's words, the heading of its lines.
 	Group string `json:"group"`
 	Says  string `json:"says"`
@@ -45,6 +45,11 @@ type reportRow struct {
 
 // outside is the line of the report that counts the turns that read text from outside deck.
 const outside = "outside"
+
+// reportRight is a right of the catalog, or outside for the turns that read text from outside deck.
+type reportRight string
+
+func (reportRight) Enum() []string { return append(manifest.Names(), outside) }
 
 // rightsReport is what a module did beyond its own records in a period, by the rights of deck's catalog: from the
 // journal of the gateway, the model calls and the processes.
@@ -71,7 +76,7 @@ func (s *Service) rightsReport(ctx context.Context, act registry.Actor, in right
 	line := func(right, subject string) *reportRow {
 		k := key{right, subject}
 		if by[k] == nil {
-			by[k] = &reportRow{Right: right, Subject: subject}
+			by[k] = &reportRow{Right: reportRight(right), Subject: subject}
 		}
 		return by[k]
 	}
@@ -129,11 +134,11 @@ func (s *Service) rightsReport(ctx context.Context, act registry.Actor, in right
 		case outside:
 			r.Group, r.Says = tr("Read text from outside deck"), tr("Turns that read text from outside deck")
 		case manifest.Money:
-			r.Group, r.Says = RightGroup(tr, r.Right), tr("Paid model calls")
+			r.Group, r.Says = RightGroup(tr, string(r.Right)), tr("Paid model calls")
 		default:
-			r.Group, r.Says = RightGroup(tr, r.Right), manifest.Says(tr, r.Right, "", []string{r.Subject})
+			r.Group, r.Says = RightGroup(tr, string(r.Right)), manifest.Says(tr, string(r.Right), "", []string{r.Subject})
 		}
-		unit := map[string]string{manifest.Network: "requests: %d", manifest.Login: "turns: %d", outside: "turns: %d"}[r.Right]
+		unit := map[string]string{manifest.Network: "requests: %d", manifest.Login: "turns: %d", outside: "turns: %d"}[string(r.Right)]
 		parts := []string{fmt.Sprintf(tr(cmp.Or(unit, "calls: %d")), r.Count)}
 		if r.Refused > 0 {
 			parts = append(parts, fmt.Sprintf(tr("refused: %d"), r.Refused))
@@ -152,7 +157,7 @@ func (s *Service) rightsReport(ctx context.Context, act registry.Actor, in right
 		return i
 	}
 	slices.SortFunc(out, func(a, b reportRow) int {
-		return cmp.Or(order(a.Right)-order(b.Right), cmp.Compare(b.Count, a.Count), strings.Compare(a.Subject, b.Subject))
+		return cmp.Or(order(string(a.Right))-order(string(b.Right)), cmp.Compare(b.Count, a.Count), strings.Compare(a.Subject, b.Subject))
 	})
 	return out, nil
 }

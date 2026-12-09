@@ -48,8 +48,8 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 		if role == RoleSearch && ask.Method != "" {
 			return nil, registry.Invalid("@search is the web search of agents, deck.web_search, not a model to call")
 		}
-		if !slices.Contains(roles, role) || agentic(role) {
-			return nil, registry.Invalid("no role %q to call; a role is @text, @image, @tts, @stt or @music", asked)
+		if !slices.Contains(modelproxy.Roles, role) || agentic(role) {
+			return nil, registry.Invalid("no role %q to call; a role is one of %s", asked, strings.Join(called(), ", "))
 		}
 		names, err := Assigned(ctx, s.St.Q, act.Workspace, act.ProjectID, command, role)
 		if err != nil {

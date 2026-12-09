@@ -4,12 +4,13 @@ import (
 	"context"
 	"slices"
 
+	"deck2/internal/modelproxy"
 	"deck2/internal/registry"
 )
 
 type modelReplaceIn struct {
 	Model string `desc:"The model to replace, such as one that is down"`
-	Role  string `enum:"agent|text|image|tts|stt|music|video|search|widget" desc:"The kind of work it is replaced in"`
+	Role  string `desc:"The kind of work it is replaced in"`
 	To    string `desc:"The model that takes its work, first, before the fallbacks there were"`
 }
 
@@ -72,7 +73,7 @@ func from(as []assignmentView, w workView) *assignmentView {
 			continue
 		}
 		for i, a := range as {
-			if a.Role == w.Role && a.Project == place[0] && a.Command == place[1] && len(a.Models) > 0 {
+			if string(a.Role) == w.Role && a.Project == place[0] && a.Command == place[1] && len(a.Models) > 0 {
 				return &as[i]
 			}
 		}
@@ -84,6 +85,6 @@ func (s *Service) replaceCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("model_replace", "Replace a model",
 			"Puts a model in place of another in every work of a kind that goes to that one first, such as a model that is down, where each takes its models from; the replaced one leaves those assignments.",
-			registry.OwnerOnly, s.modelReplace).Stays(),
+			registry.OwnerOnly, s.modelReplace).Stays().Enum("role", modelproxy.Roles...),
 	}
 }

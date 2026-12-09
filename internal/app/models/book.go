@@ -87,7 +87,7 @@ func Roles(v modelView) []string {
 	if v.Agent != "" {
 		return []string{RoleAgent, RoleWidget}
 	}
-	return []string{v.Kind}
+	return []string{string(v.Kind)}
 }
 
 // Book is the models of a workspace by name, with what reads their price: the built-in providers and those of
@@ -134,7 +134,7 @@ func (s *Service) newBook(ctx context.Context, workspace int64, tr func(string) 
 	rows, _ := s.St.Q.ListModels(ctx, workspace)
 	for _, r := range rows {
 		m := r.Model
-		b.add(modelView{Name: m.Name, Connection: r.Connection.Name, Model: m.Model, Kind: m.Kind, Agent: m.Agent, InputUSD: nullable(m.InputUsd), OutputUSD: nullable(m.OutputUsd),
+		b.add(modelView{Name: m.Name, Connection: r.Connection.Name, Model: m.Model, Kind: modelproxy.Kind(m.Kind), Agent: m.Agent, InputUSD: nullable(m.InputUsd), OutputUSD: nullable(m.OutputUsd),
 			CallUSD: nullable(m.CallUsd), Unit: m.Unit, Free: m.Free != 0, Local: r.Connection.Local != 0, Subscription: m.Subscription != 0, Context: m.Context, Tools: m.Tools})
 	}
 	base := make([]modelView, 0, len(b.order))
@@ -298,7 +298,7 @@ func (b *Book) Price(name string) string {
 func (b *Book) Of(kind string) []string {
 	var out []string
 	for _, name := range b.order {
-		if b.models[name].Kind == kind && b.models[name].Agent == "" {
+		if string(b.models[name].Kind) == kind && b.models[name].Agent == "" {
 			out = append(out, name)
 		}
 	}
@@ -452,7 +452,7 @@ func (s *Service) rolesWork(ctx context.Context, b *Book, projectID int64) []pro
 	p := po.p
 	var out []provider.Work
 	for _, use := range po.m.Called() {
-		if role, ok := strings.CutPrefix(use, "@"); ok && slices.Contains(roles, role) {
+		if role, ok := strings.CutPrefix(use, "@"); ok && slices.Contains(modelproxy.Roles, role) {
 			out = append(out, s.roleWork(ctx, b, p, "", role))
 		}
 	}

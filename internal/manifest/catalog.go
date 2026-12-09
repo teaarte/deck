@@ -50,6 +50,13 @@ const (
 	KeyWide Key = "wide"
 )
 
+// keySays is on which subjects of a right of each key an answer of always takes the owner's fresh passkey.
+var keySays = map[Key]string{
+	KeyNever:  "none",
+	KeyAlways: "all",
+	KeyWide:   "*, the shells of agents and the data of others, not the module's own services, :models or :runs",
+}
+
 // Catalog is the closed list of rights; an eighth is the owner's decision and a row here, not a field of a manifest.
 var Catalog = []Right{
 	{Network, "Network", "its programs reach %s and may send its data there", true, KeyWide},
@@ -68,6 +75,32 @@ const (
 	localSays = "its programs reach %s on your local network and may send its data there"
 	postSays  = "it reads your data: %s; it sends the request body there, only to read by its author's word"
 )
+
+// Names are the names of the rights of the catalog, in its order.
+func Names() []string {
+	out := make([]string, len(Catalog))
+	for i, r := range Catalog {
+		out[i] = r.Name
+	}
+	return out
+}
+
+// rightEnum gives the right of a declared right its names and its passkeys from the catalog, their one home.
+func rightEnum(defs map[string]any) {
+	p := defs["right"].(map[string]any)["properties"].(map[string]any)["right"].(map[string]any)
+	keys := make([]string, len(Catalog))
+	for i, r := range Catalog {
+		keys[i] = fmt.Sprintf("%s on %s", r.Name, keySays[r.Key])
+	}
+	p["enum"] = Names()
+	p["description"] = fmt.Sprintf("%s Enabling the module grants what takes no passkey; an answer of always takes the owner's fresh passkey: %s.",
+		p["description"], strings.Join(keys, "; "))
+}
+
+// RightName is the name of a right of the catalog in an input or a result, its enum the catalog's.
+type RightName string
+
+func (RightName) Enum() []string { return Names() }
 
 // RightOf is the row of the catalog of a right; false for a name outside it.
 func RightOf(name string) (Right, bool) {

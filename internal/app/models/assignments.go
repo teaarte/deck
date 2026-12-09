@@ -23,7 +23,7 @@ import (
 
 // Roles are the kinds of work an assignment names models for: agent turns, and direct calls by kind.
 const (
-	RoleAgent = "agent"
+	RoleAgent = modelproxy.RoleAgent
 	RoleText  = modelproxy.KindText
 	RoleImage = modelproxy.KindImage
 	RoleTTS   = modelproxy.KindTTS
@@ -33,10 +33,19 @@ const (
 	// RoleSearch is web search for the agents that have none of their own.
 	RoleSearch = modelproxy.KindSearch
 	// RoleWidget is the agent that draws a view of the card of a module for a size; the master's model without one.
-	RoleWidget = "widget"
+	RoleWidget = modelproxy.RoleWidget
 )
 
-var roles = []string{RoleAgent, RoleText, RoleImage, RoleTTS, RoleSTT, RoleMusic, RoleVideo, RoleSearch, RoleWidget}
+// called are the roles a call of a model names with @: the roles of no agent turns, but search.
+func called() []string {
+	var out []string
+	for _, r := range modelproxy.Roles {
+		if !agentic(r) && r != RoleSearch {
+			out = append(out, "@"+r)
+		}
+	}
+	return out
+}
 
 // agentic says whether the models of a role run agent turns.
 func agentic(role string) bool { return role == RoleAgent || role == RoleWidget }
@@ -79,10 +88,10 @@ func assignedBy(project int64, command string, get func(project int64, command s
 }
 
 type assignmentView struct {
-	Project string   `json:"project,omitempty"`
-	Command string   `json:"command,omitempty"`
-	Role    string   `json:"role" enum:"agent|text|image|tts|stt|music|video|search|widget"`
-	Models  []string `json:"models"`
+	Project string          `json:"project,omitempty"`
+	Command string          `json:"command,omitempty"`
+	Role    modelproxy.Role `json:"role"`
+	Models  []string        `json:"models"`
 	// Using is the model that takes the work now: the first that is up, a fallback when the first is down.
 	Using string `json:"using,omitempty"`
 	// Why is one line of the health of the first model that is down, Down, when another takes the work.
@@ -91,7 +100,7 @@ type assignmentView struct {
 }
 
 type assignmentSetIn struct {
-	Role    string   `enum:"agent|text|image|tts|stt|music|video|search|widget" opt:"" desc:"The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that makes the skins and layers of modules' widgets"`
+	Role    string   `opt:"" desc:"The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that makes the skins and layers of modules' widgets"`
 	Project string   `type:"project" opt:"" desc:"Project the assignment is for; the whole workspace without it"`
 	Command string   `opt:"" desc:"Command of the project the assignment is for; the whole project without it"`
 	Models  []string `opt:"" desc:"Names of models or built-in providers in order: the first, then the fallbacks; empty removes the assignment"`
@@ -121,8 +130,8 @@ func batch(in assignmentSetIn) ([]assignmentSetIn, error) {
 	}
 	seen := map[[3]string]bool{}
 	for _, a := range list {
-		if a.Assignments != "" || !slices.Contains(roles, a.Role) {
-			return nil, registry.Invalid("each of assignments names a role of %s and no assignments of its own", strings.Join(roles, ", "))
+		if a.Assignments != "" || !slices.Contains(modelproxy.Roles, a.Role) {
+			return nil, registry.Invalid("each of assignments names a role of %s and no assignments of its own", strings.Join(modelproxy.Roles, ", "))
 		}
 		place := [3]string{a.Role, a.Project, a.Command}
 		if seen[place] {
@@ -278,7 +287,7 @@ func picked(model string, before []string) []string {
 func (s *Service) assignmentCommands() []*registry.Command {
 	c := registry.Def("assignment_set", "Assign models",
 		"Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or the master proposes an assignment this way, of any project, and the owner applies it with one button.",
-		registry.Everyone, s.assignmentSet).Brings(registry.FromDeck)
+		registry.Everyone, s.assignmentSet).Brings(registry.FromDeck).Enum("role", modelproxy.Roles...)
 	proposed := gateway.Itself(c.Name, false)
 	c.Gate.Needs = func(ctx context.Context, act registry.Actor, sub registry.Subject, input json.RawMessage) ([]registry.Need, error) {
 		if act.Trial {

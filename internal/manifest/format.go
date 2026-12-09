@@ -133,6 +133,7 @@ func format() []byte {
 	block := defs["block"].(map[string]any)
 	block["type"], block["required"], block["allOf"] = "object", []string{"type"}, branches
 	outTypes(defs)
+	rightEnum(defs)
 	block["properties"] = map[string]any{"type": map[string]any{"enum": Blocks}}
 	out, err := json.Marshal(m)
 	if err != nil {

@@ -17,14 +17,14 @@ type RightRow struct {
 	Project string `json:"project"`
 	// Module is the title of the module and Title that of the right, in the owner's words: the headings of the two
 	// views of the screen of rights.
-	Module  string `json:"module"`
-	Title   string `json:"title"`
-	Right   string `json:"right" enum:"network|login|data|files|money|send|modules"`
-	Who     string `json:"who,omitempty"`
-	Subject string `json:"subject"`
-	Says    string `json:"says"`
-	Why     string `json:"why"`
-	Answer  string `json:"answer" enum:"always|no|"`
+	Module  string             `json:"module"`
+	Title   string             `json:"title"`
+	Right   manifest.RightName `json:"right"`
+	Who     string             `json:"who,omitempty"`
+	Subject string             `json:"subject"`
+	Says    string             `json:"says"`
+	Why     string             `json:"why"`
+	Answer  string             `json:"answer" enum:"always|no|"`
 	// At is when the owner answered; Used when the module last used the right on this subject, by the journal.
 	At   string `json:"at,omitempty"`
 	Used string `json:"used,omitempty"`
@@ -80,7 +80,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 			}
 			seen[key] = true
 			n := registry.Need{Right: d.Right, Who: d.Whom(), Subject: subject}
-			v := RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, d.Right), Right: d.Right, Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
+			v := RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, d.Right), Right: manifest.RightName(d.Right), Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
 				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n), posts: m.Posts(n)}
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
 				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Addrs != "" && g.Answer == manifest.Always
@@ -99,13 +99,13 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 		}
 		r, _ := manifest.RightOf(g.Name)
 		n := registry.Need{Right: g.Name, Who: g.Who, Subject: g.Subject}
-		out = append(out, RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, g.Name), Right: g.Name, Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
+		out = append(out, RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, g.Name), Right: manifest.RightName(g.Name), Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
 			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject), Marked: g.Marked != 0 && g.Answer == manifest.Always, posts: m.Posts(n)})
 	}
 	for i := range out {
 		out[i].shown = out[i].Subject
 		out[i].state(p, tr)
-		out[i].Icon = icons[out[i].Right]
+		out[i].Icon = icons[string(out[i].Right)]
 	}
 	return out
 }
@@ -137,7 +137,7 @@ func Fold(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
 	out := make([]RightRow, 0, len(rows))
 	at := map[[9]string]int{}
 	for _, r := range rows {
-		key := [9]string{r.Right, r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked), ""}
+		key := [9]string{string(r.Right), r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked), ""}
 		if r.posts {
 			key[8] = r.Subject
 		}
@@ -174,7 +174,7 @@ func Fold(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
 		if f.local {
 			local = said
 		}
-		f.Says = manifest.Says(tr, f.Right, f.Who, said, local...)
+		f.Says = manifest.Says(tr, string(f.Right), f.Who, said, local...)
 	}
 	return out
 }

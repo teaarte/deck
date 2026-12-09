@@ -13,7 +13,7 @@ import (
 
 type modelChoicesIn struct {
 	Connection string `desc:"The connection picked"`
-	Kind       string `opt:"" enum:"text|image|tts|stt|music|video|search" desc:"The kind picked"`
+	Kind       string `opt:"" desc:"The kind picked"`
 }
 
 // modelChoices are the choices of the next step of adding a model: the kinds its connection takes, and with a kind
@@ -37,8 +37,6 @@ type agentChoice struct {
 	Title string `json:"title"`
 }
 
-var kinds = []string{modelproxy.KindText, modelproxy.KindImage, modelproxy.KindTTS, modelproxy.KindSTT, modelproxy.KindMusic, modelproxy.KindVideo, modelproxy.KindSearch}
-
 // modelChoices offers the agents model_set takes: runs, the one rule of both. spec: MDL-045, DMDL-029
 func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in modelChoicesIn) (modelChoices, error) {
 	out := modelChoices{Kinds: []kindChoice{}, Agents: []agentChoice{}}
@@ -47,7 +45,7 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 		return out, registry.NotFound("no connection %q", in.Connection)
 	}
 	ws := words.In(registry.Lang(ctx))
-	for _, k := range kinds {
+	for _, k := range modelproxy.Kinds {
 		if c.Api != modelproxy.APICLI || k == modelproxy.KindText {
 			out.Kinds = append(out.Kinds, kindChoice{Connection: c.Name, Account: s.Name(ctx, act.Workspace, c.Name), Kind: k, Title: manifest.TrText(ws, k)})
 		}
@@ -67,6 +65,6 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 func (s *Service) choiceCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("model_choices_list", "Model choices", "The kinds a model of a connection may make and the agents that may run one of a kind.",
-			registry.OwnerOnly, s.modelChoices).Brings(registry.FromDeck).On(events.Models, events.Health),
+			registry.OwnerOnly, s.modelChoices).Brings(registry.FromDeck).On(events.Models, events.Health).Enum("kind", modelproxy.Kinds...),
 	}
 }

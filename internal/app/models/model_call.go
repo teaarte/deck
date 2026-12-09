@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"deck2/internal/fault"
@@ -19,7 +20,7 @@ import (
 
 // modelCallIn is one call of a model of a kind: what a command of type model asks, or a script or agent directly.
 type modelCallIn struct {
-	Kind    string `enum:"text|image|tts|stt|music|video" desc:"What the model makes: text (by a JSON schema when given), image, tts (speech of text), stt (text of a recording), music or video"`
+	Kind    string `desc:"What the model makes: text (by a JSON schema when given), image, tts (speech of text), stt (text of a recording), music or video"`
 	Model   string `opt:"" desc:"An @role or the name of a model; the models assigned to the kind when left out"`
 	Prompt  string `type:"text" opt:"" desc:"What to do; for tts how to speak"`
 	Input   string `type:"json" opt:"" desc:"Data for the prompt, as JSON"`
@@ -29,6 +30,11 @@ type modelCallIn struct {
 	First   string `json:"first_frame" type:"file" opt:"" desc:"The picture a video starts from"`
 	Last    string `json:"last_frame" type:"file" opt:"" desc:"The picture a video ends on"`
 	Options string `type:"json" opt:"" desc:"Fields deck adds to the request as they are, such as voice or image_config"`
+}
+
+// made are the kinds a call of a model makes: all but search, a service of no call.
+func made() []string {
+	return slices.DeleteFunc(slices.Clone(modelproxy.Kinds), func(k string) bool { return k == modelproxy.KindSearch })
 }
 
 // call is what a call of a model names: a kind with its model, or a request of a script through the proxy.
@@ -167,7 +173,7 @@ func (s *Service) modelCall(ctx context.Context, act registry.Actor, in modelCal
 func (s *Service) callCommands() []*registry.Command {
 	c := registry.Def("model_call", "Ask a model",
 		"Asks the model assigned to a kind of work, or one named: text by a JSON schema, a picture or an edit of the one in file, speech of text, text of a recording, music or a video from its first and last frames; pictures, sound and video come back as files.",
-		registry.Everyone, s.modelCall).Brings(registry.FromDeck)
+		registry.Everyone, s.modelCall).Brings(registry.FromDeck).Enum("kind", made()...)
 	c.Gate.Needs = s.moneyNeeds
 	c.Gate.Subject = func(context.Context, registry.At, json.RawMessage) registry.Subject {
 		return registry.Subject{Print: gateway.ModelCommand}

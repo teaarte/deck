@@ -488,12 +488,12 @@ right. deck's catalog:
 | `send` | its command or tool, `server.tool`, a command of deck, a site the browser acts on |
 | `modules` | another module, `module.command` |
 
-Ask for roles (`@text`, `@image`, `@tts`, `@stt`), not the owner's connections or model names. Give `money` a
-`run_usd` the work needs: past it an agent's call waits for the owner's once and a script's call is refused.
-Enabling grants what takes no passkey: `network` of programs on named hosts, `files`, `data` of its own services
-and `:models`/`:runs`. `network` on `*` and the data of other modules the owner grants in Access → Rights; `login`,
-`money`, `send`, `modules` and the network of agents the owner answers when first used: once, for this work, always
-or no (a no is kept). A turn that needs a login or its agents' network waits for that answer before it starts. A
+Ask for roles such as `@text` or `@image` (the roles of `models_list` but agent, search and widget), not the
+owner's connections or model names. Give `money` a `run_usd` the work needs: past it an agent's call waits for the
+owner's once and a script's call is refused. Enabling grants what takes no passkey; which answers of always take
+one the description of `right` in `manifest_format_get` says. `network` on `*` and the data of other modules the
+owner grants in Access → Rights; `login`, `money`, `send`, `modules` and the network of agents the owner answers
+when first used: once, for this work, always or no (a no is kept). A turn that needs a login or its agents' network waits for that answer before it starts. A
 save that declares something new lists it in `ungranted`: tell the owner what to grant and why. An edit never
 widens what is granted, and always holds to the tool or command as it was: a changed one asks again.
 

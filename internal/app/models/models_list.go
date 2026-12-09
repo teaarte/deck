@@ -16,6 +16,7 @@ import (
 	"deck2/internal/access"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
+	"deck2/internal/modelproxy"
 	"deck2/internal/provider"
 	"deck2/internal/provider/acp"
 	"deck2/internal/registry"
@@ -26,11 +27,11 @@ import (
 )
 
 type modelView struct {
-	Name       string `json:"name"`
-	Connection string `json:"connection"`
-	Model      string `json:"model"`
-	Kind       string `json:"kind" enum:"text|image|tts|stt|music|video|search"`
-	Agent      string `json:"agent,omitempty"`
+	Name       string          `json:"name"`
+	Connection string          `json:"connection"`
+	Model      string          `json:"model"`
+	Kind       modelproxy.Kind `json:"kind"`
+	Agent      string          `json:"agent,omitempty"`
 	// Login is the subscription login of a CLI it runs on, which the owner signs in to; empty for any other.
 	Login string `json:"login,omitempty"`
 	// Options are the fields deck adds to every call of the model, as JSON.
@@ -136,10 +137,10 @@ type modelsView struct {
 
 // choiceView is the models of deck that could do a kind of work, in the order deck lists them, with the group of each.
 type choiceView struct {
-	Role   string   `json:"role" enum:"agent|text|image|tts|stt|music|video|search|widget"`
-	Models []string `json:"models"`
-	Groups []string `json:"groups"`
-	Labels []string `json:"labels"`
+	Role   modelproxy.Role `json:"role"`
+	Models []string        `json:"models"`
+	Groups []string        `json:"groups"`
+	Labels []string        `json:"labels"`
 }
 
 type useView struct {
@@ -254,7 +255,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 		if act.Confined() && r.Project != "" && r.Project != own {
 			continue
 		}
-		v := assignmentView{Project: r.Project, Command: r.Command, Role: r.Role}
+		v := assignmentView{Project: r.Project, Command: r.Command, Role: modelproxy.Role(r.Role)}
 		_ = json.Unmarshal([]byte(r.Models), &v.Models)
 		for _, name := range v.Models {
 			if b.pool.Exists(ctx, name) && b.pool.Up(ctx, name) {
@@ -269,13 +270,13 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 	if err != nil {
 		return out, err
 	}
-	for _, role := range roles {
+	for _, role := range modelproxy.Roles {
 		w := provider.Work{Choices: b.Of(role)}
 		if agentic(role) {
 			w.Choices = b.Agents()
 		}
 		w = b.Grouped(w)
-		out.Choices = append(out.Choices, choiceView{Role: role, Models: w.Choices, Groups: w.ChoiceGroups, Labels: labelsOf(w.ChoiceOptions)})
+		out.Choices = append(out.Choices, choiceView{Role: modelproxy.Role(role), Models: w.Choices, Groups: w.ChoiceGroups, Labels: labelsOf(w.ChoiceOptions)})
 	}
 	places := placesOf(out.Work, tr)
 	for i := range out.Models {
@@ -406,7 +407,7 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, models []db.Lis
 	}
 	for _, r := range models {
 		m := r.Model
-		v := modelView{Name: m.Name, Connection: r.Connection.Name, Model: m.Model, Kind: m.Kind, Agent: m.Agent, Options: s.shownOptions(ctx, m.Options),
+		v := modelView{Name: m.Name, Connection: r.Connection.Name, Model: m.Model, Kind: modelproxy.Kind(m.Kind), Agent: m.Agent, Options: s.shownOptions(ctx, m.Options),
 			InputUSD: nullable(m.InputUsd), OutputUSD: nullable(m.OutputUsd), CallUSD: nullable(m.CallUsd), Unit: m.Unit, Free: m.Free != 0, Local: r.Connection.Local != 0,
 			Subscription: m.Subscription != 0, TPM: m.Tpm, Context: m.Context, Tools: m.Tools}
 		if r.Connection.Api == "cli" {
@@ -505,7 +506,7 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 		title, _, _ := manifest.Nav(p.Name, m, mws)
 		own := func(command, role string) bool {
 			return slices.ContainsFunc(out.Assignments, func(a assignmentView) bool {
-				return a.Project == p.Name && a.Role == role && (a.Command == command || a.Command == "") && len(a.Models) > 0
+				return a.Project == p.Name && string(a.Role) == role && (a.Command == command || a.Command == "") && len(a.Models) > 0
 			})
 		}
 		for _, c := range m.Commands {
@@ -525,14 +526,14 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 			if a.Project != "" {
 				continue
 			}
-			w := provider.Work{Role: a.Role, Models: a.Models, Model: a.Using, Why: a.Why, Down: a.Down}
+			w := provider.Work{Role: string(a.Role), Models: a.Models, Model: a.Using, Why: a.Why, Down: a.Down}
 			if len(a.Models) > 0 {
 				w.Model, w.Price = a.Models[0], b.Price(a.Models[0])
 			}
-			if w.Choices = b.Of(a.Role); agentic(a.Role) {
+			if w.Choices = b.Of(w.Role); agentic(w.Role) {
 				w.Choices = b.Agents()
 			}
-			out.Work = append(out.Work, workView{Kind: "default", Title: manifest.Tr(ws, provider.RoleWord(a.Role)), Own: true, Work: b.Grouped(w)})
+			out.Work = append(out.Work, workView{Kind: "default", Title: manifest.Tr(ws, provider.RoleWord(w.Role)), Own: true, Work: b.Grouped(w)})
 		}
 		// The views of cards go to the master's model until the owner picks one.
 		if !slices.ContainsFunc(out.Assignments, func(a assignmentView) bool { return a.Project == "" && a.Role == RoleWidget }) {
@@ -603,7 +604,7 @@ func (s *Service) agents(ctx context.Context, workspace int64, tr func(string) s
 
 // ModelView is a model as its form shows it, a file of its options by its name and size.
 func (s *Service) ModelView(ctx context.Context, m db.Model, connection string) any {
-	return modelView{Name: m.Name, Connection: connection, Model: m.Model, Kind: m.Kind, Agent: m.Agent, Options: s.shownOptions(ctx, m.Options),
+	return modelView{Name: m.Name, Connection: connection, Model: m.Model, Kind: modelproxy.Kind(m.Kind), Agent: m.Agent, Options: s.shownOptions(ctx, m.Options),
 		InputUSD: nullable(m.InputUsd), OutputUSD: nullable(m.OutputUsd), CallUSD: nullable(m.CallUsd), Unit: m.Unit, Free: m.Free != 0,
 		Subscription: m.Subscription != 0, TPM: m.Tpm, Context: m.Context, Tools: m.Tools}
 }

@@ -2,6 +2,7 @@ package modelproxy
 
 import (
 	"encoding/json"
+	"slices"
 
 	"deck2/internal/registry"
 )
@@ -16,6 +17,28 @@ const (
 	KindVideo  = "video"
 	KindSearch = "search"
 )
+
+// Kinds are the kinds in the order a list shows them.
+var Kinds = []string{KindText, KindImage, KindTTS, KindSTT, KindMusic, KindVideo, KindSearch}
+
+// Kind is a kind in an input or a result, one of Kinds.
+type Kind string
+
+func (Kind) Enum() []string { return Kinds }
+
+// RoleAgent is the work of agent turns; RoleWidget the agent that draws the views of the cards of modules.
+const (
+	RoleAgent  = "agent"
+	RoleWidget = "widget"
+)
+
+// Roles are the works models are assigned to: agent turns, each kind, and widgets.
+var Roles = slices.Concat([]string{RoleAgent}, Kinds, []string{RoleWidget})
+
+// Role is a role in an input or a result, one of Roles.
+type Role string
+
+func (Role) Enum() []string { return Roles }
 
 // Units are what a price per million of a model counts: tokens in and out, characters deck sent, or seconds of a
 // recording the API reported.

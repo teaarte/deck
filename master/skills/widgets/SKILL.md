@@ -8,7 +8,8 @@ description: Makes the look of a module's widget on the tiles of deck, its skin 
 A module's card on the tiles is its widget, the `widget` of its manifest: `out`, the fields deck gives it, typed and
 live, in the order of what a card of one cell shows first; `in`, the fields it takes back; `actions`, its buttons; and
 `sizes`. deck lays every size from them by roles, so there is nothing to draw for a size. What a card shows is the
-manifest's: to change it, change `out` and its order by the module-builder skill, not the skin.
+manifest's: to change it, change `out` and its order by the module-builder skill, not the skin. A widget says one
+thing, a number or a line; when something waits for the owner, its count comes first.
 
 A skin is the widget's look in one theme: the module's document `skins/<widget>.json`. It never changes what the
 widget shows or does. Without a skin, or with a broken one, the card wears the theme's plain look with the same data

@@ -170,14 +170,22 @@ to pick and how they fit.
   screen's with no item. A press on the card opens the module:
   `"widget": {"name": "card", "sizes": ["1x1", "2x2"], "out": [{"name": "waiting", "title": "Waiting", "type": "number", "source": {"collection": "items", "where": "n > 0"}}, {"name": "newest", "title": "Newest", "type": "array", "items": {"type": "string"}, "source": {"collection": "items", "sort": "-n", "limit": 3}, "value": "name"}]}`.
   The master's skill `widgets` says what to give for what size.
+- **The skeleton of a screen**, the owner's design system, so every module reads the same: a screen answers three
+  questions in this order, nothing above them. **Does it need me?** A `list` of what waits for the owner, with
+  `when` so it is gone when nothing waits, one answer each (`"hold": true`). **What did it make?** The result: a
+  `list`, `table`, `document` or `media`, newest first. **Is it working?** One to four `stat`, each with a `tone`;
+  a `chart` only when the trend matters. The screen's `description` is one sentence of what the module does for
+  the owner. One button a screen is `"primary": true`; settings and rare actions sit in a `dialog`. Every block
+  with a source has `empty`: what will appear and when ("Picks appear after the first run, at 8:00"). State is a
+  `tone`, never a colour in words. `tabs` only when the module does two or more different jobs, four at most, the
+  first these three questions. The `side` holds filters and links to screens and records.
 - **Screens** are lists of blocks from the catalog (`schemas/catalog.json`; in `manifest_format_get` each block
   type has its fields and its rules in `description`, and a refusal names the JSON path and the
   schema rule, such as `missing property 'item'` or `additional properties 'source' not allowed`): `table`, `list`, `card` (the
   record of a record page), `stat`, `chart`, `media`, `diagram`, `actions`, `form`, `custom`, `dialog` (a button that opens
-  blocks in a window) and `columns`/`tabs` to lay them out. A screen longer than a screenful is split into `tabs`
-  by meaning (the work, its models, its access, its health). A screen shows the owner what to do or decide: raw
-  payloads, code, prompts, ids and command names go under an item's `details`, a `collapsed` block or a `dialog`;
-  failures and what is dangerous stay seen. A table:
+  blocks in a window) and `columns`/`tabs` to lay them out by the skeleton above. A screen shows the owner what to
+  do or decide: raw payloads, code, prompts, ids and command names go under an item's `details`, a `collapsed` block
+  or a `dialog`, never on a button; failures and what is dangerous stay seen. A table:
   `{"type": "table", "source": {"collection": "items", "where": "score >= 7", "sort": "-score", "limit": 20},
   "columns": [{"label": "Title", "bind": "title"}], "actions": [{"label": "Rate", "command": "rate", "params":
   {"id": "=_id"}}]}` — `_id` is the id of the record, `record.<field>` the record of a record page, `limit` a page.

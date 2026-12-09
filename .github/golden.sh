@@ -37,7 +37,7 @@ flows=(
   TestRealBrowserABrokenShaderFallsBack                 # a looping or broken shader of a skin falls back to its level 1
   TestRealBrowserWidgetsFitTheirCards                   # cards of every size hold what they show, computer and phone
   TestRealBrowserAFolderGivesBackItsItems               # a folder of cards made, emptied, renamed, deleted, kept by a reload
-  TestRealBrowserOneAskCard                             # the call a press waits for is one card, at the button and in its topic
+  TestRealBrowserOneAskCardEverywhere                   # one ask card in the island, a row of Today and the chat
   TestRealBrowserTheTurnSaysWhatItDoes                  # the running turn says what it does, a retry names the other provider
   TestRealBrowserChatFitsItsContainer                   # the chat beside the screen keeps its composer in view
   TestRealBrowserIslandGrowsForAnAsk                    # the island grows into an ask's card and folds to its count

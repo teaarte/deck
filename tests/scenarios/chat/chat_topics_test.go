@@ -535,7 +535,7 @@ func TestTheChatPicksATopicByItsInput(t *testing.T) {
 			t.Fatalf("an in that does not fit the widget's is refused (%s): %d %s", in, code, out)
 		}
 	}
-	for topic, want := range map[string][]string{"log": {"turn"}, "chat": {"chat", "topics"}, "asks": {"topics", "turn"}, "assignments": {"topics"}} {
+	for topic, want := range map[string][]string{"log": {"turn"}, "chat": {"chat", "topics"}, "asks": {"chat", "topics", "turn"}, "assignments": {"topics"}} {
 		parts := harness.ChatParts(t, e.ChatWidget(map[string]any{"topic": first}, map[string]any{"topic": topic}))
 		if got := slices.Sorted(maps.Keys(parts)); !slices.Equal(got, want) {
 			t.Errorf("a change of %s reads %v of the chat, want %v", topic, got, want)

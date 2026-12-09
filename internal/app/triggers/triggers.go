@@ -130,6 +130,14 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 	work := s.Works(ctx, act.Workspace, registry.Lang(ctx))
 	ws := words.In(registry.Lang(ctx))
 	tr := func(phrase string) string { return manifest.Tr(ws, phrase) }
+	zone := settings.Zone(ctx, s.St.Q, act.Workspace)
+	// until words a pause by its end in the owner's zone, or plainly when it holds until resumed.
+	until := func(plain, timed, at string) string {
+		if t, err := store.ParseTime(at); err == nil {
+			return fmt.Sprintf(timed, t.In(zone).Format("2006-01-02 15:04"))
+		}
+		return plain
+	}
 	out := make([]triggerView, 0, len(ts))
 	for _, t := range ts {
 		p, ok := names[t.ProjectID]
@@ -204,9 +212,9 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 		case v.Draft:
 			v.Word, v.Tone = tr("draft: does not run"), "muted"
 		case v.ProjectPaused:
-			v.Word, v.Tone = tr("module paused"), "muted"
+			v.Word, v.Tone = until(tr("module paused"), tr("module paused until %s"), v.PausedUntil), "muted"
 		case v.Paused:
-			v.Word, v.Tone = tr("paused"), "muted"
+			v.Word, v.Tone = until(tr("paused"), tr("paused until %s"), v.PausedUntil), "muted"
 		default:
 			v.Word = tr("on")
 		}

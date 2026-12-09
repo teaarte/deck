@@ -101,6 +101,11 @@ func TestAPauseWithATermLeavesTheModuleAloneUntilItEnds(t *testing.T) {
 	if !found {
 		t.Fatalf("Today's paused modules say the module is paused until its term, with Resume: %+v", paused)
 	}
+	var ts []struct{ Word string }
+	e.Must("deck.triggers_list", map[string]any{"project": "work"}, &ts)
+	if len(ts) != 1 || !strings.HasPrefix(ts[0].Word, "module paused until 2026-09-27") {
+		t.Fatalf("Schedule's row says the pause with its term: %+v", ts)
+	}
 
 	// At its term the tick resumes it, and its schedule goes on from the next slot.
 	e.Clock.Add(22*time.Hour + 30*time.Minute)

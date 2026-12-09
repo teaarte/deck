@@ -220,6 +220,8 @@
   "longer than usual: %s": "дольше обычного: %s",
   "draft: does not run": "черновик: не запускается",
   "module paused": "модуль на паузе",
+  "module paused until %s": "модуль на паузе до %s",
+  "paused until %s": "на паузе до %s",
   "paused": "на паузе",
   "Paused modules": "Модули на паузе",
   "on": "включён",

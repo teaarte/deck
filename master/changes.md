@@ -1601,4 +1601,5 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-09: `deck.processes_list` marks an open run with `asking` while an ask of it waits for the owner and is not
   set aside; `deck.asks_list` with `later` marks a set-aside ask the owner said Got it to on Today with `seen`; the
   owner's marks `seen_pauses` and `seen_aside` of `deck.setting_set` are Today's and not listed by
-  `deck.settings_list`. Modules: nothing.
+  `deck.settings_list`.
+  Modules: nothing.

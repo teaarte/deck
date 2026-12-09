@@ -12,6 +12,7 @@ import (
 
 	"deck2/internal/fault"
 	"deck2/internal/provider"
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -276,5 +277,29 @@ func TestRunAgainOpensTheNewRun(t *testing.T) {
 	if value(top, "Started by") != "In place of an earlier run that did not work" ||
 		fmt.Sprint(button(top, "Open what started it")["record"]) != strconv.FormatInt(failed, 10) {
 		t.Fatalf("the new run says it stands in for the old one and links it: %+v %+v", top.Fields, top.Actions)
+	}
+}
+
+// TestHealthAndRightsNameACommandAlike: a command's title is said in the owner's words, by the module's own else by
+// deck's, the same in Health and in the right that sends by it. spec: SCR-031, GATE-019
+func TestHealthAndRightsNameACommandAlike(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("brief", harness.Manifest(`{"commands": [
+    {"name": "sum", "title": "Search the web", "description": "Sums up a day.", "input": {"type": "object", "properties": {}},
+     "executor": {"type": "model", "kind": "text", "prompt": "Sum up the day."}}],
+  "rights": [{"right": "money", "what": ["@text"], "why": "it sums up by a model"},
+    {"right": "send", "what": ["sum"], "why": "it posts the sum"}]}`))
+	ru := e.In("ru")
+	want := words.In("ru")["Search the web"]
+	e.Until("Health to name the work no model takes", func() bool {
+		var rows []struct{ Subject, Title string }
+		ru.Must("deck.health_list", map[string]any{"project": "brief", "problems": true}, &rows)
+		return slices.Contains(rows, struct{ Subject, Title string }{"command:brief.sum", want})
+	})
+	var rights []struct{ Right, Says string }
+	ru.Must("deck.rights_list", map[string]any{"project": "brief"}, &rights)
+	if i := slices.IndexFunc(rights, func(r struct{ Right, Says string }) bool { return r.Right == "send" }); want == "" || i < 0 || !strings.Contains(rights[i].Says, want) {
+		t.Fatalf("Rights names the command as Health does, %q: %+v", want, rights)
 	}
 }

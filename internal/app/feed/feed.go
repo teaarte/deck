@@ -317,9 +317,9 @@ func (s *Service) titles(workspace int64) func(ctx context.Context, project stri
 		}
 		t := project
 		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil {
-			if m, _ := docs.Manifest(ctx, s.St.Q, p); m != nil && m.Title != "" {
+			if m, _ := docs.Manifest(ctx, s.St.Q, p); m != nil {
 				lang := registry.Lang(ctx)
-				t = manifest.Tr(manifest.Words(words.In(lang), m, lang), m.Title)
+				t, _, _ = manifest.Nav(project, m, manifest.Words(words.In(lang), m, lang))
 			}
 		}
 		seen[project] = t

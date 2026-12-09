@@ -22,6 +22,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
+	"deck2/internal/words"
 	"deck2/schemas"
 )
 
@@ -647,6 +648,11 @@ func (r *Registry) List(ctx context.Context, a Actor) ([]*Command, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
+}
+
+// Titled is the title of the command in the owner's language, deck's one home of it: "" when it has none.
+func (c *Command) Titled(lang string) string {
+	return c.Tr(words.In(lang), lang, c.Title)
 }
 
 // Tr is a text of the command in a language: by the words of its module, else deck's, else as written.

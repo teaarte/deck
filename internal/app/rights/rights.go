@@ -107,7 +107,7 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 			case r.Right == manifest.Data && !slices.Contains(m.Services(), r.Subject) && !r.posts:
 				rows[i].shown = s.dataName(ctx, p.WorkspaceID, tr, r.Subject)
 			case r.Right == manifest.Send:
-				rows[i].shown = s.commandTitle(ctx, p, m, r.Subject)
+				rows[i].shown = s.commandTitle(ctx, p, r.Subject)
 			}
 		}
 		rows = Fold(p, rows, tr)
@@ -136,11 +136,8 @@ func trustRow(p db.Project, m *manifest.Manifest, tr func(string) string) RightR
 		Actions: []*manifest.Press{{Verb: "trust", Confirm: true, Command: registry.Deck("project_trust"), Params: map[string]any{"project": p.Name}}}}
 }
 
-// commandTitle is a command a right of send names by its title in the owner's words, the name when deck has none.
-func (s *Service) commandTitle(ctx context.Context, p db.Project, m *manifest.Manifest, name string) string {
-	if c := m.Command(name); c != nil && c.Title != "" {
-		return cmp.Or(m.I18n[registry.Lang(ctx)][c.Title], c.Title)
-	}
+// commandTitle is a command a right of send names, by its title in the owner's words, the name when deck has none.
+func (s *Service) commandTitle(ctx context.Context, p db.Project, name string) string {
 	if s.Registry == nil {
 		return name
 	}
@@ -148,11 +145,10 @@ func (s *Service) commandTitle(ctx context.Context, p db.Project, m *manifest.Ma
 	if !strings.Contains(name, ".") {
 		full = p.Name + "." + name
 	}
-	c, err := s.Registry.Lookup(ctx, p.WorkspaceID, full)
-	if err != nil || c.Title == "" {
-		return name
+	if c, err := s.Registry.Lookup(ctx, p.WorkspaceID, full); err == nil {
+		return cmp.Or(c.Titled(registry.Lang(ctx)), name)
 	}
-	return manifest.Tr(words.In(registry.Lang(ctx)), c.Title)
+	return name
 }
 
 // paid says a subject of money may cost: free only for a local connection, or one whose models, or the model, are
@@ -208,8 +204,9 @@ func (s *Service) dataName(ctx context.Context, workspace int64, tr func(string)
 	if name != "*" {
 		title = name
 		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
-			if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil && m.Title != "" {
-				title = m.Title
+			if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil {
+				lang := registry.Lang(ctx)
+				title, _, _ = manifest.Nav(name, m, manifest.Words(words.In(lang), m, lang))
 			}
 		}
 	}

@@ -29,7 +29,7 @@ func (s *Service) origin(ctx context.Context, act registry.Actor, p db.Process, 
 	tr := func(phrase string) string { return manifest.Tr(ws, phrase) }
 	title := func(command string) string {
 		if c, err := s.Lookup(ctx, act.Workspace, project+"."+command); err == nil {
-			return cmp.Or(c.Tr(ws, registry.Lang(ctx), c.Title), command)
+			return cmp.Or(c.Titled(registry.Lang(ctx)), command)
 		}
 		return command
 	}

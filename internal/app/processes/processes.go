@@ -300,7 +300,7 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 		s.ofRecord(ctx, p, &v)
 		c, err := s.Lookup(ctx, act.Workspace, v.Project+"."+p.Command)
 		if err == nil {
-			v.Title = c.Tr(words.In(registry.Lang(ctx)), registry.Lang(ctx), c.Title)
+			v.Title = c.Titled(registry.Lang(ctx))
 		}
 		if in.Failed {
 			v.Retry = err == nil && slices.Contains(c.Callers, registry.Owner)

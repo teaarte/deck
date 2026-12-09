@@ -142,9 +142,11 @@ func (s *Service) titles(ctx context.Context, p db.Project, ws map[string]string
 	mws := manifest.Words(ws, m, registry.Lang(ctx))
 	return func(kind, name string) string {
 		own := strings.TrimPrefix(name, p.Name+".")
-		switch c, sc := m.Command(own), m.Screen(own); {
-		case (kind == health.OfCommand || kind == health.OfTrigger) && c != nil:
-			return cmp.Or(manifest.Tr(mws, c.Title), manifest.Tr(mws, c.Description), own)
+		switch sc := m.Screen(own); {
+		case kind == health.OfCommand || kind == health.OfTrigger:
+			if c, err := s.Lookup(ctx, p.WorkspaceID, p.Name+"."+own); err == nil {
+				return cmp.Or(c.Titled(registry.Lang(ctx)), own)
+			}
 		case kind == health.OfScreen && sc != nil:
 			return cmp.Or(manifest.Tr(mws, sc.Title), own)
 		}
@@ -220,6 +222,8 @@ type Service struct {
 	// Works looks up the model that does the work of a command; Places the work each model does.
 	Works  func(ctx context.Context, workspace int64, lang string) func(projectID int64, command string) provider.Work
 	Places func(ctx context.Context, workspace int64) map[string]provider.Placed
+	// Lookup is a command of the registry by its full name.
+	Lookup func(ctx context.Context, workspace int64, name string) (*registry.Command, error)
 	// Go runs work beside the calls unless deck stops.
 	Go func(func(context.Context)) bool
 	// Box is the status and text of the box of foreign programs: what to fix when deck cannot build one.

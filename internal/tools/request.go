@@ -22,7 +22,8 @@ import (
 
 var field = regexp.MustCompile(`\{([A-Za-z0-9_]+)\}`)
 
-// headerRef finds secrets and input fields of a header in one pass, so a field value is never read as a secret.
+// headerRef finds secrets and input fields of a header in one pass, so a field's value is not scanned again for a
+// secret.
 var headerRef = regexp.MustCompile(manifest.SecretRef.String() + `|\{[A-Za-z0-9_]+\}`)
 
 // outgoing is a call before it is sent: the request without its body, the body, and oauth2 when the tool

@@ -28,8 +28,8 @@ const (
 	maxFile = 1 << 30
 )
 
-// HTTP turns the HTTP tools of manifests into registry commands. Secrets reach only the request deck sends:
-// the journal keeps the call's input, the caller gets the response.
+// HTTP turns the HTTP tools of manifests into registry commands. Secrets go into the request deck sends: the
+// journal keeps the call's input, the caller gets the response with their forms masked.
 type HTTP struct {
 	Secrets func(workspace int64, project, name string) (string, error)
 	Home    home.Layout

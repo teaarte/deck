@@ -14,7 +14,7 @@ import (
 )
 
 // Allowed is what a node lets deck use on its machine: ports of its loopback, agents and folders. Its owner keeps the
-// list in the node's file; deck never sends it, so a deck broken into reaches nothing more.
+// list in the node's file, which deck has no call to change, so a deck broken into reaches nothing more.
 type Allowed struct {
 	Ports  []int
 	Agents []string
@@ -155,7 +155,7 @@ func (a Allowed) Folder(path string, own []string) (string, error) {
 		return "", fmt.Errorf("%s on this machine is not a folder", path)
 	}
 	for _, o := range own {
-		if within(o, real) || within(real, o) {
+		if home.Holds(o, real) || home.Holds(real, o) {
 			return "", fmt.Errorf("folder %s holds or is inside a folder of deck on this machine", path)
 		}
 	}
@@ -165,28 +165,11 @@ func (a Allowed) Folder(path string, own []string) (string, error) {
 // holds says path is one of the folders of the list or inside one.
 func (a Allowed) holds(path string) bool {
 	for _, p := range a.Paths {
-		if at, err := expand(p); err == nil && within(at, path) {
+		if at, err := expand(p); err == nil && home.Holds(at, path) {
 			return true
 		}
 	}
 	return false
-}
-
-// within says path is the folder dir or lies inside it, by the files themselves: path or one of the folders above it
-// is dir.
-func within(dir, path string) bool {
-	d, err := os.Stat(dir)
-	if err != nil {
-		return false
-	}
-	for p := path; ; p = filepath.Dir(p) {
-		if fi, err := os.Stat(p); err == nil && os.SameFile(d, fi) {
-			return true
-		}
-		if filepath.Dir(p) == p {
-			return false
-		}
-	}
 }
 
 // Port says the node lets deck call port of its loopback.

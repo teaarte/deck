@@ -21,7 +21,7 @@ import (
 	"deck2/internal/store/db"
 )
 
-// ErrSignIn is an access that ran out or was revoked: only the owner's sign-in brings it back; of a login tool, the
+// ErrSignIn is an access that ran out or was revoked: the owner's sign-in brings it back; of a login tool, the
 // owner's secrets it sends.
 type ErrSignIn struct{ Why, Login string }
 
@@ -33,10 +33,10 @@ func (e *ErrSignIn) Error() string {
 }
 
 // OAuth keeps oauth2 tokens as secrets of the module of the tool: a sign-in by PKCE with a callback on localhost,
-// then refreshes at the token URL by the module's policy, written only while the secret is what deck read.
+// then refreshes at the token URL by the module's policy, written by Swap.
 type OAuth struct {
 	Secrets func(workspace int64, project, name string) (string, error)
-	// Swap writes a secret only while it still holds old; false when it changed meanwhile.
+	// Swap writes a secret while it still holds old; false, writing nothing, when it changed meanwhile.
 	Swap func(workspace int64, project, name, old, value string) (bool, error)
 
 	mu    sync.Mutex

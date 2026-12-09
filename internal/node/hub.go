@@ -1,4 +1,4 @@
-// Package node is a machine that serves deck what only it reaches, such as the models on its own loopback: deck's
+// Package node is a machine that serves deck what deck cannot reach itself, such as the models on its own loopback: deck's
 // side holds the one connection each node opened to it, the node's side serves the calls deck sends over it.
 package node
 
@@ -159,7 +159,7 @@ func (h *Hub) Serve(ctx context.Context, w http.ResponseWriter, r *http.Request,
 	}
 }
 
-// Close ends the connection of every node, as deck stops.
+// Close ends the connections of all nodes, as deck stops.
 func (h *Hub) Close() {
 	h.mu.Lock()
 	h.closed = true
@@ -320,8 +320,8 @@ type side struct {
 	handler http.Handler
 }
 
-// Side gives deck's side of a turn on a node a token the node names in its calls; end takes it back. Only the node it
-// was given to reaches it.
+// Side gives deck's side of a turn on a node a token the node names in its calls; end takes it back. ServeSide
+// refuses the token in a call of another node.
 func (h *Hub) Side(device int64, handler http.Handler) (tok string, end func()) {
 	tok = nonce.Hex(16)
 	h.mu.Lock()

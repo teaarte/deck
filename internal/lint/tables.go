@@ -19,11 +19,13 @@ var Tabled = map[string][]string{
 	"internal/egress":          {"Public", "listed", "destination", "LocalOf"},
 	"internal/fault":           {"Status"},
 	"internal/gateway":         {"decide"},
-	"internal/home":            {"Within", "Resolve", "ReadIn", "Unpack", "RemoveIn", "Fresh"},
+	"internal/home":            {"Within", "Holds", "Resolve", "ReadIn", "Unpack", "RemoveIn", "Fresh"},
 	"internal/manifest":        {"ToolRight", "Covers", "LoginNeed", "Keyed", "FreeText"},
 	"internal/provider/remote": {"allowedHosts"},
 	"internal/registry":        {"Permits", "Touched", "reachable", "fits"},
 	"internal/sandbox":         {"allowed", "parts", "rootLink"},
+	"internal/tools":           {"on"},
+	"internal/untrusted":       {"Redact", "Push"},
 	"internal/upgrade":         {"rights16"},
 }
 

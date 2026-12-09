@@ -327,3 +327,30 @@ func TestFresh(t *testing.T) {
 		}
 	}
 }
+
+func TestHolds(t *testing.T) {
+	root := tree(t, "a/", "a/b/", "a/f", "ab/", "l -> a", "lb -> a/b")
+	at := func(p string) string { return root + string(filepath.Separator) + p }
+	for _, row := range []struct {
+		dir, path string
+		holds     bool
+		what      string
+	}{
+		{"a", "a", true, "the folder itself"},
+		{"a", "a/b", true, "a folder in it"},
+		{"a", "a/f", true, "a file in it"},
+		{"a", "a/b/none", true, "a missing name inside it"},
+		{"a", "l/b", true, "a path through a link to it"},
+		{"l", "a/b", true, "a folder named by a link"},
+		{"a", "lb", false, "a link outside to a folder inside it: the caller resolves links first"},
+		{"a", "ab", false, "a sibling that starts the same"},
+		{"a", "a/../ab", false, "a way out by dots"},
+		{"a/b", "a", false, "the parent"},
+		{"a/b", "a/f", false, "a file beside it"},
+		{"none", "none/x", false, "a missing folder holds nothing"},
+	} {
+		if got := Holds(at(row.dir), at(row.path)); got != row.holds {
+			t.Errorf("Holds(%q, %q) = %v, want %v: %s", row.dir, row.path, got, row.holds, row.what)
+		}
+	}
+}

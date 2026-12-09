@@ -14,8 +14,8 @@ import (
 
 // Boundary is the code of the trust boundary: folders whole, files by name.
 var Boundary = []string{"internal/access/", "internal/auth/", "internal/boxes/", "internal/egress/", "internal/gateway/",
-	"internal/home/", "internal/registry/", "internal/sandbox/", "internal/api/who.go", "internal/manifest/catalog.go",
-	"internal/manifest/rights.go"}
+	"internal/home/", "internal/node/", "internal/registry/", "internal/sandbox/", "internal/tools/", "internal/untrusted/",
+	"internal/api/sandbox.go", "internal/api/who.go", "internal/manifest/catalog.go", "internal/manifest/rights.go"}
 
 // quantifier is a word of a law, said of what holds in all cases: in a sentence, or beginning one; a name such as
 // Every stays a name.

@@ -35,8 +35,8 @@ const (
 	OpenBrowserKey = "browser-open"
 )
 
-// Tools of the browser server that only read; the ones in browserActs click, type or submit, and the rest
-// (running code in the page or the server, request details with cookies) are never offered.
+// Tools of the browser server that read; the ones in browserActs click, type or submit; the rest (running code in
+// the page or the server, request details with cookies) are not offered.
 var (
 	browserReads = []string{"browser_navigate", "browser_navigate_back", "browser_snapshot", "browser_find", "browser_take_screenshot",
 		"browser_wait_for", "browser_tabs", "browser_hover", "browser_close", "browser_console_messages", "browser_resize"}
@@ -45,7 +45,7 @@ var (
 )
 
 // Browser is the browser MCP server with deck's own profile: reading pages of the read domains, acting
-// only on act domains unless the owner allows it. One call runs at a time, together with its domain check.
+// on act domains and where the owner allows it. One call runs at a time, together with its domain check.
 type Browser struct {
 	Host  *mcphost.Host
 	Store *store.Store
@@ -83,8 +83,8 @@ func (b *Browser) spec(open bool) mcphost.Spec {
 	return mcphost.Spec{Box: box}
 }
 
-// proxyOption sends the browser through the door of its box with its key; the door reaches the public internet only,
-// so a name cannot turn into a local address after the check.
+// proxyOption sends the browser through the door of its box with its key; the door refuses local addresses, so a
+// name cannot turn into one after the check.
 const proxyOption = `"proxy": {"server": "http://{door.addr}", "bypass": "<-loopback>", "username": "deck", "password": "{door.key}"}`
 
 // BrowserConfig is the config of Playwright MCP for a browser in deck's box, through its door when door is set. Chrome
@@ -100,7 +100,7 @@ func BrowserConfig(door bool) string {
 	return `{"browser": {"launchOptions": {` + strings.Join(opts, ", ") + `}}}`
 }
 
-// noWebRTC is a script run in every page of the browser without sign-ins before the page's own: WebRTC sends
+// noWebRTC is a script run in each page of the browser without sign-ins before the page's own: WebRTC sends
 // UDP past the proxy, and Chrome ignores the switch that would stop it.
 func (b *Browser) noWebRTC() string {
 	path := b.dir("open-no-webrtc.js")
@@ -206,7 +206,7 @@ func (b *Browser) rights(ctx context.Context, project int64) (*manifest.Manifest
 	return m, g, m.Policy(g, manifest.Programs), nil
 }
 
-// readsAnySite says a project holds the network of every site: it gets the browser without the owner's sign-ins.
+// readsAnySite says a project holds the network of any site: it gets the browser without the owner's sign-ins.
 func readsAnySite(sites egress.Policy) bool { return sites.Any }
 
 // siteOf is the host of a page with the port its URL names, the subject of a right to act on it; empty for a page
@@ -257,7 +257,7 @@ func (b *Browser) current(ctx context.Context, open bool) (string, error) {
 	return "", nil
 }
 
-// on reports whether a page URL is in the policy; only http and https pages are.
+// on reports whether a page URL is in the policy; only http and https pages with a host are.
 func on(sites egress.Policy, page string) bool {
 	u, err := url.Parse(page)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {

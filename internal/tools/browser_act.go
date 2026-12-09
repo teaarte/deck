@@ -17,7 +17,7 @@ import (
 )
 
 // actor makes an action on the page the browser shows now: on an act domain or on a page the owner allowed
-// this call on; files it sends come only from the process's own folder. It says the page it acted on.
+// this call on; files it sends come from the process's own folder (ownPaths). It says the page it acted on.
 func (b *Browser) actor(tool string) registry.Sender {
 	name := registry.Deck(tool)
 	return func(ctx context.Context, act registry.Actor, raw json.RawMessage) (any, registry.Sent, error) {
@@ -56,7 +56,7 @@ func (b *Browser) actor(tool string) registry.Sender {
 }
 
 // ownPaths copies the files an action sends from the run folder of the process into the browser's own
-// folder, the only one the browser server reads; results/<name> is short for a file of its results folder.
+// folder, the one the browser server reads; results/<name> is short for a file of its results folder.
 func (b *Browser) ownPaths(process int64, raw json.RawMessage) (json.RawMessage, string, error) {
 	var args map[string]any
 	if json.Unmarshal(raw, &args) != nil || args["paths"] == nil {

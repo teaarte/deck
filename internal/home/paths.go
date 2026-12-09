@@ -34,6 +34,23 @@ func Within(dir, path string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
+// Holds says path is the folder dir or lies inside it by the files themselves: path or a folder above it, as written,
+// is the file dir names, however a link or a case-insensitive disk spells it; a missing dir holds nothing.
+func Holds(dir, path string) bool {
+	d, err := os.Stat(dir)
+	if err != nil {
+		return false
+	}
+	for p := path; ; p = filepath.Dir(p) {
+		if fi, err := os.Stat(p); err == nil && os.SameFile(d, fi) {
+			return true
+		}
+		if filepath.Dir(p) == p {
+			return false
+		}
+	}
+}
+
 // Abs is a path that must be absolute, cleaned.
 func Abs(path string) (string, error) {
 	if !filepath.IsAbs(path) {

@@ -20,7 +20,7 @@ import (
 )
 
 // body is what an HTTP tool sends: JSON, one file as it is, or multipart form parts of which some are
-// files. Files are opened anew for every request.
+// files. Files are opened anew for each request.
 type body struct {
 	json  []byte
 	file  *files.Ref
@@ -103,7 +103,7 @@ func size(f *files.Ref) (int64, error) {
 	return n, nil
 }
 
-// attach gives a request the body; a file is opened anew for every request.
+// attach gives a request the body; a file is opened anew for each request.
 func (b *body) attach(r *http.Request) (*http.Request, error) {
 	switch {
 	case b == nil:
@@ -131,7 +131,7 @@ func (b *body) attach(r *http.Request) (*http.Request, error) {
 	return r, nil
 }
 
-// multipart writes the form to w and returns its length; without files it only counts their sizes. The boundary
+// multipart writes the form to w and returns its length; without files it counts their sizes and writes none. The boundary
 // is random, so no file holds it, and the same in both passes.
 func (b *body) multipart(w io.Writer, boundary string, withFiles bool) (int64, error) {
 	cw := &counter{w: w}

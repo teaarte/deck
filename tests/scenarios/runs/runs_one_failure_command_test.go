@@ -128,6 +128,51 @@ func TestAFailureWhileTheRunIsOpenReachesIt(t *testing.T) {
 	}
 }
 
+// TestAFailureOfAPausedModuleDoesNotReachTheOpenRun: once the owner pauses a module, its new error does not reach the
+// master's open run of its key. spec: CMD-021, MOD-009
+func TestAFailureOfAPausedModuleDoesNotReachTheOpenRun(t *testing.T) {
+	t.Parallel()
+	hold, held := make(chan struct{}), make(chan struct{}, 1)
+	var works atomic.Int32
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		switch c.Command() {
+		case "work":
+			if works.Add(1) == 1 {
+				return provider.Fail(fault.TaskFailed, "the site is down")
+			}
+			return provider.Fail(fault.TaskFailed, "the site moved")
+		case "on_error":
+			held <- struct{}{}
+			select {
+			case <-hold:
+			case <-ctx.Done():
+			}
+			return provider.Result{Text: "looked"}
+		}
+		return harness.MasterScript(ctx, c)
+	}), harness.WithClock())
+	defer close(hold)
+	e.MasterAwake()
+	p := e.Project("work", harness.Declared(harness.PlainManifest))
+	e.WaitState(e.Run(p, "work"), "error")
+	e.Until("on_error of the first failure", func() bool { return len(e.RunsOf("master", "on_error")) == 1 })
+	open := e.RunsOf("master", "on_error")[0]
+	<-held
+	e.Must("deck.project_pause", map[string]any{"project": "work", "paused": true}, nil)
+	e.Clock.Add(10 * time.Minute)
+	second := e.WaitState(e.Run(p, "work"), "error").ID
+	e.Until("the failure to be heard", func() bool {
+		// The hooks of a closed process, which deck runs once its row of the outbox goes.
+		return e.NoRow(`SELECT 1 FROM outbox WHERE kind = 'closed' AND ref = ?`, second)
+	})
+	var told int
+	// deck's messages of failures to the open run, which the run reads only in its turn.
+	e.SQLRow(`SELECT count(*) FROM process_remark WHERE process_id = ? AND author = 'deck'`, open.ID).Scan(&told)
+	if runs := e.RunsOf("master", "on_error"); told != 0 || len(runs) != 1 {
+		t.Fatalf("a paused module's failure reaches no run of the master: %d messages, %d runs", told, len(runs))
+	}
+}
+
 // TestAnIncidentTriggerWarnsOnReadAndIsRefusedOnSave: a trigger on incident an older deck saved still reads, with a
 // warning, and a save refuses it. spec: MST-026
 func TestAnIncidentTriggerWarnsOnReadAndIsRefusedOnSave(t *testing.T) {

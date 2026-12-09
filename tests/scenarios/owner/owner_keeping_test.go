@@ -75,8 +75,8 @@ func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 	}
 	doc("long gone.md", 40*day)
 	doc("lately gone.md", 5*day)
-	old := insertID(`INSERT INTO process (project_id, command, kind, state, started_at, finished_at) VALUES (?, 'collect', 'agent', 'done', ?, ?)`,
-		id, ago(200*day), ago(200*day))
+	old := insertID(`INSERT INTO process (project_id, command, kind, state, input, started_at, finished_at) VALUES (?, 'collect', 'agent', 'done', ?, ?, ?)`,
+		id, fmt.Sprintf(`{"text": %q}`, strings.Repeat("a", 2000)), ago(200*day), ago(200*day))
 	closed := insertID(`INSERT INTO ask (workspace_id, project_id, process_id, kind, text, payload, state) VALUES (?, ?, ?, 'confirm', 'closed', '{"x": 1}', 'answered')`,
 		ws, id, old)
 	open := insertID(`INSERT INTO ask (workspace_id, project_id, process_id, kind, text, payload, state) VALUES (?, ?, ?, 'confirm', 'open', '{"y": 1}', 'open')`,
@@ -108,24 +108,33 @@ func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 			}
 		}
 	}
+	// The folders of the runs of the trigger, two of which go by its term.
+	folders := deckhome.Layout(e.App.Cfg.Home).Runs()
+	for _, r := range runs {
+		if err := os.MkdirAll(filepath.Join(folders, fmt.Sprint(r)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
 	state := func() string {
 		t.Helper()
-		var undo, docs, kept, messages, archived int64
+		var undo, docs, kept, messages, archived, cut int64
 		var closedPayload, openPayload string
 		// What each group keeps, which deck shows nowhere whole.
 		e.SQLRow(`SELECT (SELECT COUNT(*) FROM feed WHERE command != '' AND id IN (?, ?)),
 			(SELECT COUNT(*) FROM document WHERE project_id = ? AND deleted_at IS NOT NULL),
 			(SELECT COUNT(*) FROM process WHERE trigger_id = ?), (SELECT COUNT(*) FROM chat_message WHERE topic_id = ?),
-			(SELECT archived FROM chat_topic WHERE id = ?), (SELECT payload FROM ask WHERE id = ?), (SELECT payload FROM ask WHERE id = ?)`,
-			oldChange, newChange, id, trigger, topic, topic, closed, open).Scan(&undo, &docs, &kept, &messages, &archived, &closedPayload, &openPayload)
+			(SELECT archived FROM chat_topic WHERE id = ?), (SELECT payload FROM ask WHERE id = ?), (SELECT payload FROM ask WHERE id = ?),
+			(SELECT input LIKE '{"cut":%' FROM process WHERE id = ?)`,
+			oldChange, newChange, id, trigger, topic, topic, closed, open, old).Scan(&undo, &docs, &kept, &messages, &archived, &closedPayload, &openPayload, &cut)
 		files, _ := filepath.Glob(filepath.Join(sessions, "*"))
 		for i, f := range files {
 			files[i] = filepath.Base(f)
 		}
-		return fmt.Sprintf("undo %d, deleted %d, trigger runs %d, messages %d, archived %d, closed %s, open %s, transcripts %v",
-			undo, docs, kept, messages, archived, closedPayload, openPayload, files)
+		dirs, _ := os.ReadDir(folders)
+		return fmt.Sprintf("undo %d, deleted %d, trigger runs %d, run folders %d, cut %d, messages %d, archived %d, closed %s, open %s, transcripts %v",
+			undo, docs, kept, len(dirs), cut, messages, archived, closedPayload, openPayload, files)
 	}
-	whole := `undo 2, deleted 2, trigger runs 4, messages 1, archived 0, closed {"x": 1}, open {"y": 1}, transcripts [fresh.jsonl gone gone.jsonl held.jsonl]`
+	whole := `undo 2, deleted 2, trigger runs 4, run folders 4, cut 0, messages 1, archived 0, closed {"x": 1}, open {"y": 1}, transcripts [fresh.jsonl gone gone.jsonl held.jsonl]`
 	if got := state(); got != whole {
 		t.Fatalf("the past as it was: %s", got)
 	}
@@ -138,7 +147,7 @@ func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 		t.Fatalf("the first pass after the update only lists: %s", got)
 	}
 	list := "From tomorrow the terms of keeping remove: 1 copies to undo changes made without you, 2 runs of triggers, " +
-		"1 deleted documents, 1 chat topics kept as their summaries, 1 payloads of closed asks, 1 transcripts of agents"
+		"1 old runs kept as their summaries, 1 deleted documents, 1 chat topics kept as their summaries, 1 payloads of closed asks, 1 transcripts of agents"
 	if notes := e.Notes(); len(notes) == 0 || !strings.HasPrefix(notes[0].Text, list) || notes[0].Read {
 		t.Fatalf("Today lists what the terms remove, unread: %+v", notes)
 	}
@@ -157,7 +166,7 @@ func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 
 	e.Clock.Add(day + time.Hour)
 	e.Tick()
-	want := `undo 1, deleted 1, trigger runs 2, messages 0, archived 1, closed {}, open {"y": 1}, transcripts [fresh.jsonl held.jsonl]`
+	want := `undo 1, deleted 1, trigger runs 2, run folders 2, cut 1, messages 0, archived 1, closed {}, open {"y": 1}, transcripts [fresh.jsonl held.jsonl]`
 	if got := state(); got != want {
 		t.Fatalf("each group goes by its term the next day:\n got %s\nwant %s", got, want)
 	}

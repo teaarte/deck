@@ -168,8 +168,13 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 	}
 	last, err := s.St.Q.GetMasterHandover(ctx, db.GetMasterHandoverParams{WorkspaceID: proj.WorkspaceID, Key: key})
 	if err == nil {
-		if open, err := s.openRun(ctx, last); err != nil || open != 0 {
-			return errors.Join(err, s.tellOpen(ctx, open, f, o.From))
+		open, err := s.openRun(ctx, last)
+		if err != nil {
+			return err
+		}
+		// A paused module's failure does not join the master's open run.
+		if open != 0 && proj.Paused == 0 {
+			return s.tellOpen(ctx, open, f, o.From)
 		}
 		if t, err := store.ParseTime(last.At); err == nil && now.Sub(t) < time.Hour {
 			return nil

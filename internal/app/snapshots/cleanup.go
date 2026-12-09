@@ -115,7 +115,7 @@ const listedMark = "keeping_listed"
 var errListed = errors.New("listed only")
 
 // kept counts what the terms of keeping removed, or would remove, by group.
-type kept struct{ undo, runs, documents, topics, asks, transcripts int64 }
+type kept struct{ undo, runs, shrunk, documents, topics, asks, transcripts int64 }
 
 func days(n int64) time.Duration { return time.Duration(n) * 24 * time.Hour }
 
@@ -132,18 +132,6 @@ func (s *Service) keep(ctx context.Context, now time.Time) {
 		by[p.WorkspaceID] = append(by[p.WorkspaceID], p)
 	}
 	for ws, projects := range by {
-		// A run past its term keeps its row with the start of its input and result; revisions of documents stay whole.
-		if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-			for _, p := range projects {
-				before := store.Time(now.Add(-days(settings.Keep(ctx, q, ws, p.ID, "keep_runs_days"))))
-				if _, err := q.CutOldProcesses(ctx, db.CutOldProcessesParams{ProjectID: p.ID, Before: before}); err != nil {
-					return err
-				}
-			}
-			return nil
-		}); err != nil {
-			slog.Error("cut old runs", "workspace", ws, "err", err)
-		}
 		listed, err := s.St.Q.GetMark(ctx, db.GetMarkParams{WorkspaceID: ws, Name: listedMark})
 		only := errors.Is(err, sql.ErrNoRows)
 		if err != nil && !only {
@@ -177,8 +165,11 @@ func (s *Service) keep(ctx context.Context, now time.Time) {
 			slog.Error("terms of keeping", "workspace", ws, "err", err)
 			continue
 		}
+		// The folders of runs go only with the rows a committed pass removed.
 		for _, id := range gone {
-			_ = os.RemoveAll(filepath.Join(s.Home.Runs(), strconv.FormatInt(id, 10)))
+			if !only {
+				_ = os.RemoveAll(filepath.Join(s.Home.Runs(), strconv.FormatInt(id, 10)))
+			}
 		}
 		for _, p := range projects {
 			n.transcripts += s.transcripts(ctx, p, now, only)
@@ -209,11 +200,17 @@ func keepModule(ctx context.Context, q *db.Queries, p db.Project, now time.Time,
 	if err != nil {
 		return nil, err
 	}
+	// A run past its term keeps its row with the start of its input and result; revisions of documents stay whole.
+	shrunk, err := q.CutOldProcesses(ctx, db.CutOldProcessesParams{ProjectID: p.ID, Before: before("keep_runs_days")})
+	if err != nil {
+		return nil, err
+	}
 	asks, err := q.CutOldAsks(ctx, db.CutOldAsksParams{ProjectID: p.ID, Before: before("keep_runs_days")})
 	if err != nil {
 		return nil, err
 	}
-	n.undo, n.runs, n.documents, n.asks = n.undo+undo, n.runs+int64(len(gone)), n.documents+docs, n.asks+asks
+	n.undo, n.runs, n.shrunk = n.undo+undo, n.runs+int64(len(gone)), n.shrunk+shrunk
+	n.documents, n.asks = n.documents+docs, n.asks+asks
 	if p.Builtin == 0 {
 		return gone, nil
 	}
@@ -275,8 +272,9 @@ func (s *Service) listKept(ctx context.Context, ws int64, projects []db.Project,
 		}
 		return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(now), ProjectID: projects[master].ID, Text: fmt.Sprintf(
 			"From tomorrow the terms of keeping remove: %d copies to undo changes made without you, %d runs of triggers, "+
-				"%d deleted documents, %d chat topics kept as their summaries, %d payloads of closed asks, %d transcripts of agents; "+
-				"Settings, Keeping sets the terms", n.undo, n.runs, n.documents, n.topics, n.asks, n.transcripts)})
+				"%d old runs kept as their summaries, %d deleted documents, %d chat topics kept as their summaries, "+
+				"%d payloads of closed asks, %d transcripts of agents; "+
+				"Settings, Keeping sets the terms", n.undo, n.runs, n.shrunk, n.documents, n.topics, n.asks, n.transcripts)})
 	})
 	if err != nil {
 		slog.Error("list what the terms of keeping remove", "workspace", ws, "err", err)

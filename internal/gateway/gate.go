@@ -134,6 +134,8 @@ type Frozen struct {
 	// where it came from as data, nil for a mark written before deck kept it.
 	Read string          `json:"read,omitempty"`
 	From *untrusted.From `json:"from,omitempty"`
+	// Reads marks a page of a marked reader of the web, whose answer for the work goes to each of its pages.
+	Reads bool `json:"reads,omitempty"`
 	// Cut marks changes cut short, so the owner's yes did not see the whole change.
 	Cut bool `json:"cut,omitempty"`
 	// Shown are the addresses, host:port, each network name of its rights resolved to when deck drew the request.

@@ -149,6 +149,11 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	if f.Marked, err = g.marked(ctx, act); err != nil {
 		return v, err
 	}
+	if f.Marked {
+		if f.Reads, err = g.reads(ctx, act); err != nil {
+			return v, err
+		}
+	}
 	pick := -1
 	for i, n := range needs {
 		f.Asked = f.Asked || n.Asked
@@ -162,6 +167,9 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 		answer := ""
 		switch {
 		case project == 0:
+		case f.Reads && !granted.Denies(n) && slices.ContainsFunc(allows, func(a Allow) bool { return a.Any && a.Command == c.Name }):
+			// The owner's answer for the work of a marked reader of the web, which its always does not stand for.
+			answer = Work
 		case m.Holds(granted, n) || !mine && granted.Gives(n):
 			answer = manifest.Always
 		case granted.Denies(n):
@@ -222,6 +230,21 @@ func (g *Gateway) exit(ctx context.Context, act registry.Actor, m *manifest.Mani
 	}
 	cm, granted, err := docs.Rights(ctx, g.st.Q, act.ProjectID)
 	return err != nil || !cm.HoldsMarked(granted, n)
+}
+
+// reads says the turn of act is a reader of the web: its command is an agent of manifest.Command.WebOnly.
+// spec: MST-024
+func (g *Gateway) reads(ctx context.Context, act registry.Actor) (bool, error) {
+	p, live, err := g.turn(ctx, act)
+	if err != nil || !live || act.ProjectID == 0 {
+		return false, err
+	}
+	m, _, err := docs.Rights(ctx, g.st.Q, act.ProjectID)
+	if err != nil {
+		return false, err
+	}
+	cmd := m.Command(p.Command)
+	return cmd != nil && cmd.WebOnly(), nil
 }
 
 // over says the run of act has spent the least cap per run its module declares on the money needs spend: the cost

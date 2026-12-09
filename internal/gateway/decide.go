@@ -37,6 +37,9 @@ type Facts struct {
 	// Exit says the right is a way out whose subject the call chooses: a network host it does not name, money, an act
 	// in the owner's name, another module.
 	Exit bool `json:"exit"`
+	// Reads says the marked turn is a reader of the web, whose command calls deck's web and nothing else: the owner's
+	// answer for its work lets its pages go.
+	Reads bool `json:"reads"`
 	// Instructs says the call rewrites what deck runs: an instruction of an enabled module or of the workspace.
 	Instructs bool `json:"instructs"`
 	// Builds says the owner's start of the work said yes to its changes of what the module it builds runs.
@@ -93,6 +96,8 @@ func decide(f Facts) Row {
 		return Row{"undeclared", DoRefuse, "the module did not declare this right, so it cannot even ask for it"}
 	case f.Answer == "no":
 		return Row{"denied", DoRefuse, "the owner said no to this right, so it was not made and is not asked again"}
+	case f.Marked && f.Exit && f.Reads && f.Answer == Work && !f.Pressed && !f.Asked:
+		return Row{"reader", made, "the owner allowed this reader of the web its pages for this work after it read text from outside deck"}
 	case f.Marked && f.Exit && !f.Pressed && (f.Answer == "always" || f.Answer == Work):
 		return Row{"marked", DoAsk, "this turn read text from outside deck and holds something of value: a way out goes only with the owner's yes to this very call"}
 	case f.Over && f.Answer == "always" && !f.Pressed:

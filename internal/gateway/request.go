@@ -36,6 +36,7 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	f.Diff, f.Cut = v.Subject.Diff, v.Subject.Cut
 	f.Document, f.Revision = v.Subject.Document, v.Subject.Revision
 	f.Offers = offers(act, v)
+	f.Reads = v.Facts.Marked && v.Facts.Exit && v.Facts.Reads
 	f.Shown = shownOf(ctx, f.Needs())
 	marked := v.Facts.Marked && (v.Facts.Exit || v.Facts.Instructs)
 	read := ""
@@ -94,6 +95,11 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 			g.Record(ctx, r, "rejected", fmt.Sprintf("replaced by ask %d of the same caller", a.ID))
 		}
 	}
+	if f.Reads {
+		return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s waits for the owner's yes (ask %d): this turn read text from outside deck (%s) and holds something of value, "+
+			"so its pages go only with the owner's yes, which may be for the rest of this work. It was not made yet. Read no other page until they answer, and do not ask the owner about it: "+
+			"once they answer, deck makes exactly this call if allowed and tells you the result.", c.Name, a.ID, read), Link: ask.Link(a.ID)}, nil
+	}
 	if marked {
 		return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s waits for the owner's yes to this very call (ask %d): this turn read text from outside deck (%s) and holds something of value, "+
 			"so its ways out and its changes of what an enabled module runs go only with the owner's yes to each, whatever the owner allowed always. It was not made yet. Go on with other work, and do not ask the owner about it: "+
@@ -120,7 +126,9 @@ func (f *Frozen) marks(p db.Process) bool {
 func offers(act registry.Actor, v Verdict) []string {
 	var out []string
 	marked := v.Facts.Marked && v.Facts.Exit || v.Facts.Over
-	if act.ProcessID != 0 && !v.Facts.Draft && v.Need != nil && !v.Need.Asked && !marked {
+	// A reader of the web is asked once for its work, on its first page. spec: MST-024
+	work := !marked || v.Facts.Reads && !v.Facts.Over
+	if act.ProcessID != 0 && !v.Facts.Draft && v.Need != nil && !v.Need.Asked && work {
 		out = append(out, Work)
 	}
 	if v.kept && !v.Facts.Draft && !marked {
@@ -189,6 +197,8 @@ func (g *Gateway) keep(ctx context.Context, owner registry.Actor, a db.Ask, f Fr
 func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string][]netip.Addr) error {
 	var add []Allow
 	switch {
+	case answer == AllowWork && f.Reads:
+		add = []Allow{{Command: f.Call.Command, Any: true}}
 	case (answer == AllowWork || answer == "allow" && f.As == AsStart) && f.Need != nil:
 		for _, n := range f.Needs() {
 			add = append(add, Allow{Right: n.Right, Who: manifest.WhomOf(n.Right, n.Who), Subject: n.Subject, Print: n.Print})

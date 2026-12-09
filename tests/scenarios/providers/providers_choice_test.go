@@ -182,7 +182,7 @@ func TestTheModelColumnFollowsAssignmentSet(t *testing.T) {
 	phone := e.Events(ctx)
 	e.UseModels("plain.work", "api")
 	harness.WaitEvent(t, phone, events.Event{Topic: "assignments"})
-	read := e.Read("plain", "settings", map[string]any{"topic": "assignments", "changed": "plain"})
+	read := e.Read("plain", "settings", map[string]any{"topic": "assignments", "changed": "plain", "tab": "Models"})
 	picked := false
 	for _, b := range read.All() {
 		if b.Data["items"] != nil {

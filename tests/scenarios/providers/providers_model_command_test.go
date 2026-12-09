@@ -829,7 +829,7 @@ func TestATextModelOfAnAPIHasACheckThatCallsIt(t *testing.T) {
 	e := harness.New(t)
 	e.Must("deck.connection_set", map[string]any{"name": "google", "api": "openai", "url": api.URL + "/v1beta/openai", "key": "AIza-1"}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "google", "model": "gemini-3.8-flash", "name": "gem", "kind": "text"}, nil)
-	check := e.RowAction("", "settings", "deck.model_call", map[string]any{"kind": "text", "model": "gem"})
+	check := e.Button("", "settings", map[string]any{"tab": "Models", "sub": "All models"}, "deck.model_call", map[string]any{"kind": "text", "model": "gem"})
 	if check == nil || check["verb"] != "check" {
 		t.Fatalf("the row of a text model has a check: %v", check)
 	}

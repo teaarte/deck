@@ -929,7 +929,7 @@ func TestTheSettingsOfAModuleAreCardsThatChangeItsModelFoldersAndOpenItsFiles(t 
 		t.Fatalf("a folder is a card with its edit: %+v", items)
 	}
 
-	if quiet := string(e.SettingsBlock("Automation tokens", nil)["quiet"]); quiet != "true" {
+	if quiet := string(e.SettingsBlock("Rights", nil)["quiet"]); quiet != "true" {
 		t.Fatalf("an empty block below another stays out of sight: %s", quiet)
 	}
 	if quiet := string(e.SettingsBlock("Waiting for you", nil)["quiet"]); quiet == "true" {

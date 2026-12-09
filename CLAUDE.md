@@ -103,7 +103,7 @@ hold; look inside a package for the rest.
   through it. `AsPublic` lets a test's service on loopback stand for a public one.
 - `internal/upgrade` — what an older deck left raised to what this one reads: the Go migrations of the base
   (`Migrations` after v0.3.2), the floor of updates (`Floored`: a base before v0.3.2 is refused),
-  a manifest of format 16 or 17 an import brings raised to the current one (`Manifest`).
+  a manifest of format 16 or 17 an import brings raised to format 18, the current one (`Manifest`).
 - `internal/modelproxy` — deck's proxy of models: what a call asks (`AskOf`), one `Handler(Policy)` for scripts and
   agent turns, `SendHops` the one loop of fallbacks, the usage of an answer; every connection, a local one too, goes
   through the transport of its `Target` (`app/models` `Service.target`), the place a node's connection takes.
@@ -178,11 +178,12 @@ hold; look inside a package for the rest.
   (`Call`/`Must`/`Refused`, `In`, `As`), the one wait `Until` (and `WaitState`, `WaitAsk`, `WaitEvent`), `Manifest` on
   the current format, `Needs` for tests of real programs, the fakes of agents, CLIs and MCP servers (`fakes`).
 - `tests/scenarios/<area>` — scenario tests through the real gateway with a fake provider, a package an area
-  (`box`, `browser`, `chat`, `egress`, `modules`, `owner`, `providers`, `real`, `runs`, `server`), a file `<area>_<topic>_test.go`;
+  (`box`, `browser`, `chat`, `egress`, `modules`, `owner`, `providers`, `real`, `runs`, `server`, `speed`), a file `<area>_<topic>_test.go`;
   `tests/lint` keeps their conventions (`internal/lint/tests.go`).
 - `.github` — `ci.yml` on every push and PR (checks, tests, race shards a package of scenarios each by `shard.sh` on Linux, modules, owner and providers in halves, runs in thirds, the golden browser flows by `golden.sh`, `tests/linux`),
   `macos.yml` (race on macos-26 by the same shards, nightly and by hand; it only tells), `image.yml` (the image on its
-  changes and nightly), `release.yml` (a tag only of a commit of master that ci made green);
+  changes and nightly), `release.yml` (a tag only of a commit of master that ci made green), `ci-again.yml` (a failed or cancelled run of
+  ci or macos runs its failed jobs again, up to the third attempt);
   `renovate.json` keeps the pinned base images, CLIs, modules and actions current.
 
 ## Rules

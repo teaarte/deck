@@ -442,6 +442,9 @@ func TestARunPastHalfAYearKeepsTheStartOfItsInputAndResult(t *testing.T) {
 	}
 	// The revision of the document, as old as the old run.
 	e.SQL(`UPDATE document_revision SET created_at = ?`, store.Time(e.Clock.Now().Add(-200*24*time.Hour)))
+	// The first pass after the update only lists; the next day's pass cuts.
+	e.Tick()
+	e.Clock.Add(25 * time.Hour)
 	e.Tick()
 	var ps []harness.Proc
 	e.Must("deck.processes_list", map[string]any{"project": "notes"}, &ps)

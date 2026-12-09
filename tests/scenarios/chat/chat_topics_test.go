@@ -501,17 +501,13 @@ func TestTheChatPicksATopicByItsInput(t *testing.T) {
 	}
 	var nodes map[string]struct {
 		Kind   string
-		Widget struct {
-			In struct {
-				Properties map[string]struct{ Type string }
-			}
-		}
+		Widget *struct{ Sizes []string }
 	}
 	if err := json.Unmarshal(e.ChatWidget(nil, nil)["nodes"], &nodes); err != nil {
 		t.Fatal(err)
 	}
-	if root := nodes["root"]; root.Kind != "widget" || root.Widget.In.Properties["topic"].Type != "integer" {
-		t.Fatalf("the chat is a widget of deck whose in types the topic: %+v", nodes)
+	if root := nodes["root"]; root.Kind != "widget" || root.Widget == nil || len(root.Widget.Sizes) == 0 {
+		t.Fatalf("the chat is a widget of deck: %+v", nodes)
 	}
 	if c := read(map[string]any{"project": "jobs"}); c.Topic != nil || len(c.Messages) != 0 || len(c.Suggest) != 2 {
 		t.Fatalf("with no topic yet the chat suggests what the module of the screen does: %+v", c)

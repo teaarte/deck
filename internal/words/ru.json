@@ -1617,7 +1617,7 @@
   "Sign a device in by its code": "Впустить устройство по коду",
   "Signs in a device that cannot hold a passkey, such as a TV, by the code it shows, with the owner's fresh passkey: it becomes a device of its own with no passkey.": "Впускает устройство, которое не может хранить ключ доступа, например телевизор, по коду на его экране, со свежим ключом доступа владельца: оно становится отдельным устройством без ключа доступа.",
   "The code of eight letters the device that asks to sign in shows": "Код из восьми знаков на экране устройства, которое просится войти",
-  "A device that cannot hold a passkey, such as a TV, shows a code of eight letters and its QR code when you choose Sign in with a code on it. Type the code here, or point this device's camera at the QR code.": "Устройство, которое не может хранить ключ доступа, например телевизор, показывает код из восьми знаков и его QR-код, когда на нём выбрать «Войти по коду». Введите код здесь или наведите камеру этого устройства на QR-код.",
+  "A device that cannot hold a passkey, such as a TV, shows a code of eight letters and its QR code when you choose Sign in with a code on it. Type the code here, or point this device's camera at the QR code.": "Устройство, которое не может хранить ключ доступа, например телевизор, показывает код из восьми знаков и квадратную картинку с ним, когда на нём выбрать «Войти по коду». Введите код здесь или наведите камеру этого устройства на эту картинку.",
   "no passkey": "без ключа доступа",
   "Let a new device, %s, sign in to deck": "Впустить в deck новое устройство, %s",
   "deck: no device waits to sign in by the code %s; ask for a new code on it": "deck: по коду %s никакое устройство не ждёт входа; попросите на нём новый код",

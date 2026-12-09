@@ -1,9 +1,9 @@
 import type { Skin, SkinLook } from '../lib/protocol.gen';
 
-// worn is the look a skin gives in a state, its state's over its own; none when the skin is missing, gives no look or
-// an amount out of 0..1, so the widget wears the theme's plain skin. deck checked the rest of its shape.
-export function worn(skin: Skin | undefined, state?: string): SkinLook | undefined {
-  const look: SkinLook = { ...skin?.look, ...(state ? skin?.states?.[state] : undefined) };
+// worn is the look a skin gives; none when the skin is missing, gives no look or an amount out of 0..1, so the widget
+// wears the theme's plain skin. deck checked the rest of its shape.
+export function worn(skin: Skin | undefined): SkinLook | undefined {
+  const look: SkinLook = { ...skin?.look };
   if (!Object.keys(look).length) return undefined;
   return Object.values(look).every((v) => typeof v === 'number' && v >= 0 && v <= 1) ? look : undefined;
 }

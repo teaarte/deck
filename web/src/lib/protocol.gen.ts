@@ -122,12 +122,6 @@ export interface Widget {
 export interface Skin {
   look?: SkinLook;
   /**
-   * The look by the widget's state, over look.
-   */
-  states?: {
-    [k: string]: SkinLook;
-  };
-  /**
    * The picture layers deck keeps for the theme (deck.widget_layer_set), which an adapter may skip; no part of a skin's document.
    */
   layers?: {

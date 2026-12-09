@@ -106,10 +106,27 @@ func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
 	if code, out := e.Press(gotIt); code != 200 {
 		t.Fatalf("Got it again: %d %s", code, out)
 	}
-	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true,
-		"until": e.Clock.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)}, nil)
+	until := e.Clock.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true, "until": until}, nil)
 	if !shows(phone.Call, "notes paused until") {
 		t.Fatal("a change of its pause shows the module again")
+	}
+	var pauses []struct{ Project, Seen string }
+	e.Must("deck.project_pauses_list", nil, &pauses)
+	i := slices.IndexFunc(pauses, func(p struct{ Project, Seen string }) bool { return p.Project == "notes" })
+	if i < 0 {
+		t.Fatalf("the paused module is listed: %+v", pauses)
+	}
+	if code, out := e.Press(e.Button("", "cockpit", nil, "deck.setting_set", map[string]any{"name": "seen_pauses", "value": pauses[i].Seen})); code != 200 {
+		t.Fatalf("Got it to a pause with a term: %d %s", code, out)
+	}
+	if shows(phone.Call, "notes paused until") {
+		t.Fatal("Got it hides a pause with a term")
+	}
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true, "until": until}, nil)
+	if !shows(phone.Call, "notes paused until") {
+		t.Fatal("a resume forgets the Got it to a pause with a term: paused again to the same end, the module shows")
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)
 

@@ -67,7 +67,8 @@ func (s *Service) skinRun(ctx context.Context, workspace int64) (db.Project, *ma
 	return mp, mm, command, mm.Command(command) != nil
 }
 
-// livened are the names of the modules not paused whose widget has a block, with a skin when skinned.
+// livened are the names of the modules not paused with data or commands to make a live widget from; when skinned,
+// those whose widget has a block and a skin.
 func (s *Service) livened(ctx context.Context, workspace int64, skinned bool) ([]string, error) {
 	ps, err := s.St.Q.ListWorkspaceProjects(ctx, workspace)
 	if err != nil {
@@ -76,7 +77,10 @@ func (s *Service) livened(ctx context.Context, workspace int64, skinned bool) ([
 	var out []string
 	for _, p := range ps {
 		m, err := docs.Manifest(ctx, s.St.Q, p)
-		if err != nil || m.Widget == nil || len(m.Widget.Blocks) == 0 || p.Paused == 1 {
+		if err != nil || p.Paused == 1 {
+			continue
+		}
+		if skinned && (m.Widget == nil || len(m.Widget.Blocks) == 0) || !skinned && (p.Builtin == 1 || len(m.Collections) == 0 && len(m.Commands) == 0) {
 			continue
 		}
 		if skinned {
@@ -90,7 +94,7 @@ func (s *Service) livened(ctx context.Context, workspace int64, skinned bool) ([
 }
 
 // refreshOf is the button of the desktop being arranged that starts one run of the master making the look of every
-// card with a widget as one set; nil without such a card. spec: SCR-026
+// card with data or commands as one set; nil without such a card. spec: SCR-026
 func (s *Service) refreshOf(ctx context.Context, workspace int64, deckWords map[string]string) *manifest.Press {
 	mp, _, command, ok := s.skinRun(ctx, workspace)
 	if !ok {

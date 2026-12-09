@@ -296,9 +296,6 @@ type Skin struct {
 	// The main of a GLSL ES 3.0 fragment shader, run only in a sandboxed frame of the
 	// second origin; an adapter may skip it.
 	Shader *string `json:"shader,omitempty,omitzero"`
-
-	// The look by the widget's state, over look.
-	States SkinStates `json:"states,omitempty,omitzero"`
 }
 
 type SkinLayersElem struct {
@@ -319,9 +316,6 @@ type SkinLook struct {
 	// Particles corresponds to the JSON schema field "particles".
 	Particles *Amount `json:"particles,omitempty,omitzero"`
 }
-
-// The look by the widget's state, over look.
-type SkinStates map[string]SkinLook
 
 type Tone string
 

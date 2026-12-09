@@ -121,7 +121,7 @@ func TestDekiDrawsAViewForTheSizeOfACard(t *testing.T) {
 	}
 	topic := press(a)
 	msgs := e.ChatMessages(topic)
-	if len(msgs) == 0 || !strings.Contains(msgs[0].Text, "look of the widget") || !strings.Contains(string(msgs[0].Screen), `"size":"4x2"`) ||
+	if len(msgs) == 0 || !strings.Contains(msgs[0].Text, "Make the widget of this module live") || !strings.Contains(string(msgs[0].Screen), `"size":"4x2"`) ||
 		!strings.Contains(string(msgs[0].Screen), `"project":"shelf"`) {
 		t.Fatalf("the master is told the module and the size: %+v", msgs)
 	}

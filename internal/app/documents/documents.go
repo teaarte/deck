@@ -21,6 +21,7 @@ import (
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -378,6 +379,9 @@ func (s *Service) documentSave(ctx context.Context, act registry.Actor, in docum
 			if err := ownersFact(ctx, q, act, in.Name, cur, in.Text); err != nil {
 				return err
 			}
+			if err := ownersWord(act, in.Name, cur, in.Text); err != nil {
+				return err
+			}
 		}
 		var changed bool
 		if d, saved, changed, err = docs.Save(ctx, q, ref, in.Kind, in.Text, act.Author(), in.Reason); err != nil || !changed {
@@ -480,6 +484,20 @@ func ownersFact(ctx context.Context, q *db.Queries, act registry.Actor, name str
 		return err
 	}
 	return registry.Refuse("%s is a fact of the owner and no one started this run by hand: propose it with document_propose; the owner decides", name)
+}
+
+// ownersWord refuses a module's agent or a token a save of the owner's instruction for a while, as it is or as it
+// would be: deck gives one to every turn as the owner's word. spec: MST-036
+func ownersWord(act registry.Actor, name string, texts ...string) error {
+	if act.Kind == registry.Owner || act.Kind == registry.Master {
+		return nil
+	}
+	for _, t := range texts {
+		if f, err := docs.ParseFact(t); t != "" && err == nil && f.Type == docs.Instruction {
+			return registry.Refuse("%s is an instruction for a while, which only the owner gives: propose it with document_propose; the owner decides", name)
+		}
+	}
+	return nil
 }
 
 // unattended is a run of a schedule or an event, or one such a run started; a reply to the owner's message is not.
@@ -610,7 +628,7 @@ func (s *Service) documentDelete(ctx context.Context, act registry.Actor, in doc
 			return nil, err
 		}
 		// A fact past the date the owner gave it may go.
-		if f, err := docs.ParseFact(r.Text); err != nil || !f.Expired(s.St.Now()) {
+		if f, err := docs.ParseFact(r.Text); err != nil || !f.Expired(s.St.Now().In(settings.Zone(ctx, s.St.Q, d.WorkspaceID))) {
 			if err := ownersFact(ctx, s.St.Q, act, d.Name, r.Text); err != nil {
 				return nil, err
 			}

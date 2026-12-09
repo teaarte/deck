@@ -57,7 +57,7 @@ func (s *Service) setPaused(ctx context.Context, q *db.Queries, project int64, p
 		return err
 	}
 	if p, err := q.GetProject(ctx, project); err == nil {
-		if err := settings.Unsee(ctx, q, p.WorkspaceID, settings.SeenPauses, settings.PauseSeen(p.Name, "")); err != nil {
+		if err := settings.UnseePause(ctx, q, p.WorkspaceID, p.Name); err != nil {
 			return err
 		}
 	}

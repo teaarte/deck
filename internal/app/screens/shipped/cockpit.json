@@ -18,7 +18,7 @@
     {"type": "list", "title": "Set aside", "icon": "clock", "span": "full", "collapsed": true,
       "source": {"from": "deck.asks_list", "input": {"later": true}, "where": "later ?? false"}, "when": "any(rows, !(#.seen ?? false))",
       "head": [
-        {"label": "Got it", "icon": "check", "command": "deck.setting_set",
+        {"label": "Got it", "icon": "eye-off", "command": "deck.setting_set",
           "params": {"name": "seen_aside", "value": "=join(map(rows, string(#.id) + '@' + (#.later_until ?? '')), ' ')"}}
       ],
       "item": {"title": "(headline ?? '') != '' ? headline : what",
@@ -32,7 +32,7 @@
       "item": {"title": "line", "icon": "'player-pause'", "tone": "'muted'"},
       "actions": [
         {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}},
-        {"label": "Got it", "icon": "check", "command": "deck.setting_set", "params": {"name": "seen_pauses", "value": "=seen"}}
+        {"label": "Got it", "icon": "eye-off", "command": "deck.setting_set", "params": {"name": "seen_pauses", "value": "=seen"}}
       ]},
     {"type": "list", "title": "Running", "span": "full", "icon": "activity", "source": {"from": "deck.processes_list", "input": {"open": true},
         "where": "!(asking ?? false)"}, "when": "len(rows) > 0",

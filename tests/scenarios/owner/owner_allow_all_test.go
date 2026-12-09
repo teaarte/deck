@@ -88,6 +88,10 @@ func TestAllowAllAnswersEveryOnePressAskAndLeavesTheRest(t *testing.T) {
 	if code, out := e.Call("deck.ask_answer", map[string]any{"ask": left[0].ID, "answer": "allow_always", "all": true}); code != 422 {
 		t.Fatalf("Allow all only allows once: %d %s", code, out)
 	}
+	// Allow all keeps no right, which only allow_always with a fresh passkey keeps: the same posts ask again.
+	if p := e.WaitState(e.Start("notes", "run", nil), "done", "error"); !strings.Contains(string(p.Result), "[202,202,202]") {
+		t.Fatalf("after Allow all each post waits for the owner again: %+v", p)
+	}
 }
 
 // TestTheIslandsCountIsItsAsks: the island gives no count of the attention; the pill counts the asks it gives, the

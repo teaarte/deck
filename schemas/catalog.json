@@ -301,7 +301,7 @@
         "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}, "description": "The buttons of deck's own widget, such as the island's Allow all."},
         "skin": {"$ref": "#/$defs/skin"}}},
     "skin": {"type": "object", "additionalProperties": false, "description": "A widget's look: parameters the client draws, with no CSS of its own; a missing or broken skin is the theme's plain skin.",
-      "properties": {"look": {"$ref": "#/$defs/skinLook"}, "states": {"type": "object", "additionalProperties": {"$ref": "#/$defs/skinLook"}, "description": "The look by the widget's state, over look."},
+      "properties": {"look": {"$ref": "#/$defs/skinLook"},
         "layers": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["picture"], "properties": {"picture": {"type": "string", "description": "A picture file of the skin."}, "size": {"type": "string", "pattern": "^[1-9][0-9]*x[1-9][0-9]*$", "description": "The size of the card the picture is drawn for; for every size without one."}}}, "description": "The picture layers deck keeps for the theme (deck.widget_layer_set), which an adapter may skip; no part of a skin's document."},
         "shader": {"type": "string", "maxLength": 8192, "description": "The main of a GLSL ES 3.0 fragment shader, run only in a sandboxed frame of the second origin; an adapter may skip it."}}},
     "skinLook": {"type": "object", "additionalProperties": false, "description": "How a widget lives, each from 0 to 1: its glow in the theme's accent and its particles. The card's shell (fill, border, blur, radius, shadow) is the theme's alone.",

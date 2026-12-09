@@ -275,11 +275,11 @@ func (s *Service) kinds(ctx context.Context, act registry.Actor, ps []db.Project
 
 // onEvent is what a node says of a trigger on an event of deck.
 var onEvent = map[string]string{manifest.OnMessage: "on a message", manifest.OnFailure: "on a failure",
-	manifest.OnAsk: "on an ask"}
+	manifest.OnAsk: "on an ask", manifest.OnTheme: "on a new theme"}
 
 // icons are the icons of a node of the master's command by the kind of its trigger.
 var icons = map[string]string{trigger.KindCron: "clock", trigger.KindAfter: "arrow-right", manifest.OnMessage: "message",
-	manifest.OnFailure: "bug", manifest.OnAsk: "help"}
+	manifest.OnFailure: "bug", manifest.OnAsk: "help", manifest.OnTheme: "palette"}
 
 // projectMemory counts the memory of a project and lists its lessons.
 func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, []lessonRow, error) {

@@ -41,7 +41,6 @@ any theme is of one family and differs only in what it shows and how that lives.
 5. The skin, by `deck.skin_format_get`: how the widget lives, never the shell.
    - `theme` and `revision`: those of step 1.
    - `look`: `glow` and `particles`, each from 0 to 1, in the theme's accent; no colour of its own.
-   - `states`: a look by the widget's state over `look`; leave it out when the widget has none.
    - `shader` only on the owner's word. Never `fill`, `border`, `blur`, `float`, `reflection` or `layers`.
    - One set: the same glow for the same meaning on every card, a glow only where a card asks for the owner's eye
      (what waits, what failed).

@@ -261,15 +261,16 @@ func Seen(ctx context.Context, q *db.Queries, workspace int64, mark string) map[
 // PauseSeen is the key of a module's pause in the mark SeenPauses: its name and the end of its pause.
 func PauseSeen(name, until string) string { return name + "@" + until }
 
-// Unsee takes a key out of a mark, so what it stood for shows again.
-func Unsee(ctx context.Context, q *db.Queries, workspace int64, mark, key string) error {
-	seen := Seen(ctx, q, workspace, mark)
-	if !seen[key] {
+// UnseePause takes every pause of a module out of SeenPauses, whatever its end, so its next pause shows again.
+func UnseePause(ctx context.Context, q *db.Queries, workspace int64, name string) error {
+	seen := Seen(ctx, q, workspace, SeenPauses)
+	n := len(seen)
+	maps.DeleteFunc(seen, func(k string, _ bool) bool { return strings.HasPrefix(k, PauseSeen(name, "")) })
+	if len(seen) == n {
 		return nil
 	}
-	delete(seen, key)
 	keys := slices.Sorted(maps.Keys(seen))
-	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: "setting:" + mark, Value: strings.Join(keys, " ")})
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: "setting:" + SeenPauses, Value: strings.Join(keys, " ")})
 }
 
 // Value is the stored text of a setting given as text, checked against its definition.

@@ -161,9 +161,8 @@ hold; look inside a package for the rest.
   types generated into `src/lib/protocol.gen.ts` and `catalog.gen.ts` by `scripts/catalog-types.mjs`, no outside renderer;
   folders by owner in `src/` (`app` the frame, its `Backdrop` the theme's background and a screen change a fade, a cut
   under reduced motion, `protocol`, `screen` the host of a screen, `apps` the desktop's cards of modules, `blocks` a folder or file per block,
-  `widgets` (`WidgetView` lays a widget node's `out`, `in` and buttons by the roles of its size on the surface
-  `data-surface="widget"` that wears its skin's `look` by CSS, reflection and particles skipped, or the theme's plain
-  skin when it has none or a broken one),
+  `widgets` (`WidgetView` draws a widget node's blocks in order, those that fit the card's height, a chart taking the
+  room below, on `data-surface="widget"` in the theme's shell; a skin adds only its glow, a picture layer and a shader),
   `chat`, `ui` (`ui/logo` the marks of models and providers, a subset of `@lobehub/icons-static-svg`, `web/THIRD_PARTY.md`), `hooks`, `lib`, `settings`, `theme`, whose `surfaces.css` draws every surface, a mark `data-surface` (panel, block, card, tabs, widget), by
   the material of the theme's tokens, a blur only on a panel and the tabs); a block `collapsed` is read once opened;
   `custom` blocks are hosted with `@modelcontextprotocol/ext-apps` 2; `web/dist` is the embedded build, never committed:

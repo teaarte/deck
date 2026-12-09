@@ -34,13 +34,13 @@ export function ActionButton({ act, params, inMenu, quiet }: { act: Action; para
         </Failed>
       );
     }
-    return <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu} leftSection={actionIcon(act)} data-verb={act.verb} onClick={() => setTyping(true)}>{label}</Button>;
+    return <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu} leftSection={actionIcon(act)} data-verb={act.verb} title={inMenu ? undefined : label} onClick={() => setTyping(true)}>{label}</Button>;
   }
   const button = (
     <Failed error={error} said={said} onClose={clear}>
       <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu}
         color={inMenu && act.tone === 'danger' ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
-        onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
+        title={inMenu ? undefined : label} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
     </Failed>
   );
   if (!act.confirm) return button;

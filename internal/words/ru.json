@@ -1355,6 +1355,7 @@
   "on a message": "на сообщение",
   "on a failure": "при сбое",
   "on an ask": "на запрос",
+  "on a new theme": "при смене темы",
   "text, one answer": "текст (один ответ без инструментов)",
   "{{n}} tokens_one": "{{n}} токен",
   "{{n}} tokens_few": "{{n}} токена",

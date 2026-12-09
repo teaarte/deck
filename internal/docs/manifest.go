@@ -7,9 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"maps"
 	"net/netip"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -166,12 +164,13 @@ var skinSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
 // shellParts are the parts of a look that would set the card's shell: its fill, border, blur, float and reflection.
 var shellParts = []string{"fill", "border", "blur", "float", "reflection"}
 
-// ShellWarning is deck's phrase for a skin that sets the card's shell, naming the parts.
+// ShellWarning is deck's phrase for a skin that sets the card's shell or states, naming the parts.
 func ShellWarning(parts []string) string {
-	return "the card's shell is the theme's alone, a skin cannot set it: take out " + strings.Join(parts, ", ")
+	return "the card's shell is the theme's alone and a widget has no states, a skin sets neither: take out " + strings.Join(parts, ", ")
 }
 
-// SkinShell is a skin with the parts that set the card's shell taken out (layers too), and those parts by path.
+// SkinShell is a skin with the parts that set the card's shell taken out (layers and states too), and those parts by
+// path.
 func SkinShell(text string) (string, []string) {
 	var sk map[string]any
 	if json.Unmarshal([]byte(text), &sk) != nil || sk == nil {
@@ -188,13 +187,11 @@ func SkinShell(text string) (string, []string) {
 		}
 	}
 	cut(sk["look"], "look.")
-	states, _ := sk["states"].(map[string]any)
-	for _, name := range slices.Sorted(maps.Keys(states)) {
-		cut(states[name], "states."+name+".")
-	}
-	if _, ok := sk["layers"]; ok {
-		delete(sk, "layers")
-		parts = append(parts, "layers")
+	for _, k := range []string{"states", "layers"} {
+		if _, ok := sk[k]; ok {
+			delete(sk, k)
+			parts = append(parts, k)
+		}
 	}
 	if len(parts) == 0 {
 		return text, nil

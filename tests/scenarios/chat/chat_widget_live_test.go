@@ -28,7 +28,7 @@ func liveSkin(theme string, revision int64, glow float64) string {
 }
 
 // TestRefreshAllCardsIsOneRunOfOneStyle (SCR-026): "Refresh all cards" is one run of the master's skin with every module
-// whose widget has blocks, its skill keeping the shell the theme's; a module with nothing live keeps its skin.
+// with data, a widget yet or not, its skill keeping the shell the theme's; a module with nothing live keeps its skin.
 func TestRefreshAllCardsIsOneRunOfOneStyle(t *testing.T) {
 	t.Parallel()
 	var said sync.Map
@@ -60,15 +60,15 @@ func TestRefreshAllCardsIsOneRunOfOneStyle(t *testing.T) {
 	e.MasterAwake()
 	type layout struct{ Refresh map[string]any }
 	var l layout
-	e.Project("bare", harness.Manifest(`{"collections": [{"name": "notes", "description": "A note.", "key": "title",
-    "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}]}`))
+	e.Project("quiet", harness.Manifest(`{"widget": {"name": "card", "sizes": ["2x2"], "blocks": []}}`))
 	e.Must("deck.layout_get", map[string]any{"columns": 4}, &l)
 	if l.Refresh != nil {
-		t.Fatalf("no card with a widget, no refresh: %v", l.Refresh)
+		t.Fatalf("no module with data, no refresh: %v", l.Refresh)
 	}
+	e.Project("bare", harness.Manifest(`{"collections": [{"name": "notes", "description": "A note.", "key": "title",
+    "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}]}`))
 	e.Project("tasks", liveManifest(countWidget))
 	e.Project("notes", liveManifest(countWidget))
-	e.Project("quiet", liveManifest(`{"name": "card", "sizes": ["2x2"], "blocks": []}`))
 	var th struct {
 		Name     string
 		Revision int64
@@ -90,8 +90,8 @@ func TestRefreshAllCardsIsOneRunOfOneStyle(t *testing.T) {
 	if runs := e.RunsOf("master", "skin"); len(runs) != 1 {
 		t.Fatalf("all cards are one run: %+v", runs)
 	}
-	if v, _ := said.Load("projects"); !slices.Equal(slices.Sorted(slices.Values(v.([]string))), []string{"notes", "tasks"}) {
-		t.Fatalf("the run takes every module whose widget has blocks, no other: %v", v)
+	if v, _ := said.Load("projects"); !slices.Equal(slices.Sorted(slices.Values(v.([]string))), []string{"bare", "notes", "tasks"}) {
+		t.Fatalf("the run takes every module with data, one with no widget yet too, no other: %v", v)
 	}
 	skill, _ := said.Load("skill")
 	for _, w := range []string{"deck.manifest_format_get", "deck.manifest_save", "The card's shell is the theme's alone",

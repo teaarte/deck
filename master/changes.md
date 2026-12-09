@@ -1636,3 +1636,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `widget`: the owner's "Refresh all cards" while arranging the tiles and a new revision of the theme each start one
   run that makes the cards one set in one style.
   Modules: nothing.
+- 2026-12-09: a skin has no `states` (a widget of blocks has no state to wear them by): a skin with `states` is
+  refused on save, one stored before is worn without them with the warning in `deck.widget_get`. "Refresh all cards"
+  takes every module not paused with collections or commands, a widget yet or not. A memory fact of
+  `type: instruction` is the owner's word: only the owner and the master save one; a module's agent proposes it
+  with `document_propose`. An instruction's `expires` ends at the owner's midnight, by the setting `time_zone`.
+  Modules: a skin `skins/<widget>.json` with `states` is saved again without them; an agent that saved an
+  instruction proposes it instead.

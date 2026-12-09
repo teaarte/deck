@@ -64,6 +64,15 @@ func (s *Service) documentRevert(ctx context.Context, act registry.Actor, in doc
 			}
 			return err
 		}
+		if d.Kind == docs.KindMemory {
+			cur, err := docs.CurrentText(ctx, q, ref.Scope, d.Kind, d.Name)
+			if err != nil {
+				return err
+			}
+			if err := ownersWord(act, d.Name, cur, r.Text); err != nil {
+				return err
+			}
+		}
 		var changed bool
 		if _, n, changed, err = docs.Save(ctx, q, ref, d.Kind, r.Text, act.Author(), reason); err != nil || !changed {
 			return err

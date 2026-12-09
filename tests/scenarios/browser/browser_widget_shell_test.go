@@ -27,7 +27,7 @@ func TestRealBrowserEveryCardWearsOneShell(t *testing.T) {
 	}
 	e.Must("deck.theme_get", nil, &th)
 	head := fmt.Sprintf(`"theme": %q, "revision": %d`, th.Name, th.Revision)
-	for i, look := range []string{`"look": {"glow": 0.9}, "states": {"busy": {"glow": 1}}`, `"look": {"particles": 0.5}`, ""} {
+	for i, look := range []string{`"look": {"glow": 0.9}`, `"look": {"particles": 0.5}`, ""} {
 		name := fmt.Sprintf("lab%d", i)
 		e.Project(name, harness.WidgetsOfWork)
 		e.Must("deck.record_upsert", map[string]any{"project": name, "collection": "items", "records": harness.Jsonl(map[string]any{"name": "a", "n": 1})}, nil)

@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -154,9 +155,10 @@ type Held struct {
 	Project string
 }
 
-// InForce are the instructions of a project's memory that have not ended by the day of now, the nearest end first
-// and those with no end last. spec: MST-036
+// InForce are the instructions of a project's memory that have not ended by the day of now in the owner's zone, the
+// nearest end first and those with no end last. spec: MST-036
 func InForce(ctx context.Context, q *db.Queries, workspace, project int64, now time.Time) ([]Held, error) {
+	now = now.In(settings.Zone(ctx, q, workspace))
 	rows, err := q.ListMemoryTexts(ctx, db.ListMemoryTextsParams{WorkspaceID: workspace, ProjectID: store.ID(project)})
 	if err != nil {
 		return nil, err
@@ -172,6 +174,7 @@ func InForce(ctx context.Context, q *db.Queries, workspace, project int64, now t
 // InWorkspace are the instructions in force of every module of a workspace in one read, by module name and in
 // each the nearest end first. spec: MST-036
 func InWorkspace(ctx context.Context, q *db.Queries, workspace int64, now time.Time) ([]Held, error) {
+	now = now.In(settings.Zone(ctx, q, workspace))
 	rows, err := q.ListWorkspaceMemoryInstructions(ctx, workspace)
 	if err != nil {
 		return nil, err

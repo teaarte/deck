@@ -112,7 +112,7 @@ func TestDeckDoesNotCheckAModelNoAssignmentNames(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
 	f.SelfCheck()
-	for i := 4; i <= 9; i++ {
+	for i := 4; i <= 12; i++ {
 		f.Stream(i, "selfcheck_"+harness.Itoa(int64((i-1)%3+1))+".jsonl")
 	}
 	llm := harness.AcpLLM(t)
@@ -142,5 +142,6 @@ func TestDeckDoesNotCheckAModelNoAssignmentNames(t *testing.T) {
 	if code, out := e.Call("deck.provider_check", map[string]any{"provider": "acp"}); code == 200 || !strings.Contains(string(out), "already running") {
 		t.Fatalf("deck checks an assigned model by itself: %d %s", code, out)
 	}
-	checked(e, 9)
+	// The press during deck's own check runs one more after it.
+	checked(e, 12)
 }

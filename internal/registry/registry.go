@@ -126,9 +126,10 @@ type Command struct {
 	// follows are the reads of deck whose topics this read follows too.
 	follows []string
 	// foreign marks an input schema from elsewhere, not held to App Intents types; retries one that takes a retry key;
-	// untokened one no automation token calls; page one a page reads that is not a read of its own; untooled one no
-	// agent gets as a tool.
-	foreign, retries, keyed, untokened, page, untooled bool
+	// untokened one no automation token calls; page one a page reads that is not a read of its own.
+	foreign, retries, keyed, untokened, page bool
+	// untooled marks a read no agent's turn gets as a tool.
+	untooled bool
 	// stays marks a command whose calls need no right of the catalog: they stay in deck; secret one whose answer is.
 	stays, secret bool
 	// fresh says which calls of the command take the owner's fresh passkey; nil none. confirms words such a call.

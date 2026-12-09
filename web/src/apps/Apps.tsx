@@ -185,6 +185,8 @@ export function Apps() {
   const [moved, setMoved] = useState<Cell[]>();
   // failed is why the last press on the cards failed: a save of the tiles, a pin or a skin asked for.
   const [failed, setFailed] = useState('');
+  // refresh makes the look of every card with a widget as one set, a button deck gives while the cards are arranged.
+  const refresh = saved.refresh;
   const fail = (what: string | undefined) => (r: { error?: string }) => setFailed(r.error ? `${what}: ${r.error}` : '');
   // The gear's "Arrange the desktop" opens the placing by the address, on the desktop already too.
   useEffect(() => {
@@ -365,6 +367,10 @@ export function Apps() {
       {placing && (
         <div className={s.placingBar}>
           <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its edges and its menu set its size')}</Text>
+          {refresh && (
+            <Button size="xs" variant="default" style={{ flex: 'none' }} leftSection={<NamedIcon name={refresh.icon} fallback="" size={14} />}
+              onClick={() => void press(undefined, refresh).then(fail(refresh.label))} data-cards-refresh>{refresh.label}</Button>
+          )}
           <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck size={14} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
       )}

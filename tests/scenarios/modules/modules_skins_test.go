@@ -62,13 +62,14 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 			return provider.Result{Text: "The card glows softly now."}
 		case "skin":
 			var in struct {
-				Project, Widget, Theme string
-				Revision               int64
+				Projects []string
+				Theme    string
+				Revision int64
 			}
 			if m := harness.InputOf.FindStringSubmatch(c.Req.Prompt); m != nil {
 				_ = json.Unmarshal([]byte(m[1]), &in)
 			}
-			if in.Revision > 1 {
+			if in.Revision > 1 || len(in.Projects) != 1 {
 				return provider.Result{Text: "not yet"}
 			}
 			// A run of skin draws the layer of a size with deck's image model and sets it, as the widgets skill says.
@@ -76,14 +77,14 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 			var drawn struct{ File string }
 			if !bad {
 				_ = json.Unmarshal([]byte(pic), &drawn)
-				pic, bad = c.Tool(ctx, "widget_layer_set", map[string]any{"project": in.Project, "size": "2x2", "file": "results/" + drawn.File})
+				pic, bad = c.Tool(ctx, "widget_layer_set", map[string]any{"project": in.Projects[0], "size": "2x2", "file": "results/" + drawn.File})
 			}
 			if bad {
 				mu.Lock()
 				layerRefused = append(layerRefused, pic)
 				mu.Unlock()
 			}
-			if out, bad := c.Tool(ctx, "document_save", map[string]any{"project": in.Project, "name": "skins/" + in.Widget + ".json", "kind": "doc",
+			if out, bad := c.Tool(ctx, "document_save", map[string]any{"project": in.Projects[0], "name": "skins/card.json", "kind": "doc",
 				"text": skinOf(in.Theme, in.Revision, 0.8), "reason": "the theme changed"}); bad {
 				return provider.Result{Text: "refused: " + out}
 			}
@@ -167,7 +168,7 @@ func TestASkinIsMadeOnTheOwnersWordAndOncePerThemeRevision(t *testing.T) {
 	}
 
 	// On the owner's word the master writes a skin that widget_get carries, with the same out and actions.
-	e.Say(0, "Make the look of the widget of this module, a skin in the theme deck wears.", map[string]any{"screen": `{"project":"tasks"}`})
+	e.Say(0, "Make the widget of this module live from its data.", map[string]any{"screen": `{"project":"tasks"}`})
 	e.Until("the skin of the owner's word", func() bool { return read().Nodes["root"].Widget.Skin != nil })
 	skinned := read()
 	if sk := skinned.Nodes[skinned.Root].Widget.Skin; sk.Look.Glow != 0.4 || !same(plain, skinned) {

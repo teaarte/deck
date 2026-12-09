@@ -38,12 +38,12 @@ func (s *Service) widgetModels(ctx context.Context, workspace int64) func(projec
 	}
 }
 
-// lookOf gives the button of a module's card that asks the master in the chat for the look of its widget, a skin, on
-// the model of the role widget for the module, else for the workspace, else the master's.
+// lookOf gives the button of a module's card that asks the master in the chat to make its widget live, on the model
+// of the role widget for the module, else for the workspace, else the master's.
 func (s *Service) lookOf(ctx context.Context, workspace int64, deckWords map[string]string) func(project int64) *manifest.Press {
 	model := s.widgetModels(ctx, workspace)
 	return func(project int64) *manifest.Press {
-		params := map[string]any{"text": manifest.Tr(deckWords, "Make the look of the widget of this module, a skin in the theme deck wears.")}
+		params := map[string]any{"text": manifest.Tr(deckWords, "Make the widget of this module live from its data by the widgets skill: its blocks and a skin of how it lives, never the card's shell.")}
 		if m := model(project); m != "" {
 			params["model"] = m
 		}
@@ -52,53 +52,93 @@ func (s *Service) lookOf(ctx context.Context, workspace int64, deckWords map[str
 	}
 }
 
-// Reskin starts the master's command on a revision of the worn theme once for each module's widget that has a skin,
-// on the model of the role widget; the key of the widget, theme and revision keeps it to one run. spec: SCR-035
-func (s *Service) Reskin(ctx context.Context, workspace int64, theme string, revision int64) {
+// skinRun is the master and its command that makes the look of the cards; ok is false while the master is paused or
+// has none.
+func (s *Service) skinRun(ctx context.Context, workspace int64) (db.Project, *manifest.Manifest, string, bool) {
 	mp, err := access.Master(ctx, s.St.Q, workspace)
 	if err != nil || mp.Paused == 1 {
-		return
+		return mp, nil, "", false
 	}
 	mm, err := docs.Manifest(ctx, s.St.Q, mp)
 	if err != nil {
-		return
+		return mp, nil, "", false
 	}
 	command := mm.EventCommand(manifest.OnTheme)
-	if mm.Command(command) == nil {
+	return mp, mm, command, mm.Command(command) != nil
+}
+
+// livened are the names of the modules not paused whose widget has a block, with a skin when skinned.
+func (s *Service) livened(ctx context.Context, workspace int64, skinned bool) ([]string, error) {
+	ps, err := s.St.Q.ListWorkspaceProjects(ctx, workspace)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, p := range ps {
+		m, err := docs.Manifest(ctx, s.St.Q, p)
+		if err != nil || m.Widget == nil || len(m.Widget.Blocks) == 0 || p.Paused == 1 {
+			continue
+		}
+		if skinned {
+			if skin, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindDoc, docs.SkinName(m.Widget.Name)); err != nil || skin == "" {
+				continue
+			}
+		}
+		out = append(out, p.Name)
+	}
+	return out, nil
+}
+
+// refreshOf is the button of the desktop being arranged that starts one run of the master making the look of every
+// card with a widget as one set; nil without such a card. spec: SCR-026
+func (s *Service) refreshOf(ctx context.Context, workspace int64, deckWords map[string]string) *manifest.Press {
+	mp, _, command, ok := s.skinRun(ctx, workspace)
+	if !ok {
+		return nil
+	}
+	names, err := s.livened(ctx, workspace, false)
+	if err != nil || len(names) == 0 {
+		return nil
+	}
+	params := map[string]any{"projects": names}
+	if m := s.widgetModels(ctx, workspace)(0); m != "" {
+		params["model"] = m
+	}
+	return &manifest.Press{Label: manifest.Tr(deckWords, "Refresh all cards"), Icon: "sparkles", Command: mp.Name + "." + command,
+		Params: params}
+}
+
+// Reskin starts the master's command on a revision of the worn theme once for every module's widget that has a skin,
+// all in one run on the model of the role widget; the key of the theme and revision keeps it to one. spec: SCR-035
+func (s *Service) Reskin(ctx context.Context, workspace int64, theme string, revision int64) {
+	mp, mm, command, ok := s.skinRun(ctx, workspace)
+	if !ok {
 		return
 	}
-	ps, err := s.St.Q.ListWorkspaceProjects(ctx, workspace)
+	names, err := s.livened(ctx, workspace, true)
 	if err != nil {
 		slog.Error("reskin: list the projects", "workspace", workspace, "err", err)
 		return
 	}
-	model := s.widgetModels(ctx, workspace)
-	for _, p := range ps {
-		m, err := docs.Manifest(ctx, s.St.Q, p)
-		if err != nil || m.Widget == nil || p.Paused == 1 {
-			continue
-		}
-		if skin, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindDoc, docs.SkinName(m.Widget.Name)); err != nil || skin == "" {
-			continue
-		}
-		key := fmt.Sprintf("skin:%d.%s.%s.%d", p.ID, m.Widget.Name, theme, revision)
-		_, err = s.St.Q.FindKeyedProcess(ctx, db.FindKeyedProcessParams{ProjectID: mp.ID, Command: command, RetryKey: key})
-		if !errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		in := map[string]any{"project": p.Name, "widget": m.Widget.Name, "theme": theme, "revision": revision}
-		if md := model(p.ID); md != "" {
-			in["model"] = md
-		}
-		if _, err := s.Start(ctx, mp.ID, mm, command, in, process.Origin{Key: key}); err != nil {
-			slog.Error("reskin: start the master", "project", p.Name, "err", err)
-			text := fmt.Sprintf("deck did not start %s for the skin of %s in the theme %s: %v", command, p.Name, theme, err)
-			err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-				return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: mp.ID, Text: text})
-			})
-			if err != nil {
-				slog.Error("reskin: note the start that failed", "project", p.Name, "err", err)
-			}
+	if len(names) == 0 {
+		return
+	}
+	key := fmt.Sprintf("skin:%s.%d", theme, revision)
+	if _, err := s.St.Q.FindKeyedProcess(ctx, db.FindKeyedProcessParams{ProjectID: mp.ID, Command: command, RetryKey: key}); !errors.Is(err, sql.ErrNoRows) {
+		return
+	}
+	in := map[string]any{"projects": names, "theme": theme, "revision": revision}
+	if md := s.widgetModels(ctx, workspace)(0); md != "" {
+		in["model"] = md
+	}
+	if _, err := s.Start(ctx, mp.ID, mm, command, in, process.Origin{Key: key}); err != nil {
+		slog.Error("reskin: start the master", "workspace", workspace, "err", err)
+		text := fmt.Sprintf("deck did not start %s for the look of the cards in the theme %s: %v", command, theme, err)
+		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+			return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: mp.ID, Text: text})
+		})
+		if err != nil {
+			slog.Error("reskin: note the start that failed", "workspace", workspace, "err", err)
 		}
 	}
 }

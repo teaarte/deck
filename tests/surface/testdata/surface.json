@@ -9797,6 +9797,114 @@
           "own": {
             "type": "boolean"
           },
+          "refresh": {
+            "properties": {
+              "chat": {
+                "type": "boolean"
+              },
+              "command": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "boolean"
+              },
+              "download": {
+                "type": "boolean"
+              },
+              "from_block": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from_items": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "groups": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "hold": {
+                "type": "boolean"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "input": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "labels": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "logos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "notes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "options": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "params": {
+                "type": "object"
+              },
+              "parts": {
+                "type": "string"
+              },
+              "pick": {
+                "type": "string"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "project": {
+                "type": "string"
+              },
+              "record": {
+                "type": "integer"
+              },
+              "role": {
+                "type": "string"
+              },
+              "screen": {
+                "type": "string"
+              },
+              "stays": {
+                "type": "boolean"
+              },
+              "tone": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
           "save": {
             "properties": {
               "chat": {
@@ -22106,9 +22214,9 @@
     },
     {
       "name": "master.skin",
-      "title": "Make a skin",
-      "description": "Makes the skin of a module's widget again when the theme deck wears gets a new revision, by the widgets skill, and saves it as skins/\u003cwidget\u003e.json of the module.",
-      "tool": "Makes the skin of a module's widget again when the theme deck wears gets a new revision, by the widgets skill, and saves it as skins/\u003cwidget\u003e.json of the module.",
+      "title": "Make the look of the cards",
+      "description": "Makes the cards of the modules of the input live as one set in one style, by the widgets skill: a widget of blocks and a skin each, never the card's shell.",
+      "tool": "Makes the cards of the modules of the input live as one set in one style, by the widgets skill: a widget of blocks and a skin each, never the card's shell.",
       "callers": [
         "owner",
         "trigger"
@@ -22120,10 +22228,13 @@
             "format": "model",
             "type": "string"
           },
-          "project": {
-            "description": "The module whose widget gets the skin",
-            "format": "project",
-            "type": "string"
+          "projects": {
+            "description": "The modules whose cards get their look",
+            "items": {
+              "format": "project",
+              "type": "string"
+            },
+            "type": "array"
           },
           "retry_key": {
             "description": "While a process of this command with the same key still runs, the call returns it instead of starting another",
@@ -22136,16 +22247,12 @@
           "theme": {
             "description": "The theme deck wears",
             "type": "string"
-          },
-          "widget": {
-            "description": "The widget",
-            "type": "string"
           }
         },
         "type": "object"
       },
       "traits": [
-        "fields:model,project,retry_key,revision,theme,widget",
+        "fields:model,projects,retry_key,revision,theme",
         "retried",
         "stays"
       ],

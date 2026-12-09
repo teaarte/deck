@@ -1630,3 +1630,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   takes no `in`. The migration rewrote every stored widget: a field a `stat`, a series a `chart`, an array a `list`,
   the buttons an `actions` block (with an `in`, a `form` of each button's command).
   Modules: a widget with `out`, `in` or `actions` is written as `blocks`; a title on each stat, list and chart.
+- 2026-12-09: making the look of a card makes its widget live: the widgets skill writes the module's widget of blocks
+  from its data (by `deck.manifest_save`) and a skin of how it lives, never the card's shell; a module with nothing
+  live stays as it is. The master's `skin` takes `projects`, every module of one run, in place of `project` and
+  `widget`: the owner's "Refresh all cards" while arranging the tiles and a new revision of the theme each start one
+  run that makes the cards one set in one style.
+  Modules: nothing.

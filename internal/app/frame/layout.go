@@ -73,6 +73,8 @@ type layoutView struct {
 	Cards   []card `json:"cards"`
 	// Save is the button that keeps the cards the device placed, given as cards.
 	Save *manifest.Press `json:"save"`
+	// Refresh is the button that makes the look of every card with a widget as one set while the cards are arranged.
+	Refresh *manifest.Press `json:"refresh,omitempty"`
 	// Starters are the modules deck offers while the owner has none, which an empty desktop shows as cards.
 	Starters []starterCard `json:"starters,omitempty"`
 }
@@ -111,7 +113,8 @@ func (s *Service) starters(ctx context.Context, act registry.Actor) []starterCar
 func (s *Service) layout(ctx context.Context, act registry.Actor, in layoutGetIn) (layoutView, error) {
 	me := deviceOf(act)
 	out := layoutView{Cards: []card{}, Save: &manifest.Press{Label: "Arrange the tiles", Command: registry.Deck("layout_set"),
-		Params: map[string]any{"columns": in.Columns}, Input: "cards"}, Starters: s.starters(ctx, act)}
+		Params: map[string]any{"columns": in.Columns}, Input: "cards"}, Starters: s.starters(ctx, act),
+		Refresh: s.refreshOf(ctx, act.Workspace, words.In(registry.Lang(ctx)))}
 	ls, err := s.St.Q.ListLayouts(ctx, act.Workspace)
 	if err != nil {
 		return out, err

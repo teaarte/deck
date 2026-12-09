@@ -36,10 +36,9 @@
       "Read the web": "Прочитать веб",
       "Searches the web and reads pages for a question of the master and answers with what it found and where; it holds nothing of the owner's, no memory, modules or data, so a page it reads has nothing to carry out.": "Ищет в вебе и читает страницы по вопросу мастера и отвечает тем, что нашёл, и где; у него нет ничего владельца — ни памяти, ни модулей, ни данных, поэтому прочитанной странице нечего унести.",
       "What to find out on the web, with what it needs to know and nothing of the owner's it does not need": "Что узнать в вебе, со всем, что для этого нужно, и без того из твоего, что не нужно",
-      "Make a skin": "Сделать облик",
-      "Makes the skin of a module's widget again when the theme deck wears gets a new revision, by the widgets skill, and saves it as skins/<widget>.json of the module.": "Заново делает облик виджета модуля, когда у темы deck появляется новая ревизия, по навыку widgets, и сохраняет его в skins/<widget>.json модуля.",
-      "The module whose widget gets the skin": "Модуль, виджет которого получает облик",
-      "The widget": "Виджет",
+      "Make the look of the cards": "Сделать вид карточек",
+      "Makes the cards of the modules of the input live as one set in one style, by the widgets skill: a widget of blocks and a skin each, never the card's shell.": "Делает карточки модулей из входа живыми одним набором в одном стиле, по навыку widgets: виджет из блоков и скин каждой, но не оболочку карточки.",
+      "The modules whose cards get their look": "Модули, карточки которых получают вид",
       "The theme deck wears": "Тема, которую носит deck",
       "The revision of the theme the skin is made in": "Ревизия темы, в которой сделан облик",
       "A configured model to run it on": "Настроенная модель, на которой это запустить"
@@ -307,15 +306,14 @@
     },
     {
       "name": "skin",
-      "title": "Make a skin",
-      "description": "Makes the skin of a module's widget again when the theme deck wears gets a new revision, by the widgets skill, and saves it as skins/<widget>.json of the module.",
+      "title": "Make the look of the cards",
+      "description": "Makes the cards of the modules of the input live as one set in one style, by the widgets skill: a widget of blocks and a skin each, never the card's shell.",
       "callers": ["owner", "trigger"],
       "provider": "claude-code",
       "input": {
         "type": "object",
         "properties": {
-          "project": {"type": "string", "format": "project", "description": "The module whose widget gets the skin"},
-          "widget": {"type": "string", "description": "The widget"},
+          "projects": {"type": "array", "items": {"type": "string", "format": "project"}, "description": "The modules whose cards get their look"},
           "theme": {"type": "string", "description": "The theme deck wears"},
           "revision": {"type": "integer", "description": "The revision of the theme the skin is made in"},
           "model": {"type": "string", "format": "model", "description": "A configured model to run it on"}
@@ -324,10 +322,13 @@
       "runs": "many",
       "executor": {
         "type": "agent",
-        "prompt": "The theme deck wears has a new revision. Make the skin of the widget of the input in that theme and revision by the widgets skill, save it, and answer with one short line of what it looks like now.",
+        "prompt": "Make the cards of the modules of the input one set in one style by the widgets skill: for each, a live widget of blocks from its data and a skin of how it lives, in the theme and revision of the input or else the one deck wears; never the card's shell; a module with nothing live stays as it is. Answer with one short line of how the cards look now.",
         "skills": ["widgets"],
         "calls": [
           "deck.manifest_get",
+          "deck.manifest_format_get",
+          "deck.manifest_save",
+          "deck.records_list",
           "deck.widget_get",
           "deck.theme_get",
           "deck.skin_format_get",

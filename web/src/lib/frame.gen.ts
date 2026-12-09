@@ -87,6 +87,7 @@ export interface LayoutGet {
   }[];
   columns: number;
   own: boolean;
+  refresh?: Action;
   save: Action;
   starters?: {
     add: Action;

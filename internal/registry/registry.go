@@ -822,7 +822,7 @@ const (
 )
 
 // Drawn is a button deck drew for a custom block, signed as SignAllows(DrawnKey, <its JSON>): block, command, fixed
-// params, the fields the frame fills, those that name an item, the ids of the items, and Stays.
+// params, the fields the frame fills, those that name an item and the ids of the items.
 type Drawn struct {
 	Block   string         `json:"block"`
 	Command string         `json:"command"`
@@ -830,7 +830,6 @@ type Drawn struct {
 	Fill    []string       `json:"fill,omitempty"`
 	Items   []string       `json:"items,omitempty"`
 	IDs     []string       `json:"ids,omitempty"`
-	Stays   bool           `json:"stays,omitempty"`
 }
 
 // fits refuses a call of command name from the frame of block unless deck drew the button it carries for that block,

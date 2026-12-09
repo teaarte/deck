@@ -48,8 +48,9 @@ func Key(device string) string { return "screen-shot-" + device }
 func (s *Service) dir(name string) string { return filepath.Join(s.Home.Browser(), "shot", name) }
 
 func (s *Service) spec(device string) mcphost.Spec {
+	script := tools.NoWebRTC(s.Home)
 	args := append(slices.Clone(s.Argv[1:]), "--headless", "--isolated", "--block-service-workers", "--output-dir", s.dir("out"),
-		"--config", filepath.Join(s.dir("home"), "config.json"))
+		"--init-script", script, "--config", filepath.Join(s.dir("home"), "config.json"))
 	if device == "phone" {
 		args = append(args, "--device", "iPhone 15")
 	} else {
@@ -57,7 +58,7 @@ func (s *Service) spec(device string) mcphost.Spec {
 	}
 	// The browser of shots opens only deck's own pages, at deck's address on this machine.
 	return mcphost.Spec{OwnHealth: true, Box: sandbox.Box{Kind: sandbox.KindBrowser, Mark: s.Host.Sandbox.Mark(sandbox.KindBrowser, Key(device)),
-		Argv: append([]string{s.Argv[0]}, args...), Dir: s.dir("work"), Home: s.dir("home"), Write: []string{s.dir("out")}, HostNet: true,
+		Argv: append([]string{s.Argv[0]}, args...), Dir: s.dir("work"), Home: s.dir("home"), Read: []string{script}, Write: []string{s.dir("out")}, HostNet: true,
 		Files: map[string]string{"config.json": tools.BrowserConfig(false)}}}
 }
 

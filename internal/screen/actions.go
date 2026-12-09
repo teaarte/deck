@@ -230,7 +230,7 @@ func (r *renderer) customActions(id string, b manifest.Block, v *protocol.Custom
 				act.Stays = true
 			}
 		}
-		d := registry.Drawn{Block: id, Command: act.Command, Params: maps.Clone(act.Params), Fill: act.FromBlock, Stays: act.Stays}
+		d := registry.Drawn{Block: id, Command: act.Command, Params: maps.Clone(act.Params), Fill: act.FromBlock}
 		maps.DeleteFunc(d.Params, func(k string, _ any) bool { return registry.Reserved(k) })
 		if len(act.FromItems) > 0 {
 			d.Items, d.IDs = act.FromItems, ids

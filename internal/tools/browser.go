@@ -67,11 +67,13 @@ func (b *Browser) spec(open bool) mcphost.Spec {
 	args := append(slices.Clone(b.Argv[1:]), "--user-data-dir", b.dir("profile"), "--output-dir", b.dir("out"))
 	box.Write = []string{b.dir("profile"), b.dir("out")}
 	if open {
-		key, box.Home, box.Read = OpenBrowserKey, b.dir("open-home"), []string{b.noWebRTC()}
-		args = append(slices.Clone(b.Argv[1:]), "--isolated", "--output-dir", b.dir("open-out"), "--init-script", box.Read[0])
+		key, box.Home = OpenBrowserKey, b.dir("open-home")
+		args = append(slices.Clone(b.Argv[1:]), "--isolated", "--output-dir", b.dir("open-out"))
 		box.Write = []string{b.dir("open-out")}
 	}
-	args = append(args, "--config", filepath.Join(box.Home, "config.json"))
+	script := NoWebRTC(b.Home)
+	box.Read = append(box.Read, script)
+	args = append(args, "--init-script", script, "--config", filepath.Join(box.Home, "config.json"))
 	if !b.headed || open {
 		args = append(args, "--headless")
 	} else {
@@ -100,11 +102,11 @@ func BrowserConfig(door bool) string {
 	return `{"browser": {"launchOptions": {` + strings.Join(opts, ", ") + `}}}`
 }
 
-// noWebRTC is a script run in each page of the browser without sign-ins before the page's own: WebRTC sends
-// UDP past the proxy, and Chrome ignores the switch that would stop it.
-func (b *Browser) noWebRTC() string {
-	path := b.dir("open-no-webrtc.js")
-	if os.MkdirAll(b.dir(""), 0o700) != nil || home.WriteFile(path, []byte(noWebRTC)) != nil {
+// NoWebRTC writes the script a browser of deck runs in each page before the page's own and returns its path: WebRTC
+// sends UDP past the proxy, and Chrome ignores the switch that would stop it.
+func NoWebRTC(l home.Layout) string {
+	path := filepath.Join(l.Browser(), "no-webrtc.js")
+	if os.MkdirAll(l.Browser(), 0o700) != nil || home.WriteFile(path, []byte(noWebRTC)) != nil {
 		slog.Error("browser init script", "path", path)
 	}
 	return path

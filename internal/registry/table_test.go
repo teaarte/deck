@@ -123,7 +123,7 @@ func Test_fits(t *testing.T) {
 		return r.SignAllows(DrawnKey, string(b))
 	}
 	tag := Drawn{Block: "b2", Command: "web.tag", Params: map[string]any{"tag": "a", "n": 2}, Fill: []string{"text", "note"},
-		Items: []string{"note"}, IDs: []string{"7", "8"}, Stays: true}
+		Items: []string{"note"}, IDs: []string{"7", "8"}}
 	drawn := sign(tag)
 	clock = now.Add(-8 * 24 * time.Hour)
 	old := sign(tag)

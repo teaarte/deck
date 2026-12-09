@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
-import { IconAlertCircle, IconAlertTriangle, IconArrowRight, IconCheck, IconChevronRight } from '@tabler/icons-react';
+import { IconAlertCircle, IconArrowRight, IconCheck, IconChevronRight, IconPointFilled } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './list.module.css';
 import { relative, show, tagColor, when } from '../lib/format';
@@ -192,8 +192,8 @@ function Chip({ it }: { it: Item }) {
   );
 }
 
-// TONES are the icons of a tone for a line without its own icon, so a tone is not color alone.
-const TONES: Record<string, typeof IconCheck> = { ok: IconCheck, warn: IconAlertTriangle, error: IconAlertCircle };
+// TONES are the icons of a tone for a line without its own icon, so a tone is not color alone; warn is a dot, no error.
+const TONES: Record<string, typeof IconCheck> = { ok: IconCheck, warn: IconPointFilled, error: IconAlertCircle };
 
 // mark is the icon of a line: its own, else that of its tone, so a tone is not color alone.
 function mark(it: Item) {

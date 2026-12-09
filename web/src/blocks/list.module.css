@@ -82,8 +82,8 @@
 }
 
 .item[data-tone='warn'] .itemIcon {
-  color: var(--mantine-color-coral-8);
-  background: var(--mantine-color-coral-1);
+  color: var(--deck-attention-ask);
+  background: var(--mantine-primary-color-light);
 }
 
 .item[data-tone='error'] .itemIcon {

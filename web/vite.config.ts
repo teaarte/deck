@@ -12,8 +12,20 @@ const extApps = (): Plugin => ({
   },
 });
 
+// icons puts each Tabler outline icon in the build as icons/<name>.json, which the client loads one by one.
+const icons = (): Plugin => ({
+  name: 'deck-icons',
+  generateBundle() {
+    const file = new URL('./node_modules/@tabler/icons/tabler-nodes-outline.json', import.meta.url);
+    const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    for (const [name, nodes] of Object.entries(all)) {
+      this.emitFile({ type: 'asset', fileName: `icons/${name}.json`, source: JSON.stringify(nodes) });
+    }
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), extApps()],
+  plugins: [react(), extApps(), icons()],
   base: '/',
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 1500 },
 });

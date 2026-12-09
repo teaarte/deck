@@ -1,11 +1,13 @@
 import { Fragment, useState } from 'react';
 import { ActionIcon, Group, Pagination, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconChevronRight, IconSearch, IconSelector } from '@tabler/icons-react';
+import { useElementSize } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
 import s from './table.module.css';
 import { show, text, type Shown } from '../../lib/format';
 import { usePhone } from '../../hooks/usePhone';
 import { Actions } from '../../ui/actions/Actions';
+import { ActionsMenu } from '../../ui/actions/ActionsMenu';
 import { opens as isOpener, rowOpen } from '../../ui/rowOpen';
 import { Value } from '../../ui/Value';
 import { NamedIcon } from '../../ui/NamedIcon';
@@ -20,6 +22,8 @@ type Column = Shown & { label: string; pick?: string };
 const SIZES = ['10', '25', '50', '100'];
 // MAIN is how many columns a row shows in its line, first by their order; the rest open under it.
 const MAIN = { desktop: 4, phone: 2 };
+// NARROW is the widest a table needs; narrower, as in a half-width block, it wraps and keeps a row's buttons in "…".
+const NARROW = 720;
 
 const empty = (v: unknown) => text(v).trim() === '' || (Array.isArray(v) && v.length === 0);
 
@@ -29,6 +33,8 @@ export function DataTable({ columns, rows, searched }: { columns: Column[]; rows
   const { t } = useTranslation();
   const phone = usePhone();
   const v = useTableView(rows);
+  const { ref, width } = useElementSize();
+  const narrow = !phone && width > 0 && width < NARROW;
   const ctx = useBlockContext();
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const pickOf = (r: Row, j: number) => columns[j]?.pick && r.actions?.find((a) => a.pick === columns[j].pick);
@@ -50,12 +56,12 @@ export function DataTable({ columns, rows, searched }: { columns: Column[]; rows
     return icon ? <span className={s.iconCell}><NamedIcon name={icon} fallback={text(r.cells[j])} size={16} />{value}</span> : value;
   };
   return (
-    <div data-table>
+    <div data-table ref={ref} data-narrow={narrow || undefined}>
       {rows.length > 10 && !searched && (
         <TextInput size="xs" mb="sm" maw={280} leftSection={<IconSearch size={14} />} placeholder={t('Search')}
           value={v.query} onChange={(e) => v.search(e.currentTarget.value)} data-table-search />
       )}
-      <Table.ScrollContainer minWidth={Math.min(720, 150 * main.length + (acts ? (phone ? 56 : 140) : 0))}>
+      <Table.ScrollContainer minWidth={narrow ? 0 : Math.min(NARROW, 150 * main.length + (acts ? (phone ? 56 : 140) : 0))}>
         <Table highlightOnHover verticalSpacing="sm" className={s.table}>
           <Table.Thead>
             <Table.Tr>
@@ -94,7 +100,7 @@ export function DataTable({ columns, rows, searched }: { columns: Column[]; rows
                       </Table.Td>
                     )}
                     {main.map((j) => <Table.Td key={j}>{pickOf(r, j) ? cell(r, j) : <Cell>{cell(r, j)}</Cell>}</Table.Td>)}
-                    {acts && <Table.Td className={s.rowActions}><Actions actions={own(r)} max={2} lead={phone} quiet={i > 0} /></Table.Td>}
+                    {acts && <Table.Td className={s.rowActions}>{narrow ? <ActionsMenu actions={own(r)} /> : <Actions actions={own(r)} max={2} lead={phone} quiet={i > 0} />}</Table.Td>}
                   </Table.Tr>
                   {open && (
                     <Table.Tr className={s.more} data-row-more>

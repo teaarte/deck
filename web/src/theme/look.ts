@@ -70,13 +70,10 @@ const SQUARE = {
   Switch: Switch.extend({ defaultProps: { radius: 0 } }),
 };
 
-// theme is the Mantine theme of the worn theme and this device: the accent is the primary color, the density of the
-// device scales the theme's, font the text.
+// theme is the Mantine theme of the worn theme and this device: the accent is the primary color, the font sets the
+// scale every size in rem follows, the density of the device and the theme's scales the spacing.
 export function theme(l: Look, w: Worn): MantineThemeOverride {
   const space = SPACE[l.density] * (SPACE[w.density as keyof typeof SPACE] ?? 1);
-  const text = { small: 0.9, default: 1, large: 1.15 }[l.font];
-  const headings = Object.fromEntries(Object.entries(DEFAULT_THEME.headings.sizes).map(([k, h]) =>
-    [k, { ...h, fontSize: text === 1 ? h.fontSize : `calc(${h.fontSize} * ${text})` }]));
   return createTheme({
     primaryColor: l.accent,
     colors,
@@ -87,10 +84,10 @@ export function theme(l: Look, w: Worn): MantineThemeOverride {
     // A theme of radius 0 squares every radius of deck, the round ones too.
     components: w.radius === '0' ? { ...SURFACES, ...SQUARE } : SURFACES,
     ...(w.radius === '0' ? { radius: { xs: '0', sm: '0', md: '0', lg: '0', xl: '0' } } : {}),
+    scale: { small: 0.9, default: 1, large: 1.15 }[l.font],
     spacing: scaled(DEFAULT_THEME.spacing, space),
-    fontSizes: scaled(DEFAULT_THEME.fontSizes, text),
     fontFamily: w.font.text || SYSTEM,
     fontFamilyMonospace: MONO,
-    headings: { sizes: headings, fontFamily: w.font.headings || w.font.text || SYSTEM },
+    headings: { fontFamily: w.font.headings || w.font.text || SYSTEM },
   });
 }

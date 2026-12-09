@@ -5,4 +5,12 @@
   select {
     font-size: max(16px, var(--_input-fz, var(--input-fz, 1em))) !important;
   }
+
+  /* An icon button takes a finger: 44px at least, in calc so the Look's scale never shrinks it. */
+  .mantine-ActionIcon-root,
+  .mantine-CloseButton-root {
+    min-width: calc(44px);
+    min-height: calc(44px);
+  }
 }
+

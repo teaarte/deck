@@ -14,6 +14,15 @@
     font-size: var(--mantine-font-size-sm);
   }
 
+  /* A narrow table wraps its headers and cells rather than scroll sideways. */
+  :global([data-narrow]) & th {
+    white-space: normal;
+  }
+
+  :global([data-narrow]) & td {
+    overflow-wrap: anywhere;
+  }
+
   & tbody tr {
     transition: background-color var(--deck-duration-hover) ease;
   }

@@ -1007,6 +1007,7 @@
   "Language of the interface (for the whole workspace)": "Язык интерфейса (для всего пространства)",
   "{{theme}} is dark only.": "Тема «{{theme}}» бывает только тёмной.",
   "{{theme}} is light only.": "Тема «{{theme}}» бывает только светлой.",
+  "{{theme}} is the only theme.": "Тема «{{theme}}» — единственная.",
   "Draw the missing covers for this theme": "Дорисовать недостающие обложки для этой темы",
   "Draw the background and the scene of Today for this theme": "Нарисовать фон и сцену «Сегодня» для этой темы",
   "Preview of the theme “{{theme}}”": "Предпросмотр темы «{{theme}}»",

@@ -74,7 +74,7 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
 
 interface ThemeRow { name: string; title: string; current: boolean; problems?: string[]; use?: Action }
 
-// Theme is the theme of the whole deck, from the shipped ones and the owner's; one with an accent gives it to this device.
+// Theme is the theme of the whole deck, picked when there are two; one with an accent gives it to this device.
 // draws are the buttons that ask the master to draw in it; why a pick or a press failed shows under them.
 function Theme({ draws }: { draws: Action[] }) {
   const { t } = useTranslation();
@@ -101,8 +101,12 @@ function Theme({ draws }: { draws: Action[] }) {
   };
   return (
     <Failed error={failed} onClose={() => setFailed('')}><Stack gap={4}>
-      <Choice label={t('Theme')} name="theme" value={current} options={rows.map((r) => r.name)}
-        labels={Object.fromEntries(rows.map((r) => [r.name, r.title]))} onChange={(v) => void pick(v)} />
+      {rows.length > 1 ? (
+        <Choice label={t('Theme')} name="theme" value={current} options={rows.map((r) => r.name)}
+          labels={Object.fromEntries(rows.map((r) => [r.name, r.title]))} onChange={(v) => void pick(v)} />
+      ) : (
+        <Text size="sm" c="dimmed" data-look="theme" data-value={current} data-look-note="theme">{t('{{theme}} is the only theme.', { theme: rows[0].title })}</Text>
+      )}
       {draws.map((a, i) => (
         <Button key={a.label} variant="subtle" size="compact-sm" leftSection={<IconSparkles size={14} />} onClick={() => void ask(a)}
           {...{ [i ? 'data-draw-pictures' : 'data-fill-covers']: true }} className="deck-start">{a.label}</Button>

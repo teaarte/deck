@@ -1,17 +1,16 @@
 import { createElement, useEffect } from 'react';
 import { Box } from '@mantine/core';
-import { loadIcons, useNodes } from '../lib/icons';
+import { loadIcon, useIcon } from '../lib/icons';
 
 // NamedIcon draws a Tabler icon by its name; an unknown name, or none, shows the first letter of the fallback.
 export function NamedIcon({ name, fallback, size = 18, stroke = 1.75 }: { name?: string; fallback: string; size?: number; stroke?: number }) {
-  const all = useNodes();
-  useEffect(() => { if (name && all === undefined) loadIcons().catch(() => undefined); }, [name, all]);
-  const icon = name ? all?.[name] : undefined;
+  const icon = useIcon(name);
+  useEffect(() => { if (name && icon === undefined) loadIcon(name); }, [name, icon]);
   if (!icon) {
     return (
       <Box component="span" w={size} h={size} fz={size * 0.62} fw={700} data-icon-letter
         style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, textTransform: 'uppercase' }}>
-        {name && all === undefined ? '' : fallback.slice(0, 1)}
+        {icon === undefined ? '' : fallback.slice(0, 1)}
       </Box>
     );
   }

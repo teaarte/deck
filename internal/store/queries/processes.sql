@@ -102,12 +102,12 @@ ORDER BY p.id DESC LIMIT sqlc.arg(lim);
 
 -- name: ListOpenTopicProcesses :many
 -- The processes the replies of a topic started that have not ended, newest first, and whether one waits for the owner.
--- finals are the states that end a process, process.Final.
+-- finals are the states that end a process, process.Final as JSON (a sqlc.slice misnumbers the arguments after it).
 SELECT sqlc.embed(p), j.name AS project,
     CAST(EXISTS (SELECT 1 FROM ask a WHERE a.process_id = p.id AND a.state = 'open') AS INTEGER) AS waits
 FROM process p JOIN project j ON j.id = p.project_id
 WHERE p.parent_id IN (SELECT t.id FROM process t WHERE t.project_id = sqlc.arg(master_id) AND json_extract(t.input, '$.topic') = CAST(sqlc.arg(topic) AS INTEGER))
-  AND p.state NOT IN (sqlc.slice(finals))
+  AND p.state NOT IN (SELECT value FROM json_each(CAST(sqlc.arg(finals) AS TEXT)))
 ORDER BY p.id DESC LIMIT sqlc.arg(lim);
 
 
@@ -127,7 +127,7 @@ SELECT CAST(json_extract(t.input, '$.topic') AS INTEGER) AS topic,
     CAST(MAX(EXISTS (SELECT 1 FROM ask a WHERE a.process_id = p.id AND a.state = 'open')) AS INTEGER) AS waits,
     CAST(COALESCE(group_concat(NULLIF(p.opens, ''), char(10)), '') AS TEXT) AS opens
 FROM process p JOIN process t ON t.id IN (p.id, p.parent_id)
-WHERE p.finished_at IS NULL AND p.state NOT IN (sqlc.slice(finals))
+WHERE p.finished_at IS NULL AND p.state NOT IN (SELECT value FROM json_each(CAST(sqlc.arg(finals) AS TEXT)))
   AND t.project_id = sqlc.arg(master_id) AND json_extract(t.input, '$.topic') IS NOT NULL
 GROUP BY 1;
 

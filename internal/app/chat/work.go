@@ -15,6 +15,12 @@ import (
 	"deck2/internal/store/db"
 )
 
+// finals are process.Final as the JSON the queries of open work take.
+var finals = func() string {
+	b, _ := json.Marshal(process.Final)
+	return string(b)
+}()
+
 // workView is how a reply of the master went: who answered, what it cost, how long it worked and in how many
 // steps, and the processes it started that failed or wait; what it said on the way is in the log of its process.
 type workView struct {
@@ -72,7 +78,7 @@ func (s *Service) running(ctx context.Context, workspace, topic int64, tr func(s
 		}
 		return v
 	}
-	rows, _ := s.St.Q.ListOpenTopicProcesses(ctx, db.ListOpenTopicProcessesParams{MasterID: m.ID, Topic: topic, Finals: process.Final, Lim: openLook})
+	rows, _ := s.St.Q.ListOpenTopicProcesses(ctx, db.ListOpenTopicProcessesParams{MasterID: m.ID, Topic: topic, Finals: finals, Lim: openLook})
 	for _, r := range rows {
 		v := view(r.Process, r.Project)
 		if r.Waits == 1 {
@@ -104,7 +110,7 @@ func (s *Service) busy(ctx context.Context, workspace int64) map[int64]db.ListBu
 	if err != nil {
 		return out
 	}
-	rows, _ := s.St.Q.ListBusyTopics(ctx, db.ListBusyTopicsParams{Finals: process.Final, MasterID: m.ID})
+	rows, _ := s.St.Q.ListBusyTopics(ctx, db.ListBusyTopicsParams{Finals: finals, MasterID: m.ID})
 	for _, r := range rows {
 		out[r.Topic] = r
 	}

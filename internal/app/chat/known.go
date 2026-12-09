@@ -8,7 +8,6 @@ import (
 	"deck2/internal/access"
 	"deck2/internal/ask"
 	"deck2/internal/docs"
-	"deck2/internal/process"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -56,7 +55,7 @@ func (s *Service) openWork(ctx context.Context, t db.ChatTopic) string {
 	if err != nil {
 		return ""
 	}
-	rows, err := s.St.Q.ListOpenTopicProcesses(ctx, db.ListOpenTopicProcessesParams{MasterID: m.ID, Topic: t.ID, Finals: process.Final, Lim: openLook})
+	rows, err := s.St.Q.ListOpenTopicProcesses(ctx, db.ListOpenTopicProcessesParams{MasterID: m.ID, Topic: t.ID, Finals: finals, Lim: openLook})
 	if err != nil {
 		return ""
 	}

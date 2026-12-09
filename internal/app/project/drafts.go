@@ -20,6 +20,7 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
+	"deck2/internal/words"
 )
 
 type projectEnableIn struct {
@@ -74,6 +75,25 @@ func (s *Service) projectEnable(ctx context.Context, act registry.Actor, in proj
 		return nil, err
 	}
 	return map[string]any{"project": p.Name, "status": store.ProjectEnabled, "rights": s.Ungranted(ctx, p, m)}, nil
+}
+
+// enabling is the owner's words of enabling a module, by its title, which the passkey's touch confirms.
+func (s *Service) enabling(ctx context.Context, act registry.Actor, input json.RawMessage) string {
+	var in projectEnableIn
+	if json.Unmarshal(input, &in) != nil {
+		return ""
+	}
+	p, err := access.Project(ctx, s.St.Q, act, in.Project)
+	if err != nil {
+		return ""
+	}
+	ms, _ := docs.All(ctx, s.St.Q, []db.Project{p})
+	title := p.Name
+	if m := ms[p.ID]; m != nil {
+		lang := registry.Lang(ctx)
+		title, _, _ = manifest.Nav(p.Name, m, manifest.Words(words.In(lang), m, lang))
+	}
+	return "Enable the module " + untrusted.Line(title, 80)
 }
 
 type commandTryIn struct {
@@ -198,9 +218,9 @@ func updatePrint(p db.Project, link, version string, manifestRev int64, manifest
 
 func (s *Service) draftsCommands() []*registry.Command {
 	return []*registry.Command{
-		registry.Def("project_enable", "Enable project",
+		registry.Def("project_enable", "Enable module",
 			"Turns a draft on, with the owner's fresh passkey, as the draft is not the owner's own: its triggers start running and the rights its manifest declares are granted always but those whose always takes a passkey, which the module asks for when it first needs them or the owner gives in its rights; the result lists those.",
-			registry.OwnerOnly, s.projectEnable).Stays().Fresh(nil),
+			registry.OwnerOnly, s.projectEnable).Stays().Fresh(nil).Confirms(s.enabling),
 		registry.Def("command_try", "Try a command",
 			"Runs a command of a project once as a trial to check it before a button or a schedule runs it: calls of commands that are not internal are declined; a call of a tool, or of a model that is neither free nor local, waits for the owner's yes on that call, internal or not.",
 			registry.OwnerSide, s.commandTry).Brings(registry.FromData).Stays(),

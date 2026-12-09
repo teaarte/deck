@@ -15882,6 +15882,9 @@
             "rights": {
               "type": "string"
             },
+            "screen": {
+              "type": "string"
+            },
             "secrets": {
               "type": "boolean"
             },
@@ -15921,7 +15924,7 @@
     },
     {
       "name": "deck.project_enable",
-      "title": "Enable project",
+      "title": "Enable module",
       "description": "Turns a draft on, with the owner's fresh passkey, as the draft is not the owner's own: its triggers start running and the rights its manifest declares are granted always but those whose always takes a passkey, which the module asks for when it first needs them or the owner gives in its rights; the result lists those.",
       "tool": "Turns a draft on, with the owner's fresh passkey, as the draft is not the owner's own: its triggers start running and the rights its manifest declares are granted always but those whose always takes a passkey, which the module asks for when it first needs them or the owner gives in its rights; the result lists those.",
       "callers": [

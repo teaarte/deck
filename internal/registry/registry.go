@@ -2,6 +2,7 @@ package registry
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -128,8 +129,9 @@ type Command struct {
 	foreign, retries, keyed, untokened, page bool
 	// stays marks a command whose calls need no right of the catalog: they stay in deck; secret one whose answer is.
 	stays, secret bool
-	// fresh says which calls of the command take the owner's fresh passkey; nil none.
-	fresh func(ctx context.Context, a Actor, input json.RawMessage) (bool, error)
+	// fresh says which calls of the command take the owner's fresh passkey; nil none. confirms words such a call.
+	fresh    func(ctx context.Context, a Actor, input json.RawMessage) (bool, error)
+	confirms func(ctx context.Context, a Actor, input json.RawMessage) string
 	// fields are the properties of its input schema, which the identity of a call keeps; nil keeps them all.
 	fields []string
 	// asked marks a schema the registry gave the field why, owns one with a why of its own.
@@ -192,6 +194,12 @@ func (c *Command) Fresh(when func(ctx context.Context, a Actor, input json.RawMe
 		when = func(context.Context, Actor, json.RawMessage) (bool, error) { return true, nil }
 	}
 	c.fresh = when
+	return c
+}
+
+// Confirms gives the owner's words of a call that takes the passkey, which the touch confirms; the title without it.
+func (c *Command) Confirms(words func(ctx context.Context, a Actor, input json.RawMessage) string) *Command {
+	c.confirms = words
 	return c
 }
 
@@ -753,7 +761,11 @@ func (r *Registry) passkey(ctx context.Context, a Actor, c *Command, input json.
 	case a.Kind != Owner:
 		return Refuse("%s changes what deck trusts for long, which only the owner does, with a passkey", c.Name)
 	}
-	return Unkeyed("%s changes what deck trusts for long: confirm it with your passkey, then it goes", c.Name)
+	what := c.Title
+	if c.confirms != nil {
+		what = cmp.Or(c.confirms(ctx, a, input), what)
+	}
+	return Unkeyed("%s: confirm it with your passkey, then it goes", what)
 }
 
 // allowsKept is how long at most a button deck drew allows its calls; its end is a whole day, so a screen redrawn

@@ -1490,3 +1490,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   a card never shows a field's name. A stored manifest with an `out` without one reads with a warning, and a save
   refuses it.
   Modules: give every `out` of the widget a `title`, and its translation in `i18n`.
+- 2026-12-09: `deck.project_enable` is titled "Enable module" and its button says so; a call of the owner that takes the
+  passkey asks for it in the command's title, and enabling names the module by its title; `deck.project_draft_list`
+  gives `screen`, the module's first screen, which the draft's page opens once it is enabled.
+  Modules: nothing.

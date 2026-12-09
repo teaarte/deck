@@ -20,7 +20,7 @@ var verbs = map[string]button{
 	"stop": {"Stop", "player-stop"}, "check": {"Check", "stethoscope"}, "open": {"Open", "arrow-up-right"},
 	"run_now": {"Run now", "player-play"}, "pause": {"Pause", "player-pause"}, "restore": {"Bring back", "arrow-back-up"},
 	"resume": {"Resume", "player-play"}, "turn_off": {"Turn off", "power"}, "turn_on": {"Enable", "power"},
-	"send": {"Send", "send"}, "rework": {"Send back for rework", "repeat"}, "enable": {"Enable project", "player-play"},
+	"send": {"Send", "send"}, "rework": {"Send back for rework", "repeat"}, "enable": {"Enable module", "player-play"},
 	"review": {"Review and enable", "eye-check"}, "export": {"Export", "file-export"}, "revoke": {"Revoke", "ban"},
 	"remove": {"Remove", "trash"}, "delete": {"Delete", "trash"}, "download": {"Download", "download"},
 	"cancel": {"Cancel", "x"}, "archive": {"Archive", "archive"}, "tell": {"Tell it", "message"},

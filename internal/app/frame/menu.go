@@ -1,6 +1,7 @@
 package frame
 
 import (
+	"cmp"
 	"context"
 	"slices"
 
@@ -212,6 +213,11 @@ func (s *Service) foot(m menuOut, lang string) []menuGroup {
 			if link.Name != "documents" {
 				own.Links = append(own.Links, menuLink{Project: e.Project, ScreenLink: link})
 			}
+		}
+		// One screen of the master is named as the master, with no heading above it. spec: SCR-040
+		if len(own.Links) == 1 {
+			own.Title, own.Links[0].Title = "", e.Title
+			own.Links[0].Icon = cmp.Or(e.Icon, own.Links[0].Icon)
 		}
 		groups = append(groups, own)
 	}

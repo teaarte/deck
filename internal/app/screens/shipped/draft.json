@@ -8,6 +8,7 @@
       "description": "Install modules only from authors you know. Enabling it grants the rights it declares but those that ask you the first time, which you give with your passkey; Rights lists each. Until then it is a draft, and only its trials run.",
       "fields": [
         {"label": "Module", "bind": "title"},
+        {"label": "State", "bind": "draft ? 'A draft: only its trials run' : 'Enabled: it works, open it'"},
         {"label": "What it does", "bind": "description", "markdown": true},
         {"label": "What it may do once enabled", "bind": "(rights ?? '') == '' ? 'Nothing beyond its own records: it reaches no site, reads no secret and calls no model' : rights", "markdown": true},
         {"label": "Models it takes", "bind": "models ?? ''", "markdown": true},
@@ -15,6 +16,7 @@
       ],
       "actions": [
         {"verb": "enable", "primary": true, "command": "deck.project_enable", "params": {"project": "=name", "revision": "=revision"}, "when": "draft"},
+        {"verb": "open", "primary": true, "screen": "=screen", "project": "=name", "when": "!draft && (screen ?? '') != ''"},
         {"label": "Set the secrets", "icon": "key", "screen": "settings", "project": "=name", "params": {"tab": "Access"}, "when": "secrets"},
         {"label": "Models", "icon": "cpu", "screen": "settings", "params": {"tab": "Models"}, "when": "(lacks ?? '') != ''"},
         {"label": "Rights", "icon": "shield-check", "screen": "settings", "params": {"tab": "Rights", "project": "=name"}}

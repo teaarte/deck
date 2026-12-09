@@ -290,7 +290,7 @@ func TestAModuleExportedToAZipImportsAsADraftWithWhatItMayDo(t *testing.T) {
 	if draft := e.Read("", "draft", nil); !draft.Shows("Install modules only from authors you know") {
 		t.Fatalf("under the warning not to install modules of unknown authors: %v", draft.Data)
 	}
-	enable := fmt.Sprintf(`{"verb":"enable","primary":true,"command":"deck.project_enable","params":{"project":"links-shared","revision":%d},"label":"Enable project","icon":"player-play"}`, rev)
+	enable := fmt.Sprintf(`{"verb":"enable","primary":true,"command":"deck.project_enable","params":{"project":"links-shared","revision":%d},"label":"Enable module","icon":"player-play"}`, rev)
 	if !strings.Contains(string(b), enable) {
 		t.Fatalf("its button enables the revision the owner read: %s", b)
 	}

@@ -369,7 +369,7 @@ func TestFailedRunsStayInTheHistoryOfTheSchedule(t *testing.T) {
 	e.WaitState(id, "done", "error")
 	e.Must("deck.process_dismiss", map[string]any{"process": id}, nil)
 	failed := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"])
-	if len(failed) != 1 || failed[0].Cells[0] != "Voice" || failed[0].ID != float64(id) || failed[0].Tones[2] != "error" || failed[0].Cells[6] != "by a button" {
+	if len(failed) != 1 || failed[0].Cells[0] != "Voice" || failed[0].ID != float64(id) || failed[0].Tones[3] != "error" || failed[0].Cells[2] != "by a button" {
 		t.Fatalf("the failed run is in the history by its state, closed on the cockpit or not: %+v", failed)
 	}
 	if page, _ := json.Marshal(e.Screen("", "process", map[string]any{"record": id})); !strings.Contains(string(page), "voice server is down") {

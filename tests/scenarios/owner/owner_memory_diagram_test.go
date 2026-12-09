@@ -53,9 +53,9 @@ func TestMemoryIsOneDiagramOfDecksBlocks(t *testing.T) {
 			t.Fatalf("deck's own Memory draws no custom block: %+v", b)
 		}
 	}
-	// The one button besides the diagram is the dialog of lessons.
-	if fmt.Sprint(kinds) != "[diagram:What feeds what dialog:Lessons]" {
-		t.Fatalf("the tab is the diagram and the button of lessons alone: %v", kinds)
+	// Beside the scheme of kinds and the instructions for a while, the one button is the dialog of lessons.
+	if fmt.Sprint(kinds) != "[diagram:Kinds of memory list:For a while diagram:What feeds what dialog:Lessons]" {
+		t.Fatalf("the tab is the kinds, what holds for a while, the diagram and the button of lessons alone: %v", kinds)
 	}
 	for _, gone := range []string{"Parts of memory", "Who sleeps and reviews", "Memory of each module"} {
 		if v.Shows(gone) {

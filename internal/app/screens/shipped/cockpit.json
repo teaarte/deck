@@ -60,6 +60,12 @@
         {"verb": "mark_read", "command": "deck.health_mark_seen", "params": {"subject": "=check", "project": "=project != '' ? project : nil"}, "when": "kind == 'failure' && (check ?? '') != ''"},
         {"verb": "mark_read", "command": "deck.feed_mark_read", "params": {"entry": "=id"}, "when": "can_read"}
       ]},
+    {"type": "list", "title": "For a while", "icon": "hourglass", "span": "full", "source": {"from": "deck.memory_instructions_list"}, "when": "len(rows) > 0",
+      "item": {"title": "description", "text": "term", "meta": "project", "icon": "'hourglass'", "tone": "'muted'"},
+      "actions": [
+        {"verb": "open", "screen": "document", "project": "=project", "record": "=document"},
+        {"verb": "cancel", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
+      ]},
     {"type": "dialog", "name": "changes", "title": "Done without you", "icon": "history", "compact": true, "blocks": [
       {"type": "tabs", "span": "full", "tabs": [
         {"title": "Done without you", "icon": "checks", "blocks": [

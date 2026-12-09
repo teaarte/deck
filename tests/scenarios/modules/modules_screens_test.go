@@ -393,8 +393,8 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 		}
 		return ids
 	}
-	// The lessons of the memory wait in their closed dialog.
-	memory := at("What feeds what")
+	// The lessons of the memory wait in their closed dialog; its kinds share the map's one read.
+	memory := at("Kinds of memory", "What feeds what")
 	for _, topic := range []string{"health", "models"} {
 		want := slices.Concat(at("Waiting for you", "Accounts", "Modules", "Broken now", "Checks that pass"), memory, at("deck"))
 		slices.Sort(want)
@@ -660,10 +660,10 @@ func TestTheMasterSettingsShowWhatItDoesOnSchedule(t *testing.T) {
 	settings := e.View("master", "settings", nil)
 	check.View(t, settings)
 	data := settings.Data
-	var sched []harness.ScreenRow
+	var sched []harness.ListItem
 	for id, d := range data {
-		if strings.Contains(string(d["rows"]), `review"`) && strings.Contains(string(d["rows"]), "30 10 * * *") {
-			sched = harness.BlockData[[]harness.ScreenRow](t, data[id]["rows"])
+		if strings.Contains(string(d["items"]), `review"`) && strings.Contains(string(d["items"]), "30 10 * * *") {
+			sched = harness.BlockData[[]harness.ListItem](t, data[id]["items"])
 		}
 	}
 	if len(sched) == 0 {

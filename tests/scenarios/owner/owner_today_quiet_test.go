@@ -43,12 +43,12 @@ func titles(e *harness.Env) []string {
 	return out
 }
 
-// TestTodayDrawsNoEmptyBlockAndNoTitle (SCR-023): with nothing in them Decisions, Set aside, Running and What was are
-// not drawn; once asks come, Decisions stands first and Set aside second.
+// TestTodayDrawsNoEmptyBlockAndNoTitle (SCR-023): with nothing in them Decisions, Set aside, For a while, Running and
+// What was are not drawn; once asks come, Decisions stands first and Set aside second.
 func TestTodayDrawsNoEmptyBlockAndNoTitle(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	for _, b := range []string{"Decisions", "Set aside", "Running", "What was"} {
+	for _, b := range []string{"Decisions", "Set aside", "For a while", "Running", "What was"} {
 		if slices.Contains(titles(e), b) {
 			t.Fatalf("an empty %s is not drawn: %v", b, titles(e))
 		}
@@ -176,5 +176,34 @@ func TestEveryRunTheIslandNamesIsInTodayWithStop(t *testing.T) {
 	})
 	if r := e.CockpitRunning(); len(r) != 0 {
 		t.Fatalf("a stopped run leaves Running: %+v", r)
+	}
+}
+
+// TestTodayShowsAnInstructionForAWhileWithItsTerm (MST-036): an instruction in force stands in Today with its term
+// after the decisions, and Cancel ends it.
+func TestTodayShowsAnInstructionForAWhileWithItsTerm(t *testing.T) {
+	t.Parallel()
+	e, _ := askingEnv(t)
+	end := harness.T0.Add(24 * time.Hour).Format(time.DateOnly)
+	e.Must("deck.document_save", map[string]any{"project": "notes", "name": "memory/weather.md", "kind": "memory",
+		"text": "---\nname: weather\ndescription: Watch the weather in Italy\ntype: instruction\nexpires: " + end + "\n---\n\nWatch the weather in Italy\n"}, nil)
+	if got := titles(e); slices.Index(got, "For a while") < slices.Index(got, "Decisions") {
+		t.Fatalf("the decisions stand before what holds for a while: %v", got)
+	}
+	items := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "cockpit", "For a while", nil)["items"])
+	if len(items) != 1 || items[0].Title != "Watch the weather in Italy" || items[0].Text != "until "+end || items[0].Meta != "notes" {
+		t.Fatalf("the instruction shows with its term and module: %+v", items)
+	}
+	var held []struct{ Document int64 }
+	e.Must("deck.memory_instructions_list", map[string]any{}, &held)
+	cancel := e.Button("", "cockpit", nil, "deck.document_delete", map[string]any{"document": held[0].Document})
+	if cancel["confirm"] != true {
+		t.Fatalf("Cancel asks before it ends the instruction: %+v", cancel)
+	}
+	if code, out := e.Press(cancel); code != 200 {
+		t.Fatalf("Cancel: %d %s", code, out)
+	}
+	if slices.Contains(titles(e), "For a while") {
+		t.Fatalf("a cancelled instruction leaves Today, and the empty block with it: %v", titles(e))
 	}
 }

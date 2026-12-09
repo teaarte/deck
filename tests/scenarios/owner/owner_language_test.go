@@ -285,10 +285,10 @@ func TestDecksListsAndFiltersSpeakTheLanguageOfTheOwner(t *testing.T) {
 	if len(filters) != 3 || filters[0].Label != "Модель" || filters[1].Label != "Модуль" || filters[2].Label != "Состояние" || !slices.Contains(filters[2].Labels, "готово") {
 		t.Fatalf("a filter is named like its column and offers deck's values in words: %+v", filters)
 	}
-	if rows := string(runs["value"]); !strings.Contains(rows, "после «work»") {
+	if rows := string(runs["items"]); !strings.Contains(rows, "после «Работа»") {
 		t.Fatalf("a trigger after another command says so in words: %s", rows)
 	}
-	if rows := string(runs["value"]); !strings.Contains(rows, `"video"`) || !strings.Contains(rows, `"search"`) || strings.Contains(rows, "видео") {
+	if rows := string(runs["items"]); !strings.Contains(rows, `"video"`) || !strings.Contains(rows, `"search"`) || strings.Contains(rows, "видео") {
 		t.Fatalf("names of modules and commands stay names though deck has words like them: %s", rows)
 	}
 }

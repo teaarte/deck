@@ -1614,5 +1614,18 @@
   "After %s": "После «%s»",
   "Its schedule": "Его расписание",
   "The work %s": "Работа «%s»",
-  "The chat %s": "Чат «%s»"
+  "The chat %s": "Чат «%s»",
+  "Sign a device in by its code": "Впустить устройство по коду",
+  "Signs in a device that cannot hold a passkey, such as a TV, by the code it shows, with the owner's fresh passkey: it becomes a device of its own with no passkey.": "Впускает устройство, которое не может хранить ключ доступа, например телевизор, по коду на его экране, со свежим ключом доступа владельца: оно становится отдельным устройством без ключа доступа.",
+  "The code of eight letters the device that asks to sign in shows": "Код из восьми знаков на экране устройства, которое просится войти",
+  "A device that cannot hold a passkey, such as a TV, shows a code of eight letters and its QR code when you choose Sign in with a code on it. Type the code here, or point this device's camera at the QR code.": "Устройство, которое не может хранить ключ доступа, например телевизор, показывает код из восьми знаков и его QR-код, когда на нём выбрать «Войти по коду». Введите код здесь или наведите камеру этого устройства на QR-код.",
+  "no passkey": "без ключа доступа",
+  "Let a new device, %s, sign in to deck": "Впустить в deck новое устройство, %s",
+  "deck: no device waits to sign in by the code %s; ask for a new code on it": "deck: по коду %s никакое устройство не ждёт входа; попросите на нём новый код",
+  "deck: the code %s signs nothing in any more; ask for a new code on the device": "deck: код %s больше никого не впускает; попросите новый код на устройстве",
+  "deck: too many devices ask to sign in right now; ask again in a few minutes": "deck: сейчас входа просит слишком много устройств; попросите код снова через несколько минут",
+  "A new device, %s, signed in to deck by a code you approved. It holds no passkey; not yours? Revoke it in Settings, Devices.": "Новое устройство, %s, вошло в deck по коду, который вы подтвердили. Ключа доступа у него нет; не ваше? Отзовите его в Настройках, Устройства.",
+  "Sign in with a code": "Войти по коду",
+  "On a device signed in to deck, point its camera at this QR code, or type the code in Settings, Devices, Sign a device in by its code; then confirm it with your passkey there.": "На устройстве, которое уже вошло в deck, наведите камеру на этот QR-код или введите код в Настройках, Устройства, «Впустить устройство по коду»; затем подтвердите там ключом доступа.",
+  "This page signs in by itself once you approve the code; the code works for ten minutes.": "Эта страница войдёт сама, как только вы подтвердите код; код действует десять минут."
 }

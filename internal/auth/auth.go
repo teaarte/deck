@@ -52,14 +52,15 @@ type Auth struct {
 	// ceremonies are the passkey ceremonies begun and not finished, by their id.
 	ceremonies map[string]ceremony
 	live       live
-	// Tries limits the requests of signing in by address; Misses the refused tokens.
-	Tries, Misses *Limiter
+	// Tries limits the requests of signing in by address; Misses the refused tokens; Asks the codes asked.
+	Tries, Misses, Asks *Limiter
 }
 
 func New(cfg Config, deps Deps) *Auth {
 	return &Auth{cfg: cfg, st: deps.Store, told: deps.Told, ceremonies: map[string]ceremony{},
 		Tries:  NewLimiter(30, time.Minute, deps.Store.Now),
-		Misses: NewLimiter(10, 10*time.Minute, deps.Store.Now)}
+		Misses: NewLimiter(10, 10*time.Minute, deps.Store.Now),
+		Asks:   NewLimiter(5, CodeLife, deps.Store.Now)}
 }
 
 // Origins are the addresses of deck.
@@ -123,7 +124,8 @@ func (a *Auth) Session(ctx context.Context, raw string) (Principal, bool) {
 		})
 	}
 	p := Principal{Device: row.Device.ID, Workspace: row.Device.WorkspaceID, Kind: row.Device.Kind, Unsettled: row.Settled == 0}
-	if p.Kind == Browser && !p.Unsettled {
+	// A browser signed in by an asked code holds no passkey, so its session never had a touch.
+	if p.Kind == Browser && !p.Unsettled && row.Device.PasskeyID.Valid {
 		p.Begun = made
 	}
 	return p, true

@@ -20,7 +20,7 @@ const (
 )
 
 // code is a file of the folder of codes: the sha256 of the code, until when it pairs, what device it pairs and how
-// many ceremonies it began.
+// many ceremonies it began; an asked one (link.go) also holds its browser's secret and the owner's approval.
 type code struct {
 	Hash      string    `json:"hash"`
 	Until     time.Time `json:"until"`
@@ -28,7 +28,13 @@ type code struct {
 	Name      string    `json:"name"`
 	Workspace int64     `json:"workspace"`
 	Tries     int       `json:"tries"`
-	file      string
+	// Secret is the sha256 of the secret the cookie of the browser that asked the code holds; Asked when it asked.
+	Secret string    `json:"secret,omitempty"`
+	Asked  time.Time `json:"asked,omitzero"`
+	// Approved is when the owner approved an asked code, Touched when they touched the passkey for it.
+	Approved time.Time `json:"approved,omitzero"`
+	Touched  time.Time `json:"touched,omitzero"`
+	file     string
 }
 
 // Code makes a code that pairs one device of kind in the workspace for ten minutes.
@@ -55,9 +61,12 @@ func WriteCode(h home.Layout, now time.Time, workspace int64, kind, name string)
 	return raw, until, home.WriteFile(filepath.Join(h.Pair(), nonce.Hex(8)), b)
 }
 
-// take finds the code of raw and counts a try of it; a code past its time, or past its tries for a new try, is gone.
-// It runs under a.mu.
-func (a *Auth) take(raw string, try bool) (code, error) {
+// take finds the code of raw that pairs a device and counts a try of it; a code past its time, or past its tries for a
+// new try, is gone. It runs under a.mu.
+func (a *Auth) take(raw string, try bool) (code, error) { return a.find(raw, false, try) }
+
+// find is take of a code asked by a browser, or of one that pairs; it runs under a.mu.
+func (a *Auth) find(raw string, asked, try bool) (code, error) {
 	entries, err := os.ReadDir(a.cfg.Home.Pair())
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return code{}, err
@@ -71,7 +80,7 @@ func (a *Auth) take(raw string, try bool) (code, error) {
 			_ = os.Remove(path)
 			continue
 		}
-		if subtle.ConstantTimeCompare([]byte(c.Hash), []byte(want)) != 1 {
+		if subtle.ConstantTimeCompare([]byte(c.Hash), []byte(want)) != 1 || (c.Secret != "") != asked {
 			continue
 		}
 		c.file = path

@@ -2,12 +2,15 @@ package api
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"rsc.io/qr"
 
 	"deck2/internal/auth"
 	"deck2/internal/node"
@@ -21,6 +24,8 @@ func (s *Server) rites(mux *http.ServeMux) {
 	mux.HandleFunc("POST /auth/pair/finish", s.rite(s.pairFinish))
 	mux.HandleFunc("POST /auth/login/begin", s.rite(s.loginBegin))
 	mux.HandleFunc("POST /auth/login/finish", s.rite(s.loginFinish))
+	mux.HandleFunc("POST /auth/code/ask", s.rite(s.askCode))
+	mux.HandleFunc("POST /auth/code/claim", s.rite(s.claimCode))
 	mux.HandleFunc("POST /auth/logout", s.rite(s.logout))
 	mux.HandleFunc("GET /auth/node", s.node)
 	mux.HandleFunc(node.SidePath, s.nodeSide)
@@ -158,6 +163,50 @@ func (s *Server) loginBegin(w http.ResponseWriter, r *http.Request, _ riteIn) {
 
 func (s *Server) loginFinish(w http.ResponseWriter, r *http.Request, in riteIn) {
 	b, err := s.app.Auth.LoginFinish(r.Context(), originOf(r), in.Ceremony, client(r), in.Credential)
+	s.begun(w, r, b, err)
+}
+
+// askOf is the cookie that keeps the secret of a code a browser asked, which claims it.
+func askOf(o auth.Origin) string { return cookieOf(o) + "-ask" }
+
+// askCode gives a browser that cannot hold a passkey a code and its QR, which the owner approves on a device signed in.
+// spec: DATA-017
+func (s *Server) askCode(w http.ResponseWriter, r *http.Request, _ riteIn) {
+	if !s.app.Auth.Asks.Allow(s.clientIP(r)) {
+		refuse(w, r, errTries.Error(), http.StatusTooManyRequests)
+		return
+	}
+	o := originOf(r)
+	a, err := s.app.Auth.Ask(o, client(r))
+	if err != nil {
+		s.begun(w, r, auth.Begun{}, err)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: askOf(o), Value: a.Secret, Path: "/", MaxAge: int(auth.CodeLife.Seconds()),
+		HttpOnly: true, Secure: o.Secure(), SameSite: http.SameSiteStrictMode})
+	out := map[string]any{"code": a.Code, "link": a.Link, "until": a.Until}
+	if q, err := qr.Encode(a.Link, qr.M); err == nil {
+		out["qr"] = base64.StdEncoding.EncodeToString(q.PNG())
+	}
+	send(w, out)
+}
+
+// claimCode signs in the browser that asked a code once the owner approved it; until then it answers waiting.
+func (s *Server) claimCode(w http.ResponseWriter, r *http.Request, in riteIn) {
+	o := originOf(r)
+	secret := ""
+	if c, err := r.Cookie(askOf(o)); err == nil {
+		secret = c.Value
+	}
+	b, waiting, err := s.app.Auth.Claim(r.Context(), in.Code, secret, client(r))
+	if waiting {
+		send(w, map[string]any{"waiting": true})
+		return
+	}
+	if err == nil {
+		http.SetCookie(w, &http.Cookie{Name: askOf(o), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: o.Secure(),
+			SameSite: http.SameSiteStrictMode})
+	}
 	s.begun(w, r, b, err)
 }
 

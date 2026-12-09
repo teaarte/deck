@@ -251,11 +251,14 @@
       {"title": "Devices", "icon": "devices", "blocks": [
         {"type": "dialog", "name": "pair", "title": "Pair a device", "icon": "qrcode", "blocks": [
           {"type": "form", "command": "deck.pair_link", "keep_open": true}]},
+        {"type": "dialog", "name": "approve", "title": "Sign a device in by its code", "icon": "device-tv", "blocks": [
+          {"type": "form", "command": "deck.device_approve", "description": "A device that cannot hold a passkey, such as a TV, shows a code of eight letters and its QR code when you choose Sign in with a code on it. Type the code here, or point this device's camera at the QR code.",
+            "values": {"code": "=param.code ?? ''"}}]},
         {"type": "table", "title": "Devices", "icon": "devices", "source": {"from": "deck.devices_list", "where": "!revoked"}, "span": 2,
           "description": "Each browser you signed in from, and each node: a computer of yours that lends deck its models, agents and folders (paired by deck pair --node). Revoking one signs out only that one.",
           "columns": [
             {"label": "Name", "bind": "name"},
-            {"label": "Kind", "bind": "kind == 'node' ? 'node' : passkey != '' ? 'browser' : 'pushes only'", "format": "tag", "tone": "passkey != '' || kind != 'browser' ? 'ok' : 'warn'"},
+            {"label": "Kind", "bind": "kind == 'node' ? 'node' : passkey != '' ? 'browser' : 'no passkey'", "format": "tag", "tone": "passkey != '' || kind != 'browser' ? 'ok' : 'warn'"},
             {"label": "Passkey", "bind": "passkey"},
             {"label": "This device", "bind": "this ? 'you are here' : ''", "format": "tag", "tone": "'ok'"},
             {"label": "Pushes", "bind": "push ? 'on' : ''"},

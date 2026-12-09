@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -232,6 +233,39 @@ func (s *Service) pairLink(ctx context.Context, act registry.Actor, in pairLinkI
 	return v, nil
 }
 
+type deviceApproveIn struct {
+	Code string `desc:"The code of eight letters the device that asks to sign in shows"`
+}
+
+// approving is the owner's words of approving a code, by the browser that asked it, which the passkey's touch confirms.
+func (s *Service) approving(_ context.Context, _ registry.Actor, input json.RawMessage) string {
+	var in deviceApproveIn
+	if json.Unmarshal(input, &in) != nil {
+		return ""
+	}
+	name, _, ok := s.Auth.Asking(in.Code)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("Let a new device, %s, sign in to deck", name)
+}
+
+// deviceApprove approves the code a device without a passkey asked, by a passkey the owner touched after it asked.
+// spec: DATA-017, DDATA-017
+func (s *Service) deviceApprove(ctx context.Context, act registry.Actor, in deviceApproveIn) (any, error) {
+	name, at, ok := s.Auth.Asking(in.Code)
+	if !ok {
+		return nil, registry.NotFound("no device waits to sign in by the code %s; ask for a new code on it", untrusted.Line(in.Code, 16))
+	}
+	if act.Passkey.Before(at) {
+		return nil, registry.Unkeyed("%s: confirm it with your passkey, then it goes", fmt.Sprintf("Let a new device, %s, sign in to deck", name))
+	}
+	if err := s.Auth.Approve(in.Code, act.Workspace, act.Passkey); err != nil {
+		return nil, registry.Gone("the code %s signs nothing in any more; ask for a new code on the device", untrusted.Line(in.Code, 16))
+	}
+	return map[string]any{"approved": name}, nil
+}
+
 // errNoDevice refuses a call that needs the device it came from when it came from none.
 var errNoDevice = errors.New("deck: this call comes from no device of the owner")
 
@@ -254,6 +288,9 @@ func (s *Service) deviceCommands() []*registry.Command {
 		registry.Answers[pairLinkView](registry.Def("pair_link", "Pair a device",
 			"Makes a link that pairs one more device of the owner within ten minutes, once: open it on the device, or point its camera at the QR code.",
 			registry.OwnerOnly, s.pairLink).Stays().Fresh(nil).Secretive()),
+		registry.Def("device_approve", "Sign a device in by its code",
+			"Signs in a device that cannot hold a passkey, such as a TV, by the code it shows, with the owner's fresh passkey: it becomes a device of its own with no passkey.",
+			registry.OwnerOnly, s.deviceApprove).Stays().Fresh(nil).Confirms(s.approving),
 	}
 }
 

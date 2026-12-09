@@ -15,6 +15,7 @@ import (
 var Tabled = map[string][]string{
 	"internal/access":          {"Within", "mayRead", "Workspace"},
 	"internal/api":             {"way"},
+	"internal/auth":            {"claim"},
 	"internal/boxes":           {"For"},
 	"internal/egress":          {"Public", "listed", "destination", "LocalOf", "Kept"},
 	"internal/fault":           {"Status"},

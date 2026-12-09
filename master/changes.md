@@ -1617,3 +1617,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Today's Decisions allows once every request of `ask` and `also`, of any subject, each the owner's own yes; a question,
   a sign-in, an unknown outcome and a module to enable stay. Only the owner calls it.
   Modules: nothing.
+- 2026-12-09: a device that cannot hold a passkey, such as a TV, signs in by a code: its sign-in page asks for a code
+  of eight letters and its QR, and the owner approves it in Settings, Devices with `deck.device_approve` (`code`), the
+  owner alone, with a passkey touched after the ask. The device holds no passkey, so a call that takes a fresh one is
+  refused from it. Modules: nothing.

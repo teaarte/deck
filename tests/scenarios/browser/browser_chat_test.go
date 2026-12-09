@@ -217,6 +217,14 @@ func TestRealBrowserVoice(t *testing.T) {
 const fakeMic = `(() => { navigator.mediaDevices.getUserMedia = async () => { const ctx = new AudioContext(); const o = ctx.createOscillator();
 	const dst = ctx.createMediaStreamDestination(); o.connect(dst); o.start(); return dst.stream; }; return '' })()`
 
+// clockedMic hands the recorder a block of tone on each tick of the page's timers, so Playwright's clock moves it.
+const clockedMic = `(() => { const make = AudioContext.prototype.createScriptProcessor;
+	AudioContext.prototype.createScriptProcessor = function (size, ins, outs) { const node = make.call(this, size, ins, outs); let f = null;
+		const tone = new Float32Array(size).map((_, k) => 0.5 * Math.sin(k / 10));
+		const tick = setInterval(() => f?.({ inputBuffer: { getChannelData: () => tone } }), size / this.sampleRate * 1000);
+		Object.defineProperty(node, 'onaudioprocess', { get: () => f, set: (g) => { f = g; if (!g) clearInterval(tick) } });
+		return node; }; return '' })()`
+
 // voiceEnv is deck with whisper at a server that answers each recording with answer, and the chat open in the
 // real browser with a microphone.
 func voiceEnv(t *testing.T, answer func(n int, wav []byte) (int, string)) *playwright {
@@ -260,9 +268,11 @@ func TestRealBrowserVoiceOfMinutes(t *testing.T) {
 		seconds = append(seconds, float64(len(wav)-44)/32000)
 		return 200, fmt.Sprintf(`{"text": "piece %d"}`, n)
 	})
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.clock.install(); }`})
+	b.eval(clockedMic)
 	b.eval(`(document.querySelector('[data-mic]').click(), '')`)
 	b.until("the recording", `document.querySelector('[data-mic-stop]')`)
-	time.Sleep(190 * time.Second)
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.clock.runFor('03:10'); }`})
 	b.until("the recording going on past two minutes", `document.querySelector('[data-mic-stop]')?.innerText.includes('19')`)
 	b.eval(`(document.querySelector('[data-mic-stop]').click(), '')`)
 	b.until("the whole text in the input", `document.querySelector('[data-chat-input]').value === 'piece 1 piece 2 piece 3 piece 4'`)

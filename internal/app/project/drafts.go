@@ -93,7 +93,7 @@ func (s *Service) enabling(ctx context.Context, act registry.Actor, input json.R
 		lang := registry.Lang(ctx)
 		title, _, _ = manifest.Nav(p.Name, m, manifest.Words(words.In(lang), m, lang))
 	}
-	return "Enable the module " + untrusted.Line(title, 80)
+	return fmt.Sprintf("Enable the module %s", untrusted.Line(title, 80))
 }
 
 type commandTryIn struct {

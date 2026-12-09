@@ -3,10 +3,12 @@ package remote
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -142,26 +144,54 @@ func (m *Machine) wait(ctx context.Context, emit func(provider.Event), what, the
 // bringing keeps the files of one run coming back apart from those of another.
 var bringing sync.Mutex
 
-// unbrought are the files of runs whose node went away and did not come back in time, by session: the folders and
-// the files as sent. The next run of the session brings them first; a restart of deck forgets them.
-var unbrought sync.Map
-
+// sentOf are the files of a run whose node went away and did not come back in time: the folders and the files as
+// sent, kept on deck's disk by session until the next run of the session brings them.
 type sentOf struct {
-	roots []string
-	sent  map[string]stamp
+	Roots []string         `json:"roots"`
+	Sent  map[string]stamp `json:"sent"`
 }
 
-// left keeps the files of a run whose node went away, for the next run of its session to bring.
-func (m *Machine) left(session string, roots []string, sent map[string]stamp) {
-	unbrought.Store(session, sentOf{roots: roots, sent: sent})
+// leftName is the file of the files a run of session left on its node, in deck's folder NodeLeft.
+func leftName(session string) (string, error) {
+	if session == "" || filepath.Base(session) != session || strings.HasPrefix(session, ".") {
+		return "", fmt.Errorf("%q is no session of deck", session)
+	}
+	return session + ".json", nil
+}
+
+// left keeps the files of a run whose node went away on deck's disk, for the next run of its session to bring.
+func (m *Machine) left(session string, roots []string, sent map[string]stamp) error {
+	name, err := leftName(session)
+	if err != nil {
+		return err
+	}
+	b, err := json.Marshal(sentOf{Roots: roots, Sent: sent})
+	if err != nil {
+		return err
+	}
+	return home.WriteFile(filepath.Join(m.Home.NodeLeft(), name), b)
 }
 
 // bringLeft brings the files a run of the session left on the node when it went away, before the session goes on.
 func (m *Machine) bringLeft(ctx context.Context, session string, say func(string)) {
-	if v, ok := unbrought.LoadAndDelete(session); ok {
-		was := v.(sentOf)
-		m.bring(ctx, session, was.roots, was.sent, say)
+	name, err := leftName(session)
+	if err != nil {
+		return
 	}
+	b, err := home.ReadIn(m.Home.NodeLeft(), name, 64<<20)
+	if errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	var was sentOf
+	if err == nil {
+		err = json.Unmarshal(b, &was)
+	}
+	if err != nil {
+		say(fmt.Sprintf("deck: the files a run left on node %s are not known: %v", m.Node, err))
+	} else {
+		m.bring(ctx, session, was.Roots, was.Sent, say)
+	}
+	_ = home.RemoveIn(m.Home.NodeLeft(), []string{name})
 }
 
 // bring takes the files a run changed back from the node, unless deck's disk would not hold them; a file that changed

@@ -149,6 +149,9 @@ func (l Layout) Results(process int64) string { return l.work("runs", fmt.Sprint
 func (l Layout) RunWork(process int64) string { return l.work("runs", fmt.Sprint(process), "work") }
 func (l Layout) Stream(process int64) string  { return l.work("runs", fmt.Sprint(process), "stream") }
 
+// NodeLeft holds, by session, the files a turn on a node left there when the node went away, until the session goes on.
+func (l Layout) NodeLeft() string { return l.state("node-left") }
+
 // Mirror is where a node keeps the folders of deck a turn of session works in, by their paths under deck's folder.
 func (l Layout) Mirror(session string) string { return l.work("mirror", session) }
 

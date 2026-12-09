@@ -90,9 +90,7 @@ func (s *Service) nodeHealth(ctx context.Context, device int64) {
 	status, text := health.OK, ""
 	address := cmp.Or(st.Address, s.deckAddress())
 	switch {
-	case st.Online && len(conns) == 0 && len(folders) == 0 && len(st.Agents) > 0:
-		text = fmt.Sprintf("node %s is online since %s; it runs the agents %s", d.Name, at, strings.Join(st.Agents, ", "))
-	case st.Online && len(conns) == 0 && len(folders) == 0:
+	case st.Online && len(conns) == 0 && len(folders) == 0 && len(st.Agents) == 0:
 		text = fmt.Sprintf("node %s is online since %s; no connection goes through it yet: set it as the node of a connection in Settings → Models → Connections", d.Name, at)
 	case st.Online:
 		addrs := make([]string, 0, len(conns))
@@ -175,6 +173,10 @@ func (s *Service) nodeHealth(ctx context.Context, device int64) {
 		}
 		if len(holds) > 0 {
 			text = fmt.Sprintf("%s; it holds the folders %s", text, strings.Join(holds, ", "))
+		}
+		if len(got.Hosts) > 0 {
+			status = health.Warning
+			text = fmt.Sprintf("%s; it refused %s: its owner allows public hosts and its own loopback at the ports of its list", text, strings.Join(got.Hosts, ", "))
 		}
 	default:
 		status = health.Warning

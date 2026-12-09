@@ -237,11 +237,11 @@ func (t *through) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
-// Probed are the addresses of the machine of a node that answer, those on ports its owner does not allow, and the
-// folders deck asked about.
+// Probed are the addresses of the machine of a node that answer, those on ports its owner does not allow, the
+// folders deck asked about, and Hosts, those the node refused a script or turn.
 type Probed struct {
-	Up, Denied []string
-	Folders    map[string]Folder
+	Up, Denied, Hosts []string
+	Folders           map[string]Folder
 }
 
 // Folder is a folder of the machine of a node as the node tells deck: its real path and whether it is a git
@@ -275,7 +275,7 @@ func (h *Hub) Probe(ctx context.Context, device int64, addresses, paths []string
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil {
 		return Probed{}, err
 	}
-	return Probed{Up: out.Up, Denied: out.Denied, Folders: out.Folders}, nil
+	return Probed{Up: out.Up, Denied: out.Denied, Folders: out.Folders, Hosts: out.Hosts}, nil
 }
 
 // probe is the call of Probe and its answer.
@@ -285,6 +285,7 @@ type probe struct {
 	Up        []string          `json:"up"`
 	Denied    []string          `json:"denied,omitempty"`
 	Folders   map[string]Folder `json:"folders,omitempty"`
+	Hosts     []string          `json:"hosts,omitempty"`
 }
 
 // Agent carries the calls of the turns of agents to a node, by their paths on it.

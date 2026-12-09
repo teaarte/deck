@@ -94,7 +94,7 @@ func (n *Node) serve() *remote.Server {
 	n.Serving.Own = []string{n.Home, n.e.Home}
 	n.srv = &remote.Server{Home: deckhome.Layout(n.Home), Sandbox: sandbox.New(deckhome.Layout(n.Home)), Back: back.URL,
 		Allowed: n.Serving.Allowed, Folder: n.Serving.Folder}
-	n.Serving.Agents, n.Serving.Has = n.srv, n.srv.Has
+	n.Serving.Agents, n.Serving.Has, n.Serving.Refused = n.srv, n.srv.Has, n.srv.Refused
 	return n.srv
 }
 

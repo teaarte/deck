@@ -45,6 +45,8 @@ type Server struct {
 
 	mu    sync.Mutex
 	turns map[string]*running
+	// hosts are the hosts the node refused since it started, the last first.
+	hosts []string
 }
 
 // running is a turn of a session on the node: the files it was handed, and done once it ended.

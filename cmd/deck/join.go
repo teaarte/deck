@@ -123,7 +123,7 @@ func join(args []string) error {
 	serving := node.Serving{Allowed: func() node.Allowed { return node.ReadAllowed(h) }, Own: ownFolders(h)}
 	agents := &remote.Server{Home: h, Sandbox: sb, Back: back.URL, Allowed: serving.Allowed, Folder: serving.Folder}
 	agents.Sweep()
-	serving.Agents, serving.Has = agents, agents.Has
+	serving.Agents, serving.Has, serving.Refused = agents, agents.Has, agents.Refused
 	node.Run(ctx, j, serving)
 	return nil
 }

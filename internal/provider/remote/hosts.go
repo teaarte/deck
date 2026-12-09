@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,8 +32,25 @@ func (s *Server) hostsRefused(w http.ResponseWriter, hosts []string) bool {
 	if len(no) == 0 {
 		return false
 	}
+	s.mu.Lock()
+	kept := slices.Clone(no)
+	for _, h := range s.hosts {
+		if !slices.Contains(kept, h) {
+			kept = append(kept, h)
+		}
+	}
+	s.hosts = kept[:min(len(kept), 10)]
+	s.mu.Unlock()
 	w.Header().Set(folderHeader, no[0])
 	http.Error(w, fmt.Sprintf("deck node: the owner of this node did not allow %s: deck sends it public hosts and its own loopback at the ports of its list",
 		strings.Join(no, ", ")), http.StatusForbidden)
 	return true
+}
+
+// Refused are the hosts the node refused since it started that its owner still does not allow, the last first.
+func (s *Server) Refused() []string {
+	s.mu.Lock()
+	hosts := slices.Clone(s.hosts)
+	s.mu.Unlock()
+	return allowedHosts(hosts, s.Allowed())
 }

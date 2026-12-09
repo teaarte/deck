@@ -185,7 +185,9 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 		what := "went away during the turn (" + vanished.Error() + ")"
 		back, res, err := p.wait(ctx, req, what)
 		if !back {
-			p.cfg.left(req.SessionID, roots, sent)
+			if lerr := p.cfg.left(req.SessionID, roots, sent); lerr != nil {
+				p.say(req)(fmt.Sprintf("deck: the files the turn left on node %s are not kept for its next turn: %v", p.cfg.Node, lerr))
+			}
 			return res, err
 		}
 		// What the turn did on the node before it went away comes to deck before the turn goes on in its session.

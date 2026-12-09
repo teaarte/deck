@@ -48,6 +48,8 @@ type Serving struct {
 	Has func() []string
 	// Own are the folders of the node and of a deck on its machine, which no folder deck uses holds or is in.
 	Own []string
+	// Refused are the hosts the node refused a script or turn that its owner still does not allow, nil for none.
+	Refused func() []string
 }
 
 // Folder is the real path of a folder of the node's machine its owner allows deck.
@@ -178,7 +180,7 @@ func (s Serving) allowed() Allowed {
 }
 
 // answerProbe says which of the addresses deck asks about take a connection on this machine, which are on ports
-// the node does not allow, and what of the folders it asks about deck may use.
+// the node does not allow, what of the folders it asks about deck may use and the hosts it refused.
 func answerProbe(w http.ResponseWriter, r *http.Request, s Serving) {
 	var in probe
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
@@ -223,6 +225,9 @@ func answerProbe(w http.ResponseWriter, r *http.Request, s Serving) {
 		})
 	}
 	wg.Wait()
+	if s.Refused != nil {
+		out.Hosts = s.Refused()
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)
 }

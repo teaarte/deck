@@ -53,7 +53,7 @@ func TestRealBrowserCodeProject(t *testing.T) {
 	b.type_(form("deck.folder_add", "path"), repo)
 	submit("deck.folder_add")
 	b.until("the folder in the folders of the project", `[...document.querySelectorAll('[data-item]')].some((r) => r.innerText.includes('my-repo') && r.innerText.includes('`+repo+`'))`)
-	tab("Module")
+	tab("Models")
 	b.until("the commands of the project with their model", `[...document.querySelectorAll('[data-item]')].some((r) => r.innerText.includes('Run') && r.querySelector('[data-verb="model"]'))`)
 	b.shot("code-settings")
 

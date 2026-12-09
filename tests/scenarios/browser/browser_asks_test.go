@@ -84,7 +84,7 @@ print(json.dumps({"got": got}))
 			` && `+card+`.innerText.includes('Waits for your answer') && `+offered("Rights"))
 		b.shot("t9-always-" + size.name)
 		b.eval(`(` + offered("Rights") + `.click(), '')`)
-		b.until(size.name+": Rights of the module, where it is decided", `location.hash.includes('settings') && location.hash.includes('Rights') && document.querySelector('[data-group="notes"]')`)
+		b.until(size.name+": Rights of the module, where it is decided", `location.hash.includes('/p/notes/settings') && location.hash.includes('Rights') && [...document.querySelectorAll('[data-group] [data-item]')].some((r) => r.innerText.includes('post'))`)
 		for _, a := range e.Asks() {
 			e.Answer(a.ID, "deny:not now")
 		}

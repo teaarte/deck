@@ -171,10 +171,10 @@ func TestRealBrowserShowcase(t *testing.T) {
 	b.until("the page of what the draft may do", `location.hash.startsWith('#/deck/draft') && document.querySelector('[data-verb="enable"]') && document.body.innerText.includes('What it may do once enabled')`)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 580})
 	b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Rights').click(), '')`)
-	b.until("the rights of the draft", `location.hash.includes('tab=Rights') && document.querySelector('[data-group="Weekly mailer"] [data-item]')`)
+	b.until("the rights of the draft on its settings", `location.hash.includes('/p/mailer/settings') && location.hash.includes('tab=Rights') && document.querySelector('[data-group] [data-item]')`)
 	e.Must("deck.project_enable", map[string]any{"project": "mailer", "revision": e.ProjectRow("mailer").Revision}, nil)
 	row := func(title, has string) string {
-		return `[...document.querySelectorAll('[data-group="Weekly mailer"] [data-item]')].some((r) => r.innerText.includes('` + title + `') && r.innerText.includes('` + has + `'))`
+		return `[...document.querySelectorAll('[data-group] [data-item]')].some((r) => (r.closest('[data-group]').dataset.group + '\n' + r.innerText).includes('` + title + `') && r.innerText.includes('` + has + `'))`
 	}
 	b.until("enabling gave the network it names, sending asks", row("news.ycombinator.com", "Revoke")+` && `+row("Sending in your name", "asks you"))
 	b.shot("readme-rights")

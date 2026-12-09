@@ -279,7 +279,5 @@ func TestRealBrowserShell(t *testing.T) {
 	readAll := `document.querySelector('[data-block] [data-verb="read_all"]')`
 	b.until("the button that reads every note in the head of the feed", readAll)
 	b.eval(`(` + readAll + `.click(), '')`)
-	b.until("the owner asked before every note is read", `document.querySelector('[data-confirm-yes]')`)
-	b.eval(`(document.querySelector('[data-confirm-yes]').click(), '')`)
-	b.until("no note left to read", `!`+readAll)
+	b.until("no note left to read, nothing asked", `!`+readAll+` && !document.querySelector('[data-confirm-yes]')`)
 }

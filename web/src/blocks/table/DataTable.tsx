@@ -1,7 +1,7 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { ActionIcon, Group, Pagination, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconChevronRight, IconSearch, IconSelector } from '@tabler/icons-react';
-import { useElementSize } from '@mantine/hooks';
+import { useElementSize, useMergedRef } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
 import s from './table.module.css';
 import { show, text, type Shown } from '../../lib/format';
@@ -33,8 +33,11 @@ export function DataTable({ columns, rows, searched }: { columns: Column[]; rows
   const { t } = useTranslation();
   const phone = usePhone();
   const v = useTableView(rows);
-  const { ref, width } = useElementSize();
-  const narrow = !phone && width > 0 && width < NARROW;
+  const { ref: sized, width } = useElementSize();
+  const box = useRef<HTMLDivElement>(null);
+  const ref = useMergedRef(sized, box);
+  // A dialog's table is not a half-width block: its row keeps its buttons in sight.
+  const narrow = !phone && width > 0 && width < NARROW && !box.current?.closest('[data-dialog]');
   const ctx = useBlockContext();
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const pickOf = (r: Row, j: number) => columns[j]?.pick && r.actions?.find((a) => a.pick === columns[j].pick);

@@ -379,8 +379,8 @@ func TestSettingsModelsAddAndRemoveOnTheScreen(t *testing.T) {
 		t.Fatalf("a model in an ACP agent has a self-check and its button, under its connection: %+v", added)
 	}
 	remove := harness.Verb(t, added.Actions, "remove")
-	if remove["confirm"] != true || added.Meta != "ollama · agent, with tools" {
-		t.Fatalf("an added model in an agent says so beside its account and is removed after a yes: %+v", added)
+	if remove["confirm"] != true || added.Meta != "agent, with tools" {
+		t.Fatalf("an added model in an agent says so and is removed after a yes: %+v", added)
 	}
 	edit := harness.Verb(t, added.Actions, "edit")["params"].(map[string]any)
 	if edit["dialog"] != "model" || edit["model"] != "small" || edit["connection"] != "ollama" || edit["agent"] != "goose" {

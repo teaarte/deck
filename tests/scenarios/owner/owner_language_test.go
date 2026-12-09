@@ -457,8 +457,15 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 		Agents      []struct{ Name string }
 		Connections []struct{ Name string }
 		Models      []struct{ Name, Model, Agent string }
+		Adds        []struct{ Title, URL string }
 	}
 	e.Must("deck.models_list", nil, &models)
+	// A provider of keys is named by its brand.
+	for _, a := range models.Adds {
+		if a.URL != "" {
+			names[a.Title] = true
+		}
+	}
 	for _, a := range models.Agents {
 		names[a.Name] = true
 	}
@@ -523,7 +530,11 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 			in["params"] = `{"path": "` + s.path + `"}`
 		}
 		for _, d := range append([]map[string]any{nil}, e.DialogsOf(s.project, s.screen)...) {
-			for _, view := range e.TabViews(s.project, s.screen, harness.Merge(in, d)) {
+			views := e.TabViews(s.project, s.screen, harness.Merge(in, d))
+			if s.project == "" && s.screen == "settings" && d == nil {
+				views = append(views, e.View("", "settings", harness.Merge(in, map[string]any{"tab": "Models", "sub": "All models"})))
+			}
+			for _, view := range views {
 				raw, _ := json.Marshal(viewTexts(view))
 				var v any
 				_ = json.Unmarshal(raw, &v)

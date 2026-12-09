@@ -120,6 +120,8 @@ func (r *renderer) block(id string, b manifest.Block) {
 	for _, t := range b.Tabs {
 		keys = append(keys, t.Title)
 	}
+	// The blocks of a tab translate themselves, so the keys of the tabs inside keep the manifest's titles.
+	raw := b.Tabs
 	b = r.translated(b)
 	switch b.Type {
 	case "columns":
@@ -164,7 +166,7 @@ func (r *renderer) block(id string, b manifest.Block) {
 			if j != shown {
 				r.hidden++
 			}
-			r.grid(panel, r.blocks(tid+"-", t.Blocks))
+			r.grid(panel, r.blocks(tid+"-", raw[j].Blocks))
 			r.inRow, r.hidden = row, hidden
 		}
 		r.spanned(id, b, n)

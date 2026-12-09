@@ -124,8 +124,8 @@
                 {"label": "7 days", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "period": "7 days"}},
                 {"label": "30 days", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "period": "30 days"}}
               ],
-              "item": {"title": "name", "text": "(error ?? '') != '' && (limit == nil || (limit.refused_at ?? '') == '') ? split(error, '\\n')[0][:120] : join(filter([used_in ?? '', price, limit != nil ? limit.text : ''], # != ''), ' · ')",
-                "meta": "join(filter([account, agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind], # != ''), ' · ')", "group": "provider", "logo": "logo",
+              "item": {"title": "name", "text": "(error ?? '') != '' && (limit == nil || (limit.refused_at ?? '') == '') ? split(error, '\\n')[0][:120] : join(filter([account, used_in ?? '', price, limit != nil ? limit.text : ''], # != ''), ' · ')",
+                "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "provider", "logo": "logo",
                 "details": "(error ?? '') != '' ? error : len(places ?? []) > 0 ? join(places, '; ') : status == nil ? 'No work has gone to it yet' : nil",
                 "tone": "status == 'error' ? 'error' : !used || status == 'missing' || status == 'off' ? 'muted' : status == 'ok' ? 'ok' : status != nil ? 'warn' : nil"},
               "actions": [

@@ -73,10 +73,11 @@ export function Form({ value }: { value: FormValue }) {
   // An edit of a record sends the fields as the JSON of one; so does an answer in the chat, which edits nothing.
   const edit = !!value.send?.input && value.record !== undefined;
   const project = cmd?.project ?? value.project;
-  // A form of more than five fields shows those it needs, the required ones and the ones given a value; the rest fold.
+  // A form of more than five fields shows those it needs, the required ones, those given a value and those offered
+  // values to pick; the rest fold.
   const given = (value.values ?? {}) as Record<string, unknown>;
   const folds = !edit && !still && fields.length > 5;
-  const main = folds ? fields.filter((n) => required.has(n) || !blank(given[n])) : fields;
+  const main = folds ? fields.filter((n) => required.has(n) || !blank(given[n]) || !!value.choices?.[n]) : fields;
   const rest = fields.filter((n) => !main.includes(n));
   const mark = (marks: Record<string, string>) => {
     setWrong(Object.fromEntries(Object.entries(marks).map(([n, why]) => [n, why || t('Fill this in')])));

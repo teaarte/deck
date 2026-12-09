@@ -66,7 +66,7 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 	})
 
 	models := harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "All models"}).Block("Models").Data["items"])
-	if it := harness.FindItem(t, models, "router/some/model"); !strings.HasPrefix(it.Meta, "router") {
+	if it := harness.FindItem(t, models, "router/some/model"); !strings.HasPrefix(it.Text, "router") {
 		t.Fatalf("a model's card names the account it works through: %+v", it)
 	}
 

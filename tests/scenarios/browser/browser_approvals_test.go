@@ -36,7 +36,7 @@ func TestRealBrowserADraftWaitsInTheIsland(t *testing.T) {
 	b.until("the island folded, the draft counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '1'`)
 	b.gear()
 	b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="today"]').click(), '')`)
-	b.until("Today's Decisions holds the draft with its Enable", todayPanel+`?.innerText.includes('Enable Free models') && `+
-		todayPanel+`.querySelector('[data-verb="enable"]')`)
+	b.openDecision("Enable Free models")
+	b.until("Today's card of the draft with its Enable", decisionCard+`.querySelector('[data-verb="enable"]')`)
 	b.shot("draft-today")
 }

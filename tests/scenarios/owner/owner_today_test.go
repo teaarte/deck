@@ -207,7 +207,7 @@ func TestTodayShowsWhatToDecideNotTheMechanics(t *testing.T) {
 	case <-time.After(harness.Within(time.Minute)):
 		t.Fatal("the agent saves")
 	}
-	decisions := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "cockpit", "Decisions", nil)["items"])
+	decisions := e.CockpitItems()
 	if len(decisions) != 1 || !strings.Contains(decisions[0].Title, "jobs") {
 		t.Fatalf("the decision leads with its module: %+v", decisions)
 	}
@@ -320,8 +320,8 @@ func hasLabel(acts []map[string]any, label string) bool {
 	return slices.ContainsFunc(acts, func(a map[string]any) bool { return a["label"] == label })
 }
 
-// TestTodayTakesTheButtonsOfADecisionFromItsRow: the buttons of what waits are said once, by asks_list, and Today
-// shows those, as the chat does.
+// TestTodayTakesTheButtonsOfADecisionFromItsRow: the buttons of what waits are said once, by asks_list, and Today's
+// row opens the card that shows those, as the chat does.
 func TestTodayTakesTheButtonsOfADecisionFromItsRow(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -335,18 +335,11 @@ func TestTodayTakesTheButtonsOfADecisionFromItsRow(t *testing.T) {
 		t.Fatalf("a decision carries its buttons: %+v", asks)
 	}
 	items := harness.BlockData[[]harness.ListItem](t, e.Screen("", "cockpit", map[string]any{"lang": "ru"})["b0"]["items"])
-	verbs := func(acts []map[string]any) []string {
-		var out []string
-		for _, a := range acts {
-			out = append(out, fmt.Sprint(a["verb"], a["label"], a["hold"]))
-		}
-		return out
-	}
-	// Today adds only Explain (GATE-039) before them and keeps its own Later, so the row's later, with no call, is not drawn.
-	row := slices.DeleteFunc(slices.Clone(asks[0].Actions), func(a map[string]any) bool { return a["verb"] == "later" })
-	if len(items) != 1 || len(items[0].Actions) == 0 || items[0].Actions[0]["command"] != "deck.chat_send" ||
-		len(row) != len(asks[0].Actions)-1 || !slices.Equal(verbs(items[0].Actions[1:]), verbs(row)) {
-		t.Fatalf("Today shows the buttons of the row: %v, the row %v", verbs(items[0].Actions), verbs(row))
+	// Today's row only opens the ask's card, which draws the buttons of asks_list: Explain (GATE-039) before later.
+	acts := asks[0].Actions
+	if len(items) != 1 || len(items[0].Actions) != 1 || items[0].Actions[0]["role"] != "opens" || len(acts) < 2 ||
+		acts[len(acts)-1]["verb"] != "later" || acts[len(acts)-2]["command"] != "deck.chat_send" {
+		t.Fatalf("Today's row opens the card of the ask's buttons: %v, the ask's %v", items, acts)
 	}
 	own := harness.Manifest(`{"collections": [{"name": "notes", "description": "Notes.", "key": "title",
     "schema": {"type": "object", "properties": {"title": {"type": "string"}}, "required": ["title"]}}],

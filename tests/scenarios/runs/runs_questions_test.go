@@ -44,12 +44,12 @@ func TestQuestionAnsweredLive(t *testing.T) {
 		items := e.CockpitItems()
 		return len(items) == 1 && items[0].Title == "Topic"
 	})
-	e.Until("a process that waits for the owner says so in Running now, with its question", func() bool {
-		running := e.CockpitRunning()
-		return len(running) == 1 && strings.Contains(running[0].Text, "waits for your answer") && strings.Contains(running[0].Text, "Which topic?")
-	})
-	if v := e.Read("", "cockpit", map[string]any{"topic": "asks"}); !v.Shows("waits for your answer") {
-		t.Fatalf("a question that opens reads Running now again: %v", v.Data)
+	// A process that waits for the owner stands under its question, not in Running now.
+	if running, items := e.CockpitRunning(), e.CockpitItems(); len(running) != 0 || !strings.Contains(items[0].Meta, "ideas") {
+		t.Fatalf("a process that waits for the owner is under its question: %+v %+v", running, items)
+	}
+	if v := e.Read("", "cockpit", map[string]any{"topic": "asks"}); !v.Shows("Topic") {
+		t.Fatalf("a question that opens reads what waits again: %v", v.Data)
 	}
 	e.Answer(a.ID, `{"Which topic?":"go"}`)
 	e.WaitState(id, "done")

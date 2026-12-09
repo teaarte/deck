@@ -145,7 +145,7 @@ func TestRealBrowserShowcase(t *testing.T) {
 
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 960})
 	b.open(b.base + "/?reload=3#/deck/cockpit")
-	b.until("one decision on Today", `document.querySelector('[data-focus]')?.dataset.left === '1'`)
+	b.until("one decision on Today", decisionRows+`.length === 1`)
 	b.shot("readme-today")
 
 	b.open(b.base + "/#/p/reading/list")

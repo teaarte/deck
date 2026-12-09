@@ -8512,6 +8512,9 @@
             "model": {
               "type": "string"
             },
+            "module": {
+              "type": "string"
+            },
             "on_it": {
               "type": "boolean"
             },

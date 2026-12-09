@@ -51,7 +51,7 @@ func TestRealBrowserCockpitHistory(t *testing.T) {
 		if code, out := e.As(tok).Call("deck.model_set", map[string]any{"connection": "none", "model": size.name}); code != 200 || !strings.Contains(string(out), `"waiting"`) {
 			t.Fatalf("a token's model waits for the owner: %d %s", code, out)
 		}
-		b.until("the decision on Today", `document.querySelector('[data-focus-card]')`)
+		b.until("the decision on Today", decisionRows+`.length > 0`)
 		if after := b.eval(at); after != before {
 			t.Fatalf("History keeps its place on a %s when a decision comes in: %s, then %s", size.name, before, after)
 		}

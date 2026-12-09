@@ -114,10 +114,12 @@ type feedView struct {
 	ID      int64  `json:"id"`
 	Kind    string `json:"kind"`
 	Project string `json:"project"`
-	Author  string `json:"author"`
-	Text    string `json:"text"`
-	Screen  string `json:"screen"`
-	Record  int64  `json:"record"`
+	// Module is the title of the project's module in the owner's language.
+	Module string `json:"module,omitempty"`
+	Author string `json:"author"`
+	Text   string `json:"text"`
+	Screen string `json:"screen"`
+	Record int64  `json:"record"`
 	// DeckScreen is a Screen of deck rather than of the project.
 	DeckScreen bool             `json:"deck_screen"`
 	Buttons    []manifest.Press `json:"buttons"`
@@ -207,9 +209,13 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 	if err != nil {
 		return nil, err
 	}
+	titled := s.titles(act.Workspace)
 	if in.Kind == FeedFailure {
 		fails, err := s.failures(ctx, act, in)
 		slices.SortStableFunc(fails, func(a, b feedView) int { return strings.Compare(b.CreatedAt, a.CreatedAt) })
+		for i := range fails {
+			fails[i].Module = titled(ctx, fails[i].Project)
+		}
 		return append([]feedView{}, fails...), err
 	}
 	unread := int64(0)
@@ -237,6 +243,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 		r := feedView{ID: f.ID, Kind: f.Kind, Project: names[f.ProjectID], Author: f.Author, Text: deckText(ws, f.Kind, f.Author, f.Text), Screen: f.Screen,
 			Record: f.RecordID.Int64, Buttons: []manifest.Press{}, CanUndo: f.Command != "" && !f.UndoneAt.Valid, Undone: f.UndoneAt.Valid,
 			Read: f.ReadAt.Valid, CanRead: f.Kind != FeedFailure && !f.ReadAt.Valid, CreatedAt: f.CreatedAt, Repeats: f.Repeats}
+		r.Module = titled(ctx, r.Project)
 		if f.Cause != "" {
 			r.Cause = f.Cause
 			r.parts(f, names, ws)
@@ -289,6 +296,9 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 		if err != nil {
 			return nil, err
 		}
+		for i := range fails {
+			fails[i].Module = titled(ctx, fails[i].Project)
+		}
 		out = append(out, fails...)
 		slices.SortStableFunc(out, func(a, b feedView) int { return strings.Compare(b.CreatedAt, a.CreatedAt) })
 		if lim := int(registry.Limit(in.Limit, 50, 500)); len(out) > lim {
@@ -296,6 +306,25 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 		}
 	}
 	return out, nil
+}
+
+// titles gives the title of a project's module in the language of the read, its name when it has none, each read once.
+func (s *Service) titles(workspace int64) func(ctx context.Context, project string) string {
+	seen := map[string]string{}
+	return func(ctx context.Context, project string) string {
+		if t, ok := seen[project]; ok || project == "" {
+			return t
+		}
+		t := project
+		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil {
+			if m, _ := docs.Manifest(ctx, s.St.Q, p); m != nil && m.Title != "" {
+				lang := registry.Lang(ctx)
+				t = manifest.Tr(manifest.Words(words.In(lang), m, lang), m.Title)
+			}
+		}
+		seen[project] = t
+		return t
+	}
 }
 
 // failures are the open failures as lines of the feed: the failed runs by command, as the one read gives them, and

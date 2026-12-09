@@ -12,7 +12,7 @@ import { AskCard, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
 import { taken, usePressed } from '../ui/actions/pressStore';
 import s from './island.module.css';
-import { go, onMove, onToday, still, useRoute } from './router';
+import { go, onMove, onToday, parse, still, useRoute } from './router';
 import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
 
@@ -22,9 +22,9 @@ interface Attention { state: 'ask' | 'error' | 'chat' | 'done' | 'working' | 'id
 // Line is the first line of Today: what it says and the buttons the server gives it.
 interface Line { kind: string; title: string; text?: string; icon?: string; tone?: string; actions?: Action[] }
 
-// Parts are the values of the island widget: the attention, the open asks, oldest first, in deck's one shape, and
-// the line of Today that needs the owner: no model can work as an agent, or the first setup. spec: MST-032
-interface Parts { attention?: Attention; asks?: (Ask & { topic?: number })[]; today?: Line[] }
+// Parts are the island widget's values: the attention, the asks oldest first in deck's one shape, those set aside
+// marked later, and the line of Today that needs the owner (no agent model, or the first setup). spec: MST-032
+interface Parts { attention?: Attention; asks?: (Ask & { topic?: number; later?: boolean })[]; today?: Line[] }
 
 // SAID are the states whose line the calm island says beside the date.
 const SAID = new Set(['working', 'done', 'error', 'chat']);
@@ -64,7 +64,7 @@ export function Island() {
   const layer = useRef<HTMLDivElement>(null);
   const a = parts.attention;
   const state = a?.state ?? 'idle';
-  const asks = state === 'ask' ? parts.asks ?? [] : [];
+  const asks = state === 'ask' ? (parts.asks ?? []).filter((x) => !x.later) : [];
   const words = asks.find((x) => x.topic);
   const calls = asks.filter((x) => !x.topic);
   const ids = calls.map((x) => x.id).join();
@@ -99,7 +99,7 @@ export function Island() {
   const at = onToday(route);
   // An address of Today unfolds it over the desktop; a move to another screen folds it.
   useEffect(() => { if (at) setOpen(true); }, [at, route.params]);
-  useEffect(() => onMove(() => setOpen(false)), []);
+  useEffect(() => onMove(() => { if (!onToday(parse(location.hash))) setOpen(false); }), []);
   const foldToday = () => {
     setOpen(false);
     if (at) go({ screen: 'apps' });
@@ -184,7 +184,8 @@ export function Island() {
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
               <div className={s.sheet}>
-                <div data-surface="panel"><TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday} /></div>
+                <div data-surface="panel"><TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday}
+                  asks={(parts.asks ?? []).filter((x) => !x.topic)} /></div>
               </div>
             )}
           </div>

@@ -167,7 +167,8 @@ func TestRealBrowserOneAskCardEverywhere(t *testing.T) {
 	b.until("the island folded", `!('grown' in `+islandEl+`.dataset) && `+islandStill)
 	b.gear()
 	b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="today"]').click(), '')`)
-	focus := todayPanel + `?.querySelector('[data-focus-card]')`
+	b.openDecision(head)
+	focus := decisionCard
 	no := strings.SplitN(strings.Split(buttons, "|")[1], ":", 2)[0]
 	b.until("Today's card of the ask", focus+`?.innerText.includes(`+strconv.Quote(head)+`) && `+focus+`.querySelector('button[data-verb="allow"]')?.checkVisibility() &&
 		`+focus+`.querySelector('button[data-verb="`+no+`"]')?.checkVisibility()`)

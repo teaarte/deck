@@ -3,13 +3,14 @@ import { Alert, Button, Portal, Stack, Text, UnstyledButton } from '@mantine/cor
 import { IconArrowUpRight, IconCornerUpLeft, IconPlayerPlay, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { chatData, type ChatData } from './chatData';
-import type { ChatValue } from '../lib/catalog.gen';
+import type { Action, ChatValue } from '../lib/catalog.gen';
 import { liveRead } from '../lib/live';
 import type { Message } from '../lib/protocol.gen';
 import { widgetParts, widgetTopics } from '../lib/widget';
 import { Port, type BlockPort } from '../screen/port';
 import { run } from '../screen/press';
 import { Pending } from '../ui/Pending';
+import { ActionButton } from '../ui/actions/ActionButton';
 import { AskCard } from '../ui/AskCard';
 import { Deki, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -33,12 +34,26 @@ const NOTHING: Record<string, boolean> = {};
 
 const ICONS: Record<string, typeof IconSparkles> = { sparkles: IconSparkles, 'player-play': IconPlayerPlay };
 
-// Empty is a topic without messages: Deki at rest, what to do, and what the module of the screen can be asked.
-function Empty({ suggest, put }: { suggest: ChatData['suggest']; put: (text: string) => void }) {
+// Access is the line of Today that no model can answer yet, with the button that adds an account.
+export interface Access { title: string; text?: string; actions?: Action[] }
+
+// Empty is a topic without messages: Deki at rest, what to do, and what the module of the screen can be asked; while
+// no model can answer, that and the way to add an account instead.
+function Empty({ suggest, put, access }: { suggest: ChatData['suggest']; put: (text: string) => void; access?: Access }) {
   const { t } = useTranslation();
   const mascot = useMascot();
   const name = useMasterName();
   const voice = useVoiceState();
+  if (access) {
+    return (
+      <Stack align="center" gap="sm" className={s.empty} data-chat-empty data-chat-access>
+        {mascot && <Deki pose="idle" size={190} still />}
+        <Text fz={19} fw={700} ta="center">{access.title}</Text>
+        {access.text && <Text size="sm" c="dimmed" ta="center">{access.text}</Text>}
+        {(access.actions ?? []).map((a, i) => <ActionButton key={i} act={{ ...a, primary: true }} />)}
+      </Stack>
+    );
+  }
   return (
     <Stack align="center" gap="sm" className={s.empty} data-chat-empty>
       {mascot && <Deki pose="idle" size={190} still={voice.seconds === 0} />}
@@ -110,7 +125,7 @@ function Picked({ onReply }: { onReply: (message: number, picked: string) => voi
 
 // Chat is the chat with the master: topics, the feed of one with what its turn asks and does, and the input; it fills
 // the height of its place, presses and picks its topic through its port.
-export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
+export function Chat({ value, port, access }: { value: ChatData; port?: BlockPort; access?: Access }) {
   const [text, setText] = useState('');
   // model is the one picked for a new topic before its first message.
   const [model, setModel] = useState('');
@@ -153,7 +168,7 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
         <Replying.Provider value={reply}>
           <Stack gap="sm" flex={1} h="100%" mih={0} data-chat>
             <TopicBar value={value} topics={topics} model={model} setModel={setModel} port={port} />
-            <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} />}>
+            <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} access={access} />}>
               {value.questions.map((q) => (
                 <div key={q.ask} className={s.question} data-question={q.ask}>
                   <QuestionPicker questions={q.questions} act={q.answer} />
@@ -175,8 +190,9 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
   );
 }
 
-// Parts are the values of deck's chat widget by the name of its out: the topic picked, the topics and the turn.
-type Parts = { chat?: ChatValue; topics?: ChatValue; turn?: ChatValue };
+// Parts are the values of deck's chat widget by the name of its out: the topic picked, the topics, the turn and the
+// line that no model can answer yet.
+type Parts = { chat?: ChatValue; topics?: ChatValue; turn?: ChatValue; access?: Access[] };
 
 // ChatWidget is deck's chat widget, read while visible by its in: the topic picked, else the one the shell asks for,
 // else the newest; while the topic is empty, the module of the owner's screen, whose commands it suggests.
@@ -215,5 +231,5 @@ export function ChatWidget({ visible = true }: { visible?: boolean }) {
       ? <Alert color="red" title={t('The screen could not be shown')} data-screen-error>{error}<div><Button size="xs" variant="light" mt="xs" onClick={() => setAgain((n) => n + 1)}>{t('Retry')}</Button></div></Alert>
       : <Pending text={t('Loading…')} lines={6} />;
   }
-  return <Chat value={chatData(parts.topics, parts.turn, parts.chat)} port={port} />;
+  return <Chat value={chatData(parts.topics, parts.turn, parts.chat)} port={port} access={parts.access?.[0]} />;
 }

@@ -267,7 +267,11 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	if q.Kind == ask.KindCall && r.What != "" {
 		r.Allow = tr(fmt.Sprintf("Allow once: %s", r.What))
 	}
-	r.Actions = append(buttons(r), later(ws))
+	r.Actions = buttons(r)
+	if q.Kind == ask.KindCall && q.State == ask.StateOpen {
+		r.Actions = append(r.Actions, explain(r.ID, tr))
+	}
+	r.Actions = append(r.Actions, later(ws))
 	r.Details = r.details()
 	if r.account != "" && (q.Kind == ask.KindSignIn || s.signedOut(ctx, r.account)) {
 		r = s.signIn(ctx, q, r, tr, ws)
@@ -337,6 +341,16 @@ func merged(rows []askView) []askView {
 }
 
 // later is the last button of every ask: it sets the ask aside where it is shown, and it waits on Today.
+// explainText is the owner's message the Explain button of a request sends.
+const explainText = "Explain this request: what changes, why, which rights and what I risk."
+
+// explain opens a topic of the master holding the request. spec: GATE-039
+func explain(id int64, tr func(string) string) *manifest.Press {
+	p := manifest.Call("", registry.Deck("chat_send"), map[string]any{"text": tr(explainText), "screen": fmt.Sprintf(`{"ask": %d}`, id)})
+	p.Label, p.Icon, p.Chat = tr("Explain"), "message-question", true
+	return p
+}
+
 func later(ws map[string]string) *manifest.Press {
 	label, icon := manifest.Verb(ws, "later")
 	return &manifest.Press{Verb: "later", Label: label, Icon: icon}

@@ -421,7 +421,7 @@ func TestTodaySaysWhatRunsEvenWhenNothingDoes(t *testing.T) {
 	}))
 
 	defer close(hold)
-	if got := e.Screen("", "cockpit", nil)["b2"]; string(got["state"]) != `"empty"` || string(got["empty"]) != `"nothing, all waits for the schedule"` {
+	if got := e.Screen("", "cockpit", nil)["b3"]; string(got["state"]) != `"empty"` || string(got["empty"]) != `"nothing, all waits for the schedule"` {
 		t.Fatalf("nothing runs, and the list says so: %v", got)
 	}
 	e.Project("web", harness.WebNotes)

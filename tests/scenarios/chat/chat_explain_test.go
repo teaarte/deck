@@ -60,7 +60,7 @@ func TestExplainOpensATopicHoldingTheAsk(t *testing.T) {
 	if here == nil || !strings.Contains(fmt.Sprint(here["screen"]), fmt.Sprint(a.ID)) {
 		t.Fatalf("the request's card in the chat has Explain: %+v", a.Actions)
 	}
-	decisions := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "cockpit", "Decisions", nil)["items"])
+	decisions := e.CockpitItems()
 	var explain map[string]any
 	for _, d := range decisions {
 		for _, x := range d.Actions {

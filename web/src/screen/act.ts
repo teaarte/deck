@@ -28,6 +28,17 @@ export async function act(c: Action, key?: string): Promise<Done> {
   return done;
 }
 
+// LINE is how long the line of a result a press ends with is at most.
+const LINE = 200;
+
+// lineOf is the line a result says of itself: a text, else its text, line, message or summary; '' when it says none.
+export function lineOf(result: unknown): string {
+  const o = (result && typeof result === 'object' ? result : {}) as Record<string, unknown>;
+  const said = [result, o.line, o.text, o.message, o.summary].find((v): v is string => typeof v === 'string' && v.trim() !== '');
+  const first = said?.trim().split('\n')[0] ?? '';
+  return first.length > LINE ? first.slice(0, LINE - 1) + '…' : first;
+}
+
 // Outcome is what an answer of a call names: the process it started, or joined as it was running already, the topic
 // of the chat it made, the file it made.
 export interface Outcome { started?: number; running?: boolean; topic?: number; file?: { id: number; name: string } }

@@ -3,17 +3,21 @@
   "icon": "sun",
   "title": "Today",
   "blocks": [
-    {"type": "list", "title": "Decisions", "icon": "gavel", "span": "full", "focus": true, "source": {"from": "deck.asks_list", "input": {"by_work": true}},
+    {"type": "list", "title": "Decisions", "icon": "gavel", "span": "full", "source": {"from": "deck.asks_list"},
       "empty": "All decided",
-      "item": {"title": "(headline ?? '') != '' ? headline : what", "text": "join(filter([why ?? '', waits ?? '', (change ?? '') != '' ? change : (diff ?? '') != '' ? '' : where], # != ''), '\\n')", "parts": "parts == nil ? nil : map(parts, ({'id': #.id, 'title': #.title, 'text': #.text ?? '', 'actions': #.actions}))",
-        "kind": "len(parts ?? []) > 0 ? 'Requests of one work' : kind == 'question' ? 'Question' : kind == 'sign_in' ? 'Sign-in' : kind == 'unknown' ? 'Unknown outcome' : kind == 'enable' ? 'Module to enable' : (turn ?? false) ? 'Action of the agent' : 'Action'",
+      "item": {"title": "(headline ?? '') != '' ? headline : what",
         "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : kind == 'enable' ? 'power' : 'send'",
-        "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "expired ? 'muted' : 'warn'",
-        "details": "join(filter([diff ?? '', join(map(filter(parts ?? [], (#.diff ?? '') != ''), #.title + '\\n' + #.diff), '\\n\\n'), read ?? '', by ?? '', command ?? '', (change ?? '') != where ? where : '', kind in ['call', 'unknown'] && len(parts ?? []) == 0 ? toJSON(payload) : '', kind == 'enable' ? details ?? '' : ''], # != ''), '\\n')",
-        "questions": "kind == 'question' && len(payload?.questions ?? []) > 0 ? payload.questions : nil", "actions": "actions"},
+        "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "expired ? 'muted' : 'warn'"},
       "actions": [
-        {"label": "Explain", "icon": "message-question", "command": "deck.chat_send", "chat": true, "when": "kind == 'call' && !expired",
-          "params": {"text": "Explain this request: what changes, why, which rights and what I risk.", "screen": "={'ask': id}"}}
+        {"verb": "open", "screen": "cockpit", "params": {"focus": "=string(id)"}}
+      ]},
+    {"type": "list", "title": "Set aside", "icon": "clock", "span": "full", "collapsed": true, "empty": "Nothing set aside",
+      "source": {"from": "deck.asks_list", "input": {"later": true}, "where": "later ?? false"},
+      "item": {"title": "(headline ?? '') != '' ? headline : what",
+        "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : kind == 'enable' ? 'power' : 'send'",
+        "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "'muted'"},
+      "actions": [
+        {"verb": "open", "screen": "cockpit", "params": {"focus": "=string(id)"}}
       ]},
     {"type": "list", "title": "Paused modules", "icon": "player-pause", "span": "full",
       "source": {"from": "deck.attention_get", "rows": "items", "where": "state == 'paused'"},
@@ -21,34 +25,34 @@
       "actions": [
         {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}}
       ]},
-    {"type": "list", "title": "Running", "span": "full", "icon": "activity", "source": {"from": "deck.processes_list", "input": {"open": true}},
+    {"type": "list", "title": "Running", "span": "full", "icon": "activity", "source": {"from": "deck.processes_list", "input": {"open": true},
+        "where": "(ask ?? 0) == 0 && !((wait?.reason ?? '') in ['answer', 'sign_in', 'right'])"},
       "empty": "nothing, all waits for the schedule",
       "item": {"title": "((topic ?? '') != '' ? topic : (title ?? '') != '' ? title : project) + ((record_title ?? '') != '' ? ' · ' + record_title : '')",
         "tone": "tone ?? ''", "text": "state == 'running' && (ask ?? 0) == 0 ? '' : word", "since": "since ?? ''", "icon": "'activity'",
         "meta": "project", "marks": "(online ?? false) ? [{'text': 'Goes to the internet', 'icon': 'world'}] : nil"},
       "actions": [
         {"verb": "open", "screen": "process", "record": "=id"},
-        {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string((held_ask ?? 0) != 0 ? held_ask : ask)"},
-          "when": "(held_ask ?? 0) != 0 || (wait?.reason ?? '') == 'answer' && (ask ?? 0) != 0"},
+        {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string(held_ask)"}, "when": "(held_ask ?? 0) != 0"},
         {"verb": "pause", "command": "deck.trigger_pause", "params": {"trigger": "=trigger", "paused": "true"}, "when": "(trigger ?? 0) != 0"}
       ]},
     {"type": "list", "title": "What was", "icon": "history", "span": "full", "source": {"from": "deck.feed_list", "input": {"failures": true, "unread": true}, "limit": 20},
       "empty": "Nothing new",
       "head": [
-        {"verb": "read_all", "command": "deck.feed_mark_read", "params": {"all": "true"}, "confirm": true, "when": "len(filter(rows, #.can_read || #.kind == 'failure' && !(#.on_it ?? false))) > 0"}
+        {"verb": "read_all", "command": "deck.feed_mark_read", "params": {"all": "true"}, "when": "len(filter(rows, #.can_read || #.kind == 'failure' && !(#.on_it ?? false))) > 0"}
       ],
-      "item": {"title": "text", "since": "created_at",
+      "item": {"title": "text", "since": "created_at", "text": "kind == 'failure' ? hint ?? '' : ''",
         "icon": "kind == 'failure' ? 'alert-circle' : kind == 'change' ? 'checks' : 'news'",
         "tone": "kind == 'failure' ? 'error' : ''",
-        "meta": "kind == 'failure' ? join(filter([error, project, (repeats ?? 0) > 1 ? '×' + string(repeats) : ''], # != ''), ' · ') : kind == 'change' ? join(filter([project, author, 'done without you'], # != ''), ' · ') : (len(projects ?? []) > 1 ? join(projects, ', ') : project + ' · ' + author) + ((repeats ?? 1) > 1 && len(parts ?? []) == 0 ? ' · ×' + string(repeats) : '')",
-        "details": "kind == 'failure' && (process ?? 0) != 0 ? '#' + string(process) + ((error_type ?? '') != '' ? ' · ' + error_type : '') : len(parts ?? []) > 1 ? join(map(parts, #.project + ': ' + #.text), '\\n') : ''"},
+        "meta": "kind == 'failure' ? join(filter([module ?? project, (repeats ?? 0) > 1 ? '×' + string(repeats) : ''], # != ''), ' · ') : kind == 'change' ? join(filter([module ?? project, author, 'done without you'], # != ''), ' · ') : (len(projects ?? []) > 1 ? join(projects, ', ') : project + ' · ' + author) + ((repeats ?? 1) > 1 && len(parts ?? []) == 0 ? ' · ×' + string(repeats) : '')",
+        "details": "kind == 'failure' ? join(filter([error ?? '', (process ?? 0) != 0 ? '#' + string(process) + ((error_type ?? '') != '' ? ' · ' + error_type : '') : ''], # != ''), '\\n') : len(parts ?? []) > 1 ? join(map(parts, #.project + ': ' + #.text), '\\n') : ''"},
       "actions": [
         {"verb": "undo", "command": "deck.feed_undo", "params": {"entry": "=id"}, "when": "can_undo"},
         {"verb": "retry", "command": "deck.process_retry", "params": {"process": "=process"}, "when": "kind == 'failure' && (retry ?? false)"},
         {"verb": "open", "screen": "=screen", "project": "=deck_screen ? '' : project", "record": "=record", "when": "kind != 'failure' && screen != ''"},
         {"verb": "open", "screen": "process", "record": "=process", "when": "kind == 'failure' && (process ?? 0) != 0"},
         {"verb": "open", "screen": "deck/settings", "params": {"tab": "Health"}, "when": "kind == 'failure' && (check ?? '') != ''"},
-        {"verb": "close", "command": "deck.process_dismiss", "params": {"process": "=process"}, "when": "kind == 'failure' && (process ?? 0) != 0"},
+        {"verb": "mark_read", "command": "deck.process_dismiss", "params": {"process": "=process"}, "when": "kind == 'failure' && (process ?? 0) != 0"},
         {"verb": "mark_read", "command": "deck.health_mark_seen", "params": {"subject": "=check", "project": "=project != '' ? project : nil"}, "when": "kind == 'failure' && (check ?? '') != ''"},
         {"verb": "mark_read", "command": "deck.feed_mark_read", "params": {"entry": "=id"}, "when": "can_read"}
       ]},
@@ -56,7 +60,7 @@
       {"type": "table", "title": "Done without you", "icon": "checks", "empty": "Nothing was done without you yet", "source": {"from": "deck.feed_list", "input": {"kind": "change", "limit": 500}, "limit": 50},
         "columns": [
           {"label": "What", "bind": "text"},
-          {"label": "Module", "bind": "project", "format": "tag"},
+          {"label": "Module", "bind": "module ?? project"},
           {"label": "Who", "bind": "author", "format": "tag"},
           {"label": "When", "bind": "created_at", "format": "relative"}
         ],
@@ -67,8 +71,7 @@
         "description": "Every note, those read or read all at once too.",
         "columns": [
           {"label": "Note", "bind": "text"},
-          {"label": "Module", "bind": "project", "format": "tag"},
-          {"label": "Read", "bind": "read ? 'read' : 'unread'", "format": "tag", "tone": "read ? 'muted' : 'warn'"},
+          {"label": "Module", "bind": "module ?? project"},
           {"label": "When", "bind": "created_at", "format": "relative"}
         ],
         "actions": [

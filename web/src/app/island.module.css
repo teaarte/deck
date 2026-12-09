@@ -243,9 +243,25 @@
   overscroll-behavior: contain;
 }
 
+.todayAsk {
+  position: relative;
+  margin-bottom: 14px;
+  padding: 14px 40px 14px 16px;
+}
+
+.todayDeki {
+  display: flex;
+  justify-content: center;
+}
+
+.todayBack {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
 .grip {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   height: 24px;
   margin: 0 auto;
   width: 60px;

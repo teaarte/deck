@@ -1,7 +1,9 @@
 package providers
 
 import (
+	"cmp"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -49,9 +51,9 @@ func TestALoginIsAskedWhenAnAgentFirstStartsOnIt(t *testing.T) {
 	e.Must("deck.asks_list", nil, &rows)
 	var verbs []string
 	for _, b := range rows[0].Actions {
-		verbs = append(verbs, b["verb"].(string))
+		verbs = append(verbs, fmt.Sprint(cmp.Or(b["verb"], b["label"])))
 	}
-	if a.Kind != "call" || !slices.Equal(verbs, []string{"allow", "deny_kept", "allow_work", "allow_always", "deny_because", "later"}) || c.Calls() != 0 {
+	if a.Kind != "call" || !slices.Equal(verbs, []string{"allow", "deny_kept", "allow_work", "allow_always", "deny_because", "Explain", "later"}) || c.Calls() != 0 {
 		t.Fatalf("the turn waits for the owner's answer before the CLI starts: %+v %v", a, verbs)
 	}
 	e.Answer(a.ID, "allow")

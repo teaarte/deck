@@ -42,52 +42,43 @@ func TestRealBrowserWebClient(t *testing.T) {
 	front := newFront(t, e)
 	b := Open(t)
 	b.OpenVia(front.URL, e, "#/deck/cockpit")
-	card := `document.querySelector('[data-focus-card]')`
-	buttons := `[...` + card + `.querySelectorAll('button')].map(x => x.innerText.trim())`
-	// in are the card and its menu of the answers past its room.
-	in := `[` + card + `, (m => m && document.querySelector('[data-more-menu="' + m.dataset.more + '"]'))(` + card + `.querySelector('[data-more]'))].filter(Boolean)`
-	menu := `[...document.querySelectorAll('[data-more-menu="' + ` + card + `.querySelector('[data-more]')?.dataset.more + '"] button')].map(x => x.innerText.trim())`
-	press := func(label string) string {
-		return `(` + in + `.flatMap(r => [...r.querySelectorAll('button')]).find(x => x.innerText.trim() === '` + label + `').click(), '')`
+	card := decisionCard
+	// verbs are the buttons of the card in view, menu those of its menu of more.
+	verbs := `[...(` + card + `?.querySelectorAll('[data-ask-buttons] > button:not([data-ask-more])') ?? [])].map(x => x.dataset.verb ?? x.innerText.trim())`
+	menu := `[...document.querySelectorAll('[data-ask-menu] button')].filter(x => x.closest('[data-ask-menu]').dataset.askMenu === ` + card + `?.querySelector('[data-ask]')?.dataset.ask ?? ` + card + `?.dataset.todayAsk).map(x => x.innerText.trim())`
+	open := func(i int) {
+		b.eval(`(` + decisionRows + `[` + fmt.Sprint(i) + `].click(), '')`)
+		b.until("the card of row "+fmt.Sprint(i), card)
 	}
-	b.until("the decisions one at a time, three of them", `document.querySelector('[data-focus]')?.dataset.left === '3' && document.querySelector('[data-of]')?.innerText === '1 of 3'`)
+	b.until("what waits as rows, three of them", decisionRows+`.length === 3`)
 	b.shot("cockpit")
-	if got := b.eval(`JSON.stringify(` + buttons + `)`); got != `["Details","Deny","Later"]` {
-		t.Fatalf("an expired confirmation shows only deny: %s", got)
-	}
 	if got := b.eval(`document.querySelector('[data-unknown="hologram"]')?.innerText ?? ''`); !strings.Contains(got, "Open in web") {
 		t.Fatalf("a block the client does not know is drawn as open in web: %q", got)
 	}
-	b.eval(`(document.querySelector('[data-later]').click(), '')`)
-	b.until("Later shows the next one", `document.querySelector('[data-kind]')?.innerText === 'Action' && `+card+`.innerText.includes('POST')`)
-	if got := b.eval(`JSON.stringify(` + buttons + `)`); got != `["Details","Allow once: post","Explain","No, and do not ask again","For this work","","Later"]` {
-		t.Fatalf("a fresh request says what its yes once allows first, then explain, no, for this work and its menu: %s", got)
+	open(0)
+	if got := b.eval(`JSON.stringify(` + verbs + `)`); got != `["deny"]` {
+		t.Fatalf("an expired confirmation shows only deny: %s", got)
 	}
-	if got := b.eval(`JSON.stringify(` + menu + `)`); got != `["Deny because…","Rights"]` {
-		t.Fatalf("the menu of a fresh request holds deny with a reason and where it is decided: %s", got)
+	b.eval(`(` + card + `.querySelector('[data-today-back]').click(), '')`)
+	b.until("back to the rows", `!`+card)
+	open(1)
+	if got := b.eval(`JSON.stringify(` + verbs + `)`); got != `["allow","deny_kept"]` {
+		t.Fatalf("a fresh request says what its yes once allows first, then its no: %s", got)
 	}
-	if got := b.eval(card + `.innerText`); !strings.Contains(got, "post") || !strings.Contains(got, "POST "+svc.URL+"/items/n2") || !strings.Contains(got, "notes") || strings.Contains(got, "notes.post") {
-		t.Fatalf("a confirmation says what by its title, where and its module, the command under its details: %q", got)
+	if got := b.eval(`JSON.stringify(` + menu + `)`); !strings.Contains(got, `"For this work"`) || !strings.Contains(got, `"Deny because…"`) || !strings.Contains(got, `"Explain"`) || !strings.Contains(got, `"Rights"`) {
+		t.Fatalf("the menu of a fresh request holds for this work, deny with a reason, Explain and Rights: %s", got)
 	}
-	b.eval(press("Details"))
-	b.until("the frozen call", card+`.querySelector('pre')?.innerText.includes('"id": "n2"')`)
-	b.eval(press("Deny because…"))
-	b.until("the reason field", in+`.some(r => r.querySelector('input'))`)
-	b.eval(`(() => { const i = ` + in + `.map(r => r.querySelector('input')).find(Boolean);
-		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'keep me');
-		i.dispatchEvent(new Event('input', { bubbles: true })); return '' })()`)
-	b.eval(press("Cancel"))
-	b.until("the decision as it was after Cancel", `!`+in+`.some(r => r.querySelector('input')) && document.querySelector('[data-of]')?.innerText === '1 of 3' && `+card+`.innerText.includes('POST')`)
-	if n := front.answers.Load(); n != 0 {
-		t.Fatalf("a reason cancelled sends no answer: %d", n)
+	if got := b.eval(card + `.innerText`); !strings.Contains(got, "post") || !strings.Contains(got, "notes") || strings.Contains(got, "notes.post") {
+		t.Fatalf("a confirmation says what by its title and its module, the command under its details: %q", got)
 	}
+	b.eval(`(` + card + `.querySelector('[data-details]').click(), '')`)
+	b.until("the frozen call", card+`.innerText.includes('"id": "n2"') && `+card+`.innerText.includes('POST `+svc.URL+`/items/n2')`)
 
 	full := front.full.Load()
-	b.eval(`(() => { const x = [...` + card + `.querySelectorAll('button')].find(x => x.innerText === 'Allow once: post'); x.click(); x.click(); return '' })()`)
-	b.until("the allowed one steps aside once its answer went", `document.querySelector('[data-of]')?.innerText === '1 of 2'`)
+	b.eval(`(() => { const x = ` + card + `.querySelector('button[data-verb="allow"]'); x.click(); x.click(); return '' })()`)
+	b.until("the allowed one steps aside once its answer went", `!`+card+` && `+decisionRows+`.length === 2`)
 	b.shot("cockpit-hold")
 	e.Until("the answer sent at once", func() bool { return front.answers.Load() == 1 })
-	b.until("the allowed one gone", `document.querySelector('[data-focus]')?.dataset.left === '2'`)
 	if n, calls := front.answers.Load(), len(svc.Requests()); n != 1 || calls != 1 {
 		t.Fatalf("a second press while the call waits sends nothing: %d answers, %d calls", n, calls)
 	}
@@ -95,13 +86,15 @@ func TestRealBrowserWebClient(t *testing.T) {
 		t.Fatalf("after an event only the blocks of its topic are read again: %d topic reads, %d full", front.topics.Load(), front.full.Load()-full)
 	}
 
-	b.until("the question, the expired one put last", `document.querySelector('[data-kind]')?.innerText === 'Question'`)
+	open(1)
+	b.until("the question with its options", card+`.querySelector('[data-option="go"]')`)
 	b.eval(`(` + card + `.querySelector('[data-option="go"]').click(), '')`)
 	b.until("answer to unlock", `!([...`+card+`.querySelectorAll('button')].find(x => x.innerText === 'Answer')?.disabled ?? true)`)
-	b.eval(press("Answer"))
-	b.until("the expired one last", `document.querySelector('[data-of]')?.innerText === '1 of 1' && `+card+`.innerText.includes('Deny')`)
-	b.eval(press("Deny"))
-	b.until("all decided, Deki glad", `document.querySelector('[data-focus-done] [data-deki="done"]')`)
+	b.eval(`([...` + card + `.querySelectorAll('button')].find(x => x.innerText === 'Answer').click(), '')`)
+	b.until("the expired one left", decisionRows+`.length === 1`)
+	open(0)
+	b.eval(`(` + card + `.querySelector('button[data-verb="deny"]').click(), '')`)
+	b.until("all decided, Deki glad", `!`+card+` && `+decisionRows+`.length === 0 && document.querySelector('[data-today-deki] [data-deki="done"]')`)
 	e.WaitState(asking, "done")
 	e.Until("every answer sent", func() bool { return len(e.CockpitItems()) == 0 })
 
@@ -113,7 +106,7 @@ func TestRealBrowserWebClient(t *testing.T) {
 	}
 	e.WaitState(late, "done", "error")
 	time.Sleep(3 * time.Second)
-	if got := b.eval(`String(!!document.querySelector('[data-focus-done]') && !document.querySelector('[data-focus-card]'))`); got != "true" {
+	if got := b.eval(`String(` + decisionRows + `.length === 0 && !` + decisionCard + `)`); got != "true" {
 		t.Fatalf("a late read does not bring back what a newer one cleared: %s", got)
 	}
 

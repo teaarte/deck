@@ -27,8 +27,8 @@ func asksModule(url string) string {
   "rights": [{"right": "send", "what": ["post"], "why": "posts notes to the service"}]}`, url))
 }
 
-// TestRealBrowserTheRequestsOfOneWorkAreOneCard: on Today a work's requests are one card, answered each or all; each
-// says why it waits with a way to Rights, a lone one offers always, a process says why; on a desk and a phone.
+// TestRealBrowserTheRequestsOfOneWorkAreOneCard: on Today a work's requests are rows, each opening its one card that
+// says why it waits with a way to Rights; a lone one offers always, a process says why; on a desk and a phone.
 func TestRealBrowserTheRequestsOfOneWorkAreOneCard(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -44,13 +44,13 @@ got = [deck("notes.post", {"id": i + (one or ""), "text": "hi " + i})[0] for i i
 print(json.dumps({"got": got}))
 `)
 	_, tok := e.Token("terminal", "deck.*", "notes.*")
-	card := `document.querySelector('[data-focus-card]')`
+	card := decisionCard
 	button := func(in, label string) string {
 		return `[...(` + in + `?.querySelectorAll('button') ?? [])].find((x) => x.innerText.trim().startsWith('` + label + `'))`
 	}
 	// offered is a button of the card, beside it or in its menu of more.
 	offered := func(label string) string {
-		return `((c) => [...(c?.querySelectorAll('button') ?? []), ...(document.querySelector('[data-more-menu="' + c?.querySelector('[data-more]')?.dataset.more + '"]')?.querySelectorAll('button') ?? [])]
+		return `((c) => [...(c?.querySelectorAll('button') ?? []), ...(document.querySelector('[data-ask-menu="' + c?.querySelector('[data-ask]')?.dataset.ask + '"]')?.querySelectorAll('button') ?? [])]
 			.find((x) => x.textContent.trim().startsWith('` + label + `')))(` + card + `)`
 	}
 	b := Open(t)
@@ -62,21 +62,24 @@ print(json.dumps({"got": got}))
 		posts := len(svc.Requests())
 		e.WaitState(e.Start("notes", "run", nil), "done")
 		b.Open(e, "#/deck/cockpit")
-		b.until(size.name+": one card for the three requests of the work, each with why it waits and its buttons",
-			card+`?.querySelectorAll('[data-part]').length === 3 && `+card+`.innerText.includes('This work asks for 3 things') &&
-			[...`+card+`.querySelectorAll('[data-part]')].every((p) => p.innerText.includes('Waits for your answer') && p.querySelector('button'))`)
+		b.until(size.name+": the three requests of the work as three rows", decisionRows+`.length === 3`)
+		b.eval(`(` + decisionRows + `[0].click(), '')`)
+		b.until(size.name+": the card of the first says why it waits", card+`?.innerText.includes('Waits for your answer') && `+card+`.querySelector('button[data-verb="allow"]')`)
 		b.shot("t9-one-card-" + size.name)
-		part := card + `.querySelectorAll('[data-part]')[0]`
-		b.eval(`(` + button(part, "Allow") + `.click(), '')`)
-		e.Until(size.name+": the part allowed goes out", func() bool { return len(svc.Requests()) == posts+1 })
-		b.until(size.name+": two parts left", card+`?.querySelectorAll('[data-part]').length === 2`)
-		b.eval(`(` + button(card, "Allow all") + `.click(), '')`)
-		e.Until(size.name+": all go out at once", func() bool { return len(svc.Requests()) == posts+3 })
-		b.until(size.name+": all decided", `document.querySelector('[data-focus-done]')`)
+		b.eval(`(` + card + `.querySelector('button[data-verb="allow"]').click(), '')`)
+		e.Until(size.name+": the one allowed goes out", func() bool { return len(svc.Requests()) == posts+1 })
+		b.until(size.name+": two rows left", `!`+card+` && `+decisionRows+`.length === 2`)
+		for _, a := range e.Asks() {
+			e.Answer(a.ID, "allow")
+		}
+		e.Until(size.name+": all go out", func() bool { return len(svc.Requests()) == posts+3 })
+		b.until(size.name+": all decided", decisionRows+`.length === 0`)
 
 		if code, out := e.As(tok).Call("notes.post", map[string]any{"id": "lone-" + size.name, "text": "hi"}); code >= 300 || !strings.Contains(string(out), `"waiting"`) {
 			t.Fatalf("%s: a lone post waits: %d %s", size.name, code, out)
 		}
+		b.until(size.name+": the lone request's row", decisionRows+`.length === 1`)
+		b.eval(`(` + decisionRows + `[0].click(), '')`)
 		b.until(size.name+": a lone request offers always on Today and says why it waits", offered("Always let notes")+
 			` && `+card+`.innerText.includes('Waits for your answer') && `+offered("Rights"))
 		b.shot("t9-always-" + size.name)
@@ -137,7 +140,7 @@ func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.
 	e.Project("tyres", harness.Manifest(`{"commands": [`+harness.AgentCommand("search", "")+`]}`))
 	e.WaitState(e.Start("pages", "read", nil), "done")
 	e.MasterSaid(e.Say(0, "fix the search of tyres"), 1)
-	card := `document.querySelector('[data-focus-card]')`
+	card := decisionCard
 	head := "tyres: change prompt.md"
 	b := Open(t)
 	for _, size := range []struct {
@@ -146,6 +149,7 @@ func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.
 	}{{"desktop", 1440, 900}, {"390", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/cockpit")
+		b.openDecision(head)
 		b.until(size.name+": the card heads with the module it changes and what changes, then why and the mark in short, the diff folded",
 			`((t) => t.indexOf('`+head+`') >= 0 && t.indexOf('`+head+`') < t.indexOf('the search misses new tyres') &&
 			t.indexOf('the search misses new tyres') < t.indexOf('data of pages; source: a web page (127.0.0.1)') &&

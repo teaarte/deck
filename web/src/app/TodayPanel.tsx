@@ -1,26 +1,69 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { CloseButton, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { openTopic } from '../chat/chatStore';
 import { ScreenView } from '../screen/ScreenView';
-import type { Route } from './router';
+import { Holding } from '../ui/actions/usePress';
+import { AskCard, type Ask } from '../ui/AskCard';
+import { QuestionPicker } from '../ui/QuestionPicker';
+import { Deki, useMascot } from '../ui/deki/Deki';
+import type { Question } from '../lib/catalog.gen';
+import { go, type Route } from './router';
 import s from './island.module.css';
 
 // SWIPE is how far up a finger moves on the sheet's grip to fold it, in pixels.
 const SWIPE = 40;
 
-// TodayPanel is Today, the island unfolded: the screen cockpit grown down from the pill over the desktop, on a phone a
-// sheet from the top whose grip folds it by a swipe up. spec: SCR-023, DSCR-032
-export function TodayPanel({ route, phone, onFold }: { route: Route; phone: boolean; onFold: () => void }) {
+// questions are the questions a module's ask puts to the owner, answered by picking.
+const questions = (a: TodayAsk) => (a.questions?.length ? a.questions : undefined);
+
+// TodayAsk is an ask as the island reads it: a question in words names its topic, one set aside is later, a module's
+// question its options.
+export type TodayAsk = Ask & { topic?: number; later?: boolean; questions?: Question[] | null };
+
+// TodayPanel is Today, the island unfolded over the desktop, on a phone a sheet whose grip folds it by a swipe up; the
+// ask the address names opens its card over the screen, and Deki stands while nothing waits. spec: SCR-023, DSCR-032
+export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone: boolean; onFold: () => void; asks: TodayAsk[] }) {
   const { t } = useTranslation();
   const from = useRef<number | null>(null);
+  const mascot = useMascot();
+  const focus = Number(route.params?.focus ?? 0);
+  const ask = focus ? asks.find((a) => a.id === focus) : undefined;
+  const back = () => go({ screen: 'cockpit' });
+  // A question in words is answered in its topic of the chat.
+  useEffect(() => {
+    if (!ask?.topic) return;
+    openTopic(ask.topic);
+    back();
+  }, [ask?.topic]);
+  // The card opens at the top of the panel, in view.
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (ask) panel.current?.scrollTo({ top: 0 }); }, [ask?.id]);
   return (
-    <div className={s.today} data-today-panel role="region" aria-label={t('Today')}>
-      <ScreenView route={route} />
+    <>
+      <div ref={panel} className={s.today} data-today-panel role="region" aria-label={t('Today')}>
+        {ask && !ask.topic && (
+          <div className={s.todayAsk} data-surface="block" data-today-ask={ask.id}>
+            <CloseButton size="sm" className={s.todayBack} aria-label={t('Back')} onClick={back} data-today-back />
+            {questions(ask) ? (
+              <Stack gap={8} data-ask={ask.id} data-kind={ask.kind}>
+                <Text size="sm" fw={650} data-headline>{ask.headline || ask.what}</Text>
+                <Holding.Provider value={back}>
+                  <QuestionPicker questions={questions(ask)!} act={ask.actions.find((a) => a.input)} />
+                </Holding.Provider>
+              </Stack>
+            ) : <AskCard key={ask.id} ask={ask} onGone={back} />}
+          </div>
+        )}
+        <ScreenView route={route} />
+        {mascot && !asks.some((a) => !a.later) && <div className={s.todayDeki} data-today-deki><Deki pose="done" size={150} /></div>}
+      </div>
       {phone && (
         <div className={s.grip} role="button" tabIndex={0} aria-label={t('Fold Today')} data-today-grip
           onClick={onFold} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onFold(); }}
           onPointerDown={(e) => { from.current = e.clientY; }}
           onPointerUp={(e) => { if (from.current !== null && from.current - e.clientY > SWIPE) onFold(); from.current = null; }} />
       )}
-    </div>
+    </>
   );
 }

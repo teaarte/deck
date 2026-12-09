@@ -3,6 +3,7 @@ package browser
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -11,6 +12,21 @@ import (
 
 // todayPanel is Today unfolded from the island.
 const todayPanel = `document.querySelector('[data-island] [data-today-panel]')`
+
+// decisionRows are the rows of what waits on Today, its block of the gavel; decisionCard the ask card a row opened.
+const (
+	decisionRows = `[...(` + todayPanel + `?.querySelector('[data-block]:has([data-block-icon] [data-icon="gavel"])')?.querySelectorAll('[data-item]') ?? [])]`
+	decisionCard = `document.querySelector('[data-today-ask]')`
+)
+
+// openDecision opens on Today unfolded the card of the row of what waits whose text holds text.
+func (b *playwright) openDecision(text string) {
+	b.t.Helper()
+	row := decisionRows + `.find((r) => r.innerText.includes(` + strconv.Quote(text) + `))`
+	b.until("the row of "+text, row)
+	b.eval(`(` + row + `.click(), '')`)
+	b.until("the card of "+text, decisionCard+`?.innerText.includes(`+strconv.Quote(text)+`)`)
+}
 
 // islandHit says where a point at the island's middle lands: "in" inside [data-island], else what lies there.
 const islandHit = `(() => { const r = ` + islandEl + `.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -74,7 +90,7 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 	if got := clickIsland(b); got != "island" {
 		t.Fatalf("a press on the calm island reaches it: %s", got)
 	}
-	b.until("Today unfolded with Decisions, Running and Done without you", todayPanel+`?.querySelector('[data-focus], [data-focus-done]') && `+todayPanel+`.innerText.includes('Running')
+	b.until("Today unfolded with Decisions, Running and Done without you", todayPanel+`?.querySelector('[data-block]') && `+todayPanel+`.innerText.includes('Running')
 		&& `+todayPanel+`.querySelector('[data-dialog-open="changes"]') && `+islandStill)
 	if got := b.eval(firstWidgetTop); got != with {
 		t.Fatalf("Today unfolded moves no widget: %s, was %s", got, with)
@@ -98,7 +114,7 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 	if got := clickIsland(b); got != "island" {
 		t.Fatalf("a press on the island over a module's screen reaches it: %s", got)
 	}
-	b.until("Today unfolded from a module's screen in one press", todayPanel+`?.querySelector('[data-focus], [data-focus-done]') && location.hash === '#/p/reading/list'`)
+	b.until("Today unfolded from a module's screen in one press", todayPanel+`?.querySelector('[data-block]') && location.hash === '#/p/reading/list'`)
 	if got := b.eval(islandHit); got != "in" {
 		t.Fatalf("over a module's screen Today is on top: %s", got)
 	}
@@ -211,7 +227,7 @@ func TestRealBrowserAnOldLinkOpensToday(t *testing.T) {
 	}
 	second := fmt.Sprint(asks[1].ID)
 	b.Open(e, "#/deck/cockpit?focus="+second)
-	b.until("the desktop with Today unfolded at the ask the link names", `document.querySelector('[data-apps]') && `+todayPanel+`?.querySelector('[data-focus-card]')?.dataset.focusCard === '`+second+`'`)
+	b.until("the desktop with Today unfolded at the ask the link names", `document.querySelector('[data-apps]') && `+todayPanel+`?.querySelector('[data-today-ask]')?.dataset.todayAsk === '`+second+`'`)
 	if got := b.eval(`[!document.querySelector('[data-main] [data-screen-view]'), !document.querySelector('[data-places]'), document.querySelector('[data-dock-home]').getAttribute('aria-current')].join(' ')`); got != "true true page" {
 		t.Fatalf("no page of Today: the desktop under it: %s", got)
 	}

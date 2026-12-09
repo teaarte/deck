@@ -1517,3 +1517,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `actions` are the presses of the row's answers. `deck.right_set` takes `subjects` for any right in place of `hosts`;
   `deck.right_revoke` takes `right` to revoke the unused of one right. Settings → Rights is a card a right; a module's rights are its settings' Rights tab.
   Modules: nothing; a button to `deck/settings` with `tab: Rights` and `project` shows that module's cards.
+- 2026-12-09: `deck.feed_list` gives each line `module`, the title of its module; `deck.asks_list` gives an open
+  request of a call the button Explain (a `deck.chat_send` with `chat`) before later; Today lists what waits as rows,
+  each opening its card, those set aside under Set aside, and a process that waits for the owner under its ask.
+  Modules: nothing.

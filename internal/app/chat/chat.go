@@ -347,9 +347,6 @@ func (s *Service) chatMessageDelete(ctx context.Context, act registry.Actor, in 
 	return map[string]any{"ok": true}, nil
 }
 
-// explainText is the owner's message an Explain button sends; Today's says the same.
-const explainText = "Explain this request: what changes, why, which rights and what I risk."
-
 // openAsk refuses a request of another workspace or one no longer waiting.
 func openAsk(ctx context.Context, q *db.Queries, act registry.Actor, id int64) error {
 	a, err := q.GetAsk(ctx, id)
@@ -362,13 +359,6 @@ func openAsk(ctx context.Context, q *db.Queries, act registry.Actor, id int64) e
 		return registry.Conflict("request %d waits no more", id)
 	}
 	return nil
-}
-
-// explainButton opens a topic of the master holding the request. spec: GATE-039
-func explainButton(id int64, tr func(string) string) *manifest.Press {
-	p := manifest.Call("", registry.Deck("chat_send"), map[string]any{"text": tr(explainText), "screen": fmt.Sprintf(`{"ask": %d}`, id)})
-	p.Label, p.Icon, p.Chat = tr("Explain"), "message-question", true
-	return p
 }
 
 // explained are the requests the owner pressed Explain on in a topic.
@@ -415,7 +405,6 @@ func (s *Service) topicAsks(ctx context.Context, act registry.Actor, topic int64
 	if err != nil {
 		return nil, err
 	}
-	tr := s.words(lang)
 	out := make([]map[string]any, 0, len(rows))
 	for _, r := range rows {
 		id, _ := r["id"].(float64)
@@ -424,10 +413,12 @@ func (s *Service) topicAsks(ctx context.Context, act registry.Actor, topic int64
 		if !here && (p == 0 || !slices.Contains(turn, int64(p))) {
 			continue
 		}
-		if acts, _ := r["actions"].([]any); !here && r["kind"] == ask.KindCall && r["expired"] != true && len(acts) > 0 {
-			// Explain goes before later, which stays last.
-			n := len(acts) - 1
-			r["actions"] = append(acts[:n:n], explainButton(int64(id), tr), acts[n])
+		if acts, _ := r["actions"].([]any); here {
+			// The topic that explains a request offers no Explain of it.
+			r["actions"] = slices.DeleteFunc(acts, func(a any) bool {
+				m, _ := a.(map[string]any)
+				return m["chat"] == true && m["command"] == registry.Deck("chat_send")
+			})
 		}
 		out = append(out, r)
 	}

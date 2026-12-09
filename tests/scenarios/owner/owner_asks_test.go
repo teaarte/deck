@@ -189,7 +189,7 @@ func TestAYesToTheCallOfATokenRevokedMeanwhileMakesNothing(t *testing.T) {
 }
 
 // TestAByWorkPartKeepsItsDiffApart: the requests of one work to save two documents are two parts whose text holds no
-// diff and whose diff is a field of its own, which Today shows under the details. spec: SCR-023
+// diff and whose diff is a field of its own, which Today shows under the details of its card. spec: SCR-023
 func TestAByWorkPartKeepsItsDiffApart(t *testing.T) {
 	t.Parallel()
 	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
@@ -235,17 +235,13 @@ func TestAByWorkPartKeepsItsDiffApart(t *testing.T) {
 			t.Fatalf("a part's text holds no diff, its diff field holds its save's: %+v", p)
 		}
 	}
-	decisions := harness.BlockData[[]struct {
-		harness.ListItem
-		Parts []struct{ Title, Text string }
-	}](t, e.ScreenBlock("", "cockpit", "Decisions", nil)["items"])
-	if len(decisions) != 1 || len(decisions[0].Parts) != 2 {
-		t.Fatalf("Today draws the request of one work with its two parts: %+v", decisions)
+	decisions := e.CockpitItems()
+	if len(decisions) != 2 {
+		t.Fatalf("Today lists each request of the work as its row: %+v", decisions)
 	}
-	d := decisions[0]
-	for i, p := range d.Parts {
-		if strings.Contains(d.Text+p.Text, diffs[i]) || !strings.Contains(d.Details, diffs[i]) || !strings.Contains(d.Details, p.Title) {
-			t.Fatalf("each part's diff is under the details, named by its part, never in a text: %+v", d)
+	for i, d := range decisions {
+		if strings.Contains(d.Title+d.Text, diffs[i]) || !strings.Contains(d.Details, diffs[i]) {
+			t.Fatalf("each request's diff is under the details of its card, never in a text: %+v", d)
 		}
 	}
 }
@@ -312,6 +308,10 @@ func TestOneAskShapeInEveryPlace(t *testing.T) {
 	verbs := func(x askShape) string {
 		var vs []string
 		for _, b := range x.Actions {
+			// The topic that explains an ask offers no Explain of it.
+			if b.Verb == "" && b.Label == "Explain" {
+				continue
+			}
 			vs = append(vs, b.Verb+":"+b.Label)
 		}
 		return strings.Join(vs, ", ")

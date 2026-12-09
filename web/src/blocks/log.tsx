@@ -225,6 +225,24 @@ function useAnchor(lines: unknown) {
   return box;
 }
 
+// output puts the lines of a program's stderr that come one after another into one line, in the order it wrote
+// them, at the time of its last: a traceback reads top down as one block.
+function output(ls: Line[]): Line[] {
+  const out: Line[] = [];
+  let run: Line[] = [];
+  const flush = () => {
+    if (run.length) out.push({ ...run[0], text: run.map((l) => l.text ?? '').reverse().join('\n') });
+    run = [];
+  };
+  for (const l of ls) {
+    if (l.kind !== 'stderr') flush();
+    if (l.kind === 'stderr') run.push(l);
+    else out.push(l);
+  }
+  flush();
+  return out;
+}
+
 // LogLines are the lines of a run, newest first: messages in markdown with a copy button, thoughts, a tool call a line
 // that unfolds to how it ended, and the owner's messages; new lines keep the line under a reader below the top in place.
 function LogLines({ d }: { d: Data }) {
@@ -232,7 +250,7 @@ function LogLines({ d }: { d: Data }) {
   const lines = d.lines ?? [];
   const box = useAnchor(d.lines);
   const done = new Map(lines.filter((l) => l.kind === 'tool_update' && l.id).map((l) => [l.id, l]));
-  const shown = lines.filter((l) => l.kind !== 'tool_update' || !l.id);
+  const shown = output(lines.filter((l) => l.kind !== 'tool_update' || !l.id));
   const keys = keysOf(shown);
   return (
     <Stack gap="sm" ref={box} className={s.log}>

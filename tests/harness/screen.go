@@ -450,17 +450,42 @@ func (e *Env) AllModels(extra map[string]any) []ListItem {
 	return BlockData[[]ListItem](e.T, e.SettingsBlock("Models", extra)["items"])
 }
 
+// CockpitItems are the rows of what waits on Today, each as the ask card it opens shows it: its headline, why and what
+// changes, the module and who waits under it, its details and its buttons.
 func (e *Env) CockpitItems() []ListItem {
 	e.T.Helper()
-	var items []ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b0"]["items"], &items)
-	return items
+	var rows []ListItem
+	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b0"]["items"], &rows)
+	var asks []struct {
+		ID                          int64
+		Why, Waits, Change, Details string
+		Kind                        string
+		Payload                     struct{ Questions []map[string]any }
+		Actions                     []map[string]any
+	}
+	e.Must("deck.asks_list", nil, &asks)
+	for i, r := range rows {
+		for _, a := range asks {
+			if fmt.Sprint(r.ID) != fmt.Sprint(a.ID) {
+				continue
+			}
+			rows[i].Text = strings.Join(slices.DeleteFunc([]string{a.Why, a.Waits, a.Change}, func(s string) bool { return s == "" }), "\n")
+			rows[i].Details = a.Details
+			// Later is the card's own menu, not a button of a call.
+			rows[i].Actions = slices.DeleteFunc(a.Actions, func(b map[string]any) bool { return b["command"] == nil && b["screen"] == nil })
+			if a.Kind == "question" && len(a.Payload.Questions) > 0 {
+				rows[i].Questions = a.Payload.Questions
+			}
+		}
+	}
+	return rows
 }
 
+// CockpitRunning are the rows of what runs now on Today.
 func (e *Env) CockpitRunning() []ListItem {
 	e.T.Helper()
 	var items []ListItem
-	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b2"]["items"], &items)
+	_ = json.Unmarshal(e.Screen("", "cockpit", nil)["b3"]["items"], &items)
 	return items
 }
 

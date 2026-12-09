@@ -76,7 +76,7 @@ func TestRealBrowserTheGearUnfoldsDecksScreens(t *testing.T) {
 		}
 		b.shot("gear-menu-" + strings.ReplaceAll(strings.Trim(from, "#/"), "/", "-"))
 		b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="today"]').click(), '')`)
-		b.until("Today unfolded from the gear with Decisions, Running and Done without you", todayPanel+`?.querySelector('[data-focus], [data-focus-done]') && `+todayPanel+`.innerText.includes('Running')
+		b.until("Today unfolded from the gear with Decisions, Running and Done without you", todayPanel+`?.querySelector('[data-block]') && `+todayPanel+`.innerText.includes('Running')
 			&& `+todayPanel+`.querySelector('[data-dialog-open="changes"]') && !document.querySelector('[data-gear-menu]')`)
 		esc()
 		b.until("Today folded", `!`+todayPanel)
@@ -87,7 +87,7 @@ func TestRealBrowserTheGearUnfoldsDecksScreens(t *testing.T) {
 	b.until("the island grown for the ask", islandEl+`?.dataset.grown !== undefined`)
 	b.gear()
 	b.eval(`(document.querySelector('[data-gear-menu] [data-gear-item="today"]').click(), '')`)
-	b.until("Today unfolded while an ask waits", todayPanel+`?.querySelector('[data-focus], [data-focus-card]') && `+todayPanel+`.innerText.includes('Running')`)
+	b.until("Today unfolded while an ask waits", todayPanel+`?.querySelector('[data-block] [data-item]') && `+todayPanel+`.innerText.includes('Running')`)
 	b.shot("gear-today-ask")
 	esc()
 	b.until("Today folded", `!`+todayPanel)

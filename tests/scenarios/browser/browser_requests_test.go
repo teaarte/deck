@@ -47,11 +47,13 @@ func TestRealBrowserARequestInWords(t *testing.T) {
 	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.width, "height": size.height})
 		b.Open(e, "#/deck/cockpit")
-		b.until("the request on Today", `document.querySelector('[data-focus]')?.innerText.includes('Нужно для 4-го захода опыта.')`)
-		today := b.eval(visibleText + `('[data-focus]')`)
-		if strings.Count(today, "→ openrouter/qwen") != 4 || !strings.Contains(today, "Назначить модели") || strings.ContainsAny(today, "{}") ||
-			strings.Contains(today, "assignment_set") {
-			t.Fatalf("Today on a %s says what changes and why in words, the call only under its details: %s", size.name, today)
+		b.until("the request on Today", decisionRows+`.length === 1`)
+		b.eval(`(` + decisionRows + `[0].click(), '')`)
+		b.until("its card", decisionCard+`?.innerText.includes('Нужно для 4-го захода опыта.')`)
+		today := b.eval(visibleText + `('[data-today-ask]')`)
+		// What changes is under the card's details with the call, as the island's and the chat's card fold it.
+		if !strings.Contains(today, "Назначить модели") || strings.ContainsAny(today, "{}") || strings.Contains(today, "assignment_set") {
+			t.Fatalf("Today on a %s says what it asks and why in words, the call only under its details: %s", size.name, today)
 		}
 		if menu := b.eval(visibleText + `('[data-today-panel] [data-screen-head]')`); !strings.Contains(menu, "Today") {
 			t.Fatalf("the client on a %s stays in the English of the settings: %s", size.name, menu)

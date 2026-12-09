@@ -3,28 +3,30 @@ import type { Action } from '../../lib/catalog.gen';
 import { Kept } from '../../lib/api';
 import { press, useBlockContext, type Reply } from '../../screen/press';
 import i18n from '../../lib/i18n';
-import { outcome } from '../../screen/act';
+import { lineOf, outcome } from '../../screen/act';
 import { watchRun } from './pressStore';
 
 // Holding is what a press that holds tells the part of the screen it was made in: its call went through.
 export const Holding = createContext<(() => void) | undefined>(undefined);
 
-// failure is why the run a press started failed, while the button stays busy; the calls it waits to make come up by
-// themselves, and a run that ends well or goes on tells nothing here.
-async function failure(done: Reply): Promise<string> {
+// ended is how the run a press started ended, while the button stays busy: why it failed, or the line of its result
+// once done; the calls it waits to make come up by themselves, and a run that goes on tells nothing here.
+async function ended(done: Reply): Promise<{ failed: string; said: string }> {
   const started = outcome(done).started;
-  if (!started) return '';
+  if (!started) return { failed: '', said: '' };
   const end = await watchRun(started);
-  if (!end || end.asks.length || end.state !== 'error') return '';
-  return end.error || i18n.t('the run failed');
+  if (!end || end.asks.length) return { failed: '', said: '' };
+  if (end.state === 'error') return { failed: end.error || i18n.t('the run failed'), said: '' };
+  return { failed: '', said: end.state === 'done' ? lineOf(end.result) || i18n.t('Done') : '' };
 }
 
-// usePress presses a button once at a time with what the owner gave it; busy is while its press and the run it started
-// go, error why the reply or the run says it failed. A press that holds steps its part of the screen aside once it went.
+// usePress presses a button once at a time: busy while its press and run go, error why either failed, said the line
+// its run's result ended with. A press that holds steps its part of the screen aside once it went.
 export function usePress(act: Action) {
   const ctx = useBlockContext();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [said, setSaid] = useState('');
   const running = useRef(false);
   // key is the key of the press until it gets an answer, so a press again after a lost one is the same call.
   const key = useRef(new Kept());
@@ -35,12 +37,15 @@ export function usePress(act: Action) {
     running.current = true;
     setBusy(true);
     setError('');
+    setSaid('');
     try {
       const r = await press(ctx, act, input, key.current.for(input));
       key.current.answered(r.lost);
       // A press on what is over already tells nothing: its screen reads anew.
-      const failed = r.gone ? '' : r.error || (await failure(r));
+      const end = r.gone ? { failed: '', said: '' } : r.error ? { failed: r.error, said: '' } : await ended(r);
+      const failed = end.failed;
       setError(failed);
+      setSaid(end.said);
       if (act.hold && !failed) holding?.();
       return r;
     } finally {
@@ -48,5 +53,5 @@ export function usePress(act: Action) {
       setBusy(false);
     }
   };
-  return { busy, label, send, error, clear: () => setError('') };
+  return { busy, label, send, error, said, clear: () => { setError(''); setSaid(''); } };
 }

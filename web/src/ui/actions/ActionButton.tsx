@@ -13,7 +13,7 @@ export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon}
 // ActionButton is one button of a screen: it asks for its input or a confirmation first when it has one, and shows
 // why a press failed beside it. A primary is filled unless quiet.
 export function ActionButton({ act, params, inMenu, quiet }: { act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean }) {
-  const { busy, label, send, error, clear } = usePress(act);
+  const { busy, label, send, error, said, clear } = usePress(act);
   const [typing, setTyping] = useState(false);
   const [asking, setAsking] = useState(false);
   // typed is what the owner typed for a button that also asks first, kept until the yes.
@@ -37,7 +37,7 @@ export function ActionButton({ act, params, inMenu, quiet }: { act: Action; para
     return <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu} leftSection={actionIcon(act)} data-verb={act.verb} onClick={() => setTyping(true)}>{label}</Button>;
   }
   const button = (
-    <Failed error={error} onClose={clear}>
+    <Failed error={error} said={said} onClose={clear}>
       <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu}
         color={inMenu && act.tone === 'danger' ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
         onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>

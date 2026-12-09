@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -96,7 +97,7 @@ func TestANoOfTheOwnerIsKeptAndANoBecauseIsNot(t *testing.T) {
 	e.Must("deck.asks_list", nil, &rows)
 	verbs := map[string]bool{}
 	for _, a := range rows[0].Actions {
-		verbs[a["verb"].(string)] = true
+		verbs[fmt.Sprint(a["verb"])] = true
 	}
 	if !verbs["allow"] || !verbs["allow_always"] || !verbs["deny_kept"] || !verbs["deny_because"] || verbs["allow_work"] {
 		t.Fatalf("a call without a process offers once, always, a kept no and a no because: %+v", rows[0].Actions)

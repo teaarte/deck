@@ -19,8 +19,12 @@ func (w rows) MarkWrote(ctx context.Context, q *db.Queries, process int64) error
 	return q.MarkProcessWrote(ctx, process)
 }
 
-// Ceiling pauses the ceiling of a process while its calls wait for the owner and runs it again after.
+// Ceiling pauses the ceiling of a process while its calls wait for the owner and runs it again after; a call cut
+// by deck's stop leaves it paused, as a crash would, for the resume to settle.
 func (w rows) Ceiling(ctx context.Context, process int64, paused bool) {
+	if !paused && w.r.ctx.Err() != nil {
+		return
+	}
 	now := w.r.now().UnixMilli()
 	err := w.r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		if paused {

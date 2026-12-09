@@ -34,11 +34,11 @@ type Policy struct {
 	Named   []string
 }
 
-// Place is a subject of a network grant: a host with its subdomains, host:port, an IP or a network; Local marks a
-// name the owner granted as one of the local network.
+// Place is a subject of a network grant: a host with its subdomains, host:port, an IP or a network; Local are the
+// addresses of the local network the owner saw a granted name lead to, each one address alone.
 type Place struct {
 	Host  string
-	Local bool
+	Local []netip.Addr
 }
 
 // Hosts is the policy of a list of hosts, such as a box's or deck's own: "*" is Any, each other host a place granted.
@@ -75,7 +75,7 @@ func resolve(ctx context.Context, host string) ([]netip.Addr, error) {
 }
 
 // destination resolves host:port once by lookup and gives the addresses to dial, when the policy lets it go there: a
-// name to public addresses, those the policy names, or local ones by a local grant; never to the addresses shut holds.
+// name to public addresses, those the policy names, or the local ones its local grant keeps; never to those shut holds.
 func destination(ctx context.Context, p Policy, hostport string, lookup func(context.Context, string) ([]netip.Addr, error)) ([]string, error) {
 	host, port, err := net.SplitHostPort(hostport)
 	if err != nil {
@@ -100,8 +100,8 @@ func destination(ctx context.Context, p Policy, hostport string, lookup func(con
 		c := classOf(ip, port)
 		switch {
 		case c == public:
-		case !listed(p, addr) && !localName(p, hostport):
-			return nil, fmt.Errorf("%s resolves to %s, not a public address but %s; local services are reached by naming their IP, network or IP:port, or by a name the owner granted as one of the local network", host, ip.Unmap(), c)
+		case !listed(p, addr) && !holds(localName(p, hostport), ip):
+			return nil, fmt.Errorf("%s resolves to %s, not a public address but %s; local services are reached by naming their IP, network or IP:port, or by a name the owner granted as one of the local network at the addresses the owner saw", host, ip.Unmap(), c)
 		case shut(ctx, ip, port, lookup):
 			return nil, fmt.Errorf("%s resolves to %s; no name reaches deck's own machine, the gateway of its host, link-local addresses or the metadata of a cloud", host, ip.Unmap())
 		}
@@ -110,12 +110,12 @@ func destination(ctx context.Context, p Policy, hostport string, lookup func(con
 	return out, nil
 }
 
-// localName reports whether host:port is a name the policy grants as one of the local network: the very host or
-// host:port of a granted place marked Local, not its subdomain, "*" or a host a manifest names.
-func localName(p Policy, hostport string) bool {
+// localName are the local addresses the policy keeps for host:port as a name of the local network: those of the very
+// host or host:port of a granted place, not of its subdomain, "*" or a host a manifest names.
+func localName(p Policy, hostport string) []netip.Addr {
 	host, port, err := net.SplitHostPort(hostport)
 	if err != nil {
-		return false
+		return nil
 	}
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	for _, g := range p.Granted {
@@ -126,20 +126,17 @@ func localName(p Policy, hostport string) bool {
 			}
 			d = h
 		}
-		if g.Local && strings.TrimSuffix(d, ".") == host {
-			return true
+		if len(g.Local) > 0 && strings.TrimSuffix(d, ".") == host {
+			return g.Local
 		}
 	}
-	return false
+	return nil
 }
 
 // shut reports whether a name's address is one no grant opens: deck's own machine and its addresses, this network,
 // link-local, the metadata of a cloud, the gateway of deck's host; a test's AsLocal service is open.
 func shut(ctx context.Context, ip netip.Addr, port string, lookup func(context.Context, string) ([]netip.Addr, error)) bool {
-	ip = ip.Unmap()
-	if v4, ok := embedded(ip); ok {
-		ip = v4
-	}
+	ip = plain(ip)
 	if standsLocal(net.JoinHostPort(ip.String(), port)) {
 		return false
 	}
@@ -372,10 +369,7 @@ const (
 
 // classOf is the class of ip on port; a test's AsLocal service is of the local network while its test runs.
 func classOf(ip netip.Addr, port string) class {
-	ip = ip.Unmap()
-	if v4, ok := embedded(ip); ok {
-		ip = v4
-	}
+	ip = plain(ip)
 	switch {
 	case Public(ip):
 		return public

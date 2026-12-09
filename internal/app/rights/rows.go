@@ -83,7 +83,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 			v := RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, d.Right), Right: d.Right, Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
 				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n), posts: m.Posts(n)}
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
-				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Local != 0 && g.Answer == manifest.Always
+				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Addrs != "" && g.Answer == manifest.Always
 				v.Marked = g.Marked != 0 && g.Answer == manifest.Always
 			}
 			if v.local {

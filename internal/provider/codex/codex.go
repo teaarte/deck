@@ -138,6 +138,7 @@ func (a *Adapter) Run(ctx context.Context, req provider.Request) (provider.Resul
 		return provider.Result{}, err
 	}
 	b := a.box(req.Project, nil, req.Hosts)
+	b.Local = req.Local
 	skills, err := provider.Skills(a.Home, cli, req.SessionID, req.Skills)
 	if err != nil {
 		return provider.Result{}, err

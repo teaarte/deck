@@ -4,6 +4,7 @@ package boxes
 import (
 	"slices"
 
+	"deck2/internal/egress"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/sandbox"
@@ -23,16 +24,22 @@ func For(kind string, m *manifest.Manifest, g manifest.Grants, login bool, folde
 	b.GPU = m.Holds(g, registry.Need{Right: manifest.Files, Subject: manifest.GPU})
 	switch kind {
 	case sandbox.KindScript, sandbox.KindMCP:
-		b.Hosts = m.Held(g, manifest.Network, manifest.Programs)
-		for _, p := range m.Policy(g, manifest.Programs).Granted {
-			if p.Local {
-				b.Local = append(b.Local, p.Host)
-			}
-		}
+		b.Hosts, b.Local = network(m, g, manifest.Programs)
 	case sandbox.KindAgent:
 		if !login && len(m.Others()) == 0 {
-			b.Hosts = m.Held(g, manifest.Network, manifest.Agents)
+			b.Hosts, b.Local = network(m, g, manifest.Agents)
 		}
 	}
 	return b
+}
+
+// network are the hosts the owner granted who and, among them, the local names with the addresses each keeps.
+func network(m *manifest.Manifest, g manifest.Grants, who string) ([]string, []egress.Place) {
+	var local []egress.Place
+	for _, p := range m.Policy(g, who).Granted {
+		if len(p.Local) > 0 {
+			local = append(local, p)
+		}
+	}
+	return m.Held(g, manifest.Network, who), local
 }

@@ -210,7 +210,7 @@ func (r *Runner) prepare(ctx context.Context, t *turn, p db.Process, trial bool,
 	a.req = provider.Request{
 		Project: t.project, Cwd: work, Repo: repo, Folder: t.folder != "", Prompt: t.message, ResultSchema: t.cmd.Result,
 		MCPURL: r.cfg.MCPBase + "/mcp/" + tok, AllowedTools: r.gw.AllowedTools(tok), PermissionMCP: gateway.PermissionTool(),
-		SessionID: t.session, Resume: t.resume, Dirs: []string{a.data, r.cfg.Home.Results(processID)}, Given: inputs, Data: a.data, Read: read, Hosts: box.Hosts, GPU: box.GPU,
+		SessionID: t.session, Resume: t.resume, Dirs: []string{a.data, r.cfg.Home.Results(processID)}, Given: inputs, Data: a.data, Read: read, Hosts: box.Hosts, Local: box.Local, GPU: box.GPU,
 		OnStart: func(pid int) { r.setGroup(ctx, processID, pid) },
 		OnReach: func(host string) { r.gw.Went(tok, host) },
 		OnEvent: func(e provider.Event) { r.event(ctx, processID, stream, e) },

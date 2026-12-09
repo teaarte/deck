@@ -25,15 +25,15 @@ const (
 	No     = "no"
 )
 
-// Grant is an answer of the owner to a right of a module on one subject, to the print of the subject; Local marks a
-// name deck found led into the local network, Marked an always that also holds on a turn that read text from outside.
+// Grant is an answer of the owner to a right of a module on one subject, to the print of the subject; Local are the local
+// addresses the owner saw a name lead to, Marked an always that also holds on a turn that read text from outside.
 type Grant struct {
 	Right   string
 	Who     string
 	Subject string
 	Answer  string
 	Print   string
-	Local   bool
+	Local   []netip.Addr
 	Marked  bool
 }
 
@@ -138,13 +138,15 @@ func (m *Manifest) Held(g Grants, right, who string) []string {
 }
 
 // Policy is where the network the owner granted lets the programs or agents of who go: the policy egress takes, a
-// name granted as of the local network marked Local.
+// name granted as of the local network with the addresses its grant keeps.
 func (m *Manifest) Policy(g Grants, who string) egress.Policy {
 	p := egress.Hosts(m.Held(g, Network, who)...)
 	for i, place := range p.Granted {
-		p.Granted[i].Local = slices.ContainsFunc(g, func(x Grant) bool {
-			return x.Local && x.gives(registry.Need{Right: Network, Who: who, Subject: place.Host}, place.Host)
-		})
+		if j := slices.IndexFunc(g, func(x Grant) bool {
+			return len(x.Local) > 0 && x.gives(registry.Need{Right: Network, Who: who, Subject: place.Host}, place.Host)
+		}); j >= 0 {
+			p.Granted[i].Local = g[j].Local
+		}
 	}
 	return p
 }

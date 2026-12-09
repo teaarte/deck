@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -179,13 +180,13 @@ func (g *Gateway) opened(ctx context.Context, q *db.Queries, c *registry.Command
 }
 
 // keep keeps the owner's answer to the right of a frozen call in its own Tx.
-func (g *Gateway) keep(ctx context.Context, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string]bool) error {
+func (g *Gateway) keep(ctx context.Context, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string][]netip.Addr) error {
 	return g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return g.keepIn(ctx, q, owner, a, f, answer, local) })
 }
 
 // keepIn keeps the owner's answer to the right of a frozen call: always and no for its module, work for its process,
-// and once of a call the turn makes for that very call; local are the network names an always takes as local.
-func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string]bool) error {
+// and once of a call the turn makes for that very call; local are the addresses an always keeps of the local names.
+func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string][]netip.Addr) error {
 	var add []Allow
 	switch {
 	case (answer == AllowWork || answer == "allow" && f.As == AsStart) && f.Need != nil:
@@ -210,7 +211,7 @@ func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Acto
 				// A no to a request keeps the yes the owner gave one of its rights since.
 				continue
 			}
-			if err := docs.Grant(ctx, q, owner, a.ProjectID.Int64, n, kept, kept == manifest.Always && n.Right == manifest.Network && local[n.Subject], g.st.Now()); err != nil {
+			if err := docs.Grant(ctx, q, owner, a.ProjectID.Int64, n, kept, local[n.Subject], g.st.Now()); err != nil {
 				return err
 			}
 		}
@@ -230,7 +231,7 @@ func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Acto
 
 // answerKept keeps the owner's answer and closes its ask in one Tx, then wakes the call that waits: a closed ask keeps
 // nothing, and the process woken sees what was kept.
-func (g *Gateway) answerKept(ctx context.Context, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string]bool) error {
+func (g *Gateway) answerKept(ctx context.Context, owner registry.Actor, a db.Ask, f Frozen, answer string, local map[string][]netip.Addr) error {
 	err := g.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		if err := g.keepIn(ctx, q, owner, a, f, answer, local); err != nil {
 			return err

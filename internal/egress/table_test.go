@@ -3,8 +3,10 @@ package egress
 import (
 	"context"
 	"errors"
+	"net"
 	"net/netip"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -118,7 +120,7 @@ func Test_listed(t *testing.T) {
 		{Policy{Named: []string{"example.com"}}, "api.example.com:443", true, "a name under a named host"},
 		{Policy{Named: []string{"api.example.com"}}, "example.com:443", false, "the parent of a named host"},
 		{Policy{Named: []string{"127.0.0.1:8080"}}, "127.0.0.1:8080", true, "a stand-in's address a manifest names"},
-		{Policy{Granted: []Place{{Host: "example.com", Local: true}}}, "example.com:443", true, "a place granted as local"},
+		{Policy{Granted: []Place{{Host: "example.com", Local: []netip.Addr{netip.MustParseAddr("10.0.0.5")}}}}, "example.com:443", true, "a place granted as local"},
 		{Policy{Any: true}, "example.com:443", false, "Any names nothing"},
 		{Policy{Granted: []Place{{Host: "*"}}}, "example.com:443", false, "a granted * names nothing"},
 		{With(Policy{}, "https://api.example.com/x"), "api.example.com:443", true, "With names the host of a URL"},
@@ -157,6 +159,8 @@ func Test_destination(t *testing.T) {
 		"bridge.ex":            {"172.17.0.1"},
 		"hdi.ex":               {"192.168.65.254"},
 		"self.ex":              {"10.0.0.9"},
+		"pair.ex":              {"10.0.0.5", "10.0.0.6"},
+		"m64.ex":               {"64:ff9b::a00:5"},
 		"host.docker.internal": {"192.168.65.254"},
 	}
 	own, gw := ownAddrs, routes
@@ -174,7 +178,21 @@ func Test_destination(t *testing.T) {
 		return out, nil
 	}
 	AsPublic(t, "127.0.0.1:65001")
-	local := func(host string) Policy { return Policy{Granted: []Place{{Host: host, Local: true}}} }
+	// kept is a grant of host as a local name that keeps addrs; local keeps those the name resolves to.
+	kept := func(host string, addrs ...string) Policy {
+		var l []netip.Addr
+		for _, a := range addrs {
+			l = append(l, netip.MustParseAddr(a))
+		}
+		return Policy{Granted: []Place{{Host: host, Local: l}}}
+	}
+	local := func(host string) Policy {
+		h, _, err := net.SplitHostPort(host)
+		if err != nil {
+			h = host
+		}
+		return kept(host, names[strings.ToLower(h)]...)
+	}
 	for _, row := range []struct {
 		domains  []string
 		hostport string
@@ -233,8 +251,16 @@ func Test_destination(t *testing.T) {
 		{local("tail.ex"), "tail.ex:80", []string{"100.64.0.7:80"}, "a name granted local to the owner's VPN address"},
 		{local("NAS.ex"), "nas.ex:80", []string{"10.0.0.5:80"}, "a name granted local in capitals"},
 		{local("nas.ex"), "sub.nas.ex:80", nil, "a subdomain of a name granted local"},
-		{local("*"), "nas.ex:80", nil, "a granted * is no local name"},
-		{Policy{Named: []string{"nas.ex"}, Granted: []Place{{Host: "other.ex", Local: true}}}, "nas.ex:80", nil, "a host a manifest names is no local name"},
+		{kept("*", "10.0.0.5"), "nas.ex:80", nil, "a granted * is no local name"},
+		{Policy{Named: []string{"nas.ex"}, Granted: []Place{{Host: "other.ex", Local: []netip.Addr{netip.MustParseAddr("10.0.0.5")}}}}, "nas.ex:80", nil, "a host a manifest names is no local name"},
+		{kept("nas.ex", "10.0.0.6"), "nas.ex:80", nil, "a name granted local that moved to another LAN address"},
+		{kept("nas.ex"), "nas.ex:80", nil, "a name granted local that keeps no address"},
+		{kept("pair.ex", "10.0.0.5"), "pair.ex:80", nil, "a name granted local with one address it does not keep"},
+		{kept("pair.ex", "10.0.0.5", "10.0.0.6"), "pair.ex:80", []string{"10.0.0.5:80", "10.0.0.6:80"}, "a name granted local to every address it keeps"},
+		{kept("nas.ex", "10.0.0.0"), "nas.ex:80", nil, "a kept address is one address, not its network"},
+		{kept("mapped.example", "10.0.0.5"), "mapped.example:80", []string{"10.0.0.5:80"}, "a mapped form of the address kept"},
+		{kept("m64.ex", "10.0.0.5"), "m64.ex:80", []string{"[64:ff9b::a00:5]:80"}, "the NAT64 form of the address kept"},
+		{kept("nas.ex", "64:ff9b::a00:5"), "nas.ex:80", []string{"10.0.0.5:80"}, "an address kept in its NAT64 form"},
 		{Hosts("nas.ex"), "nas.ex:80", nil, "a name granted not local that resolves to a LAN address"},
 		{local("lo.ex"), "lo.ex:80", nil, "a name granted local to loopback"},
 		{local("mlo.ex"), "mlo.ex:80", nil, "a name granted local to mapped loopback"},
@@ -247,7 +273,7 @@ func Test_destination(t *testing.T) {
 		{local("bridge.ex"), "bridge.ex:80", nil, "a name granted local to the gateway of deck's host, the Docker bridge"},
 		{local("hdi.ex"), "hdi.ex:80", nil, "a name granted local to host.docker.internal"},
 		{local("self.ex"), "self.ex:7700", nil, "a name granted local to deck's own listen address"},
-		{Policy{Granted: []Place{{Host: "lo.ex", Local: true}, {Host: "127.0.0.1"}}}, "lo.ex:80", nil, "loopback granted by IP beside a local name"},
+		{Policy{Granted: []Place{{Host: "lo.ex", Local: []netip.Addr{netip.MustParseAddr("127.0.0.1")}}, {Host: "127.0.0.1"}}}, "lo.ex:80", nil, "loopback granted by IP beside a local name"},
 	} {
 		got, err := destination(context.Background(), row.policy, row.hostport, lookup)
 		if !slices.Equal(got, row.dial) || (row.dial == nil) != (err != nil) {
@@ -268,22 +294,59 @@ func TestLocalOf(t *testing.T) {
 	for _, row := range []struct {
 		what       string
 		shown, now []netip.AddrPort
-		local      bool
+		local      string
 		refused    bool
 	}{
-		{"public at the card and at the press", aps(pub), aps(pub2), false, false},
-		{"local at both", aps(lan), aps(lan, tail), true, false},
-		{"a local address of NAT64 at both", aps("[64:ff9b::a00:5]:8080"), aps("10.0.0.5:8080"), true, false},
-		{"public at the card, local at the press", aps(pub), aps(lan), false, true},
-		{"local at the card, public at the press", aps(lan), aps(pub), false, true},
-		{"a mix at the card", aps(pub, lan), aps(lan), false, true},
-		{"a mix at the press", aps(pub), aps(pub, lan), false, true},
-		{"no address at the card", nil, aps(lan), false, true},
-		{"no address at the press", aps(pub), nil, false, true},
+		{"public at the card and at the press", aps(pub), aps(pub2), "", false},
+		{"local at both", aps(lan), aps(lan), "192.168.1.20", false},
+		{"local at both, fewer at the press", aps(lan, tail), aps(tail), "192.168.1.20 100.64.0.7", false},
+		{"a local address of NAT64 at both", aps("[64:ff9b::a00:5]:8080"), aps("10.0.0.5:8080"), "10.0.0.5", false},
+		{"a local address the card did not show", aps(lan), aps(lan, tail), "", true},
+		{"another local address at the press", aps(lan), aps(tail), "", true},
+		{"public at the card, local at the press", aps(pub), aps(lan), "", true},
+		{"local at the card, public at the press", aps(lan), aps(pub), "", true},
+		{"a mix at the card", aps(pub, lan), aps(lan), "", true},
+		{"a mix at the press", aps(pub), aps(pub, lan), "", true},
+		{"no address at the card", nil, aps(lan), "", true},
+		{"no address at the press", aps(pub), nil, "", true},
 	} {
 		local, err := LocalOf(row.shown, row.now)
-		if local != row.local || (err != nil) != row.refused || err != nil && !errors.Is(err, ErrMoved) {
+		got := make([]string, len(local))
+		for i, a := range local {
+			got[i] = a.String()
+		}
+		if strings.Join(got, " ") != row.local || (err != nil) != row.refused || err != nil && !errors.Is(err, ErrMoved) {
 			t.Errorf("%s: local %v, err %v", row.what, local, err)
+		}
+	}
+}
+
+func TestKept(t *testing.T) {
+	lan := []netip.Addr{netip.MustParseAddr("192.168.1.20")}
+	AsPublic(t, "127.0.0.1:65003")
+	for _, row := range []struct {
+		what  string
+		local []netip.Addr
+		now   []string
+		kept  bool
+	}{
+		{"public addresses", nil, []string{"93.184.215.14:443"}, true},
+		{"a name that resolves to none", lan, nil, true},
+		{"the local address kept", lan, []string{"192.168.1.20:8080"}, true},
+		{"the local address kept and a public one", lan, []string{"192.168.1.20:8080", "93.184.215.14:443"}, true},
+		{"the address kept in its mapped form", lan, []string{"[::ffff:192.168.1.20]:8080"}, true},
+		{"another local address", lan, []string{"192.168.1.21:8080"}, false},
+		{"a local address of a grant that keeps none", nil, []string{"192.168.1.20:8080"}, false},
+		{"the address kept and another", lan, []string{"192.168.1.20:8080", "10.0.0.5:8080"}, false},
+		{"loopback, which no grant opens", lan, []string{"127.0.0.1:8080"}, true},
+		{"a test's stand-in for a public service", nil, []string{"127.0.0.1:65003"}, true},
+	} {
+		var now []netip.AddrPort
+		for _, s := range row.now {
+			now = append(now, netip.MustParseAddrPort(s))
+		}
+		if got := Kept(row.local, now); got != row.kept {
+			t.Errorf("Kept(%v, %v) = %v: %s", row.local, row.now, got, row.what)
 		}
 	}
 }

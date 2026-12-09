@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"deck2/internal/egress"
 	"deck2/internal/fault"
 	"deck2/internal/sandbox"
 	"deck2/internal/txguard"
@@ -38,6 +39,8 @@ type Request struct {
 	// Hosts are what the shell reaches besides the provider's own: hosts with their subdomains, host:port, IPs; "*"
 	// is every public one, none is only the provider and deck.
 	Hosts []string
+	// Local are the names of Hosts granted as of the local network, with the addresses each keeps.
+	Local []egress.Place
 	// GPU opens the graphics card to the shell.
 	GPU           bool
 	AllowedTools  []string

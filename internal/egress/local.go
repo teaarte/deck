@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,24 +43,75 @@ func Resolve(ctx context.Context, subject string) []netip.AddrPort {
 	return out
 }
 
-// ErrMoved is the refusal of a grant of a name whose addresses changed side, public or local, since the owner saw them.
+// ErrMoved is the refusal of a grant of a name whose addresses changed since the owner saw them: their side, public or
+// local, or a local address the owner did not see.
 var ErrMoved = errors.New("the name leads elsewhere than it did when the owner saw it")
 
-// LocalOf is whether a grant of a name is local, by the addresses shown the owner and those at the answer: true when
-// both lead into the local network, false when both are public, else ErrMoved (none, both kinds, or a changed side).
-func LocalOf(shown, now []netip.AddrPort) (bool, error) {
+// LocalOf are the local addresses a grant of a name keeps, by those shown the owner and those at the answer: those shown
+// when both are local and none is new, none when both are public, else ErrMoved (none, both kinds, a moved side or address).
+func LocalOf(shown, now []netip.AddrPort) ([]netip.Addr, error) {
 	was, err := sideOf(shown)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	is, err := sideOf(now)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if was != is {
-		return false, fmt.Errorf("%w: %s then, %s now", ErrMoved, sideWord[was], sideWord[is])
+		return nil, fmt.Errorf("%w: %s then, %s now", ErrMoved, sideWord[was], sideWord[is])
 	}
-	return is, nil
+	if !is {
+		return nil, nil
+	}
+	saw := addrsOf(shown)
+	for _, a := range addrsOf(now) {
+		if !holds(saw, a) {
+			return nil, fmt.Errorf("%w: %s, not %s seen", ErrMoved, a, joined(saw))
+		}
+	}
+	return saw, nil
+}
+
+// Kept reports whether a grant needs no new answer for the addresses a name resolves to now: no address of the local
+// network it does not keep; a public one, one of deck's machine (no grant opens it) or none needs none.
+func Kept(local []netip.Addr, now []netip.AddrPort) bool {
+	return !slices.ContainsFunc(now, func(a netip.AddrPort) bool {
+		return !standing(a.String()) && classOf(a.Addr(), strconv.Itoa(int(a.Port()))) == lan && !holds(local, a.Addr())
+	})
+}
+
+// holds reports whether ip is one of kept, an IPv4 one by the IPv6 forms that carry it too.
+func holds(kept []netip.Addr, ip netip.Addr) bool {
+	return slices.ContainsFunc(kept, func(k netip.Addr) bool { return plain(k) == plain(ip) })
+}
+
+// plain is ip unmapped, or the IPv4 address its NAT64 or 6to4 form carries.
+func plain(ip netip.Addr) netip.Addr {
+	ip = ip.Unmap()
+	if v4, ok := embedded(ip); ok {
+		return v4
+	}
+	return ip
+}
+
+// addrsOf are the addresses of addrs in their plain form, each once.
+func addrsOf(addrs []netip.AddrPort) []netip.Addr {
+	var out []netip.Addr
+	for _, a := range addrs {
+		if ip := plain(a.Addr()); !slices.Contains(out, ip) {
+			out = append(out, ip)
+		}
+	}
+	return out
+}
+
+func joined(addrs []netip.Addr) string {
+	ss := make([]string, len(addrs))
+	for i, a := range addrs {
+		ss[i] = a.String()
+	}
+	return strings.Join(ss, ", ")
 }
 
 var sideWord = map[bool]string{true: "the local network", false: "the internet"}

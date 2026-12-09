@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -94,7 +95,7 @@ func Grants(ctx context.Context, q *db.Queries, projectID int64) (manifest.Grant
 	}
 	out := make(manifest.Grants, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, manifest.Grant{Right: r.Name, Who: r.Who, Subject: r.Subject, Answer: r.Answer, Print: r.Print, Local: r.Local != 0, Marked: r.Marked != 0})
+		out = append(out, manifest.Grant{Right: r.Name, Who: r.Who, Subject: r.Subject, Answer: r.Answer, Print: r.Print, Local: addrsOf(r.Addrs), Marked: r.Marked != 0})
 	}
 	return out, nil
 }
@@ -113,11 +114,26 @@ func Rights(ctx context.Context, q *db.Queries, projectID int64) (*manifest.Mani
 	return m, g, err
 }
 
-// Grant keeps the owner's answer to a right of a project on one subject, from the device of act; local marks a
-// network name deck found led into the local network when the owner answered.
-func Grant(ctx context.Context, q *db.Queries, act registry.Actor, projectID int64, n registry.Need, answer string, local bool, now time.Time) error {
+// Grant keeps the owner's answer to a right of a project on one subject, from the device of act; local are the addresses
+// of the local network the owner saw a network name lead to; none keeps those of an always before.
+func Grant(ctx context.Context, q *db.Queries, act registry.Actor, projectID int64, n registry.Need, answer string, local []netip.Addr, now time.Time) error {
+	addrs := make([]string, len(local))
+	for i, a := range local {
+		addrs[i] = a.String()
+	}
 	return q.SetGrant(ctx, db.SetGrantParams{ProjectID: projectID, Name: n.Right, Who: manifest.WhomOf(n.Right, n.Who), Subject: n.Subject,
-		Answer: answer, Print: n.Print, DeviceID: store.ID(act.Device), CreatedAt: store.Time(now), Local: store.Bool(local)})
+		Answer: answer, Print: n.Print, DeviceID: store.ID(act.Device), CreatedAt: store.Time(now), Addrs: strings.Join(addrs, ",")})
+}
+
+// addrsOf are the addresses a grant row keeps, comma-separated.
+func addrsOf(s string) []netip.Addr {
+	var out []netip.Addr
+	for _, f := range strings.Split(s, ",") {
+		if a, err := netip.ParseAddr(f); err == nil {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // All are the current manifests of projects by project id, and the error of each that does not load.

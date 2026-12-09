@@ -208,6 +208,7 @@ func (a *Adapter) Run(ctx context.Context, req provider.Request) (provider.Resul
 		return provider.Result{}, err
 	}
 	b := a.box(req.Project, nil, req.Hosts)
+	b.Local = req.Local
 	dir, drop, err := provider.Turn(a.Home, a.dir())
 	if err != nil {
 		return provider.Result{}, err

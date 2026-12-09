@@ -293,7 +293,7 @@ func (s *Service) rightSet(ctx context.Context, act registry.Actor, in rightSetI
 				}
 				continue
 			}
-			if err := docs.Grant(ctx, q, act, p.ID, n, in.Answer, false, s.St.Now()); err != nil {
+			if err := docs.Grant(ctx, q, act, p.ID, n, in.Answer, nil, s.St.Now()); err != nil {
 				return err
 			}
 			if in.Marked == "" {
@@ -421,7 +421,7 @@ func (s *Service) Grant(ctx context.Context, q *db.Queries, act registry.Actor, 
 				continue
 			}
 			n.Print = m.PrintOf(n)
-			if err := docs.Grant(ctx, q, act, p.ID, n, manifest.Always, false, s.St.Now()); err != nil {
+			if err := docs.Grant(ctx, q, act, p.ID, n, manifest.Always, nil, s.St.Now()); err != nil {
 				return err
 			}
 		}

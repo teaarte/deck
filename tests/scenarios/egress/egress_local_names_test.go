@@ -46,11 +46,11 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 		})
 		return got
 	}
-	local := func(subject string) int {
-		var n int
+	local := func(subject string) string {
+		var s string
 		// Whether a grant is local deck shows nowhere but in the words of its row.
-		e.SQLRow(`SELECT local FROM right_grant WHERE subject = ? AND answer = 'always'`, subject).Scan(&n)
-		return n
+		e.SQLRow(`SELECT addrs FROM right_grant WHERE subject = ? AND answer = 'always'`, subject).Scan(&s)
+		return s
 	}
 
 	a := start("nasreader", "nas.test:8080")
@@ -58,11 +58,11 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 		t.Fatalf("the card shows the address the name resolves to and says the local network: %q", a.Text)
 	}
 	e.Answer(a.ID, "allow_always")
-	if local("nas.test:8080") != 1 {
-		t.Fatal("the owner's always to a name of a LAN address keeps the grant local")
+	if local("nas.test:8080") != "127.0.0.1" {
+		t.Fatal("the owner's always to a name of a LAN address keeps the grant local, at the address shown")
 	}
 	e.Must("deck.right_set", map[string]any{"project": "nasreader", "right": "network", "subject": "nas.test:8080", "answer": "always"}, nil)
-	if local("nas.test:8080") != 1 {
+	if local("nas.test:8080") != "127.0.0.1" {
 		t.Fatal("an always again on the Rights screen keeps the grant local")
 	}
 
@@ -71,7 +71,7 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 		t.Fatalf("the card of a public name shows its address and no local network: %q", a.Text)
 	}
 	e.Answer(a.ID, "allow_always")
-	if local("web.local-names.test:8080") != 0 {
+	if local("web.local-names.test:8080") != "" {
 		t.Fatal("a name of a public address is granted not local")
 	}
 
@@ -117,7 +117,7 @@ func TestAGrantOfALocalNameSaysItLeadsIntoTheLocalNetwork(t *testing.T) {
 }
 
 // TestAGrantedLocalNameReachesItsService: a name granted as one of the local network reaches its LAN service from an
-// HTTP tool and a script's box; its subdomain, a module that holds it not local and a script on a node do not.
+// HTTP tool and a script's box; its subdomain, a module whose owner said no to the LAN address and a script on a node do not.
 func TestAGrantedLocalNameReachesItsService(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -142,33 +142,22 @@ func TestAGrantedLocalNameReachesItsService(t *testing.T) {
 print(json.dumps({"name": fetch("http://nas.reach.test:%[1]s/"), "sub": fetch("http://sub.nas.reach.test:%[1]s/")}))
 `, port)
 	type reached struct{ Name, Sub any }
-	// module is a module of the manifest; local grants its network by the owner's always to the start request.
+	// module is a module of the manifest granted the name on the Rights screen; its start asks for the LAN address, local
+	// answers always to it, else no.
 	module := func(project string, local bool, before func()) reached {
 		t.Helper()
 		e.Project(project, manifest)
 		e.SaveScript(project, "scripts/main.py", script)
-		answer := "always"
-		if local {
-			answer = "revoke"
-		}
-		e.Must("deck.right_set", map[string]any{"project": project, "right": "network", "subject": "nas.reach.test", "answer": answer}, nil)
+		e.Must("deck.right_set", map[string]any{"project": project, "right": "network", "subject": "nas.reach.test", "answer": "always"}, nil)
 		if before != nil {
 			before()
 		}
 		id := e.Start(project, "collect", nil)
+		answer := "deny"
 		if local {
-			var ask harness.Ask
-			e.Until("the start request of "+project, func() bool {
-				for _, a := range e.Asks() {
-					if a.Process == id && strings.Contains(a.Text, "on your local network") {
-						ask = a
-						return true
-					}
-				}
-				return false
-			})
-			e.Answer(ask.ID, "allow_always")
+			answer = "allow_always"
 		}
+		e.Answer(startAsk(e, id, "127.0.0.1").ID, answer)
 		p := e.WaitState(id, "done", "error")
 		var got reached
 		_ = json.Unmarshal(p.Result, &got)
@@ -183,10 +172,10 @@ print(json.dumps({"name": fetch("http://nas.reach.test:%[1]s/"), "sub": fetch("h
 	}
 	seen := len(lan.Requests())
 	if got := module("plain", false, nil); got.Name != float64(403) {
-		t.Fatalf("a module that holds the name not local does not reach its LAN address: %+v", got)
+		t.Fatalf("a module whose owner said no to the LAN address does not reach it: %+v", got)
 	}
 	if code, out := e.Call("plain.page", map[string]any{}); code == 200 || strings.Contains(string(out), "nas ok") {
-		t.Fatalf("an HTTP tool of a name held not local is refused: %d %s", code, out)
+		t.Fatalf("an HTTP tool of a name held without its LAN address is refused: %d %s", code, out)
 	}
 	got := module("nodal", true, func() {
 		e.Must("deck.folder_add", map[string]any{"project": "nodal", "path": data, "name": "data", "node": "Mac"}, nil)

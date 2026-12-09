@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"deck2/internal/egress"
 	"deck2/internal/fault"
 	"deck2/internal/home"
 	"deck2/internal/txguard"
@@ -49,8 +50,9 @@ type Box struct {
 	Shared map[string]string `json:"shared,omitempty"`
 	// Hosts are what the door lets the box reach; nil is no network, "*" the public internet.
 	Hosts []string `json:"hosts,omitempty"`
-	// Local are the hosts of Hosts the owner granted as names of the local network; a node is sent Hosts alone.
-	Local []string `json:"local,omitempty"`
+	// Local are the names of Hosts the owner granted as of the local network, with the addresses each keeps; a node is
+	// sent Hosts alone.
+	Local []egress.Place `json:"local,omitempty"`
 	// Deck is the token of deck's side of the door.
 	Deck string `json:"deck,omitempty"`
 	// GPU opens the graphics card: /dev/dri on Linux.

@@ -48,9 +48,10 @@ func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string,
 	}
 	var work manifest.Grants
 	var missing []registry.Need
+	moved := movedOf(ctx, m, granted, needs)
 	for _, n := range needs {
 		asked := slices.IndexFunc(open, func(a db.Ask) bool { return startOf(a, n) })
-		held := m.Holds(granted, n)
+		held := m.Holds(granted, n) && !moved[n.Subject]
 		if !held && slices.ContainsFunc(allows, func(a Allow) bool { return a.meets(n) }) {
 			work = append(work, manifest.Grant{Right: n.Right, Who: manifest.WhomOf(n.Right, n.Who), Subject: n.Subject, Answer: manifest.Always})
 			held = true
@@ -82,7 +83,7 @@ func (g *Gateway) Start(ctx context.Context, act registry.Actor, command string,
 			missing = missing[:1]
 		}
 		if shared {
-			return g.moduleRequest(ctx, act, command, missing)
+			return g.moduleRequest(ctx, act, command, missing, moved)
 		}
 		a, err := g.startRequest(ctx, act, command, missing)
 		return a, nil, err
@@ -99,9 +100,28 @@ func (g *Gateway) cliOf(ctx context.Context, workspace int64, login string) stri
 	return c.Agent
 }
 
+// movedOf are the network names of needs a grant holds that now resolve to a local address it does not keep: each
+// asks the owner again. It resolves, so it runs outside any Tx.
+func movedOf(ctx context.Context, m *manifest.Manifest, granted manifest.Grants, needs []registry.Need) map[string]bool {
+	moved := map[string]bool{}
+	for _, n := range needs {
+		if n.Right != manifest.Network || !m.Holds(granted, n) {
+			continue
+		}
+		var local []netip.Addr
+		for _, p := range m.Policy(granted, n.Who).Granted {
+			if p.Host == n.Subject {
+				local = p.Local
+			}
+		}
+		moved[n.Subject] = !egress.Kept(local, egress.Resolve(ctx, n.Subject))
+	}
+	return moved
+}
+
 // moduleRequest is the one open request of the module of act for needs that the runs of its triggers wait on: the
-// one asked already, else a new one; no request when the owner answered each since.
-func (g *Gateway) moduleRequest(ctx context.Context, act registry.Actor, command string, needs []registry.Need) (int64, manifest.Grants, error) {
+// one asked already, else a new one; no request when the owner answered each since, but for a name that moved.
+func (g *Gateway) moduleRequest(ctx context.Context, act registry.Actor, command string, needs []registry.Need, moved map[string]bool) (int64, manifest.Grants, error) {
 	module := act
 	module.ProcessID = 0
 	a, err := g.startRequest(ctx, module, command, needs, func(ctx context.Context, q *db.Queries, needs []registry.Need) ([]registry.Need, db.Ask, error) {
@@ -113,7 +133,7 @@ func (g *Gateway) moduleRequest(ctx context.Context, act registry.Actor, command
 		if err != nil {
 			return nil, db.Ask{}, err
 		}
-		needs = slices.DeleteFunc(needs, func(n registry.Need) bool { return m.Holds(now, n) || now.Denies(n) })
+		needs = slices.DeleteFunc(needs, func(n registry.Need) bool { return m.Holds(now, n) && !moved[n.Subject] || now.Denies(n) })
 		for _, n := range needs {
 			if i := slices.IndexFunc(open, func(a db.Ask) bool { return startOf(a, n) }); i >= 0 {
 				return nil, open[i], nil
@@ -162,7 +182,7 @@ func NeedsSay(needs []registry.Need, shown map[string][]string) []string {
 func localShown(n registry.Need, shown map[string][]string) bool {
 	a := addrPorts(shown[n.Subject])
 	local, err := egress.LocalOf(a, a)
-	return n.Right == manifest.Network && err == nil && local
+	return n.Right == manifest.Network && err == nil && len(local) > 0
 }
 
 // shownOf are the addresses each network name of needs resolves to now, as host:port; none of a name that does not
@@ -203,13 +223,13 @@ func startText(command string, needs []registry.Need, shown map[string][]string)
 	return strings.Join(lines, "\n")
 }
 
-// sides are the network names an always to a request takes as of the local network, by the addresses the owner saw
-// and those they resolve to now; a name whose side changed draws the request again and refuses the answer.
-func (g *Gateway) sides(ctx context.Context, a db.Ask, f Frozen, answer string) (map[string]bool, error) {
+// sides are the local addresses an always to a request keeps of each network name, by the addresses the owner saw and
+// those it resolves to now; a name that moved since draws the request again and refuses the answer.
+func (g *Gateway) sides(ctx context.Context, a db.Ask, f Frozen, answer string) (map[string][]netip.Addr, error) {
 	if answer != AllowAlways || len(f.Shown) == 0 {
 		return nil, nil
 	}
-	local := map[string]bool{}
+	local := map[string][]netip.Addr{}
 	var moved []string
 	for _, n := range f.Needs() {
 		shown, ok := f.Shown[n.Subject]

@@ -1561,3 +1561,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   free model's `limit.refused`, its calls of the period refused for a limit, and `limit.refused_at`, the last of them
   (it was the start of the pause in force). A refused call is not in `deck.spend_list` nor in a model's `use`.
   Modules: nothing.
+- 2026-12-09: a name of `network` the owner granted as one of the local network reaches only the addresses the owner
+  saw in the request; when the name resolves to another local address, the next start of a run asks the owner again,
+  and until a yes its calls there are refused. A name granted at enabling or on the Rights screen reaches its local
+  address only after such a request. An agent's shell reaches a granted local name of `who: agent` through its door.
+  Modules: nothing.

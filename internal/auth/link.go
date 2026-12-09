@@ -41,12 +41,12 @@ type Asked struct {
 }
 
 // ErrAsked refuses a code while too many asked ones wait.
-var ErrAsked = errors.New("deck: too many devices ask to sign in right now; ask again in a few minutes")
+var ErrAsked = registry.Limited("too many devices ask to sign in right now; ask again in a few minutes")
 
 // Ask makes a code a browser of the origin signs in by once the owner approves it, bound to a secret of its own.
 func (a *Auth) Ask(o Origin, br Client) (Asked, error) {
-	if !o.Passkeys() {
-		return Asked{}, errors.New("deck: a browser signs in to deck only over https by a name; open deck at its https address")
+	if _, err := relying(o); err != nil {
+		return Asked{}, err
 	}
 	b := make([]byte, askedLen)
 	_, _ = rand.Read(b)

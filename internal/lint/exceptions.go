@@ -14,7 +14,7 @@ var exceptions = map[string][]string{
 		"internal/app/modules/module_data.go#Service.RestoreUpload",
 		"internal/app/modules/module_zip.go#Service.ReadUpload", "internal/app/snapshots/snapshot.go#BeforeUpdate",
 		"internal/app/updates/updates.go#sameFile", "internal/app/updates/updates.go#syncDir",
-		"internal/auth/codes.go#Auth.take", "internal/auth/origins.go#ReadOrigins", "internal/files/files.go#Ref.Open",
+		"internal/auth/codes.go#Auth.find", "internal/auth/origins.go#ReadOrigins", "internal/files/files.go#Ref.Open",
 		"internal/node/allow.go#ReadAllowed", "internal/node/join.go#Load", "internal/node/join.go#Move",
 		"internal/process/input.go#copyFile", "internal/process/log.go#Runner.Tail",
 		"internal/provider/codex/codex.go#Adapter.Terminal", "internal/provider/codex/codex.go#Adapter.box",

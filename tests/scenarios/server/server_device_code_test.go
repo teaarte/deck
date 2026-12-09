@@ -99,9 +99,8 @@ func signedByCode(t *testing.T, e *harness.Env, phone *harness.Passkey) string {
 	return cookie
 }
 
-// TestADeviceWithoutAPasskeySignsInByACodeTheOwnerApproves: a TV asks for a code and its QR, waits while the owner
-// has not approved it, the owner sees which device asks and approves it with a fresh touch, and the TV becomes a
-// device of its own with no passkey, which the owner revokes. spec: DATA-017, DDATA-017
+// TestADeviceWithoutAPasskeySignsInByACodeTheOwnerApproves: a TV's code, approved with a fresh touch by the owner who
+// sees which device asks, signs it in as a device with no passkey, which the owner revokes. spec: DATA-017, DDATA-017
 func TestADeviceWithoutAPasskeySignsInByACodeTheOwnerApproves(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithClock())

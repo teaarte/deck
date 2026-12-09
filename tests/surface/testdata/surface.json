@@ -6995,6 +6995,34 @@
       }
     },
     {
+      "name": "deck.device_approve",
+      "title": "Sign a device in by its code",
+      "description": "Signs in a device that cannot hold a passkey, such as a TV, by the code it shows, with the owner's fresh passkey: it becomes a device of its own with no passkey.",
+      "tool": "Signs in a device that cannot hold a passkey, such as a TV, by the code it shows, with the owner's fresh passkey: it becomes a device of its own with no passkey.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "The code of eight letters the device that asks to sign in shows",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:code",
+        "fresh",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.device_rename",
       "title": "Rename device",
       "description": "Renames a device of the owner.",
@@ -22745,6 +22773,7 @@
       "deck.connection_delete",
       "deck.connection_set",
       "deck.data_read",
+      "deck.device_approve",
       "deck.device_rename",
       "deck.device_revoke",
       "deck.devices_list",

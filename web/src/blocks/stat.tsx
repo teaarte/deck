@@ -33,10 +33,12 @@ function Stat({ p, d, port }: { p: BlockProps & Stated; d?: Data; port?: BlockPo
   const { t } = useTranslation();
   const opens = d?.actions?.find((a) => a.screen);
   const open = () => { if (opens) void press(port, opens); };
+  // A number with nothing to count and no word of its own for that stands out of sight.
+  if (d?.state === 'empty' && (d.quiet || !d.empty)) return null;
   let value;
   if (!d) value = <Pending />;
   else if (d.state === 'error') value = <Text span inherit c="red">{t('The source failed')}</Text>;
-  else if (d.state === 'empty') value = <Text span inherit c="dimmed" fz="sm" fw={500} data-empty>{d.empty || t('Nothing here')}</Text>;
+  else if (d.state === 'empty') value = <Text span inherit c="dimmed" fz="sm" fw={500} data-empty>{d.empty}</Text>;
   else value = <Value v={d.value} s={p} tone={d.tone} />;
   return (
     <Card className={`${b.block} ${s.stat}`} data-block data-surface="block" data-stat-block data-title={p.title} data-span={String(p.span ?? 1)} data-tone={d?.tone}

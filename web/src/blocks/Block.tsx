@@ -36,8 +36,10 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   tally('block');
   let body: ReactNode;
   const own = data?.state === 'empty' ? empty?.(data) : undefined;
-  // An empty block the server says is of no use stands out of sight.
-  if (data?.state === 'empty' && data.quiet) return null;
+  // An empty block the server says is of no use, or with no word of its own for nothing, stands out of sight; its
+  // buttons, filters or fold keep it drawn.
+  const kept = collapsed || !!data?.head?.length || !!data?.filters?.length;
+  if (data?.state === 'empty' && (data.quiet || (!data.empty && !own && !kept))) return null;
   if (!data) body = <Pending text={t('Loading…')} />;
   else if (data.state === 'error') {
     // A broken block says what broke and what to do in plain words; the error itself stays folded.
@@ -53,10 +55,10 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   }
   else if (own) body = own;
   else if (data.state === 'empty') {
-    body = (
+    body = data.empty && (
       <Group gap={8} c="dimmed" wrap="nowrap">
         <IconInbox size={18} stroke={1.5} />
-        <Text size="sm" c="dimmed" data-empty>{data.empty || t('Nothing here')}</Text>
+        <Text size="sm" c="dimmed" data-empty>{data.empty}</Text>
       </Group>
     );
   }

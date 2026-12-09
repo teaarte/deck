@@ -68,7 +68,7 @@ func buttons(r askView) []*manifest.Press {
 			a.Until = r.ExpiresAt
 		}
 		if r.Waits != "" && r.Project != "" {
-			out = append(out, &manifest.Press{Verb: "rights", Screen: "settings", Params: map[string]any{"tab": "Rights", "project": r.Project}})
+			out = append(out, &manifest.Press{Verb: "rights", Screen: "settings", Project: r.Project, Params: map[string]any{"tab": "Rights"}})
 		}
 		return out
 	case r.Kind == ask.KindSignIn && ask.Provider(db.Ask{Kind: r.Kind, Payload: string(r.Payload)}):

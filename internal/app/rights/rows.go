@@ -1,4 +1,4 @@
-package docs
+package rights
 
 import (
 	"cmp"
@@ -11,7 +11,7 @@ import (
 	"deck2/internal/store/db"
 )
 
-// RightRow is a right of a module on one subject: what it lets the module do in deck's words of the catalog, why in
+// RightRow is a right of a module on its subjects: what it lets the module do in deck's words of the catalog, why in
 // the module's own, and the owner's answer, empty while the module asks when it first needs it.
 type RightRow struct {
 	Project string `json:"project"`
@@ -34,22 +34,26 @@ type RightRow struct {
 	Exit bool `json:"exit"`
 	// Key says the owner's always to it takes a fresh passkey, so enabling the module does not give it in advance.
 	Key bool `json:"key"`
-	// State is the answer in the owner's words with the day it was given, and that it was never used; Icon the icon of
-	// the right.
+	// State is the answer in the owner's words with the day it was given, and that a right given was never used; Icon
+	// the icon of the right.
 	State string `json:"state"`
 	Icon  string `json:"icon"`
 	// Builtin marks a right of deck's own master, which deck grants and the owner does not answer.
 	Builtin bool `json:"builtin,omitempty"`
-	// Actions are the buttons a read gives a row: the first row of a module opens its report.
-	Actions []*manifest.Press `json:"actions,omitempty"`
-	// Hosts are the hosts of a network row, which a read of rights folds into one row. spec: GATE-019
-	Hosts []string `json:"hosts,omitempty"`
+	// Actions are the presses of the row: the owner's answers to it, or the trust of a module's data. spec: GATE-019
+	Actions []*manifest.Press `json:"actions"`
+	// Subjects are those of the like rights a read folds into the row, its own first; Details names them a line each.
+	Subjects []string `json:"subjects,omitempty"`
+	Details  string   `json:"details,omitempty"`
 	// UnusedDays are the whole days since the row was last used, or answered when it was not; 0 for neither.
 	UnusedDays int `json:"unused_days"`
 	// Marked says an answer of always to the network also holds on a turn that read text from outside.
 	Marked bool `json:"marked,omitempty"`
-	// local marks an answer of always to a name deck found led into the local network.
+	// local marks an answer of always to a name deck found led into the local network; shown is the subject as the
+	// owner reads it; posts says a read of the module sends a body on it.
 	local bool
+	shown string
+	posts bool
 }
 
 // RightRows are the rights m declares, a row a subject, with the owner's answers rows gives; then the answers to rights no
@@ -77,7 +81,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 			seen[key] = true
 			n := registry.Need{Right: d.Right, Who: d.Whom(), Subject: subject}
 			v := RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, d.Right), Right: d.Right, Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
-				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n)}
+				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n), posts: m.Posts(n)}
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
 				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Local != 0 && g.Answer == manifest.Always
 				v.Marked = g.Marked != 0 && g.Answer == manifest.Always
@@ -96,20 +100,17 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 		r, _ := manifest.RightOf(g.Name)
 		n := registry.Need{Right: g.Name, Who: g.Who, Subject: g.Subject}
 		out = append(out, RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, g.Name), Right: g.Name, Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
-			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject), Marked: g.Marked != 0 && g.Answer == manifest.Always})
+			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject), Marked: g.Marked != 0 && g.Answer == manifest.Always, posts: m.Posts(n)})
 	}
 	for i := range out {
+		out[i].shown = out[i].Subject
 		out[i].state(p, tr)
-		out[i].Icon = map[string]string{manifest.Network: "world", manifest.Login: "key", manifest.Data: "database", manifest.Files: "folder",
-			manifest.Money: "coin", manifest.Send: "send", manifest.Modules: "apps"}[out[i].Right]
-		if i == 0 {
-			out[i].Actions = []*manifest.Press{{Verb: "report", Screen: "rights-report", Params: map[string]any{"project": p.Name}}}
-		}
+		out[i].Icon = icons[out[i].Right]
 	}
 	return out
 }
 
-// state puts in v its answer in the owner's words with the day it was given, and that it was never used.
+// state puts in v its answer in the owner's words with the day it was given, and that a right given was never used.
 func (v *RightRow) state(p db.Project, tr func(string) string) {
 	state := map[string]string{manifest.Always: "always", manifest.No: "you said no"}[v.Answer]
 	switch {
@@ -125,44 +126,95 @@ func (v *RightRow) state(p db.Project, tr func(string) string) {
 	if v.At != "" && p.Builtin != 1 {
 		v.State += " · " + fmt.Sprintf(tr("given %s"), v.At[:min(10, len(v.At))])
 	}
-	if v.Used == "" {
+	if v.Used == "" && (v.Answer == manifest.Always || p.Builtin == 1) {
 		v.State += " · " + tr("never used")
 	}
 }
 
-// FoldHosts are the rows of one module of RightRows with its network rows of one whom and one answer folded into the
-// first of them: its hosts in Hosts, the whys apart, the last answer and use. spec: GATE-019
-func FoldHosts(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
+// Fold are the rows of one module of RightRows with its like rows, of one right, whom and answer, folded into the
+// first of them: their subjects in Subjects, the whys apart, the last answer and use. spec: GATE-019
+func Fold(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
 	out := make([]RightRow, 0, len(rows))
-	at := map[[7]string]int{}
+	at := map[[9]string]int{}
 	for _, r := range rows {
-		if r.Right != manifest.Network {
-			out = append(out, r)
-			continue
+		key := [9]string{r.Right, r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked), ""}
+		if r.posts {
+			key[8] = r.Subject
 		}
-		key := [7]string{r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked)}
+		r.Subjects = []string{r.Subject}
 		i, ok := at[key]
 		if !ok {
-			r.Hosts = []string{r.Subject}
 			at[key] = len(out)
 			out = append(out, r)
 			continue
 		}
 		f := &out[i]
-		f.Hosts = append(f.Hosts, r.Subject)
+		f.Subjects = append(f.Subjects, r.Subject)
+		f.shown += "\n" + r.shown
 		if r.Why != "" && !slices.Contains(strings.Split(f.Why, "; "), r.Why) {
 			f.Why = strings.TrimPrefix(f.Why+"; "+r.Why, "; ")
 		}
 		f.At, f.Used = max(f.At, r.At), max(f.Used, r.Used)
+		f.state(p, tr)
+	}
+	for i := range out {
+		f := &out[i]
+		names := strings.Split(f.shown, "\n")
+		if len(names) > 1 || f.Right == manifest.Send {
+			f.Details = strings.Join(f.Subjects, "\n")
+		}
+		if len(names) == 1 && f.shown == f.Subject {
+			continue
+		}
+		said := names
+		if len(names) > 3 {
+			said = []string{fmt.Sprintf(tr("%s and %d more"), strings.Join(names[:3], ", "), len(names)-3)}
+		}
 		var local []string
 		if f.local {
-			local = f.Hosts
+			local = said
 		}
-		f.Says = manifest.Says(tr, manifest.Network, f.Who, f.Hosts, local...)
-		f.state(p, tr)
+		f.Says = manifest.Says(tr, f.Right, f.Who, said, local...)
 	}
 	return out
 }
+
+// presses are the owner's answers a row takes, deck's one home of them: revoke what is given, give or refuse what
+// asks, ask again what was refused; the master's network says whether it reads pages after text from outside.
+func (v *RightRow) presses(tr func(string) string) {
+	set := func(answer string) map[string]any {
+		return map[string]any{"project": v.Project, "right": v.Right, "who": v.Who, "subject": v.Subject, "subjects": v.Subjects, "answer": answer}
+	}
+	press := func(label, icon, answer string) *manifest.Press {
+		return &manifest.Press{Label: tr(label), Icon: icon, Command: registry.Deck("right_set"), Params: set(answer)}
+	}
+	v.Actions = []*manifest.Press{}
+	network := v.Right == manifest.Network && v.Answer == manifest.Always
+	switch {
+	case v.Builtin && network && !v.Marked:
+		read := press("Read by its right", "world", manifest.Always)
+		read.Params["marked"], read.Confirm = "yes", true
+		v.Actions = append(v.Actions, read)
+	case v.Builtin && network:
+		ask := press("Ask me for each page", "hand-stop", manifest.Always)
+		ask.Params["marked"] = "no"
+		v.Actions = append(v.Actions, ask)
+	case v.Builtin:
+	case v.Answer == manifest.Always:
+		v.Actions = append(v.Actions, &manifest.Press{Verb: "revoke", Command: registry.Deck("right_set"), Params: set("revoke")})
+	case v.Answer == manifest.No:
+		v.Actions = append(v.Actions, press("Ask again", "arrow-back-up", "revoke"))
+		if v.Declared {
+			v.Actions = append(v.Actions, press("Allow always", "check", manifest.Always))
+		}
+	case v.Declared:
+		v.Actions = append(v.Actions, press("Allow always", "check", manifest.Always), press("Say no", "ban", manifest.No))
+	}
+}
+
+// icons are the icons of the rights of the catalog.
+var icons = map[string]string{manifest.Network: "world", manifest.Login: "key", manifest.Data: "database", manifest.Files: "folder",
+	manifest.Money: "coin", manifest.Send: "send", manifest.Modules: "apps"}
 
 // Used is when a module last used a right on a subject, empty when it did not.
 type Used func(project int64, right, subject string) string

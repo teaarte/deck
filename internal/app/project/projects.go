@@ -114,7 +114,7 @@ func (s *Service) viewProject(ctx context.Context, p db.Project, m *manifest.Man
 	v.Revision = m.Revision
 	v.Title, v.Icon, v.Screens = manifest.Nav(p.Name, m, ws)
 	if p.Status == store.ProjectDraft {
-		for _, r := range docs.RightRows(p, m, nil, func(t string) string { return t }, nil) {
+		for _, r := range s.Rights(p, m, nil, func(t string) string { return t }) {
 			switch {
 			case r.Right == manifest.Send:
 				v.Asks = append(v.Asks, r.Subject)

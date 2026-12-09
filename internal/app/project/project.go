@@ -53,6 +53,8 @@ type Service struct {
 	ScriptsAt func(ctx context.Context, projectID int64) (process.Place, error)
 	// Theme is the theme a workspace wears.
 	Theme func(ctx context.Context, workspace int64) string
+	// Rights are the rights m declares, a line a subject, with the owner's answers gs gives, in the words of tr.
+	Rights func(p db.Project, m *manifest.Manifest, gs []db.RightGrant, tr func(string) string) []RightLine
 	// Ungranted are the rights a manifest declares the owner has not answered, in deck's words.
 	Ungranted func(ctx context.Context, p db.Project, m *manifest.Manifest) []string
 	// GrantDeclared answers always to the declared rights whose always takes no passkey, Grant to those give says.

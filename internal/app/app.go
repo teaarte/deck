@@ -267,8 +267,8 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		PrepareLater: a.Documents.PrepareLater, Noted: a.Feed.Noted, CheckScreens: a.Screens.CheckScreens,
 		Unassigned: a.Models.Unassigned, Missing: a.missingPrograms, Secrets: &a.Secrets,
 		Where: a.Providers.Where, ScriptsAt: a.Folders.ScriptsAt,
-		Theme:     a.Themes.Current,
-		Ungranted: a.Rights.Ungranted, GrantDeclared: a.Rights.GrantDeclared, Grant: a.Rights.Grant, TellRights: a.Rights.TellRights,
+		Theme:  a.Themes.Current,
+		Rights: rightLines, Ungranted: a.Rights.Ungranted, GrantDeclared: a.Rights.GrantDeclared, Grant: a.Rights.Grant, TellRights: a.Rights.TellRights,
 		Starter: appmodules.Starter, Uploads: &a.Modules, ReadFolder: appmodules.ReadFolder}
 	a.Rights = rights.Service{St: st, Registry: a.Registry, StopServer: a.Host.Stop}
 	a.Modules = appmodules.Service{St: st, Home: h, Gateway: a.Gateway, Snapshot: a.Snapshots.BeforeDelete, Keep: a.Files.Keep,
@@ -492,4 +492,13 @@ func (a *App) aside(ctx context.Context, running *atomic.Bool, now time.Time, wo
 	}) {
 		running.Store(false)
 	}
+}
+
+// rightLines are the rows of app/rights a subject each, as app/project reads them.
+func rightLines(p db.Project, m *manifest.Manifest, gs []db.RightGrant, tr func(string) string) []project.RightLine {
+	var out []project.RightLine
+	for _, r := range rights.RightRows(p, m, gs, tr, nil) {
+		out = append(out, project.RightLine{Right: r.Right, Subject: r.Subject, Says: r.Says, Why: r.Why, Answer: r.Answer, Declared: r.Declared, Key: r.Key})
+	}
+	return out
 }

@@ -186,7 +186,7 @@ func TestRightsListSpeaksTheOwnersWords(t *testing.T) {
 	e.Must("deck.project_import", map[string]any{"folder": dir, "name": "news"}, nil)
 	type row struct {
 		Right, Who, Subject, Says, Why, Answer string
-		Hosts                                  []string
+		Subjects                               []string
 		UnusedDays                             int `json:"unused_days"`
 	}
 	list := func(project string) []row {
@@ -207,7 +207,7 @@ func TestRightsListSpeaksTheOwnersWords(t *testing.T) {
 			data = append(data, r)
 		}
 	}
-	if len(net) != 1 || !slices.Equal(net[0].Hosts, []string{"a.example", "b.example", "c.example"}) {
+	if len(net) != 1 || !slices.Equal(net[0].Subjects, []string{"a.example", "b.example", "c.example"}) {
 		t.Fatalf("the hosts of the module fold into one row: %+v", rows)
 	}
 	if len(data) != 1 || !strings.Contains(data[0].Says, "clips") || strings.Contains(data[0].Says, "clips.clips") {
@@ -226,10 +226,10 @@ func TestRightsListSpeaksTheOwnersWords(t *testing.T) {
 		t.Fatalf("money shows only for a connection that may cost, not a free local one: %v", money)
 	}
 
-	e.Must("deck.right_set", map[string]any{"project": "news", "right": "network", "subject": net[0].Subject, "hosts": net[0].Hosts, "answer": "always"}, nil)
+	e.Must("deck.right_set", map[string]any{"project": "news", "right": "network", "subject": net[0].Subject, "subjects": net[0].Subjects, "answer": "always"}, nil)
 	e.Clock.Add(15 * 24 * time.Hour)
 	for _, r := range list("news") {
-		if r.Right == "network" && (r.Answer != "always" || len(r.Hosts) != 3 || r.UnusedDays < 14) {
+		if r.Right == "network" && (r.Answer != "always" || len(r.Subjects) != 3 || r.UnusedDays < 14) {
 			t.Fatalf("one press answers every host of the row, and a grant unused for 15 days counts them: %+v", r)
 		}
 	}

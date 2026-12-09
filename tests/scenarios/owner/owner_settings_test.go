@@ -970,22 +970,23 @@ func TestRightsTabIsCardsByCategory(t *testing.T) {
 	}
 	numbered := regexp.MustCompile(`#\d`)
 	tab := map[string]any{"tab": "Rights"}
-	for _, title := range []string{"Network", "Subscription login", "Your data", "Files and folders", "Money", "Sending in your name", "Other modules"} {
-		d, raw := block(title, tab)
-		var n float64
-		if err := json.Unmarshal(d["value"], &n); err != nil {
-			t.Fatalf("the card %s counts its rights: %s", title, d["value"])
+	d, raw := block("Rights by group", tab)
+	var titles []string
+	for _, it := range harness.BlockData[[]harness.ListItem](t, d["items"]) {
+		titles = append(titles, it.Title)
+		if it.Title == "Network" && it.Text != "given: 3 · unused 14 days or more: 2" {
+			t.Fatalf("the network card counts the hosts given to both modules and those unused: %+v", it)
 		}
-		if title == "Network" && n < 3 {
-			t.Fatalf("the network card counts the rows of both modules and the master: %v", n)
-		}
-		if numbered.MatchString(raw) {
-			t.Fatalf("the Rights tab shows no process number: %s", raw)
-		}
+	}
+	if !slices.Equal(titles, []string{"Network", "Subscription login", "Your data", "Files and folders", "Money", "Sending in your name", "Other modules"}) {
+		t.Fatalf("a card a right of the catalog: %v", titles)
+	}
+	if numbered.MatchString(raw) {
+		t.Fatalf("the Rights tab shows no process number: %s", raw)
 	}
 
 	network := map[string]any{"tab": "Rights", "dialog": "right", "params": `{"right": "network"}`}
-	d, raw := block("By module", network)
+	d, raw = block("By module", network)
 	items := harness.BlockData[[]harness.ListItem](t, d["items"])
 	revokes := map[string]bool{}
 	for _, it := range items {

@@ -23,7 +23,7 @@
       {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string((held_ask ?? 0) != 0 ? held_ask : ask)"},
         "when": "(held_ask ?? 0) != 0 || (wait?.reason ?? '') == 'answer' && (ask ?? 0) != 0"},
       {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string(waits_ask)"}, "when": "(waits_ask ?? 0) != 0 && (ask ?? 0) != waits_ask"},
-      {"verb": "rights", "screen": "settings", "params": {"tab": "Rights", "project": "=project"}, "when": "(why_waits ?? '') != ''"},
+      {"verb": "rights", "screen": "settings", "project": "=project", "params": {"tab": "Rights"}, "when": "(why_waits ?? '') != ''"},
       {"verb": "open", "screen": "process", "record": "=held_by", "when": "(held_by ?? 0) != 0"},
       {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=trust"}, "when": "(trust ?? '') != ''"},
       {"verb": "retry", "command": "deck.process_retry", "params": {"process": "=id"}, "when": "retry ?? false"},

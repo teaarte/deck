@@ -30,7 +30,7 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 		return `[...document.querySelectorAll('[data-group="` + group + `"] [data-item]')].find((r) => r.innerText.includes('` + text + `'))`
 	}
 	card := func(title string) string {
-		return `[...document.querySelectorAll('[data-stat-block]')].find((x) => x.dataset.title === '` + title + `')`
+		return `[...document.querySelectorAll('[data-item]')].find((x) => x.innerText.split('\n')[0].trim() === '` + title + `')`
 	}
 	b := Open(t)
 	for _, size := range []struct {
@@ -40,9 +40,9 @@ print(json.dumps({"got": [fetch("`+svc.URL+`/a"), fetch("`+svc.URL+`/b")]}))
 		e.Must("deck.right_set", map[string]any{"project": "notes", "right": "send", "subject": "post", "answer": "always"}, nil)
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/settings?tab=Rights")
-		// notes holds send and reach declares it and asks: the card counts both.
-		b.until(size.name+": a card a right of the catalog, each with its count", `document.querySelectorAll('[data-stat-block]').length >= 7 && `+
-			card("Sending in your name")+`?.querySelector('[data-stat]')?.innerText.trim() === '2'`)
+		// notes holds send and reach declares it and asks: the card counts the one given.
+		b.until(size.name+": a card a right of the catalog, each with its count", `document.querySelectorAll('[data-item]').length >= 7 && `+
+			card("Sending in your name")+`?.innerText.includes('given: 1')`)
 		b.shot("rights-cards-" + size.name)
 		if got := b.eval(`String(document.documentElement.scrollWidth <= window.innerWidth)`); got != "true" {
 			t.Fatalf("%s: Rights does not scroll sideways", size.name)

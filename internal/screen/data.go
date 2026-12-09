@@ -364,7 +364,7 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 			}
 			acts = append(acts, a)
 		}
-		if b.Item.Actions != "" && r.deck() {
+		if b.Item.Actions != "" && r.shipped() {
 			if v, err := r.eval(b.Item.Actions, it); err == nil {
 				acts = append(acts, given(v)...)
 			}

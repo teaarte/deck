@@ -267,9 +267,9 @@ func TestAModuleExportedToAZipImportsAsADraftWithWhatItMayDo(t *testing.T) {
 
 	var rights []struct{ Right, Subject, Says, Why string }
 	e.Must("deck.rights_list", map[string]any{"project": "links-shared"}, &rights)
-	if !slices.Contains(rights, struct{ Right, Subject, Says, Why string }{"send", "post_link", "it acts in your name: post_link", "shares the links you pick to your feed service"}) ||
+	if !slices.Contains(rights, struct{ Right, Subject, Says, Why string }{"send", "share", "it acts in your name: Share a link, post_link, delete_link", "shares the links you pick to your feed service"}) ||
 		!slices.Contains(rights, struct{ Right, Subject, Says, Why string }{"network", "news.example.com", "its programs reach news.example.com and may send its data there", "reads the news it rates"}) {
-		t.Fatalf("what a draft may do is a row a subject: %+v", rights)
+		t.Fatalf("what a draft may do is a row a right and answer, a command by its title: %+v", rights)
 	}
 	draft := false
 	for _, b := range e.View("", "settings", nil).All() {

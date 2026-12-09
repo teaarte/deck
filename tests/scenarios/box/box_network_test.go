@@ -229,12 +229,12 @@ func TestAModuleRequestForHostsClosesOnceTheyAreAnswered(t *testing.T) {
 			e.Answer(asks[0].ID, "deny")
 			var rows []struct {
 				Right, Subject, Answer string
-				Hosts                  []string
+				Subjects               []string
 			}
 			e.Must("deck.rights_list", map[string]any{"project": "tools"}, &rows)
 			got := map[string]string{}
 			for _, r := range rows {
-				for _, h := range append(r.Hosts, r.Subject) {
+				for _, h := range append(r.Subjects, r.Subject) {
 					got[h] = r.Answer
 				}
 			}

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"deck2/internal/access"
-	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
@@ -130,9 +129,9 @@ func (s *Service) rightsReport(ctx context.Context, act registry.Actor, in right
 		case outside:
 			r.Group, r.Says = tr("Read text from outside deck"), tr("Turns that read text from outside deck")
 		case manifest.Money:
-			r.Group, r.Says = docs.RightGroup(tr, r.Right), tr("Paid model calls")
+			r.Group, r.Says = RightGroup(tr, r.Right), tr("Paid model calls")
 		default:
-			r.Group, r.Says = docs.RightGroup(tr, r.Right), manifest.Says(tr, r.Right, "", []string{r.Subject})
+			r.Group, r.Says = RightGroup(tr, r.Right), manifest.Says(tr, r.Right, "", []string{r.Subject})
 		}
 		unit := map[string]string{manifest.Network: "requests: %d", manifest.Login: "turns: %d", outside: "turns: %d"}[r.Right]
 		parts := []string{fmt.Sprintf(tr(cmp.Or(unit, "calls: %d")), r.Count)}

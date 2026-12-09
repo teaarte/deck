@@ -308,6 +308,11 @@ func (r *renderer) node(id, kind, title, description string) *protocol.Node {
 
 func (r *renderer) deck() bool { return r.req.Project.ID == 0 }
 
+// shipped says the screen is deck's own, drawn for deck or for a module that has no screen of its name.
+func (r *renderer) shipped() bool {
+	return r.deck() || r.req.Manifest == nil || r.req.Manifest.Screen(r.req.Screen.Name) == nil
+}
+
 // withParam is an expression environment with the parameters of the screen, or a widget's in, as param.
 func (r *renderer) withParam(env map[string]any) map[string]any {
 	if len(r.req.Screen.Params) == 0 && r.req.In == nil {

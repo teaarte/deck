@@ -131,11 +131,11 @@
       ]},
       {"title": "Rights", "icon": "shield-check", "blocks": [
           {"type": "list", "title": "Rights", "icon": "shield-check", "source": {"from": "deck.rights_list", "where": "!(builtin ?? false)"}, "empty": "It asks for no rights",
-            "item": {"title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'"},
-            "head": [{"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=rows[0].project"}, "when": "len(rows) > 0"}],
-            "actions": [
-              {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=project"}, "when": "any(actions ?? [], .command == 'deck.project_trust')"},
-              {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"}]}
+            "item": {"group": "title", "title": "says", "text": "why", "details": "details ?? ''", "icon": "icon", "since": "used ?? ''", "meta": "state",
+              "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
+            "head": [{"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=rows[0].project"}, "when": "len(rows) > 0"},
+              {"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "params": {"project": "=rows[0].project"},
+                "when": "any(rows, .answer == 'always' && .unused_days >= 14)"}]}
       ]},
       {"title": "Keeping", "icon": "archive", "blocks": [
         {"type": "table", "title": "Keeping", "icon": "archive", "source": {"from": "deck.settings_list", "where": "name startsWith 'keep_'"},

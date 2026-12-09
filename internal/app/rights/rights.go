@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -23,7 +24,7 @@ import (
 
 // uses are when the modules of a workspace last used each right on each subject: the journal, the logins of their
 // turns and their paid model calls; a subject of the network covers the hosts it reached as egress does.
-func uses(ctx context.Context, q *db.Queries, workspace int64) (docs.Used, error) {
+func uses(ctx context.Context, q *db.Queries, workspace int64) (Used, error) {
 	rs, err := q.ListWorkspaceUses(ctx, workspace)
 	if err != nil {
 		return nil, err
@@ -53,8 +54,9 @@ type rightsListIn struct {
 	Lang    string `opt:"" desc:"Language of the words, such as ru; English without one"`
 }
 
-// rightsList is what each module declares it may ask for and the owner's answers.
-func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsListIn) ([]docs.RightRow, error) {
+// rightsList is what each module declares it may ask for and the owner's answers, the like rights of a module folded
+// into one row with the presses of its answers.
+func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsListIn) ([]RightRow, error) {
 	var ps []db.Project
 	if in.Project != "" || act.Confined() {
 		p, err := access.Project(ctx, s.St.Q, act, in.Project)
@@ -80,7 +82,7 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 		return nil, err
 	}
 	now := s.St.Now()
-	out := []docs.RightRow{}
+	out := []RightRow{}
 	for _, p := range ps {
 		m, err := docs.Manifest(ctx, s.St.Q, p)
 		if err != nil {
@@ -93,25 +95,24 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 		if err != nil {
 			return nil, err
 		}
-		rows := docs.RightRows(p, m, gs, tr, usedAt)
-		var report []*manifest.Press
-		if len(rows) > 0 {
-			report = rows[0].Actions
-		}
+		rows := RightRows(p, m, gs, tr, usedAt)
 		// spec: GATE-019, DGATE-012
-		rows = slices.DeleteFunc(rows, func(r docs.RightRow) bool { return r.Right == manifest.Money && !paid(r.Subject) })
+		rows = slices.DeleteFunc(rows, func(r RightRow) bool { return r.Right == manifest.Money && !paid(r.Subject) })
 		desc := s.description(ctx, p, m)
 		for i, r := range rows {
 			if upgrade.Traced(r.Why) {
 				rows[i].Why = desc
 			}
-			if r.Right == manifest.Data && !slices.Contains(m.Services(), r.Subject) && !m.Posts(registry.Need{Right: r.Right, Subject: r.Subject}) {
-				rows[i].Says = manifest.Says(tr, manifest.Data, "", []string{s.dataName(ctx, p.WorkspaceID, tr, r.Subject)})
+			switch {
+			case r.Right == manifest.Data && !slices.Contains(m.Services(), r.Subject) && !r.posts:
+				rows[i].shown = s.dataName(ctx, p.WorkspaceID, tr, r.Subject)
+			case r.Right == manifest.Send:
+				rows[i].shown = s.commandTitle(ctx, p, m, r.Subject)
 			}
 		}
-		rows = docs.FoldHosts(p, rows, tr)
+		rows = Fold(p, rows, tr)
 		for i, r := range rows {
-			rows[i].Actions = nil
+			rows[i].presses(tr)
 			if last := max(r.Used, r.At); last != "" {
 				if t, err := store.ParseTime(last); err == nil {
 					rows[i].UnusedDays = max(0, int(now.Sub(t).Hours()/24))
@@ -121,19 +122,37 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 		if p.Untrusted != "" {
 			rows = append(rows, trustRow(p, m, tr))
 		}
-		if len(rows) > 0 {
-			rows[0].Actions = slices.Concat(report, rows[0].Actions)
-		}
 		out = append(out, rows...)
 	}
 	return out, nil
 }
 
-// trustRow is the data row of a module whose own data holds text from outside, which the owner trusts by its button.
-func trustRow(p db.Project, m *manifest.Manifest, tr func(string) string) docs.RightRow {
-	return docs.RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: docs.RightGroup(tr, manifest.Data), Right: manifest.Data,
-		Subject: p.Name, Says: tr("its data holds text from outside"), State: tr("from outside"), Icon: "database",
+// trustRow is the data row of a module whose own data holds text from outside, which the owner trusts by its button
+// once checked: deck says in words what the mark does.
+func trustRow(p db.Project, m *manifest.Manifest, tr func(string) string) RightRow {
+	return RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, manifest.Data), Right: manifest.Data,
+		Subject: p.Name, Says: tr("its data holds text from outside"), Icon: "database", State: tr("from outside"),
+		Why:     tr("A turn that reads it is marked: it asks you before it goes out of deck. Trust the data once you checked it, and its turns are no longer marked."),
 		Actions: []*manifest.Press{{Verb: "trust", Confirm: true, Command: registry.Deck("project_trust"), Params: map[string]any{"project": p.Name}}}}
+}
+
+// commandTitle is a command a right of send names by its title in the owner's words, the name when deck has none.
+func (s *Service) commandTitle(ctx context.Context, p db.Project, m *manifest.Manifest, name string) string {
+	if c := m.Command(name); c != nil && c.Title != "" {
+		return cmp.Or(m.I18n[registry.Lang(ctx)][c.Title], c.Title)
+	}
+	if s.Registry == nil {
+		return name
+	}
+	full := name
+	if !strings.Contains(name, ".") {
+		full = p.Name + "." + name
+	}
+	c, err := s.Registry.Lookup(ctx, p.WorkspaceID, full)
+	if err != nil || c.Title == "" {
+		return name
+	}
+	return manifest.Tr(words.In(registry.Lang(ctx)), c.Title)
 }
 
 // paid says a subject of money may cost: free only for a local connection, or one whose models, or the model, are
@@ -204,22 +223,19 @@ func (s *Service) dataName(ctx context.Context, workspace int64, tr func(string)
 }
 
 type rightSetIn struct {
-	Project string   `type:"project" desc:"Project name"`
-	Right   string   `desc:"The right of the catalog" enum:"network|login|data|files|money|send|modules"`
-	Who     string   `opt:"" desc:"Of network: programs, the default, or agent" enum:"programs|agent|"`
-	Subject string   `desc:"What the right is on, as the module declares it: a host, a project, a command, a folder"`
-	Hosts   []string `opt:"" desc:"Of network: the hosts of a row of rights_list, answered alike with subject"`
-	Answer  string   `desc:"always: the module uses it without asking; no: it does not, and does not ask; revoke: forget the answer, so it asks again" enum:"always|no|revoke"`
-	Marked  string   `opt:"" desc:"Of the master's network with always: yes, it also reads pages after a turn read text from outside; no, it asks for each such page" enum:"yes|no|"`
+	Project  string   `type:"project" desc:"Project name"`
+	Right    string   `desc:"The right of the catalog" enum:"network|login|data|files|money|send|modules"`
+	Who      string   `opt:"" desc:"Of network: programs, the default, or agent" enum:"programs|agent|"`
+	Subject  string   `desc:"What the right is on, as the module declares it: a host, a project, a command, a folder"`
+	Subjects []string `opt:"" desc:"The subjects of a row of rights_list, answered alike with subject"`
+	Answer   string   `desc:"always: the module uses it without asking; no: it does not, and does not ask; revoke: forget the answer, so it asks again" enum:"always|no|revoke"`
+	Marked   string   `opt:"" desc:"Of the master's network with always: yes, it also reads pages after a turn read text from outside; no, it asks for each such page" enum:"yes|no|"`
 }
 
-// needs are the needs a call of right_set answers: one a subject, the hosts of a network row with it.
+// needs are the needs a call of right_set answers: one a subject, those of its row with it.
 func (in rightSetIn) needs() ([]registry.Need, error) {
 	subjects := []string{strings.TrimSpace(in.Subject)}
-	if len(in.Hosts) > 0 && in.Right != manifest.Network {
-		return nil, registry.Invalid("hosts are of the right network alone")
-	}
-	for _, h := range in.Hosts {
+	for _, h := range in.Subjects {
 		if h = strings.TrimSpace(h); !slices.Contains(subjects, h) {
 			subjects = append(subjects, h)
 		}
@@ -310,6 +326,7 @@ const unusedDays = 14
 
 type rightRevokeIn struct {
 	Project string `type:"project" opt:"" desc:"Project name; every module of the workspace when left out"`
+	Right   string `opt:"" desc:"The right of the catalog whose unused answers go; every right when left out" enum:"network|login|data|files|money|send|modules|"`
 }
 
 // revoked is how many answers right_revoke forgot.
@@ -334,10 +351,10 @@ func (s *Service) rightRevoke(ctx context.Context, act registry.Actor, in rightR
 	}
 	n := 0
 	for _, r := range rows {
-		if r.Builtin || r.Answer != manifest.Always || r.UnusedDays < unusedDays {
+		if r.Builtin || r.Answer != manifest.Always || r.UnusedDays < unusedDays || in.Right != "" && r.Right != in.Right {
 			continue
 		}
-		if _, err := s.rightSet(ctx, act, rightSetIn{Project: r.Project, Right: r.Right, Who: r.Who, Subject: r.Subject, Hosts: r.Hosts, Answer: "revoke"}); err != nil {
+		if _, err := s.rightSet(ctx, act, rightSetIn{Project: r.Project, Right: r.Right, Who: r.Who, Subject: r.Subject, Subjects: r.Subjects, Answer: "revoke"}); err != nil {
 			return nil, err
 		}
 		n++
@@ -423,7 +440,7 @@ func (s *Service) Ungranted(ctx context.Context, p db.Project, m *manifest.Manif
 		return nil
 	}
 	var out []string
-	for _, v := range docs.RightRows(p, m, gs, func(t string) string { return t }, nil) {
+	for _, v := range RightRows(p, m, gs, func(t string) string { return t }, nil) {
 		if v.Declared && v.Answer == "" {
 			out = append(out, v.Says)
 		}
@@ -460,16 +477,57 @@ func (s *Service) tell(ctx context.Context, workspace int64, mark string) {
 	}
 }
 
+// group is a right of the catalog over the modules of a workspace: how many subjects the owner gave and how many of
+// those went unused for unusedDays, in the owner's words.
+type group struct {
+	Right  string `json:"right" enum:"network|login|data|files|money|send|modules"`
+	Title  string `json:"title"`
+	Icon   string `json:"icon"`
+	Given  int    `json:"given"`
+	Unused int    `json:"unused"`
+	Text   string `json:"text"`
+}
+
+// rightGroups are the rights of the catalog, a group each, counted over the rows of rights_list but deck's own.
+// spec: GATE-019
+func (s *Service) rightGroups(ctx context.Context, act registry.Actor, in rightsListIn) ([]group, error) {
+	rows, err := s.rightsList(ctx, act, in)
+	if err != nil {
+		return nil, err
+	}
+	ws := words.In(registry.Lang(ctx))
+	tr := func(t string) string { return manifest.Tr(ws, t) }
+	out := []group{}
+	for _, c := range manifest.Catalog {
+		g := group{Right: c.Name, Title: tr(c.Title), Icon: icons[c.Name]}
+		for _, r := range rows {
+			if r.Right != c.Name || r.Builtin || r.Answer != manifest.Always {
+				continue
+			}
+			g.Given += len(r.Subjects)
+			if r.UnusedDays >= unusedDays {
+				g.Unused += len(r.Subjects)
+			}
+		}
+		g.Text = fmt.Sprintf(tr("given: %d · unused 14 days or more: %d"), g.Given, g.Unused)
+		out = append(out, g)
+	}
+	return out, nil
+}
+
 func (s *Service) rightsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("rights_list", "Rights of modules",
-			"Lists the rights of deck's catalog each module declares it may ask for, a row a subject, the hosts of one answer in one row: what it lets the module do in deck's words, why in the module's, the owner's answer, always or no, or none while it asks when first used, and the days it was not used; then the answers to rights no manifest names, such as a command of deck.",
+			"Lists the rights of deck's catalog each module declares it may ask for, the like subjects of one right and one answer in one row: what it lets the module do in deck's words, a command by its title, why in the module's, the owner's answer, always or no, or none while it asks when first used, the days it was not used and the presses of its answers; then the answers to rights no manifest names, such as a command of deck.",
 			registry.OwnerSide, s.rightsList).Brief("key", "title", "state").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
+		registry.Read("right_groups_list", "Rights by group",
+			"Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
+			registry.OwnerSide, s.rightGroups).Brief("right", "title", "text").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Def("right_set", "Answer a right",
 			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always),
 		registry.Def("right_revoke", "Revoke unused rights",
-			"Forgets every answer of always of a module, or of every module, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+			"Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
 			registry.OwnerOnly, s.rightRevoke).Stays(),
 		registry.Def("project_trust", "Trust the data of a module",
 			"Takes off a module the mark that its data holds text from outside deck, once the owner checked it: turns that read its data are no longer marked for it. A turn marked already stays marked.",

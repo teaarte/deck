@@ -56,7 +56,8 @@ hold; look inside a package for the rest.
   import `internal/gateway` and `internal/process`, so they cannot sit by the proxy `internal/modelproxy` in its layer;
   connections and models are set in `app/providers`); `app/web` — `web_search`, `web_fetch`;
   `app/project` — a project, its manifest and save checks, its import as a draft and its readiness; `app/rights` — the
-  rights of modules, the owner's answers and their report; `app/modules` — a module as a folder, a .zip, a starter, its
+  rights of modules, their rows (`RightRows`, the like folded by `Fold`, the presses of the answers), the owner's
+  answers and their report; `app/modules` — a module as a folder, a .zip, a starter, its
   data; `app/frame` — the reads of the frame: the menu with its pulse, Today, the layout of the tiles,
   `commands_list` and `command_describe`; `app/screens` — `screen_get`, the check of screens, forms, the shipped screens.
   `app/use` — how the owner uses each module: the screens and tabs the owner's devices read and the commands the
@@ -83,7 +84,7 @@ hold; look inside a package for the rest.
   one reader of an object schema (`ObjectOf`), one reference to a secret (`SecretRef`), defaults in one step of
   `Parse`.
 - `internal/docs` — documents with revisions, skill files, the manifest reader and the owner's answers to its rights
-  (`Rights`, `Grant`, the table `right_grant`, a row a subject `RightRows`); `Ship` lays out what deck ships (master, skills) with a merge of others' edits and removal.
+  (`Rights`, `Grant`, the table `right_grant`); `Ship` lays out what deck ships (master, skills) with a merge of others' edits and removal.
 - `internal/process` — the runner of processes: turns of agents, scripts, tools and models, slots, resume, the
   deadlines (`Due`), the hand-on of a refused or silent turn to the next model (`handon.go`, `watch.go`), what a
   process left (`left.go`); what it needs from deck is `Deps`, the rest of deck as three ports it declares

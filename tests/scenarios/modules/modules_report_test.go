@@ -170,8 +170,8 @@ func TestTodaySaysHowManyRequestsTheDayBroughtAndWhatRunsWithTheNetwork(t *testi
 	}
 }
 
-// TestRightsGroupByModuleOrByRight: a module's rights stand under it, and a card of a right opens its modules; a row of
-// deck's master has no buttons, the first row of a module opens its report. spec: GATE-019
+// TestRightsGroupByModuleOrByRight: a module's rights stand in its settings by right, and a card of a right opens its
+// modules; a row of deck's master has no buttons, a module's rights open its report. spec: GATE-019
 func TestRightsGroupByModuleOrByRight(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -203,9 +203,13 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 		}
 		return out
 	}
-	byModule := read("Rights", `{"project": "notes"}`)
-	if g := groups(byModule); len(g) != 1 || !slices.Equal(g["notes"], []string{"Sending in your name"}) {
-		t.Fatalf("a module's rights under the module: %+v", g)
+	mine := e.ScreenBlock("notes", "settings", "Rights", nil)
+	var byModule []item
+	if err := json.Unmarshal(mine["items"], &byModule); err != nil {
+		t.Fatal(err)
+	}
+	if len(byModule) != 1 || byModule[0].Group != "Sending in your name" {
+		t.Fatalf("a module's rights in its settings, by right: %+v", byModule)
 	}
 	if g := groups(read("By module", `{"right": "send"}`)); len(g["notes"]) != 1 || len(g["reach"]) != 1 {
 		t.Fatalf("the card of a right opens it under each module: %+v", g)
@@ -229,7 +233,9 @@ func TestRightsGroupByModuleOrByRight(t *testing.T) {
 			t.Fatalf("a right of deck's master has no buttons but the one of its pages after text from outside: %+v %s", it, v)
 		}
 	}
-	if v := verbs(byModule[0]); !strings.Contains(v, "report") || !strings.Contains(v, "Allow always") {
-		t.Fatalf("the first row of a module opens its report beside its answers: %s", v)
+	var head []map[string]any
+	_ = json.Unmarshal(mine["head"], &head)
+	if v := verbs(byModule[0]); !strings.Contains(v, "Allow always") || !slices.ContainsFunc(head, func(a map[string]any) bool { return a["label"] == "Report" }) {
+		t.Fatalf("a module's rights open its report beside their answers: %s %+v", v, head)
 	}
 }

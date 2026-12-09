@@ -44,9 +44,9 @@
         {
           "verb": "rights",
           "screen": "settings",
+          "project": "=name",
           "params": {
-            "tab": "Rights",
-            "project": "=name"
+            "tab": "Rights"
           }
         }
       ]

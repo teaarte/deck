@@ -34,6 +34,14 @@ type projectReadinessGetIn struct {
 	Lang    string `opt:"" desc:"Language of the words, such as ru; English without one"`
 }
 
+// RightLine is a right of a module on one subject as app/rights says it: what it lets the module do and why, and the
+// owner's answer.
+type RightLine struct {
+	Right, Subject, Says, Why, Answer string
+	// Declared is false for an answer to a right no manifest names; Key says its always takes a fresh passkey.
+	Declared, Key bool
+}
+
 func (s *Service) projectNeeds(ctx context.Context, act registry.Actor, in projectReadinessGetIn) ([]needView, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err != nil {
@@ -48,10 +56,10 @@ func (s *Service) projectNeeds(ctx context.Context, act registry.Actor, in proje
 		return nil, err
 	}
 	ws := words.In(registry.Lang(ctx))
-	return s.needs(ctx, p, ms[p.ID], docs.RightRows(p, ms[p.ID], gs, func(t string) string { return manifest.Tr(ws, t) }, nil), ws), nil
+	return s.needs(ctx, p, ms[p.ID], s.Rights(p, ms[p.ID], gs, func(t string) string { return manifest.Tr(ws, t) }), ws), nil
 }
 
-func (s *Service) needs(ctx context.Context, p db.Project, m *manifest.Manifest, rights []docs.RightRow, ws map[string]string) []needView {
+func (s *Service) needs(ctx context.Context, p db.Project, m *manifest.Manifest, rights []RightLine, ws map[string]string) []needView {
 	out := []needView{}
 	for _, r := range rights {
 		if r.Declared {

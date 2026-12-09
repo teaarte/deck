@@ -17231,10 +17231,101 @@
       }
     },
     {
+      "name": "deck.right_groups_list",
+      "title": "Rights by group",
+      "description": "Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
+      "tool": "Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
+      "callers": [
+        "owner",
+        "master"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name; every module of the workspace when left out",
+            "format": "project",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language of the words, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "given": {
+              "type": "integer"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "right": {
+              "enum": [
+                "network",
+                "login",
+                "data",
+                "files",
+                "money",
+                "send",
+                "modules"
+              ],
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "unused": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "given",
+            "icon",
+            "right",
+            "text",
+            "title",
+            "unused"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "projects",
+        "documents",
+        "calls",
+        "processes",
+        "usage"
+      ],
+      "traits": [
+        "brief:right,title,text",
+        "fields:fields,lang,project",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.right_revoke",
       "title": "Revoke unused rights",
-      "description": "Forgets every answer of always of a module, or of every module, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
-      "tool": "Forgets every answer of always of a module, or of every module, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+      "description": "Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+      "tool": "Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
       "callers": [
         "owner"
       ],
@@ -17245,12 +17336,26 @@
             "description": "Project name; every module of the workspace when left out",
             "format": "project",
             "type": "string"
+          },
+          "right": {
+            "description": "The right of the catalog whose unused answers go; every right when left out",
+            "enum": [
+              "network",
+              "login",
+              "data",
+              "files",
+              "money",
+              "send",
+              "modules",
+              ""
+            ],
+            "type": "string"
           }
         },
         "type": "object"
       },
       "traits": [
-        "fields:project",
+        "fields:project,right",
         "stays"
       ],
       "gate": {}
@@ -17297,8 +17402,8 @@
             "description": "What the right is on, as the module declares it: a host, a project, a command, a folder",
             "type": "string"
           },
-          "hosts": {
-            "description": "Of network: the hosts of a row of rights_list, answered alike with subject",
+          "subjects": {
+            "description": "The subjects of a row of rights_list, answered alike with subject",
             "items": {
               "type": "string"
             },
@@ -17332,7 +17437,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:answer,hosts,marked,project,right,subject,who",
+        "fields:answer,marked,project,right,subject,subjects,who",
         "fresh",
         "stays"
       ],
@@ -17341,8 +17446,8 @@
     {
       "name": "deck.rights_list",
       "title": "Rights of modules",
-      "description": "Lists the rights of deck's catalog each module declares it may ask for, a row a subject, the hosts of one answer in one row: what it lets the module do in deck's words, why in the module's, the owner's answer, always or no, or none while it asks when first used, and the days it was not used; then the answers to rights no manifest names, such as a command of deck.",
-      "tool": "Lists the rights of deck's catalog each module declares it may ask for, a row a subject, the hosts of one answer in one row: what it lets the module do in deck's words, why in the module's, the owner's answer, always or no, or none while it asks when first used, and the days it was not used; then the answers to rights no manifest names, such as a command of deck.",
+      "description": "Lists the rights of deck's catalog each module declares it may ask for, the like subjects of one right and one answer in one row: what it lets the module do in deck's words, a command by its title, why in the module's, the owner's answer, always or no, or none while it asks when first used, the days it was not used and the presses of its answers; then the answers to rights no manifest names, such as a command of deck.",
+      "tool": "Lists the rights of deck's catalog each module declares it may ask for, the like subjects of one right and one answer in one row: what it lets the module do in deck's words, a command by its title, why in the module's, the owner's answer, always or no, or none while it asks when first used, the days it was not used and the presses of its answers; then the answers to rights no manifest names, such as a command of deck.",
       "callers": [
         "owner",
         "master"
@@ -17500,14 +17605,11 @@
             "declared": {
               "type": "boolean"
             },
+            "details": {
+              "type": "string"
+            },
             "exit": {
               "type": "boolean"
-            },
-            "hosts": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
             },
             "icon": {
               "type": "string"
@@ -17545,6 +17647,12 @@
             "subject": {
               "type": "string"
             },
+            "subjects": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "title": {
               "type": "string"
             },
@@ -17562,6 +17670,7 @@
             }
           },
           "required": [
+            "actions",
             "answer",
             "declared",
             "exit",
@@ -21774,6 +21883,7 @@
       "deck.record_update",
       "deck.record_upsert",
       "deck.records_list",
+      "deck.right_groups_list",
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",
@@ -21962,6 +22072,7 @@
       "deck.record_upsert",
       "deck.recording_transcribe",
       "deck.records_list",
+      "deck.right_groups_list",
       "deck.right_revoke",
       "deck.right_set",
       "deck.rights_list",
@@ -22112,6 +22223,7 @@
       "deck.record_update",
       "deck.record_upsert",
       "deck.records_list",
+      "deck.right_groups_list",
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",
@@ -22268,6 +22380,7 @@
       "mcp__deck__record_update",
       "mcp__deck__record_upsert",
       "mcp__deck__records_list",
+      "mcp__deck__right_groups_list",
       "mcp__deck__rights_list",
       "mcp__deck__screen_capture",
       "mcp__deck__screen_get",
@@ -22443,6 +22556,7 @@
       "record_update",
       "record_upsert",
       "records_list",
+      "right_groups_list",
       "rights_list",
       "screen_capture",
       "screen_get",
@@ -22627,6 +22741,7 @@
       "record_update",
       "record_upsert",
       "records_list",
+      "right_groups_list",
       "rights_list",
       "screen_capture",
       "screen_get",
@@ -22669,12 +22784,6 @@
         "key": true
       },
       {
-        "right": "login",
-        "subject": "codex",
-        "declared": true,
-        "key": true
-      },
-      {
         "right": "data",
         "subject": "*:models",
         "declared": true
@@ -22682,18 +22791,6 @@
       {
         "right": "money",
         "subject": "nvidia",
-        "declared": true,
-        "key": true
-      },
-      {
-        "right": "money",
-        "subject": "openrouter",
-        "declared": true,
-        "key": true
-      },
-      {
-        "right": "money",
-        "subject": "groq",
         "declared": true,
         "key": true
       },
@@ -22708,13 +22805,6 @@
       {
         "right": "login",
         "subject": "claude-code",
-        "answer": "always",
-        "declared": true,
-        "key": true
-      },
-      {
-        "right": "login",
-        "subject": "codex",
         "answer": "always",
         "declared": true,
         "key": true

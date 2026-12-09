@@ -11044,6 +11044,21 @@
                 },
                 "type": "array"
               },
+              "fails": {
+                "properties": {
+                  "times": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "times",
+                  "title"
+                ],
+                "type": "object"
+              },
               "icon": {
                 "type": "string"
               },
@@ -11398,6 +11413,21 @@
                 },
                 "type": "array"
               },
+              "fails": {
+                "properties": {
+                  "times": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "times",
+                  "title"
+                ],
+                "type": "object"
+              },
               "icon": {
                 "type": "string"
               },
@@ -11743,6 +11773,21 @@
                     "type": "object"
                   },
                   "type": "array"
+                },
+                "fails": {
+                  "properties": {
+                    "times": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "times",
+                    "title"
+                  ],
+                  "type": "object"
                 },
                 "icon": {
                   "type": "string"
@@ -17928,8 +17973,9 @@
             "description": "Its new value; for a module, empty takes it back to the workspace's",
             "type": "string"
           },
-          "module": {
+          "project": {
             "description": "A module whose own term of keeping this is; the workspace's without one",
+            "format": "project",
             "type": "string"
           }
         },
@@ -17940,7 +17986,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:module,name,value",
+        "fields:name,project,value",
         "stays"
       ],
       "gate": {}
@@ -17961,8 +18007,9 @@
             "description": "Language of the titles, such as ru; English without one",
             "type": "string"
           },
-          "module": {
+          "project": {
             "description": "A module, for its terms of keeping",
+            "format": "project",
             "type": "string"
           },
           "fields": {
@@ -18008,7 +18055,7 @@
       ],
       "traits": [
         "brief:name,title,value",
-        "fields:fields,lang,module",
+        "fields:fields,lang,project",
         "read",
         "stays"
       ],

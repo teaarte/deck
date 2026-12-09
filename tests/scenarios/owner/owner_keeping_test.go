@@ -25,12 +25,12 @@ func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 	id := e.Project("ideas", harness.IdeasManifest)
 	e.Must("deck.project_pause", map[string]any{"project": "ideas", "paused": true}, nil)
 	// The module keeps one run of each trigger, the workspace a hundred.
-	e.Must("deck.setting_set", map[string]any{"name": "keep_trigger_runs", "value": "1", "module": "ideas"}, nil)
+	e.Must("deck.setting_set", map[string]any{"name": "keep_trigger_runs", "value": "1", "project": "ideas"}, nil)
 	var terms []struct {
 		Name           string
 		Value, Default any
 	}
-	e.Must("deck.settings_list", map[string]any{"module": "ideas"}, &terms)
+	e.Must("deck.settings_list", map[string]any{"project": "ideas"}, &terms)
 	for _, r := range terms {
 		if r.Name == "keep_trigger_runs" && (fmt.Sprint(r.Value) != "1" || fmt.Sprint(r.Default) != "100") {
 			t.Fatalf("a module's term shows over the workspace's: %+v", r)
@@ -192,7 +192,7 @@ func TestOnlyTheOwnerSetsATermOfKeeping(t *testing.T) {
 	var mu sync.Mutex
 	said := []string{}
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		for _, in := range []map[string]any{{"name": "keep_runs_days", "value": "1"}, {"name": "keep_runs_days", "value": "1", "module": "ideas"}} {
+		for _, in := range []map[string]any{{"name": "keep_runs_days", "value": "1"}, {"name": "keep_runs_days", "value": "1", "project": "ideas"}} {
 			out, bad := c.Tool(ctx, "setting_set", in)
 			mu.Lock()
 			said = append(said, fmt.Sprint(bad, " ", out))
@@ -216,11 +216,11 @@ func TestOnlyTheOwnerSetsATermOfKeeping(t *testing.T) {
 		Name  string
 		Value any
 	}
-	e.Must("deck.settings_list", map[string]any{"module": "ideas"}, &terms)
+	e.Must("deck.settings_list", map[string]any{"project": "ideas"}, &terms)
 	for _, r := range terms {
 		if r.Name == "keep_runs_days" && fmt.Sprint(r.Value) != "180" {
 			t.Fatalf("no term changed: %+v", r)
 		}
 	}
-	e.Refused("deck.setting_set", map[string]any{"name": "agent_limit", "value": "2", "module": "ideas"}, 422, "only its terms of keeping")
+	e.Refused("deck.setting_set", map[string]any{"name": "agent_limit", "value": "2", "project": "ideas"}, 422, "only its terms of keeping")
 }

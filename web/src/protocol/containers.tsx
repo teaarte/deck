@@ -31,7 +31,8 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const inTab = useContext(InTab);
   // A title the tab of the frame already says is not said again; the lead takes its place.
   const titled = !!p.title && !(root && lead.place === p.title);
-  const under = root && lead.under;
+  // The frame's lead stands once, under the screen's head, not again under each tab's.
+  const under = root && !inTab && lead.under;
   useEffect(() => {
     if (p.key) port?.read('tab', { param: inTab ? 'sub' : 'tab', key: p.key, children: p.children });
   }, [p.key, port]);

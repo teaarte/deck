@@ -524,7 +524,7 @@ func TestTheDiskHealthReachesTheOpenScreens(t *testing.T) {
 }
 
 // TestAProjectHasItsOwnSettings: deck adds a settings screen to every project: the project with its buttons, its
-// commands with their models, its tools, the secrets they use, the tokens that reach it and its health.
+// tools, the secrets they use, the tokens that reach it and its health.
 func TestAProjectHasItsOwnSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -542,9 +542,6 @@ func TestAProjectHasItsOwnSettings(t *testing.T) {
 	project := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"])
 	if len(project) != 1 || project[0].Title != "notes" || !strings.HasPrefix(project[0].Meta, "enabled") || !harness.HasVerb(project[0].Actions, "pause") || !harness.HasVerb(project[0].Actions, "delete") {
 		t.Fatalf("the settings show the project with its buttons: %+v", project)
-	}
-	if c := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Commands", nil)["items"]); len(c) != 1 || c[0].Title != "Collect" {
-		t.Fatalf("the commands of the project with the model that does their work: %v", c)
 	}
 	if c := cells("Tools"); len(c) != 1 || c[0][0] != "notes.post" || c[0][1] != "http" {
 		t.Fatalf("the tools of the project: %v", c)
@@ -883,7 +880,7 @@ func TestLookIsATabOfSettings(t *testing.T) {
 }
 
 // TestTheSettingsOfAModuleAreCardsThatChangeItsModelFoldersAndOpenItsFiles: a card for each work with its model, a
-// folder changed in place, a command with the file of its script; an empty block below another stays out of sight.
+// folder changed in place, a script command names its file; an empty block below another stays out of sight.
 func TestTheSettingsOfAModuleAreCardsThatChangeItsModelFoldersAndOpenItsFiles(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -900,10 +897,6 @@ func TestTheSettingsOfAModuleAreCardsThatChangeItsModelFoldersAndOpenItsFiles(t 
 	}
 	if docs["tools.collect"] == 0 || docs["tools.publish"] != 0 {
 		t.Fatalf("a script command names the file of its script, an agent with its prompt inline none: %v", docs)
-	}
-	collect := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("tools", "settings", "Commands", nil)["items"]), "Run")
-	if i := slices.IndexFunc(collect.Actions, func(a map[string]any) bool { return a["screen"] == "document" }); i < 0 || collect.Actions[i]["record"] != float64(docs["tools.collect"]) {
-		t.Fatalf("a script command opens the page of its file: %+v", collect.Actions)
 	}
 	work := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("tools", "settings", "Models", nil)["items"])
 	publish := harness.FindItem(t, work, "Publish")

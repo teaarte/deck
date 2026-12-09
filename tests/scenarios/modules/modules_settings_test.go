@@ -9,7 +9,7 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestModuleSettingsStartWithItsRights: a module's settings open with the rights it was granted, each with revoke, and
+// TestModuleSettingsStartWithItsRights: a module's Rights tab opens with the rights it was granted, each with revoke, and
 // its trust block names whose data holds text from outside in one line, with no process or chain. spec: GATE-019, SCR-034
 func TestModuleSettingsStartWithItsRights(t *testing.T) {
 	t.Parallel()
@@ -27,7 +27,7 @@ func TestModuleSettingsStartWithItsRights(t *testing.T) {
 
 	id, _ := e.FindBlock("notes", "settings", "Rights")
 	if first := firstBlock(e); id == "" || id != first {
-		t.Fatalf("the rights are the first block of the settings: %q, the first is %q", id, first)
+		t.Fatalf("the rights are the first block of the Rights tab: %q, the first is %q", id, first)
 	}
 	rights := string(e.ScreenBlock("notes", "settings", "Rights", nil)["items"])
 	if !strings.Contains(rights, "reads the news") || !strings.Contains(rights, `"deck.right_set"`) || !strings.Contains(rights, `"revoke"`) {
@@ -53,11 +53,11 @@ func TestModuleSettingsStartWithItsRights(t *testing.T) {
 	}
 }
 
-// firstBlock is the id of the first block the first tab of the settings of notes draws, dialogs left out.
+// firstBlock is the id of the first block the Rights tab of the settings of notes draws, dialogs left out.
 func firstBlock(e *harness.Env) string {
 	e.T.Helper()
-	for _, b := range e.Read("notes", "settings", nil).All() {
-		if b.Title != "" && b.In["dialog"] == nil && !slices.Contains([]string{"columns", "tabs", "dialog"}, b.Kind) {
+	for _, b := range e.Read("notes", "settings", map[string]any{"tab": "Rights"}).All() {
+		if b.Title != "" && b.In["dialog"] == nil && b.In["tab"] == "Rights" && !slices.Contains([]string{"columns", "tabs", "dialog"}, b.Kind) {
 			return b.ID
 		}
 	}

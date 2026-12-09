@@ -122,6 +122,10 @@ export interface MenuGet {
       name: string;
       title: string;
     }[];
+    fails?: {
+      times: number;
+      title: string;
+    };
     icon?: string;
     next?: {
       at: string;
@@ -161,6 +165,10 @@ export interface MenuGet {
       name: string;
       title: string;
     }[];
+    fails?: {
+      times: number;
+      title: string;
+    };
     icon?: string;
     next?: {
       at: string;
@@ -198,6 +206,10 @@ export interface MenuGet {
       name: string;
       title: string;
     }[];
+    fails?: {
+      times: number;
+      title: string;
+    };
     icon?: string;
     next?: {
       at: string;

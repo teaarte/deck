@@ -41,6 +41,8 @@ type menuEntry struct {
 	// schedule.
 	Doing string   `json:"doing,omitempty"`
 	Next  *nextRun `json:"next,omitempty"`
+	// Fails is the work of the project whose runs fail most, by its title, and how many open failures it has. spec: SCR-025
+	Fails *failingRun `json:"fails,omitempty"`
 	// Draw is the button that asks the master in the chat for the look of the widget of the card, a skin.
 	Draw *manifest.Press `json:"draw,omitempty"`
 	// Draft says the project waits to be enabled: its card opens the card of what enabling it means.
@@ -55,6 +57,12 @@ type menuEntry struct {
 type nextRun struct {
 	Title string `json:"title"`
 	At    string `json:"at"`
+}
+
+// failingRun is a work whose runs fail, by its title, and how many times.
+type failingRun struct {
+	Title string `json:"title"`
+	Times int64  `json:"times"`
 }
 
 // menuGroup is a group of links at the foot of the menu: work (deck's screens), master (the master's) and settings.
@@ -107,6 +115,12 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	for _, f := range att.failing(true) {
 		failing[f.Project]++
 	}
+	fails := map[string]*failingRun{}
+	for _, f := range att.failing(false) {
+		if n := max(1, f.Repeats); fails[f.Project] == nil || n > fails[f.Project].Times {
+			fails[f.Project] = &failingRun{Title: f.Text, Times: n}
+		}
+	}
 	order := s.order(ctx, s.St.Q, act.Workspace)
 	slices.SortStableFunc(ps, func(x, y db.Project) int { return rank(order, x.ID) - rank(order, y.ID) })
 	ms, _ := docs.All(ctx, s.St.Q, ps)
@@ -122,7 +136,8 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			continue
 		}
 		ws := manifest.Words(words.In(registry.Lang(ctx)), m, registry.Lang(ctx))
-		e := menuEntry{Project: p.Name, Running: running[p.Name], Asks: asks[p.Name], Errors: failing[p.Name], Draft: p.Status == "draft"}
+		e := menuEntry{Project: p.Name, Running: running[p.Name], Asks: asks[p.Name], Errors: failing[p.Name], Fails: fails[p.Name],
+			Draft: p.Status == "draft"}
 		if m.Widget != nil {
 			e.Widgets, e.Draw = m.Widget.Sizes, look(p.ID)
 		}

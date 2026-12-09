@@ -1,13 +1,13 @@
 import { Group, Text } from '@mantine/core';
-import { IconActivity, IconClockHour4 } from '@tabler/icons-react';
+import { IconActivity, IconAlertTriangle, IconClockHour4 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { formatted } from '../lib/format';
 import { NavStatus } from './NavStatus';
 import s from './shell.module.css';
 
-// ModuleLead is the line of a module's screen: what it does now and runs next by its schedule, what waits and fails;
-// a new task goes to Deki by its button, which knows the screen.
+// ModuleLead is the line of a module's screen: what it does now, how its runs fail and what runs next by its schedule,
+// what waits and fails; a new task goes to Deki by its button, which knows the screen. spec: SCR-025
 export function ModuleLead({ entry }: { entry: MenuEntry }) {
   const { t } = useTranslation();
   const state = { ...entry, running: entry.doing ? 0 : entry.running };
@@ -20,6 +20,14 @@ export function ModuleLead({ entry }: { entry: MenuEntry }) {
           </Group>
         )}
         <NavStatus m={state} words />
+        {entry.fails && (
+          <Group gap={6} wrap="nowrap" c="red.7" data-fails={entry.fails.times}>
+            <IconAlertTriangle size={15} aria-hidden />
+            <Text size="sm" fw={600} c="inherit">{entry.fails.times > 1
+              ? t('{{what}} failed {{n}} times', { what: entry.fails.title, n: entry.fails.times })
+              : t('{{what}} failed', { what: entry.fails.title })}</Text>
+          </Group>
+        )}
         {entry.next && (
           <Group gap={6} wrap="nowrap" data-next>
             <IconClockHour4 size={15} aria-hidden />

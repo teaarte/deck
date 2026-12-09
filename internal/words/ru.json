@@ -1548,5 +1548,21 @@
   "deck could not read this block: open the screen again later": "deck не смог прочитать этот блок: откройте экран позже",
   "This block is broken": "Этот блок сломан",
   "Open the screen: the block says what to do": "Откройте экран: блок скажет, что делать",
-  "A block of the screen %s is broken": "Сломан блок на экране %s"
+  "A block of the screen %s is broken": "Сломан блок на экране %s",
+  "General": "Общее",
+  "Runs by itself": "Запускается само",
+  "Pause the module": "Поставить модуль на паузу",
+  "Nothing of the module runs by itself and no agent works on it until the time you set, or until you resume it.": "Ничего из модуля не запускается само и ни один агент не работает с ним до заданного времени или пока вы его не возобновите.",
+  "Last runs": "Последние запуски",
+  "The model each of its last runs ended on, and why a run went on to the next one.": "На какой модели закончился каждый из последних запусков и почему запуск перешёл к следующей.",
+  "It has not run yet": "Ещё не запускалась",
+  "The model and account each of its works runs on, then those that take it while that one is down; its fallbacks change that list.": "Модель и аккаунт, на которых идёт каждая работа модуля, затем те, что подхватят её, пока та недоступна; запасные меняют этот список.",
+  "Use the default": "Как по умолчанию",
+  "In the order of a day: each command by the time it runs, and under it the commands that run after it, in their order.": "В порядке дня: каждая команда по времени запуска, а под ней команды, что идут после неё, по порядку.",
+  "None of its runs failed": "Ни один запуск не упал",
+  "What of the module failed, by its work; open a run to see why.": "Что в модуле упало, по работам; откройте запуск, чтобы увидеть почему.",
+  "Checks": "Проверки",
+  "What deck checks of the module and fails now, with why.": "Что deck проверяет в модуле и что не проходит сейчас, с причиной.",
+  "{{what}} failed {{n}} times": "{{what}}: упало {{n}} раз",
+  "{{what}} failed": "{{what}}: упало"
 }

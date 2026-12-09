@@ -32,11 +32,11 @@ type settingSetIn struct {
 	Name  string `desc:"The setting to change"`
 	Value string `desc:"Its new value; for a module, empty takes it back to the workspace's"`
 	// spec: OPS-018
-	Module string `opt:"" desc:"A module whose own term of keeping this is; the workspace's without one"`
+	Project string `type:"project" opt:"" desc:"A module whose own term of keeping this is; the workspace's without one"`
 }
 
 func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
-	if in.Module != "" {
+	if in.Project != "" {
 		return s.moduleTermSet(ctx, act, in)
 	}
 	v, err := settings.Value(in.Name, in.Value)
@@ -65,9 +65,9 @@ func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in sett
 	if !settings.Keeps(in.Name) {
 		return nil, registry.Invalid("a module sets only its terms of keeping, not %s", in.Name)
 	}
-	p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Module})
+	p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
 	if err != nil {
-		return nil, registry.NotFound("no module %q", in.Module)
+		return nil, registry.NotFound("no module %q", in.Project)
 	}
 	v := ""
 	if strings.TrimSpace(in.Value) != "" {
@@ -80,20 +80,20 @@ func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in sett
 	}); err != nil {
 		return nil, err
 	}
-	return s.settingsList(ctx, act, settingsListIn{Module: in.Module})
+	return s.settingsList(ctx, act, settingsListIn{Project: in.Project})
 }
 
 type settingsListIn struct {
 	Lang string `opt:"" desc:"Language of the titles, such as ru; English without one"`
 	// spec: OPS-018
-	Module string `opt:"" desc:"A module, for its terms of keeping"`
+	Project string `type:"project" opt:"" desc:"A module, for its terms of keeping"`
 }
 
 func (s *Service) settingsList(ctx context.Context, act registry.Actor, in settingsListIn) ([]settings.View, error) {
-	if in.Module != "" {
-		p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Module})
+	if in.Project != "" {
+		p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
 		if err != nil {
-			return nil, registry.NotFound("no module %q", in.Module)
+			return nil, registry.NotFound("no module %q", in.Project)
 		}
 		return settings.ListOf(ctx, s.St.Q, act.Workspace, p.ID, registry.Lang(ctx)), nil
 	}

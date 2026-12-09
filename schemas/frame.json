@@ -1004,6 +1004,21 @@
               },
               "type": "array"
             },
+            "fails": {
+              "properties": {
+                "times": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "times",
+                "title"
+              ],
+              "type": "object"
+            },
             "icon": {
               "type": "string"
             },
@@ -1358,6 +1373,21 @@
               },
               "type": "array"
             },
+            "fails": {
+              "properties": {
+                "times": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "times",
+                "title"
+              ],
+              "type": "object"
+            },
             "icon": {
               "type": "string"
             },
@@ -1703,6 +1733,21 @@
                   "type": "object"
                 },
                 "type": "array"
+              },
+              "fails": {
+                "properties": {
+                  "times": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "times",
+                  "title"
+                ],
+                "type": "object"
               },
               "icon": {
                 "type": "string"

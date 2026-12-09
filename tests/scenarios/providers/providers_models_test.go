@@ -534,7 +534,7 @@ func TestTheSettingsOfAModuleShowTheModelsOfItsWork(t *testing.T) {
 		t.Fatalf("a kind of work on the model deck's settings give everywhere is the default, not the module's own: %+v", pics)
 	}
 	rows := cards("films")
-	if len(rows) != 2 || rows[0].Title != "Publish" || rows[0].Meta != "default" || line(rows[1]) != "image local-image · free · chosen here" {
+	if len(rows) != 2 || rows[0].Title != "Publish" || rows[0].Meta != "default" || line(rows[1]) != "image local-image → cloud-image · free · chosen here" {
 		t.Fatalf("the settings of a module show the models of its commands and scripts and only its own: %+v", rows)
 	}
 	rows = rows[1:]
@@ -552,8 +552,16 @@ func TestTheSettingsOfAModuleShowTheModelsOfItsWork(t *testing.T) {
 	rows = cards("films")[1:]
 	var list harness.ModelsOut
 	e.Must("deck.models_list", map[string]any{"project": "films"}, &list)
-	if line(rows[0]) != "image cloud-image · $0.03 a call · chosen here" || fmt.Sprint(list.Assignments[0].Models) != "[cloud-image local-image]" {
-		t.Fatalf("a picked model goes first and the one before stays its fallback: %v %+v", line(rows[0]), list.Assignments)
+	if line(rows[0]) != "image cloud-image → local-image · $0.03 a call · chosen here" || fmt.Sprint(list.Assignments[0].Models) != "[cloud-image local-image]" {
+		t.Fatalf("a picked model goes first and the one before stays its fallback, the card saying the chain: %v %+v", line(rows[0]), list.Assignments)
+	}
+	back := slices.IndexFunc(rows[0].Actions, func(a map[string]any) bool { return a["label"] == "Use the default" })
+	if back < 0 {
+		t.Fatalf("a work of its own model goes back to the default by one press: %+v", rows[0].Actions)
+	}
+	e.Must(rows[0].Actions[back]["command"].(string), rows[0].Actions[back]["params"], nil)
+	if rows = cards("films")[1:]; line(rows[0]) != "image cloud-image · $0.03 a call · default" {
+		t.Fatalf("back to the default, the work runs on the one deck's settings give: %v", line(rows[0]))
 	}
 }
 

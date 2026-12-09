@@ -25,15 +25,16 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 	item := itemOf("notes", "")
 	b.until("the project in the Projects tab", item)
 	b.eval(pressIn(item, "settings"))
-	b.until("the commands of the project, unfolded", unfold("Commands"))
-	b.until("the commands as cards", `[...document.querySelectorAll('[data-item]')].some((r) => r.innerText.includes('Collect'))`)
+	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('Models')).click(), '')`)
+	b.until("the works of the project as cards", `[...document.querySelectorAll('[data-item]')].some((r) => r.innerText.includes('Collect'))`)
 	b.shot("project-settings")
 	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('Access')).click(), '')`)
 	b.until("the folders and secrets of the project", `[...document.querySelectorAll('button')].some((x) => x.textContent.includes('Add a folder'))`)
-	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('Advanced')).click(), '')`)
 	b.until("its tools, read when their tab shows", `[...document.querySelectorAll('tr')].some((r) => r.innerText.includes('notes.post'))`)
-	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('Module')).click(), '')`)
+	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('General')).click(), '')`)
 	b.eval(pressIn(item, "pause"))
+	b.until("the pause asks for its term", `document.querySelector('[data-form="deck.project_pause"] [data-submit]')`)
+	b.eval(`(document.querySelector('[data-form="deck.project_pause"] [data-submit]').click(), '')`)
 	e.Until("the paused project", func() bool {
 		var ps []struct {
 			Name   string
@@ -45,7 +46,7 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 	b.until("the paused project on its settings", itemOf("notes", "enabled, paused"))
 
 	e.Project("plain", harness.PlainManifest)
-	b.open(b.base + "/#/p/plain/settings")
+	b.open(b.base + "/#/p/plain/settings?tab=Models")
 	card := `[...document.querySelectorAll('[data-item]')].find((r) => r.innerText.includes('Work') && r.innerText.includes('fake') && r.querySelector('[data-verb="model"]'))`
 	b.until("the model of a command on its card, with its change", card)
 	b.eval(`(` + card + `.querySelector('[data-verb="model"]').click(), '')`)

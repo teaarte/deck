@@ -277,7 +277,7 @@ func TestRealBrowserSettings(t *testing.T) {
 		b.shot(name)
 	}
 
-	b.open(b.base + "/#/p/web/settings")
+	b.open(b.base + "/#/p/web/settings?tab=Models")
 	row := `[...document.querySelectorAll('[data-item]')].find((r) => r.innerText.includes('Score') && r.querySelector('[data-verb="model"]'))`
 	b.until("the commands of the project with their model", row)
 	b.eval(`(` + row + `.querySelector('[data-verb="model"]').click(), '')`)

@@ -2,15 +2,13 @@
   "name": "settings",
   "icon": "adjustments",
   "title": "Settings",
-  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string"},
+  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string", "pause": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
-      {"title": "Module", "icon": "box", "blocks": [
-          {"type": "list", "title": "Rights", "icon": "shield-check", "source": {"from": "deck.rights_list", "where": "!(builtin ?? false)"}, "empty": "It asks for no rights",
-            "item": {"title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'"},
-            "actions": [
-              {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=project"}, "when": "any(actions ?? [], .command == 'deck.project_trust')"},
-              {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"}]},
+      {"title": "General", "icon": "box", "blocks": [
+          {"type": "dialog", "name": "pause", "title": "Pause the module", "icon": "player-pause", "when": "(param.pause ?? '') != ''", "blocks": [
+            {"type": "form", "command": "deck.project_pause", "values": {"paused": "=true"}, "fixed": ["paused"],
+              "description": "Nothing of the module runs by itself and no agent works on it until the time you set, or until you resume it."}]},
           {"type": "list", "title": "Module", "icon": "box", "source": {"from": "deck.projects_list"},
             "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : description",
               "details": "untrusted != '' ? 'Text from outside is in the data of' + ' ' + title : nil",
@@ -18,9 +16,7 @@
               "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
             "actions": [
               {"verb": "enable", "primary": true, "command": "deck.project_enable", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
-              {"label": "Rights", "icon": "shield-check", "screen": "deck/settings", "params": {"tab": "Rights", "project": "=name"}},
-              {"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=name"}},
-              {"verb": "pause", "command": "deck.project_pause", "params": {"project": "=name", "paused": "true"}, "when": "!paused"},
+              {"verb": "pause", "screen": "settings", "params": {"dialog": "pause", "pause": "1"}, "when": "!paused"},
               {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=name", "paused": "false"}, "when": "paused"},
               {"label": "Draw the cover for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the cover of this module for the theme in use.", "screen": "={'project': name}"}, "chat": true, "when": "!builtin"},
               {"verb": "export", "command": "deck.project_export", "params": {"project": "=name"}, "download": true, "when": "!builtin"},
@@ -36,46 +32,57 @@
             "empty": "The card has no picture yet: it shows the icon of the module.",
             "actions": [
               {"verb": "delete", "confirm": true, "command": "deck.project_cover_set", "params": {"project": "=project", "theme": "=theme", "scheme": "=scheme", "remove": "true"}}
+            ]}
+      ]},
+      {"title": "Models", "icon": "cpu", "blocks": [
+          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "when": "(param.role ?? '') != ''", "blocks": [
+            {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
+              "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
+              "fixed": ["model", "assignments"],
+              "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title"},
+                "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "note": "note ?? nil", "logo": "logo", "group": "provider"}}},
+            {"type": "list", "title": "Last runs", "icon": "history", "source": {"from": "deck.processes_list", "input": {"command": "=param.command ?? ''", "limit": 5}},
+              "description": "The model each of its last runs ended on, and why a run went on to the next one.",
+              "empty": "It has not run yet",
+              "item": {"title": "(model ?? '') != '' ? model : provider ?? ''", "text": "error ?? ''", "since": "started_at", "logo": "model ?? provider ?? ''",
+                "tone": "state == 'error' ? 'error' : ''"}}]},
+          {"type": "list", "title": "Models", "icon": "cpu", "cards": true, "source": {"from": "deck.models_list", "rows": "work"},
+            "description": "The model and account each of its works runs on, then those that take it while that one is down; its fallbacks change that list.",
+            "item": {"title": "command != nil ? title : role", "text": "join(filter([len(labels ?? []) > 0 ? join(labels, ' → ') : label ?? model ?? '', price ?? ''], # != ''), ' · ')", "meta": "own ? 'chosen here' : 'default'", "logo": "logo ?? model ?? ''",
+              "details": "(why ?? '') != '' ? why : (left_out ?? '') != '' ? left_out : nil",
+              "tone": "(why ?? '') != '' ? 'warn' : nil"},
+            "actions": [
+              {"verb": "fallbacks", "primary": true, "screen": "settings", "params": {"dialog": "assign", "role": "=role", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
+              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''"},
+                "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
+              {"label": "Use the default", "icon": "arrow-back-up", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''", "models": "=[]"}, "when": "own"},
+              {"label": "Health", "icon": "heartbeat", "screen": "settings", "params": {"tab": "Health"}, "when": "(why ?? '') != ''"}
             ]},
+          {"type": "table", "title": "Model calls", "icon": "message-chatbot", "when": "len(rows) > 0", "source": {"from": "deck.spend_list", "sort": "-last_at"},
+            "description": "Which model each command called, how often and what it cost.",
+            "columns": [
+              {"label": "Work", "bind": "title", "details": "command"},
+              {"label": "Model", "bind": "provider", "format": "tag"},
+              {"label": "Paid", "bind": "subscription ? nil : cost_usd", "format": "money", "currency": "USD"},
+              {"label": "Calls", "bind": "calls"},
+              {"label": "Last", "bind": "last_at", "format": "relative"},
+              {"label": "Subscription", "bind": "subscription ? '✓' : ''"}
+            ]}
+      ]},
+      {"title": "Runs by itself", "icon": "repeat", "blocks": [
           {"type": "table", "title": "What runs by itself", "icon": "repeat", "source": {"from": "deck.triggers_list", "sort": "order"},
-            "description": "In the order of a day: each command by the time it runs, and under it the commands that run after it, in their order; its model is picked in its row.",
+            "description": "In the order of a day: each command by the time it runs, and under it the commands that run after it, in their order.",
             "columns": [
               {"label": "What", "bind": "step > 0 ? repeat('\u00a0\u00a0', step - 1) + '↳ ' + title : title"},
-              {"label": "Model", "bind": "model ?? ''", "pick": "model", "format": "logo"},
               {"label": "When", "bind": "kind == 'cron' ? spec : every ?? spec", "format": "cron"},
               {"label": "Result", "bind": "paused || draft || (held ?? false) ? word : last_word ?? ''", "format": "tag",
                 "tone": "paused || draft || (held ?? false) ? 'muted' : (failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "(failure ?? '') != '' ? failure : last_at ?? nil"}
             ],
             "actions": [
               {"verb": "run_now", "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
               {"verb": "pause", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "true"}, "when": "!paused && !draft"},
               {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "when": "own_paused"},
-              {"verb": "open", "screen": "process", "project": "", "record": "=last_process", "when": "last_process != 0"}
-            ]},
-          {"type": "list", "title": "Commands", "icon": "terminal-2", "cards": true, "collapsed": true,
-            "source": {"from": "deck.commands_list", "input": {"fields": ["name", "title", "description", "executor", "tool", "cron", "document", "model"]}, "where": "tool == ''", "sort": "name"},
-            "description": "What the module can do; open the file of its script or prompt.",
-            "item": {"title": "title", "text": "description ?? ''", "meta": "(cron ?? '') != '' ? 'by schedule' : executor", "logo": "logo ?? model ?? ''"},
-            "actions": [
-              {"label": "Open the file", "icon": "file-code", "screen": "document", "record": "=document", "when": "(document ?? 0) != 0"}
-            ]},
-          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "when": "(param.role ?? '') != ''", "blocks": [
-            {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
-              "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
-              "fixed": ["model", "assignments"],
-              "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title"},
-                "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
-          {"type": "list", "title": "Models", "icon": "cpu", "cards": true, "source": {"from": "deck.models_list", "rows": "work"},
-            "description": "The model each command and each kind of work of its scripts runs on; change it on its card.",
-            "item": {"title": "command != nil ? title : role", "text": "join(filter([model ?? '', price ?? ''], # != ''), ' · ')", "meta": "own ? 'chosen here' : 'default'", "logo": "logo ?? model ?? ''",
-              "details": "(why ?? '') != '' ? why : (left_out ?? '') != '' ? left_out : len(labels ?? []) > 1 ? join(labels[1:], ' → ') : nil",
-              "tone": "(why ?? '') != '' ? 'warn' : nil"},
-            "actions": [
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''"},
-                "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "fallbacks", "screen": "settings", "params": {"dialog": "assign", "role": "=role", "command": "=command ?? ''", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"},
-              {"label": "Health", "icon": "heartbeat", "screen": "settings", "params": {"tab": "Health"}, "when": "(why ?? '') != ''"}
+              {"verb": "open", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"}
             ]}
       ]},
       {"title": "Access", "icon": "key", "blocks": [
@@ -107,36 +114,6 @@
               {"verb": "replace", "screen": "settings", "params": {"dialog": "secret", "name": "=name"}, "when": "set"},
               {"verb": "set", "primary": true, "screen": "settings", "params": {"dialog": "secret", "name": "=name"}, "when": "!set"},
               {"verb": "delete", "confirm": true, "command": "deck.secret_delete", "params": {"name": "=name"}, "when": "set"}
-            ]}
-      ]},
-      {"title": "Health", "icon": "heartbeat", "blocks": [
-          {"type": "list", "title": "Health", "icon": "heartbeat", "cards": true, "source": {"from": "deck.health_list"}, "filter": ["kind", "status"],
-            "description": "What deck checks of the module, with why one fails.",
-            "item": {"title": "subject == kind ? kind : subject", "text": "error != '' ? error : text ?? ''", "since": "updated_at", "logo": "logo ?? model ?? ''",
-              "meta": "model ?? ''", "tone": "status == 'ok' ? 'ok' : status == 'error' ? 'error' : 'warn'",
-              "icon": "status == 'ok' ? 'circle-check' : 'alert-triangle'"},
-            "actions": [
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "check", "command": "deck.program_check", "when": "hasPrefix(subject, 'command:') && status != 'ok'"}
-            ]},
-          {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "No schedule failed its last run", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "command"},
-            "description": "What runs by itself and failed its last run; change its model, and it runs on it next time.",
-            "item": {"title": "title", "text": "failure", "meta": "model ?? ''", "logo": "logo ?? model ?? ''", "tone": "'error'", "icon": "'alert-triangle'"},
-            "actions": [
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "open", "screen": "process", "project": "", "record": "=last_process", "when": "last_process != 0"}
-            ]}
-      ]},
-      {"title": "Advanced", "icon": "adjustments", "blocks": [
-          {"type": "table", "title": "Model calls", "icon": "message-chatbot", "when": "len(rows) > 0", "source": {"from": "deck.spend_list", "sort": "-last_at"},
-            "description": "Which model each command called, how often and what it cost.",
-            "columns": [
-              {"label": "Work", "bind": "title", "details": "command"},
-              {"label": "Model", "bind": "provider", "format": "tag"},
-              {"label": "Paid", "bind": "subscription ? nil : cost_usd", "format": "money", "currency": "USD"},
-              {"label": "Calls", "bind": "calls"},
-              {"label": "Last", "bind": "last_at", "format": "relative"},
-              {"label": "Subscription", "bind": "subscription ? '✓' : ''"}
             ]},
           {"type": "table", "title": "Tools", "icon": "tool", "when": "len(rows) > 0", "description": "The web addresses, MCP servers and browser its manifest calls.", "source": {"from": "deck.commands_list", "where": "tool != ''", "sort": "name"},
             "columns": [
@@ -151,6 +128,42 @@
               {"label": "State", "bind": "revoked ? 'revoked' : 'live'", "format": "tag", "tone": "revoked ? 'muted' : 'ok'"}
             ],
             "actions": [{"verb": "revoke", "confirm": true, "command": "deck.token_revoke", "params": {"token": "=id"}, "when": "!revoked"}]}
+      ]},
+      {"title": "Rights", "icon": "shield-check", "blocks": [
+          {"type": "list", "title": "Rights", "icon": "shield-check", "source": {"from": "deck.rights_list", "where": "!(builtin ?? false)"}, "empty": "It asks for no rights",
+            "item": {"title": "says", "text": "why", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "answer == 'always' ? 'ok' : 'muted'"},
+            "head": [{"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=rows[0].project"}, "when": "len(rows) > 0"}],
+            "actions": [
+              {"verb": "trust", "confirm": true, "command": "deck.project_trust", "params": {"project": "=project"}, "when": "any(actions ?? [], .command == 'deck.project_trust')"},
+              {"verb": "revoke", "command": "deck.right_set", "params": {"project": "=project", "right": "=right", "who": "=who ?? ''", "subject": "=subject", "hosts": "=hosts ?? nil", "answer": "revoke"}, "when": "answer == 'always'"}]}
+      ]},
+      {"title": "Keeping", "icon": "archive", "blocks": [
+        {"type": "table", "title": "Keeping", "icon": "archive", "source": {"from": "deck.settings_list", "where": "name startsWith 'keep_'"},
+          "description": "How long deck keeps the past, for every module; a module may keep its own otherwise.",
+          "columns": [
+            {"label": "Setting", "bind": "title"},
+            {"label": "Value", "bind": "string(value)", "pick": "edit"},
+            {"label": "Default", "bind": "default"}
+          ],
+          "actions": [
+            {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
+          ]}
+      ]},
+      {"title": "Health", "icon": "heartbeat", "blocks": [
+          {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "None of its runs failed", "source": {"from": "deck.processes_list", "input": {"failed": true}},
+            "description": "What of the module failed, by its work; open a run to see why.",
+            "item": {"title": "title ?? ''", "text": "error", "since": "finished_at ?? ''", "tone": "'error'", "icon": "'alert-triangle'"},
+            "actions": [
+              {"verb": "open", "screen": "process", "project": "=''", "record": "=id"},
+              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=work.role", "project": "=project", "command": "=command"}, "input": "model", "options": "=work.choice_options", "groups": "=work.choice_groups", "notes": "=work.choice_notes ?? nil", "logos": "=work.choice_logos ?? nil", "when": "kind == 'agent' && len(work?.choices ?? []) > 0"}
+            ]},
+          {"type": "list", "title": "Checks", "icon": "heartbeat", "cards": true, "when": "len(rows) > 0", "source": {"from": "deck.health_list", "input": {"problems": true}},
+            "description": "What deck checks of the module and fails now, with why.",
+            "item": {"title": "subject == kind ? kind : subject", "text": "error != '' ? error : text ?? ''", "since": "updated_at",
+              "tone": "status == 'error' ? 'error' : 'warn'", "icon": "'alert-triangle'"},
+            "actions": [
+              {"verb": "check", "command": "deck.program_check", "when": "hasPrefix(subject, 'command:')"}
+            ]}
       ]}
     ]}
   ]

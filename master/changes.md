@@ -1499,3 +1499,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   and deck's own are one row with no project, Deki.
   Modules: read `account` where a screen or script read `group` of `spend_days_list`; read the master's spend in the
   row with no project.
+- 2026-12-09: a module's term of keeping is set and read by `project`, as every command of deck names a module:
+  `setting_set` and `settings_list` take `project` in place of `module`. A module's settings are tabs by
+  responsibility (General, Models, Runs by itself, Access, Rights, Keeping, Health); its Health lists its failed runs
+  by their titles, each opening deck's run screen.
+  Modules: nothing; the master sets a module's term with `project`.

@@ -597,7 +597,7 @@ func (s *Service) viewsCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("chat_get", "Chat",
 			"Gives the topic picked of the chat with the master as deck's chat widget shows it: its messages, the replies they got and how they went, and its buttons; a topic without messages suggests what to ask.",
-			registry.OwnerSide, s.chat).On(events.Chat, events.Processes, events.Feed, events.Collection, events.Models),
+			registry.OwnerSide, s.chat).On(events.Chat, events.Processes, events.Asks, events.Feed, events.Collection, events.Models),
 		registry.Read("chat_topics_list", "Chat topics",
 			"Gives the topics of the chat with the master, the archived apart, with the models its replies may go on.",
 			registry.OwnerOnly, s.chatTopics).On(events.Chat, events.Processes, events.Asks, events.Models, events.Assignments, events.Health),

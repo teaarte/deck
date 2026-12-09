@@ -20,7 +20,6 @@
   --deck-layer-full: 190;
   --deck-layer-full-close: 191;
   --deck-layer-preview: 300;
-  --deck-layer-asks: 350;
 }
 
 /* What floats over the page wears the material of a dialog, with no blur. */

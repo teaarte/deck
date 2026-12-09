@@ -40,16 +40,16 @@ func TestRealBrowserPressAnswersItsAsk(t *testing.T) {
 		b.open(b.base + "/?size=" + size.name + "#/p/picker/main")
 		b.until("the Apply button", `[...document.querySelectorAll('button')].some((x) => x.innerText === 'Apply')`)
 		b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText === 'Apply').click(), '')`)
-		b.until("the call of the run over the screen", `document.querySelector('[data-press-ask] [data-change]')?.innerText.includes('text of films:') && document.querySelector('[data-press-ask] [data-change]').innerText.includes('→ openrouter/qwen')`)
-		b.eval(`(document.querySelector('[data-press-ask] [data-details]').click(), '')`)
-		b.until("the call whole under its details", `document.querySelector('[data-press-ask]')?.innerText.includes('"role": "text"')`)
-		b.until("the island knows the ask", `document.querySelector('[data-island="ask"]')`)
-		b.until("one card of the ask: the island does not grow for the ask the press window shows", `(() => {
-			const id = document.querySelector('[data-press-ask]').dataset.pressAsk;
-			return document.querySelectorAll('[data-ask="' + id + '"]').length === 1 && !document.querySelector('[data-island][data-grown]') })()`)
+		// spec: SCR-041
+		ask := `document.querySelector('[data-island] [data-ask]')`
+		b.until("the island grows by itself into the call of the run", `'grown' in `+islandEl+`.dataset && `+ask+`?.querySelector('[data-verb="allow"]') && `+islandStill)
+		b.press(`[data-island] [data-ask] [data-details]`)
+		b.until("what changes and the call whole under its details", ask+`?.innerText.includes('text of films:') && `+ask+`.innerText.includes('→ openrouter/qwen') && `+ask+`.innerText.includes('"role": "text"')`)
+		b.until("one card of the ask, none at the screen's foot", `(() => { const id = `+ask+`.dataset.ask;
+			return document.querySelectorAll('[data-ask="' + id + '"]').length === 1 && !document.querySelector('[data-press-ask], [data-toast]') })()`)
 		b.shot("press-ask-" + size.name)
-		b.eval(`(document.querySelector('[data-press-ask] [data-verb="allow"]').click(), '')`)
-		b.until("the window gone after yes", `!document.querySelector('[data-press-ask]')`)
+		b.press(`[data-island] [data-ask] [data-verb="allow"]`)
+		b.until("the island folds after yes", `!('grown' in `+islandEl+`.dataset) && !document.querySelector('[data-island] [data-ask]')`)
 		if got := e.Assigned("films", "text"); !slices.Equal(got, []string{"openrouter/qwen"}) {
 			t.Fatalf("yes at the button applies the call on a %s: %v", size.name, got)
 		}
@@ -114,7 +114,7 @@ func TestRealBrowserTenQuickPressesEachGetAnAnswer(t *testing.T) {
 		b.shot("ten-presses-" + size.name)
 		want := 10 * (i + 1)
 		e.Until("a run of every press", func() bool { return runs() == want })
-		b.until("every press told how it went, nothing to answer over the screen", applies+`.length === 10 && `+applies+`.every((x) => x.dataset.loading === undefined) && !document.querySelector('[data-press-ask]')`)
+		b.until("every press told how it went, nothing to answer over the screen", applies+`.length === 10 && `+applies+`.every((x) => x.dataset.loading === undefined) && !document.querySelector('[data-island] [data-ask]')`)
 		if got := b.eval(`JSON.stringify(window.notes)`); got != "[]" {
 			t.Fatalf("runs that ended well tell nothing over the buttons on a %s: %s", size.name, got)
 		}

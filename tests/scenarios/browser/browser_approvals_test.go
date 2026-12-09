@@ -15,16 +15,15 @@ func TestRealBrowserADraftWaitsInTheIsland(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/")
-	// A deck with no module grows the island into the first setup; Esc folds it to the calm pill.
-	b.until("the island grown into the first setup", islandEl+`?.querySelector('[data-island-note="setup"]') && `+islandStill)
-	b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
-	b.until("a calm island", islandEl+`?.dataset.island === 'idle' && !('grown' in `+islandEl+`.dataset) && `+islandStill)
+	// A deck with no module says the first setup only in the folded island.
+	b.until("a calm island with the first setup in its line", islandEl+`?.dataset.island === 'idle' && !('grown' in `+islandEl+`.dataset) && `+
+		islandEl+`.querySelector('[data-island-line]') && `+islandStill)
 	folded := b.islandAt()
 
 	e.Must("deck.project_import", map[string]any{"starter": "free-models"}, nil)
 	card := islandEl + `.querySelector('[data-ask][data-kind="enable"]')`
 	b.until("the island grown into the draft's card", islandEl+`?.dataset.island === 'ask' && 'grown' in `+islandEl+`.dataset && `+
-		card+`?.querySelector('[data-verb="enable"]') && `+card+`.querySelector('[data-verb="review"]') && `+card+`.querySelector('[data-verb="later"]') && `+islandStill)
+		card+`?.querySelector('[data-verb="enable"]') && `+card+`.querySelector('[data-verb="review"]') && document.querySelector('[data-ask-menu] [data-later]') && `+islandStill)
 	if got := b.eval(card + `.querySelector('[data-headline]').innerText`); got != "Enable Free models" {
 		t.Fatalf("the draft's card is headed Enable and its title: %q", got)
 	}

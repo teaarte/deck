@@ -18,7 +18,7 @@ import (
 const islandEl = `document.querySelector('[data-island]')`
 
 // islandRect is the island's rect and the page's width as JSON.
-const islandRect = `JSON.stringify((() => { const r = ` + islandEl + `.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth } })())`
+const islandRect = `JSON.stringify((() => { const r = ` + islandEl + `.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight } })())`
 
 // islandStill holds once the island's growth ended: no transition of it runs.
 const islandStill = `(` + islandEl + `.getAnimations({ subtree: true }).every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity))`
@@ -56,10 +56,10 @@ const lightOnBlack = `(() => { const lum = (c) => { const m = c.match(/[\d.]+/g)
   const bad = els.filter((x) => lum(getComputedStyle(x).color) < 0.7).map((x) => x.outerHTML.slice(0, 60) + ' ' + getComputedStyle(x).color);
   return els.length ? bad.join(' | ') || 'ok' : 'no card' })()`
 
-// bounded is "ok" when the open island ends within two thirds of the window, its body scrolls and the ask's buttons are
+// bounded is "ok" when the open island takes at most two thirds of the window, its body scrolls and the ask's buttons are
 // in view and pressed where they stand.
 const bounded = `(() => { const r = ` + islandEl + `.getBoundingClientRect(), body = ` + islandEl + `.querySelector('[data-ask]').parentElement, bad = [];
-  if (r.bottom > innerHeight * 2 / 3 + 1) bad.push('bottom ' + r.bottom + ' of ' + innerHeight);
+  if (r.height > innerHeight * 2 / 3 + 1) bad.push('height ' + r.height + ' of ' + innerHeight);
   if (body.scrollHeight <= body.clientHeight || !/auto|scroll/.test(getComputedStyle(body).overflowY)) bad.push('no scroll ' + body.scrollHeight + '/' + body.clientHeight);
   for (const x of ` + islandEl + `.querySelectorAll('[data-ask] button[data-verb]')) {
     const b = x.getBoundingClientRect(), at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
@@ -110,7 +110,7 @@ func (b *playwright) morphs(act func()) (bad string, mids int, ease string) {
 	return m.Bad, m.Mids, m.Ease
 }
 
-type rect struct{ X, Y, W, H, VW float64 }
+type rect struct{ X, Y, W, H, VW, VH float64 }
 
 func (b *playwright) islandAt() rect {
 	b.t.Helper()
@@ -141,17 +141,20 @@ func islandEnv(t *testing.T, w, h int) (*harness.Env, *playwright, func(id strin
 	return e, b, post, func() int { return len(svc.Requests()) }
 }
 
-// grows checks the island grew from the top centre, black as it stands.
+// grows checks the island grew from the top centre, black as it stands; on a phone into a sheet at the foot.
 func grows(t *testing.T, b *playwright, folded, grown rect) {
 	t.Helper()
 	near := func(a, b float64) bool { return math.Abs(a-b) < 2 }
+	phone := grown.VW < 600
 	switch {
 	case grown.W <= folded.W || grown.H <= folded.H*2:
 		t.Fatalf("the island grows into the ask's card: %+v then %+v", folded, grown)
-	case !near(grown.Y, folded.Y):
+	case !phone && !near(grown.Y, folded.Y):
 		t.Fatalf("the island keeps its top: %+v then %+v", folded, grown)
+	case phone && grown.Y+grown.H < grown.VH-40:
+		t.Fatalf("on a phone the open ask is a sheet at the foot: %+v then %+v", folded, grown)
 	case !near(grown.X+grown.W/2, folded.X+folded.W/2):
-		t.Fatalf("the island grows from the top centre: %+v then %+v", folded, grown)
+		t.Fatalf("the island grows from the centre: %+v then %+v", folded, grown)
 	}
 	if got := b.eval(`getComputedStyle(` + islandEl + `).backgroundColor`); got != "rgb(0, 0, 0)" {
 		t.Fatalf("the grown island stays black: %s", got)
@@ -159,15 +162,18 @@ func grows(t *testing.T, b *playwright, folded, grown rect) {
 	if got := b.eval(islandHTML); got != "ok" {
 		t.Fatalf("the island's buttons are HTML: %s", got)
 	}
-	// The change is what a yes lets happen, its target included, beside the yes as on Today; the headline names only
-	// the host, and the rest says nothing internal.
-	change := islandEl + `.querySelector('[data-ask] [data-change]')?.innerText ?? ''`
-	if got := b.eval(change); !strings.Contains(got, "POST") {
-		t.Fatalf("the island shows what a yes changes beside it: %q", got)
-	}
-	if got := b.eval(islandEl + `.innerText.replace(` + change + `, '')`); strings.Contains(got, "127.0.0.1:") || strings.Contains(got, "token #") {
+	// The card says nothing internal at once; what a yes lets happen, its target included, is under its details.
+	shown := islandEl + `.querySelectorAll('[data-ask] :is([data-heading], [data-headline], [data-why], [data-waits])')`
+	if got := b.eval(`[...` + shown + `].map((x) => x.innerText).join(' ')`); got == "" || strings.Contains(got, "127.0.0.1:") || strings.Contains(got, "token #") {
 		t.Fatalf("nothing internal shows on the island: %q", got)
 	}
+	if phone {
+		if got := b.eval(`[...` + islandEl + `.querySelectorAll('[data-ask] button')].map((x) => x.getBoundingClientRect().height).filter((h) => h < 44).join()`); got != "" {
+			t.Fatalf("on a phone the buttons of an ask are 44 px: %s", got)
+		}
+	}
+	b.eval(`(` + islandEl + `.querySelector('[data-ask] [data-details]:not([aria-expanded=true])')?.click(), '')`)
+	b.until("what a yes changes under the details", islandEl+`.querySelector('[data-ask]')?.innerText.includes('POST')`)
 }
 
 // TestRealBrowserIslandGrowsForAnAsk: on a computer the calm island at the top centre grows from it into the ask's
@@ -216,8 +222,8 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	b.shot("island-reduced")
 }
 
-// TestRealBrowserIslandOnAPhone: on a phone the island sits at the top centre and grows from it; Later on each ask
-// of its stack folds it, keeping the count.
+// TestRealBrowserIslandOnAPhone: on a phone the island sits at the top centre and an ask opens as a sheet at the foot;
+// Later on each ask of its stack sets it aside and folds the island.
 func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -233,11 +239,11 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	grows(t, b, folded, b.islandAt())
 	b.shot("island-phone-ask")
 	first := b.eval(islandEl + `.querySelector('[data-ask]').dataset.ask`)
-	b.press(`[data-island] [data-verb="later"]`)
+	b.later()
 	b.until("Later puts the next ask of the stack in its place", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]')?.dataset.ask !== '`+first+`'`)
-	b.press(`[data-island] [data-verb="later"]`)
-	b.until("the island folded, both asks counted", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
-	if n := len(e.Asks()); n != 2 {
+	b.later()
+	b.until("the island folded, both asks set aside", `!('grown' in `+islandEl+`.dataset) && !`+islandEl+`.querySelector('[data-island-count]') && `+islandStill)
+	if n := len(allAsks(e)); n != 2 {
 		t.Fatalf("later leaves both asks waiting: %d", n)
 	}
 	if got := b.eval(`(() => { const d = document.querySelector('[data-dock][data-phone]')?.getBoundingClientRect(), i = ` + islandEl + `.getBoundingClientRect();
@@ -247,8 +253,8 @@ func TestRealBrowserIslandOnAPhone(t *testing.T) {
 	b.shot("island-phone-folded")
 }
 
-// TestRealBrowserIslandHoldsAStackOfAsks: a question in words hides no call ask; after Later a newer ask grows the
-// island; asks answered in a row keep it open; a press outside folds it, the pill opens it, then the question's topic.
+// TestRealBrowserIslandHoldsAStackOfAsks: a question in words hides no call ask; Later sets an ask aside and a newer ask
+// grows the island; asks answered in a row keep it open; a press outside folds it, the pill opens it, then the question's topic.
 func TestRealBrowserIslandHoldsAStackOfAsks(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -288,12 +294,12 @@ func TestRealBrowserIslandHoldsAStackOfAsks(t *testing.T) {
 	folded("the question in words stays the pill with its count", 1)
 	a := post("a")
 	card("a call ask behind the question grows the island", a, 2)
-	b.press(`[data-island] [data-ask] [data-verb="later"]`)
-	folded("Later folds it to the pill", 2)
+	b.later()
+	folded("Later sets it aside and folds the island to the pill", 1)
 	bb := post("b")
-	card("a newer ask after Later grows the island", bb, 3)
+	card("a newer ask after Later grows the island", bb, 2)
 	c, d := post("c"), post("d")
-	card("the stack keeps its first card, counting the rest", bb, 5)
+	card("the stack keeps its first card, counting the rest", bb, 4)
 
 	b.eval(`(window.islandFolds = 0, new MutationObserver(() => { if (!('grown' in ` + islandEl + `.dataset)) window.islandFolds++ })
 		.observe(` + islandEl + `, { attributes: true, attributeFilter: ['data-grown'] }), '')`)
@@ -307,14 +313,12 @@ func TestRealBrowserIslandHoldsAStackOfAsks(t *testing.T) {
 	}
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.mouse.click(8, 450); }`})
 	e.Until("the answered posts go out", func() bool { return len(svc.Requests()) == len(before)+2 })
-	folded("a press outside folds the stack to the pill", 3)
+	folded("a press outside folds the stack to the pill", 2)
 	b.press(`[data-island-pill]`)
-	card("the pill opens the stack again at its oldest", a, 3)
-	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
-	card("then the next", d, 0)
+	card("the pill opens the stack again at what is left", d, 2)
 	b.press(`[data-island] [data-ask] [data-verb="allow"]`)
 	folded("the stack empty, the island folds, the question left", 1)
-	e.Until("every answered post goes out", func() bool { return len(svc.Requests()) == len(before)+4 })
+	e.Until("every answered post goes out", func() bool { return len(svc.Requests()) == len(before)+3 })
 	b.press(`[data-island-pill]`)
 	b.until("the pill opens the question's topic", `document.querySelector('[data-chat-panel] [data-chat-input]') && document.querySelector('[data-chat-panel]').innerText.includes('Plane')`)
 	if as := e.Asks(); len(as) != 1 || as[0].Kind != "question" {
@@ -399,6 +403,7 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	for _, sz := range sizes {
 		for _, scheme := range []string{"light", "dark"} {
 			look(sz.w, sz.h, scheme, "open")
+			b.press(`[data-island-pill]`)
 			b.until("the island grown", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask] [data-details]') && `+islandStill)
 			if got := b.eval(lightOnBlack); got != "ok" {
 				t.Fatalf("open in %s at %d the card is light on black: %s", scheme, sz.w, got)
@@ -416,6 +421,7 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	}
 
 	look(1440, 900, "light", "open")
+	b.press(`[data-island-pill]`)
 	b.until("the ask's card", islandEl+`.querySelector('[data-ask="`+fmt.Sprint(a)+`"] [data-verb="allow"]')`)
 	answer()
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'reduce' }); }`})

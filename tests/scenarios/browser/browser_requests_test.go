@@ -59,12 +59,13 @@ func TestRealBrowserARequestInWords(t *testing.T) {
 		b.shot("request-today-" + size.name)
 
 		b.eval(`(document.querySelector('[data-chat-toggle][aria-expanded="true"]') || document.querySelector('[data-chat-toggle]').click(), '')`)
-		b.until("the request in the topic", `document.querySelector('[data-chat-ask] [data-change]')?.innerText.includes('→ openrouter/qwen')`)
+		b.until("the request in the topic", `document.querySelector('[data-chat-ask] [data-why]')?.innerText.includes('Нужно для 4-го захода опыта.')`)
 		card := b.eval(visibleText + `('[data-chat-ask]')`)
-		if strings.Count(card, "→ openrouter/qwen") != 4 || !strings.Contains(card, "Нужно для 4-го захода опыта.") || strings.ContainsAny(card, "{}") ||
-			strings.Contains(card, "assignment_set") {
-			t.Fatalf("the request in the chat on a %s says what changes and why in words: %s", size.name, card)
+		if !strings.Contains(card, "Нужно для 4-го захода опыта.") || strings.ContainsAny(card, "{}") || strings.Contains(card, "assignment_set") {
+			t.Fatalf("the request in the chat on a %s says why in words, the call only under its details: %s", size.name, card)
 		}
+		b.eval(`(document.querySelector('[data-chat-ask] [data-details]').click(), '')`)
+		b.until("what changes under its details", `(document.querySelector('[data-chat-ask]')?.innerText.split('→ openrouter/qwen').length ?? 0) > 4`)
 		b.shot("request-chat-" + size.name)
 	}
 }

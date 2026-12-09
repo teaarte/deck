@@ -89,10 +89,9 @@ print(json.dumps({"got": got}))
 		b.Open(e, "#/p/notes/main")
 		b.until(size.name+": the button of the module", button(`document`, "Post one"))
 		b.eval(`(` + button(`document`, "Post one") + `.click(), '')`)
-		b.until(size.name+": the request of the run over the screen offers always and says why it waits",
-			`document.querySelector('[data-press-ask] [data-verb="allow_always"]')?.innerText.includes('Always let notes') && document.querySelector('[data-press-ask] [data-waits]')`)
+		b.until(size.name+": the island grows into the request of the run; it offers always in its menu and says why it waits",
+			`document.querySelector('[data-ask-menu] [data-verb="allow_always"]')?.textContent.includes('Always let notes') && document.querySelector('[data-island] [data-ask] [data-waits]')`)
 		b.shot("t9-press-always-" + size.name)
-		b.eval(`(document.querySelector('[data-press-ask] [data-verb="later"]').click(), '')`)
 		for _, a := range e.Asks() {
 			e.Answer(a.ID, "deny:not now")
 		}
@@ -159,50 +158,5 @@ func TestRealBrowserARequestOfAMarkedTurnHeadsWithTheModuleItChanges(t *testing.
 	}
 	if as := e.Asks(); len(as) != 1 {
 		t.Fatalf("the request still waits: %+v", as)
-	}
-}
-
-// TestRealBrowserOneAskCard: the call the run of a press waits to make is one card, by its ask, at the button and in
-// the topic that explains it: the same words and buttons, its details folded, later last. spec: SCR-036, SCR-023
-func TestRealBrowserOneAskCard(t *testing.T) {
-	harness.Needs(t, "DECK_REAL_BROWSER")
-	t.Parallel()
-	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{}`) })
-	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		return provider.Result{Text: "It posts a note to the service."}
-	}))
-	e.Project("notes", asksModule(svc.URL))
-	e.SaveScript("notes", "scripts/main.py", harness.PythonLib+`
-one = json.load(sys.stdin).get("one")
-got = [deck("notes.post", {"id": i + (one or ""), "text": "hi " + i})[0] for i in (["p"] if one else ["a", "b", "c"])]
-print(json.dumps({"got": got}))
-`)
-	// words are the card's text and its buttons in their order, as the owner reads them.
-	words := func(in string) string {
-		return `((c) => c && [c.querySelector('[data-headline]')?.innerText, [...c.querySelectorAll('button[data-verb]')].map((x) => x.dataset.verb + ':' + x.innerText.trim()).join('|')].join(' / '))(document.querySelector('` + in + `'))`
-	}
-	b := Open(t)
-	b.Open(e, "#/p/notes/main")
-	b.until("the button of the module", `[...document.querySelectorAll('button')].some((x) => x.innerText.trim().startsWith('Post one'))`)
-	b.eval(`([...document.querySelectorAll('button')].find((x) => x.innerText.trim().startsWith('Post one')).click(), '')`)
-	b.until("the card of the ask at the button", `document.querySelector('[data-toast] [data-ask]')`)
-	id := b.eval(`document.querySelector('[data-toast] [data-ask]').dataset.ask`)
-	toast := b.eval(words(`[data-toast] [data-ask="` + id + `"]`))
-	if !strings.HasSuffix(toast, "|later:Later") || !strings.Contains(toast, "allow:") || b.eval(`String(!!document.querySelector('[data-toast] [data-ask] [data-details]'))`) != "true" {
-		t.Fatalf("the card at the button has its buttons in their order, later last, its details folded: %s", toast)
-	}
-	b.shot("one-ask-toast")
-	e.Must("deck.chat_send", map[string]any{"text": "Explain this request", "screen": `{"ask": ` + id + `}`}, nil)
-	b.eval(`(document.querySelector('[data-chat-toggle][aria-expanded="true"]') || document.querySelector('[data-chat-toggle]').click(), '')`)
-	b.until("the same card in the topic", `document.querySelector('[data-chat-ask] [data-ask="`+id+`"], [data-chat-ask][data-ask="`+id+`"]')`)
-	chat := b.eval(words(`[data-chat-ask][data-ask="` + id + `"]`))
-	if chat != toast {
-		t.Fatalf("the card in the chat is the card at the button:\n%s\n%s", chat, toast)
-	}
-	b.shot("one-ask-chat")
-	b.eval(`(document.querySelector('[data-chat-ask][data-ask="` + id + `"] [data-verb="later"]').click(), '')`)
-	b.until("later sets the card aside", `!document.querySelector('[data-chat-ask][data-ask="`+id+`"]')`)
-	if as := e.Asks(); len(as) != 1 {
-		t.Fatalf("later answers nothing: %+v", as)
 	}
 }

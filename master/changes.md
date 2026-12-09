@@ -1412,7 +1412,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `island-calm`, `island-open`, `island-grown`, `dock`, `chip`, `stat-icon` and the durations `duration-press`,
   `duration-hover`, `duration-chevron`, `duration-grow`, `duration-travel`, `duration-island-grow`; a theme of radius `0`
   squares the round chips, dots and badges too. The token `cockpit` (no Today card stands on the desktop) and
-  `widget-row-gap`, the classes `today`, `hero`, `turn-step`, `left-out` and the state `[data-big]` are gone: a stored
+  `widget-row-gap`, the classes `today`, `hero`, `turn-step`, `left-out`, `toast` (an ask after a press opens the island) and the state `[data-big]` are gone: a stored
   theme is raised without them, the colour of `.nav .running` kept as `attention-done`, that of `.nav .asks` dropped; a
   theme that has them is read with a warning, and `deck.theme_check` and `deck.theme_save` refuse them. The standard
   tokens of a custom block read success and warning text in the palette's text shades and danger in dark as red-4, and

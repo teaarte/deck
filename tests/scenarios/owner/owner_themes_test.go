@@ -232,7 +232,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 }
 
 // TestThemesStyleTheCardsOfModules: a card of a module takes a color of its name until a theme gives its own, a theme
-// styles the cards of modules, their grid, the toast and the parts of deck by the catalog, and faint text on a card is refused.
+// styles the cards of modules, their grid, a card's buttons and the parts of deck by the catalog, and faint text on a card is refused.
 func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
@@ -248,7 +248,7 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
     "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)",
     "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)", "dialog-radius": "20px"},
   "parts": {"notification": {"radius": "14px"}, "tabs": {"weight": "600"}, "bubble": {"radius": "18px"}, "menu": {"radius": "12px"}},
-  "css": ".tile[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-cover]) .tile-icon { color: var(--accent) }\n.board-card { border-radius: 8px }\n.toast .button { font-weight: 600 }\n.place[data-active] { font-weight: 700 }\n.widget-row { border-radius: 4px }"}`
+  "css": ".tile[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-cover]) .tile-icon { color: var(--accent) }\n.board-card { border-radius: 8px }\n.board-card .button { font-weight: 600 }\n.place[data-active] { font-weight: 700 }\n.widget-row { border-radius: 4px }"}`
 	var c struct {
 		OK       bool
 		Problems []string
@@ -262,8 +262,8 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	e.Must("deck.theme_get", map[string]any{}, &l)
 	for _, want := range []string{"--deck-tile: #ffffff", "--deck-tile-min: 240px",
 		"--deck-meadow: radial-gradient", "--deck-tile-radius: 24px;", "--deck-tile-shadow: var(--deck-ring), var(--deck-shadow);", "--deck-dialog-radius: 20px;",
-		":is(.mantine-Notification-root, [data-toast]) { border-radius: 14px; }", ":is(.mantine-Tabs-tab, [data-places] > a) { font-weight: 600; }",
-		"[data-app-tile][data-cover] h2", "[data-app-tile]:not([data-cover]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-toast] .mantine-Button-root",
+		".mantine-Notification-root { border-radius: 14px; }", ":is(.mantine-Tabs-tab, [data-places] > a) { font-weight: 600; }",
+		"[data-app-tile][data-cover] h2", "[data-app-tile]:not([data-cover]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-lane] [data-card] .mantine-Button-root",
 		"[data-widget] [data-item]"} {
 		if !strings.Contains(l.CSS, want) {
 			t.Fatalf("the cards theme as the client wears it has %q: %s", want, l.CSS)

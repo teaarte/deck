@@ -133,15 +133,15 @@ func TestRealBrowserTodayUnfoldsFromTheIsland(t *testing.T) {
 	post("c")
 	b.until("the island grown into the first of two", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
 	first := b.eval(islandEl + `.querySelector('[data-ask]').dataset.ask`)
-	b.press(`[data-island] [data-verb="later"]`)
+	b.later()
 	b.until("Later puts the second ask in place of the first", `'grown' in `+islandEl+`.dataset && `+islandEl+`.querySelector('[data-ask]')?.dataset.ask !== '`+first+`'`)
-	b.press(`[data-island] [data-verb="later"]`)
-	b.until("Later on the last folds the stack to the pill with the count", `!('grown' in `+islandEl+`.dataset) && `+islandEl+`.querySelector('[data-island-count]')?.innerText === '2' && `+islandStill)
-	if n := len(e.Asks()); n != 2 {
+	b.later()
+	b.until("Later on the last folds the stack to the calm pill", `!('grown' in `+islandEl+`.dataset) && !`+islandEl+`.querySelector('[data-island-count]') && `+islandStill)
+	if n := len(allAsks(e)); n != 2 {
 		t.Fatalf("Later leaves both asks waiting: %d", n)
 	}
 	b.shot("today-later")
-	for _, a := range e.Asks() {
+	for _, a := range allAsks(e) {
 		e.Must("deck.ask_answer", map[string]any{"ask": a.ID, "answer": "deny"}, nil)
 	}
 	b.until("the island calm", islandEl+`?.dataset.island !== 'ask' && `+islandStill)

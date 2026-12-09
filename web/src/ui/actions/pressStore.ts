@@ -1,13 +1,13 @@
 import type { RefObject } from 'react';
-import { call } from '../../lib/api';
+import { call, errorText } from '../../lib/api';
 import catalogSchema from '../../lib/catalogSchema';
 import { liveRead } from '../../lib/live';
-import type { AsksList, ProcessGet } from '../../lib/frame.gen';
+import type { ProcessGet } from '../../lib/frame.gen';
 import { createStore, useStore } from '../../lib/store';
 import type { Ask } from '../AskCard';
 
-// asks are the calls the runs of presses wait to make, each in deck's one shape of an ask.
-const asks = createStore<Ask[]>([]);
+// pressed are the asks the runs of the owner's presses made, which the island opens by itself. spec: SCR-041
+const pressed = createStore<number[]>([]);
 
 // RunEnd is what the run of a press came to, as deck.process_asks_list gives it: the calls it waits to make, where it stands
 // and why it failed.
@@ -20,8 +20,8 @@ export function watchRun(process: number): Promise<RunEnd | undefined> {
   let got = runs.get(process);
   if (!got) {
     got = call<RunEnd>('deck.process_asks_list', { process }).then((end) => {
-      const fresh = (end?.asks ?? []).filter((a) => !asks.get().some((x) => x.id === a.id));
-      if (fresh.length) asks.set([...asks.get(), ...fresh]);
+      const fresh = (end?.asks ?? []).map((a) => a.id).filter((id) => !pressed.get().includes(id));
+      if (fresh.length) pressed.set([...pressed.get(), ...fresh]);
       return end;
     }, () => undefined);
     runs.set(process, got);
@@ -30,19 +30,11 @@ export function watchRun(process: number): Promise<RunEnd | undefined> {
   return got;
 }
 
-// keep leaves the cards of the asks still open, taking off those deck closed by itself: done already, or out of date.
-const keep = (open: Open | null) => {
-  const ids = new Set((open ?? []).map((a) => a.id));
-  asks.set(asks.get().filter((a) => ids.has(a.id)));
-};
-
 // FINAL are the states a run ends in.
 export const FINAL: string[] = catalogSchema.final_states;
 
 // RunState is where a run stands, as deck.process_get gives it.
 export type RunState = Pick<ProcessGet, 'state' | 'result' | 'error'>;
-// Open is what the window reads of the asks still open.
-type Open = Pick<AsksList[number], 'id'>[];
 
 // followRun follows a run its press left going until it ends, read live; it stops within 10 s once alive is not.
 export function followRun(process: number, onState: (p: RunState) => void, alive: RefObject<boolean>): Promise<void> {
@@ -65,10 +57,20 @@ export function followRun(process: number, onState: (p: RunState) => void, alive
   });
 }
 
-// followAsks keeps the cards to the asks still open while they are shown; it returns its stop.
-export const followAsks = () => liveRead<Open>('deck.asks_list', { fields: ['id'] }, keep);
+// taken says the island opened the asks of presses it holds.
+export const taken = (ids: number[]) => pressed.set(pressed.get().filter((id) => !ids.includes(id)));
 
-// dropAsk takes an ask off the window once answered or left for the cockpit.
-export const dropAsk = (id: number) => asks.set(asks.get().filter((a) => a.id !== id));
+export const usePressed = () => useStore(pressed);
 
-export const usePressAsks = () => useStore(asks);
+// LATER are the times Later sets an ask aside until, the last the one it takes when the owner picks none.
+export const LATER = ['hour', 'evening', 'morning'] as const;
+
+// askLater sets an ask aside on the server until a time of LATER, on every device; it answers why it failed.
+export async function askLater(ask: number, until: (typeof LATER)[number]): Promise<string> {
+  try {
+    await call('deck.ask_later', { ask, until });
+    return '';
+  } catch (e) {
+    return errorText(e);
+  }
+}

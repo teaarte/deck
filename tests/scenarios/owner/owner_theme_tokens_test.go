@@ -13,7 +13,7 @@ import (
 const juce18 = `{"version": 1, "title": {"en": "Juce"}, "mood": "m", "accent": "coral",
   "tokens": {"cockpit": "linear-gradient(135deg, #d85a30, #993c1d)", "widget-row-gap": "2px", "panel-radius": "24px"},
   "light": {"text-2": "#374151"},
-  "css": ".nav .asks { color: var(--color-coral-8); background: var(--color-coral-1); }\n.nav .running { background: #2e9e6b; }\n.today[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-big]) .tile-icon { color: var(--accent) }\n.h2, .turn-step { font-weight: 600; }\n"}`
+  "css": ".nav .asks { color: var(--color-coral-8); background: var(--color-coral-1); }\n.nav .running { background: #2e9e6b; }\n.today[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-big]) .tile-icon { color: var(--accent) }\n.h2, .turn-step { font-weight: 600; }\n.toast .button { color: red; }\n"}`
 
 // TestEveryAttentionColourSizeAndDurationIsAThemeToken: attention, sizes and durations are tokens a theme sets; a stored
 // theme of format 18 is raised to them; radius 0 squares round parts; no Today card in the catalog (SCR-028).
@@ -41,7 +41,7 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 		doc.Tokens["panel-radius"] != "24px" || doc.Light["text-2"] != "#374151" {
 		t.Fatalf("the running dot's colour is the token attention-done, the gone tokens are dropped: %s", l.Text)
 	}
-	for _, gone := range []string{"asks", "running", "today", "data-big", "turn-step", "coral"} {
+	for _, gone := range []string{"asks", "running", "today", "data-big", "turn-step", "toast", "coral"} {
 		if strings.Contains(doc.CSS, gone) {
 			t.Fatalf("no %s in the CSS of the raised theme: %s", gone, doc.CSS)
 		}
@@ -93,6 +93,7 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 		"today":                      `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".today .h2 { color: red }"}`,
 		"data-big":                   `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".tile[data-big] .h2 { color: red }"}`,
 		"turn-step":                  `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".turn-step { color: red }"}`,
+		"toast":                      `{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".toast .button { color: red }"}`,
 	} {
 		e.Refused("deck.theme_save", map[string]any{"name": "x", "text": text}, 422, want)
 	}
@@ -100,7 +101,7 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 	var format map[string]any
 	e.Must("deck.theme_format_get", map[string]any{}, &format)
 	catalog, _ := json.Marshal(format["catalog"])
-	for _, gone := range []string{"cockpit", `"today"`, "[data-big]", "widget-row-gap", "left-out", "hero", "turn-step"} {
+	for _, gone := range []string{"cockpit", `"today"`, "[data-big]", "widget-row-gap", "left-out", "hero", "turn-step", `"toast"`, "data-toast"} {
 		if strings.Contains(string(catalog), gone) {
 			t.Fatalf("no %s in the catalog of themes: %s", gone, catalog)
 		}

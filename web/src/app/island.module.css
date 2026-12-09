@@ -59,6 +59,20 @@
   height: calc(100dvh - max(var(--deck-gap), env(safe-area-inset-top)) - var(--deck-gap));
 }
 
+/* On a phone an open ask is a sheet at the foot over the dock, in reach of the thumb, its buttons 44 px. */
+.place[data-phone]:has(.island[data-grown]) {
+  top: auto;
+  bottom: max(var(--deck-gap), env(safe-area-inset-bottom));
+}
+
+.place[data-phone] .island[data-grown] {
+  --island-width: calc(100vw - var(--deck-gap) * 2);
+}
+
+.place[data-phone] .card :is(button, [data-details]) {
+  min-height: 44px;
+}
+
 /* Text and buttons on the black are light, whatever the theme's scheme. */
 .pill,
 .card {
@@ -121,6 +135,17 @@
 
 .dot[data-state='ask'] {
   background: var(--deck-attention-ask);
+}
+
+/* A new ask pulses the count once. */
+.count[data-pulse] {
+  animation: beat var(--deck-duration-island-grow) var(--island-spring);
+}
+
+@keyframes beat {
+  40% {
+    transform: scale(1.35);
+  }
 }
 
 @keyframes pulse {
@@ -239,7 +264,7 @@
 }
 
 :root[data-deck-motion='off'] :is(.island, .body),
-:root[data-deck-motion='off'] .dot {
+:root[data-deck-motion='off'] :is(.dot, .count) {
   transition: none;
   animation: none;
 }
@@ -247,7 +272,8 @@
 @media (prefers-reduced-motion: reduce) {
   .island,
   .body,
-  .dot {
+  .dot,
+  .count {
     transition: none;
     animation: none;
   }

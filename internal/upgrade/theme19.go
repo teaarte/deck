@@ -30,7 +30,7 @@ func toTheme19(ctx context.Context, tx *sql.Tx) error {
 var (
 	// tokensGone19 are the tokens no client draws by; classesGone19 the classes of the catalog that name nothing now.
 	tokensGone19  = []string{"cockpit", "widget-row-gap"}
-	classesGone19 = []string{"today", "hero", "turn-step", "left-out"}
+	classesGone19 = []string{"today", "hero", "turn-step", "left-out", "toast"}
 	// waits19 are the classes whose color is the attention's now: the dock's count and its running dot.
 	waits19 = []string{"asks", "running"}
 	color19 = []string{"color", "background", "background-color"}

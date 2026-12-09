@@ -11,7 +11,6 @@ import { Apps } from '../apps/Apps';
 import { preload } from '../lib/covers';
 import { ScreenLead } from '../screen/lead';
 import { ScreenView } from '../screen/ScreenView';
-import { PressAsks } from '../ui/actions/PressAsks';
 import s from './shell.module.css';
 import { ModuleMark } from './ModuleHead';
 import { Backdrop } from './Backdrop';
@@ -114,7 +113,6 @@ export function Shell() {
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
         <Island />
       </div>
-      <PressAsks />
     </MenuContext.Provider>
   );
 }

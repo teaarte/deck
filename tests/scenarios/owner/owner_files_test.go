@@ -555,18 +555,15 @@ func TestAPictureWithoutALightCopyGetsOne(t *testing.T) {
 	}
 }
 
-// TestTheMasterIsAskedForCoversInTheChat: the buttons that draw covers ask the master in the chat in the owner's words,
-// for a module with the module in the screen of the message; how to draw is the master's skill.
+// TestTheMasterIsAskedForCoversInTheChat: the button of a module's settings that draws its cover asks the master in
+// the chat in the owner's words, with the module in the screen of the message; how to draw is the master's skill.
 func TestTheMasterIsAskedForCoversInTheChat(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
 	e.Project("notes", harness.PlainManifest)
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
-	for _, at := range []struct{ project, screen, label string }{{"", "settings", "Нарисовать обложку"}, {"notes", "settings", "Нарисовать обложку для этой темы"}} {
+	for _, at := range []struct{ project, screen, label string }{{"notes", "settings", "Нарисовать обложку для этой темы"}} {
 		extra := map[string]any{"lang": "ru"}
-		if at.project == "" {
-			extra["params"] = `{"tab": "Modules"}`
-		}
 		a := e.Button(at.project, at.screen, extra, "deck.chat_send", map[string]any{"text": "Нарисуй обложку этого модуля для темы, что сейчас надета."})
 		if a["label"] != at.label || a["chat"] != true {
 			t.Fatalf("the button of %q draws a cover through the chat: %+v", at.project, a)

@@ -7077,6 +7077,7 @@
       },
       "traits": [
         "fields:device",
+        "fresh",
         "stays"
       ],
       "gate": {}
@@ -14404,6 +14405,7 @@
       },
       "traits": [
         "fields:passkey",
+        "fresh",
         "stays"
       ],
       "gate": {}

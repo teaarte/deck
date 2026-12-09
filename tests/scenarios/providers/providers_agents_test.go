@@ -227,6 +227,9 @@ func TestAModelOfAnAgentNotInstalledSaysSo(t *testing.T) {
 			t.Fatalf("a model of an agent not installed has a red self-check: %+v", h)
 		}
 	}
+	if code, out := e.Call("deck.provider_check", map[string]any{"provider": "acp"}); code == 200 || !strings.Contains(string(out), "is not installed here") {
+		t.Fatalf("the owner's check of a model not installed says so: %d %s", code, out)
+	}
 }
 
 // TestTheOwnerAddsAnAgentInTheSettings: the form of Settings adds the owner's ACP agent by its command and the template

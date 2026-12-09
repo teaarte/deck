@@ -59,7 +59,6 @@ var exceptions = map[string][]string{
 		"internal/app/modules/module_data.go#Service.projectReset", "internal/app/owners/devices.go#errNoDevice",
 		"internal/app/project/import.go#Service.projectImport",
 		"internal/app/project/project_delete.go#Service.projectDelete",
-		"internal/app/providers/selfcheck.go#Service.providerCheck",
 		"internal/app/signins/agent_login.go#Service.agentLogin", "internal/auth/auth.go#ErrSignIn",
 		"internal/auth/browser.go#ErrUnknown", "internal/auth/codes.go#WriteCode", "internal/auth/passkey.go#relying",
 		"internal/egress/node.go#NodeConn", "internal/egress/node.go#dialLoopback", "internal/files/files.go#Save",

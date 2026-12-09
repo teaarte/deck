@@ -31,6 +31,8 @@ type code struct {
 	// Secret is the sha256 of the secret the cookie of the browser that asked the code holds; Asked when it asked.
 	Secret string    `json:"secret,omitempty"`
 	Asked  time.Time `json:"asked,omitzero"`
+	// From is the address the browser asked from.
+	From string `json:"from,omitempty"`
 	// Approved is when the owner approved an asked code, Touched when they touched the passkey for it.
 	Approved time.Time `json:"approved,omitzero"`
 	Touched  time.Time `json:"touched,omitzero"`

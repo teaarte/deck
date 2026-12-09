@@ -3,7 +3,6 @@ package providers
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -185,22 +184,41 @@ func (s *Service) Recheck(name string, at time.Time) {
 	}
 }
 
+// begun is what a start of a self-check came to.
+type begun int
+
+const (
+	checkStarted begun = iota
+	// checkQueued: one runs, and one the owner asked for follows it.
+	checkQueued
+	checkRunning
+	checkNone
+	checkAway
+	checkMissing
+	checkStopping
+)
+
 // startCheck runs a self-check in the background unless one is running; one the owner asked for or of a red
 // provider holds its turns until it ends. One cut short by a limit or a login keeps no version, so it reruns.
-func (s *Service) startCheck(name string, force bool) bool {
+func (s *Service) startCheck(name string, force bool) begun {
 	sc, ok := s.named(s.Ctx, name).(provider.SelfChecker)
-	if !ok || s.awayAnywhere(s.Ctx, name) {
-		return false
-	}
-	if s.uninstalled(s.Ctx, sc.(provider.Provider)) {
-		return false
+	switch {
+	case !ok:
+		return checkNone
+	case s.awayAnywhere(s.Ctx, name):
+		return checkAway
+	case s.uninstalled(s.Ctx, sc.(provider.Provider)):
+		return checkMissing
 	}
 	s.mu.Lock()
 	c := s.checksOf(name)
 	if c.running {
 		c.again = c.again || force
 		s.mu.Unlock()
-		return false
+		if force {
+			return checkQueued
+		}
+		return checkRunning
 	}
 	c.running, c.started, c.last, c.retry, c.broke = true, true, s.St.Now(), time.Time{}, false
 	c.done = make(chan struct{})
@@ -316,8 +334,9 @@ func (s *Service) startCheck(name string, force bool) bool {
 		s.mu.Lock()
 		c.end()
 		s.mu.Unlock()
+		return checkStopping
 	}
-	return started
+	return checkStarted
 }
 
 // agentStart is how long an agent of a self-check may take to start before the ceiling of its model counts.
@@ -398,11 +417,15 @@ func (s *Service) providerCheck(ctx context.Context, act registry.Actor, in prov
 	if _, ok := pv.(provider.SelfChecker); !ok {
 		return nil, registry.Invalid("provider %q has no self-check", in.Provider)
 	}
-	if !s.startCheck(in.Provider, true) {
-		if s.Ctx.Err() != nil {
-			return nil, errors.New("deck: deck is stopping")
-		}
-		return nil, errors.New("deck: a self-check is already running")
+	switch s.startCheck(in.Provider, true) {
+	case checkQueued:
+		return map[string]any{"checking": in.Provider, "queued": true}, nil
+	case checkAway:
+		return nil, registry.Refuse("the node of %s is away; deck checks it once the node is back", in.Provider)
+	case checkMissing:
+		return nil, registry.Refuse("the program of %s is not installed here; install it, and deck checks it", in.Provider)
+	case checkStopping:
+		return nil, registry.Gone("deck is stopping")
 	}
 	return map[string]any{"checking": in.Provider}, nil
 }

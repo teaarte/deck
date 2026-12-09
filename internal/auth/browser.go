@@ -20,6 +20,8 @@ const MarkLife = 400 * 24 * time.Hour
 type Client struct {
 	Agent string
 	Mark  string
+	// Address is the network address the browser called from, as deck sees it.
+	Address string
 }
 
 // Named is the name of a browser's device by its User-Agent, such as "iPhone — Safari", until the owner renames it.

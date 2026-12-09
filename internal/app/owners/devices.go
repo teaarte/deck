@@ -1,6 +1,7 @@
 package owners
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/base64"
@@ -243,27 +244,40 @@ func (s *Service) approving(_ context.Context, _ registry.Actor, input json.RawM
 	if json.Unmarshal(input, &in) != nil {
 		return ""
 	}
-	name, _, ok := s.Auth.Asking(in.Code)
+	who, ok := s.Auth.Asking(in.Code)
 	if !ok {
 		return ""
 	}
-	return fmt.Sprintf("Let a new device, %s, sign in to deck", name)
+	return s.letIn(who)
+}
+
+// letIn is what the owner approves: the name the device claims, the address it asked from and how long ago. spec: DATA-017
+func (s *Service) letIn(who auth.Asker) string {
+	return fmt.Sprintf("Let a new device that calls itself %s, which asked from %s %d min ago, sign in to deck; approve only a code you see on a screen in front of you",
+		who.Name, cmp.Or(who.From, "?"), int(s.St.Now().Sub(who.At).Minutes()))
 }
 
 // deviceApprove approves the code a device without a passkey asked, by a passkey the owner touched after it asked.
 // spec: DATA-017, DDATA-017
 func (s *Service) deviceApprove(ctx context.Context, act registry.Actor, in deviceApproveIn) (any, error) {
-	name, at, ok := s.Auth.Asking(in.Code)
+	who, ok := s.Auth.Asking(in.Code)
 	if !ok {
 		return nil, registry.NotFound("no device waits to sign in by the code %s; ask for a new code on it", untrusted.Line(in.Code, 16))
 	}
-	if act.Passkey.Before(at) {
-		return nil, registry.Unkeyed("%s: confirm it with your passkey, then it goes", fmt.Sprintf("Let a new device, %s, sign in to deck", name))
+	if act.Passkey.Before(who.At) {
+		return nil, registry.Unkeyed("%s: confirm it with your passkey, then it goes", s.letIn(who))
 	}
 	if err := s.Auth.Approve(in.Code, act.Workspace, act.Passkey); err != nil {
 		return nil, registry.Gone("the code %s signs nothing in any more; ask for a new code on the device", untrusted.Line(in.Code, 16))
 	}
-	return map[string]any{"approved": name}, nil
+	return map[string]any{"approved": who.Name}, nil
+}
+
+// notOwn: revoking another device takes a fresh passkey, so a device signed in by a code cannot lock the owner out;
+// a device signs itself out without one. spec: DATA-017
+func notOwn(_ context.Context, a registry.Actor, input json.RawMessage) (bool, error) {
+	var in deviceRevokeIn
+	return json.Unmarshal(input, &in) != nil || a.Device == 0 || in.Device != a.Device, nil
 }
 
 // errNoDevice refuses a call that needs the device it came from when it came from none.
@@ -277,14 +291,14 @@ func (s *Service) deviceCommands() []*registry.Command {
 		registry.Def("device_rename", "Rename device", "Renames a device of the owner.", registry.OwnerOnly, s.deviceRename).Stays(),
 		registry.Def("device_revoke", "Revoke device",
 			"Signs a device of the owner out for good: its sessions, pushes and open pages end; its passkey signs that browser in again only as a new device.",
-			registry.OwnerOnly, s.deviceRevoke).Stays(),
+			registry.OwnerOnly, s.deviceRevoke).Stays().Fresh(notOwn),
 		registry.Read("passkeys_list", "Passkeys",
 			"Lists the owner's passkeys: one synced to many browsers signs each in as a device of its own; revoked ones too.",
 			registry.OwnerOnly, s.passkeysList).On(events.Devices),
 		registry.Def("passkey_rename", "Rename passkey", "Renames a passkey of the owner.", registry.OwnerOnly, s.passkeyRename).Stays(),
 		registry.Def("passkey_revoke", "Revoke passkey",
 			"Refuses a passkey of the owner from now on and signs out every device it signed in.",
-			registry.OwnerOnly, s.passkeyRevoke).Stays(),
+			registry.OwnerOnly, s.passkeyRevoke).Stays().Fresh(nil),
 		registry.Answers[pairLinkView](registry.Def("pair_link", "Pair a device",
 			"Makes a link that pairs one more device of the owner within ten minutes, once: open it on the device, or point its camera at the QR code.",
 			registry.OwnerOnly, s.pairLink).Stays().Fresh(nil).Secretive()),

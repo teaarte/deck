@@ -81,6 +81,9 @@ func TestWorkWhoseNodeIsAwaySaysSo(t *testing.T) {
 	if why != "codex · на Mac: его узел Mac не в сети" {
 		t.Fatalf("the work says its node is away: %q", why)
 	}
+	if code, out := e.Call("deck.provider_check", map[string]any{"provider": "codex@Mac"}); code == 200 || !strings.Contains(string(out), "is away") {
+		t.Fatalf("the owner's check of a model on a node away says so: %d %s", code, out)
+	}
 }
 
 // TestATurnAndACallAgreeOnAModelThatIsDown: a model on a node away is passed over by an agent turn and by an @role

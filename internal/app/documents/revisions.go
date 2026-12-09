@@ -69,7 +69,7 @@ func (s *Service) documentRevert(ctx context.Context, act registry.Actor, in doc
 			if err != nil {
 				return err
 			}
-			if err := ownersWord(act, d.Name, cur, r.Text); err != nil {
+			if err := ownersWord(ctx, q, act, d.Name, cur, r.Text); err != nil {
 				return err
 			}
 		}

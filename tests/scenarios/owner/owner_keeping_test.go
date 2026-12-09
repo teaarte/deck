@@ -224,3 +224,55 @@ func TestOnlyTheOwnerSetsATermOfKeeping(t *testing.T) {
 	}
 	e.Refused("deck.setting_set", map[string]any{"name": "agent_limit", "value": "2", "project": "ideas"}, 422, "only its terms of keeping")
 }
+
+// TestKeepingRemovesNoTranscriptThroughALink: a link an agent planted in the home of its CLI, at `projects` or at a
+// folder of sessions, leads the removal of old transcripts nowhere. spec: OPS-018, DOPS-018
+func TestKeepingRemovesNoTranscriptThroughALink(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	id := e.Project("ideas", harness.IdeasManifest)
+	e.Must("deck.project_pause", map[string]any{"project": "ideas", "paused": true}, nil)
+	old := e.Clock.Now().Add(-40 * 24 * time.Hour)
+	plant := func(p string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("{}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := func(to, at string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(to, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Elsewhere: another module's home or deck's own folder.
+	outside := t.TempDir()
+	plant(filepath.Join(outside, "-elsewhere", "theirs.jsonl"))
+	plant(filepath.Join(outside, "mine.jsonl"))
+	agents := deckhome.Layout(e.App.Cfg.Home)
+	own := filepath.Join(agents.Agent("claude", id), "projects", "-work", "old.jsonl")
+	plant(own)
+	link(outside, filepath.Join(agents.Agent("claude", id), "projects", "-away"))
+	link(outside, filepath.Join(agents.Agent("claude.second", id), "projects"))
+	for range 2 {
+		e.Clock.Add(25 * time.Hour)
+		e.Tick()
+	}
+	if _, err := os.Stat(own); !os.IsNotExist(err) {
+		t.Fatalf("the module's own old transcript goes by its term: %v", err)
+	}
+	for _, f := range []string{"-elsewhere/theirs.jsonl", "mine.jsonl"} {
+		if _, err := os.Stat(filepath.Join(outside, f)); err != nil {
+			t.Fatalf("a transcript past a planted link stays: %v", err)
+		}
+	}
+}

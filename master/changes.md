@@ -1643,3 +1643,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   with `document_propose`. An instruction's `expires` ends at the owner's midnight, by the setting `time_zone`.
   Modules: a skin `skins/<widget>.json` with `states` is saved again without them; an agent that saved an
   instruction proposes it instead.
+- 2026-12-09: a master turn that read untrusted text (a page, a marked document) cannot save or revert a memory fact
+  of `type: instruction` either; it proposes it with `document_propose`. `deck.provider_check` pressed during a
+  running check answers `{"checking", "queued": true}` and runs one more after it; on a node away or with its program
+  not installed it is refused with that reason.
+  Modules: nothing; the master proposes an instruction from a turn that read a page.

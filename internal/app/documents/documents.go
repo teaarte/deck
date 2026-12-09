@@ -379,7 +379,7 @@ func (s *Service) documentSave(ctx context.Context, act registry.Actor, in docum
 			if err := ownersFact(ctx, q, act, in.Name, cur, in.Text); err != nil {
 				return err
 			}
-			if err := ownersWord(act, in.Name, cur, in.Text); err != nil {
+			if err := ownersWord(ctx, q, act, in.Name, cur, in.Text); err != nil {
 				return err
 			}
 		}
@@ -486,18 +486,31 @@ func ownersFact(ctx context.Context, q *db.Queries, act registry.Actor, name str
 	return registry.Refuse("%s is a fact of the owner and no one started this run by hand: propose it with document_propose; the owner decides", name)
 }
 
-// ownersWord refuses a module's agent or a token a save of the owner's instruction for a while, as it is or as it
-// would be: deck gives one to every turn as the owner's word. spec: MST-036
-func ownersWord(act registry.Actor, name string, texts ...string) error {
-	if act.Kind == registry.Owner || act.Kind == registry.Master {
+// ownersWord refuses a save of the owner's instruction for a while, as it is or as it would be, to all but the owner
+// and a master turn that read no untrusted text: deck gives one to every turn as the owner's word. spec: MST-036
+func ownersWord(ctx context.Context, q *db.Queries, act registry.Actor, name string, texts ...string) error {
+	if act.Kind == registry.Owner {
 		return nil
 	}
+	instruction := false
 	for _, t := range texts {
 		if f, err := docs.ParseFact(t); t != "" && err == nil && f.Type == docs.Instruction {
-			return registry.Refuse("%s is an instruction for a while, which only the owner gives: propose it with document_propose; the owner decides", name)
+			instruction = true
 		}
 	}
-	return nil
+	if !instruction {
+		return nil
+	}
+	if act.Kind == registry.Master {
+		p, err := q.GetProcess(ctx, act.ProcessID)
+		if act.ProcessID == 0 || err == nil && p.ReadUntrusted == "" {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return registry.Refuse("%s is an instruction for a while, which only the owner gives: propose it with document_propose; the owner decides", name)
 }
 
 // unattended is a run of a schedule or an event, or one such a run started; a reply to the owner's message is not.

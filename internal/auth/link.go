@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -69,7 +70,7 @@ func (a *Auth) Ask(o Origin, br Client) (Asked, error) {
 	}
 	// A session keeps its start to the millisecond, so a touch in the millisecond of the ask counts as after it.
 	now := a.st.Now().Truncate(time.Millisecond)
-	c := code{Hash: hash(raw), Until: now.Add(CodeLife), Kind: Browser, Name: Named(br.Agent), Secret: hash(secret), Asked: now}
+	c := code{Hash: hash(raw), Until: now.Add(CodeLife), Kind: Browser, Name: Named(br.Agent), Secret: hash(secret), Asked: now, From: br.Address}
 	if err := os.MkdirAll(a.cfg.Home.Pair(), 0o700); err != nil {
 		return Asked{}, err
 	}
@@ -86,15 +87,21 @@ func asked(raw string) string {
 	return strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(strings.TrimSpace(raw)))
 }
 
-// Asking is the browser that asked a code waiting for the owner's approval, and when it asked.
-func (a *Auth) Asking(raw string) (string, time.Time, bool) {
+// Asker is the browser that asked a code: the name its User-Agent claims, the address it asked from and when.
+type Asker struct {
+	Name, From string
+	At         time.Time
+}
+
+// Asking is the browser that asked a code waiting for the owner's approval.
+func (a *Auth) Asking(raw string) (Asker, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	c, err := a.find(asked(raw), true, false)
 	if err != nil || !c.Approved.IsZero() || c.Tries >= codeTries {
-		return "", time.Time{}, false
+		return Asker{}, false
 	}
-	return c.Name, c.Asked, true
+	return Asker{Name: c.Name, From: c.From, At: c.Asked}, true
 }
 
 // Approve approves an asked code for a workspace by the owner's touch of a passkey at touched.
@@ -174,7 +181,8 @@ func (a *Auth) Claim(ctx context.Context, raw, secret string, br Client) (Begun,
 		if err != nil {
 			return Begun{}, err
 		}
-		return b, a.told(ctx, q, space, fmt.Sprintf("A new device, %s, signed in to deck by a code you approved. It holds no passkey; not yours? Revoke it in Settings, Devices.", c.Name))
+		return b, a.told(ctx, q, space, fmt.Sprintf("A new device, %s, signed in to deck by a code you approved; it asked from %s. It holds no passkey; not yours? Revoke it in Settings, Devices.",
+			c.Name, cmp.Or(c.From, "?")))
 	})
 	return b, false, err
 }

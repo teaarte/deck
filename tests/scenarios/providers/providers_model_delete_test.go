@@ -139,8 +139,8 @@ func TestDeckDoesNotCheckAModelNoAssignmentNames(t *testing.T) {
 	e.UseModels("paint.work", "acp")
 	e = e.Restart()
 	e.App.Providers.Checks(t.Context(), time.Now())
-	if code, out := e.Call("deck.provider_check", map[string]any{"provider": "acp"}); code == 200 || !strings.Contains(string(out), "already running") {
-		t.Fatalf("deck checks an assigned model by itself: %d %s", code, out)
+	if code, out := e.Call("deck.provider_check", map[string]any{"provider": "acp"}); code != 200 || !strings.Contains(string(out), `"queued":true`) {
+		t.Fatalf("deck checks an assigned model by itself; the owner's press is queued, not a failure: %d %s", code, out)
 	}
 	// The press during deck's own check runs one more after it.
 	checked(e, 12)

@@ -177,7 +177,9 @@ func (s *Server) askCode(w http.ResponseWriter, r *http.Request, _ riteIn) {
 		return
 	}
 	o := originOf(r)
-	a, err := s.app.Auth.Ask(o, client(r))
+	br := client(r)
+	br.Address = s.clientIP(r)
+	a, err := s.app.Auth.Ask(o, br)
 	if err != nil {
 		s.begun(w, r, auth.Begun{}, err)
 		return

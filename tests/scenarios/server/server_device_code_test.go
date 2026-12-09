@@ -115,9 +115,10 @@ func TestADeviceWithoutAPasskeySignsInByACodeTheOwnerApproves(t *testing.T) {
 	if status, out, cookie := tv.claim(t); status != 200 || !strings.Contains(out, `"waiting":true`) || cookie != "" {
 		t.Fatalf("the code signs nothing in until the owner approves it: %d %s", status, out)
 	}
+	e.Clock.Add(3 * time.Minute)
 	code, out := owner.Call("deck.device_approve", map[string]any{"code": tv.Code})
-	if code != http.StatusPreconditionRequired || !strings.Contains(string(out), "Let a new device, Android — Chrome, sign in to deck") {
-		t.Fatalf("a touch before the ask approves nothing; the owner sees which device asks: %d %s", code, out)
+	if code != http.StatusPreconditionRequired || !regexp.MustCompile(`calls itself Android — Chrome, which asked from (127\.0\.0\.1|::1) 3 min ago`).Match(out) {
+		t.Fatalf("a touch before the ask approves nothing; the owner sees the name the device claims, its address and when it asked: %d %s", code, out)
 	}
 	if code, out := touch(t, e, phone).Call("deck.device_approve", map[string]any{"code": strings.ToLower(tv.Code[:4]) + "-" + tv.Code[4:]}); code != 200 ||
 		!strings.Contains(string(out), "Android — Chrome") {
@@ -138,7 +139,7 @@ func TestADeviceWithoutAPasskeySignsInByACodeTheOwnerApproves(t *testing.T) {
 	if mine == nil || mine.Name != "Android — Chrome" || mine.Kind != "browser" || mine.Passkey != "" {
 		t.Fatalf("the TV is a device of its own with no passkey: %+v", ds)
 	}
-	if got := notes(t, e, "by a code you approved"); len(got) != 1 {
+	if got := notes(t, e, "by a code you approved; it asked from 127.0.0.1"); len(got) != 1 && len(notes(t, e, "it asked from ::1")) != 1 {
 		t.Fatalf("the owner's feed tells of the device signed in by a code: %+v", got)
 	}
 	e.Must("deck.device_revoke", map[string]any{"device": mine.ID}, nil)
@@ -248,5 +249,32 @@ func TestADeviceWithoutAPasskeyCannotMakeALongTrust(t *testing.T) {
 	}
 	if code, out := touch(t, e, phone).Call("deck.right_set", map[string]any{"project": "master", "right": "network", "subject": "*", "answer": "always"}); code != 200 {
 		t.Fatalf("the same answer goes from the phone with a fresh touch: %d %s", code, out)
+	}
+	// Nor can it lock the owner out: revoking a passkey or another device takes a fresh passkey. spec: DATA-017
+	var ds []device
+	tv.Must("deck.devices_list", map[string]any{}, &ds)
+	var keys []struct{ ID int64 }
+	tv.Must("deck.passkeys_list", map[string]any{}, &keys)
+	if len(ds) < 2 || len(keys) == 0 {
+		t.Fatalf("the owner has devices and passkeys: %+v %+v", ds, keys)
+	}
+	var mine int64
+	for _, d := range ds {
+		if d.This {
+			mine = d.ID
+			continue
+		}
+		if code, out := tv.Call("deck.device_revoke", map[string]any{"device": d.ID}); code != http.StatusPreconditionRequired || !strings.Contains(string(out), "passkey") {
+			t.Fatalf("a device with no passkey revokes no other device: %d %s", code, out)
+		}
+	}
+	for _, k := range keys {
+		if code, out := tv.Call("deck.passkey_revoke", map[string]any{"passkey": k.ID}); code != http.StatusPreconditionRequired || !strings.Contains(string(out), "passkey") {
+			t.Fatalf("a device with no passkey revokes no passkey: %d %s", code, out)
+		}
+	}
+	tv.Must("deck.device_revoke", map[string]any{"device": mine}, nil)
+	if code, _ := tv.Call("deck.menu_get", map[string]any{}); code != 401 {
+		t.Fatalf("the TV signs itself out without a passkey: %d", code)
 	}
 }

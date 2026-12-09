@@ -3,16 +3,17 @@ package money
 
 import (
 	"fmt"
-	"math"
 	"strconv"
 )
 
-// Dollars is a sum as the owner reads it: cents from a dollar up, else to a millionth.
+// Dollars is a sum as the owner reads it, by the rule of the client's money: cents from a cent up, two digits of its
+// own below a cent.
 func Dollars(f float64) string {
-	if f >= 1 {
+	if f <= 0 || f >= 0.01 {
 		return fmt.Sprintf("$%.2f", f)
 	}
-	return "$" + strconv.FormatFloat(math.Round(f*1e6)/1e6, 'f', -1, 64)
+	r, _ := strconv.ParseFloat(strconv.FormatFloat(f, 'g', 2, 64), 64)
+	return "$" + strconv.FormatFloat(r, 'f', -1, 64)
 }
 
 // Spent is what the calls of a model spent over a period: Unpriced are those deck knows no cost of.

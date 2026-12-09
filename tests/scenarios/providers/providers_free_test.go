@@ -181,7 +181,7 @@ func TestAModelsCardShowsItsUseAndSpend(t *testing.T) {
 	if l := fmt.Sprint(priced["label"]); !strings.Contains(l, "$0.") {
 		t.Fatalf("a priced model says what it spent: %q", l)
 	}
-	if l := fmt.Sprint(free["label"]); !strings.HasSuffix(l, ", $0") {
+	if l := fmt.Sprint(free["label"]); !strings.HasSuffix(l, ", $0.00") {
 		t.Fatalf("a free model spent nothing: %q", l)
 	}
 	if txt := got["free"].Text; !strings.Contains(txt, "8000 tokens a minute") || !strings.Contains(txt, "quota unknown") ||

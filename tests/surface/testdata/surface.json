@@ -16263,7 +16263,8 @@
       "description": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
       "tool": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them.",
       "callers": [
-        "owner"
+        "owner",
+        "master"
       ],
       "input": {
         "additionalProperties": false,
@@ -16435,7 +16436,8 @@
         "brief:project,state,line",
         "fields:fields,lang",
         "read",
-        "stays"
+        "stays",
+        "untooled"
       ],
       "gate": {
         "brings": "data"
@@ -19864,7 +19866,8 @@
       "description": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
       "tool": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
       "callers": [
-        "owner"
+        "owner",
+        "master"
       ],
       "input": {
         "additionalProperties": false,
@@ -20053,7 +20056,8 @@
         "brief:id,kind,title",
         "fields:fields,lang",
         "read",
-        "stays"
+        "stays",
+        "untooled"
       ],
       "gate": {
         "brings": "data"
@@ -22377,6 +22381,7 @@
       "deck.project_draft_list",
       "deck.project_import",
       "deck.project_pause",
+      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.projects_list",
@@ -22404,6 +22409,7 @@
       "deck.theme_save",
       "deck.themes_list",
       "deck.today_get",
+      "deck.today_start_list",
       "deck.tokens_list",
       "deck.trigger_pause",
       "deck.trigger_run",
@@ -22718,6 +22724,7 @@
       "deck.project_draft_list",
       "deck.project_import",
       "deck.project_pause",
+      "deck.project_pauses_list",
       "deck.project_readiness_get",
       "deck.project_report",
       "deck.projects_list",
@@ -22744,6 +22751,7 @@
       "deck.theme_save",
       "deck.themes_list",
       "deck.today_get",
+      "deck.today_start_list",
       "deck.trigger_pause",
       "deck.trigger_run",
       "deck.triggers_list",

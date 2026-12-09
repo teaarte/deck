@@ -380,7 +380,12 @@ func (g *Gateway) Count(ctx context.Context, s *Session) int {
 	if err != nil {
 		return 0
 	}
-	n := len(cmds)
+	n := 0
+	for _, c := range cmds {
+		if c.Tooled() {
+			n++
+		}
+	}
 	if s.Approve {
 		n++
 	}
@@ -411,6 +416,9 @@ func (g *Gateway) addCommands(ctx context.Context, srv *mcp.Server, s *Session) 
 	}
 	seen := map[string]string{}
 	for _, c := range cmds {
+		if !c.Tooled() {
+			continue
+		}
 		name := c.Name
 		tool := registry.ToolName(name)
 		if other, dup := seen[tool]; dup {

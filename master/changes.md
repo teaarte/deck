@@ -1572,9 +1572,13 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   its calls. Only the master's reader `master.research` reads its pages by one answer for the work; a module's agent
   that only searches and reads pages asks for each page once its turn is marked, as before.
   Modules: drop from `allows` the tools of an MCP server that gets a `$secret`.
-- 2026-12-09: the owner's read `deck.today_start_list` lists the line Today starts with while deck cannot work yet
+- 2026-12-09: the read `deck.today_start_list` lists the line Today starts with while deck cannot work yet
   (`access`: no model works as an agent; `setup`: no module set up), empty once both are; the island reads it instead
-  of `deck.today_get`. The owner's read `deck.project_pauses_list` lists the paused modules, the items of state
-  `paused` of `deck.attention_get`; Today's Paused modules reads it. `deck.attention_get` no longer follows the topic
-  `settings`.
+  of `deck.today_get`. The read `deck.project_pauses_list` lists the paused modules, the items of state `paused` of
+  `deck.attention_get`; Today's Paused modules reads it. Both are the owner's and the master's to read in a screen,
+  no tool of a turn. `deck.attention_get` no longer follows the topic `settings`.
   Modules: a widget or screen that reads `deck.today_get` only for its first line reads `deck.today_start_list`.
+- 2026-12-09: a sum of money deck writes reads as a screen's `money` shows it: cents from a cent up (`$0.43`,
+  `$1.00`, `$0.00`), two digits of its own below a cent (`$0.004`). The format's `right` says an own HTTP tool that
+  posts takes the owner's passkey for an answer of always, as it did.
+  Modules: nothing.

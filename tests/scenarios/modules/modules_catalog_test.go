@@ -284,7 +284,7 @@ func TestAServerNamedLikeAModuleIsRefusedOnSave(t *testing.T) {
 }
 
 // TestAPostNamedDataTakesThePasskeyAndSaysItSends: a tool of another method its author names a read is not given by
-// enabling the module, the owner reads that it sends a body by its author's word, and a marked turn's call waits.
+// enabling the module, as the format says; the owner reads that it sends a body, and a marked turn's call waits.
 func TestAPostNamedDataTakesThePasskeyAndSaysItSends(t *testing.T) {
 	t.Parallel()
 	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"ok": true}`) })
@@ -312,6 +312,15 @@ func TestAPostNamedDataTakesThePasskeyAndSaysItSends(t *testing.T) {
 	i := slices.IndexFunc(rows, func(r rightRow) bool { return r.Right == "data" && r.Subject == "send" })
 	if i < 0 || !rows[i].Key || rows[i].Answer != "" || !strings.Contains(rows[i].Says, "request body") || !strings.Contains(rows[i].Says, "author") {
 		t.Fatalf("a POST named data takes the passkey, is not given by enabling, and says it sends: %+v", rows)
+	}
+	var format struct {
+		Defs map[string]struct {
+			Properties map[string]struct{ Description string }
+		} `json:"$defs"`
+	}
+	e.Must("deck.manifest_format_get", nil, &format)
+	if d := format.Defs["right"].Properties["right"].Description; !strings.Contains(d, "data on *, the shells of agents, the data of others and the module's own HTTP tools that post") {
+		t.Fatalf("the format tells an author that such a tool takes the passkey: %q", d)
 	}
 	e.Grant("mail", "data", "send")
 	e.WaitState(e.Run(p.ID, "work"), "done", "waiting:answer")

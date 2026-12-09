@@ -45,8 +45,8 @@ const (
 	KeyNever Key = ""
 	// KeyAlways is all subjects.
 	KeyAlways Key = "always"
-	// KeyWide is the whole internet, the shell of an agent, and the data of others: not a module's own services, nor
-	// the records deck keeps of models and runs.
+	// KeyWide is the whole internet, the shell of an agent, the data of others and a module's own HTTP tool that posts:
+	// not its other own services, nor the records deck keeps of models and runs.
 	KeyWide Key = "wide"
 )
 
@@ -54,7 +54,7 @@ const (
 var keySays = map[Key]string{
 	KeyNever:  "none",
 	KeyAlways: "all",
-	KeyWide:   "*, the shells of agents and the data of others, not the module's own services, :models or :runs",
+	KeyWide:   "*, the shells of agents, the data of others and the module's own HTTP tools that post, not its other own services, :models or :runs",
 }
 
 // Catalog is the closed list of rights; an eighth is the owner's decision and a row here, not a field of a manifest.

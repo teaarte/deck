@@ -126,8 +126,9 @@ type Command struct {
 	// follows are the reads of deck whose topics this read follows too.
 	follows []string
 	// foreign marks an input schema from elsewhere, not held to App Intents types; retries one that takes a retry key;
-	// untokened one no automation token calls; page one a page reads that is not a read of its own.
-	foreign, retries, keyed, untokened, page bool
+	// untokened one no automation token calls; page one a page reads that is not a read of its own; untooled one no
+	// agent gets as a tool.
+	foreign, retries, keyed, untokened, page, untooled bool
 	// stays marks a command whose calls need no right of the catalog: they stay in deck; secret one whose answer is.
 	stays, secret bool
 	// fresh says which calls of the command take the owner's fresh passkey; nil none. confirms words such a call.
@@ -235,7 +236,7 @@ func (c *Command) Traits() []string {
 		name string
 	}{{len(c.brief) > 0, "brief:" + strings.Join(c.brief, ",")}, {len(c.fields) > 0, "fields:" + strings.Join(c.fields, ",")},
 		{c.foreign, "foreign"}, {c.fresh != nil, "fresh"}, {c.page, "page"}, {c.Readable, "read"}, {c.retries, "retried"},
-		{c.stays, "stays"}, {c.untokened, "untokened"}} {
+		{c.stays, "stays"}, {c.untokened, "untokened"}, {c.untooled, "untooled"}} {
 		if t.on {
 			out = append(out, t.name)
 		}
@@ -266,6 +267,15 @@ func (c *Command) Page() *Command {
 	c.page = true
 	return c
 }
+
+// Untooled keeps a read of the owner's pages out of the tools of a turn; a screen the master reads still reads it.
+func (c *Command) Untooled() *Command {
+	c.untooled = true
+	return c
+}
+
+// Tooled says an agent's turn gets the command as a tool.
+func (c *Command) Tooled() bool { return !c.untooled }
 
 // Reads says a caller that changes nothing may call the command.
 func (c *Command) Reads() bool { return c.Readable || c.page }

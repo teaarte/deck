@@ -4,11 +4,10 @@ import "encoding/json"
 
 // CatalogParts are the parts of Catalog deck's Go reads; each read is a copy of its own.
 type CatalogParts struct {
-	FinalStates []string                   `json:"final_states"`
-	Topics      []string                   `json:"topics"`
-	Components  map[string]Component       `json:"components"`
-	Blocks      map[string]Component       `json:"blocks"`
-	Defs        map[string]json.RawMessage `json:"$defs"`
+	Topics     []string                   `json:"topics"`
+	Components map[string]Component       `json:"components"`
+	Blocks     map[string]Component       `json:"blocks"`
+	Defs       map[string]json.RawMessage `json:"$defs"`
 }
 
 // Component is a component or a container block of the catalog: its block form and the properties of its node.

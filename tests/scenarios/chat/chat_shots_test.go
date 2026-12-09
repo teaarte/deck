@@ -65,13 +65,29 @@ func TestTheMasterReadsAScreenWithoutTheBodiesOfDocuments(t *testing.T) {
 	}
 }
 
-// TestTheMasterReadsTheCockpit: every read of the cockpit is the master's as the owner's.
+// TestTheMasterReadsTheCockpit: every read of the cockpit and of the island is the master's as the owner's.
 func TestTheMasterReadsTheCockpit(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
-	v := screenAs(e, registry.Actor{Kind: registry.Master, Workspace: 1}, map[string]any{"screen": "cockpit"})
-	if v.Shows("cannot be called") {
+	master := registry.Actor{Kind: registry.Master, Workspace: 1}
+	out, err := e.App.Gateway.Call(context.Background(), gateway.Call{Who: master, Command: "deck.widget_get", Input: json.RawMessage(`{"widget":"island"}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]json.RawMessage
+	b, _ := json.Marshal(out.Data)
+	var start []struct{ Kind, Title string }
+	if json.Unmarshal(b, &m) != nil || json.Unmarshal(harness.ChatParts(t, m)["today"], &start) != nil || len(start) != 1 || start[0].Title == "" {
+		t.Fatalf("the master reads the island's start line: %s", b)
+	}
+	e.Project("notes", harness.DocsManifest)
+	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true}, nil)
+	v := screenAs(e, master, map[string]any{"screen": "cockpit"})
+	if v.Shows("cannot be called") || v.Shows("only the owner sees this") {
 		t.Fatalf("the master reads the cockpit: %v", v.Data)
+	}
+	if b, _ := json.Marshal(v.Block("Paused modules").Data); !strings.Contains(string(b), `"notes"`) {
+		t.Fatalf("the master reads the paused modules: %s", b)
 	}
 }
 

@@ -3,6 +3,8 @@ package providers
 import (
 	"cmp"
 	"context"
+	"database/sql"
+	"errors"
 	"time"
 
 	"deck2/internal/health"
@@ -16,7 +18,7 @@ import (
 const redFor = 10 * time.Minute
 
 // Standing is the one rule of whether a new start or a call may take a provider (models.Providers): its node away, a
-// self-check, a lost login, a pause until its end and a broken check hold it; a failed call holds it for redFor.
+// self-check, a login lost or never seen, a pause and a broken check hold it; a failed call holds it for redFor.
 func (s *Service) Standing(ctx context.Context, workspace int64, name string) process.Ready {
 	r := process.Ready{Off: s.Off(ctx, workspace, name)}
 	r.Health, r.Err = s.Health(ctx, workspace, name)
@@ -24,6 +26,8 @@ func (s *Service) Standing(ctx context.Context, workspace int64, name string) pr
 	switch r.Node = s.nodeAway(ctx, workspace, name); {
 	case r.Node != "":
 		return r
+	case errors.Is(r.Err, sql.ErrNoRows) && signedOut(h.Status) && s.isLogin(ctx, name):
+		// spec: MDL-012
 	case r.Err != nil:
 		r.Up = true
 	case h.Status == health.Paused:
@@ -36,10 +40,13 @@ func (s *Service) Standing(ctx context.Context, workspace int64, name string) pr
 		r.Up = true
 	}
 	if !r.Up {
-		r.Why = cmp.Or(h.Error, h.Status)
+		r.Why = cmp.Or(h.Error, h.Status, health.NeedsLogin)
 	}
 	return r
 }
+
+// signedOut is the one reading of a login's status: a lost login, or no row, as no check has seen it signed in.
+func signedOut(status string) bool { return status == health.NeedsLogin || status == "" }
 
 // nodeAway is the node a provider runs on, or the node of the connection of its model, when it is not connected now.
 func (s *Service) nodeAway(ctx context.Context, workspace int64, name string) string {

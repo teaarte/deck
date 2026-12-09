@@ -75,7 +75,7 @@ func idle(a provider.Account, models int, left []string, tr func(string) string)
 	switch {
 	case len(a.Works) > 0:
 		return ""
-	case a.Type == "cli" && (a.Status == health.NeedsLogin || a.Status == ""):
+	case a.Type == "cli" && signedOut(a.Status):
 		return tr("It takes no work until it is signed in: Sign in")
 	case a.Status == health.Off:
 		return tr("It takes no work while it is turned off: Enable")

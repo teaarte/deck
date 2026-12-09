@@ -1515,6 +1515,5 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-09: `deck.rights_list` folds the like rights of one module, one right and one answer, into one row: its
   `subjects` replace `hosts`, `details` names them a line each, a right of send says its commands by their titles, and
   `actions` are the presses of the row's answers. `deck.right_set` takes `subjects` for any right in place of `hosts`;
-  `deck.right_revoke` takes `right` to revoke the unused of one right; `deck.right_groups_list` counts a right's
-  subjects given and unused. Settings → Rights is a card a right; a module's rights are its settings' Rights tab.
+  `deck.right_revoke` takes `right` to revoke the unused of one right. Settings → Rights is a card a right; a module's rights are its settings' Rights tab.
   Modules: nothing; a button to `deck/settings` with `tab: Rights` and `project` shows that module's cards.

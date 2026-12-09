@@ -61,6 +61,27 @@ flows=(
   TestRealBrowserAnOldLinkOpensLook                     # the old address of Look opens Settings at Look
   TestRealBrowserTheChatSlidesIn                        # Deki's press slides the chat in and out, the dock with the column
   TestRealBrowserTheGridLaysOutOnce                     # the desktop's widgets laid out once as the chat slides
+  TestRealBrowserLaterHidesAnAskEverywhere              # Later sets an ask aside in the island, Today and the chat
+  TestRealBrowserTheIslandGrowsOnceForANewAsk           # a new ask grows the island once, not on a move or a reload
+  TestRealBrowserANewAskOnlyCountsWhileOneWaits         # a new ask only counts while a folded one waits
+  TestRealBrowserAFolderAndAnEmptyCardShowTheirNames    # a folder's tile and a plain card show their names
+  TestRealBrowserAnEmptyDesktopOffersTheStarters        # an empty desktop offers the starters, one added comes as a draft
+  TestRealBrowserAModuleInAFolderIsPinned               # a module in an opened folder is pinned to the dock
+  TestRealBrowserACardResizesFromAnySide                # a card grows by its left and bottom edge while placing
+  TestRealBrowserSignInHappensWhereItIsPressed          # a card's Sign in opens its dialog, an empty field is marked
+  TestRealBrowserLargeTextScalesEveryPart               # large text grows chips, the dock and stats; icon buttons 44 px
+  TestRealBrowserACustomBlockWearsTheThemesRadius       # a custom block wears the theme's radius and the large font
+  TestRealBrowserScheduleInThePickedLook                # Schedule is an agenda of deck's blocks, desk and phone
+  TestRealBrowserDoneWithoutYouIsAnIconAndTwoTabs       # Done without you is an icon opening a window of two tabs
+  TestRealBrowserTodayIsCompact                         # Today on a phone: one line a row, buttons at its end
+  TestRealBrowserEveryCardWearsOneShell                 # every card wears the theme's one shell, whatever its skin
+  TestRealBrowserPickingAModelOnMemoryStaysOnMemory     # a model picked on Memory saves and stays on Memory
+  TestRealBrowserACardShowsTheFieldsThatFitItsHeight    # a taller card shows more blocks, none past its edge
+  TestRealBrowserAChartFillsTheRoomBelow                # a chart under a stat fills the card's room below
+  TestRealBrowserALongValueWraps                        # a long value wraps whole, no ellipsis
+  TestRealBrowserACardWithNoFieldsShowsItsCover         # a card with no blocks shows its cover, name and state
+  TestRealBrowserCardsInARowShareOneHeight              # numbers in a row stand one height, one wrapping
+  TestRealBrowserAnEmptyBlockIsNotDrawn                 # an empty list draws nothing, one with its empty text says it
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

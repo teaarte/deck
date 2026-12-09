@@ -21,6 +21,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/words"
 )
 
 // TokenPrefix starts every automation token, so a token found in a log is recognised as deck's.
@@ -107,10 +108,11 @@ func rightsOf(raw string) []manifest.Declared {
 func reach(rights []manifest.Declared, ps []db.Project, deck []string) ([]string, registry.Scope) {
 	calls := slices.Clone(deck)
 	var acts, reads []int64
-	every := false
+	every, data := false, false
 	for _, r := range rights {
 		for _, subject := range r.What {
 			every = every || subject == "*" && r.Right == manifest.Modules
+			data = data || subject == "*"
 			for _, p := range ps {
 				whole := subject == p.Name || subject == "*" && p.Builtin == 0
 				switch {
@@ -126,7 +128,7 @@ func reach(rights []manifest.Declared, ps []db.Project, deck []string) ([]string
 	}
 	slices.Sort(reads)
 	slices.Sort(acts)
-	return calls, registry.Scope{Reads: slices.Compact(reads), Acts: slices.Compact(acts), Every: every}
+	return calls, registry.Scope{Reads: slices.Compact(reads), Acts: slices.Compact(acts), Every: every, EveryData: data}
 }
 
 type tokenCreateIn struct {
@@ -183,6 +185,8 @@ type tokenView struct {
 	Modules   []string `json:"modules"`
 	CreatedAt string   `json:"created_at"`
 	Revoked   bool     `json:"revoked"`
+	// Reaches says in the owner's words what its rights reach, a line each. spec: DATA-009
+	Reaches string `json:"reaches"`
 	// Trusted says the owner vouches for what it writes; else it is text from outside.
 	Trusted bool `json:"trusted"`
 }
@@ -199,6 +203,7 @@ func (s *Service) tokensList(ctx context.Context, act registry.Actor, in tokensL
 	reaches := func(subject string) bool {
 		return subject == "*" || subject == in.Project || strings.HasPrefix(subject, in.Project+".")
 	}
+	ws := words.In(registry.Lang(ctx))
 	out := make([]tokenView, 0, len(ts))
 	for _, t := range ts {
 		r := tokenView{ID: t.ID, Name: t.Name, Commands: []string{}, Data: []string{}, Modules: []string{}, CreatedAt: t.CreatedAt,
@@ -215,9 +220,35 @@ func (s *Service) tokensList(ctx context.Context, act registry.Actor, in tokensL
 		if in.Project != "" && !slices.ContainsFunc(r.Data, reaches) && !slices.ContainsFunc(r.Modules, reaches) {
 			continue
 		}
+		r.Reaches = reachText(ws, r)
 		out = append(out, r)
 	}
 	return out, nil
+}
+
+// reachText is what a token reaches in the owner's words: deck's commands, the data it reads, the modules it acts in.
+func reachText(ws map[string]string, r tokenView) string {
+	tr := func(p string) string { return manifest.Tr(ws, p) }
+	every := func(names []string) string {
+		if slices.Contains(names, "*") {
+			return tr("every module but the master")
+		}
+		return strings.Join(names, ", ")
+	}
+	var lines []string
+	if len(r.Commands) > 0 {
+		lines = append(lines, fmt.Sprintf(tr("calls the commands of deck: %s"), strings.Join(r.Commands, ", ")))
+	}
+	if len(r.Data) > 0 {
+		lines = append(lines, fmt.Sprintf(tr("reads the data of: %s"), every(r.Data)))
+	}
+	if len(r.Modules) > 0 {
+		lines = append(lines, fmt.Sprintf(tr("calls the commands of and acts in the modules: %s"), every(r.Modules)))
+	}
+	if slices.Contains(r.Data, "*") || slices.Contains(r.Modules, "*") {
+		lines = append(lines, tr("reads the skills, themes and notes of deck"))
+	}
+	return strings.Join(lines, "\n")
 }
 
 type tokenRevokeIn struct {

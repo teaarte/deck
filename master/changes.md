@@ -1546,3 +1546,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   and `allow_work_all`: each request is its own row. `deck.ask_answer`'s `also` takes only asks of the same subject. A
   list's `item.parts` is gone: a manifest with it is read with a warning and saved only without it.
   Modules: a screen drops `item.parts`; a call of `deck.asks_list` drops `by_work`.
+- 2026-12-09: an automation token reads the documents of the workspace (skills, themes, notes; `deck.document_get`
+  and `deck.documents_list` without `project`, or a document of the workspace by id) only when its `data` or
+  `modules` right is `*`, and changes them only when its `modules` right is `*`. `deck.tokens_list` gives `reaches`,
+  what each token reaches in the owner's words.
+  Modules: nothing.

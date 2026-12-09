@@ -13,7 +13,7 @@ import (
 // Tabled are the functions on the trust boundary, pure or of a folder the test makes, that keep a table test beside
 // them, by package; a test outside tests/ is one of these and nothing else, and a function joins the list only here.
 var Tabled = map[string][]string{
-	"internal/access":          {"Within", "mayRead"},
+	"internal/access":          {"Within", "mayRead", "Workspace"},
 	"internal/api":             {"way"},
 	"internal/boxes":           {"For"},
 	"internal/egress":          {"Public", "listed", "destination", "LocalOf"},

@@ -335,7 +335,7 @@
           "empty": "No tokens yet: make one for a script or a service outside deck that calls its commands",
           "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Advanced", "dialog": "token", "create": "token"}}],
           "columns": [
-            {"label": "Name", "bind": "name"},
+            {"label": "Name", "bind": "name", "details": "reaches"},
             {"label": "State", "bind": "revoked ? 'revoked' : 'live'", "format": "tag", "tone": "revoked ? 'muted' : 'ok'", "details": "'POST /api/commands/<command> with Authorization: Bearer <token>'"},
             {"label": "What it writes", "bind": "trusted ? 'yours' : 'from outside'", "format": "tag", "tone": "trusted ? 'ok' : 'muted'"},
             {"label": "Created", "bind": "created_at", "format": "relative"}

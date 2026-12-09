@@ -108,3 +108,26 @@ func Test_mayRead(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspace(t *testing.T) {
+	for _, row := range []struct {
+		actor registry.Actor
+		may   bool
+		what  string
+	}{
+		{registry.Actor{Kind: registry.Owner}, true, "the owner"},
+		{registry.Actor{Kind: registry.Master, ProjectID: 1}, true, "the master"},
+		{registry.Actor{Kind: registry.Agent, ProjectID: 7}, true, "an agent passes"},
+		{registry.Actor{Kind: registry.Token, Scope: registry.Scope{EveryData: true}}, true, "a token whose data is *"},
+		{registry.Actor{Kind: registry.Token, Scope: registry.Scope{Every: true, EveryData: true}}, true, "a token whose modules are *"},
+		{registry.Actor{Kind: registry.Token, Scope: registry.Scope{Reads: []int64{7, 8}}}, false, "a token whose data names every module one by one"},
+		{registry.Actor{Kind: registry.Token, Scope: registry.Scope{Reads: []int64{7}, Acts: []int64{7}}}, false, "a token whose modules name one"},
+		{registry.Actor{Kind: registry.Token}, false, "a token of deck's commands alone"},
+		{registry.Actor{Kind: registry.Token, Changes: true, Scope: registry.Scope{Every: true, EveryData: true}}, true, "a change of a token whose modules are *"},
+		{registry.Actor{Kind: registry.Token, Changes: true, Scope: registry.Scope{EveryData: true}}, false, "a change of a token whose data alone is *"},
+	} {
+		if got := Workspace(row.actor) == nil; got != row.may {
+			t.Errorf("Workspace(%+v) = %v, want %v: %s", row.actor, got, row.may, row.what)
+		}
+	}
+}

@@ -173,7 +173,7 @@ func (s *Service) readableDocument(ctx context.Context, q *db.Queries, act regis
 		return d, registry.NotFound("no document %d", id)
 	}
 	if !d.ProjectID.Valid {
-		return d, nil
+		return d, access.Workspace(act)
 	}
 	p, err := q.GetProject(ctx, d.ProjectID.Int64)
 	if err != nil || access.Own(act, p) {

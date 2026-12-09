@@ -70,11 +70,12 @@ type Actor struct {
 }
 
 // Scope is what an automation token reaches by its rights of deck's catalog: the projects whose data deck's reads give
-// it, those where deck's other commands act for it, and Every, all modules, so the documents of the workspace too.
+// it, those where deck's other commands act for it, Every for modules * and EveryData for data or modules *.
 type Scope struct {
-	Reads []int64 `json:"reads,omitempty"`
-	Acts  []int64 `json:"acts,omitempty"`
-	Every bool    `json:"every,omitempty"`
+	Reads     []int64 `json:"reads,omitempty"`
+	Acts      []int64 `json:"acts,omitempty"`
+	Every     bool    `json:"every,omitempty"`
+	EveryData bool    `json:"every_data,omitempty"`
 }
 
 // FreshKey is how long a touch of the owner's passkey lets the calls that take one through: one touch a batch.

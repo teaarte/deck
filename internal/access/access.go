@@ -87,14 +87,32 @@ func Within(act registry.Actor, projectID int64) error {
 	return registry.Refuse("this process cannot touch another project")
 }
 
-// DocScope is where a document call works: a project, or the workspace for the owner side and a token that reads it or
-// holds all modules.
+// DocScope is where a document call works: a project, or with none the workspace, as Workspace says. spec: DATA-009
 func DocScope(ctx context.Context, q *db.Queries, act registry.Actor, project string) (docs.Scope, error) {
-	if project == "" && (act.OwnerSide() || act.Kind == registry.Token && (!act.Changes || act.Scope.Every)) {
-		return docs.Scope{Workspace: act.Workspace}, nil
+	if project == "" {
+		if err := Workspace(act); err != nil {
+			return docs.Scope{}, err
+		}
+		if act.OwnerSide() || act.Kind == registry.Token {
+			return docs.Scope{Workspace: act.Workspace}, nil
+		}
 	}
 	p, err := Project(ctx, q, act, project)
 	return docs.ProjectScope(p), err
+}
+
+// Workspace refuses a token the documents of the workspace unless its data names every module, a change unless its
+// modules do; it passes every other actor.
+func Workspace(act registry.Actor) error {
+	switch {
+	case act.Kind != registry.Token:
+		return nil
+	case act.Changes && !act.Scope.Every:
+		return registry.Refuse("this automation token changes the documents of the workspace only when its modules right is *, every module")
+	case !act.Scope.EveryData:
+		return registry.Refuse("this automation token reads the documents of the workspace only when its data right is *, every module")
+	}
+	return nil
 }
 
 // granted is an actor that reads another project's data by the rights of its module: a confined one, or the master by

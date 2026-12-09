@@ -19864,6 +19864,9 @@
             "name": {
               "type": "string"
             },
+            "reaches": {
+              "type": "string"
+            },
             "revoked": {
               "type": "boolean"
             },
@@ -19878,6 +19881,7 @@
             "id",
             "modules",
             "name",
+            "reaches",
             "revoked",
             "trusted"
           ],

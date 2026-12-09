@@ -240,8 +240,8 @@ func (s *Service) recordUpdate(ctx context.Context, act registry.Actor, in recor
 	return map[string]any{"ok": true, "changed": 1}, nil
 }
 
-// updateWhere patches every record where names in one transaction, none when more than max match; a change not the
-// owner's is one line of made without you whose undo writes the records' data back. spec: DATA-002, DDATA-002
+// updateWhere picks the records where names on a reader, refuses more than max before any write, and in one
+// transaction patches only those, each as it was read. spec: DATA-002, DDATA-002
 func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in recordUpdateIn, since time.Time, edit func(map[string]any) map[string]any) (any, error) {
 	p, err := access.Project(ctx, s.St.Q, act, in.Project)
 	if err == nil {
@@ -250,48 +250,60 @@ func (s *Service) updateWhere(ctx context.Context, act registry.Actor, in record
 	if err != nil {
 		return nil, err
 	}
+	m, err := docs.Manifest(ctx, s.St.Q, p)
+	if err != nil {
+		return nil, err
+	}
+	if m.Collection(in.Collection) == nil {
+		return nil, unknownCollection(m, in.Collection)
+	}
+	all, err := s.St.Q.ListRecords(ctx, db.ListRecordsParams{ProjectID: p.ID, Collection: in.Collection})
+	if err != nil {
+		return nil, err
+	}
+	found, err := matching(all, in.Where)
+	if err != nil {
+		return nil, err
+	}
 	most := cmp.Or(in.Max, maxBatch)
-	changed := 0
+	if len(found) > most {
+		return nil, registry.Invalid("where matches %d records, more than max %d: nothing changed; narrow where or raise max (at most %d)", len(found), most, maxBatch)
+	}
+	if len(found) == 0 {
+		return map[string]any{"ok": true, "changed": 0}, nil
+	}
 	err = s.writeRecords(ctx, p, func(ctx context.Context, q *db.Queries, m *manifest.Manifest) error {
-		if m.Collection(in.Collection) == nil {
-			return unknownCollection(m, in.Collection)
-		}
 		if err := numbered(ctx, m, in.Collection); err != nil {
 			return err
 		}
-		all, err := q.ListRecords(ctx, db.ListRecordsParams{ProjectID: p.ID, Collection: in.Collection})
-		if err != nil {
-			return err
-		}
-		recs, err := matching(all, in.Where)
-		if err != nil {
-			return err
-		}
-		if len(recs) > most {
-			return registry.Invalid("where matches %d records, more than max %d: nothing changed; narrow where or raise max (at most %d)", len(recs), most, maxBatch)
-		}
-		before := make([]string, 0, len(recs))
-		for _, r := range recs {
+		before := make([]string, 0, len(found))
+		for _, seen := range found {
+			r, err := q.GetRecord(ctx, seen.ID)
+			if errors.Is(err, sql.ErrNoRows) || err == nil && (r.UpdatedAt != seen.UpdatedAt || r.ProjectID != p.ID || r.Collection != in.Collection) {
+				return registry.Conflict("record %d changed while where searched: nothing changed; call again", seen.ID)
+			}
+			if err != nil {
+				return err
+			}
 			if err := s.change(ctx, q, m, r, since, edit); err != nil {
 				return err
 			}
 			before = append(before, r.Data)
 		}
-		changed = len(recs)
-		if changed == 0 || act.Kind == registry.Owner || p.Status == store.ProjectDraft {
+		if act.Kind == registry.Owner || p.Status == store.ProjectDraft {
 			return nil
 		}
 		back, _ := json.Marshal(map[string]any{"project": p.Name, "collection": in.Collection, "records": strings.Join(before, "\n")})
 		name := registry.Deck("record_update")
 		return store.AddChange(ctx, q, db.AddFeedParams{CreatedAt: store.Time(s.St.Now()), WorkspaceID: p.WorkspaceID, ProjectID: p.ID,
-			Author: act.Author(), Text: fmt.Sprintf("%s made without you: changed %d records of %s where %s", name, changed, in.Collection, untrusted.Line(in.Where, 200)),
+			Author: act.Author(), Text: fmt.Sprintf("%s made without you: changed %d records of %s where %s", name, len(found), in.Collection, untrusted.Line(in.Where, 200)),
 			Actions: "[]", Command: registry.Deck("record_upsert"), Params: string(back), ProcessID: store.ID(act.ProcessID),
 			What: name + " made without you"})
 	})
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"ok": true, "changed": changed}, nil
+	return map[string]any{"ok": true, "changed": len(found)}, nil
 }
 
 // change writes the edit of one record, refused as changed when it changed after since.

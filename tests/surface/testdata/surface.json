@@ -18365,6 +18365,189 @@
       }
     },
     {
+      "name": "deck.right_details_list",
+      "title": "Details of a right",
+      "description": "Lists what a right of a module on each subject it declares, or on subject, means: what it lets the module do, why in the module's words, which of its data may go out and where, the hosts it reached (newest 10 the journal keeps), what a no stops; for money the cap of a run, the spend of today and this month, the daily budget and the models on the subject now, each free or paid.",
+      "tool": "Lists what a right of a module on each subject it declares, or on subject, means: what it lets the module do, why in the module's words, which of its data may go out and where, the hosts it reached (newest 10 the journal keeps), what a no stops; for money the cap of a run, the spend of today and this month, the daily budget and the models on the subject now, each free or paid.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "The module whose right it is",
+            "format": "project",
+            "type": "string"
+          },
+          "right": {
+            "description": "The right of the catalog",
+            "enum": [
+              "network",
+              "login",
+              "data",
+              "files",
+              "money",
+              "send",
+              "modules"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "description": "A subject the module declares the right on; each it declares when left out",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language of the words, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "right"
+        ],
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "all_free": {
+              "type": "boolean"
+            },
+            "budget": {
+              "type": "string"
+            },
+            "cap": {
+              "type": "string"
+            },
+            "data": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "free": {
+              "type": "string"
+            },
+            "models": {
+              "items": {
+                "properties": {
+                  "free": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "free",
+                  "name"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "right": {
+              "enum": [
+                "network",
+                "login",
+                "data",
+                "files",
+                "money",
+                "send",
+                "modules"
+              ],
+              "type": "string"
+            },
+            "run_usd": {
+              "type": "number"
+            },
+            "says": {
+              "type": "string"
+            },
+            "spent": {
+              "properties": {
+                "month": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "today": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "month",
+                "text",
+                "today"
+              ],
+              "type": "object"
+            },
+            "stops": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "subject": {
+              "type": "string"
+            },
+            "to": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "went": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "who": {
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "right",
+            "says",
+            "subject",
+            "why"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "projects",
+        "documents",
+        "calls",
+        "usage",
+        "settings",
+        "models",
+        "assignments"
+      ],
+      "traits": [
+        "fields:fields,lang,project,right,subject",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.right_groups_list",
       "title": "Rights by group",
       "description": "Lists the rights of deck's catalog over the modules, a group each, or by module a module each with its cover: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
@@ -23563,6 +23746,7 @@
       "deck.record_upsert",
       "deck.recording_transcribe",
       "deck.records_list",
+      "deck.right_details_list",
       "deck.right_groups_list",
       "deck.right_revoke",
       "deck.right_set",

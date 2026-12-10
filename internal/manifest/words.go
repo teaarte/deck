@@ -14,7 +14,7 @@ import (
 
 // textKeys name the texts the owner sees; the values under notTexts are expressions and inputs, not texts.
 var (
-	textKeys = []string{"title", "label", "description", "empty"}
+	textKeys = []string{"title", "label", "description", "empty", "why"}
 	notTexts = []string{"item", "source", "choices", "values", "params", "i18n"}
 )
 

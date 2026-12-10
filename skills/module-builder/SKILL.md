@@ -469,8 +469,9 @@ always says. So keep reading apart from acting: a script fetches pages, or a rea
 
 ## 10. Rights
 
-A module declares in `rights` what it may ask the owner for, with why in a short sentence of its own; what it does
-not declare it cannot ask for, and a declaration grants nothing. Its own records, documents and files need no
+A module declares in `rights` what it may ask the owner for, with why in a short sentence of its own, translated in
+its `i18n` like its other texts: the owner reads it in a right's details. What it does not declare it cannot ask
+for, and a declaration grants nothing. Its own records, documents and files need no
 right. deck's catalog:
 
 | `right` | `what` |

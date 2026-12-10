@@ -1420,6 +1420,11 @@
   "i18n": {
     "ru": {
       "Free models": "Бесплатные модели",
+      "reads the lists of free models and loads the chart library": "читает списки бесплатных моделей и загружает библиотеку графиков",
+      "its review agent works on a subscription CLI": "его агент обзора работает в CLI по подписке",
+      "sees which models do the work of each module, to suggest free ones": "видит, какие модели делают работу каждого модуля, чтобы предложить бесплатные",
+      "tries the models it finds to rate them": "пробует найденные модели, чтобы их оценить",
+      "removes from your settings the models that are no longer free, when you apply its review": "убирает из твоих настроек модели, которые больше не бесплатны, когда ты применяешь его обзор",
       "llm": "текст",
       "image": "картинки",
       "video": "видео",

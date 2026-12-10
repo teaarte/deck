@@ -1731,3 +1731,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   next midnight and go on in the same session; a script's or `model_call`'s call is refused with `model.limit`
   naming the end. The owner's `budget_add` adds one more for today; Today shows the module as paused.
   Modules: a script that calls models treats `model.limit` as a stop for the day, not a failure to retry.
+- 2026-12-10: a right's `why` is a text of the manifest its `i18n` translates, as a title is: the owner reads it in
+  the details of the right (`right_details_list`, the owner's), beside the sites, the data that may go out, the
+  hosts reached, what a no stops and, for money, the cap, the spend and the models on its role. A network on `*`
+  reads as "any site".
+  Modules: translate each right's `why` in `i18n`.

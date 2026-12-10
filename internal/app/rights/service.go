@@ -18,9 +18,11 @@ type Service struct {
 	StopServer func(key string)
 	// Theme is the name of the theme in use, whose covers the cards of modules wear.
 	Theme func(ctx context.Context, ws int64) string
+	// Models says which models stand on a subject of money.
+	Models Models
 }
 
 // Commands are the commands of rights.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.rightsCommands(), s.reportCommands())
+	return slices.Concat(s.rightsCommands(), s.reportCommands(), s.detailCommands())
 }

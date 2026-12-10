@@ -172,9 +172,9 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 	// sample presses a card of the desktop and gives the dock's width, centre and widening icons of each frame for 1.5 s.
 	sample := func(card string) string {
 		b.eval(`(() => { window.samples = []; const t0 = performance.now();
-			const tick = () => { const r = document.querySelector('[data-dock]').getBoundingClientRect(); samples.push([r.width, r.left + r.width / 2, document.querySelector('[data-dock]').getAnimations({ subtree: true }).filter((a) => a.effect?.target?.matches('[data-dock-grow], [data-dock] > span[aria-hidden]')).length]);
-				if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else window.sampled = true; };
-			window.sampled = false; requestAnimationFrame(tick); document.querySelector('[data-app="` + card + `"]').click(); return '' })()`)
+			const snap = () => { const r = document.querySelector('[data-dock]').getBoundingClientRect(); samples.push([r.width, r.left + r.width / 2, document.querySelector('[data-dock]').getAnimations({ subtree: true }).filter((a) => a.effect?.target?.matches('[data-dock-grow], [data-dock] > span[aria-hidden]')).length]); };
+			const tick = () => { snap(); if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else window.sampled = true; };
+			window.sampled = false; snap(); requestAnimationFrame(tick); document.querySelector('[data-app="` + card + `"]').click(); return '' })()`)
 		b.until("the frames of the dock sampled", `window.sampled === true`)
 		return b.eval(`JSON.stringify(samples)`)
 	}

@@ -63,7 +63,10 @@ var feeds = map[string][]string{"summaries": {"sleep"}, "sleep": {"owner", "proj
 
 // memoryRow is the memory of one project: facts of the owner's words, lessons and lines of its index.
 type memoryRow struct {
-	Project      string `json:"project"`
+	Project string `json:"project"`
+	// Title and Icon are the module's own, as its menu shows them.
+	Title        string `json:"title"`
+	Icon         string `json:"icon"`
 	Facts        int    `json:"facts"`
 	Lessons      int    `json:"lessons"`
 	Instructions int    `json:"instructions"`
@@ -110,7 +113,7 @@ func (s *Service) memoryMap(ctx context.Context, act registry.Actor, in memoryMa
 	var owner memoryRow
 	var facts, lessons int
 	for _, p := range ps {
-		row, ls, err := s.projectMemory(ctx, p)
+		row, ls, err := s.projectMemory(ctx, p, ws)
 		if err != nil {
 			return out, err
 		}
@@ -282,12 +285,16 @@ var icons = map[string]string{trigger.KindCron: "clock", trigger.KindAfter: "arr
 	manifest.OnFailure: "bug", manifest.OnAsk: "help", manifest.OnTheme: "palette"}
 
 // projectMemory counts the memory of a project and lists its lessons.
-func (s *Service) projectMemory(ctx context.Context, p db.Project) (memoryRow, []lessonRow, error) {
+func (s *Service) projectMemory(ctx context.Context, p db.Project, ws map[string]string) (memoryRow, []lessonRow, error) {
 	rows, err := s.St.Q.ListMemoryTexts(ctx, db.ListMemoryTextsParams{WorkspaceID: p.WorkspaceID, ProjectID: store.ID(p.ID)})
 	if err != nil {
 		return memoryRow{}, nil, err
 	}
-	row := memoryRow{Project: p.Name, IndexLimit: docs.IndexLimit}
+	row := memoryRow{Project: p.Name, Title: p.Name, Icon: "box", IndexLimit: docs.IndexLimit}
+	if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil {
+		title, icon, _ := manifest.Nav(p.Name, m, manifest.Words(ws, m, registry.Lang(ctx)))
+		row.Title, row.Icon = title, cmpOr(icon, row.Icon)
+	}
 	var ls []lessonRow
 	for _, r := range rows {
 		if row.Changed == "" {
@@ -384,7 +391,7 @@ func tone(on bool, t string) string {
 func (s *Service) mapCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("memory_map", "Memory map",
-			"The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
+			"The parts of deck's memory: the memory of the owner and of each project (its title and icon, facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
 			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models, events.Health),
 	}
 }

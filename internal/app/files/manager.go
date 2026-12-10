@@ -3,6 +3,7 @@ package files
 import (
 	"cmp"
 	"context"
+	"deck2/internal/docs"
 	"deck2/internal/events"
 	"encoding/json"
 	"fmt"
@@ -123,7 +124,7 @@ func (s *Service) folder(ctx context.Context, act registry.Actor, in filesFolder
 				}
 			}
 			if p.Builtin {
-				e.Meta = tr("Deki's memory, chat topics and their summaries")
+				e.Meta = tr("Chat topics and their summaries")
 			}
 			out.Entries = append(out.Entries, e)
 		}
@@ -149,7 +150,7 @@ func (s *Service) folder(ctx context.Context, act registry.Actor, in filesFolder
 			folderEntry{Name: words[partFiles], Path: name + "/" + partFiles, Dir: true, Kind: "folder", Project: name, Icon: "photo",
 				Meta: tr("What it made and took: results of its runs and attachments of its records")},
 			folderEntry{Name: words[partDocuments], Path: name + "/" + partDocuments, Dir: true, Kind: "folder", Project: name, Icon: "file-text",
-				Meta: tr("What it works by: its prompts, skills, scripts and memory")},
+				Meta: tr("What it works by: its prompts, skills and scripts")},
 			folderEntry{Name: words[partData], Path: name + "/" + partData, Dir: true, Kind: "folder", Project: name, Icon: "folder",
 				Meta: tr("What its scripts and agents keep on disk")})
 	case partFiles:
@@ -172,6 +173,9 @@ func (s *Service) folder(ctx context.Context, act registry.Actor, in filesFolder
 			return out, err
 		}
 		for _, d := range ds {
+			if d.Kind == docs.KindMemory {
+				continue
+			}
 			out.Entries = append(out.Entries, folderEntry{Name: d.Name, Path: name + "/" + partDocuments + "/" + d.Name, Kind: "document",
 				Project: name, ID: d.ID, DocKind: d.Kind, Deleted: d.Deleted, OwnerKind: d.OwnerKind, Icon: docIcon(d.Kind, d.Deleted)})
 		}
@@ -256,7 +260,7 @@ func (s *Service) read(ctx context.Context, act registry.Actor, name string, inp
 func (s *Service) managerCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("files_folder_list", "Folder of files",
-			"Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each.",
+			"Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each; its memory is not among its documents, memory_map and documents_list read it.",
 			registry.OwnerSide, s.filesFolder).Brief("path", "name", "kind").On(events.Files, events.Documents, events.Projects, events.Settings, events.Processes),
 	}
 }

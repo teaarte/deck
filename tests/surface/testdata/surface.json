@@ -9248,8 +9248,8 @@
     {
       "name": "deck.files_folder_list",
       "title": "Folder of files",
-      "description": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each.",
-      "tool": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each.",
+      "description": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each; its memory is not among its documents, memory_map and documents_list read it.",
+      "tool": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each; its memory is not among its documents, memory_map and documents_list read it.",
       "callers": [
         "owner",
         "master"
@@ -10985,8 +10985,8 @@
     {
       "name": "deck.memory_map",
       "title": "Memory map",
-      "description": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
-      "tool": "The parts of deck's memory: the memory of the owner and of each project (facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
+      "description": "The parts of deck's memory: the memory of the owner and of each project (its title and icon, facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
+      "tool": "The parts of deck's memory: the memory of the owner and of each project (its title and icon, facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
       "callers": [
         "owner",
         "master"
@@ -11366,6 +11366,9 @@
                 "facts": {
                   "type": "integer"
                 },
+                "icon": {
+                  "type": "string"
+                },
                 "index": {
                   "type": "integer"
                 },
@@ -11389,10 +11392,14 @@
                 },
                 "summary": {
                   "type": "string"
+                },
+                "title": {
+                  "type": "string"
                 }
               },
               "required": [
                 "facts",
+                "icon",
                 "index",
                 "index_limit",
                 "index_lines",
@@ -11400,7 +11407,8 @@
                 "lessons",
                 "lines",
                 "project",
-                "summary"
+                "summary",
+                "title"
               ],
               "type": "object"
             },

@@ -29,7 +29,7 @@
       {"title": "Master's documents", "icon": "file-text", "blocks": [
         {"type": "media", "title": "Master's documents", "icon": "file-text", "span": "full",
           "source": {"from": "deck.files_folder_list", "input": {"path": "master/documents"}, "rows": "entries"},
-          "description": "What it works by: its prompts, skills, scripts and memory",
+          "description": "What it works by: its prompts, skills and scripts",
           "search": ["name"],
           "item": {"file": "file ?? ''", "title": "name", "icon": "icon ?? 'file-text'"},
           "actions": [

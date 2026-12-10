@@ -39,10 +39,24 @@ type todayLineView struct {
 	Actions []*manifest.Press `json:"actions,omitempty"`
 }
 
-// accessLine is the line that no model can work as an agent yet, with the button that adds an account.
-func accessLine(tr func(string, ...any) string) (string, string, []*manifest.Press) {
-	return tr("No model can work as an agent yet"), tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"),
-		[]*manifest.Press{{Label: tr("Add an account"), Icon: "user-plus", Screen: "settings", Params: map[string]any{"tab": "Models", "dialog": "account"}}}
+// accessAdd is a kind of account models_list says the owner may add now.
+type accessAdd struct {
+	Kind, Title string
+	By          string `json:"by"`
+}
+
+// accessLine is the line that no model can work as an agent yet, with a button to sign in to each CLI deck finds and
+// one to add a key. spec: SCR-036, DMST-027
+func accessLine(tr func(string, ...any) string, adds []accessAdd) (string, string, []*manifest.Press) {
+	var acts []*manifest.Press
+	for _, a := range adds {
+		if a.By == "cli" {
+			acts = append(acts, &manifest.Press{Label: tr("Connect %s", a.Title), Icon: "login", Screen: "settings",
+				Params: map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": a.Kind}})
+		}
+	}
+	acts = append(acts, &manifest.Press{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: map[string]any{"tab": "Models", "dialog": "account"}})
+	return tr("No model can work as an agent yet"), tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"), acts
 }
 
 // Access is the line of Today that no model can work as an agent yet in the language of ctx; ok false while one can.
@@ -159,7 +173,11 @@ func (s *Service) start(ctx context.Context, act registry.Actor) ([]todayLineVie
 		return nil, err
 	}
 	if !works {
-		title, text, acts := accessLine(tr)
+		var models struct{ Adds []accessAdd }
+		if err := s.read(ctx, act, "models_list", map[string]any{}, &models); err != nil {
+			return nil, err
+		}
+		title, text, acts := accessLine(tr, models.Adds)
 		return []todayLineView{{ID: "access", Kind: "access", Title: title, Text: text, Icon: "key", Tone: "warn", Actions: acts}}, nil
 	}
 	if set, err := s.moduleSetUp(ctx, act); err != nil || set {

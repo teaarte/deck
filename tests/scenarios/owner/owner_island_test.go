@@ -245,9 +245,10 @@ func TestTheIslandSaysNoModelCanWorkAsAnAgent(t *testing.T) {
 		t.Fatal("the test's deck has agents to sign out")
 	}
 	l := first()
-	if l.Kind != "access" || l.Title != "No model can work as an agent yet" || len(l.Actions) != 1 || l.Actions[0]["screen"] != "settings" ||
-		fmt.Sprint(l.Actions[0]["params"]) != "map[dialog:account tab:Models]" || l.Actions[0]["label"] != "Add an account" {
-		t.Fatalf("while no model works the island says so and its button adds an account: %+v", l)
+	last := len(l.Actions) - 1
+	if l.Kind != "access" || l.Title != "No model can work as an agent yet" || last < 0 || l.Actions[last]["screen"] != "settings" ||
+		fmt.Sprint(l.Actions[last]["params"]) != "map[dialog:account tab:Models]" || l.Actions[last]["label"] != "Add an API key" {
+		t.Fatalf("while no model works the island says so and its last button adds a key: %+v", l)
 	}
 	var start []line
 	e.Must("deck.today_start_list", nil, &start)

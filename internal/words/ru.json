@@ -1516,6 +1516,8 @@
   "The command that starts it as an ACP agent, its program first, such as [\"my-agent\", \"acp\"]": "Команда, которая запускает его как агента ACP, первой — программа, например [\"my-agent\", \"acp\"]",
   "The folder in its home where it reads skills; .agents/skills when left out": "Папка в его домашней папке, где он читает навыки; по умолчанию .agents/skills",
   "Add an account": "Добавить аккаунт",
+  "Add an API key": "Добавить API-ключ",
+  "Connect %s": "Подключить %s",
   "Add the account": "Добавить аккаунт в deck",
   "Give it work": "Дать работу",
   "Accounts": "Аккаунты",

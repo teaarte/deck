@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -43,10 +44,13 @@ func TestALocalConnectionWithoutANodeInDecksImageSaysItReachesTheContainer(t *te
 }
 
 // TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent: while every agent is signed out or missing, the first line of
-// Today says so and opens Settings → Models; with one that works, the line is gone.
+// Today says so, with a sign-in of each CLI deck finds and a key to add; with one that works, the line is gone.
 func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	t.Parallel()
-	e := harness.New(t)
+	// spec: SCR-036, DMST-027
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	e := harness.New(t, harness.WithCLI(c))
 	type line struct {
 		ID, Kind, Title, Text string
 		Actions               []map[string]any
@@ -75,21 +79,38 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 			agents = append(agents, m.Name)
 		}
 	}
-	// The self-checks of the agents of the test say what a CLI signed out and one not installed say.
+	if i := slices.Index(agents, "claude-code"); i > 0 {
+		agents[0], agents[i] = agents[i], agents[0]
+	}
 	for i, name := range agents {
-		e.SQL(`INSERT INTO health (subject, status, error) VALUES (?, ?, 'not signed in')`, "provider:"+name, []string{"needs_login", "missing"}[i%2])
+		// The self-checks say Claude Code is signed out and the other agents are not installed.
+		e.SQL(`INSERT INTO health (subject, status, error) VALUES (?, ?, 'not signed in')`, "provider:"+name, []string{"needs_login", "missing"}[min(i, 1)])
 	}
 	l := access()
-	if len(agents) == 0 || l == nil || l.Title != "No model can work as an agent yet" || !strings.Contains(l.Text, "OpenRouter") ||
-		len(l.Actions) != 1 || l.Actions[0]["screen"] != "settings" {
+	if len(agents) < 2 || agents[0] != "claude-code" || l == nil || l.Title != "No model can work as an agent yet" || !strings.Contains(l.Text, "OpenRouter") {
 		t.Fatalf("the first line of Today leads to access while %v work in none: %+v", agents, l)
+	}
+	// One sign-in of the CLI signed out, none of one not installed, and a key to add.
+	acts := make([]string, len(l.Actions))
+	for i, a := range l.Actions {
+		acts[i] = fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"])
+	}
+	if want := []string{"Connect Claude Code settings map[dialog:signin login:claude-code sub:Accounts tab:Models]",
+		"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
+		t.Fatalf("the line's buttons sign in to each CLI found and add a key:\n got %q\nwant %q", acts, want)
+	}
+	var list struct{ Accounts []struct{ Name string } }
+	e.Must("deck.models_list", nil, &list)
+	if !slices.ContainsFunc(list.Accounts, func(a struct{ Name string }) bool { return a.Name == "claude-code" }) {
+		t.Fatalf("the sign-in dialog finds the account of its login: %+v", list.Accounts)
 	}
 	var ru []line
 	e.In("ru").Must("deck.today_get", nil, &ru)
-	if len(ru) == 0 || ru[0].Title != words.In("ru")[l.Title] || ru[0].Title == "" {
+	if len(ru) == 0 || ru[0].Title != words.In("ru")[l.Title] || ru[0].Title == "" || len(ru[0].Actions) != 2 ||
+		ru[0].Actions[0]["label"] != fmt.Sprintf(words.In("ru")["Connect %s"], "Claude Code") || ru[0].Actions[1]["label"] != words.In("ru")["Add an API key"] {
 		t.Fatalf("the line speaks the owner's language: %+v", ru)
 	}
-	// The self-check of the first agent says it works again.
+	// The self-check of Claude Code says it works again.
 	e.SQL(`UPDATE health SET status = 'ok' WHERE subject = ?`, "provider:"+agents[0])
 	if l := access(); l != nil {
 		t.Fatalf("an agent that works again takes the line away: %+v", l)

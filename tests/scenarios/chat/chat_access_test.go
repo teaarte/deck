@@ -45,7 +45,8 @@ func TestAnEmptyChatLeadsToAccessWhileNoModelCanAnswer(t *testing.T) {
 	}
 	v := read(map[string]any{"topic": "new"})
 	if n == 0 || v.Access == nil || v.Access.Title != "No model can work as an agent yet" || !strings.Contains(v.Access.Text, "OpenRouter") ||
-		len(v.Access.Actions) != 1 || v.Access.Actions[0]["screen"] != "settings" || v.Access.Actions[0]["label"] != "Add an account" {
+		len(v.Access.Actions) == 0 || v.Access.Actions[len(v.Access.Actions)-1]["screen"] != "settings" ||
+		v.Access.Actions[len(v.Access.Actions)-1]["label"] != "Add an API key" {
 		t.Fatalf("an empty chat leads to an account while no agent of %d works: %+v", n, v.Access)
 	}
 	if v := read(map[string]any{"topic": fmt.Sprint(sent.Topic)}); len(v.Messages) == 0 || v.Access != nil {

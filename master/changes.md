@@ -1678,3 +1678,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-10: `deck.triggers_list` gives a chain's head `then`, the titles of the commands that run after it in the
   agenda's order; a command after another has none.
   Modules: nothing; a screen may show a chain as one line by `then` instead of a row a step.
+- 2026-12-10: `deck.models_list` gives each `work` its `accounts`, the names of the accounts of its chain in its
+  order, each once, so an account shows what work uses it.
+  Modules: nothing.

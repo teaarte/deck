@@ -14133,6 +14133,12 @@
           "work": {
             "items": {
               "properties": {
+                "accounts": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "choice_groups": {
                   "items": {
                     "type": "string"

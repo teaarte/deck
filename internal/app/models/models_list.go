@@ -157,6 +157,8 @@ type workView struct {
 	Command      string `json:"command,omitempty"`
 	Title        string `json:"title"`
 	Own          bool   `json:"own"`
+	// Accounts are the names of the accounts of its chain, in its order, each once. spec: MDL-044
+	Accounts []string `json:"accounts,omitempty"`
 	provider.Work
 }
 
@@ -278,6 +280,9 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 		out.Choices = append(out.Choices, choiceView{Role: modelproxy.Role(role), Models: w.Choices, Groups: w.ChoiceGroups, Labels: labelsOf(w.ChoiceOptions)})
 	}
 	places := placesOf(out.Work, tr)
+	for i := range out.Work {
+		out.Work[i].Accounts = b.accountsOf(chainOf(out.Work[i].Work))
+	}
 	for i := range out.Models {
 		out.Models[i].Price, out.Models[i].Used = Price(out.Models[i], tr), used[out.Models[i].Name]
 		out.Models[i].Error = tr(out.Models[i].Error)
@@ -627,6 +632,31 @@ func (s *Service) listCommands() []*registry.Command {
 			"Lists the connections models are reached through, the models with their kind and price, the models that could do each kind of work, and which models do which work.",
 			registry.Everyone, s.modelsList).Brief("models.name", "models.kind", "models.status", "connections.name", "connections.online", "agents.name", "agents.status").Brings(registry.FromDeck).On(events.Models, events.Assignments, events.Projects, events.Health, events.Settings),
 	}
+}
+
+// chainOf is the models of a work: the one it goes to now when it is not assigned, then the assigned in order.
+func chainOf(w provider.Work) []string {
+	names := w.Models
+	if w.Model != "" && !slices.Contains(names, w.Model) {
+		names = append([]string{w.Model}, names...)
+	}
+	return names
+}
+
+// accountsOf are the names of the accounts the models work through, each once, in their order; a model the book
+// does not hold stands for itself.
+func (b *Book) accountsOf(models []string) []string {
+	var out []string
+	for _, name := range models {
+		a := name
+		if v, ok := b.models[name]; ok {
+			a = cmp.Or(v.Login, v.Connection, v.Name)
+		}
+		if !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // labelsOf are the labels of options, in their order.

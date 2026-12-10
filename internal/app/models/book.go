@@ -408,11 +408,7 @@ func (s *Service) Places(ctx context.Context, workspace int64) map[string]provid
 func (s *Service) places(ctx context.Context, workspace int64, b *Book) map[string]provider.Placed {
 	out := map[string]provider.Placed{}
 	add := func(w provider.Work, place string) {
-		names := w.Models
-		if w.Model != "" && !slices.Contains(names, w.Model) {
-			names = append([]string{w.Model}, names...)
-		}
-		for _, name := range names {
+		for _, name := range chainOf(w) {
 			p := out[name]
 			if name == w.Model {
 				p.Now = append(p.Now, place)

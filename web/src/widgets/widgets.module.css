@@ -12,14 +12,15 @@
   color: var(--mantine-color-text);
 }
 
-/* The blocks of a widget, one under another in their order; a chart takes the room left below them. */
+/* The blocks of a widget, one under another in their order; a chart takes the room left below them. Only the foot
+   cuts: a letter's ink past its box at the left edge stays inside the card's padding. */
 .blocks {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible clip;
 }
 
 .slot {
@@ -46,7 +47,7 @@
 
 .slot[data-kind='chart'] [data-chart-block] {
   flex: 1;
-  min-height: 48px;
+  min-height: 0;
 }
 
 /* A block in a card is no card of its own: the card's shell is the theme's, and a long value wraps. */
@@ -57,6 +58,7 @@
   --card-padding: 0;
 
   padding: 0;
+  overflow: visible;
   overflow-wrap: anywhere;
 }
 

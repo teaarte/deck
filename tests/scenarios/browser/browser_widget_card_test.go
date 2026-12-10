@@ -104,14 +104,29 @@ func TestRealBrowserACardShowsTheFieldsThatFitItsHeight(t *testing.T) {
 	}
 }
 
+// clipOf is, for the card of a module, the least room between a block's title and the left edge that cuts it, and how
+// far the chart's foot goes past the edge that cuts it below.
+const clipOf = `((m) => { const card = document.querySelector('[data-module="' + m + '"]');
+  const edge = (el, x) => { let at = x ? -Infinity : Infinity;
+    for (let p = el.parentElement; p && p !== card.parentElement; p = p.parentElement) { const s = getComputedStyle(p), r = p.getBoundingClientRect();
+      if (x && s.overflowX !== 'visible') at = Math.max(at, r.left + p.clientLeft);
+      if (!x && s.overflowY !== 'visible') at = Math.min(at, r.top + p.clientTop + p.clientHeight); }
+    return at; };
+  const left = Math.min(...[...card.querySelectorAll('[data-widget-blocks] h3')].map((h) => h.getBoundingClientRect().left - edge(h, true)));
+  const svg = card.querySelector('[data-chart-block] svg');
+  return [Math.round(left), Math.round(svg.getBoundingClientRect().bottom - edge(svg, false))].join(' ') })`
+
 // TestRealBrowserAChartFillsTheRoomBelow: a chart under a stat takes the card's whole width and the room left down to
-// its foot. spec: SCR-026, SCR-042
+// its foot; in a low card too, its axis and the block's title stay whole. spec: SCR-026, SCR-042
 func TestRealBrowserAChartFillsTheRoomBelow(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok))
-	e.Project("trend", cardOf(statsOf(1)+`, {"type": "chart", "title": "Trend", "source": {"collection": "items", "sort": "n"}, "x": "n", "series": [{"label": "n", "y": "n"}]}`))
-	b := cards(t, e, map[string][2]int64{"trend": {2, 2}})
+	chart := cardOf(statsOf(1) + `, {"type": "chart", "title": "Trend", "source": {"collection": "items", "sort": "n"}, "x": "n", "series": [{"label": "n", "y": "n"}]}`)
+	e.Project("trend", chart)
+	e.Project("low", chart)
+	b := cards(t, e, map[string][2]int64{"trend": {2, 2}, "low": {2, 1}})
+	b.until("the low chart", `document.querySelector('[data-module="low"] [data-chart-block] svg')`)
 	b.until("the chart", `document.querySelector('[data-module="trend"] [data-chart-block] svg')`)
 	b.shot("widget-card-chart")
 	got := slots(t, b, "trend")
@@ -122,6 +137,13 @@ func TestRealBrowserAChartFillsTheRoomBelow(t *testing.T) {
 	_, _ = fmt.Sscan(b.eval(`String(document.querySelector('[data-module="trend"] [data-chart-block] svg').getBoundingClientRect().height)`), &h)
 	if h < 60 {
 		t.Fatalf("the chart is drawn as high as the room it has: %.0f px", h)
+	}
+	for _, m := range []string{"trend", "low"} {
+		var left, past int
+		_, _ = fmt.Sscan(b.eval(clipOf+`('`+m+`')`), &left, &past)
+		if left < 4 || past > 0 {
+			t.Fatalf("%s: a title's first letter has room before the edge that cuts it (%d px) and the chart's axis is above the foot (%d px past)", m, left, past)
+		}
 	}
 }
 

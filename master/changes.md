@@ -1675,3 +1675,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   login the module does not declare in `rights` or the owner said no to, saying why, as it does for a command; one of
   the workspace still saves.
   Modules: propose a project's agent model on a login only once the module declares that login.
+- 2026-12-10: `deck.triggers_list` gives a chain's head `then`, the titles of the commands that run after it in the
+  agenda's order; a command after another has none.
+  Modules: nothing; a screen may show a chain as one line by `then` instead of a row a step.

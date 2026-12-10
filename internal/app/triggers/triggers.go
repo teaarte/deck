@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -103,6 +104,8 @@ type triggerView struct {
 	Day string `json:"day"`
 	// Leads are the triggers that run after this one's command ends.
 	Leads []int64 `json:"leads,omitempty"`
+	// Then are the titles of the commands its chain runs after it, in the agenda's order; only a chain's head has them.
+	Then []string `json:"then,omitempty"`
 	// Held is a command after another whose chain's schedule is paused or of a draft: it does not run either.
 	Held bool `json:"held,omitempty"`
 }
@@ -255,6 +258,7 @@ func ordered(ts []triggerView, now time.Time, tr func(string) string) {
 		}
 		byCommand[k] = i
 	}
+	chains := map[string][]int{}
 	for i := range ts {
 		t := &ts[i]
 		root, path := t, []string{t.Command}
@@ -280,6 +284,19 @@ func ordered(ts []triggerView, now time.Time, tr func(string) string) {
 		}
 		t.Day = agendaDay(*root, k, now, tr)
 		t.Order = k + "|" + root.Project + "|" + strings.Join(path, "|")
+		if t.Step > 0 {
+			chains[root.Project+"."+root.Command] = append(chains[root.Project+"."+root.Command], i)
+		}
+	}
+	for i := range ts {
+		if ts[i].Step > 0 {
+			continue
+		}
+		follow := chains[ts[i].Project+"."+ts[i].Command]
+		slices.SortStableFunc(follow, func(a, b int) int { return strings.Compare(ts[a].Order, ts[b].Order) })
+		for _, j := range follow {
+			ts[i].Then = append(ts[i].Then, ts[j].Title)
+		}
 	}
 	for _, t := range ts {
 		if j, ok := byCommand[t.Project+"."+t.Spec]; ok && t.Kind == trigger.KindAfter {

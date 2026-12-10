@@ -21210,6 +21210,12 @@
             "step": {
               "type": "integer"
             },
+            "then": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "title": {
               "type": "string"
             },

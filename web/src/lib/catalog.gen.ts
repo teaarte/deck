@@ -137,7 +137,7 @@ export interface Action {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -609,7 +609,7 @@ export interface Action1 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -702,7 +702,7 @@ export interface Action2 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -875,7 +875,7 @@ export interface Action3 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -1001,7 +1001,7 @@ export interface Action4 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -1094,7 +1094,7 @@ export interface Action5 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -1533,7 +1533,7 @@ export interface Action6 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -1626,7 +1626,7 @@ export interface Action7 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**
@@ -1719,7 +1719,7 @@ export interface Action8 {
    */
   hold?: boolean;
   /**
-   * With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came.
+   * With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came.
    */
   parts?: string;
   /**

@@ -11,7 +11,7 @@ export type Width = 'narrow' | 'wide' | 'full';
 export const InWindow = createContext(false);
 
 // Window is every dialog of the client, full screen on a phone: its body never scrolls; its one region does, or the
-// table in it, and its foot stays in sight. spec: SCR-044, DSCR-039
+// table in it, and its foot stays in sight; the page scrolls again as it starts to close. spec: SCR-044, DSCR-039
 export function Window({ opened, onClose, title, width = 'wide', foot, zIndex, children, ...data }: {
   opened: boolean; onClose: () => void; title?: ReactNode; width?: Width; foot?: ReactNode; zIndex?: number; children?: ReactNode;
 } & { [k: `data-${string}`]: unknown }) {
@@ -19,6 +19,7 @@ export function Window({ opened, onClose, title, width = 'wide', foot, zIndex, c
   const phone = usePhone();
   return (
     <Modal opened={opened} onClose={onClose} title={title} size={width} fullScreen={phone} zIndex={zIndex} data-window={width} {...data}
+      lockScroll={opened}
       classNames={{ root: s.root, content: s.content, header: s.header, body: s.body }} closeButtonProps={{ 'aria-label': t('Close') }}>
       <InWindow.Provider value>
         <div className={s.scroll} data-window-scroll>{children}</div>

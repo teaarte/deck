@@ -31,7 +31,7 @@ type Press struct {
 	FromItems []string `json:"from_items,omitempty"`
 	Confirm   bool     `json:"confirm,omitempty"`
 	Hold      bool     `json:"hold,omitempty"`
-	// Parts is the read that lists what a confirmed call deletes for good.
+	// Parts is the read that lists what a confirmed call acts on, under the label of its button.
 	Parts   string   `json:"parts,omitempty"`
 	Options []string `json:"options,omitzero"`
 	// Labels, Groups, Notes and Logos say each option, in the order of Options.

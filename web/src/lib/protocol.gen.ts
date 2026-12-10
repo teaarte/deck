@@ -91,7 +91,7 @@ export interface Node {
   description?: string;
   children?: ChildIds;
   /**
-   * The fields of a block as its kind declares them in components, and of a dialog its name, primary and compact.
+   * The fields of a block as its kind declares them in components, and of a dialog its name, primary, compact and button (false: no button).
    */
   props?: {};
   widget?: Widget;

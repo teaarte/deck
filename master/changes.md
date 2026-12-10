@@ -1736,3 +1736,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   hosts reached, what a no stops and, for money, the cap, the spend and the models on its role. A network on `*`
   reads as "any site".
   Modules: translate each right's `why` in `i18n`.
+- 2026-12-11: a `dialog` block takes `button: false`: it draws no button and opens only by its address, from a button
+  that goes to its screen with `dialog` (and what it shows) in `params`; the params leave the address as it closes,
+  and the screen under it is not read again. The catalog's `parts` of a confirmed button lists what the call acts on
+  under the button's label, not what it "deletes for good".
+  Modules: a dialog hidden by a `when` on a param only so that its button does not show takes `button: false` and
+  drops that `when`.

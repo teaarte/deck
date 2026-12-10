@@ -3,6 +3,7 @@ package browser
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"deck2/tests/harness"
@@ -138,5 +139,165 @@ func TestRealBrowserAWindowNeverScrolls(t *testing.T) {
 	t.Logf("the island's dialog: %+v", w)
 	if w.Width != "full" || w.W < 0.85*w.VW || !still(w.Content) || !still(w.Body) {
 		t.Errorf("the island's dialog is one of the windows, full width with its table, and does not scroll: %+v", w)
+	}
+}
+
+var openManifest = harness.Manifest(`{"title": "Notes", "icon": "list",
+  "collections": [{"name": "notes", "description": "Notes", "key": "title", "display": "title", "schema": {"type": "object", "required": ["title"],
+    "properties": {"title": {"type": "string"}, "note": {"type": "string"}}}}],
+  "screens": [
+    {"name": "main", "title": "Notes", "params": {"pick": "string"}, "blocks": [
+      {"type": "dialog", "name": "rows", "title": "All notes", "icon": "list", "blocks": [
+        {"type": "stat", "title": "Notes", "source": {"collection": "notes"}},
+        {"type": "table", "title": "Every note", "source": {"collection": "notes"}, "columns": [{"label": "Title", "bind": "title"}, {"label": "Note", "bind": "note"}]}]},
+      {"type": "dialog", "name": "note", "title": "A note", "button": false, "blocks": [
+        {"type": "list", "title": "Picked", "source": {"collection": "notes", "where": "title == param.pick"}, "item": {"title": "title", "text": "note"}}]},
+      {"type": "list", "title": "Notes", "span": "full", "source": {"collection": "notes"}, "item": {"title": "title", "text": "note"},
+        "actions": [{"label": "Open", "screen": "main", "params": {"dialog": "note", "pick": "=title"}}]}]}],
+  "menu": ["main"]
+}`)
+
+// opening presses what open finds and samples each frame for 1.5 s: when the window of name is in the page, its
+// opacity, height and skeleton, and the reads of the screen a press began, whole or of its blocks.
+func opening(name, open string) string {
+	return `(() => { const t0 = performance.now(), s = window.__open = { t0, frames: [], done: false };
+		const reads = window.__reads; reads.whole = 0; reads.blocks = [];
+		` + open + `;
+		const tick = () => { const now = performance.now() - t0, c = document.querySelector('[data-dialog="` + name + `"] .mantine-Modal-content');
+			s.frames.push(c ? { t: now, o: Number(getComputedStyle(c).opacity), h: c.offsetHeight, p: !!c.querySelector('[data-pending]') } : { t: now });
+			if (now < 1500) requestAnimationFrame(tick); else s.done = true; };
+		requestAnimationFrame(tick); return '' })()`
+}
+
+type openFrame struct {
+	T, O float64
+	H    *float64
+	// P says the window shows the shape of its body while its blocks are read.
+	P bool
+}
+
+// TestRealBrowserADialogOpensAtOnce (SCR-044, DSCR-039): with deck 300 ms late a press opens the window at once, its
+// height changes once, the page is not read again and scrolls as before; button false opens by an address alone.
+func TestRealBrowserADialogOpensAtOnce(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("notes", openManifest)
+	var rows []map[string]any
+	for i := range 40 {
+		rows = append(rows, map[string]any{"title": fmt.Sprintf("Note %03d", i), "note": "a line of the note"})
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "notes", "collection": "notes", "records": harness.Jsonl(rows...)}, nil)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1000, "height": 700})
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
+		await page.addInitScript(() => { const f = window.fetch, r = window.__reads = { whole: 0, blocks: [] };
+			window.fetch = (u, o) => { const body = String(o?.body ?? '');
+				if (String(u).includes('deck.screen_get') && !body.includes('"topic"')) {
+					if (body.includes('"block"')) r.blocks.push({ t: performance.now() - (window.__open?.t0 ?? 0), body }); else r.whole++; }
+				return f(u, o) }; });
+		const s = await page.context().newCDPSession(page);
+		await s.send('Network.enable');
+		await s.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: -1, uploadThroughput: -1 }); }`})
+	b.Open(e, "#/p/notes/main")
+	b.until("the screen with its dialog's button", `document.querySelector('[data-dialog-open="rows"]') && document.querySelectorAll('[data-item]').length >= 20`)
+	if got := b.eval(`String(!!document.querySelector('[data-dialog-open="note"]'))`); got != "false" {
+		t.Errorf("a dialog with button false draws no button: %s", got)
+	}
+
+	// The page's scroller is the one around the screen's list that has more to show.
+	b.eval(`(() => { let x = document.querySelector('[data-item]');
+		while (x && x !== document.documentElement && !(x.scrollHeight > x.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(x).overflowY))) x = x.parentElement;
+		window.__scroller = x && x !== document.documentElement ? x : document.scrollingElement;
+		window.__scroller.scrollTo({ top: 400, behavior: 'instant' }); return '' })()`)
+	page := `JSON.stringify({ y: Math.round(window.__scroller.scrollTop), html: getComputedStyle(document.documentElement).overflow, body: getComputedStyle(document.body).overflow })`
+	before := b.eval(page)
+	if !strings.Contains(before, `"y":400`) {
+		t.Fatalf("the page scrolls: %s", before)
+	}
+	motion := b.eval(`String(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--deck-motion-base')) || 0)`)
+	var base float64
+	fmt.Sscan(motion, &base)
+
+	b.eval(opening("rows", `document.querySelector('[data-dialog-open="rows"]').click()`))
+	b.until("the frames of the open", `window.__open.done && document.querySelectorAll('[data-dialog="rows"] tbody tr').length >= 20`)
+	var frames []openFrame
+	if err := json.Unmarshal([]byte(b.eval(`JSON.stringify(window.__open.frames)`)), &frames); err != nil {
+		t.Fatal(err)
+	}
+	shown, full, changes, last := -1.0, -1.0, 0, -1.0
+	for _, f := range frames {
+		if f.H == nil {
+			continue
+		}
+		if shown < 0 {
+			shown = f.T
+			if !f.P {
+				t.Errorf("the window opens in the shape of its body: %+v", f)
+			}
+		}
+		if full < 0 && f.O >= 0.99 {
+			full = f.T
+		}
+		if last >= 0 && *f.H != last {
+			changes++
+		}
+		last = *f.H
+	}
+	t.Logf("the window in the page at %.0f ms, whole at %.0f ms (motion-base %.0f ms), its height changed %d times", shown, full, base, changes)
+	// A frame and the motion token, with the room of a loaded machine: still far below a window that waits for a read.
+	if shown < 0 || shown > 150 {
+		t.Errorf("the window is in the page within a frame of the press: %.0f ms", shown)
+	}
+	if full < 0 || full > shown+2*base {
+		t.Errorf("the window is whole within the motion token (%.0f ms) of being in the page: %.0f ms, in at %.0f", base, full, shown)
+	}
+	if changes > 1 {
+		t.Errorf("the window's height changes at most once: %d times", changes)
+	}
+	var reads struct {
+		Whole  int
+		Blocks []struct {
+			T    float64
+			Body string
+		}
+	}
+	readsOf := func() {
+		t.Helper()
+		if err := json.Unmarshal([]byte(b.eval(`JSON.stringify(window.__reads)`)), &reads); err != nil {
+			t.Fatal(err)
+		}
+	}
+	readsOf()
+	if reads.Whole != 0 || len(reads.Blocks) != 1 || reads.Blocks[0].T > 20 || !strings.Contains(reads.Blocks[0].Body, `"dialog":"rows"`) {
+		t.Errorf("the press reads the dialog's blocks alone, at once: %+v", reads)
+	}
+
+	b.eval(`(window.__shut = [], document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+		requestAnimationFrame(() => requestAnimationFrame(() => window.__shut.push(` + page + `))), '')`)
+	b.until("the window closed", `window.__shut.length && !document.querySelector('[data-dialog="rows"] .mantine-Modal-content')`)
+	if got := b.eval(`window.__shut[0]`); got != before {
+		t.Errorf("the page scrolls again as the window starts to close: %s, before %s", got, before)
+	}
+	if got := b.eval(page); got != before {
+		t.Errorf("closed, the page is as before: %s, before %s", got, before)
+	}
+	readsOf()
+	if reads.Whole != 0 {
+		t.Errorf("the screen is not read again after the window closed: %+v", reads)
+	}
+
+	b.eval(`(window.__mark = document.querySelector('[data-item]'), '')`)
+	b.eval(opening("note", `[...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Open').click()`))
+	b.until("the dialog without a button, opened by its address", `window.__open.done && document.querySelectorAll('[data-dialog="note"] [data-item]').length === 1`)
+	readsOf()
+	if got := b.eval(`String(location.hash.includes('dialog=note') && location.hash.includes('pick=') && document.contains(window.__mark))`); got != "true" || reads.Whole != 0 {
+		t.Errorf("the dialog opens by its address with its params, the screen under it drawn and not read again: %s %+v", got, reads)
+	}
+	b.call("browser_press_key", map[string]any{"key": "Escape"})
+	b.until("the dialog closed", `!document.querySelector('[data-dialog="note"] .mantine-Modal-content')`)
+	readsOf()
+	if got := b.eval(`String(!location.hash.includes('pick=') && !location.hash.includes('dialog=') && document.contains(window.__mark))`); got != "true" || reads.Whole != 0 {
+		t.Errorf("closed, its params leave the address and the screen is not read again: %s %s %+v", got, b.eval(`location.hash`), reads)
 	}
 }

@@ -10,9 +10,9 @@
       "block": {"description": "Holds at least one block in blocks, side by side; nothing else.", "required": ["blocks"], "properties": {"blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
     },
     "dialog": {
-      "description": "A button that opens its blocks in a window over the screen; ?dialog=<name> in the address of the screen opens it too, and a form in it closes it once its call went through.",
+      "description": "A button that opens its blocks in a window over the screen, or none with button false; ?dialog=<name> in the address of the screen opens it too, and a form in it closes it once its call went through.",
       "drawn": "a node of kind dialog: its button, and its window once open",
-      "block": {"description": "Needs title (the label of its button), name and at least one block in blocks; primary paints its button in the accent.", "required": ["title", "name", "blocks"], "properties": {"name": {"$ref": "#/$defs/name"}, "primary": {"type": "boolean"}, "compact": {"deck_only": true, "type": "boolean", "description": "Its button is its icon alone, its title its label and tooltip, and its window is wide."}, "blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
+      "block": {"description": "Needs title (the label of its button and the head of its window), name and at least one block in blocks; primary paints its button in the accent.", "required": ["title", "name", "blocks"], "properties": {"name": {"$ref": "#/$defs/name"}, "primary": {"type": "boolean"}, "button": {"type": "boolean", "description": "false: the dialog draws no button and opens only by its address, from a button that goes to the screen with dialog in its params; the dialog needs no when to hide a button."}, "compact": {"deck_only": true, "type": "boolean", "description": "Its button is its icon alone, its title its label and tooltip, and its window is wide."}, "blocks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"}}}}
     },
     "tabs": {
       "description": "Blocks in tabs.",
@@ -294,7 +294,7 @@
       "properties": {"id": {"type": "string"}, "kind": {"type": "string", "description": "One of deck's blocks of components, a container columns, tabs or dialog, or widget."},
         "title": {"type": "string"}, "description": {"type": "string"},
         "children": {"$ref": "#/$defs/childIds"},
-        "props": {"type": "object", "description": "The fields of a block as its kind declares them in components, and of a dialog its name, primary and compact."},
+        "props": {"type": "object", "description": "The fields of a block as its kind declares them in components, and of a dialog its name, primary, compact and button (false: no button)."},
         "widget": {"$ref": "#/$defs/widget"}}},
     "widget": {"type": "object", "additionalProperties": false, "required": ["sizes"], "description": "A widget: a small screen whose blocks are the node's children, drawn in a card of one of its sizes; deck's own widgets give their values as the root's data instead.",
       "properties": {"sizes": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[1-9][0-9]*x[1-9][0-9]*$", "description": "Columns by rows of cells, such as 1x1."}},
@@ -341,7 +341,7 @@
         "from_block": {"type": "array", "items": {"type": "string"}, "description": "The fields a custom block's call fills beside params; the host refuses any other."},
         "from_items": {"type": "array", "items": {"type": "string"}, "description": "The fields of from_block that name a record: the host takes only the id of an item of the block or of the record of its page."},
         "confirm": {"type": "boolean", "description": "The client asks the owner before the call: a button of deck that deletes or revokes."}, "hold": {"type": "boolean", "description": "The part of the screen the button stands in steps aside once its call went through; for an answer that settles that part, such as a decision."},
-        "parts": {"type": "string", "description": "With confirm, a read command the client calls with params and lists before the yes: what the call deletes for good, as kind and name; the yes waits until the list came."},
+        "parts": {"type": "string", "description": "With confirm, a read command the client calls with params and lists before the yes: what the call acts on, as kind and name, under the label of the button that says what the press does; the yes waits until the list came."},
         "options": {"type": "array", "items": {"type": "string"}, "description": "Values the owner picks the input from."},
         "labels": {"type": "array", "items": {"type": "string"}, "description": "Each option in the owner's language, when one differs from its value."},
         "groups": {"type": "array", "items": {"type": "string"}, "description": "The heading each option stands under, in the order of options."},

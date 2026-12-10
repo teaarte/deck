@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ActionIcon, Badge, Button, Group, Stack, Tabs, Text, Tooltip } from '@mantine/core';
 import s from '../blocks/blocks.module.css';
 import { Around } from '../blocks/around';
 import { Side } from '../blocks/side';
-import { dropParam, setParam, useRoute } from '../app/router';
+import { dropParam, setParam, useParam, useRoute } from '../app/router';
 import { drawDialog } from '../screen/place';
 import { useMenuData, type Pulse } from '../hooks/useMenu';
 import type { ScreenProps } from '../lib/catalog.gen';
@@ -28,6 +28,9 @@ const Inside = createContext(false);
 // grid of its blocks; a tab asks for its blocks once it is shown.
 export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: BlockPort }) {
   const dialogs = ids(p.dialogs);
+  const nodes = useNodes();
+  // A dialog without a button stands outside the head, its window alone.
+  const buttons = dialogs.filter((id) => (nodes[id]?.props as { button?: boolean } | undefined)?.button !== false);
   const root = !p.name && !!p.title;
   const lead = useContext(ScreenLead);
   const slot = useStore(sideSlot);
@@ -42,12 +45,13 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const side = ids(p.side);
   const body = (
     <Stack gap="lg" data-screen data-span="full">
-      {(titled || dialogs.length > 0 || under) && (
+      {(titled || buttons.length > 0 || under) && (
         <Group justify="space-between" align="center" gap="sm" data-screen-head>
           {titled ? <IconTitle order={2} className={s.screenTitle} title={String(p.title)} icon={p.icon} size={24} /> : under || <span />}
-          {dialogs.length > 0 && <Group gap="sm">{dialogs.map((id) => <span key={id}><Drawn id={id} /></span>)}</Group>}
+          {buttons.length > 0 && <Group gap="sm">{buttons.map((id) => <span key={id}><Drawn id={id} /></span>)}</Group>}
         </Group>
       )}
+      {dialogs.filter((id) => !buttons.includes(id)).map((id) => <Drawn key={id} id={id} />)}
       {titled && under}
       <div className={s.grid} data-grid>
         {p.children.map((id) => <div key={id} className={s.cell} data-span={p.spans?.[id]}><Drawn id={id} /></div>)}
@@ -114,30 +118,44 @@ export function TabsBody({ p }: { p: NodeProps }) {
   );
 }
 
-// Dialog is a button that opens its blocks in a window, which asks for them once it is open; the open one is in the
-// address by its name. A compact one is its icon alone; a window that holds a table is full width.
-export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: boolean; icon?: string; compact?: boolean }; port?: BlockPort }) {
+// Dialog is a button that opens its blocks in a window, or none with button false; the open one is in the address by
+// its name. A press opens the window at once and reads its blocks beside it. A compact one is its icon alone.
+export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: boolean; icon?: string; compact?: boolean; button?: boolean }; port?: BlockPort }) {
   const title = p.title ?? '';
   const name = String(p.name ?? '');
-  const route = useRoute();
   const nodes = useNodes();
-  const open = route.params?.dialog === name;
-  const close = () => dropParam('dialog');
+  const there = useParam('dialog') === name;
+  // want is the owner's open or close before the address says it; asked, that the press began the read.
+  const [want, setWant] = useState<boolean>();
+  const asked = useRef(false);
+  const open = want ?? there;
+  useEffect(() => { if (want === there) setWant(undefined); }, [want, there]);
+  const close = () => {
+    setWant(false);
+    dropParam('dialog');
+  };
+  const press = () => {
+    asked.current = true;
+    port?.read('dialog', { dialog: name });
+    setWant(true);
+    setParam('dialog', name);
+  };
   useEffect(() => drawDialog(name), [name]);
   useEffect(() => {
-    if (open) port?.read('dialog', { dialog: name });
+    if (open && !asked.current) port?.read('dialog', { dialog: name });
+    if (!open) asked.current = false;
   }, [open, name, port]);
   const holds = (ids: string[]): boolean => ids.some((id) => nodes[id]?.kind === 'table' || holds(nodes[id]?.children ?? []));
   return (
     <>
-      {p.compact && p.icon ? (
+      {p.button === false ? null : p.compact && p.icon ? (
         <Tooltip label={title}>
-          <ActionIcon variant={p.primary ? 'filled' : 'default'} size="lg" aria-label={title} data-dialog-open={name} onClick={() => setParam('dialog', name)}>
+          <ActionIcon variant={p.primary ? 'filled' : 'default'} size="lg" aria-label={title} data-dialog-open={name} onClick={press}>
             <NamedIcon name={p.icon} fallback={title} size={18} />
           </ActionIcon>
         </Tooltip>
       ) : (
-        <Button variant={p.primary ? 'filled' : 'default'} data-dialog-open={name} onClick={() => setParam('dialog', name)}
+        <Button variant={p.primary ? 'filled' : 'default'} data-dialog-open={name} onClick={press}
           leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size={16} /> : undefined}>{title}</Button>
       )}
       <Window opened={open} onClose={close} width={holds(p.children) ? 'full' : 'wide'} data-dialog={name}

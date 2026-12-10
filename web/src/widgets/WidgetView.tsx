@@ -22,9 +22,19 @@ function useFit(box: RefObject<HTMLDivElement | null>, count: number) {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    // A block hidden has no size of its own to change; any other change measures every block again.
+    // A block hidden has no size of its own to change; any other change measures every block again. The first size
+    // each reports is the one the layout effect measured already, and a card hidden whole, of no size, keeps its own.
+    const sizes = new WeakMap<Element, string>();
     const ro = new ResizeObserver((all) => {
-      if (all.every((e) => e.target !== el && (e.target as HTMLElement).hidden)) return;
+      let moved = false;
+      for (const e of all) {
+        if (!e.contentRect.width && !e.contentRect.height && !(e.target as HTMLElement).hidden) continue;
+        const now = `${e.contentRect.width}x${e.contentRect.height}`;
+        const was = sizes.get(e.target);
+        sizes.set(e.target, now);
+        if (was !== undefined && was !== now && (e.target === el || !(e.target as HTMLElement).hidden)) moved = true;
+      }
+      if (!moved) return;
       setShown(count);
       setTick((t) => t + 1);
     });

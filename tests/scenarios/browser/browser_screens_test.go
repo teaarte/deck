@@ -554,7 +554,7 @@ func TestRealBrowserScreenKeepsItsStateOnReturn(t *testing.T) {
 		window.reads = 0; const f = window.fetch;
 		window.fetch = (u, o) => { if (String(u).includes('deck.screen_get') && !String(o?.body ?? '').includes('topic')) window.reads++; return f(u, o) };
 		return '' })()`)
-	b.eval(`(document.dispatchEvent(new Event('visibilitychange')), '')`)
+	b.eval(backAfterLong)
 	b.until("a full read on return", `window.reads > 0`)
 	time.Sleep(time.Second)
 	if got := b.eval(`document.querySelector('[role="tab"][aria-selected="true"]')?.innerText ?? ''`); got != "Score" {

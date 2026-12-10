@@ -5,25 +5,42 @@ import { createStore, useStore } from './store';
 // LiveEvent says a topic changed, in a project when it names one.
 export interface LiveEvent { topic: string; project?: string }
 
-type Listener = { event: (e: LiveEvent) => void; resume?: () => void };
+type Listener = { event: (e: LiveEvent) => void; resume?: () => void; late?: boolean };
 const listeners = new Set<Listener>();
 let source: { close: () => void } | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
 // lost is set while a live channel that was open is down; screens drawn meanwhile may be old.
 const lost = createStore(false);
-const setLost = lost.set;
+// setLost says it, and marks the page's root, which every block's mark of old data reads.
+const setLost = (v: boolean) => {
+  lost.set(v);
+  document.documentElement.toggleAttribute('data-stale', v);
+};
 export const useLive = () => !useStore(lost);
 
-// resume tells the listeners once that the page may have missed events: it was hidden, or the channel was down.
+// resume tells the listeners once that the page may have missed events: it was hidden long, or the channel was down;
+// the frame's reads go first, the late ones (the widgets) a moment after.
 let resuming: ReturnType<typeof setTimeout> | undefined;
 function resume() {
   if (resuming) return;
   resuming = setTimeout(() => {
     resuming = undefined;
-    listeners.forEach((l) => l.resume?.());
+    const late = [...listeners].filter((l) => l.late);
+    listeners.forEach((l) => { if (!l.late) l.resume?.(); });
+    setTimeout(() => late.forEach((l) => { if (listeners.has(l)) l.resume?.(); }), LATE);
   }, 250);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && listeners.size) resume(); });
+const LATE = 300;
+
+// LONG is how long a page may stay hidden and still have heard every event: the channel stays open while hidden, but a
+// browser may freeze a page hidden longer. A page back sooner reads nothing again, unless its channel is down.
+const LONG = 5 * 60_000;
+let hiddenAt = document.hidden ? Date.now() : 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (listeners.size && (lost.get() || (hiddenAt && Date.now() - hiddenAt > LONG))) resume();
+  if (!document.hidden) hiddenAt = 0;
+});
 
 // SILENT is how long a live channel may say nothing, not even its ping every 15 s, before it is taken for dead.
 const SILENT = 40_000;
@@ -96,8 +113,8 @@ async function again(ch: Channel | undefined) {
 }
 
 // events follows the live channel of the page; the last one to leave closes it.
-export function events(onEvent: (e: LiveEvent) => void, onResume?: () => void): () => void {
-  const l: Listener = { event: onEvent, resume: onResume };
+export function events(onEvent: (e: LiveEvent) => void, onResume?: () => void, late = false): () => void {
+  const l: Listener = { event: onEvent, resume: onResume, late };
   listeners.add(l);
   if (!source) openSource();
   return () => {

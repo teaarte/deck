@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { liveRead } from '../lib/live';
+import { onDevice } from '../screen/cache';
 
-// last is the last answer of each read in this tab, so a read mounted again shows it at once while it reads anew.
+// last is the last answer of each read in this tab, so a read mounted again shows it at once while it reads anew; the
+// frame's menu and layout are kept on the device too, so a load draws the desktop before its reads answer.
 const last = new Map<string, unknown>();
+const kept = onDevice<unknown>('frame');
+const KEPT = ['deck.menu_get', 'deck.layout_get'];
+for (const [k, v] of kept) last.set(k, v);
 
 // useLiveRead is a read of a command kept fresh by liveRead, read anew in another language; it is its last answer in
 // this tab, else initial, until the first answer, and off reads nothing.
@@ -15,6 +20,7 @@ export function useLiveRead<T>(command: string, input: Record<string, unknown>, 
     if (off) return;
     return liveRead<T>(command, input, (value) => {
       last.set(key, value);
+      if (KEPT.includes(command)) kept.set(key, value);
       setData({ key, value });
     });
   }, [key, off]);

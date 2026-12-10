@@ -8,7 +8,8 @@ import { drawDialog } from '../screen/place';
 import { useMenuData, type Pulse } from '../hooks/useMenu';
 import type { ScreenProps } from '../lib/catalog.gen';
 import { DialogClose } from '../screen/dialogContext';
-import { ScreenLead } from '../screen/lead';
+import { ScreenLead, sideSlot } from '../screen/lead';
+import { useStore } from '../lib/store';
 import { Port, type BlockPort } from '../screen/port';
 import { IconTitle } from '../ui/IconTitle';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -28,6 +29,7 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const dialogs = ids(p.dialogs);
   const root = !p.name && !!p.title;
   const lead = useContext(ScreenLead);
+  const slot = useStore(sideSlot);
   const inTab = useContext(InTab);
   // A title the tab of the frame already says is not said again; the lead takes its place.
   const titled = !!p.title && !(root && (lead.place === p.title || (lead.untitled && !inTab)));
@@ -54,7 +56,7 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   return (
     <InTab.Provider value={inTab || !!p.key}>
       <Port.Provider value={port}>
-        {side.length > 0 ? <Side slot={lead.slot} blocks={side.map((id) => <div key={id}><Drawn id={id} /></div>)}>{body}</Side> : body}
+        {side.length > 0 ? <Side slot={slot} blocks={side.map((id) => <div key={id}><Drawn id={id} /></div>)}>{body}</Side> : body}
       </Port.Provider>
     </InTab.Provider>
   );

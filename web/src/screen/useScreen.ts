@@ -29,6 +29,39 @@ const rootTopics = (store: Store): string[] | undefined => (store.nodes[store.ro
 const shownOf = (store: Store): Screen | undefined => store.root === undefined ? undefined
   : { version: VERSION, root: store.root, nodes: store.nodes, data: Object.fromEntries(Object.entries(store.data).filter(([, d]) => d !== undefined)) as Screen['data'] };
 
+// keyOf is the key of a screen in the tab's cache: its address as read whole, in the language shown.
+const keyOf = (r: Route) => wholeKey(r) + ' ' + i18n.language;
+
+// firstInput is the read of a screen as it opens, before the owner picked, paged or unfolded anything.
+function firstInput(r: Route) {
+  const params = serverParams(r);
+  const state: ReadState = {
+    ...(r.params?.dialog ? { dialog: r.params.dialog } : {}),
+    ...(r.params?.tab ? { tab: r.params.tab } : {}),
+    ...(r.params?.sub ? { sub: r.params.sub } : {}),
+  };
+  return { project: r.project, screen: r.screen, record: r.record, ...(params ? { params: JSON.stringify(params) } : {}),
+    ...(Object.keys(state).length ? { state } : {}) };
+}
+
+// early are the first reads of screens begun before the screen is drawn, by their key; the screen takes its own.
+const early = new Map<string, { input: string; read: Promise<Message[]> }>();
+
+// readEarly begins the first read of a screen about to open and keeps what it shows, so the screen draws at once.
+export function readEarly(r: Route): Promise<unknown> {
+  const key = keyOf(r);
+  const input = firstInput(r);
+  const read = call<Message[]>('deck.screen_get', input);
+  early.set(key, { input: JSON.stringify(input), read });
+  setTimeout(() => { if (early.get(key)?.read === read) early.delete(key); }, 10_000);
+  return read.then((msgs) => {
+    const store = new Store();
+    store.apply(msgs, store.ticket());
+    const now = shownOf(store);
+    if (now) remember(key, now);
+  }).catch(() => undefined);
+}
+
 // useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its host acts on a press
 // and reads a filter's block, a page, a dialog or a tab; stale is why a later read failed, until one goes through.
 export function useScreen(route: Route, shownNow = true) {
@@ -125,7 +158,7 @@ export function useScreen(route: Route, shownNow = true) {
       return r;
     };
     const host: ScreenHost = { press, read };
-    const kept = () => wholeKey(routeRef.current) + ' ' + i18n.language;
+    const kept = () => keyOf(routeRef.current);
     // apply gives the store a read and keeps what it shows; a read of another version is the screen's error.
     const apply = (msgs: Message[], ticket: number) => {
       try {
@@ -154,7 +187,10 @@ export function useScreen(route: Route, shownNow = true) {
       // A first read that takes long says so, rather than a skeleton without end.
       const late = setTimeout(() => { if (!gone && !shown && mine === generation) setSlow(true); }, SLOW);
       try {
-        const msgs = await call<Message[]>('deck.screen_get', input());
+        const asked = input();
+        const begun = early.get(kept());
+        if (begun) early.delete(kept());
+        const msgs = await (begun && begun.input === JSON.stringify(asked) ? begun.read : call<Message[]>('deck.screen_get', asked));
         if (gone || mine !== generation) return;
         setError('');
         setStale('');

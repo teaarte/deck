@@ -41,29 +41,48 @@ export class Store {
         throw new Error(i18n.t('This screen speaks {{got}}; this client speaks {{want}}. Reload the page.', { got, want: VERSION }));
       }
     }
-    for (const m of msgs) {
-      if (isScreen(m)) this.screen(m, ticket);
-      else this.patch(m, ticket);
-    }
-    for (const f of this.heard) f();
+    let changed = false;
+    for (const m of msgs) changed = (isScreen(m) ? this.screen(m, ticket) : this.patch(m, ticket)) || changed;
+    if (changed) for (const f of this.heard) f();
   }
 
+  // screen takes a whole read; a node or data equal to the one shown stays the same object, so it draws nothing.
   private screen(m: Screen, ticket: number) {
+    let changed = false;
     if (ticket >= this.shape) {
       this.shape = ticket;
+      changed = this.root !== m.root;
       this.root = m.root;
-      this.nodes = m.nodes;
+      const nodes: Record<string, Node> = {};
+      let same = Object.keys(m.nodes).length === Object.keys(this.nodes).length;
+      for (const [id, n] of Object.entries(m.nodes)) {
+        const was = this.nodes[id];
+        nodes[id] = was && equal(was, n) ? was : n;
+        same &&= nodes[id] === was;
+      }
+      if (!same) {
+        this.nodes = nodes;
+        changed = true;
+      }
     }
-    for (const [id, d] of Object.entries(m.data)) this.put(id, d, ticket);
+    for (const [id, d] of Object.entries(m.data)) changed = this.put(id, d, ticket) || changed;
+    return changed;
   }
 
   private patch(m: Patch, ticket: number) {
-    for (const o of m.ops) this.put(m.block, o.value, ticket);
+    let changed = false;
+    for (const o of m.ops) changed = this.put(m.block, o.value, ticket) || changed;
+    return changed;
   }
 
   private put(id: string, d: Data | undefined, ticket: number) {
-    if ((this.fresh[id] ?? 0) > ticket) return;
+    if ((this.fresh[id] ?? 0) > ticket) return false;
     this.fresh[id] = ticket;
+    if (equal(this.data[id], d)) return false;
     this.data[id] = d;
+    return true;
   }
 }
+
+// equal says two values of a read are the same.
+const equal = (a: unknown, b: unknown) => a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));

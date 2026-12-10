@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, memo, useContext, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import catalogSchema from '../lib/catalogSchema';
 import type { Data } from '../lib/catalog.gen';
 import { Host, usePort, type ScreenHost } from '../screen/port';
@@ -27,8 +27,8 @@ function useParts(store: Store, id: string, names: string[]) {
 }
 
 // Drawn draws the node of id from the store around by the renderer of its kind, with the port of its id; it draws
-// again only when its node or its data changes.
-export function Drawn({ id }: { id: string }) {
+// again only when its node, its data or a context it reads changes, not when the node around it draws.
+export const Drawn = memo(function Drawn({ id }: { id: string }) {
   const store = useContext(Kept)!;
   const node = useSyncExternalStore(store.listen, () => store.nodes[id]);
   const data = useSyncExternalStore(store.listen, () => store.data[id]);
@@ -39,7 +39,7 @@ export function Drawn({ id }: { id: string }) {
     ...(node.widget ? { widget: node.widget } : {}) };
   const draw = renderers[node.kind];
   return <>{draw ? draw(props, data, port) : <Unknown kind={node.kind} />}</>;
-}
+});
 
 // ProtocolView draws a screen or a widget of the protocol from its store; its blocks press and read through host.
 export function ProtocolView({ store, host }: { store: Store; host?: ScreenHost }): ReactNode {

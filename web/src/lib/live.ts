@@ -1,10 +1,10 @@
 import { invoke } from './api';
 import { events } from './events';
 
-// liveRead reads a command now, again 400 ms after a change of a topic it named (or topicsOf its answer) and on return
-// to the page, one at a time, to onData or onError; partial names the changes as input topic. It returns its stop.
+// liveRead reads a command now, 400 ms after a change of a topic it named (or topicsOf its answer) and on a resume, one
+// at a time, to onData or onError; partial names the changes as topic, late goes after the frame's. It returns its stop.
 export function liveRead<T>(command: string, input: Record<string, unknown>, onData: (data: T) => void,
-  onError?: (e: unknown) => void, topicsOf?: (data: T) => string[] | undefined, partial = false): () => void {
+  onError?: (e: unknown) => void, topicsOf?: (data: T) => string[] | undefined, partial = false, late = false): () => void {
   let topics: string[] = [];
   // changed are the topics heard since the last read; none for a whole read.
   let changed = new Set<string>();
@@ -55,7 +55,7 @@ export function liveRead<T>(command: string, input: Record<string, unknown>, onD
       changed.add(e.topic);
       later();
     }
-  }, () => read());
+  }, () => read(), late);
   read();
   return () => { stopped = true; clearTimeout(timer); off(); };
 }

@@ -7,7 +7,6 @@ import s from './blocks.module.css';
 import { IconTitle } from '../ui/IconTitle';
 import { Pending } from '../ui/Pending';
 import { Details } from '../ui/Details';
-import { useLive } from '../lib/events';
 import { tally } from '../lib/tally';
 import type { BlockPort } from '../screen/port';
 import { Actions } from '../ui/actions/Actions';
@@ -30,13 +29,14 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   // The first open reads the block and keeps it read with the screen from then on, though data cached may show already.
   const asked = useRef(false);
   const { t } = useTranslation();
-  const old = !useLive();
   // A title the tab or the dialog around says already is not said again.
   const named = title !== useContext(Around) ? title : undefined;
   const small = useContext(Small);
   const { quiet } = useContext(ScreenLead);
   tally('block');
   let body: ReactNode;
+  // The mark of old data shows while the page's root says the live connection is down, so no block follows it.
+  const stale = <span className={s.stale}><Badge color="yellow" variant="light" title={t('The live connection is down; this may be old')}>{t('Out of date')}</Badge></span>;
   const own = data?.state === 'empty' ? empty?.(data) : undefined;
   // An empty block the server says is of no use, or with no word of its own for nothing, stands out of sight; its
   // buttons, filters or fold keep it drawn.
@@ -112,17 +112,17 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   return (
     <Card padding="lg" className={s.block} data-block data-surface="block" data-span={String(span ?? 1)}>
       <Stack gap="sm">
-        {(named || old || !!data?.head?.length) && (
+        {named || !!data?.head?.length ? (
           <Group justify="space-between">
             {named ? (
               <IconTitle order={3} className={s.blockTitle} title={named} icon={icon} size={18} block />
             ) : <span />}
             <Group gap="xs">
               {!!data?.head?.length && <Actions actions={data.head} quiet={quiet} />}
-              {old && <Badge color="yellow" variant="light" title={t('The live connection is down; this may be old')} data-stale>{t('Out of date')}</Badge>}
+              {stale}
             </Group>
           </Group>
-        )}
+        ) : stale}
         {description && <Text size="sm" c="dimmed" mt={title ? -6 : 0} lh={1.5} data-description>{description}</Text>}
         <Filters filters={data?.filters} port={port} />
         {body}

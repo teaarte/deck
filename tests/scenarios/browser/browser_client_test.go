@@ -123,7 +123,7 @@ func TestRealBrowserWebClient(t *testing.T) {
 	b.until("the refusal text of the server", `document.body.innerText.includes('deck: refused by the test')`)
 
 	before := front.full.Load()
-	b.eval(`(document.dispatchEvent(new Event('visibilitychange')), '')`)
+	b.eval(backAfterLong)
 	e.Until("a full read on return", func() bool { return front.full.Load() > before })
 	front.cut()
 	b.until("the stale mark while the live connection is down", `document.querySelector('[data-stale]')`)
@@ -337,7 +337,7 @@ func TestRealBrowserClientKeepsWhatItShows(t *testing.T) {
 	b.until("the project screen", `document.body.innerText.includes('All notes')`)
 
 	front.fail.Store(true)
-	b.eval(`(document.dispatchEvent(new Event('visibilitychange')), '')`)
+	b.eval(backAfterLong)
 	b.until("the refusal of the read", `document.body.innerText.includes('the read failed in the test')`)
 	if got := b.eval(`String(!!document.querySelector('[data-screen-error]') || !document.body.innerText.includes('All notes'))`); got != "false" {
 		t.Fatal("a failed read of a drawn screen leaves it drawn")

@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom';
 import { liveRead } from '../lib/live';
 import { createStore, useStore } from '../lib/store';
 import { closed, holdFor, picked, shown } from '../screen/place';
+import { readEarly } from '../screen/useScreen';
 
 // Route is a screen and its parameters: #/p/<project>/<screen>[/<record>][?name=value&…], deck's own without p/;
 // the old address of Look, #/deck/look, is the tab Look of Settings.
@@ -34,8 +35,8 @@ let trail: string[] = [location.hash || '#/'];
 const route = createStore(parse(location.hash));
 
 // moving is the module whose card grows into its screen, or its screen back into the card, while the move shows.
-const moving = createStore<string | undefined>(undefined);
-export const useMoving = () => useStore(moving);
+let moving: string | undefined;
+export const isMoving = () => moving !== undefined;
 
 type Transitions = Document & { startViewTransition?: (f: () => void) => { finished?: Promise<void> } };
 
@@ -48,19 +49,49 @@ export const onDesktop = (r: Route) => !r.project && (r.screen === 'apps' || onT
 // still says the owner keeps no motion: the look's motion is off or the device asks for less.
 export const still = () => document.documentElement.dataset.deckMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// WAIT is how long a card waits for its module's screen before it grows, so it grows into the screen and not a
+// skeleton: a read's round trip to a server over the internet; a screen slower than that comes into the grown card.
+const WAIT = 300;
+
+// named gives an element the name of the move, or takes it; the card and the screen wear it in turn, set on the page
+// alone so the move draws nothing of the frame again.
+const named = (el: Element | null | undefined, on: boolean) => {
+  if (el instanceof HTMLElement) el.style.viewTransitionName = on ? 'module' : '';
+};
+const cardOf = (project: string) => document.querySelector(`[data-app-tile] > a[data-app="${CSS.escape(project)}"]`)?.parentElement;
+const viewOf = () => document.querySelector('[data-module-view]');
+
+// shows counts the addresses shown, so a move a later address overtook while its screen was read does not draw.
+let shows = 0;
+
 // show draws a new address; between the tiles and a module the card and the screen pass into each other, where the
 // browser can and the owner keeps the motion.
-function show(r: Route) {
+async function show(r: Route) {
+  const mine = ++shows;
   const was = route.get();
   const card = onDesktop(was) && r.project && !r.record ? r.project : onDesktop(r) && was.project ? was.project : undefined;
   const doc = document as Transitions;
   if (!card || !doc.startViewTransition || still()) {
+    viewOf()?.removeAttribute('data-grown');
     route.set(r);
     return;
   }
-  flushSync(() => moving.set(card));
-  const move = doc.startViewTransition(() => flushSync(() => route.set(r)));
-  void move.finished?.finally(() => moving.set(undefined));
+  const opens = !!r.project;
+  if (opens) await Promise.race([readEarly(r), new Promise((done) => setTimeout(done, WAIT))]);
+  if (mine !== shows) return;
+  moving = card;
+  named(opens ? cardOf(card) : viewOf(), true);
+  const move = doc.startViewTransition(() => {
+    named(opens ? cardOf(card) : viewOf(), false);
+    flushSync(() => route.set(r));
+    named(opens ? viewOf() : cardOf(card), true);
+    if (opens) viewOf()?.setAttribute('data-grown', '');
+  });
+  void move.finished?.finally(() => {
+    named(cardOf(card), false);
+    named(viewOf(), false);
+    if (moving === card) moving = undefined;
+  });
 }
 
 window.addEventListener('hashchange', () => {
@@ -69,10 +100,12 @@ window.addEventListener('hashchange', () => {
   else if (trail[trail.length - 1] !== now) trail = [...trail, now];
   const r = parse(now);
   shown(r);
-  show(r);
+  void show(r);
 });
 
 export const useRoute = () => useStore(route);
+// useParam is one parameter of the address, drawn again only when it changes.
+export const useParam = (name: string) => useStore(route, (r) => r.params?.[name]);
 export const useCanGoBack = () => useStore(route, () => trail.length) > 1;
 
 // movers hear the owner pick a screen by a button or a link, the screen shown too, so what covers it steps aside.

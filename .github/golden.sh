@@ -83,6 +83,8 @@ flows=(
   TestRealBrowserCardsInARowShareOneHeight              # numbers in a row stand one height, one wrapping
   TestRealBrowserAnEmptyBlockIsNotDrawn                 # an empty list draws nothing, one with its empty text says it
   TestRealBrowserAWidgetRowOpensItsSiteInANewTab        # a widget's row opens its site in a new tab, deck's page stays
+  TestRealBrowserTenWidgetsStayQuick                    # ten widgets draw at once, a change of one draws only its card
+  TestRealBrowserMovesStayQuick                         # a module's open and close, a return and a load within budget
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

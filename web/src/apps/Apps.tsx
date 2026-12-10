@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
@@ -6,7 +6,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
-import { dropParam, href, useMoving, useRoute } from '../app/router';
+import { dropParam, href, useParam } from '../app/router';
 import { sliding } from '../app/useChatLayout';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { useStore } from '../lib/store';
@@ -34,8 +34,7 @@ function Tile({ to, title, cover, color, seed, plain, living, extra, children, d
 }) {
   const src = useCover(cover);
   const [shown, setShown] = useState(false);
-  const grows = useMoving() === seed;
-  const style = { '--hue': hue(seed), ...(cover && color ? { '--cover-color': color } : {}), ...(grows ? { viewTransitionName: 'module' } : {}) } as CSSProperties;
+  const style = { '--hue': hue(seed), ...(cover && color ? { '--cover-color': color } : {}) } as CSSProperties;
   return (
     <div className={s.card} data-card data-surface={living ? undefined : 'card'} data-app-tile data-plain={plain || undefined}
       data-living={living || undefined} data-cover={cover && !plain ? true : undefined}
@@ -105,11 +104,11 @@ function fits(sizes: string[] | undefined, w: number, h: number): string | undef
 const seen = { cell: { min: 200, height: 180, gap: 24 }, width: 0 };
 
 // useCell is the size of a cell of the tiles in pixels, from the tokens of the theme: least width, height and gap.
-function useCell(ref: React.RefObject<HTMLDivElement | null>) {
+function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
   const [cell, setCell] = useState(seen.cell);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || hidden) return;
     const probe = document.createElement('div');
     probe.className = s.probe;
     el.appendChild(probe);
@@ -126,7 +125,7 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>) {
     const watch = new MutationObserver(read);
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-deck-theme', 'data-deck-density'] });
     return () => { watch.disconnect(); probe.remove(); };
-  }, [ref]);
+  }, [ref, hidden]);
   return cell;
 }
 
@@ -157,17 +156,19 @@ const pointOf = (e: Event) => {
 
 // Apps is the home of deck: cards in cells where the owner put them; a long press
 // opens the placing, where a card moves to any cell, grows or shrinks, or goes onto another to make a folder.
-export function Apps() {
+export const Apps = memo(function Apps({ hidden = false }: { hidden?: boolean }) {
   const { t } = useTranslation();
   const menu = useMenuData();
-  const route = useRoute();
+  const arrange = useParam('arrange');
   // Known from the first draw, so the cells do not shift once the query answers.
   const phone = useMediaQuery(NARROW, matchMedia(NARROW).matches, { getInitialValueInEffect: false });
   const dark = useComputedColorScheme('light') === 'dark';
-  const { width: room, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
-  if (mounted) seen.width = room;
+  const { width: measuredRoom, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
+  // Hidden under a module the desktop measures nothing: it keeps the width it had.
+  const room = hidden || !measuredRoom ? seen.width || measuredRoom : measuredRoom;
+  if (mounted && !hidden && measuredRoom) seen.width = measuredRoom;
   const width = useSettled(room, containerRef);
-  const measured = useCell(containerRef);
+  const measured = useCell(containerRef, hidden);
   // A phone keeps half the gap between its cards.
   const cell = phone ? { ...measured, gap: measured.gap / 2 } : measured;
   // The narrowest grid still has two columns, as a phone: a card across it is two cells wide, a half one.
@@ -181,7 +182,7 @@ export function Apps() {
   const named = (p: MenuEntry) => p.project ?? '';
   const folders = [...new Set(menu.projects.map(named).filter((id) => inFolder[id]).map((id) => inFolder[id]))];
   const ids = [...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
-  const [placing, setPlacing] = useState(route.params?.arrange === '1');
+  const [placing, setPlacing] = useState(arrange === '1');
   const [moved, setMoved] = useState<Cell[]>();
   // failed is why the last press on the cards failed: a save of the tiles, a pin or a skin asked for.
   const [failed, setFailed] = useState('');
@@ -190,10 +191,10 @@ export function Apps() {
   const fail = (what: string | undefined) => (r: { error?: string }) => setFailed(r.error ? `${what}: ${r.error}` : '');
   // The gear's "Arrange the desktop" opens the placing by the address, on the desktop already too.
   useEffect(() => {
-    if (!route.params?.arrange) return;
+    if (!arrange) return;
     setPlacing(true);
     dropParam('arrange');
-  }, [route.params?.arrange]);
+  }, [arrange]);
   // Saves go one after another; what was moved stays drawn until deck gives the layout of the last of them.
   const saving = useRef<{ queue: Promise<unknown>; left: number }>({ queue: Promise.resolve(), left: 0 });
   useEffect(() => { if (!saving.current.left) { setMoved(undefined); setHeld(undefined); } }, [saved, cols]);
@@ -353,7 +354,7 @@ export function Apps() {
     );
   };
   return (
-    <div className={s.apps} data-apps data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} onPointerUp={stop} onPointerCancel={stop} onPointerMove={drift}
+    <div className={s.apps} data-apps={hidden ? undefined : true} data-apps-hidden={hidden || undefined} style={hidden ? { display: 'none' } : undefined} data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} onPointerUp={stop} onPointerCancel={stop} onPointerMove={drift}
       onContextMenu={(e) => {
         // A long touch is the menu of a link on a phone: here it opens the placing instead.
         if (!(e.target as HTMLElement).closest('[data-cell], [data-folder-item]')) return;
@@ -419,7 +420,7 @@ export function Apps() {
         onOut={out} onClose={() => setShown(undefined)} onPinned={fail} />
     </div>
   );
-}
+});
 
 // OFF is the folder of the modules taken off the home, named in the owner's words where it shows.
 const OFF = 'More';

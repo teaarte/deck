@@ -123,6 +123,22 @@
   height: 100%;
 }
 
+/* The mark of old data, shown while the page's root says the live connection is down. */
+.stale {
+  display: none;
+  align-self: flex-end;
+}
+
+:global(html[data-stale]) .stale {
+  display: inline-flex;
+}
+
+/* A screen rises in, but not one a card grew into: the card brings it whole. */
+:global([data-grown]) .grid > .cell,
+:global([data-grown]) :global([data-screen-head]) {
+  animation: none;
+}
+
 /* A screen rises in. */
 @media (prefers-reduced-motion: no-preference) {
   .grid > .cell {

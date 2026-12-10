@@ -52,30 +52,28 @@
 }
 
 /* A picture comes in once; its state plays its motion a few times and rests, again when it wakes. */
-@media (prefers-reduced-motion: no-preference) {
-  .pose:not([data-leaving]) img {
-    animation: arrive 0.35s ease-out;
-  }
+.pose:not([data-leaving]) img {
+  animation: arrive 0.35s ease-out;
+}
 
-  .pose[data-leaving] {
-    animation: leave 0.35s ease-in forwards;
-  }
+.pose[data-leaving] {
+  animation: leave 0.35s ease-in forwards;
+}
 
-  .pose:not([data-still]):is([data-pose='working']) {
-    animation: type 1.4s ease-in-out 0.35s 3;
-  }
+.pose:not([data-still]):is([data-pose='working']) {
+  animation: type 1.4s ease-in-out 0.35s 3;
+}
 
-  .pose:not([data-still]):is([data-pose='waiting'], [data-pose='done']) {
-    animation: wave 2.4s ease-in-out 0.35s 2;
-  }
+.pose:not([data-still]):is([data-pose='waiting'], [data-pose='done']) {
+  animation: wave 2.4s ease-in-out 0.35s 2;
+}
 
-  .pose:not([data-still]):is([data-pose='thinking'], [data-pose='error']) {
-    animation: ponder 4s ease-in-out 0.35s 2;
-  }
+.pose:not([data-still]):is([data-pose='thinking'], [data-pose='error']) {
+  animation: ponder 4s ease-in-out 0.35s 2;
+}
 
-  .pose:not([data-still]):is([data-pose='idle']) {
-    animation: float 6s ease-in-out 0.35s 1;
-  }
+.pose:not([data-still]):is([data-pose='idle']) {
+  animation: float 6s ease-in-out 0.35s 1;
 }
 
 @keyframes arrive {

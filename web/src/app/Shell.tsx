@@ -20,7 +20,8 @@ import { Island } from './Island';
 import { ModuleLead } from './ModuleLead';
 import { Places } from './Places';
 import { BackButton, Toolbar } from './Toolbar';
-import { dropParam, followShows, isMoving, onDesktop, onMove, still, useRoute } from './router';
+import { dropParam, followShows, isMoving, onDesktop, onMove, useRoute } from './router';
+import { still } from '../motion/still';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 

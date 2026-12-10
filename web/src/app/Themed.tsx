@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { MantineProvider } from '@mantine/core';
 import { useSignedOut } from '../lib/signin';
 import { theme, useLook } from '../theme/look';
+import { useStill } from '../motion/still';
 import '../theme/base.css';
 import '../theme/surfaces.css';
 import { resolver } from '../theme/palette';
@@ -22,7 +23,8 @@ export function Themed() {
   useEffect(() => { if (!signed) forgetDevice(); }, [signed]);
   const worn = useWorn();
   const preview = usePreview();
-  const themed = useMemo(() => theme(look, worn), [look.accent, look.density, look.font, worn]);
+  const still = useStill();
+  const themed = useMemo(() => theme(look, worn, still), [look.accent, look.density, look.font, worn, still]);
   return (
     <MantineProvider theme={themed} defaultColorScheme="auto" cssVariablesResolver={resolver} forceColorScheme={forced(worn, preview)}>
       {signed && <PreviewBar />}

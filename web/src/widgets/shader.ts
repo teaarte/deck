@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { paint } from './paint';
+import { still } from '../motion/still';
 
 // limits of the shader frames a page holds: how many draw at once (16 measured before the context limit), and how
 // long a frame may stay silent while it loads, compiles or draws before it is dropped for the skin's level 1.
@@ -13,8 +14,6 @@ export type Uniforms = { state: number; value01: number };
 // Shown is where a widget's shader stands: none, loading, drawing, or off with why, worn as level 1 of its skin.
 // ms is how long after the shader was handed over it was dropped.
 export type Shown = { at: 'none' | 'loading' | 'drawing' | 'off'; why?: string; ms?: number };
-
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // accentOf is the theme's accent as the widget wears it, each channel from 0 to 1.
 function accentOf(el: HTMLElement): [number, number, number] {

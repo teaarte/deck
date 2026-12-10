@@ -422,18 +422,3 @@
   }
 }
 
-:root[data-deck-motion='off'] :is(.island, .body),
-:root[data-deck-motion='off'] :is(.dot, .count) {
-  transition: none;
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .island,
-  .body,
-  .dot,
-  .count {
-    transition: none;
-    animation: none;
-  }
-}

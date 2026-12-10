@@ -61,20 +61,6 @@
   }
 }
 
-:root[data-deck-motion='off'] .card,
-:root[data-deck-motion='off'] .cover {
-  transform: none;
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card,
-  .cover {
-    transform: none;
-    transition: none;
-  }
-}
-
 .shade {
   position: absolute;
   inset: 0;
@@ -173,13 +159,6 @@
   min-width: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :global(.react-grid-layout),
-  :global(.react-grid-item) {
-    transition: none;
-  }
-}
-
 .living :is(button, a, input, textarea, [role='button'], [role='combobox']) {
   pointer-events: auto;
 }
@@ -225,16 +204,6 @@
 
   to {
     rotate: 0.6deg;
-  }
-}
-
-:root[data-deck-motion='off'] .apps[data-placing] .card {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .apps[data-placing] .card {
-    animation: none;
   }
 }
 
@@ -497,14 +466,4 @@ a.openedItem:hover {
   position: absolute;
   top: 2px;
   right: 2px;
-}
-
-:root[data-deck-motion='off'] .opened[data-placing] .openedItem {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .opened[data-placing] .openedItem {
-    animation: none;
-  }
 }

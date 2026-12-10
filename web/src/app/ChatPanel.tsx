@@ -6,7 +6,7 @@ import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
 import { useResizable } from '../hooks/useResizable';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
-import { still } from './router';
+import { still } from '../motion/still';
 import s from './shell.module.css';
 import { sliding, type useChatLayout } from './useChatLayout';
 

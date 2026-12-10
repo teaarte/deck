@@ -16,8 +16,4 @@
   &[data-shown] {
     opacity: 1;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 }

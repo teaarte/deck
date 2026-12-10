@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { entryHref } from '../apps/Apps';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
-import { useLook } from '../theme/look';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { ModuleMark } from './ModuleHead';
-import { href, onDesktop, still, useRoute } from './router';
+import { href, onDesktop, useRoute } from './router';
+import { still } from '../motion/still';
 import s from './dock.module.css';
 
 // ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
@@ -54,7 +54,7 @@ function useRoom(at: RefObject<HTMLElement | null>) {
 }
 
 // useGrow widens the element in from nothing as it comes and narrows it out as it goes, so the dock's width changes
-// smoothly about its centre; under reduced motion or with the motion off it is a cut. spec: SCR-039
+// smoothly about its centre; held still (motion/still.ts) it is a cut. spec: SCR-039
 function useGrow(at: RefObject<HTMLElement | null>, gap: string, leaving: boolean, onGone: () => void) {
   const none = { width: '0px', marginInlineStart: gap, opacity: 0 };
   useLayoutEffect(() => {
@@ -143,7 +143,6 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const route = useRoute();
   const name = useMasterName();
   const mascot = useMascot();
-  const { motion } = useLook();
   const attention = useLiveRead<Attention>('deck.attention_get', {}, { state: 'idle', count: 0 });
   const at = useRef<HTMLElement>(null);
   const room = useRoom(at);
@@ -202,7 +201,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
       <span className={s.line} data-dock-line aria-hidden />
       <span onPointerEnter={(e) => { if (e.pointerType === 'mouse') setWake((n) => n + 1); }} className={s.slot}>
         <Item label={t('Talk to {{name}}', { name })} onClick={onChat} data={{ 'data-dock-deki': true, 'data-chat-toggle': true, 'aria-expanded': String(open) }}>
-          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention.state)} size={36} still={!motion} wake={wake} /> : <IconSparkles size={20} />}</span>
+          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention.state)} size={36} wake={wake} /> : <IconSparkles size={20} />}</span>
         </Item>
       </span>
       <Gear current={(!route.project && !desktop) || (!!route.project && route.project === menu.master?.project)} />

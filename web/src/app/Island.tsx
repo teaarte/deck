@@ -12,7 +12,8 @@ import { AskCard, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
 import { taken, usePressed } from '../ui/actions/pressStore';
 import s from './island.module.css';
-import { go, onMove, onToday, parse, still, useRoute } from './router';
+import { go, onMove, onToday, parse, useRoute } from './router';
+import { still } from '../motion/still';
 import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
 

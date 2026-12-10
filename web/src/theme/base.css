@@ -42,30 +42,28 @@ body {
   background: var(--deck-canvas);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .mantine-Button-root,
-  .mantine-ActionIcon-root {
-    transition: transform var(--deck-duration-press) ease, box-shadow var(--deck-duration-hover) ease,
-      background-color var(--deck-duration-hover) ease, filter var(--deck-duration-hover) ease;
-  }
+.mantine-Button-root,
+.mantine-ActionIcon-root {
+  transition: transform var(--deck-duration-press) ease, box-shadow var(--deck-duration-hover) ease,
+    background-color var(--deck-duration-hover) ease, filter var(--deck-duration-hover) ease;
+}
 
-  .mantine-Button-root:not(:disabled):not([data-disabled]):active,
-  .mantine-ActionIcon-root:not(:disabled):not([data-disabled]):active {
-    transform: scale(0.96);
-  }
+.mantine-Button-root:not(:disabled):not([data-disabled]):active,
+.mantine-ActionIcon-root:not(:disabled):not([data-disabled]):active {
+  transform: scale(0.96);
+}
 
-  .mantine-Button-root[data-variant='filled']:not(:disabled):hover {
-    box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--button-bg, var(--mantine-primary-color-filled)) 70%, transparent);
-    filter: saturate(1.1);
-  }
+.mantine-Button-root[data-variant='filled']:not(:disabled):hover {
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--button-bg, var(--mantine-primary-color-filled)) 70%, transparent);
+  filter: saturate(1.1);
+}
 
-  [data-opens] {
-    transition: background-color var(--deck-duration-hover) ease, transform var(--deck-duration-hover) ease;
-  }
+[data-opens] {
+  transition: background-color var(--deck-duration-hover) ease, transform var(--deck-duration-hover) ease;
+}
 
-  [data-item][data-opens]:hover {
-    transform: translateX(2px);
-  }
+[data-item][data-opens]:hover {
+  transform: translateX(2px);
 }
 
 /* A card of the tiles grows into the screen of its module and back; the rest of the page fades across. */
@@ -81,13 +79,12 @@ body {
   object-position: top;
 }
 
+/* The one switch of reduced motion (motion/still.ts) stops every animation and transition. */
 :root[data-deck-motion='off'] *,
 :root[data-deck-motion='off'] *::before,
 :root[data-deck-motion='off'] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  transition-delay: 0s !important;
+  animation: none !important;
+  transition: none !important;
 }
 
 /* The few layouts the parts of the client repeat. */

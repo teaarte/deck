@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom';
 import { liveRead } from '../lib/live';
+import { still } from '../motion/still';
 import { createStore, useStore } from '../lib/store';
 import { closed, holdFor, picked, shown } from '../screen/place';
 import { readEarly } from '../screen/useScreen';
@@ -45,9 +46,6 @@ export const onToday = (r: Route) => !r.project && r.screen === 'cockpit';
 
 // onDesktop says the address shows the desktop of widgets.
 export const onDesktop = (r: Route) => !r.project && (r.screen === 'apps' || onToday(r));
-
-// still says the owner keeps no motion: the look's motion is off or the device asks for less.
-export const still = () => document.documentElement.dataset.deckMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // WAIT is how long a card waits for its module's screen before it grows, so it grows into the screen and not a
 // skeleton: a read's round trip to a server over the internet; a screen slower than that comes into the grown card.

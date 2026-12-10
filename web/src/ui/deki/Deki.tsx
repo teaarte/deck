@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { liveRead } from '../../lib/live';
 import { createStore, useStore } from '../../lib/store';
+import { useStill } from '../../motion/still';
 import { useLook } from '../../theme/look';
 import s from './deki.module.css';
 
@@ -56,9 +57,6 @@ export function useMasterName() {
   return useMascot() ? name || t('Deki') : t('Master');
 }
 
-// still is the motion off: by the owner on this device or by the system.
-const stillAll = (motion: boolean) => !motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 // Picture is one pose drawn, moving the way it moves unless still; one leaving fades out under the next. Its motion
 // plays again at each wake and each new pose, without the picture coming in again.
 function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; src: string; size: number; still?: boolean; leaving?: boolean; wake?: number }) {
@@ -88,7 +86,7 @@ function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; sr
 export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number; still?: boolean; wake?: number }) {
   const mascot = useMascot();
   const frames = useSetting()?.frames ?? DEKI;
-  const { motion } = useLook();
+  const held = useStill();
   const last = useRef(pose);
   const [was, setWas] = useState<Pose>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -97,19 +95,19 @@ export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number
     const before = last.current;
     last.current = pose;
     clearTimeout(timer.current);
-    if (before === pose || stillAll(motion)) {
+    if (before === pose || held) {
       setWas(undefined);
       return;
     }
     setWas(before);
     timer.current = setTimeout(() => setWas(undefined), 400);
-  }, [pose, motion]);
+  }, [pose, held]);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!mascot) return null;
   return (
     <span className={s.deki}>
       {was && <Picture pose={was} src={frames[was]} size={size} still leaving />}
-      <Picture key={pose} pose={pose} src={frames[pose]} size={size} still={still} wake={wake} />
+      <Picture key={pose} pose={pose} src={frames[pose]} size={size} still={still || held} wake={wake} />
     </span>
   );
 }

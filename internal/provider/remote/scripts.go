@@ -40,13 +40,14 @@ func (s *Scripts) Run(ctx context.Context, j script.Job, side http.Handler, emit
 	}
 	session := "script-" + filepath.Base(j.Dir)
 	if !s.online() {
-		if back, err := s.away(ctx, emit, "is not connected", j); !back {
+		if back, err := s.away(ctx, emit, "is not connected", j, 0); !back {
 			return nil, err
 		}
 	}
 	var sent map[string]stamp
 	for tried := false; ; tried = true {
 		var err error
+		link := s.link()
 		sent, err = s.send(ctx, session, roots)
 		var r *refused
 		var big *tooBig
@@ -59,7 +60,7 @@ func (s *Scripts) Run(ctx context.Context, j script.Job, side http.Handler, emit
 		case errors.As(err, &r) || tried:
 			return nil, fault.New(fault.Network, fmt.Sprintf("node %s did not take the files of script %s: %v", s.Node, j.Script.Name, err))
 		default:
-			if back, err := s.away(ctx, emit, "went away ("+err.Error()+")", j); !back {
+			if back, err := s.away(ctx, emit, "went away ("+err.Error()+")", j, link); !back {
 				return nil, err
 			}
 			continue
@@ -114,10 +115,10 @@ func (s *Scripts) Run(ctx context.Context, j script.Job, side http.Handler, emit
 	}
 }
 
-// away waits for the node of a script while it is away; back is false with the failure of the script when it did
-// not come back in time.
-func (s *Scripts) away(ctx context.Context, emit func(provider.Event), what string, j script.Job) (bool, error) {
-	back, err := s.wait(ctx, emit, what, fmt.Sprintf("script %s waits up to %s for it", j.Script.Name, s.wait0()))
+// away waits for the node of a script while it is away from the connection gone; back is false with the failure of
+// the script when it did not come back in time.
+func (s *Scripts) away(ctx context.Context, emit func(provider.Event), what string, j script.Job, gone uint64) (bool, error) {
+	back, err := s.wait(ctx, emit, what, fmt.Sprintf("script %s waits up to %s for it", j.Script.Name, s.wait0()), gone)
 	if back || err != nil {
 		return back, err
 	}

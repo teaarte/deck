@@ -44,6 +44,7 @@ type Hub struct {
 	changed func(device int64, online bool)
 	mu      sync.Mutex
 	links   map[int64]*link
+	conns   uint64
 	// left is when each node that was connected went, for as long as deck runs.
 	left   map[int64]time.Time
 	closed bool
@@ -55,6 +56,7 @@ type Hub struct {
 // link is a node connected: deck's client over its connection, since when, by which address of deck.
 type link struct {
 	cc      egress.NodeClient
+	n       uint64
 	since   time.Time
 	address string
 	version string
@@ -78,7 +80,9 @@ func NewHub(now func() time.Time, changed func(device int64, online bool)) *Hub 
 
 // State is whether a node is connected and since when it is or is not; zero when it was not since deck started.
 type State struct {
-	Online  bool
+	Online bool
+	// Link is the number of the connection of a node online, another each time it connects.
+	Link    uint64
 	Since   time.Time
 	Address string
 	Version string
@@ -91,7 +95,7 @@ func (h *Hub) State(device int64) State {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if l := h.links[device]; l != nil {
-		return State{Online: true, Since: l.since, Address: l.address, Version: l.version, Agents: l.agents}
+		return State{Online: true, Link: l.n, Since: l.since, Address: l.address, Version: l.version, Agents: l.agents}
 	}
 	return State{Since: h.left[device]}
 }
@@ -136,6 +140,8 @@ func (h *Hub) Serve(ctx context.Context, w http.ResponseWriter, r *http.Request,
 		return
 	}
 	old := h.links[device]
+	h.conns++
+	l.n = h.conns
 	h.links[device] = l
 	h.mu.Unlock()
 	if old != nil {

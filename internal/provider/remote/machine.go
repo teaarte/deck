@@ -38,6 +38,9 @@ type Machine struct {
 
 func (m *Machine) online() bool { return m.Hub.State(m.Device).Online }
 
+// link is the connection of the node now, 0 when it is not connected.
+func (m *Machine) link() uint64 { return m.Hub.State(m.Device).Link }
+
 func (m *Machine) wait0() time.Duration {
 	if m.Wait <= 0 {
 		return 3 * time.Minute
@@ -121,15 +124,15 @@ func (m *Machine) send(ctx context.Context, session string, roots []string) (sen
 	return files, nil
 }
 
-// wait waits for the node while it is away, as the feed says with then, what waits; back is false when it did not
-// come back in time.
-func (m *Machine) wait(ctx context.Context, emit func(provider.Event), what, then string) (back bool, err error) {
+// wait waits for a connection of the node other than gone, the one a call broke on, as the feed says with then, what
+// waits; back is false when it did not come back in time.
+func (m *Machine) wait(ctx context.Context, emit func(provider.Event), what, then string, gone uint64) (back bool, err error) {
 	emit(provider.Event{Kind: provider.EventWarning, Title: health.Node(m.Node), Text: fmt.Sprintf("node %s %s; %s", m.Node, what, then)})
 	deadline := time.NewTimer(m.wait0())
 	defer deadline.Stop()
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
-	for !m.online() {
+	for l := m.link(); l == 0 || l == gone; l = m.link() {
 		select {
 		case <-ctx.Done():
 			return false, ctx.Err()

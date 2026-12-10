@@ -129,7 +129,7 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 		return provider.Result{}, errors.New("remote: the session id must be assigned by deck")
 	}
 	if !p.cfg.online() {
-		if back, res, err := p.wait(ctx, req, "is not connected"); !back {
+		if back, res, err := p.wait(ctx, req, "is not connected", 0); !back {
 			return res, err
 		}
 	}
@@ -154,6 +154,7 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 	var sent map[string]stamp
 	for tried := false; ; tried = true {
 		var err error
+		link := p.cfg.link()
 		sent, err = p.cfg.send(ctx, req.SessionID, slices.Concat(roots, given))
 		var r *refused
 		var big *tooBig
@@ -167,7 +168,7 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 			return p.unavailable("node %s did not take the files of the turn: %v", p.cfg.Node, err), nil
 		default:
 			// Nothing ran on the node yet: once it is back, the turn starts as it would have.
-			if back, res, err := p.wait(ctx, req, "went away ("+err.Error()+")"); !back {
+			if back, res, err := p.wait(ctx, req, "went away ("+err.Error()+")", link); !back {
 				return res, err
 			}
 			continue
@@ -180,10 +181,11 @@ func (p *Provider) Run(ctx context.Context, req provider.Request) (provider.Resu
 		Project: req.Project, Cwd: cwd, Folder: folder, Read: req.Read, Repo: req.Repo, Prompt: req.Prompt, ResultSchema: req.ResultSchema, Skills: req.Skills,
 		MCP: "/mcp", Dirs: dirs, Given: given, Data: data, Hosts: req.Hosts, GPU: req.GPU, AllowedTools: req.AllowedTools,
 		PermissionMCP: req.PermissionMCP, SessionID: req.SessionID, Resume: req.Resume, Live: req.Live != nil}}
+	link := p.cfg.link()
 	res, err, vanished := p.turn(ctx, req, st)
 	if vanished != nil {
 		what := "went away during the turn (" + vanished.Error() + ")"
-		back, res, err := p.wait(ctx, req, what)
+		back, res, err := p.wait(ctx, req, what, link)
 		if !back {
 			if lerr := p.cfg.left(req.SessionID, roots, sent); lerr != nil {
 				p.say(req)(fmt.Sprintf("deck: the files the turn left on node %s are not kept for its next turn: %v", p.cfg.Node, lerr))
@@ -313,10 +315,10 @@ func (p *Provider) turn(ctx context.Context, req provider.Request, st start) (re
 	}
 }
 
-// wait waits for a node that is gone, as the feed says; back is false when it did not come back in time, with the
-// outcome of the turn then: the next agent takes it.
-func (p *Provider) wait(ctx context.Context, req provider.Request, what string) (back bool, res provider.Result, err error) {
-	back, err = p.cfg.wait(ctx, req.Emit, what, fmt.Sprintf("the turn of %s waits up to %s for it, then goes to the next agent, or else waits until the node is back", p.Name(), p.cfg.wait0()))
+// wait waits for a node that is gone, from the connection gone, as the feed says; back is false when it did not come
+// back in time, with the outcome of the turn then: the next agent takes it.
+func (p *Provider) wait(ctx context.Context, req provider.Request, what string, gone uint64) (back bool, res provider.Result, err error) {
+	back, err = p.cfg.wait(ctx, req.Emit, what, fmt.Sprintf("the turn of %s waits up to %s for it, then goes to the next agent, or else waits until the node is back", p.Name(), p.cfg.wait0()), gone)
 	if back || err != nil {
 		return back, provider.Result{}, err
 	}

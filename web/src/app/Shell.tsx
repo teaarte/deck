@@ -87,7 +87,8 @@ function Main({ menu, phone }: { menu: Menu; phone: boolean }) {
   const entry = entryOf(menu, place.project);
   const screen = apps ? t('Desktop') : screenOf(menu, place.project, place.screen)?.title;
   useEffect(() => titlePlace([screen, place.project && entry?.title].filter(Boolean).join(' · ')), [screen, place.project, entry?.title]);
-  const heading = apps ? t('deck') : place.project ? entry?.title : undefined;
+  // A phone's head names the module; the desktop has none.
+  const heading = place.project ? entry?.title : undefined;
   const lead = { place: place.record ? undefined : screen, ...(place.project && entry && !place.record ? { under: <ModuleLead entry={entry} /> } : {}) };
   return (
     <main className={s.main} data-main data-main-apps={apps || undefined}>

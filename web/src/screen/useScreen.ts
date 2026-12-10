@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { call } from '../lib/api';
 import { events, type LiveEvent } from '../lib/events';
 import i18n from '../lib/i18n';
@@ -47,19 +47,14 @@ function firstInput(r: Route) {
 // early are the first reads of screens begun before the screen is drawn, by their key; the screen takes its own.
 const early = new Map<string, { input: string; read: Promise<Message[]> }>();
 
-// readEarly begins the first read of a screen about to open and keeps what it shows, so the screen draws at once.
-export function readEarly(r: Route): Promise<unknown> {
+// readEarly begins the first read of a screen about to open, which the screen takes once it mounts.
+export function readEarly(r: Route) {
   const key = keyOf(r);
   const input = firstInput(r);
   const read = call<Message[]>('deck.screen_get', input);
+  read.catch(() => undefined);
   early.set(key, { input: JSON.stringify(input), read });
   setTimeout(() => { if (early.get(key)?.read === read) early.delete(key); }, 10_000);
-  return read.then((msgs) => {
-    const store = new Store();
-    store.apply(msgs, store.ticket());
-    const now = shownOf(store);
-    if (now) remember(key, now);
-  }).catch(() => undefined);
 }
 
 // useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its host acts on a press
@@ -275,9 +270,10 @@ export function useScreen(route: Route, shownNow = true) {
     setDrawn(undefined);
     setSlow(false);
     setStale('');
-    // A screen read before shows at once and is read again.
+    // A screen read before shows as soon as the frame is drawn, apart from it, so a card growing into it starts at
+    // once; it is read again.
     const before = remembered(kept());
-    if (before) draw([before], store.ticket());
+    if (before) startTransition(() => draw([before], store.ticket()));
     void load();
     return () => {
       gone = true;

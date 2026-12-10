@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
@@ -6,7 +6,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
-import { dropParam, href, useParam } from '../app/router';
+import { dropParam, href, settled, useParam } from '../app/router';
 import { sliding } from '../app/useChatLayout';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { useStore } from '../lib/store';
@@ -146,6 +146,8 @@ function useSettled(width: number, ref: React.RefObject<HTMLDivElement | null>, 
   return held ?? (after?.from === width ? after.to : width);
 }
 
+// HIDDEN keeps the desktop under a module laid out and painted but skipped, so a way back to it costs little.
+const HIDDEN = { contentVisibility: 'hidden', flex: 'none', paddingBlock: '0px' } as const;
 const EMPTY: Saved = { columns: 0, own: false, cards: [] };
 // While a card moves or grows it may lie over others, which stay in place; the layout settles on release.
 const OVER = getCompactor(null, true);
@@ -159,9 +161,26 @@ const pointOf = (e: Event) => {
   return { x: p.clientX, y: p.clientY };
 };
 
-// Apps is the home of deck: cards in cells where the owner put them; a long press
-// opens the placing, where a card moves to any cell, grows or shrinks, or goes onto another to make a folder.
+// Apps hides or shows the desktop in the frame's own draw by its root alone; the cards follow once the move is over,
+// so a move between the desktop and a module draws none of them.
 export const Apps = memo(function Apps({ hidden = false }: { hidden?: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [late, setLate] = useState(hidden);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    for (const [k, v] of Object.entries(HIDDEN)) el.style.setProperty(k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), hidden ? v : '');
+    el.toggleAttribute('data-apps', !hidden);
+    el.toggleAttribute('data-apps-hidden', hidden);
+    if (hidden === late) return;
+    return settled(() => startTransition(() => setLate(hidden)));
+  }, [hidden, late]);
+  return <Desk hidden={late} root={root} />;
+});
+
+// Desk is the home of deck: cards in cells where the owner put them; a long press
+// opens the placing, where a card moves to any cell, grows or shrinks, or goes onto another to make a folder.
+const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React.RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation();
   const menu = useMenuData();
   const arrange = useParam('arrange');
@@ -359,7 +378,7 @@ export const Apps = memo(function Apps({ hidden = false }: { hidden?: boolean })
     );
   };
   return (
-    <div className={s.apps} data-apps={hidden ? undefined : true} data-apps-hidden={hidden || undefined} style={hidden ? { display: 'none' } : undefined} data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} onPointerUp={stop} onPointerCancel={stop} onPointerMove={drift}
+    <div ref={root} className={s.apps} data-apps={hidden ? undefined : true} data-apps-hidden={hidden || undefined} style={hidden ? HIDDEN : undefined} data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} onPointerUp={stop} onPointerCancel={stop} onPointerMove={drift}
       onContextMenu={(e) => {
         // A long touch is the menu of a link on a phone: here it opens the placing instead.
         if (!(e.target as HTMLElement).closest('[data-cell], [data-folder-item]')) return;

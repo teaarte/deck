@@ -42,12 +42,13 @@ const movesInstall = `(() => { if (window.__perf) return '';
 		return t; };
 	return '' })()`
 
-// move is what one move of the client did, in ms after the press: the call of startViewTransition, its update
-// callback's length, the animation's start, the first frame done held, frames animating and those blank meanwhile.
+// move is what one move did, in ms after the press: startViewTransition's call, its callback, the animation's start,
+// frames animating, those with no text and no skeleton, and the widest the card's picture showed over the card.
 type move struct {
 	At, Callback, Ready     float64
 	Content                 float64
 	AnimFrames, BlankFrames int
+	Wide                    float64
 	Reads                   map[string]int
 	ScreenRead              float64 // when the module's screen read answered, 0 for none
 	Draws                   map[string]float64
@@ -61,7 +62,9 @@ func moveOf(t *testing.T, b *playwright, act, done string, ms int) move {
 		const tick = () => { const now = performance.now(), at = now - R.t0;
 			if (!R.content && (` + done + `)) R.content = at;
 			const a = document.getAnimations().some((x) => x.effect?.pseudoElement?.startsWith('::view-transition'));
-			if (a) { R.anim++; const main = document.querySelector('[data-main]'); if ((main?.innerText.trim().length ?? 0) < 20) R.blank++; }
+			if (a) { R.anim++; const main = document.querySelector('[data-main]'); if ((main?.innerText.trim().length ?? 0) < 20 && !main?.querySelector('[data-pending]')) R.blank++;
+				const card = getComputedStyle(document.documentElement, '::view-transition-new(module)');
+				if (document.documentElement.dataset.move === 'close' && Number(card.opacity) > 0.02) R.card = Math.max(R.card ?? 0, parseFloat(card.width) || 0); }
 			if (at < ` + fmt.Sprint(ms) + `) requestAnimationFrame(tick); else R.done = true; };
 		requestAnimationFrame(tick); ` + act + `; return '' })()`)
 	b.until("the frames of the move", `window.__run.done === true`)
@@ -72,8 +75,10 @@ func moveOf(t *testing.T, b *playwright, act, done string, ms int) move {
 			const c = r.name.split('/api/commands/')[1]; reads[c] = (reads[c] || 0) + 1; if (c === 'deck.screen_get' && !screen) screen = r.responseEnd - t0; }
 		const draws = {}; for (const [k, v] of Object.entries(window.deckDraws || {})) draws[k] = v - (R.draws[k] || 0);
 		const longest = Math.max(0, ...L.loaf.filter((x) => x[0] + x[1] >= t0 && x[0] < end).map((x) => x[1]));
+		const tile = document.querySelector('[data-app-tile] > a[data-app="' + window.__tile + '"]')?.parentElement.getBoundingClientRect().width;
 		return JSON.stringify({ At: vt.at ? vt.at - t0 : 0, Callback: vt.cbEnd ? vt.cbEnd - vt.cbStart : 0, Ready: vt.ready ? vt.ready - t0 : 0,
-			Content: R.content, AnimFrames: R.anim, BlankFrames: R.blank, Reads: reads, ScreenRead: screen, Draws: draws, LongestFrame: longest }); })()`)
+			Content: R.content, AnimFrames: R.anim, BlankFrames: R.blank, Reads: reads, ScreenRead: screen, Draws: draws, LongestFrame: longest,
+			Wide: R.card && tile ? R.card / tile : 0 }); })()`)
 	var m move
 	if err := json.Unmarshal([]byte(raw), &m); err != nil {
 		t.Fatalf("the move's numbers: %v %s", err, raw)
@@ -127,8 +132,8 @@ func TestRealBrowserMovesStayQuick(t *testing.T) {
 		}
 	}
 
-	// A first open grows the card into the module's screen read on the press, its rows there as it grows; a close shows
-	// the desktop drawn and live under the module, so nothing mounts and nothing reads. Times are the median of three.
+	// An open grows the card at once, its rows streaming in; a close shows the desktop live under the module, reading
+	// nothing, the card's picture never stretched over the screen. Times are the median of three.
 	var opens, closes []move
 	for i := range 3 {
 		mod := 3 + i
@@ -137,25 +142,26 @@ func TestRealBrowserMovesStayQuick(t *testing.T) {
 		check(open.Ready > 0, "open mod%d: the card grows by a view transition", mod)
 		check(open.Draws["shell"] <= 1, "open mod%d: the frame drawn %v times, over 1", mod, open.Draws["shell"])
 		check(open.BlankFrames == 0, "open mod%d: %d blank frames while the card grows", mod, open.BlankFrames)
-		check(open.Content > 0 && open.Content <= open.Ready+100, "open mod%d: the rows at %.0f ms, the grow at %.0f", mod, open.Content, open.Ready)
+		check(open.Content > 0 && open.Content <= open.ScreenRead+250, "open mod%d: the rows at %.0f ms, the read answered at %.0f", mod, open.Content, open.ScreenRead)
 		opens = append(opens, open)
 		time.Sleep(1500 * time.Millisecond)
-		closed := moveOf(t, b, `document.querySelector('[data-dock-home]').click()`, desk, 2500)
+		closed := moveOf(t, b, fmt.Sprintf(`window.__tile = 'mod%d'; document.querySelector('[data-dock-home]').click()`, mod), desk, 2500)
 		t.Logf("close mod%d: %+v", mod, closed)
 		check(closed.Ready > 0, "close mod%d: the screen shrinks by a view transition", mod)
 		check(closed.Reads["deck.widget_get"]+closed.Reads["deck.layout_get"] == 0, "close mod%d: reads %v", mod, closed.Reads)
+		check(closed.Wide > 0 && closed.Wide <= 1.5, "close mod%d: the card's picture %.2f times the card's width, over 1.5 (0: never seen)", mod, closed.Wide)
 		closes = append(closes, closed)
 		time.Sleep(1500 * time.Millisecond)
 	}
-	// The press waits for the screen's read, at most 300 ms; what it does besides is the frame's.
-	before := median(opens, func(m move) float64 { return m.At - min(m.ScreenRead, 300) })
-	check(before <= 100, "open: %.0f ms from the press to the transition besides the screen's read, over 100", before)
-	cb, ready, frames := median(closes, func(m move) float64 { return m.Callback }), median(closes, func(m move) float64 { return m.Ready }),
-		median(closes, func(m move) float64 { return float64(m.AnimFrames) })
-	t.Logf("medians: open besides the read %.0f ms; close callback %.0f ms, ready %.0f ms, %.0f frames", before, cb, ready, frames)
-	check(cb <= 240, "close: the update callback takes %.0f ms, over 240", cb)
+	moves := append(slices.Clone(opens), closes...)
+	at, cb := median(opens, func(m move) float64 { return m.At }), median(moves, func(m move) float64 { return m.Callback })
+	ready, frames := median(closes, func(m move) float64 { return m.Ready }), median(moves, func(m move) float64 { return float64(m.AnimFrames) })
+	t.Logf("medians: press to the move %.0f ms; callback %.0f ms; close ready %.0f ms; %.0f frames", at, cb, ready, frames)
+	check(at <= 50, "open: %.0f ms from the press to the move, over 50", at)
+	// The frame's redraw and the dock's grow still run in the callback; 1.5 and 1.10 bring this to 60 ms.
+	check(cb <= 80, "the update callback takes %.0f ms, over 80", cb)
 	check(ready <= 500, "close: the shrink starts at %.0f ms, over 500", ready)
-	check(frames >= 5, "close: %.0f frames in the shrink, under 5", frames)
+	check(frames >= 12, "%.0f frames in a move, under 12", frames)
 
 	// A reread of what did not change draws no block.
 	same := moveOf(t, b, `(`+backAfterLong+`)`, `false`, 3000)

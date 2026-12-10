@@ -21,3 +21,38 @@
     rotate: 0.6deg;
   }
 }
+
+/* The pictures of a card and its screen while one passes into the other (theme/base.css). */
+@keyframes deck-show-late {
+  0%,
+  66% {
+    opacity: 0;
+  }
+}
+
+@keyframes deck-hide-late {
+  66% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes deck-show-soon {
+  from {
+    opacity: 0;
+  }
+
+  33% {
+    opacity: 1;
+  }
+}
+
+@keyframes deck-hide-soon {
+  33%,
+  to {
+    opacity: 0;
+  }
+}

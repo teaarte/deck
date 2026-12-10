@@ -72,11 +72,23 @@ body {
   animation-timing-function: var(--deck-ease-out);
 }
 
-::view-transition-old(module),
-::view-transition-new(module) {
+/* The screen's picture fills the move from its top; the card's keeps its shape and shows only near the card's size:
+   the last third of a close, the first of an open, so no frame stretches the card across the screen. */
+:root[data-move='close']::view-transition-old(module),
+:root[data-move='open']::view-transition-new(module) {
   height: 100%;
   object-fit: cover;
   object-position: top;
+}
+
+:root[data-move='close']::view-transition-old(module) { animation-name: deck-hide-late; }
+:root[data-move='close']::view-transition-new(module) { animation-name: deck-show-late; }
+:root[data-move='open']::view-transition-old(module) { animation-name: deck-hide-soon; }
+:root[data-move='open']::view-transition-new(module) { animation-name: deck-show-soon; }
+
+:root[data-move]::view-transition-old(module),
+:root[data-move]::view-transition-new(module) {
+  animation-timing-function: linear;
 }
 
 /* The one switch of reduced motion (motion/still.ts) stops every animation and transition. */

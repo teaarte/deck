@@ -38,6 +38,17 @@ const route = createStore(parse(location.hash));
 // moving is the module whose card grows into its screen, or its screen back into the card, while the move shows.
 let moving: string | undefined;
 export const isMoving = () => moving !== undefined;
+const settles = new Set<() => void>();
+
+// settled runs f once the move shown now is over, at once when none is; it gives the way to call it off.
+export function settled(f: () => void): () => void {
+  if (moving === undefined) {
+    f();
+    return () => undefined;
+  }
+  settles.add(f);
+  return () => { settles.delete(f); };
+}
 
 type Transitions = Document & { startViewTransition?: (f: () => void) => { finished?: Promise<void> } };
 
@@ -47,10 +58,6 @@ export const onToday = (r: Route) => !r.project && r.screen === 'cockpit';
 // onDesktop says the address shows the desktop of widgets.
 export const onDesktop = (r: Route) => !r.project && (r.screen === 'apps' || onToday(r));
 
-// WAIT is how long a card waits for its module's screen before it grows, so it grows into the screen and not a
-// skeleton: a read's round trip to a server over the internet; a screen slower than that comes into the grown card.
-const WAIT = 300;
-
 // named gives an element the name of the move, or takes it; the card and the screen wear it in turn, set on the page
 // alone so the move draws nothing of the frame again.
 const named = (el: Element | null | undefined, on: boolean) => {
@@ -59,12 +66,13 @@ const named = (el: Element | null | undefined, on: boolean) => {
 const cardOf = (project: string) => document.querySelector(`[data-app-tile] > a[data-app="${CSS.escape(project)}"]`)?.parentElement;
 const viewOf = () => document.querySelector('[data-module-view]');
 
-// shows counts the addresses shown, so a move a later address overtook while its screen was read does not draw.
+// shows counts the addresses shown, so only the last move takes the root's mark of its direction away.
 let shows = 0;
+const root = document.documentElement;
 
 // show draws a new address; between the tiles and a module the card and the screen pass into each other, where the
 // browser can and the owner keeps the motion.
-async function show(r: Route) {
+function show(r: Route) {
   const mine = ++shows;
   const was = route.get();
   const card = onDesktop(was) && r.project && !r.record ? r.project : onDesktop(r) && was.project ? was.project : undefined;
@@ -74,10 +82,11 @@ async function show(r: Route) {
     route.set(r);
     return;
   }
+  // The card grows at once into the module's frame; its screen's read goes beside it and streams into the frame.
   const opens = !!r.project;
-  if (opens) await Promise.race([readEarly(r), new Promise((done) => setTimeout(done, WAIT))]);
-  if (mine !== shows) return;
+  if (opens) readEarly(r);
   moving = card;
+  root.dataset.move = opens ? 'open' : 'close';
   named(opens ? cardOf(card) : viewOf(), true);
   const move = doc.startViewTransition(() => {
     named(opens ? cardOf(card) : viewOf(), false);
@@ -88,7 +97,12 @@ async function show(r: Route) {
   void move.finished?.finally(() => {
     named(cardOf(card), false);
     named(viewOf(), false);
-    if (moving === card) moving = undefined;
+    if (moving === card) {
+      moving = undefined;
+      settles.forEach((f) => f());
+      settles.clear();
+    }
+    if (mine === shows) delete root.dataset.move;
   });
 }
 
@@ -98,7 +112,7 @@ window.addEventListener('hashchange', () => {
   else if (trail[trail.length - 1] !== now) trail = [...trail, now];
   const r = parse(now);
   shown(r);
-  void show(r);
+  show(r);
 });
 
 export const useRoute = () => useStore(route);

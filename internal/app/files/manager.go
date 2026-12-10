@@ -260,7 +260,7 @@ func (s *Service) read(ctx context.Context, act registry.Actor, name string, inp
 func (s *Service) managerCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("files_folder_list", "Folder of files",
-			"Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each; its memory is not among its documents, memory_map and documents_list read it.",
+			"Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each.",
 			registry.OwnerSide, s.filesFolder).Brief("path", "name", "kind").On(events.Files, events.Documents, events.Projects, events.Settings, events.Processes),
 	}
 }

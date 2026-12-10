@@ -9333,8 +9333,8 @@
     {
       "name": "deck.files_folder_list",
       "title": "Folder of files",
-      "description": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each; its memory is not among its documents, memory_map and documents_list read it.",
-      "tool": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each; its memory is not among its documents, memory_map and documents_list read it.",
+      "description": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each.",
+      "tool": "Lists a folder of deck's file manager: the modules at its root, in a module its files, documents and data folder, then what is in each.",
       "callers": [
         "owner",
         "master"

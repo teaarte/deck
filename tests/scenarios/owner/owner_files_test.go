@@ -612,7 +612,7 @@ func TestTheFileManagerHoldsEveryModuleInOnePlace(t *testing.T) {
 	root, _, _ := at("")
 	i := slices.IndexFunc(root, func(l line) bool { return l.Title == "inbox" })
 	m := slices.IndexFunc(root, func(l line) bool { return l.Title == "Деки" || l.Title == "master" })
-	if i < 0 || !strings.Contains(root[i].Meta, "файлов: 2") || m < 0 || !strings.Contains(root[m].Meta, "Память Деки") {
+	if i < 0 || !strings.Contains(root[i].Meta, "файлов: 2") || m < 0 || !strings.Contains(root[m].Meta, "Темы чата") {
 		t.Fatalf("the root holds the folders of the modules, the master's says what it holds: %+v", root)
 	}
 	inside, crumbs, _ := at("inbox")

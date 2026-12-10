@@ -20,6 +20,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/trigger"
 	"deck2/internal/untrusted"
 )
 
@@ -43,7 +44,65 @@ func (h failures) Closed(ctx context.Context, p db.Process) error {
 		text := fmt.Sprintf("process #%d of %s handed in its result, then closed as %s: %s", p.ID, p.Command, p.State, untrusted.Cut(p.Error, 300))
 		err = h.s.Tell(ctx, process.FailureOf(p, process.FailureIncident, process.IncidentNotDone, text), text)
 	}
-	return errors.Join(err, h.s.toMaster(ctx, p))
+	return errors.Join(err, h.s.toMaster(ctx, p), h.s.emptyStreak(ctx, p))
+}
+
+// emptyStreak counts the empty runs in a row of a cron trigger and hands the master the streak once, when it reaches
+// process.EmptyRuns, or EmptyRunsOften for a schedule of 24 runs a day or more. spec: MST-026, CMD-023
+func (s *Service) emptyStreak(ctx context.Context, p db.Process) error {
+	if !p.TriggerID.Valid {
+		return nil
+	}
+	t, err := s.St.Q.GetTrigger(ctx, p.TriggerID.Int64)
+	if errors.Is(err, sql.ErrNoRows) || err == nil && t.Kind != trigger.KindCron {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	empty := p.State == process.StateDone && p.Result == process.Empty && p.NotBySchema == 0
+	if !empty && t.EmptyRuns == 0 || p.ID < t.EmptyLast {
+		return nil
+	}
+	// A hook hears a process at least once: a run counts once, by the last process counted.
+	n := t.EmptyRuns
+	if p.ID > t.EmptyLast {
+		n, err = store.TxGet(s.St, context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) (int64, error) {
+			at := db.EndTriggerEmptyRunsParams{Process: p.ID, ID: t.ID}
+			if !empty {
+				return 0, q.EndTriggerEmptyRuns(ctx, at)
+			}
+			return q.CountTriggerEmptyRun(ctx, db.CountTriggerEmptyRunParams(at))
+		})
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+	}
+	streak := process.EmptyRuns
+	if often(t.Spec, s.St.Now()) {
+		streak = process.EmptyRunsOften
+	}
+	if err != nil || n != int64(streak) {
+		return err
+	}
+	text := fmt.Sprintf("the last %d runs of %s its schedule %q started ended empty, the last process #%d: it found nothing to do each time",
+		streak, p.Command, t.Spec, p.ID)
+	return s.Tell(ctx, process.FailureOf(p, process.FailureIncident, process.IncidentEmpty, text), text)
+}
+
+// often says a cron spec runs at least 24 times in the day after now.
+func often(spec string, now time.Time) bool {
+	sched, err := manifest.CronParser.Parse(spec)
+	if err != nil {
+		return false
+	}
+	at := now
+	for range 24 {
+		if at = sched.Next(at); at.IsZero() || at.Sub(now) > 24*time.Hour {
+			return false
+		}
+	}
+	return true
 }
 
 // Tell hands a failure to the master, the one way deck tells it of one; note is what the owner's feed says when the

@@ -43,3 +43,12 @@ SELECT * FROM "trigger" WHERE project_id = ? ORDER BY id;
 SELECT t.* FROM "trigger" t JOIN project p ON p.id = t.project_id
 WHERE p.workspace_id = sqlc.arg(workspace_id) AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR t.project_id = CAST(sqlc.arg(project_id) AS INTEGER))
 ORDER BY p.name, t.id;
+
+
+-- name: CountTriggerEmptyRun :one
+UPDATE "trigger" SET empty_runs = empty_runs + 1, empty_last = sqlc.arg(process)
+WHERE id = sqlc.arg(id) AND empty_last < sqlc.arg(process) RETURNING empty_runs;
+
+
+-- name: EndTriggerEmptyRuns :exec
+UPDATE "trigger" SET empty_runs = 0, empty_last = sqlc.arg(process) WHERE id = sqlc.arg(id) AND empty_last < sqlc.arg(process);

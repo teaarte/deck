@@ -10,6 +10,23 @@ import (
 	"database/sql"
 )
 
+const countTriggerEmptyRun = `-- name: CountTriggerEmptyRun :one
+UPDATE "trigger" SET empty_runs = empty_runs + 1, empty_last = ?1
+WHERE id = ?2 AND empty_last < ?1 RETURNING empty_runs
+`
+
+type CountTriggerEmptyRunParams struct {
+	Process int64
+	ID      int64
+}
+
+func (q *Queries) CountTriggerEmptyRun(ctx context.Context, arg CountTriggerEmptyRunParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countTriggerEmptyRun, arg.Process, arg.ID)
+	var empty_runs int64
+	err := row.Scan(&empty_runs)
+	return empty_runs, err
+}
+
 const deleteTrigger = `-- name: DeleteTrigger :exec
 DELETE FROM "trigger" WHERE id = ?
 `
@@ -20,7 +37,7 @@ func (q *Queries) DeleteTrigger(ctx context.Context, id int64) error {
 }
 
 const dueTriggers = `-- name: DueTriggers :many
-SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id, t.paused_until FROM "trigger" t JOIN project p ON p.id = t.project_id
+SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id, t.paused_until, t.empty_runs, t.empty_last FROM "trigger" t JOIN project p ON p.id = t.project_id
 WHERE t.kind = 'cron' AND t.next_run_at <= CAST(?1 AS TEXT) AND t.paused = 0 AND p.paused = 0
 ORDER BY t.next_run_at, t.id
 `
@@ -46,6 +63,8 @@ func (q *Queries) DueTriggers(ctx context.Context, now string) ([]Trigger, error
 			&i.SkipMissed,
 			&i.LastProcessID,
 			&i.PausedUntil,
+			&i.EmptyRuns,
+			&i.EmptyLast,
 		); err != nil {
 			return nil, err
 		}
@@ -60,8 +79,22 @@ func (q *Queries) DueTriggers(ctx context.Context, now string) ([]Trigger, error
 	return items, nil
 }
 
+const endTriggerEmptyRuns = `-- name: EndTriggerEmptyRuns :exec
+UPDATE "trigger" SET empty_runs = 0, empty_last = ?1 WHERE id = ?2 AND empty_last < ?1
+`
+
+type EndTriggerEmptyRunsParams struct {
+	Process int64
+	ID      int64
+}
+
+func (q *Queries) EndTriggerEmptyRuns(ctx context.Context, arg EndTriggerEmptyRunsParams) error {
+	_, err := q.db.ExecContext(ctx, endTriggerEmptyRuns, arg.Process, arg.ID)
+	return err
+}
+
 const getTrigger = `-- name: GetTrigger :one
-SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until FROM "trigger" WHERE id = ?
+SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until, empty_runs, empty_last FROM "trigger" WHERE id = ?
 `
 
 func (q *Queries) GetTrigger(ctx context.Context, id int64) (Trigger, error) {
@@ -79,12 +112,14 @@ func (q *Queries) GetTrigger(ctx context.Context, id int64) (Trigger, error) {
 		&i.SkipMissed,
 		&i.LastProcessID,
 		&i.PausedUntil,
+		&i.EmptyRuns,
+		&i.EmptyLast,
 	)
 	return i, err
 }
 
 const listProjectTriggers = `-- name: ListProjectTriggers :many
-SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until FROM "trigger" WHERE project_id = ? ORDER BY id
+SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until, empty_runs, empty_last FROM "trigger" WHERE project_id = ? ORDER BY id
 `
 
 func (q *Queries) ListProjectTriggers(ctx context.Context, projectID int64) ([]Trigger, error) {
@@ -108,6 +143,8 @@ func (q *Queries) ListProjectTriggers(ctx context.Context, projectID int64) ([]T
 			&i.SkipMissed,
 			&i.LastProcessID,
 			&i.PausedUntil,
+			&i.EmptyRuns,
+			&i.EmptyLast,
 		); err != nil {
 			return nil, err
 		}
@@ -123,7 +160,7 @@ func (q *Queries) ListProjectTriggers(ctx context.Context, projectID int64) ([]T
 }
 
 const listTriggerPausesEnded = `-- name: ListTriggerPausesEnded :many
-SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until FROM "trigger" WHERE paused = 1 AND paused_until != '' AND paused_until <= CAST(?1 AS TEXT) ORDER BY id
+SELECT id, project_id, command, kind, spec, params, next_run_at, paused, skip_missed, last_process_id, paused_until, empty_runs, empty_last FROM "trigger" WHERE paused = 1 AND paused_until != '' AND paused_until <= CAST(?1 AS TEXT) ORDER BY id
 `
 
 func (q *Queries) ListTriggerPausesEnded(ctx context.Context, now string) ([]Trigger, error) {
@@ -147,6 +184,8 @@ func (q *Queries) ListTriggerPausesEnded(ctx context.Context, now string) ([]Tri
 			&i.SkipMissed,
 			&i.LastProcessID,
 			&i.PausedUntil,
+			&i.EmptyRuns,
+			&i.EmptyLast,
 		); err != nil {
 			return nil, err
 		}
@@ -162,7 +201,7 @@ func (q *Queries) ListTriggerPausesEnded(ctx context.Context, now string) ([]Tri
 }
 
 const listWorkspaceTriggers = `-- name: ListWorkspaceTriggers :many
-SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id, t.paused_until FROM "trigger" t JOIN project p ON p.id = t.project_id
+SELECT t.id, t.project_id, t.command, t.kind, t.spec, t.params, t.next_run_at, t.paused, t.skip_missed, t.last_process_id, t.paused_until, t.empty_runs, t.empty_last FROM "trigger" t JOIN project p ON p.id = t.project_id
 WHERE p.workspace_id = ?1 AND (CAST(?2 AS INTEGER) = 0 OR t.project_id = CAST(?2 AS INTEGER))
 ORDER BY p.name, t.id
 `
@@ -193,6 +232,8 @@ func (q *Queries) ListWorkspaceTriggers(ctx context.Context, arg ListWorkspaceTr
 			&i.SkipMissed,
 			&i.LastProcessID,
 			&i.PausedUntil,
+			&i.EmptyRuns,
+			&i.EmptyLast,
 		); err != nil {
 			return nil, err
 		}

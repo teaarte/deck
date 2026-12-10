@@ -11,8 +11,8 @@ undone you do yourself; what is outward, costs money or needs a right or a key y
      manifest keeps every record shown.
    - `unheard` — the owner answered a process that did not act on the answer: the answer is in the text; the process,
      its log and its prompt say why it was not taken.
-   - `incident` — deck noticed something went wrong around a process (`type` `result_running`, `result_not_done` or
-     `after_not_started`): mend it as the skill's "Incidents" says.
+   - `incident` — deck noticed something went wrong around a process (`type` `result_running`, `result_not_done`,
+     `after_not_started` or `runs_empty`): mend it as the skill's "Incidents" says.
 2. Tell apart a fault of the module, a fault outside it and a one-off, then act by the type as the skill's "Failures
    by type" says. A call refused because its model is not in deck's settings: propose that model with `model_set`
    (it waits for the owner's button; `models_list` shows the connections) or name a model deck has that does the same

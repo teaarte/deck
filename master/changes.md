@@ -1720,3 +1720,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   that work's later saves of that module's instructions go, not only the same one again. A save of another module
   still waits apart.
   Modules: nothing.
+- 2026-12-10: deck hands the master's `on_error` an incident of type `runs_empty` when a command a `cron` trigger
+  starts ended empty (`null`) 7 runs in a row, 3 when its schedule runs 24 times a day or more; once a streak, and a
+  run with a result or an error ends it.
+  Modules: a script whose source fails (a site that refuses, a page that changed) reports it as `{"error"}` with a
+  non-zero exit, never as an empty result.

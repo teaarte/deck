@@ -43,7 +43,13 @@ const (
 	IncidentNotDone = "result_not_done"
 	// IncidentAfter is a step after a process that did not start.
 	IncidentAfter = "after_not_started"
+	// IncidentEmpty is a command a cron trigger starts whose last EmptyRuns runs in a row ended empty.
+	IncidentEmpty = "runs_empty"
 )
+
+// EmptyRuns is how many empty runs in a row of a scheduled command are an incident; EmptyRunsOften, when its schedule
+// runs hourly or more often. spec: MST-026
+const EmptyRuns, EmptyRunsOften = 7, 3
 
 // SubmittedLinger is how long a process may run after it handed in its result before it is an incident.
 const SubmittedLinger = 10 * time.Minute

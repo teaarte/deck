@@ -536,6 +536,8 @@ type Trigger struct {
 	SkipMissed    int64
 	LastProcessID sql.NullInt64
 	PausedUntil   string
+	EmptyRuns     int64
+	EmptyLast     int64
 }
 
 type Workspace struct {

@@ -47,6 +47,11 @@ in a result (`submitted_at`) and its record. `manifest_get` of its project gives
   (a paused project resumed, a model is back), offer the step as a button of the line: `owner_notify` with
   `actions`, the command of the trigger with the record (and `process` when the step takes it). When it is not,
   offer the fix.
+- **runs_empty** — a command a schedule starts ended empty, nothing to do, several runs in a row (the text says how
+  many). Look at the source the command reads: its script or prompt (`document_get`) and the last run's log
+  (`process_log_get` of the process), for a site that refuses or changed, or an error the script swallows into an
+  empty result. A source that fails: fix the script so it reports the failure as an error, then `process_retry`. A
+  source that is only quiet: nothing to mend, write nothing.
 - A duplicate — two runs of a command for the same record, one done: stop the one still running unless the owner's
   call started it.
 

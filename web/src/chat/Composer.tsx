@@ -5,7 +5,7 @@ import { ActionIcon, Anchor, Badge, Button, CloseButton, Group, Menu, Modal, Sta
 import { IconArrowUp, IconCornerUpLeft, IconFileMusic, IconMapPin, IconMessagePlus, IconMicrophone, IconMicrophoneFilled, IconPaperclip, IconPlayerStopFilled, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../lib/i18n';
-import { onDesktop, useRoute } from '../app/router';
+import { onDesktop, usePlace } from '../app/router';
 import { entryOf, screenOf, useMenuData } from '../hooks/useMenu';
 import s from './chat.module.css';
 import type { useAttachments } from './useAttachments';
@@ -37,7 +37,7 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
   onWalk: (dir: 1 | -1, text: string) => string | undefined;
 }) {
   const { t } = useTranslation();
-  const route = useRoute();
+  const route = usePlace();
   const menu = useMenuData();
   // The screen the message goes with, by the titles the owner sees.
   const place = [route.project && (entryOf(menu, route.project)?.title ?? route.project),

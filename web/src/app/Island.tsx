@@ -11,8 +11,9 @@ import { Failed } from '../ui/actions/Failed';
 import { AskCard, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
 import { taken, usePressed } from '../ui/actions/pressStore';
+import { tally } from '../lib/tally';
 import s from './island.module.css';
-import { go, onMove, onToday, parse, useRoute } from './router';
+import { go, onMove, onToday, parse, type Route, useToday } from './router';
 import { still } from '../motion/still';
 import { ease, motion } from '../motion/tokens';
 import { TodayDate } from './TodayDate';
@@ -47,12 +48,16 @@ const keepShown = (ids: number[]) => {
   try { localStorage.setItem(SHOWN, JSON.stringify(ids.slice(-200))); } catch { /* a private window keeps none */ }
 };
 
+// TODAY is Today's address with no parameters, the one its panel shows away from it.
+const TODAY: Route = { screen: 'cockpit' };
+
 // Island floats at the top centre, a black capsule of deck's attention: a press unfolds Today; a new ask, or one the
 // owner's press made, grows it once into a stack of cards; a question opens the chat. spec: SCR-036, DSCR-032
 export function Island() {
   const { t } = useTranslation();
   const phone = usePhone();
-  const route = useRoute();
+  const today = useToday();
+  tally('island');
   const { parts, actions } = useDeckWidget<Parts>('island');
   // grown is the stack of asks unfolded; went are the asks answered or set aside until asks_list reads them gone.
   const [grown, setGrown] = useState(false);
@@ -103,9 +108,9 @@ export function Island() {
   useEffect(() => { if (grown && !ask) setGrown(false); }, [grown, !!ask]);
   useEffect(() => { if (noted && !note) setNoted(false); }, [noted, !!note]);
   const fold = () => { setGrown(false); setNoted(false); };
-  const at = onToday(route);
+  const at = !!today;
   // An address of Today unfolds it over the desktop; a move to another screen folds it.
-  useEffect(() => { if (at) setOpen(true); }, [at, route.params]);
+  useEffect(() => { if (at) setOpen(true); }, [today]);
   useEffect(() => onMove(() => { if (!onToday(parse(location.hash))) setOpen(false); }), []);
   const foldToday = () => {
     setOpen(false);
@@ -203,7 +208,7 @@ export function Island() {
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
               <div className={s.sheet}>
-                <div data-surface="panel"><TodayPanel route={at ? route : { screen: 'cockpit' }} phone={phone} onFold={foldToday}
+                <div data-surface="panel"><TodayPanel route={today ?? TODAY} phone={phone} onFold={foldToday}
                   asks={parts.asks ?? []} /></div>
               </div>
             )}

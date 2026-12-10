@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { Cover } from '../ui/Cover';
 import { NamedIcon } from '../ui/NamedIcon';
-import { href, useRoute } from './router';
+import { href, usePlace } from './router';
 import s from './shell.module.css';
 
 // ModuleMark is the mark of a module: its cover, else its icon.
@@ -29,7 +29,7 @@ export function ModuleHead({ entry }: { entry: MenuEntry }) {
 // ModuleMore is the menu on the right of the head with the screens deck adds to every module, its Files and Settings.
 export function ModuleMore({ entry }: { entry: MenuEntry }) {
   const { t } = useTranslation();
-  const route = useRoute();
+  const route = usePlace();
   const extra = entry.extra ?? [];
   if (!extra.length || !entry.project) return null;
   return (

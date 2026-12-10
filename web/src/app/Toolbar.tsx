@@ -2,12 +2,12 @@ import { ActionIcon, Group, Tooltip } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './shell.module.css';
-import { back, go, useCanGoBack, useRoute } from './router';
+import { back, go, useCanGoBack, usePlace } from './router';
 
 // BackButton leads from an open record back to its screen.
 export function BackButton() {
   const { t } = useTranslation();
-  const route = useRoute();
+  const route = usePlace();
   const trail = useCanGoBack();
   if (!route.record) return null;
   return (

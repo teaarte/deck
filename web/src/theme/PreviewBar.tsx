@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Group, Text, useMantineColorScheme } from '@mantine/core';
 import { IconPalette } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { useRoute } from '../app/router';
+import { usePlace } from '../app/router';
 import { press } from '../screen/press';
 import { Failed } from '../ui/actions/Failed';
 import { endPreview, shot, usePreview, useWorn } from './worn';
@@ -15,7 +15,7 @@ export function PreviewBar() {
   const [failed, setFailed] = useState('');
   const preview = usePreview();
   const worn = useWorn();
-  const route = useRoute();
+  const route = usePlace();
   const { setColorScheme } = useMantineColorScheme();
   const at = useRef(`${route.project}/${route.screen}/${route.record}`);
   useEffect(() => {

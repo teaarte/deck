@@ -8,7 +8,7 @@ import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { ModuleMark } from './ModuleHead';
-import { href, onDesktop, useRoute } from './router';
+import { href, onDesktop, usePlace } from './router';
 import { still } from '../motion/still';
 import { ease, motion } from '../motion/tokens';
 import s from './dock.module.css';
@@ -138,7 +138,7 @@ function Item({ label, to, current, running, asks, onClick, children, data }: {
 export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: boolean; hidden?: boolean; onChat: () => void }) {
   const { t } = useTranslation();
   const menu = useMenuData();
-  const route = useRoute();
+  const route = usePlace();
   const name = useMasterName();
   const mascot = useMascot();
   const attention = useLiveRead<Attention>('deck.attention_get', {}, { state: 'idle', count: 0 });
@@ -211,7 +211,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
 function Gear({ current }: { current: boolean }) {
   const { t } = useTranslation();
   const menu = useMenuData();
-  const route = useRoute();
+  const route = usePlace();
   const said = t('Menu');
   return (
     <Menu position="top-end" withinPortal shadow="md">

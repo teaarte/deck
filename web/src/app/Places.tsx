@@ -4,14 +4,14 @@ import { entryOf, isPlace, placesOf, useMenuData } from '../hooks/useMenu';
 import { usePhone } from '../hooks/usePhone';
 import { ModuleHead, ModuleMore } from './ModuleHead';
 import { NamedIcon } from '../ui/NamedIcon';
-import { href, useRoute } from './router';
+import { href, usePlace } from './router';
 import s from './shell.module.css';
 
 // Places are the tabs of the screens of the module the owner is in; deck's and the master's are in the dock's gear.
 // slot is where a screen puts the button of its side panel on a phone, at the end of the row.
 export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
   const { t } = useTranslation();
-  const route = useRoute();
+  const route = usePlace();
   const menu = useMenuData();
   const phone = usePhone();
   const own = !!route.project && route.project !== menu.master?.project;

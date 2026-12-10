@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import { liveRead } from '../lib/live';
 import { still } from '../motion/still';
@@ -116,6 +117,36 @@ window.addEventListener('hashchange', () => {
 });
 
 export const useRoute = () => useStore(route);
+
+// placeOf is the screen an address shows, its parameters left out: what a frame around the screen draws by.
+const placeOf = (r: Route) => `${r.project ?? ''}/${r.screen}/${r.record ?? ''}`;
+
+// usePlace is the address without its parameters, drawn again only when the screen changes, not a dialog or a tab.
+export function usePlace(): Route {
+  const key = useStore(route, placeOf);
+  return useMemo(() => {
+    const { project, screen, record } = route.get();
+    return { project, screen, record };
+  }, [key]);
+}
+
+// useToday is the address while it is Today's, undefined elsewhere: the island draws by it alone.
+export const useToday = () => useStore(route, (r) => (onToday(r) ? r : undefined));
+
+// follow calls f with the address now and each time the part select picks changes, drawing nothing.
+export function follow<S>(select: (r: Route) => S, f: (r: Route) => void): () => void {
+  let last = select(route.get());
+  f(route.get());
+  return route.subscribe(() => {
+    const now = select(route.get());
+    if (now === last) return;
+    last = now;
+    f(route.get());
+  });
+}
+
+// followPlace calls f with the address now and each time its screen or the tab open on it changes.
+export const followPlace = (f: (r: Route) => void) => follow((r) => placeOf(r) + '?' + (r.params?.tab ?? ''), f);
 // useParam is one parameter of the address, drawn again only when it changes.
 export const useParam = (name: string) => useStore(route, (r) => r.params?.[name]);
 export const useCanGoBack = () => useStore(route, () => trail.length) > 1;

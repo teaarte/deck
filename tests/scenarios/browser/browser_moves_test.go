@@ -140,7 +140,8 @@ func TestRealBrowserMovesStayQuick(t *testing.T) {
 		open := moveOf(t, b, fmt.Sprintf(`document.querySelector('[data-app="mod%d"]').click()`, mod), fmt.Sprintf(shown, mod), 2500)
 		t.Logf("open mod%d: %+v", mod, open)
 		check(open.Ready > 0, "open mod%d: the card grows by a view transition", mod)
-		check(open.Draws["shell"] <= 1, "open mod%d: the frame drawn %v times, over 1", mod, open.Draws["shell"])
+		check(open.Draws["shell"] == 0 && open.Draws["island"] == 0, "open mod%d: the frame drawn %v times, the island %v", mod, open.Draws["shell"], open.Draws["island"])
+		check(open.Draws["main"] <= 1, "open mod%d: the screen's column drawn %v times, over 1", mod, open.Draws["main"])
 		check(open.BlankFrames == 0, "open mod%d: %d blank frames while the card grows", mod, open.BlankFrames)
 		check(open.Content > 0 && open.Content <= open.ScreenRead+250, "open mod%d: the rows at %.0f ms, the read answered at %.0f", mod, open.Content, open.ScreenRead)
 		opens = append(opens, open)
@@ -158,10 +159,10 @@ func TestRealBrowserMovesStayQuick(t *testing.T) {
 	ready, frames := median(closes, func(m move) float64 { return m.Ready }), median(moves, func(m move) float64 { return float64(m.AnimFrames) })
 	t.Logf("medians: press to the move %.0f ms; callback %.0f ms; close ready %.0f ms; %.0f frames", at, cb, ready, frames)
 	check(at <= 50, "open: %.0f ms from the press to the move, over 50", at)
-	// The frame's redraw and the dock's grow still run in the callback; 1.5 and 1.10 bring this to 60 ms.
+	// The module's screen and its column still draw in the callback; 1.10 tries 60 ms.
 	check(cb <= 80, "the update callback takes %.0f ms, over 80", cb)
 	check(ready <= 500, "close: the shrink starts at %.0f ms, over 500", ready)
-	check(frames >= 12, "%.0f frames in a move, under 12", frames)
+	check(frames >= 10, "%.0f frames in a move, under 10", frames)
 
 	// A reread of what did not change draws no block.
 	same := moveOf(t, b, `(`+backAfterLong+`)`, `false`, 3000)
@@ -224,4 +225,40 @@ func median(ms []move, of func(move) float64) float64 {
 	}
 	slices.Sort(v)
 	return v[len(v)/2]
+}
+
+// TestRealBrowserADialogDrawsNoShell (QUA-018): a dialog opened and closed and a tab switched change only the address's
+// parameters; the frame, the screen's column and the island draw nothing, the screen alone draws. spec: DQUA-018
+func TestRealBrowserADialogDrawsNoShell(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
+	head := `{"name": "main", "title": "Web", "params": {"title": "string"}, "blocks": [`
+	e.Project("web", strings.Replace(harness.RoutedManifest, head, head+`
+      {"type": "tabs", "tabs": [{"title": "Board", "blocks": [{"type": "stat", "title": "Notes", "source": {"collection": "notes"}}]},
+        {"title": "Score", "blocks": [{"type": "form", "title": "Score a title", "command": "score"}]}]},`, 1))
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
+	b.Open(e, "#/p/web/main")
+	b.until("the dialog's button and the tabs", `document.querySelector('[data-dialog-open="rescore"]') && document.querySelector('[data-tab="Score"]')`)
+	time.Sleep(time.Second)
+	b.eval(`(window.__d = { ...(window.deckDraws || {}) }, '')`)
+	b.eval(`(document.querySelector('[data-dialog-open="rescore"]').click(), '')`)
+	b.until("the dialog open", `location.hash.includes('dialog=rescore') && document.querySelector('[data-dialog="rescore"] input[data-field="title"]')`)
+	b.call("browser_press_key", map[string]any{"key": "Escape"})
+	b.until("the dialog closed", `!location.hash.includes('dialog=') && !document.querySelector('[data-dialog="rescore"] .mantine-Modal-content')`)
+	b.eval(`(document.querySelector('[data-tab="Score"]').click(), '')`)
+	b.until("the second tab", `location.hash.includes('tab=Score') && document.querySelector('[data-tab="Score"][aria-selected="true"]')`)
+	b.eval(`(document.querySelector('[data-tab="Board"]').click(), '')`)
+	b.until("the first tab again", `!location.hash.includes('tab=') && document.querySelector('[data-tab="Board"][aria-selected="true"]')`)
+	time.Sleep(500 * time.Millisecond)
+	var d map[string]float64
+	_ = json.Unmarshal([]byte(b.eval(`(() => { const d = {}; for (const [k, v] of Object.entries(window.deckDraws || {})) d[k] = v - (window.__d[k] || 0); return JSON.stringify(d) })()`)), &d)
+	t.Logf("draws across a dialog and two tabs: %v", d)
+	if d["screen"] == 0 {
+		t.Fatalf("the screen drew nothing, so the draws were not counted: %v", d)
+	}
+	if d["shell"] != 0 || d["main"] != 0 || d["island"] != 0 {
+		t.Errorf("a dialog and a tab drew the frame %v, the column %v and the island %v times", d["shell"], d["main"], d["island"])
+	}
 }

@@ -3,6 +3,7 @@
 package rights
 
 import (
+	"context"
 	"slices"
 
 	"deck2/internal/registry"
@@ -15,6 +16,8 @@ type Service struct {
 	Registry *registry.Registry
 	// StopServer stops a running MCP server by its key.
 	StopServer func(key string)
+	// Theme is the name of the theme in use, whose covers the cards of modules wear.
+	Theme func(ctx context.Context, ws int64) string
 }
 
 // Commands are the commands of rights.

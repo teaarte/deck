@@ -13,6 +13,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/egress"
 	"deck2/internal/events"
+	"deck2/internal/files"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -113,6 +114,7 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 		rows = Fold(p, rows, tr)
 		for i, r := range rows {
 			rows[i].presses(tr)
+			rows[i].id, rows[i].icon = p.ID, m.Icon
 			if last := max(r.Used, r.At); last != "" {
 				if t, err := store.ParseTime(last); err == nil {
 					rows[i].UnusedDays = max(0, int(now.Sub(t).Hours()/24))
@@ -326,10 +328,12 @@ type rightRevokeIn struct {
 	Right   string `opt:"" desc:"The right of the catalog whose unused answers go; every right when left out"`
 }
 
-// revoked is how many answers right_revoke forgot.
+// revoked is how many answers right_revoke forgot, of how many modules, and Line says it in the owner's words.
 type revoked struct {
-	OK      bool `json:"ok"`
-	Revoked int  `json:"revoked"`
+	OK      bool   `json:"ok"`
+	Revoked int    `json:"revoked"`
+	Modules int    `json:"modules"`
+	Line    string `json:"line"`
 }
 
 func (a revoked) Effect() (registry.Effect, int64) {
@@ -339,24 +343,59 @@ func (a revoked) Effect() (registry.Effect, int64) {
 	return registry.Done, 0
 }
 
-// rightRevoke forgets the answers of always of the rows of rights_list unused for unusedDays, but the master's: the
-// card that gathers them revokes them at one press. spec: GATE-019
-func (s *Service) rightRevoke(ctx context.Context, act registry.Actor, in rightRevokeIn) (any, error) {
+// unused are the rows right_revoke takes: answers of always unused for unusedDays, of one right or all, but the master's.
+func (s *Service) unused(ctx context.Context, act registry.Actor, in rightRevokeIn) ([]RightRow, error) {
 	rows, err := s.rightsList(ctx, act, rightsListIn{Project: in.Project})
 	if err != nil {
 		return nil, err
 	}
-	n := 0
+	return slices.DeleteFunc(rows, func(r RightRow) bool {
+		return r.Builtin || r.Answer != manifest.Always || r.UnusedDays < unusedDays || in.Right != "" && string(r.Right) != in.Right
+	}), nil
+}
+
+// rightRevoke forgets the answers of always of the rows of rights_list unused for unusedDays, but the master's: the
+// card that gathers them revokes them at one press. spec: GATE-019
+func (s *Service) rightRevoke(ctx context.Context, act registry.Actor, in rightRevokeIn) (any, error) {
+	rows, err := s.unused(ctx, act, in)
+	if err != nil {
+		return nil, err
+	}
+	modules := map[string]bool{}
 	for _, r := range rows {
-		if r.Builtin || r.Answer != manifest.Always || r.UnusedDays < unusedDays || in.Right != "" && string(r.Right) != in.Right {
-			continue
-		}
 		if _, err := s.rightSet(ctx, act, rightSetIn{Project: r.Project, Right: string(r.Right), Who: r.Who, Subject: r.Subject, Subjects: r.Subjects, Answer: "revoke"}); err != nil {
 			return nil, err
 		}
-		n++
+		modules[r.Project] = true
 	}
-	return revoked{OK: true, Revoked: n}, nil
+	ws := words.In(registry.Lang(ctx))
+	out := revoked{OK: true, Revoked: len(rows), Modules: len(modules),
+		Line: manifest.Tr(ws, "Nothing to revoke: every right given was used in the last 14 days")}
+	if out.Revoked > 0 {
+		out.Line = fmt.Sprintf(manifest.Tr(ws, "Rights revoked: %d, of modules: %d; each asks again when it next needs it"), out.Revoked, out.Modules)
+	}
+	return out, nil
+}
+
+// part is a line of what right_revoke takes, as the owner's yes lists it before the call.
+type part struct {
+	Kind    string `json:"kind"`
+	Name    string `json:"name"`
+	Project string `json:"project"`
+}
+
+// rightUnused lists what right_revoke takes with the same input, a line a row: its module and what it lets it do.
+// spec: GATE-019
+func (s *Service) rightUnused(ctx context.Context, act registry.Actor, in rightRevokeIn) ([]part, error) {
+	rows, err := s.unused(ctx, act, in)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]part, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, part{Kind: "right", Name: r.Module + ": " + r.Says, Project: r.Project})
+	}
+	return out, nil
 }
 
 // always says a call of right_set answers always to a right whose always takes a fresh passkey, or lets the master
@@ -474,40 +513,77 @@ func (s *Service) tell(ctx context.Context, workspace int64, mark string) {
 	}
 }
 
-// group is a right of the catalog over the modules of a workspace: how many subjects the owner gave and how many of
-// those went unused for unusedDays, in the owner's words.
+// group is a right of the catalog, or a module, over the modules of a workspace: how many subjects the owner gave and
+// how many of those went unused for unusedDays, in the owner's words.
 type group struct {
-	Right  manifest.RightName `json:"right"`
-	Title  string             `json:"title"`
-	Icon   string             `json:"icon"`
-	Given  int                `json:"given"`
-	Unused int                `json:"unused"`
-	Text   string             `json:"text"`
+	Right   manifest.RightName `json:"right,omitempty"`
+	Project string             `json:"project,omitempty"`
+	Title   string             `json:"title"`
+	Icon    string             `json:"icon"`
+	Cover   *files.Cover       `json:"cover,omitempty"`
+	Given   int                `json:"given"`
+	Unused  int                `json:"unused"`
+	Text    string             `json:"text"`
 }
 
-// rightGroups are the rights of the catalog, a group each, counted over the rows of rights_list but deck's own.
-// spec: GATE-019
-func (s *Service) rightGroups(ctx context.Context, act registry.Actor, in rightsListIn) ([]group, error) {
-	rows, err := s.rightsList(ctx, act, in)
+type rightGroupsIn struct {
+	Project string `type:"project" opt:"" desc:"Project name; every module of the workspace when left out"`
+	By      string `opt:"" enum:"right|module" desc:"A group a right of the catalog, or a module; by right when left out"`
+	Lang    string `opt:"" desc:"Language of the words, such as ru; English without one"`
+}
+
+// count adds a row given always to g, and to its unused when it went unused for unusedDays.
+func (g *group) count(r RightRow) {
+	if r.Builtin || r.Answer != manifest.Always {
+		return
+	}
+	g.Given += len(r.Subjects)
+	if r.UnusedDays >= unusedDays {
+		g.Unused += len(r.Subjects)
+	}
+}
+
+// rightGroups are the rights of the catalog, a group each, or the modules, counted over the rows of rights_list but
+// deck's own. spec: GATE-019
+func (s *Service) rightGroups(ctx context.Context, act registry.Actor, in rightGroupsIn) ([]group, error) {
+	rows, err := s.rightsList(ctx, act, rightsListIn{Project: in.Project})
 	if err != nil {
 		return nil, err
 	}
 	ws := words.In(registry.Lang(ctx))
 	tr := func(t string) string { return manifest.Tr(ws, t) }
 	out := []group{}
-	for _, c := range manifest.Catalog {
-		g := group{Right: manifest.RightName(c.Name), Title: tr(c.Title), Icon: icons[c.Name]}
+	if in.By == "module" {
+		pics, _ := s.St.Q.ListWorkspacePictures(ctx, db.ListWorkspacePicturesParams{WorkspaceID: act.Workspace, Slot: files.CoverSlot})
+		theme := ""
+		if s.Theme != nil {
+			theme = s.Theme(ctx, act.Workspace)
+		}
+		at := map[string]int{}
 		for _, r := range rows {
-			if string(r.Right) != c.Name || r.Builtin || r.Answer != manifest.Always {
+			if r.Builtin {
 				continue
 			}
-			g.Given += len(r.Subjects)
-			if r.UnusedDays >= unusedDays {
-				g.Unused += len(r.Subjects)
+			i, ok := at[r.Project]
+			if !ok {
+				i, at[r.Project] = len(out), len(out)
+				out = append(out, group{Project: r.Project, Title: r.Module, Icon: cmp.Or(r.icon, "box"), Cover: files.CoverOf(pics, r.id, theme)})
 			}
+			out[i].count(r)
 		}
-		g.Text = fmt.Sprintf(tr("given: %d · unused 14 days or more: %d"), g.Given, g.Unused)
-		out = append(out, g)
+	} else {
+		for _, c := range manifest.Catalog {
+			g := group{Right: manifest.RightName(c.Name), Title: tr(c.Title), Icon: icons[c.Name]}
+			for _, r := range rows {
+				if string(r.Right) == c.Name {
+					g.count(r)
+				}
+			}
+			out = append(out, g)
+		}
+	}
+	for i, g := range out {
+		out[i].Text = fmt.Sprintf(tr("given: %d · unused 14 days or more: %d"), g.Given, g.Unused)
 	}
 	return out, nil
 }
@@ -518,8 +594,11 @@ func (s *Service) rightsCommands() []*registry.Command {
 			"Lists the rights of deck's catalog each module declares it may ask for, the like subjects of one right and one answer in one row: what it lets the module do in deck's words, a command by its title, why in the module's, the owner's answer, always or no, or none while it asks when first used, the days it was not used and the presses of its answers; then the answers to rights no manifest names, such as a command of deck.",
 			registry.OwnerSide, s.rightsList).Brief("key", "title", "state").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Read("right_groups_list", "Rights by group",
-			"Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
-			registry.OwnerOnly, s.rightGroups).Brief("right", "title", "text").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
+			"Lists the rights of deck's catalog over the modules, a group each, or by module a module each with its cover: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
+			registry.OwnerOnly, s.rightGroups).Brief("right", "project", "title", "text").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage, events.Files, events.Settings),
+		registry.Read("right_unused_list", "Unused rights",
+			"Lists what right_revoke with the same input takes, a line a row of rights: the module and what the right lets it do; the yes of a revoke lists it first.",
+			registry.OwnerOnly, s.rightUnused).Brief("kind", "name").On(events.Projects, events.Documents, events.Calls, events.Processes, events.Usage),
 		registry.Def("right_set", "Answer a right",
 			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always).Enum("right", manifest.Names()...),

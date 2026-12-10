@@ -1689,3 +1689,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `snapshots`, `files`, `modules`, `runs`, `free`, then a row `module` a module with its `files`, `folder` and
   `caches`; `project` gives only that module's row. The folders are as of the daily walk.
   Modules: nothing.
+- 2026-12-10: `deck.right_groups_list` takes `by: "module"`, a row a module (`project`, `title`, `icon`, `cover`,
+  `given`, `unused`); `deck.right_revoke` answers `modules` and a `line` of what it revoked; the new read
+  `deck.right_unused_list` lists what `right_revoke` with the same input takes. All three are the owner's.
+  Modules: nothing.

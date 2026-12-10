@@ -54,6 +54,9 @@ type RightRow struct {
 	local bool
 	shown string
 	posts bool
+	// id and icon are those of the row's module.
+	id   int64
+	icon string
 }
 
 // RightRows are the rights m declares, a row a subject, with the owner's answers rows gives; then the answers to rights no

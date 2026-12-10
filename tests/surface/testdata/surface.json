@@ -18259,8 +18259,8 @@
     {
       "name": "deck.right_groups_list",
       "title": "Rights by group",
-      "description": "Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
-      "tool": "Lists the rights of deck's catalog over the modules, a group each: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
+      "description": "Lists the rights of deck's catalog over the modules, a group each, or by module a module each with its cover: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
+      "tool": "Lists the rights of deck's catalog over the modules, a group each, or by module a module each with its cover: how many subjects the owner gave a module always and how many of those went unused for 14 days or more; deck's own rights apart.",
       "callers": [
         "owner"
       ],
@@ -18270,6 +18270,14 @@
           "project": {
             "description": "Project name; every module of the workspace when left out",
             "format": "project",
+            "type": "string"
+          },
+          "by": {
+            "description": "A group a right of the catalog, or a module; by right when left out",
+            "enum": [
+              "right",
+              "module"
+            ],
             "type": "string"
           },
           "lang": {
@@ -18289,10 +18297,36 @@
       "result": {
         "items": {
           "properties": {
+            "cover": {
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "dark": {
+                  "type": "string"
+                },
+                "dark_color": {
+                  "type": "string"
+                },
+                "light": {
+                  "type": "string"
+                },
+                "theme": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "theme"
+              ],
+              "type": "object"
+            },
             "given": {
               "type": "integer"
             },
             "icon": {
+              "type": "string"
+            },
+            "project": {
               "type": "string"
             },
             "right": {
@@ -18320,7 +18354,6 @@
           "required": [
             "given",
             "icon",
-            "right",
             "text",
             "title",
             "unused"
@@ -18334,11 +18367,13 @@
         "documents",
         "calls",
         "processes",
-        "usage"
+        "usage",
+        "files",
+        "settings"
       ],
       "traits": [
-        "brief:right,title,text",
-        "fields:fields,lang,project",
+        "brief:right,project,title,text",
+        "fields:by,fields,lang,project",
         "read",
         "stays"
       ],
@@ -18467,6 +18502,75 @@
         "stays"
       ],
       "gate": {}
+    },
+    {
+      "name": "deck.right_unused_list",
+      "title": "Unused rights",
+      "description": "Lists what right_revoke with the same input takes, a line a row of rights: the module and what the right lets it do; the yes of a revoke lists it first.",
+      "tool": "Lists what right_revoke with the same input takes, a line a row of rights: the module and what the right lets it do; the yes of a revoke lists it first.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name; every module of the workspace when left out",
+            "format": "project",
+            "type": "string"
+          },
+          "right": {
+            "description": "The right of the catalog whose unused answers go; every right when left out",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "project": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name",
+            "project"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "projects",
+        "documents",
+        "calls",
+        "processes",
+        "usage"
+      ],
+      "traits": [
+        "brief:kind,name",
+        "fields:fields,project,right",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
     },
     {
       "name": "deck.rights_list",
@@ -23349,6 +23453,7 @@
       "deck.right_groups_list",
       "deck.right_revoke",
       "deck.right_set",
+      "deck.right_unused_list",
       "deck.rights_list",
       "deck.screen_capture",
       "deck.screen_get",

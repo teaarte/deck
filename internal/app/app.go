@@ -273,7 +273,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Theme:  a.Themes.Current,
 		Rights: rightLines, Ungranted: a.Rights.Ungranted, GrantDeclared: a.Rights.GrantDeclared, Grant: a.Rights.Grant, TellRights: a.Rights.TellRights,
 		Uploads: &a.Modules}
-	a.Rights = rights.Service{St: st, Registry: a.Registry, StopServer: a.Host.Stop}
+	a.Rights = rights.Service{St: st, Registry: a.Registry, StopServer: a.Host.Stop, Theme: a.Themes.Current}
 	a.Modules = appmodules.Service{St: st, Home: h, Gateway: a.Gateway, Snapshot: a.Snapshots.BeforeDelete, Keep: a.Files.Keep,
 		Lacks: a.Projects.Lacks}
 	a.addBuiltins()

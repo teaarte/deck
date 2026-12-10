@@ -20,8 +20,8 @@ func dockOf(b *playwright) string {
 	return strings.Join(v.Dock, ",")
 }
 
-// TestRealBrowserAModuleIsPinnedFromItsCard: the card's menu, by its always shown button or a long touch, pins a module
-// to the dock and unpins it, kept after a reload and on a second page; a drag onto the dock pins nothing.
+// TestRealBrowserAModuleIsPinnedFromItsCard: the card's menu, only while the cards are arranged and gone after Done, pins
+// and unpins a module, kept on reload and a second page; a long touch opens it; a drag onto the dock pins nothing.
 func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -35,20 +35,25 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 1000})
 	b.Open(e, "#/")
 	b.until("the cards and the dock with no pins", `document.querySelector('[data-cell="beta"]') && document.querySelector('[data-dock] [data-dock-deki]') && !document.querySelector('[data-dock-pinned]')`)
-	menuBtn := `getComputedStyle(document.querySelector('[data-card-menu="alpha"]')).opacity`
-	if got := b.eval(menuBtn); got != "1" {
-		t.Fatalf("a card's menu shows at all times, with no pointer on its card: %s", got)
+	none := `String(!!document.querySelector('[data-card-menu], [data-card-pin]'))`
+	if got := b.eval(none); got != "false" {
+		t.Fatalf("a card's menu or pin before the owner arranges the cards: %s", got)
 	}
+	b.arrange()
+	menuBtn := `getComputedStyle(document.querySelector('[data-card-menu="alpha"]')).opacity`
+	b.until("the card's menu while the cards jiggle", menuBtn+` === '1'`)
 	b.eval(`(document.querySelector('[data-card-menu="alpha"]').click(), '')`)
-	b.until("the card's menu offers the pin outside the placing", `document.querySelector('[data-card-menu-list="alpha"] [data-card-pin="alpha"]')?.innerText.trim() === '`+ru["Pin to dock"]+`'
-		&& !document.querySelector('[data-apps][data-placing]') && !document.querySelector('[data-card-menu-list="alpha"] [data-size]')`)
+	b.until("the card's menu offers the pin", `document.querySelector('[data-card-menu-list="alpha"] [data-card-pin="alpha"]')?.innerText.trim() === '`+ru["Pin to dock"]+`'`)
 	b.shot("pins-menu")
 	b.eval(`(document.querySelector('[data-card-pin="alpha"]').click(), '')`)
-	b.until("the module in the dock's pinned part", `document.querySelector('[data-dock-pinned="alpha"] + [data-dock-line]') && !document.querySelector('[data-card-menu-list]')`)
+	b.until("the module in the dock's pinned part, the cards still arranged", `document.querySelector('[data-dock-pinned="alpha"] + [data-dock-line]') && !document.querySelector('[data-card-menu-list]')
+		&& document.querySelector('[data-apps][data-placing]')`)
 	if got := dockOf(b); got != "alpha" {
 		t.Fatalf("the dock's pins after the press: %q", got)
 	}
 	b.shot("pins-pinned")
+	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
+	b.until("no menu or pin left after Done", `!document.querySelector('[data-apps][data-placing]') && !document.querySelector('[data-card-menu], [data-card-pin]')`)
 
 	b.open(b.base + "/?reload=pins#/")
 	b.until("the pin kept after a reload", `document.querySelector('[data-cell="alpha"]') && document.querySelector('[data-dock-pinned="alpha"]')`)
@@ -57,6 +62,7 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	other.Open(e, "#/")
 	other.until("the pin on a second page", `document.querySelector('[data-dock-pinned="alpha"]')`)
 
+	b.arrange()
 	b.until("the card's menu again", menuBtn+` === '1'`)
 	b.eval(`(document.querySelector('[data-card-menu="alpha"]').click(), '')`)
 	b.until("the menu of a pinned module offers its unpin", `document.querySelector('[data-card-pin="alpha"][data-pinned]')?.innerText.trim() === '`+ru["Unpin from dock"]+`'`)
@@ -66,6 +72,8 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	if got := dockOf(b); got != "" {
 		t.Fatalf("the dock's pins after the unpin: %q", got)
 	}
+	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
+	b.until("no menu left after Done", `!document.querySelector('[data-apps][data-placing]') && !document.querySelector('[data-card-menu], [data-card-pin]')`)
 
 	// A touch held on a card opens the placing with the card's menu, its pin first.
 	b.eval(`(() => { const r = document.querySelector('[data-cell="beta"] [data-app]').getBoundingClientRect();

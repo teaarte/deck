@@ -9,7 +9,7 @@ import (
 )
 
 // TestRealBrowserAFolderAndAnEmptyCardShowTheirNames: a folder's tile shows its name and modules through its button; a
-// plain card its name, icon and state; a card's menu button shows at all times, named by its module. spec: SCR-026
+// plain card its name, icon and state; while the cards are arranged its menu button shows, named by its module. spec: SCR-026
 func TestRealBrowserAFolderAndAnEmptyCardShowTheirNames(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -42,6 +42,7 @@ func TestRealBrowserAFolderAndAnEmptyCardShowTheirNames(t *testing.T) {
 			&& c.querySelector('[data-card-state]')?.innerText.trim() === '`+ru["Nothing new"]+`'; })()`)
 	menu := `(() => { const m = document.querySelector('[data-card-menu="gamma"]'); return m && getComputedStyle(m).opacity === '1' && m.checkVisibility() && m.getAttribute('aria-label'); })()`
 	name := b.eval(`document.querySelector('[data-cell="gamma"] h3').innerText.trim()`)
+	b.arrange()
 	if got := b.eval(menu); got != strings.ReplaceAll(ru["{{name}} menu"], "{{name}}", name) {
 		t.Fatalf("a card's menu button shows with no pointer over it, named by its module: %s", got)
 	}
@@ -66,7 +67,7 @@ func TestRealBrowserAnEmptyDesktopOffersTheStarters(t *testing.T) {
 }
 
 // TestRealBrowserAModuleInAFolderIsPinned: a module in an opened folder has its menu with "Pin to dock", which pins it
-// to the dock: DECK_REAL_BROWSER=1. spec: SCR-039
+// to the dock, only while the cards are arranged: DECK_REAL_BROWSER=1. spec: SCR-039
 func TestRealBrowserAModuleInAFolderIsPinned(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -83,7 +84,21 @@ func TestRealBrowserAModuleInAFolderIsPinned(t *testing.T) {
 	place(b, colsOf(b), harness.DeskCard{ID: "folder:Personal", X: 0, Y: 0, W: 1, H: 1}, harness.DeskCard{ID: "alpha", In: "Personal"},
 		harness.DeskCard{ID: "beta", In: "Personal"})
 	b.until("the folder", `document.querySelector('[data-folder-opens="Personal"]') && !document.querySelector('[data-cell="alpha"]')`)
-	b.eval(`(document.querySelector('[data-folder-opens="Personal"]').click(), '')`)
+	unfold := func() {
+		b.eval(`(document.querySelector('[data-folder-opens="Personal"]').click(), '')`)
+		b.until("the folder opened", `document.querySelector('[data-folder-open="Personal"] [data-folder-item="alpha"]')`)
+	}
+	fold := func() {
+		b.eval(`(document.querySelector('[data-folder-open="Personal"] button[aria-label]').click(), '')`)
+		b.until("the folder closed", `!document.querySelector('[data-folder-open]')`)
+	}
+	unfold()
+	if got := b.eval(`String(!!document.querySelector('[data-folder-open] [data-card-menu], [data-card-pin]'))`); got != "false" {
+		t.Fatalf("a module's menu in a folder before the owner arranges the cards: %s", got)
+	}
+	fold()
+	b.arrange()
+	unfold()
 	b.until("the module's menu in the opened folder", `document.querySelector('[data-folder-open="Personal"] [data-card-menu="alpha"]')?.checkVisibility()`)
 	b.eval(`(document.querySelector('[data-folder-open="Personal"] [data-card-menu="alpha"]').click(), '')`)
 	b.until("its pin", `document.querySelector('[data-card-menu-list="alpha"] [data-card-pin="alpha"]')?.innerText.trim() === '`+ru["Pin to dock"]+`'`)
@@ -96,4 +111,15 @@ func TestRealBrowserAModuleInAFolderIsPinned(t *testing.T) {
 	b.until("the menu closed, the folder still open", `!document.querySelector('[data-card-menu-list]') && document.querySelector('[data-folder-open="Personal"] [data-card-menu="alpha"]')`)
 	b.eval(`(document.querySelector('[data-folder-open="Personal"] [data-card-menu="alpha"]').click(), '')`)
 	b.until("its menu now unpins", `document.querySelector('[data-card-pin="alpha"][data-pinned]')?.innerText.trim() === '`+ru["Unpin from dock"]+`'`)
+	b.eval(`(document.querySelector('[data-card-pin="alpha"]').click(), '')`)
+	b.until("unpinned, the menu closed", `!document.querySelector('[data-card-menu-list]') && !document.querySelector('[data-dock-pinned]')`)
+	if b.eval(`String(!!document.querySelector('[data-folder-open]'))`) == "true" {
+		fold()
+	}
+	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
+	b.until("the cards no longer arranged", `!document.querySelector('[data-apps][data-placing]')`)
+	unfold()
+	if got := b.eval(`String(!!document.querySelector('[data-folder-open] [data-card-menu], [data-card-pin]'))`); got != "false" {
+		t.Fatalf("a module's menu in a folder left after Done: %s", got)
+	}
 }

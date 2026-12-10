@@ -321,10 +321,6 @@
   left: 2px;
 }
 
-.openedCell {
-  position: relative;
-}
-
 /* A module's state on its card: what fails, waits and runs, now or next, else that nothing is new. */
 .state {
   display: flex;

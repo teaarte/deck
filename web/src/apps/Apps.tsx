@@ -406,10 +406,8 @@ export const Apps = memo(function Apps({ hidden = false }: { hidden?: boolean })
               return (
                 <div key={c.i} data-cell={c.i}>
                   {p && draw(c.i, p, c.w, c.h, placing
-                    ? <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin} onPinned={fail(p.pin?.label)}
-                      opened={menuOf === c.i} onOpened={setMenuOf} folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />
-                    : p.pin && <CardMenu id={c.i} of={p.title} pin={p.pin} onPinned={fail(p.pin.label)} opened={menuOf === c.i}
-                      onOpened={setMenuOf} />)}
+                    && <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin} onPinned={fail(p.pin?.label)}
+                      opened={menuOf === c.i} onOpened={setMenuOf} folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />)}
                 </div>
               );
             })}
@@ -431,8 +429,8 @@ const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2
 // Sized is a card's size in cells and how its menu sets another, while the owner arranges the cards.
 interface Sized { w: number; h: number; cols: number; onSize: (id: string, w: number, h: number) => void }
 
-// CardMenu is the menu of a card, named by its module or folder: its pin to the dock, whose reply goes to onPinned,
-// and while the owner arranges the cards its size, its folder, or off the home; of a folder, its name and delete.
+// CardMenu is a card's menu while the owner arranges the cards, named by its module or folder: its pin to the dock,
+// whose reply goes to onPinned, its size, its folder, or off the home; of a folder, its name and delete.
 function CardMenu({ id, of, size, pin, onPinned, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
   id: string; of: string; size?: Sized; pin?: Action; onPinned?: (r: { error?: string }) => void; opened: boolean; onOpened: (id: string | undefined) => void;
   folders?: string[]; onFolder?: (folder: string) => void; onHide?: () => void;
@@ -516,8 +514,8 @@ function FolderTile({ name, modules, onOpen, extra }: { name: string; modules: M
   );
 }
 
-// FolderOpen is a folder opened over the home, its modules each a link with the menu that pins it to the dock; while
-// the owner arranges the cards a module comes out to the cell it is dragged to past the folder's edge, or by its button.
+// FolderOpen is a folder opened over the home, its modules each a link; while the owner arranges the cards each has
+// the menu that pins it to the dock and comes out to the cell it is dragged to past the folder's edge, or by its button.
 function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
   name?: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string, at?: { x: number; y: number }) => void; onClose: () => void;
   onPinned: (label?: string) => (r: { error?: string }) => void;
@@ -551,14 +549,7 @@ function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
             const moving = drag?.id === id;
             const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={24} /></span><Text size="sm" fw={600} lineClamp={2} ta="center">{m.title}</Text></>;
             const pin = m.pin && <CardMenu id={id} of={m.title} pin={m.pin} onPinned={onPinned(m.pin.label)} opened={menuOf === id} onOpened={setMenuOf} />;
-            if (!placing) {
-              return (
-                <div key={id} className={s.openedCell}>
-                  <a href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>
-                  {pin}
-                </div>
-              );
-            }
+            if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
             return (
               <div key={id} className={s.openedItem} data-folder-item={id} data-moving={moving || undefined}
                 style={moving ? { translate: `${drag.dx}px ${drag.dy}px` } : undefined}

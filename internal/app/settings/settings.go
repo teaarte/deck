@@ -32,12 +32,15 @@ type settingSetIn struct {
 	Name  string `desc:"The setting to change"`
 	Value string `desc:"Its new value; for a module, empty takes it back to the workspace's"`
 	// spec: OPS-018
-	Project string `type:"project" opt:"" desc:"A module whose own term of keeping this is; the workspace's without one"`
+	Project string `type:"project" opt:"" desc:"A module whose own term of keeping or daily budget this is; the workspace's without one"`
 }
 
 func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
 	if in.Project != "" {
 		return s.moduleTermSet(ctx, act, in)
+	}
+	if settings.Budgets(in.Name) {
+		return nil, registry.Invalid("%s is a daily budget of a module: give the module as project", in.Name)
 	}
 	v, err := settings.Value(in.Name, in.Value)
 	if err != nil {
@@ -60,10 +63,11 @@ func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settin
 	return s.settingsList(ctx, act, settingsListIn{})
 }
 
-// moduleTermSet sets a module's own term of keeping, or takes it back to the workspace's by an empty value.
+// moduleTermSet sets a module's own term of keeping or daily budget, or takes it back to the workspace's or to none
+// by an empty value; a budget wakes the turns it may hold no more.
 func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
-	if !settings.Keeps(in.Name) {
-		return nil, registry.Invalid("a module sets only its terms of keeping, not %s", in.Name)
+	if !settings.OfModule(in.Name) {
+		return nil, registry.Invalid("a module sets only its terms of keeping and daily budgets, not %s", in.Name)
 	}
 	p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
 	if err != nil {
@@ -80,6 +84,32 @@ func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in sett
 	}); err != nil {
 		return nil, err
 	}
+	if settings.Budgets(in.Name) {
+		s.Wake(ctx)
+	}
+	return s.settingsList(ctx, act, settingsListIn{Project: in.Project})
+}
+
+type budgetAddIn struct {
+	Project string `type:"project" desc:"The module that may spend one more daily budget today"`
+}
+
+// budgetAdd gives a module one more daily budget for today and wakes the turns its budget held. spec: MDL-051
+func (s *Service) budgetAdd(ctx context.Context, act registry.Actor, in budgetAddIn) (any, error) {
+	p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
+	if err != nil {
+		return nil, registry.NotFound("no module %q", in.Project)
+	}
+	if tokens, usd := settings.Budget(ctx, s.St.Q, act.Workspace, p.ID); tokens == 0 && usd == 0 {
+		return nil, registry.Invalid("module %s has no daily budget; setting_set with the module sets one", in.Project)
+	}
+	now := s.St.Now().In(settings.Zone(ctx, s.St.Q, act.Workspace))
+	if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		return settings.AddBudget(ctx, q, act.Workspace, p.ID, now.Format(time.DateOnly))
+	}); err != nil {
+		return nil, err
+	}
+	s.Wake(ctx)
 	return s.settingsList(ctx, act, settingsListIn{Project: in.Project})
 }
 
@@ -110,5 +140,8 @@ func (s *Service) Commands() []*registry.Command {
 			"Sets one setting of the workspace to a value.",
 			registry.OwnerOnly, s.settingsSet).Stays().
 			Enum("name", settings.Names()...),
+		registry.Def("budget_add", "Add for today",
+			"Lets a module that spent its daily budget spend one more today; its held work goes on.",
+			registry.OwnerOnly, s.budgetAdd).Stays(),
 	)
 }

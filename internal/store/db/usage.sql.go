@@ -62,6 +62,57 @@ func (q *Queries) ListProcessModelCalls(ctx context.Context, processID sql.NullI
 	return items, nil
 }
 
+const listProjectHolds = `-- name: ListProjectHolds :many
+SELECT p.id, p.name, p.paused, p.paused_until,
+    CAST(EXISTS (SELECT 1 FROM setting s WHERE s.workspace_id = p.workspace_id AND s.value != ''
+        AND s.key IN (CAST(?1 AS TEXT) || p.id, CAST(?2 AS TEXT) || p.id)) AS INTEGER) AS budgeted
+FROM project p WHERE p.workspace_id = ?3 ORDER BY p.name
+`
+
+type ListProjectHoldsParams struct {
+	TokensKey   string
+	UsdKey      string
+	WorkspaceID int64
+}
+
+type ListProjectHoldsRow struct {
+	ID          int64
+	Name        string
+	Paused      int64
+	PausedUntil string
+	Budgeted    int64
+}
+
+// The projects of a workspace with their pause, and whether the owner set one a daily budget, by the keys' prefixes given.
+func (q *Queries) ListProjectHolds(ctx context.Context, arg ListProjectHoldsParams) ([]ListProjectHoldsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listProjectHolds, arg.TokensKey, arg.UsdKey, arg.WorkspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProjectHoldsRow
+	for rows.Next() {
+		var i ListProjectHoldsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Paused,
+			&i.PausedUntil,
+			&i.Budgeted,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTurnCalls = `-- name: ListTurnCalls :many
 SELECT gen_ai_provider_name, gen_ai_request_model, gen_ai_response_model, cost_usd, subscription FROM llm_call WHERE process_id = ? AND refused = 0 ORDER BY id
 `
@@ -160,6 +211,31 @@ func (q *Queries) LogModelCall(ctx context.Context, arg LogModelCallParams) erro
 		arg.Refused,
 	)
 	return err
+}
+
+const moduleSpendSince = `-- name: ModuleSpendSince :one
+SELECT CAST(COALESCE(sum(gen_ai_usage_input_tokens + gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens,
+    CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd
+FROM llm_call WHERE workspace_id = ?1 AND created_at >= ?2 AND project_id = ?3 AND refused = 0
+`
+
+type ModuleSpendSinceParams struct {
+	WorkspaceID int64
+	Since       string
+	ProjectID   sql.NullInt64
+}
+
+type ModuleSpendSinceRow struct {
+	Tokens  int64
+	CostUsd float64
+}
+
+// What a module's calls not refused used since a time: the tokens of every call, the dollars of those not on a subscription.
+func (q *Queries) ModuleSpendSince(ctx context.Context, arg ModuleSpendSinceParams) (ModuleSpendSinceRow, error) {
+	row := q.db.QueryRowContext(ctx, moduleSpendSince, arg.WorkspaceID, arg.Since, arg.ProjectID)
+	var i ModuleSpendSinceRow
+	err := row.Scan(&i.Tokens, &i.CostUsd)
+	return i, err
 }
 
 const processSpeed = `-- name: ProcessSpeed :one

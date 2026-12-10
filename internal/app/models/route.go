@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -17,6 +18,7 @@ import (
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/modelproxy"
+	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
@@ -25,6 +27,9 @@ import (
 // Route finds where an actor's call of a model goes: the model of deck's settings the request names on its
 // connection, or the models assigned to an @role for the caller's command in order, on any connection for @.
 func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.Ask) ([]modelproxy.Hop, error) {
+	if err := s.overBudget(ctx, act); err != nil {
+		return nil, err
+	}
 	connection, asked := ask.Connection, ask.Model
 	command := ""
 	if act.ProcessID != 0 {
@@ -149,6 +154,21 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 		hops = append(hops, h)
 	}
 	return hops, nil
+}
+
+// overBudget refuses a call of a module that spent its daily budget as a limit that ends at the next midnight; the
+// health of no model changes. spec: MDL-051
+func (s *Service) overBudget(ctx context.Context, act registry.Actor) error {
+	if act.ProjectID == 0 {
+		return nil
+	}
+	day, err := process.Budgeted(ctx, s.St.Q, act.Workspace, act.ProjectID, s.St.Now())
+	if err != nil || !day.Over {
+		return err
+	}
+	p, _ := s.St.Q.GetProject(ctx, act.ProjectID)
+	return fault.New(fault.ModelLimit, fmt.Sprintf("deck: module %s spent its daily budget of %s; its calls of models wait until %s, or the owner adds one more for today",
+		p.Name, day.Budget(), day.Until.Format("2006-01-02 15:04 MST")))
 }
 
 // byHealth orders the models of a role for a call by Providers.Standing: those up in their order, then those down;

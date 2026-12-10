@@ -110,7 +110,15 @@ func wakers() map[string]waker {
 		WaitLimit: {
 			key: func(h db.ListHeldRow) string { return fmt.Sprint("limit:", h.Process.ID) },
 			free: func(r *Runner, ctx context.Context, h db.ListHeldRow) (bool, *slot) {
-				return !h.Process.WaitUntilMs.Valid || h.Process.WaitUntilMs.Int64 <= r.now().UnixMilli(), nil
+				if !h.Process.WaitUntilMs.Valid || h.Process.WaitUntilMs.Int64 <= r.now().UnixMilli() {
+					return true, nil
+				}
+				if h.Process.WaitOn != OnBudget {
+					return false, nil
+				}
+				// A module's budget frees its turns once the owner adds to it or takes it away.
+				day, err := Budgeted(ctx, r.st.Q, h.WorkspaceID, h.Process.ProjectID, r.now())
+				return err == nil && !day.Over, nil
 			}},
 		WaitProvider: {
 			key: func(h db.ListHeldRow) string { return "provider:" + h.Process.Provider },
@@ -195,7 +203,7 @@ func (r *Runner) wake(ctx context.Context) {
 			s.release(ctx)
 			continue
 		}
-		if p.WaitReason == WaitLimit {
+		if p.WaitReason == WaitLimit && p.WaitOn != OnBudget {
 			_ = r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return unpause(ctx, q, r.now(), p.Provider) })
 		}
 		t, err := r.heldTurn(ctx, p)

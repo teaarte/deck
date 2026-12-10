@@ -28,7 +28,7 @@ var verbs = map[string]button{
 	"revert": {"Back to this", "history"}, "save": {"Save", "device-floppy"}, "use": {"Use", "check"},
 	"trust": {"I checked it: trust", "shield-check"}, "distrust": {"Do not trust", "shield-x"},
 	"report": {"Report", "report-analytics"}, "rights": {"Rights", "shield-check"},
-	"later": {"Later", "clock"},
+	"later": {"Later", "clock"}, "add_today": {"Add for today", "plus"},
 }
 
 // tones are how a verb's button stands; danger for a press that takes something away.

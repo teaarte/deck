@@ -119,6 +119,10 @@ func (r *Runner) prepare(ctx context.Context, t *turn, p db.Process, trial bool,
 		fail(fault.Of(err))
 		return nil, false
 	}
+	if day, err := Budgeted(ctx, r.st.Q, proj.WorkspaceID, t.project, r.now()); err == nil && day.Over {
+		r.hold(ctx, *t, wait{reason: WaitLimit, on: OnBudget, silence: SilenceRetry, until: day.Until})
+		return nil, false
+	}
 	if !r.started(ctx, t, p, proj, fail) {
 		return nil, false
 	}

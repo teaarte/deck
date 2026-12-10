@@ -10,9 +10,11 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/fault"
 	"deck2/internal/manifest"
+	"deck2/internal/process"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
+	"deck2/internal/store/db"
 	"deck2/internal/words"
 	"deck2/master"
 )
@@ -170,15 +172,25 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 	return a, nil
 }
 
-// paused are the modules the owner paused, each "<module> paused until <time>" with Resume. spec: CMD-021
+// paused are the modules the owner paused, each "<module> paused until <time>" with Resume, and those that spent
+// their daily budget, with Add for today; a deck with no budget reads none. spec: CMD-021, MDL-051
 func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionItem, error) {
-	ps, err := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
+	ps, err := s.St.Q.ListProjectHolds(ctx, db.ListProjectHoldsParams{WorkspaceID: act.Workspace,
+		TokensKey: settings.ModulePrefix("budget_tokens"), UsdKey: settings.ModulePrefix("budget_usd")})
 	if err != nil {
 		return nil, err
 	}
 	ws, zone := words.In(registry.Lang(ctx)), settings.Zone(ctx, s.St.Q, act.Workspace)
 	out := []attentionItem{}
 	for _, p := range ps {
+		if p.Budgeted != 0 {
+			if day, err := process.Budgeted(ctx, s.St.Q, act.Workspace, p.ID, s.St.Now()); err == nil && day.Over {
+				until := day.Until.In(zone).Format("2006-01-02 15:04")
+				out = append(out, attentionItem{Project: p.Name, State: statePaused, Count: 1, pause: settings.PauseSeen(p.Name, "budget-"+store.Time(day.Until)),
+					Line: fmt.Sprintf(manifest.TrText(ws, "%s spent its daily budget; its model calls wait until %s"), p.Name, until),
+					Open: manifest.Call("add_today", registry.Deck("budget_add"), map[string]any{"project": p.Name})})
+			}
+		}
 		if p.Paused == 0 {
 			continue
 		}
@@ -265,7 +277,7 @@ func (s *Service) attentionCommands() []*registry.Command {
 			registry.OwnerSide, s.attentionGet).On(events.Asks, events.Feed, events.Processes, events.Health, events.Projects).
 			Follows(registry.Deck("asks_list"), registry.Deck("feed_list"), registry.Deck("processes_list")),
 		registry.Read("project_pauses_list", "Paused modules",
-			"Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
+			"Lists the modules the owner paused or that spent their daily budget, each with its line of when the pause ends and its button, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
 			registry.OwnerSide, s.pausesList).Brief("project", "state", "line").Untooled().On(events.Projects, events.Settings),
 	}
 }

@@ -1725,3 +1725,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   run with a result or an error ends it.
   Modules: a script whose source fails (a site that refuses, a page that changed) reports it as `{"error"}` with a
   non-zero exit, never as an empty result.
+- 2026-12-10: the owner may give a module a daily budget, `setting_set` with the module and `budget_tokens` (every
+  call of its models, a subscription's too) or `budget_usd` (its paid calls); none by default. Once either is spent
+  that day (the workspace's `time_zone`), its new agent turns wait as a limit (`wait.on` `daily budget`) until the
+  next midnight and go on in the same session; a script's or `model_call`'s call is refused with `model.limit`
+  naming the end. The owner's `budget_add` adds one more for today; Today shows the module as paused.
+  Modules: a script that calls models treats `model.limit` as a stop for the day, not a failure to retry.

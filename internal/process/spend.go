@@ -4,10 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
+	"deck2/internal/money"
 	"deck2/internal/provider"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -95,4 +99,46 @@ func Spent[T any](calls []T, of func(T) (cost sql.NullFloat64, subscription bool
 		subscribed = &sub
 	}
 	return paid, subscribed
+}
+
+// OnBudget is what a turn held by its module's daily budget waits on, beside the wait of a limit.
+const OnBudget = "daily budget"
+
+// Day is what a module used today against its daily budget, raised by the owner's additions: Over once either sum
+// is spent, until the next midnight of the workspace's zone. spec: MDL-051
+type Day struct {
+	Tokens, Used int64
+	USD, Paid    float64
+	Over         bool
+	Until        time.Time
+}
+
+// Budgeted reads a module's day; one with no budget is never over, and its day is read no further.
+func Budgeted(ctx context.Context, q *db.Queries, workspace, project int64, now time.Time) (Day, error) {
+	tokens, usd := settings.Budget(ctx, q, workspace, project)
+	if tokens == 0 && usd == 0 {
+		return Day{}, nil
+	}
+	local := now.In(settings.Zone(ctx, q, workspace))
+	midnight := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, local.Location())
+	times := 1 + settings.Added(ctx, q, workspace, project, midnight.Format(time.DateOnly))
+	spent, err := q.ModuleSpendSince(ctx, db.ModuleSpendSinceParams{WorkspaceID: workspace, Since: store.Time(midnight), ProjectID: store.ID(project)})
+	if err != nil {
+		return Day{}, err
+	}
+	d := Day{Tokens: tokens * times, USD: usd * float64(times), Used: spent.Tokens, Paid: spent.CostUsd, Until: midnight.AddDate(0, 0, 1)}
+	d.Over = d.Tokens > 0 && d.Used >= d.Tokens || d.USD > 0 && d.Paid >= d.USD
+	return d, nil
+}
+
+// Budget is the day's budget as the owner reads it: its tokens and its dollars.
+func (d Day) Budget() string {
+	var out []string
+	if d.Tokens > 0 {
+		out = append(out, fmt.Sprintf("%d tokens", d.Tokens))
+	}
+	if d.USD > 0 {
+		out = append(out, money.Dollars(d.USD))
+	}
+	return strings.Join(out, " and ")
 }

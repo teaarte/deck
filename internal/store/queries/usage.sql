@@ -88,3 +88,18 @@ DELETE FROM llm_call WHERE workspace_id = sqlc.arg(workspace_id) AND created_at 
 SELECT CAST(count(*) AS INTEGER) AS calls, CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd,
     CAST(COALESCE(max(created_at), '') AS TEXT) AS last_at
 FROM llm_call WHERE project_id = sqlc.arg(project_id) AND created_at >= sqlc.arg(since) AND subscription = 0 AND refused = 0;
+
+
+-- name: ModuleSpendSince :one
+-- What a module's calls not refused used since a time: the tokens of every call, the dollars of those not on a subscription.
+SELECT CAST(COALESCE(sum(gen_ai_usage_input_tokens + gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens,
+    CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd
+FROM llm_call WHERE workspace_id = sqlc.arg(workspace_id) AND created_at >= sqlc.arg(since) AND project_id = sqlc.arg(project_id) AND refused = 0;
+
+
+-- name: ListProjectHolds :many
+-- The projects of a workspace with their pause, and whether the owner set one a daily budget, by the keys' prefixes given.
+SELECT p.id, p.name, p.paused, p.paused_until,
+    CAST(EXISTS (SELECT 1 FROM setting s WHERE s.workspace_id = p.workspace_id AND s.value != ''
+        AND s.key IN (CAST(sqlc.arg(tokens_key) AS TEXT) || p.id, CAST(sqlc.arg(usd_key) AS TEXT) || p.id)) AS INTEGER) AS budgeted
+FROM project p WHERE p.workspace_id = sqlc.arg(workspace_id) ORDER BY p.name;

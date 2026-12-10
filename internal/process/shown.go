@@ -44,6 +44,8 @@ func Show(p db.Process, question string, long bool, tr func(string) string) Show
 		s.Word = say("waits for you")
 	case Waits(p, WaitSignIn):
 		s.Word = say("waits for a login")
+	case Waits(p, WaitLimit) && p.WaitOn == OnBudget:
+		s.Word = say("paused: its module spent its daily budget")
 	case Waits(p, WaitLimit):
 		s.Word = say("paused on a usage limit")
 	case Waits(p, WaitProvider):

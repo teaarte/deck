@@ -38,6 +38,8 @@ type def struct {
 	// zone marks a setting whose value is the name of a time zone; link one whose value is an https address, cleared
 	// by an empty one; keep a term of keeping, which a module may set otherwise.
 	zone, link, keep bool
+	// budget marks a daily budget, set only for a module, none when empty; money one of dollars.
+	budget, money bool
 	// of is its default; ttl is deck's own wait of a confirmation.
 	of func(ttl time.Duration) any
 }
@@ -67,6 +69,10 @@ var defs = []def{
 	keeping("keep_runs_days", "Days a run keeps its whole input and result, and the journal of calls, spend and notes its rows; after, a run's start", journalKept, 3650, days),
 	keeping("keep_transcripts_days", "Days the transcripts of the agents' programs stay", 30, 3650, days),
 	keeping("keep_caches_days", "Days a cache of a module stays untouched", cachesKept, 3650, days),
+	{name: "budget_tokens", title: "Tokens a day the module's models may use, every call counted; none when empty", min: 1, max: 1e12,
+		steps: []string{"100000", "1000000", "10000000", "100000000"}, budget: true, of: func(time.Duration) any { return "" }},
+	{name: "budget_usd", title: "Dollars a day the module's paid calls of models may cost; none when empty", min: 0, max: 1e6,
+		steps: []string{"1", "5", "10", "50"}, budget: true, money: true, of: func(time.Duration) any { return "" }},
 }
 
 // days are the terms of keeping offered to pick.
@@ -93,8 +99,13 @@ func get(ctx context.Context, q *db.Queries, workspace int64, name string, ttl t
 	return d.of(ttl)
 }
 
-// moduleKey is where a module's own term of keeping is kept.
-func moduleKey(name string, project int64) string { return fmt.Sprintf("setting:%s@%d", name, project) }
+// moduleKey is where a module's own setting is kept; ModulePrefix, the same without the module.
+func moduleKey(name string, project int64) string {
+	return fmt.Sprintf("%s%d", ModulePrefix(name), project)
+}
+
+// ModulePrefix is the key of a module's own setting name before the module's id.
+func ModulePrefix(name string) string { return "setting:" + name + "@" }
 
 // Keep is a term of keeping of a module: its own when the owner set one, else that of the workspace, else its default.
 // spec: OPS-018
@@ -107,13 +118,48 @@ func Keep(ctx context.Context, q *db.Queries, workspace, project int64, name str
 	return get(ctx, q, workspace, name, 0).(int64)
 }
 
-// Keeps says a setting is a term of keeping, which a module may set otherwise.
-func Keeps(name string) bool {
+// OfModule says a module may set a setting of its own: a term of keeping or a daily budget.
+func OfModule(name string) bool {
 	i := slices.IndexFunc(defs, func(d def) bool { return d.name == name })
-	return i >= 0 && defs[i].keep
+	return i >= 0 && (defs[i].keep || defs[i].budget)
 }
 
-// SetOf stores a module's own term of keeping Value gave; empty takes it back to that of the workspace.
+// Budgets says a setting is a daily budget, which only a module has.
+func Budgets(name string) bool {
+	i := slices.IndexFunc(defs, func(d def) bool { return d.name == name })
+	return i >= 0 && defs[i].budget
+}
+
+// Budget is the daily budget the owner set a module, in tokens and in dollars, zero for none. spec: MDL-051
+func Budget(ctx context.Context, q *db.Queries, workspace, project int64) (tokens int64, usd float64) {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey("budget_tokens", project)})
+	tokens, _ = strconv.ParseInt(v, 10, 64)
+	v, _ = q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey("budget_usd", project)})
+	usd, _ = strconv.ParseFloat(v, 64)
+	return max(tokens, 0), max(usd, 0)
+}
+
+// addedKey keeps how many more daily budgets the owner added a module for one day: "<day> <n>".
+const addedKey = "budget_added"
+
+// Added is how many more daily budgets the owner added a module for day, a date of the workspace's zone.
+func Added(ctx context.Context, q *db.Queries, workspace, project int64, day string) int64 {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey(addedKey, project)})
+	on, n, _ := strings.Cut(v, " ")
+	if on != day {
+		return 0
+	}
+	added, _ := strconv.ParseInt(n, 10, 64)
+	return added
+}
+
+// AddBudget adds a module one more daily budget for day.
+func AddBudget(ctx context.Context, q *db.Queries, workspace, project int64, day string) error {
+	n := Added(ctx, q, workspace, project, day) + 1
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: moduleKey(addedKey, project), Value: fmt.Sprintf("%s %d", day, n)})
+}
+
+// SetOf stores a module's own setting Value gave; empty takes a term back to that of the workspace, a budget to none.
 func SetOf(ctx context.Context, q *db.Queries, workspace, project int64, name, value string) error {
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: moduleKey(name, project), Value: value})
 }
@@ -360,6 +406,13 @@ func (d def) value(text string) (string, error) {
 		}
 		return text, nil
 	}
+	if d.money {
+		f, err := strconv.ParseFloat(strings.TrimPrefix(text, "$"), 64)
+		if err != nil || f <= 0 || f > float64(d.max) {
+			return "", registry.Invalid("%s is a sum of dollars above 0, up to %d", d.name, d.max)
+		}
+		return strconv.FormatFloat(f, 'f', -1, 64), nil
+	}
 	n, err := strconv.ParseInt(text, 10, 64)
 	if err != nil || n < d.min || n > d.max {
 		return "", registry.Invalid("%s is from %d to %d", d.name, d.min, d.max)
@@ -382,16 +435,23 @@ func List(ctx context.Context, q *db.Queries, workspace int64, ttl time.Duration
 	out := make([]View, 0, len(defs))
 	ws := words.In(lang)
 	for _, d := range defs {
-		out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: get(ctx, q, workspace, d.name, ttl), Default: d.of(ttl), Options: append(d.options, d.steps...)})
+		if !d.budget {
+			out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: get(ctx, q, workspace, d.name, ttl), Default: d.of(ttl), Options: append(d.options, d.steps...)})
+		}
 	}
 	return out
 }
 
-// ListOf is the terms of keeping of a module, titled in lang: its own or the workspace's, whose is its default.
+// ListOf is the terms of keeping of a module, titled in lang: its own or the workspace's, whose is its default; then
+// its daily budgets, empty for none.
 func ListOf(ctx context.Context, q *db.Queries, workspace, project int64, lang string) []View {
 	out := []View{}
 	ws := words.In(lang)
 	for _, d := range defs {
+		if d.budget {
+			v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey(d.name, project)})
+			out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: v, Default: "", Options: d.steps})
+		}
 		if d.keep {
 			out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: Keep(ctx, q, workspace, project, d.name),
 				Default: get(ctx, q, workspace, d.name, 0), Options: d.steps})

@@ -1578,6 +1578,34 @@
       }
     },
     {
+      "name": "deck.budget_add",
+      "title": "Add for today",
+      "description": "Lets a module that spent its daily budget spend one more today; its held work goes on.",
+      "tool": "Lets a module that spent its daily budget spend one more today; its held work goes on.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "The module that may spend one more daily budget today",
+            "format": "project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:project",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.call_explain",
       "title": "Explain a call",
       "description": "Says how deck would decide a call of a command now, without making it: the row of its one table of decisions (in_deck, owner, cleared, refused, draft, draft_tool, undeclared, denied, always, for_work, pressed, in_force, ask), what that row does (run, show, refuse, unchanged, ask), why, the facts deck read, the right of its catalog an answer goes to and what the call acts on; for a turn that read text from outside deck, why in one line (its source and the module it passed through) and trust, the module whose project_trust takes the mark off.",
@@ -17059,8 +17087,8 @@
     {
       "name": "deck.project_pauses_list",
       "title": "Paused modules",
-      "description": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
-      "tool": "Lists the modules the owner paused, each with its line of when the pause ends and Resume, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
+      "description": "Lists the modules the owner paused or that spent their daily budget, each with its line of when the pause ends and its button, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
+      "tool": "Lists the modules the owner paused or that spent their daily budget, each with its line of when the pause ends and its button, as attention_get gives them, but those the owner said Got it to, until their pause changes; seen is the mark setting_set keeps once the owner says Got it to the row.",
       "callers": [
         "owner",
         "master"
@@ -19325,6 +19353,8 @@
               "keep_runs_days",
               "keep_transcripts_days",
               "keep_caches_days",
+              "budget_tokens",
+              "budget_usd",
               "seen_pauses",
               "seen_aside"
             ],
@@ -19335,7 +19365,7 @@
             "type": "string"
           },
           "project": {
-            "description": "A module whose own term of keeping this is; the workspace's without one",
+            "description": "A module whose own term of keeping or daily budget this is; the workspace's without one",
             "format": "project",
             "type": "string"
           }
@@ -23414,6 +23444,7 @@
       "deck.auto_mode_set",
       "deck.browser_login",
       "deck.browser_login_finish",
+      "deck.budget_add",
       "deck.call_explain",
       "deck.calls_list",
       "deck.chat_block_show",

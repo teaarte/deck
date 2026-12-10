@@ -119,6 +119,8 @@ func TestAMissingLoginAsksOnlyToSignIn(t *testing.T) {
 	e.Grant("other", "login", "claude-code")
 	e.WaitState(e.Start("other", "work", nil), "waiting:sign_in")
 	e.WaitState(e.Start("plain", "work", nil), "waiting:right")
+	// The self-check deck ran on the failed turn ends first, so it does not write its row over the test's.
+	e.Settle()
 	// The self-check of the CLI says what a CLI signed out says: its row goes, then the row of a login missing.
 	e.SQL(`DELETE FROM health WHERE subject = 'provider:claude-code'`)
 	// The row of a login missing, as the self-check writes it.

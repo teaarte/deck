@@ -97,7 +97,8 @@ is `title` of `deck.connection_set` or `deck.agent_set`.
 
 ## Cloud or own: by how often
 
-A rare task of a niche model — a cloud API, under `money` of the module. A task that runs often — a model of the
+A rare task of a niche model — a cloud API, under `money` of the module. A role whose models are all free or local
+deck grants by itself; `run_usd` matters for paid ones. A task that runs often — a model of the
 owner's machine, when a ready server for it exists. The owner chooses. Count with `spend_list` (calls and cost by
 project, command and model; `fields` `["project", "command", "model", "calls", "cost_usd"]`) and `spend_days_list` (by day): a paid model a command calls every day for weeks you name
 in a note of the feed (`owner_notify`) with its calls and cost and the server that would take it; the owner decides.

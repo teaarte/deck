@@ -26,8 +26,8 @@ import (
 
 // Models is what rights needs of the models (models.Service).
 type Models interface {
-	// OnMoney are the models a subject of money of a module stands on now, in order, and which of them cost nothing.
-	OnMoney(ctx context.Context, workspace, project int64, subject string) (names []string, free []bool, err error)
+	// OnMoney are the models a subject of money of a module stands on now, read by q, and which of them cost nothing.
+	OnMoney(ctx context.Context, q *db.Queries, workspace, project int64, subject string) (names []string, free []bool, err error)
 }
 
 type rightDetailsIn struct {
@@ -225,7 +225,7 @@ func (s *Service) money(ctx context.Context, p db.Project, m *manifest.Manifest,
 	if len(budget) > 0 {
 		v.Budget = fmt.Sprintf(tr("daily budget: %s"), strings.Join(budget, " · "))
 	}
-	names, free, err := s.Models.OnMoney(ctx, p.WorkspaceID, p.ID, v.Subject)
+	names, free, err := s.Models.OnMoney(ctx, s.St.Q, p.WorkspaceID, p.ID, v.Subject)
 	if err != nil {
 		return err
 	}

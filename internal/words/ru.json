@@ -348,6 +348,7 @@
   "it acts in your name: %s": "действует от твоего имени: %s",
   "it calls other modules and changes their data, manifests, documents, runs and triggers: %s": "вызывает другие модули и меняет их данные, манифесты, документы, запуски и триггеры: %s",
   "asks you the first time": "спросит при первом использовании",
+  "free models only": "только бесплатные модели",
   "you said no": "ты ответил «нет»",
   "Always let %s: %s": "Всегда разрешать %s: %s",
   "Rights of modules": "Права модулей",

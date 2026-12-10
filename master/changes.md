@@ -1742,3 +1742,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   under the button's label, not what it "deletes for good".
   Modules: a dialog hidden by a `when` on a param only so that its button does not show takes `button: false` and
   drops that `when`.
+- 2026-12-11: `money` on free and local models needs no answer of the owner: deck grants it by itself when a module
+  is enabled, to each subject whose models are all free or local, and at a call that reaches only those; the Rights
+  row says "free models only". A call that may reach a paid model on that subject still asks, and a no stays.
+  Modules: nothing; `run_usd` matters only for paid models.

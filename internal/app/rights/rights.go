@@ -441,10 +441,39 @@ func (s *Service) printOf(ctx context.Context, p db.Project, n registry.Need) st
 	return ""
 }
 
-// GrantDeclared answers always to every right m declares whose always takes no fresh passkey, but those the owner
-// answered already: what enabling a module gives it; the rest the owner answers when first used or in its rights.
+// GrantDeclared answers always to every right m declares whose always takes no fresh passkey, and to money on free
+// models (grantFree), but those answered already: what enabling a module gives it; the rest asks when first used.
 func (s *Service) GrantDeclared(ctx context.Context, q *db.Queries, act registry.Actor, p db.Project, m *manifest.Manifest) error {
-	return s.Grant(ctx, q, act, p, m, func(n registry.Need) bool { return !m.Keyed(n) })
+	if err := s.Grant(ctx, q, act, p, m, func(n registry.Need) bool { return !m.Keyed(n) }); err != nil {
+		return err
+	}
+	return s.grantFree(ctx, q, p, m)
+}
+
+// grantFree answers always on the print Free, by deck and with no passkey, to each subject of money m declares whose
+// models now are all free or local, but those answered already. spec: MDL-041, DMOD-014
+func (s *Service) grantFree(ctx context.Context, q *db.Queries, p db.Project, m *manifest.Manifest) error {
+	granted, err := docs.Grants(ctx, q, p.ID)
+	if err != nil {
+		return err
+	}
+	for _, subject := range m.Uses() {
+		n := registry.Need{Right: manifest.Money, Subject: subject, Print: manifest.Free}
+		if _, ok := granted.Answered(n); ok {
+			continue
+		}
+		_, free, err := s.Models.OnMoney(ctx, q, p.WorkspaceID, p.ID, subject)
+		if err != nil {
+			return err
+		}
+		if len(free) == 0 || slices.Contains(free, false) {
+			continue
+		}
+		if err := docs.Grant(ctx, q, registry.OwnerIn(p.WorkspaceID), p.ID, n, manifest.Always, nil, s.St.Now()); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Grant answers always to the rights m declares that give says, but those the owner answered already.

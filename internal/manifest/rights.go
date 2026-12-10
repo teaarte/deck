@@ -25,6 +25,10 @@ const (
 	No     = "no"
 )
 
+// Free is the print of a call of a model whose hops are all free or local: deck's own always on money holds to it,
+// so a call that may reach a paid model asks. spec: MDL-041
+const Free = "free"
+
 // Grant is an answer of the owner to a right of a module on one subject, to the print of the subject; Local are the local
 // addresses the owner saw a name lead to, Marked an always that also holds on a turn that read text from outside.
 type Grant struct {
@@ -113,6 +117,17 @@ func (g Grants) Denies(n registry.Need) bool {
 	return slices.ContainsFunc(g, func(x Grant) bool {
 		return x.Answer == No && x.Right == n.Right && x.Who == whom(n.Right, n.Who) && x.Subject == n.Subject
 	})
+}
+
+// Answered is the answer to need on its subject, of the owner or deck's on free models, and whether there is one.
+func (g Grants) Answered(n registry.Need) (Grant, bool) {
+	i := slices.IndexFunc(g, func(x Grant) bool {
+		return x.Right == n.Right && x.Who == whom(n.Right, n.Who) && x.Subject == n.Subject
+	})
+	if i < 0 {
+		return Grant{}, false
+	}
+	return g[i], true
 }
 
 // Gives says the owner answered always to need on its subject itself, declared or not: a command of deck or a site

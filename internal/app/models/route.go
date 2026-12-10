@@ -21,6 +21,7 @@ import (
 	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
 
@@ -219,8 +220,8 @@ func (s *Service) hop(ctx context.Context, workspace int64, m db.Model, c db.Con
 	return h, nil
 }
 
-// moneyNeeds are the rights of money an agent's call of a model needs, which its module declares; none for others'
-// calls, which the owner set up, nor for a trial or draft's call that reaches only free or local models.
+// moneyNeeds are the rights of money an agent's call of a model needs, which its module declares, by grantFree when it
+// reaches only free or local models; none for others' calls, nor for a trial or draft's call that reaches only those.
 func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, _ registry.Subject, input json.RawMessage) ([]registry.Need, error) {
 	if act.Kind != registry.Agent {
 		return nil, nil
@@ -230,7 +231,60 @@ func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, _ registry
 			return nil, err
 		}
 	}
-	return s.spends(ctx, act, input)
+	needs, err := s.spends(ctx, act, input)
+	if err != nil || act.Trial || len(needs) == 0 {
+		return needs, err
+	}
+	if free, err := s.free(ctx, act, input); err != nil || !free {
+		return needs, nil
+	}
+	return s.grantFree(ctx, act, needs)
+}
+
+// grantFree puts the print Free on the needs of an enabled module's call, but those answered otherwise, and answers
+// always to the unanswered, a line of deck's in the journal. spec: MDL-041, DGATE-029
+func (s *Service) grantFree(ctx context.Context, act registry.Actor, needs []registry.Need) ([]registry.Need, error) {
+	p, err := s.St.Q.GetProject(ctx, act.ProjectID)
+	if err != nil || p.Status != store.ProjectEnabled {
+		return needs, err
+	}
+	granted, err := docs.Grants(ctx, s.St.Q, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	var give []registry.Need
+	for i, n := range needs {
+		g, ok := granted.Answered(n)
+		if ok && (g.Answer != manifest.Always || g.Print != manifest.Free) {
+			continue
+		}
+		needs[i].Print = manifest.Free
+		if !ok {
+			give = append(give, needs[i])
+		}
+	}
+	if len(give) == 0 {
+		return needs, nil
+	}
+	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		now := s.St.Now()
+		for _, n := range give {
+			if err := docs.Grant(ctx, q, registry.OwnerIn(act.Workspace), p.ID, n, manifest.Always, nil, now); err != nil {
+				return err
+			}
+			params, _ := json.Marshal(map[string]string{"project": p.Name, "right": n.Right, "subject": n.Subject, "answer": manifest.Always, "print": manifest.Free})
+			if _, err := q.LogToolCall(ctx, db.LogToolCallParams{CreatedAt: store.Time(now), WorkspaceID: act.Workspace, ProcessID: store.ID(act.ProcessID),
+				ProjectID: store.ID(p.ID), Actor: "deck", Tool: registry.Deck("right_set"), Need: n.Right, Subject: n.Subject, Count: 1, Outcome: "done",
+				Params: string(params)}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return needs, nil
 }
 
 // route is where a call of a model goes: the hops the proxy found already, else those of what it asks.

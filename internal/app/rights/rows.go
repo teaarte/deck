@@ -50,8 +50,9 @@ type RightRow struct {
 	// Marked says an answer of always to the network also holds on a turn that read text from outside.
 	Marked bool `json:"marked,omitempty"`
 	// local marks an answer of always to a name deck found led into the local network; shown is the subject as the
-	// owner reads it; posts says a read of the module sends a body on it.
+	// owner reads it; posts says a read of the module sends a body on it; free marks deck's always on free models.
 	local bool
+	free  bool
 	shown string
 	posts bool
 	// id and icon are those of the row's module.
@@ -88,6 +89,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
 				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Addrs != "" && g.Answer == manifest.Always
 				v.Marked = g.Marked != 0 && g.Answer == manifest.Always
+				v.free = g.Answer == manifest.Always && g.Print == manifest.Free
 			}
 			if v.local {
 				v.Says = manifest.Says(tr, d.Right, d.Who, []string{subject}, subject)
@@ -119,6 +121,9 @@ func (v *RightRow) state(p db.Project, tr func(string) string) {
 	switch {
 	case p.Builtin == 1:
 		state = "deck's own"
+	case v.free:
+		// spec: MDL-041
+		state = "free models only"
 	case state != "":
 	case v.Key:
 		state = "asks you; always with your passkey"
@@ -138,9 +143,9 @@ func (v *RightRow) state(p db.Project, tr func(string) string) {
 // first of them: their subjects in Subjects, the whys apart, the last answer and use. spec: GATE-019
 func Fold(p db.Project, rows []RightRow, tr func(string) string) []RightRow {
 	out := make([]RightRow, 0, len(rows))
-	at := map[[9]string]int{}
+	at := map[[10]string]int{}
 	for _, r := range rows {
-		key := [9]string{string(r.Right), r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked), ""}
+		key := [10]string{string(r.Right), r.Who, r.Answer, fmt.Sprint(r.Declared), fmt.Sprint(r.Key), fmt.Sprint(r.Exit), fmt.Sprint(r.local), fmt.Sprint(r.Marked), "", fmt.Sprint(r.free)}
 		if r.posts {
 			key[8] = r.Subject
 		}

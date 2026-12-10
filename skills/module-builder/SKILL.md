@@ -485,8 +485,9 @@ right. deck's catalog:
 | `modules` | another module, `module.command` |
 
 Ask for roles such as `@text` or `@image` (the roles of `models_list` but agent, search and widget), not the
-owner's connections or model names. Give `money` a `run_usd` the work needs: past it an agent's call waits for the
-owner's once and a script's call is refused. Enabling grants what takes no passkey; which answers of always take
+owner's connections or model names. `money` on free and local models deck grants by itself, at enabling and at a
+call that reaches only those; a call that may reach a paid model asks. Give `money` a `run_usd` the work needs on
+paid models: past it an agent's call waits for the owner's once and a script's call is refused. Enabling grants what takes no passkey; which answers of always take
 one the description of `right` in `manifest_format_get` says. `network` on `*` and the data of other modules the
 owner grants in Access → Rights; `login`, `money`, `send`, `modules` and the network of agents the owner answers
 when first used: once, for this work, always or no (a no is kept). A turn that needs a login or its agents' network waits for that answer before it starts. A

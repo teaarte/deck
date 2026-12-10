@@ -11,7 +11,8 @@ such as `http://192.168.1.20:11434/v1`, and the network and the open port are yo
 ## Pairing a node
 
 1. On deck's machine run `deck pair --node --name Mac` (in Docker: `docker compose exec deck deck pair --node --name
-   Mac`), or pair a node in Settings → Devices. It prints a command with a code that works once, within ten minutes.
+   Mac`), or in Settings → Devices → Pair a device choose a node. It gives a command with a code that works once,
+   within ten minutes.
 2. On the node's machine, download the plain binary of [the release](https://github.com/teaarte/deck/releases) for
    it (`deck-darwin-arm64`, `deck-linux-amd64` or `deck-linux-arm64`) into a folder it stays
    in, since the service runs it from there, and make it executable:
@@ -27,8 +28,8 @@ such as `http://192.168.1.20:11434/v1`, and the network and the open port are yo
    its agents and folders, such as
    `./deck -join https://deck.example.com <code> --install --allow 8178,8190,claude-code,~/code/repo`
    (for deck on the same Mac, `./deck -join http://127.0.0.1:7700 <code> --install …`).
-4. In Settings → Models → Connections set **Node** of each connection the node's machine serves, its address as on
-   that machine, such as `http://127.0.0.1:8178` for whisper.
+4. In Settings → Models → Accounts, add your server (or edit its account) for each server the node's machine runs,
+   set its **Node**, and give its address as on that machine, such as `http://127.0.0.1:8178` for whisper.
 
 The node keeps the list of what it allows itself, in `~/.deck2-node/state/node/allowed` (an edit there holds at once);
 deck never widens it, and a call to anything not on it is refused, with a row in Settings → Health of what to add. The

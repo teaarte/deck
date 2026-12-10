@@ -47,6 +47,7 @@ type Service struct {
 	St      *store.Store
 	MCPBase string
 	loans   loans
+	probes  probes
 	// Origins are the addresses of deck.
 	Origins func() []auth.Origin
 	// PushNew pushes what came since the last push of a workspace.

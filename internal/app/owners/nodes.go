@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"deck2/internal/events"
@@ -59,9 +60,34 @@ func (s *Service) Nodes(ctx context.Context) {
 	}
 }
 
+// probes numbers the writes of each node's row, so only the newest one started writes it.
+type probes struct {
+	mu   sync.Mutex
+	last map[int64]uint64
+}
+
+// next is the number of a write of a node's row that starts now.
+func (p *probes) next(device int64) uint64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.last == nil {
+		p.last = map[int64]uint64{}
+	}
+	p.last[device]++
+	return p.last[device]
+}
+
+// newest says whether n is still the newest write started for the node.
+func (p *probes) newest(device int64, n uint64) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.last[device] == n
+}
+
 // nodeHealth writes the row of a node: online or not since when, the connections it serves and what to do; a revoked
 // node has none.
 func (s *Service) nodeHealth(ctx context.Context, device int64) {
+	n := s.probes.next(device)
 	d, err := s.St.Q.NodeByID(ctx, device)
 	if err != nil {
 		return
@@ -193,9 +219,10 @@ func (s *Service) nodeHealth(ctx context.Context, device int64) {
 			text = fmt.Sprintf("%s; the turns and scripts of its folders wait for it", text)
 		}
 	}
-	// A node that came or went since st was read has a newer write of its own, which this one must not follow.
+	// A node that came or went since st was read, or a write started later from newer connections, has a newer write
+	// of its own, which this one must not follow.
 	if err := s.St.Tx(context.WithoutCancel(ctx), func(ctx context.Context, q *db.Queries) error {
-		if now := s.Hub.State(device); now.Online != st.Online || !now.Since.Equal(st.Since) {
+		if now := s.Hub.State(device); now.Online != st.Online || !now.Since.Equal(st.Since) || !s.probes.newest(device, n) {
 			return nil
 		}
 		_, err := health.Set(ctx, q, s.St.Now(), of, subject, status, text)

@@ -196,20 +196,18 @@ func SetTheme(ctx context.Context, q *db.Queries, workspace int64, name string) 
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: themeKey, Value: name})
 }
 
-// removed is the value of an account's off key the owner removed while deck keeps it itself.
-const removed = "removed"
+// Removed is the state of an account the owner removed while deck keeps it itself: a CLI's built-in login, one on a
+// node, an agent deck ships.
+const Removed = "removed"
 
-// ProviderOff says the owner turned an account of the workspace off, or removed it.
-func ProviderOff(ctx context.Context, q *db.Queries, workspace int64, account string) bool {
-	v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: offKey(account)})
-	return err == nil && v != ""
-}
-
-// ProviderRemoved says the owner removed an account deck keeps itself: a CLI's built-in login, one on a node, an agent
-// deck ships.
-func ProviderRemoved(ctx context.Context, q *db.Queries, workspace int64, account string) bool {
-	v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: offKey(account)})
-	return err == nil && v == removed
+// Offs are the accounts of the workspace the owner turned off, each "1", or Removed; one read.
+func Offs(ctx context.Context, q *db.Queries, workspace int64) map[string]string {
+	rows, _ := q.ListOffSettings(ctx, workspace)
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
+		out[strings.TrimPrefix(r.Key, offKey(""))] = r.Value
+	}
+	return out
 }
 
 // SetProviderOff turns an account of the workspace off or on again; on brings a removed one back too.
@@ -223,7 +221,7 @@ func SetProviderOff(ctx context.Context, q *db.Queries, workspace int64, account
 
 // RemoveProvider removes an account deck keeps itself: it is off and shows no card until it is turned on again.
 func RemoveProvider(ctx context.Context, q *db.Queries, workspace int64, account string) error {
-	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: offKey(account), Value: removed})
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: offKey(account), Value: Removed})
 }
 
 func titleKey(account string) string { return "title:" + account }

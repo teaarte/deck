@@ -73,6 +73,38 @@ func (q *Queries) GetSetting(ctx context.Context, arg GetSettingParams) (string,
 	return value, err
 }
 
+const listOffSettings = `-- name: ListOffSettings :many
+SELECT key, value FROM setting WHERE workspace_id = ?1 AND key LIKE 'off:%' AND value != ''
+`
+
+type ListOffSettingsRow struct {
+	Key   string
+	Value string
+}
+
+func (q *Queries) ListOffSettings(ctx context.Context, workspaceID int64) ([]ListOffSettingsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listOffSettings, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOffSettingsRow
+	for rows.Next() {
+		var i ListOffSettingsRow
+		if err := rows.Scan(&i.Key, &i.Value); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setMark = `-- name: SetMark :exec
 INSERT INTO mark (workspace_id, project_id, name, value) VALUES (?1, ?2, ?3, ?4)
 ON CONFLICT (workspace_id, name) DO UPDATE SET value = excluded.value

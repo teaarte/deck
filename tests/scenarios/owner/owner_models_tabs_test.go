@@ -90,7 +90,8 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 			form = harness.BlockData[harness.FormV](t, d["value"])
 		}
 	}
-	if len(form.Commands) != 1 || len(form.Commands[0].Input.Properties) != 1 || form.Commands[0].Input.Properties["key"] == nil {
-		t.Fatalf("a key of a known provider is the key alone: %+v", form.Commands)
+	if len(form.Commands) != 1 || len(form.Commands[0].Input.Properties) != 2 || form.Commands[0].Input.Properties["key"] == nil ||
+		form.Commands[0].Input.Properties["title"] == nil {
+		t.Fatalf("a key of a known provider asks the key and the name the owner gives it: %+v", form.Commands)
 	}
 }

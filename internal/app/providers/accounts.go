@@ -102,10 +102,11 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			accounts = append(accounts, a)
 		}
 	}
+	offs := settings.Offs(ctx, s.St.Q, act.Workspace)
 	// One turned off takes no work, so no read of the models gives it a seat.
-	for _, pv := range s.onNodes(ctx, act.Workspace, s.Builtin) {
+	for _, pv := range s.offNodes(ctx, act.Workspace, offs) {
 		base, node, _ := provider.AtNode(pv.Name())
-		if _, ok := seat[pv.Name()]; !ok && settings.ProviderOff(ctx, s.St.Q, act.Workspace, pv.Name()) {
+		if _, ok := seat[pv.Name()]; !ok {
 			a := login(pv.Name(), base, provider.Seat{Login: pv.Name()})
 			a.Title = fmt.Sprintf(tr("%s · on %s"), s.Name(ctx, act.Workspace, base), node)
 			accounts = append(accounts, a)
@@ -120,7 +121,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	}
 	// One the owner removed shows no card; Add an account offers it back.
 	accounts = slices.DeleteFunc(accounts, func(a provider.Account) bool {
-		if !settings.ProviderRemoved(ctx, s.St.Q, act.Workspace, a.Name) {
+		if offs[a.Name] != settings.Removed {
 			return false
 		}
 		adds = append(adds, provider.AccountAdd{Kind: a.Name, Type: a.Type, Title: cmp.Or(a.Title, s.Name(ctx, act.Workspace, a.Name)), Logo: a.Logo,
@@ -129,7 +130,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	})
 	for i := range accounts {
 		a := &accounts[i]
-		if settings.ProviderOff(ctx, s.St.Q, act.Workspace, a.Name) {
+		if offs[a.Name] != "" {
 			a.Status, a.Error = health.Off, ""
 		}
 		if t := s.Name(ctx, act.Workspace, a.Name); a.Title == "" || t != a.Name {
@@ -195,6 +196,14 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	adds = append(adds,
 		provider.AccountAdd{Kind: "acp", Type: "acp", Title: tr("An ACP agent"), Text: tr("Your own agent by its command; it runs on a model of a connection"), Logo: "acp"})
 	return accounts, adds
+}
+
+// offNodes are the logins on nodes of the workspace the owner turned off; no read of nodes while none is.
+func (s *Service) offNodes(ctx context.Context, workspace int64, offs map[string]string) []provider.Provider {
+	if !slices.ContainsFunc(slices.Collect(maps.Keys(offs)), func(k string) bool { return strings.Contains(k, "@") }) {
+		return nil
+	}
+	return slices.DeleteFunc(s.onNodes(ctx, workspace, s.Builtin), func(pv provider.Provider) bool { return offs[pv.Name()] == "" })
 }
 
 // keyProviders are the providers of models by a key deck knows the address of, then the owner's own server by its

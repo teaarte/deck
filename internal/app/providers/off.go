@@ -37,11 +37,12 @@ func (s *Service) Off(ctx context.Context, workspace int64, name string) string 
 	if i, ok := pv.(provider.Installed); ok && !at && !i.Installed() {
 		return health.Missing
 	}
+	offs := settings.Offs(ctx, s.St.Q, workspace)
 	for _, account := range through {
 		if at {
 			account += "@" + node
 		}
-		if settings.ProviderOff(ctx, s.St.Q, workspace, account) {
+		if offs[account] != "" {
 			return health.Off
 		}
 	}

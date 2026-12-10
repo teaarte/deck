@@ -134,7 +134,7 @@ type Frozen struct {
 	// where it came from as data, nil for a mark written before deck kept it.
 	Read string          `json:"read,omitempty"`
 	From *untrusted.From `json:"from,omitempty"`
-	// Rewrites is the place of the instruction a save deck can undo writes, whose answer for the work goes to its saves.
+	// Rewrites is the module whose instruction a save deck can undo writes, whose answer for the work goes to its saves.
 	Rewrites string `json:"rewrites,omitempty"`
 	// Reads marks a page of a marked reader of the web, whose answer for the work goes to each of its pages.
 	Reads bool `json:"reads,omitempty"`

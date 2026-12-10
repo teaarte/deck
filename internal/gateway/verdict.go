@@ -85,7 +85,7 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 				}
 				f.Builds = v.Subject.Module != 0 && slices.ContainsFunc(allows, func(a Allow) bool { return a.builds(v.Subject.Module) })
 				f.Undoes = undoes(c, v.Subject)
-				if f.Undoes && slices.ContainsFunc(allows, func(a Allow) bool { return a.rewrites(c.Name, v.Subject.Where) }) {
+				if f.Undoes && slices.ContainsFunc(allows, func(a Allow) bool { return a.rewrites(v.Subject.Module) }) {
 					f.Answer = Work
 				}
 				if f.Undoes {

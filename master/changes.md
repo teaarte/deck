@@ -1715,3 +1715,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   with `from`, the number of its first line; when no line holds it, the whole text with a warning. The review reads
   this list after its lesson `review-changes-read` that way.
   Modules: nothing.
+- 2026-12-10: the saves one marked work makes to the instructions of one enabled module wait as one request, its
+  count and each diff under its details; the owner's one answer makes them all, and their yes "For this work" lets
+  that work's later saves of that module's instructions go, not only the same one again. A save of another module
+  still waits apart.
+  Modules: nothing.

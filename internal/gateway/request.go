@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,7 +37,7 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	f.Diff, f.Cut = v.Subject.Diff, v.Subject.Cut
 	f.Document, f.Revision = v.Subject.Document, v.Subject.Revision
 	if v.Facts.Instructs && undoes(c, v.Subject) {
-		f.Rewrites = v.Subject.Where
+		f.Rewrites = strconv.FormatInt(v.Subject.Module, 10)
 	}
 	f.Offers = offers(act, v, f.Rewrites != "")
 	f.Reads = v.Facts.Marked && v.Facts.Exit && v.Facts.Reads
@@ -105,7 +106,7 @@ func (g *Gateway) request(ctx context.Context, act registry.Actor, c *registry.C
 	}
 	if marked {
 		return Waiting{Ask: a.ID, Text: fmt.Sprintf("deck: %s waits for the owner's yes to this very call (ask %d): this turn read text from outside deck (%s) and holds something of value, "+
-			"so its ways out and its changes of what an enabled module runs go only with the owner's yes, whatever the owner allowed always; a yes for this work lets its saves of the same instruction go. It was not made yet. Go on with other work, and do not ask the owner about it: "+
+			"so its ways out and its changes of what an enabled module runs go only with the owner's yes, whatever the owner allowed always; a yes for this work lets its saves of this module's instructions go. It was not made yet. Go on with other work, and do not ask the owner about it: "+
 			"once they answer, deck makes exactly this call if allowed and tells you the result.", c.Name, a.ID, read), Link: ask.Link(a.ID)}, nil
 	}
 	if v.Facts.Over {
@@ -202,7 +203,7 @@ func (g *Gateway) keepIn(ctx context.Context, q *db.Queries, owner registry.Acto
 	var add []Allow
 	switch {
 	case answer == AllowWork && f.Rewrites != "":
-		add = []Allow{{Command: f.Call.Command, Right: Rewrites, Subject: f.Rewrites}}
+		add = []Allow{{Right: Rewrites, Subject: f.Rewrites}}
 	case answer == AllowWork && f.Reads:
 		add = []Allow{{Command: f.Call.Command, Any: true}}
 	case (answer == AllowWork || answer == "allow" && f.As == AsStart) && f.Need != nil:

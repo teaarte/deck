@@ -42,12 +42,12 @@ func (a Allow) builds(module int64) bool {
 	return a.Right == Instructs && a.Command == "" && a.Subject == strconv.FormatInt(module, 10)
 }
 
-// Rewrites is the right of an Allow that is the owner's yes for a work to save one instruction again, by its place.
+// Rewrites is the right of an Allow that is the owner's yes for a work to save the instructions of one module again.
 const Rewrites = "rewrites"
 
-// rewrites says the yes is for the work's saves of the instruction at where by command.
-func (a Allow) rewrites(command, where string) bool {
-	return a.Right == Rewrites && a.Command == command && a.Subject == where
+// rewrites says the yes is for the work's saves of the instructions of module. spec: GATE-018
+func (a Allow) rewrites(module int64) bool {
+	return a.Right == Rewrites && a.Subject == strconv.FormatInt(module, 10)
 }
 
 // Started is the yes to change what project (a work of the master: the module named by its input) runs, given by the

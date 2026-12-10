@@ -85,7 +85,7 @@ func decide(f Facts) Row {
 	case f.Marked && f.Instructs && f.Builds && !f.Cleared:
 		return Row{"builds", DoRun, "the owner's start of this work said yes to its changes of what the module it builds runs"}
 	case f.Marked && f.Instructs && f.Answer == Work && !f.Cleared:
-		return Row{"for_work", DoRun, "the owner allowed this work to save this instruction again"}
+		return Row{"for_work", DoRun, "the owner allowed this work to save the instructions of this module again"}
 	case f.Marked && f.Instructs && f.Undoes && f.Auto && !f.Cleared:
 		// A save that stays in deck and keeps the revision it replaces; what it saves keeps the turn's mark. spec: GATE-041
 		return Row{"auto", DoRun, "auto mode, which the owner turned on, said yes once to a save deck can take back"}

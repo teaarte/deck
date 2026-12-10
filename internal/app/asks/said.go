@@ -200,6 +200,10 @@ func (s *Service) subject(ctx context.Context, q db.Ask) (string, string) {
 		if f.From != nil {
 			from = f.From.String()
 		}
+		if f.Rewrites != "" && q.ProcessID.Valid {
+			// The saves of one work to the instructions of one module wait as one. spec: GATE-018
+			return strings.Join([]string{ask.KindCall, gateway.Rewrites, fmt.Sprint(q.ProcessID.Int64), f.Rewrites, f.As, f.Read, from}, "\x00"), account
+		}
 		return strings.Join([]string{ask.KindCall, fmt.Sprint(q.ProjectID.Int64), f.Call.Command, gateway.Canonical(f.Call.Input), f.As, f.Tool,
 			string(rights), f.Read, from}, "\x00"), account
 	}
@@ -324,6 +328,10 @@ func merged(rows []askView) []askView {
 			continue
 		}
 		out[i].also = append(out[i].also, r.ID)
+		if r.Diff != "" {
+			// Each change the one answer makes shows under the details.
+			out[i].Details = joined(out[i].Details, r.Headline, r.Diff)
+		}
 	}
 	for i := range out {
 		r := &out[i]

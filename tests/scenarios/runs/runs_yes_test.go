@@ -374,8 +374,11 @@ func TestOnlyTheOwnersReworkByDecksButtonKeepsTheYes(t *testing.T) {
 			t.Fatal("the reworked turn saves")
 		}
 		e.WaitState(run.Process, "done", "waiting:answer")
-		for _, a := range e.Asks() {
-			e.Answer(a.ID, "deny")
+		// The saves of one work to one module wait as one card, each of its asks answered apart here.
+		for as := e.Asks(); len(as) > 0; as = e.Asks() {
+			for _, a := range as {
+				e.Answer(a.ID, "deny")
+			}
 		}
 		e.WaitState(run.Process, "done")
 	}

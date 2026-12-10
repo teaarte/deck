@@ -74,8 +74,8 @@ func TestRealBrowserShell(t *testing.T) {
 	}
 	if got := b.eval(`(() => { const grid = document.querySelector('[data-today-panel] [data-grid]').getBoundingClientRect();
 		const history = document.querySelector('[data-today-panel] [data-screen-head] [data-dialog-open="changes"]')?.getBoundingClientRect();
-		return String(!!history && history.bottom <= grid.top) })()`); got != "true" {
-		t.Fatalf("the history of Today is in its head: %s", got)
+		return String(!!history && Math.abs(history.top - grid.top) < 32) })()`); got != "true" {
+		t.Fatalf("the history of Today is in its head, on its first line: %s", got)
 	}
 	b.until("the sky of juce drawn behind the shell", `document.documentElement.dataset.deckTheme === 'juce' && `+backdropPictures+` === 'wide'`)
 	b.shot("shell-cockpit")
@@ -122,8 +122,8 @@ func TestRealBrowserShell(t *testing.T) {
 		t.Fatalf("the blocks of a row fill the width of the screen: %s", got)
 	}
 	b.open(b.base + "/#/deck/schedule")
-	// What runs by itself is the master's custom block, drawn in its frame; no table of triggers is left.
-	b.until("the schedule in its frame", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('What runs by itself') && x.querySelector('iframe'))`)
+	// What runs by itself is drawn by deck's blocks, no frame (TestRealBrowserScheduleInThePickedLook).
+	b.until("the schedule in deck's blocks", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('What runs by itself')) && !document.querySelector('[data-block] iframe')`)
 	if got := b.eval(`[...document.querySelectorAll('td')].filter((x) => x.offsetParent && /^[0-9*\/,-]+( [0-9*\/,-]+){4}$/.test(x.innerText.trim())).map((x) => x.innerText).join('|')`); got != "" {
 		t.Fatalf("no schedule shows as cron: %s", got)
 	}

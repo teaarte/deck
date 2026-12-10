@@ -130,7 +130,8 @@ The full picture: [docs/architecture.md](docs/architecture.md).
 ## Status
 
 A personal project in daily use by its author, on a home server: one owner per deck. It changes fast. The latest
-release is [v0.3.2](https://github.com/teaarte/deck/releases/latest).
+release is [v0.3.2](https://github.com/teaarte/deck/releases/latest); the coming one is v0.4.0
+([its notes](docs/releases/v0.4.0.md)).
 
 ## License
 

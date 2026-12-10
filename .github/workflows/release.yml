@@ -141,6 +141,8 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # The runner's docker driver cannot attest; a builder of its own can.
+          docker buildx create --use --driver docker-container
           docker buildx build --platform "linux/$ARCH" --push --provenance=mode=max \
             --build-arg VERSION="$VERSION" --build-arg COMMIT="$COMMIT" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \

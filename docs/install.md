@@ -206,7 +206,7 @@ it, so a copy of the volume or a snapshot does not reveal them. The logins of th
 
 On macOS without Docker the CLIs of Claude Code and Codex run outside deck's box, as you, and can read the key's file.
 
-v0.3.2 kept its secrets plain. The first start of v0.4.0 seals them and keeps them plain in
+v0.3.2 kept its secrets plain. The first start of v0.4.1 seals them and keeps them plain in
 `state/backups/secrets-<time>.tar.gz`, to go back to v0.3.2 (the health row `snapshot:plain` names it). That file
 reveals them as a copy of the volume would, so once the new deck runs well, delete it:
 `docker compose exec deck rm /var/lib/deck/state/backups/secrets-<time>.tar.gz` (without Docker, `rm` it in
@@ -329,7 +329,7 @@ To go back, `docker compose down` and start the old binary on `~/.deck2`, which 
 
 ## Moving off the built-in Tailscale
 
-deck no longer joins your tailnet itself. From v0.4.0 it has no `-tailscale` flag: a deck started with it refuses to
+deck no longer joins your tailnet itself. From v0.4.1 it has no `-tailscale` flag: a deck started with it refuses to
 start (`flag provided but not defined: -tailscale`), and `DECK_TAILSCALE` does nothing. Do this before updating a deck
 that was on the tailnet:
 
@@ -338,7 +338,7 @@ that was on the tailnet:
 2. Remove `DECK_TAILSCALE` from `.env` (or `-tailscale` from deck's command) and run `docker compose up -d`.
 3. Remove the machine `deck` in the Tailscale admin console (Machines).
 
-A binary of the tailnet build (`deck-<os>-<arch>-tailnet`) finds no update from v0.4.0 on, since releases publish
+A binary of the tailnet build (`deck-<os>-<arch>-tailnet`) finds no update from v0.4.1 on, since releases publish
 `deck-<os>-<arch>` only. Update it by hand once:
 
 ```bash

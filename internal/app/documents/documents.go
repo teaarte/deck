@@ -60,6 +60,8 @@ type documentView struct {
 	// Warning says what the author of the text should know of: an index past its limit, a text that fails its check.
 	Warning   string         `json:"warning,omitempty"`
 	Revisions []revisionView `json:"revisions,omitempty"`
+	// From is the number of the first line of Text when the read asked only the text after a line.
+	From int `json:"from,omitempty"`
 	// Reads is how many times a memory document reached a turn of an agent or a search, LastRead when it last did.
 	Reads    int64  `json:"reads,omitempty"`
 	LastRead string `json:"last_read_at,omitempty"`
@@ -213,11 +215,12 @@ func (s *Service) mayChange(ctx context.Context, q *db.Queries, act registry.Act
 
 type documentGetIn struct {
 	Document int64  `type:"document" opt:"" desc:"Document id"`
-	Project  string `type:"project" opt:"" desc:"Project name; an agent's own without it, else the workspace's (memory/ is the owner's memory, in project master)"`
+	Project  string `type:"project" opt:"" desc:"Project; an agent's own without it, else the workspace's (the owner's memory/ is in master)"`
 	Name     string `opt:"" desc:"Document name (path)"`
 	Revision int64  `opt:"" desc:"Revision number"`
 	Record   int64  `type:"record" opt:"" desc:"Record the named document belongs to"`
-	History  bool   `opt:"" desc:"Also its revisions, newest first, with who wrote each and why"`
+	History  bool   `opt:"" desc:"Also its revisions, newest first, with author and why"`
+	After    string `opt:"" desc:"Only the text after the last line holding it"`
 }
 
 // withoutProject is the hint of a name missing in a project that the caller finds among the documents of the workspace.
@@ -280,6 +283,13 @@ func (s *Service) documentGet(ctx context.Context, act registry.Actor, in docume
 			v.Warning = lessonWarning(ctx, s.St.Q, d, r.Text)
 		}
 	}
+	if in.After != "" {
+		if text, from, ok := textAfter(r.Text, in.After); ok {
+			v.Text, v.From = text, from
+		} else {
+			v.Warning = strings.TrimPrefix(v.Warning+"; no line holds after: this is the whole text", "; ")
+		}
+	}
 	if in.History {
 		v.Revisions, err = s.revisions(ctx, d)
 	}
@@ -287,6 +297,21 @@ func (s *Service) documentGet(ctx context.Context, act registry.Actor, in docume
 		docs.Reached(ctx, s.St, s.St.Now(), d.ID)
 	}
 	return v, err
+}
+
+// textAfter is the text after the last line holding mark and the number of its first line; ok is false when none holds it.
+func textAfter(text, mark string) (string, int, bool) {
+	mark = strings.TrimSpace(mark)
+	i := strings.LastIndex(text, mark)
+	if mark == "" || i < 0 {
+		return text, 1, false
+	}
+	end := strings.IndexByte(text[i+len(mark):], '\n')
+	if end < 0 {
+		return "", strings.Count(text, "\n") + 2, true
+	}
+	rest := i + len(mark) + end + 1
+	return text[rest:], strings.Count(text[:rest], "\n") + 1, true
 }
 
 type documentSaveIn struct {
@@ -708,9 +733,9 @@ func (s *Service) documentsCommands() []*registry.Command {
 			"Lists documents of a project, or workspace documents when no project is given; deleted ones for the owner when asked. A memory document says how many times it reached a turn of an agent or a search (reads) and when it last did: the lessons a turn got, a fact an agent or the master read with document_get or found with memory_search.",
 			registry.Everyone, s.documentsList).Brief("id", "name", "kind").Enum("kind", docs.Kinds...).On(events.Documents),
 		registry.Read("document_get", "Get document",
-			"Returns a document by id, or by project and name; the current revision unless one is given.",
+			"By id or by project and name; the current revision unless one is given.",
 			registry.Everyone, s.documentGet).On(events.Documents).
-			Answers(`Answer: {"id", "project", "kind", "name", "revision", "text"}.`),
+			Answers(`Answer: {"id", "name", "revision", "text", "from"}.`),
 		registry.Def("document_save", "Save document",
 			"Writes a new revision of a document, creating it on first save.",
 			registry.Everyone, s.documentSave).Brings(registry.FromDeck).Stays().About(s.saveSubject).Keeping(s.saveKeeps).Revising(saveParts).

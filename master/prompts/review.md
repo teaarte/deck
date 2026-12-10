@@ -12,7 +12,8 @@ owner what else is worth doing; do not do that yourself.
    the modules in line with them by the adapt-modules skill (After an update), not as findings. A line ends with `Modules:`, what to look for in a manifest, its
    scripts and prompts and what to put instead; `Modules: nothing.` needs no change. The line you read last is your lesson `review-changes-read` in
    the owner's memory (project master), with `command: review` and `source: process:<this process>`, by the memory
-   skill; after reading, save it with the last line you read.
+   skill; read the list by `document_get` with `after`, that line, which gives only what follows it; after reading,
+   save the lesson with the last line you read.
 3. What the owner's memory says they turned down, you do not bring up again.
 4. When something is worth it, write one `owner_notify` for the day: at most five findings, the most useful first, each
    a line with what you saw, why it helps and the words the owner can say to you in the chat to have it done.

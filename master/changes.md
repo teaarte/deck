@@ -1711,3 +1711,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the stored themes, a theme with an old name is worn by its new one with a warning and refused on save. A token's
   value may be `linear(…)`.
   Modules: a theme a module ships names the motion tokens.
+- 2026-12-10: `document_get` takes `after`, a line of text: it gives only the text after the last line holding it,
+  with `from`, the number of its first line; when no line holds it, the whole text with a warning. The review reads
+  this list after its lesson `review-changes-read` that way.
+  Modules: nothing.

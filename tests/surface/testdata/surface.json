@@ -7801,8 +7801,8 @@
     {
       "name": "deck.document_get",
       "title": "Get document",
-      "description": "Returns a document by id, or by project and name; the current revision unless one is given.",
-      "tool": "Returns a document by id, or by project and name; the current revision unless one is given. Answer: {\"id\", \"project\", \"kind\", \"name\", \"revision\", \"text\"}.",
+      "description": "By id or by project and name; the current revision unless one is given.",
+      "tool": "By id or by project and name; the current revision unless one is given. Answer: {\"id\", \"name\", \"revision\", \"text\", \"from\"}.",
       "callers": [
         "owner",
         "master",
@@ -7817,7 +7817,7 @@
             "type": "integer"
           },
           "project": {
-            "description": "Project name; an agent's own without it, else the workspace's (memory/ is the owner's memory, in project master)",
+            "description": "Project; an agent's own without it, else the workspace's (the owner's memory/ is in master)",
             "format": "project",
             "type": "string"
           },
@@ -7835,8 +7835,12 @@
             "type": "integer"
           },
           "history": {
-            "description": "Also its revisions, newest first, with who wrote each and why",
+            "description": "Also its revisions, newest first, with author and why",
             "type": "boolean"
+          },
+          "after": {
+            "description": "Only the text after the last line holding it",
+            "type": "string"
           },
           "fields": {
             "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
@@ -7855,6 +7859,9 @@
           },
           "editable": {
             "type": "boolean"
+          },
+          "from": {
+            "type": "integer"
           },
           "id": {
             "type": "integer"
@@ -7936,7 +7943,7 @@
         "documents"
       ],
       "traits": [
-        "fields:document,fields,history,name,project,record,revision",
+        "fields:after,document,fields,history,name,project,record,revision",
         "read",
         "stays"
       ],
@@ -8230,6 +8237,9 @@
             },
             "editable": {
               "type": "boolean"
+            },
+            "from": {
+              "type": "integer"
             },
             "id": {
               "type": "integer"

@@ -803,6 +803,9 @@
             "id": {
               "type": "integer"
             },
+            "in_view": {
+              "type": "integer"
+            },
             "kept": {
               "type": "boolean"
             },
@@ -868,6 +871,7 @@
             "expired",
             "expires_at",
             "id",
+            "in_view",
             "kind",
             "link",
             "payload",

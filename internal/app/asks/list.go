@@ -94,8 +94,10 @@ type askView struct {
 	Link string `json:"link"`
 	// Details are the mechanics under the disclosure: the diff, where the text came from, who asks, the call whole.
 	Details string `json:"details,omitempty"`
-	// Actions are the buttons that decide it in their order, later last, the same on Today, in the chat and at a button.
+	// Actions are the buttons that decide it in their order, later last, the same on Today, in the chat and at a button;
+	// InView how many of the first stand in view. spec: SCR-041
 	Actions []*manifest.Press `json:"actions"`
+	InView  int               `json:"in_view"`
 }
 
 // asksList is what waits for the owner, oldest first: open asks and confirmations that expired.

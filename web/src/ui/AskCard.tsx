@@ -14,10 +14,10 @@ import { Details } from './Details';
 
 // Ask is what waits for the owner in deck's one shape of it, as deck.asks_list, deck.process_asks_list and the chat give
 // it: heading names its kind, count how many asks of one subject it answers.
-export type Ask = NonNullable<ChatValue['asks']>[number] & { heading?: string; count?: number };
+export type Ask = NonNullable<ChatValue['asks']>[number] & { heading?: string; count?: number; in_view?: number };
 
-// AskCard is the one card of an ask in the island and the chat: heading, headline, why, mechanics under details, two
-// buttons in view, the rest and Later (set aside on the server) in its menu; onGone tells it went. spec: SCR-041
+// AskCard is the one card of an ask in the island and the chat: heading, headline, why, mechanics under details, its
+// in_view buttons and Details in view, the rest and Later in its menu; onGone tells it went. spec: SCR-041
 export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone?: () => void; className?: string }
   & HTMLAttributes<HTMLDivElement>) {
   const { t } = useTranslation();
@@ -27,7 +27,10 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
   const go = () => { setGone(true); onGone?.(); };
   const later = ask.actions.find((a) => a.role === 'aside');
   const keys = actionKeys(acts);
-  const rest = acts.slice(2);
+  const shown = ask.in_view ?? 2;
+  const more = acts.slice(shown);
+  const detail = more.find((a) => a.verb === 'details');
+  const rest = more.filter((a) => a !== detail);
   const details = [ask.change, ask.details].filter(Boolean).join('\n');
   return (
     <Stack gap={8} className={className} data-ask={ask.id} data-kind={ask.kind} {...attrs}>
@@ -47,7 +50,8 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
       {details && <Details text={details} />}
       <Holding.Provider value={go}>
         <Group gap={6} data-ask-buttons>
-          {acts.slice(0, 2).map((a, i) => <ActionButton key={keys[i]} act={a} />)}
+          {acts.slice(0, shown).map((a, i) => <ActionButton key={keys[i]} act={a} />)}
+          {detail && <ActionButton key={keys[acts.indexOf(detail)]} act={detail} />}
           {(rest.length > 0 || later) && (
             <Menu position="bottom-end" keepMounted closeOnItemClick={false} withinPortal shadow="md">
               <Menu.Target>
@@ -55,7 +59,7 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
               </Menu.Target>
               <Menu.Dropdown p={4} miw={200} data-ask-menu={ask.id}>
                 <Stack gap={2}>
-                  {rest.map((a, i) => <ActionButton key={keys[2 + i]} act={a} inMenu />)}
+                  {rest.map((a) => <ActionButton key={keys[acts.indexOf(a)]} act={a} inMenu />)}
                   {later && <Later act={later} />}
                 </Stack>
               </Menu.Dropdown>

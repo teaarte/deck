@@ -51,14 +51,22 @@ func buttons(r askView) []*manifest.Press {
 			no.Verb = "deny_kept"
 		}
 		out := []*manifest.Press{yes, no}
+		var always *manifest.Press
+		if r.Always != "" {
+			always = held("allow_always", "allow_always")
+			always.Label = r.Always
+		}
+		if always != nil && weighed(r) {
+			// Always of a right of network, money or data stands beside Allow and No. spec: GATE-042
+			out = append(out, always)
+			always = nil
+		}
 		if r.Work != "" {
 			work := held("allow_work", "allow_work")
 			work.Label = r.Work
 			out = append(out, work)
 		}
-		if r.Always != "" {
-			always := held("allow_always", "allow_always")
-			always.Label = r.Always
+		if always != nil {
 			out = append(out, always)
 		}
 		because := held("deny_because", "deny")
@@ -67,7 +75,7 @@ func buttons(r askView) []*manifest.Press {
 		for _, a := range out {
 			a.Until = r.ExpiresAt
 		}
-		if r.Waits != "" && r.Project != "" {
+		if r.Waits != "" && r.Project != "" && !weighed(r) {
 			out = append(out, &manifest.Press{Verb: "rights", Screen: "settings", Project: r.Project, Params: map[string]any{"tab": "Rights"}})
 		}
 		return out
@@ -89,6 +97,19 @@ func buttons(r askView) []*manifest.Press {
 		return []*manifest.Press{primary(manifest.Call("sign_in", registry.Deck("oauth_start"), map[string]any{"tool": pl.Tool}))}
 	}
 	return []*manifest.Press{manifest.Open("cockpit", 0)}
+}
+
+// weighed says a call needs a right of network, money or data, whose request the owner reads in detail. spec: GATE-042
+func weighed(r askView) bool {
+	return r.frozen != nil && r.frozen.Need != nil && slices.Contains([]string{manifest.Network, manifest.Money, manifest.Data}, r.frozen.Need.Right)
+}
+
+// inView is how many of a decision's first buttons stand in view: Allow, No and Always for a weighed right, else two.
+func inView(r askView) int {
+	if r.Kind == ask.KindCall && weighed(r) && slices.ContainsFunc(r.Actions, func(a *manifest.Press) bool { return a.Verb == "allow_always" }) {
+		return 3
+	}
+	return 2
 }
 
 // button calls ask_answer with an answer under a verb.

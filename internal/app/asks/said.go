@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"deck2/internal/ask"
+	"deck2/internal/docs"
 	"deck2/internal/gateway"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
@@ -109,7 +110,11 @@ func headline(tr func(string) string, r askView) string {
 		}
 	}
 	if f != nil {
-		if host := outward(*f); host != "" && !strings.Contains(line, host) {
+		host := outward(*f)
+		if host == "*" {
+			host = tr(manifest.AnySite)
+		}
+		if host != "" && !strings.Contains(line, host) {
 			line = fmt.Sprintf(tr("%s, to %s"), line, host)
 		}
 	}
@@ -272,6 +277,10 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 		r.Allow = tr(fmt.Sprintf("Allow once: %s", r.What))
 	}
 	r.Actions = buttons(r)
+	if q.Kind == ask.KindCall && q.State == ask.StateOpen && !r.Expired && weighed(r) && r.Project != "" {
+		n := inView(r)
+		r.Actions = slices.Insert(r.Actions, n, detailsPress(r, s.declared(ctx, q.ProjectID.Int64, *r.frozen.Need), tr))
+	}
 	if q.Kind == ask.KindCall && q.State == ask.StateOpen {
 		r.Actions = append(r.Actions, explain(r.ID, tr))
 	}
@@ -280,6 +289,7 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	if r.account != "" && (q.Kind == ask.KindSignIn || s.signedOut(ctx, r.account)) {
 		r = s.signIn(ctx, q, r, tr, ws)
 	}
+	r.InView = inView(r)
 	for _, a := range r.Actions {
 		// The buttons of an ask speak its language, not the reader's.
 		if label, icon := manifest.Verb(ws, a.Verb); label != "" && a.Label == "" {
@@ -356,6 +366,31 @@ func explain(id int64, tr func(string) string) *manifest.Press {
 	p := manifest.Call("", registry.Deck("chat_send"), map[string]any{"text": tr(explainText), "screen": fmt.Sprintf(`{"ask": %d}`, id)})
 	p.Label, p.Icon, p.Chat = tr("Explain"), "message-question", true
 	return p
+}
+
+// detailsPress opens the module's settings at Rights with the details of the right a request asks on its declared
+// subject. spec: GATE-042
+func detailsPress(r askView, subject string, tr func(string) string) *manifest.Press {
+	return &manifest.Press{Verb: "details", Label: tr("Details"), Icon: "info-circle", Screen: "settings", Project: r.Project,
+		Params: map[string]any{"tab": "Rights", "dialog": "right_details", "right": r.frozen.Need.Right, "subject": subject}}
+}
+
+// declared is the subject of its manifest a module's need stands on, one it names before *; the need's own when none.
+func (s *Service) declared(ctx context.Context, project int64, n registry.Need) string {
+	m, _, err := docs.Rights(ctx, s.St.Q, project)
+	if err != nil {
+		return n.Subject
+	}
+	who := manifest.Declared{Right: n.Right, Who: n.Who}.Whom()
+	found := ""
+	for _, d := range m.Rights {
+		for _, has := range d.What {
+			if d.Right == n.Right && d.Whom() == who && manifest.Covers(n.Right, has, n.Subject) && (found == "" || found == "*") {
+				found = has
+			}
+		}
+	}
+	return cmp.Or(found, n.Subject)
 }
 
 // later is the last button of every ask: it sets the ask aside until the time the owner picks, the last the one

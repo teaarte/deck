@@ -20,6 +20,7 @@ export type AsksList = {
   heading?: string;
   headline?: string;
   id: number;
+  in_view: number;
   kept?: boolean;
   kind: string;
   later?: boolean;

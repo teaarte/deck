@@ -1687,4 +1687,5 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Modules: a script or prompt that reads `group` `subscription`, `key` or `server` reads the new values.
 - 2026-12-10: `deck.disk_list` (the owner's) reads what deck takes on its disk in bytes: rows `part` `base`,
   `snapshots`, `files`, `modules`, `runs`, `free`, then a row `module` a module with its `files`, `folder` and
-  `caches`; `project` gives only that module's row. The folders are as of the daily walk. Modules: nothing.
+  `caches`; `project` gives only that module's row. The folders are as of the daily walk.
+  Modules: nothing.

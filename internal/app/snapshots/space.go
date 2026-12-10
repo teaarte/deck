@@ -32,8 +32,7 @@ type diskRow struct {
 	Caches  int64  `json:"caches"`
 }
 
-// diskList is what deck takes on its disk: the base, the snapshots, the stored files, the folders of the modules with
-// their caches, the runs and the free space, then a row a module, the largest first.
+// diskList is what deck takes on its disk by part, then a row a module, the largest first.
 // spec: OPS-018, DOPS-017
 func (s *Service) diskList(ctx context.Context, act registry.Actor, in diskListIn) ([]diskRow, error) {
 	var ps []db.Project

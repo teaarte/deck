@@ -37,6 +37,7 @@ func TestRealBrowserCockpitHistory(t *testing.T) {
 		b.call("browser_resize", map[string]any{"width": size.width, "height": size.height})
 		b.Open(e, "#/deck/cockpit")
 		b.until("History in the head of Today", `document.querySelector('[data-screen-head] [data-dialog-open="changes"]') && !document.querySelector('[data-grid] [data-dialog-open]')`)
+		b.until("the island grown", `!document.querySelector('[data-island]').getAnimations().some((a) => a.id === 'morph' && a.playState === 'running')`)
 		before := b.eval(at)
 		b.shot("cockpit-history-" + size.name)
 		id := e.Start("web", "score", map[string]any{"title": "x"})

@@ -85,6 +85,8 @@ flows=(
   TestRealBrowserAWidgetRowOpensItsSiteInANewTab        # a widget's row opens its site in a new tab, deck's page stays
   TestRealBrowserTenWidgetsStayQuick                    # ten widgets draw at once, a change of one draws only its card
   TestRealBrowserMovesStayQuick                         # a module's open and close, a return and a load within budget
+  TestRealBrowserTheThemeTimesTheMotion                 # a loaded screen's rise and a dialog take the theme's motion
+  TestRealBrowserCockpitHistory                         # History in Today's head keeps its place as lists come in
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"deck2/tests/harness"
 )
@@ -188,5 +189,46 @@ func TestAddingALoginNamesTheModulesThatWillUseIt(t *testing.T) {
 	step := cardsIn(e, "Add the account", dialog(map[string]any{"adding": "claude-code", "account": "claude-code-2"}))["Claude Code"]
 	if !named(step.Meta) {
 		t.Fatalf("the step that adds the login names the modules that will work on it: %+v", step)
+	}
+}
+
+// TestEveryLoginIsOneAccountUnderItsHarness: spec: MDL-045, DMDL-029. Each login, a node's too, is one account under
+// its CLI with its models' marks; a connection of speech models is a service, one of a text model an API.
+func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
+	t.Parallel()
+	e, own, _, _ := claudeOnNode(t, time.Minute)
+	own.ChecksPass()
+	secondLogin(e, "good-code-2")
+	e.Must("deck.connection_set", map[string]any{"name": "speech", "api": "openai", "url": "http://127.0.0.1:9000/v1", "local": true}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "speech", "model": "whisper-1", "kind": "stt"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "https://openrouter.ai/api/v1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "openrouter", "model": "some/model", "kind": "text"}, nil)
+
+	var m struct {
+		Accounts []struct {
+			Name, Title, Group, By string
+			Logos                  []string
+		}
+	}
+	e.Must("deck.models_list", nil, &m)
+	seen := map[string]int{}
+	group, title := map[string]string{}, map[string]string{}
+	for _, a := range m.Accounts {
+		seen[a.Name]++
+		group[a.Name], title[a.Name] = a.Group, a.Title
+		if a.Group == "claude-code" && (a.By != "cli" || len(a.Logos) == 0) {
+			t.Fatalf("a login of Claude Code is an account of a CLI with the marks of its models: %+v", a)
+		}
+	}
+	for _, login := range []string{"claude-code", "claude-code-2", "claude-code@Mac"} {
+		if seen[login] != 1 || group[login] != "claude-code" {
+			t.Fatalf("the login %s is one account under Claude Code: %+v", login, m.Accounts)
+		}
+	}
+	if title["claude-code@Mac"] != "claude-code · on Mac" {
+		t.Fatalf("a node's login reads by its account and node: %+v", m.Accounts)
+	}
+	if group["speech"] != "service" || group["openrouter"] != "api" {
+		t.Fatalf("a connection of speech models is a service, one of a text model an API of models: %+v", m.Accounts)
 	}
 }

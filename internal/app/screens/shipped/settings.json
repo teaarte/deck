@@ -97,7 +97,7 @@
             {"type": "list", "title": "Accounts", "icon": "users", "cards": true, "source": {"from": "deck.models_list", "rows": "accounts", "where": "status != 'missing' || removable"},
               "empty": "No accounts yet: Add an account",
               "item": {"title": "title", "text": "line", "meta": "serves", "logo": "logo", "marks": "quotas ?? nil",
-                "group": "{'subscription': 'Subscriptions', 'key': 'Keys of APIs', 'server': 'Your servers', 'agent': 'Agents'}[group]",
+                "group": "{'claude-code': 'Claude Code', 'codex': 'Codex', 'agent': 'Agents', 'api': 'Model APIs', 'service': 'Services'}[group]",
                 "details": "(error ?? '') != '' ? error : title != name ? name : nil",
                 "tone": "status == 'error' ? 'error' : status == 'ok' ? 'ok' : status == 'off' ? 'muted' : by == 'key' && status == '' ? nil : 'warn'"},
               "actions": [

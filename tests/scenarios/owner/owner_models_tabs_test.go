@@ -43,7 +43,7 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 	for _, it := range harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
 		accounts[it.Title] = it
 	}
-	for title, group := range map[string]string{"claude-code": "Subscriptions", "router": "Keys of APIs", "box": "Your servers"} {
+	for title, group := range map[string]string{"claude-code": "Claude Code", "router": "Model APIs", "box": "Model APIs"} {
 		if accounts[title].Group != group {
 			t.Fatalf("the card of %s stands under %q: %+v", title, group, accounts)
 		}

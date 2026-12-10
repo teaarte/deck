@@ -1681,3 +1681,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-10: `deck.models_list` gives each `work` its `accounts`, the names of the accounts of its chain in its
   order, each once, so an account shows what work uses it.
   Modules: nothing.
+- 2026-12-10: `deck.models_list`'s `accounts` hold one account a login, a node's login (`claude-code@<node>`)
+  included; an account's `group` is the CLI of its login (`claude-code`, `codex`), `agent`, `api`, or `service` (a
+  connection whose models are none of text or agent), and its `logos` are the marks of the models it serves.
+  Modules: a script or prompt that reads `group` `subscription`, `key` or `server` reads the new values.

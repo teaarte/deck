@@ -60,8 +60,8 @@ func (p *pool) name(ctx context.Context, account string) string {
 func (s *Service) ledger(ctx context.Context, act registry.Actor, b *Book, out *modelsView, lang string) provider.Ledger {
 	l := provider.Ledger{Seats: make([]provider.Seat, 0, len(out.Models))}
 	for _, m := range out.Models {
-		l.Seats = append(l.Seats, provider.Seat{Name: m.Name, Login: m.Login, Connection: m.Connection, Agent: m.Agent, Status: m.Status,
-			Error: m.Error, Label: m.Label, Places: m.Places, Left: b.left[m.Name]})
+		l.Seats = append(l.Seats, provider.Seat{Name: m.Name, Login: m.Login, Connection: m.Connection, Agent: m.Agent, Kind: string(m.Kind),
+			Logo: m.Logo, Status: m.Status, Error: m.Error, Label: m.Label, Places: m.Places, Left: b.left[m.Name]})
 	}
 	for _, w := range out.Work {
 		if w.Role == "" {

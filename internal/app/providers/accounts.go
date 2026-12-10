@@ -13,6 +13,7 @@ import (
 
 	"deck2/internal/health"
 	"deck2/internal/manifest"
+	"deck2/internal/modelproxy"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
@@ -30,8 +31,8 @@ func (s *Service) Name(ctx context.Context, workspace int64, account string) str
 // cliTitles are the names the owner knows the CLIs deck signs in to by.
 var cliTitles = map[string]string{"claude-code": "Claude Code", "codex": "Codex"}
 
-// Accounts are the owner's sign-ins (logins of CLIs, ACP agents, connections of keys) from what a read of the models
-// gave, and adds the kinds of account this deck may add. spec: MDL-045, DMDL-029
+// Accounts are the owner's sign-ins (logins of CLIs, a node's among them, ACP agents, connections of keys), one each,
+// from what a read of the models gave, and adds the kinds of account this deck may add. spec: MDL-045, DMDL-029
 func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []provider.Connection, agents []provider.Agent,
 	on provider.Ledger) ([]provider.Account, []provider.AccountAdd) {
 	seats := on.Seats
@@ -50,32 +51,33 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	for _, c := range conns {
 		taken[c.Name] = true
 	}
+	login := func(name, cli string, v provider.Seat) provider.Account {
+		_, _, at := provider.AtNode(name)
+		a := provider.Account{Name: name, Type: "cli", Group: cli, Agent: cli, Logo: cli, Status: v.Status, Error: v.Error,
+			Builtin: name == cli, Removable: name != cli && !at}
+		if g, ok := agent[name]; ok && a.Builtin {
+			a.Status, a.Error = g.Status, g.Error
+			a.Line = g.Version
+		}
+		if h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Limit(name)); err == nil {
+			a.Limit, a.Quotas = tr(h.Error), quotas(h, settings.Zone(ctx, s.St.Q, act.Workspace), s.St.Now(), tr)
+			if len(a.Quotas) > 0 {
+				texts := make([]string, len(a.Quotas))
+				for i, q := range a.Quotas {
+					texts[i] = q.Text
+				}
+				a.Limit = strings.Join(texts, "; ")
+			}
+		}
+		return a
+	}
 	for _, c := range conns {
 		switch v, ok := seat[c.Name]; {
 		case c.API == "cli" && ok && v.Login == c.Name:
-			a := provider.Account{Name: c.Name, Type: "cli", Group: "subscription", Agent: c.Agent, Logo: c.Agent, Status: v.Status, Error: v.Error,
-				Builtin: c.Name == c.Agent, Removable: c.Name != c.Agent}
-			if g, ok := agent[c.Name]; ok && a.Builtin {
-				a.Status, a.Error = g.Status, g.Error
-				a.Line = g.Version
-			}
-			if h, err := health.Get(ctx, s.St.Q, health.Of{}, health.Limit(c.Name)); err == nil {
-				a.Limit, a.Quotas = tr(h.Error), quotas(h, settings.Zone(ctx, s.St.Q, act.Workspace), s.St.Now(), tr)
-				if len(a.Quotas) > 0 {
-					texts := make([]string, len(a.Quotas))
-					for i, q := range a.Quotas {
-						texts[i] = q.Text
-					}
-					a.Limit = strings.Join(texts, "; ")
-				}
-			}
-			accounts = append(accounts, a)
+			accounts = append(accounts, login(c.Name, c.Agent, v))
 		case c.API != "cli":
 			cv := c
-			a := provider.Account{Name: c.Name, Type: "key", Group: "key", Logo: c.Name + " " + c.URL, Removable: c.Models == 0, Connection: &cv}
-			if c.Local || c.Node != "" {
-				a.Group = "server"
-			}
+			a := provider.Account{Name: c.Name, Type: "key", Group: "api", Logo: c.Name + " " + c.URL, Removable: c.Models == 0, Connection: &cv}
 			for _, m := range seats {
 				if m.Connection == c.Name && m.Status == health.Error && a.Error == "" {
 					a.Status, a.Error = health.Error, m.Error
@@ -92,6 +94,14 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			accounts = append(accounts, a)
 		}
 	}
+	for _, m := range seats {
+		// A node signs in to its own CLI: the login is the CLI itself there, an account of its own.
+		if _, _, at := provider.AtNode(m.Login); at && m.Login == m.Name && m.Agent != "" {
+			a := login(m.Name, m.Agent, m)
+			a.Title = m.Label
+			accounts = append(accounts, a)
+		}
+	}
 	for _, g := range agents {
 		if g.Builtin {
 			continue
@@ -101,7 +111,9 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	}
 	for i := range accounts {
 		a := &accounts[i]
-		a.Title = s.Name(ctx, act.Workspace, a.Name)
+		if t := s.Name(ctx, act.Workspace, a.Name); a.Title == "" || t != a.Name {
+			a.Title = t
+		}
 		if a.Type != "key" {
 			limit := a.Limit
 			if len(a.Quotas) > 0 {
@@ -110,10 +122,17 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			a.Line = stateLine(a.Status, a.Error, a.Line, limit, tr)
 		}
 		var mine []provider.Seat
+		a.Logos = []string{}
 		for _, m := range seats {
 			if worksFor(*a, m) {
 				mine = append(mine, m)
+				if m.Logo != "" && !slices.Contains(a.Logos, m.Logo) {
+					a.Logos = append(a.Logos, m.Logo)
+				}
 			}
+		}
+		if a.Type == "key" && len(mine) > 0 && !slices.ContainsFunc(mine, func(m provider.Seat) bool { return m.Kind == modelproxy.KindText || m.Agent != "" }) {
+			a.Group = "service"
 		}
 		give(a, mine, on.Jobs, tr)
 	}

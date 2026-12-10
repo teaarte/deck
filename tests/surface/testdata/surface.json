@@ -13315,10 +13315,11 @@
                 },
                 "group": {
                   "enum": [
-                    "subscription",
-                    "key",
-                    "server",
-                    "agent"
+                    "claude-code",
+                    "codex",
+                    "agent",
+                    "api",
+                    "service"
                   ],
                   "type": "string"
                 },
@@ -13333,6 +13334,12 @@
                 },
                 "logo": {
                   "type": "string"
+                },
+                "logos": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 "name": {
                   "type": "string"
@@ -13383,6 +13390,7 @@
                 "group",
                 "line",
                 "logo",
+                "logos",
                 "name",
                 "removable",
                 "serves",

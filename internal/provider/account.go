@@ -40,10 +40,13 @@ type Account struct {
 	Title string `json:"title"`
 	// By is what it signs in by: a login of a CLI, an ACP agent or a connection reached by its key.
 	Type string `json:"by" enum:"cli|acp|key"`
-	// Group is the heading of its card: a subscription, a key of an API, the owner's own server or an agent.
-	Group string `json:"group" enum:"subscription|key|server|agent"`
+	// Group is the heading of its card: the harness of a login (its CLI), an agent, an API of models or a service,
+	// a connection whose models are none of text or agent.
+	Group string `json:"group" enum:"claude-code|codex|agent|api|service"`
 	Agent string `json:"agent,omitempty"`
 	Logo  string `json:"logo"`
+	// Logos are the marks of the models it serves, each once.
+	Logos []string `json:"logos"`
 	// Status is its last check; Line says it in one line, Error in full.
 	Status string `json:"status"`
 	Line   string `json:"line"`
@@ -97,10 +100,11 @@ type Ledger struct {
 	Holders func(cli, login string) []string
 }
 
-// Seat is a model of a workspace as an account reads it: what it works through, its last check, its label, the works
-// that go to it (Places) and why the fit of a work left it out (Left).
+// Seat is a model of a workspace as an account reads it: what it works through, its kind and mark, its last check,
+// its label, the works that go to it (Places) and why the fit of a work left it out (Left).
 type Seat struct {
 	Name, Login, Connection, Agent string
+	Kind, Logo                     string
 	Status, Error, Label           string
 	Places, Left                   []string
 }

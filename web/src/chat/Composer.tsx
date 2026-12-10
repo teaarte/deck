@@ -1,7 +1,7 @@
 import type { Action } from '../lib/catalog.gen';
 import { useEffect, useRef, useState } from 'react';
 import { tookVoice, useChatWish } from './chatStore';
-import { ActionIcon, Anchor, Badge, Button, CloseButton, Group, Menu, Modal, Stack, Text, Textarea, Tooltip } from '@mantine/core';
+import { ActionIcon, Anchor, Badge, Button, CloseButton, Group, Menu, Stack, Text, Textarea, Tooltip } from '@mantine/core';
 import { IconArrowUp, IconCornerUpLeft, IconFileMusic, IconMapPin, IconMessagePlus, IconMicrophone, IconMicrophoneFilled, IconPaperclip, IconPlayerStopFilled, IconPlus } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../lib/i18n';
@@ -10,6 +10,7 @@ import { entryOf, screenOf, useMenuData } from '../hooks/useMenu';
 import s from './chat.module.css';
 import type { useAttachments } from './useAttachments';
 import { useVoice } from './useVoice';
+import { Window } from '../ui/Window';
 
 // screenWord is a screen that is no place of the menu in the owner's words, such as Process for process.
 const screenWord = (screen?: string) => (screen ? i18n.t(screen.charAt(0).toUpperCase() + screen.slice(1).replace(/-/g, ' ')) : '');
@@ -141,18 +142,17 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
         <input ref={picker} type="file" multiple hidden onChange={(e) => { files.attach(e.currentTarget.files); e.currentTarget.value = ''; }} data-attach-input />
         <input ref={recording} type="file" accept="audio/*" hidden data-voice-input
           onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void voice.take(f); }} />
-        <Modal opened={!!voice.noMic} onClose={voice.closeNoMic} title={t('No microphone')} data-no-mic>
+        <Window opened={!!voice.noMic} onClose={voice.closeNoMic} width="narrow" title={t('No microphone')} data-no-mic foot={<>
+          <Button variant="default" onClick={voice.closeNoMic}>{t('Cancel')}</Button>
+          <Button leftSection={<IconFileMusic size={16} />} onClick={() => recording.current?.click()}>{t('Voice from a file')}</Button>
+        </>}>
           <Stack gap="sm">
             <Text size="sm">{t('A browser gives a microphone only to a page on https or on the same machine, and deck is open on http over the network.')}</Text>
             {voice.noMic?.https
               ? <Anchor href={voice.noMic.https} size="sm" data-no-mic-https>{t('Open deck on https: {{url}}', { url: voice.noMic.https })}</Anchor>
               : <Text size="sm" c="dimmed">{t("Put https before deck (DECK_DOMAIN in .env of deck's compose, or tailscale serve), start it with -public and that address and open it, or upload a recording as a file.")}</Text>}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={voice.closeNoMic}>{t('Cancel')}</Button>
-              <Button leftSection={<IconFileMusic size={16} />} onClick={() => recording.current?.click()}>{t('Voice from a file')}</Button>
-            </Group>
           </Stack>
-        </Modal>
+        </Window>
         <Group gap={6}>
           {voice.recording ? (
             <Button size="xs" color="red" leftSection={<IconPlayerStopFilled size={12} />} onClick={voice.hear} data-mic-stop>{t('Stop · {{s}} s', { s: voice.recording - 1 })}</Button>

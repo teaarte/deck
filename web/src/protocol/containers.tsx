@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react';
-import { ActionIcon, Badge, Button, Group, Modal, Stack, Tabs, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Stack, Tabs, Text, Tooltip } from '@mantine/core';
 import s from '../blocks/blocks.module.css';
 import { Around } from '../blocks/around';
 import { Side } from '../blocks/side';
@@ -13,6 +13,7 @@ import { useStore } from '../lib/store';
 import { Port, type BlockPort } from '../screen/port';
 import { IconTitle } from '../ui/IconTitle';
 import { NamedIcon } from '../ui/NamedIcon';
+import { Window } from '../ui/Window';
 import { Drawn, useNodes, type NodeProps } from './ProtocolView';
 
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
@@ -114,17 +115,19 @@ export function TabsBody({ p }: { p: NodeProps }) {
 }
 
 // Dialog is a button that opens its blocks in a window, which asks for them once it is open; the open one is in the
-// address by its name. A compact one is its icon alone and opens a wide window.
+// address by its name. A compact one is its icon alone; a window that holds a table is full width.
 export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: boolean; icon?: string; compact?: boolean }; port?: BlockPort }) {
   const title = p.title ?? '';
   const name = String(p.name ?? '');
   const route = useRoute();
+  const nodes = useNodes();
   const open = route.params?.dialog === name;
   const close = () => dropParam('dialog');
   useEffect(() => drawDialog(name), [name]);
   useEffect(() => {
     if (open) port?.read('dialog', { dialog: name });
   }, [open, name, port]);
+  const holds = (ids: string[]): boolean => ids.some((id) => nodes[id]?.kind === 'table' || holds(nodes[id]?.children ?? []));
   return (
     <>
       {p.compact && p.icon ? (
@@ -137,7 +140,7 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
         <Button variant={p.primary ? 'filled' : 'default'} data-dialog-open={name} onClick={() => setParam('dialog', name)}
           leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size={16} /> : undefined}>{title}</Button>
       )}
-      <Modal opened={open} onClose={close} size={p.compact ? 'xl' : 'lg'} data-dialog={name} className={s.dialog} classNames={{ content: s.dialogWindow }}
+      <Window opened={open} onClose={close} width={holds(p.children) ? 'full' : 'wide'} data-dialog={name}
         title={<Group gap={8}>{p.icon && <NamedIcon name={p.icon} fallback={title} size={20} />}<Text fw={700} size="lg">{title}</Text></Group>}>
         <DialogClose.Provider value={close}>
           <Port.Provider value={port}>
@@ -151,7 +154,7 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
             )}
           </Port.Provider>
         </DialogClose.Provider>
-      </Modal>
+      </Window>
     </>
   );
 }

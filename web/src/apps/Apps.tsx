@@ -1,7 +1,7 @@
 import { memo, startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
-import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
+import { ActionIcon, Button, Menu, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { formatted, nameHash } from '../lib/format';
 import type { LayoutGet } from '../lib/frame.gen';
 import { press } from '../screen/press';
 import { NamedIcon } from '../ui/NamedIcon';
+import { Window } from '../ui/Window';
 import s from './apps.module.css';
 import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, type Cell, type Saved } from './layout';
 import { Living } from './Widget';
@@ -559,13 +560,8 @@ function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
   };
   const title = name === OFF ? t(OFF) : name;
   return (
-    <Modal opened={!!name && modules.length > 0} onClose={onClose} withCloseButton={false} centered size="lg" padding={0}
-      styles={{ content: { overflow: 'visible' }, body: { overflow: 'visible' } }}>
+    <Window opened={!!name && modules.length > 0} onClose={onClose} title={<Title order={3} size="h4">{title}</Title>}>
       <div ref={panel} className={s.opened} data-folder-open={name} data-placing={placing || undefined} data-dragging={drag ? true : undefined}>
-        <div className={s.openedHead}>
-          <Title order={3} size="h4">{title}</Title>
-          <CloseButton onClick={onClose} aria-label={t('Close')} />
-        </div>
         {placing && <Text size="sm" c="dimmed">{t('Drag a card out of the folder to put it on the home')}</Text>}
         <div className={s.openedItems}>
           {modules.map((m) => {
@@ -589,7 +585,7 @@ function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
           })}
         </div>
       </div>
-    </Modal>
+    </Window>
   );
 }
 

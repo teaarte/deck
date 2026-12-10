@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActionIcon, Button, Code, Group, Modal, Stack, Text } from '@mantine/core';
+import { ActionIcon, Button, Code, Stack, Text } from '@mantine/core';
 import { IconX } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { CustomValue } from '../../lib/catalog.gen';
 import { useBlockContext } from '../../screen/press';
 import { useAppBridge, type Ask } from './useAppBridge';
+import { Window } from '../../ui/Window';
 
 // Custom hosts an MCP App written by a model: its HTML runs in a frame of the second origin without network,
 // gets the data of its source as a tool result and may call only the commands of its buttons.
@@ -41,18 +42,17 @@ export function Custom({ value, id }: { value: CustomValue; id: string }) {
         <ActionIcon variant="default" size="lg" onClick={inline} aria-label={t('Back into the screen')} data-custom-inline
           style={{ position: 'fixed', top: 12, right: 12, zIndex: 'var(--deck-layer-full-close)' }}><IconX size={18} /></ActionIcon>
       )}
-      <Modal opened={!!asking} onClose={() => answer(false)} title={t('A custom block wants to run a command that goes outside deck')}>
+      <Window opened={!!asking} onClose={() => answer(false)} width="narrow" title={t('A custom block wants to run a command that goes outside deck')} foot={<>
+        <Button variant="default" onClick={() => answer(false)}>{t('Deny')}</Button>
+        <Button onClick={() => answer(true)} disabled={!armed} data-custom-allow>{t('Allow')}</Button>
+      </>}>
         {asking && (
           <Stack gap="sm" data-custom-ask>
             <Text size="sm">{asking.act.label} ({asking.act.command})</Text>
             <Code block>{JSON.stringify(asking.input, null, 2)}</Code>
-            <Group justify="flex-end">
-              <Button variant="default" onClick={() => answer(false)}>{t('Deny')}</Button>
-              <Button onClick={() => answer(true)} disabled={!armed} data-custom-allow>{t('Allow')}</Button>
-            </Group>
           </Stack>
         )}
-      </Modal>
+      </Window>
     </>
   );
 }

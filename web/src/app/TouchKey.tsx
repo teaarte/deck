@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Button, Group, Modal, Stack, Text, getDefaultZIndex } from '@mantine/core';
+import { Alert, Button, Stack, Text, getDefaultZIndex } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { login, useTouch } from '../lib/signin';
+import { Window } from '../ui/Window';
 
 // TouchKey asks the owner to touch their passkey for a call that changes what deck trusts for long, in deck's words of
 // the call; the touch signs this browser in again, and the call goes.
@@ -28,16 +29,15 @@ export function TouchKey() {
   };
   return (
     // Above every layer: the dialog whose call asked for the touch stays open beneath it.
-    <Modal opened={touch !== null} onClose={close} title={t('Confirm with your passkey')} centered data-touch-key zIndex={getDefaultZIndex('max')}>
+    <Window opened={touch !== null} onClose={close} width="narrow" title={t('Confirm with your passkey')} data-touch-key zIndex={getDefaultZIndex('max')} foot={<>
+      <Button variant="default" onClick={close} disabled={busy}>{t('Cancel')}</Button>
+      <Button onClick={() => void go()} loading={busy} data-touch="passkey">{t('Confirm with your passkey')}</Button>
+    </>}>
       <Stack gap="sm">
         <Text size="sm" data-touch-why>{touch?.why.replace(/^deck: /, '')}</Text>
         <Text size="xs" c="dimmed">{t('One touch lets such answers through for five minutes.')}</Text>
         {error && <Alert color="red" p="xs" data-touch-error>{error}</Alert>}
-        <Group justify="flex-end">
-          <Button variant="default" onClick={close} disabled={busy}>{t('Cancel')}</Button>
-          <Button onClick={() => void go()} loading={busy} data-touch="passkey">{t('Confirm with your passkey')}</Button>
-        </Group>
       </Stack>
-    </Modal>
+    </Window>
   );
 }

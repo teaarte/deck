@@ -103,11 +103,6 @@
   min-width: 0;
 }
 
-.dialog :global([data-block]) {
-  padding: 0;
-  border-radius: 0;
-}
-
 .cell {
   min-width: 0;
   height: 100%;
@@ -182,10 +177,6 @@
 
 .bareTitle {
   flex: none;
-}
-
-.dialogWindow {
-  border-radius: var(--deck-panel-radius);
 }
 
 .small {

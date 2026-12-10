@@ -1,7 +1,7 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useContext, useRef, useState } from 'react';
 import { ActionIcon, Group, Pagination, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconChevronRight, IconSearch, IconSelector } from '@tabler/icons-react';
-import { useElementSize, useMergedRef } from '@mantine/hooks';
+import { useElementSize } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
 import s from './table.module.css';
 import { show, text, type Shown } from '../../lib/format';
@@ -10,6 +10,7 @@ import { Actions } from '../../ui/actions/Actions';
 import { ActionsMenu } from '../../ui/actions/ActionsMenu';
 import { opener as openerOf, opens as isOpener, rowOpen, site } from '../../ui/rowOpen';
 import { Value } from '../../ui/Value';
+import { InWindow } from '../../ui/Window';
 import { NamedIcon } from '../../ui/NamedIcon';
 import { Logo } from '../../ui/logo/Logo';
 import { useBlockContext } from '../../screen/press';
@@ -35,11 +36,10 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
   const [over, setOver] = useState(false);
   const rows = useSteady(fresh, over);
   const v = useTableView(rows);
-  const { ref: sized, width } = useElementSize();
-  const box = useRef<HTMLDivElement>(null);
-  const ref = useMergedRef(sized, box);
-  // A dialog's table is not a half-width block: its row keeps its buttons in sight.
-  const narrow = !phone && width > 0 && width < NARROW && !box.current?.closest('[data-dialog]');
+  const { ref, width } = useElementSize();
+  // A window's table is not a half-width block: its row keeps its buttons in sight; it scrolls in the window's place.
+  const windowed = useContext(InWindow);
+  const narrow = !phone && width > 0 && width < NARROW && !windowed;
   const ctx = useBlockContext();
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const pickOf = (r: Row, j: number) => columns[j]?.pick && r.actions?.find((a) => a.pick === columns[j].pick);
@@ -67,8 +67,9 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
         <TextInput size="xs" mb="sm" maw={280} leftSection={<IconSearch size={14} />} placeholder={t('Search')}
           value={v.query} onChange={(e) => v.search(e.currentTarget.value)} data-table-search />
       )}
-      <Table.ScrollContainer minWidth={narrow ? 0 : Math.min(NARROW, 150 * main.length + (acts ? (phone ? 56 : 140) : 0))}>
-        <Table highlightOnHover verticalSpacing="sm" className={s.table}>
+      <Table.ScrollContainer minWidth={narrow ? 0 : Math.min(NARROW, 150 * main.length + (acts ? (phone ? 56 : 140) : 0))}
+        type={windowed ? 'native' : undefined} data-table-scroll>
+        <Table highlightOnHover verticalSpacing="sm" className={s.table} stickyHeader={windowed}>
           <Table.Thead>
             <Table.Tr>
               {opens && <Table.Th className={s.toggleCol} />}

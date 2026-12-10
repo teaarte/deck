@@ -1,0 +1,84 @@
+/* A window's three widths; Mantine reads the size given as --modal-size-<size>. */
+.root {
+  --modal-size-narrow: 480px;
+  --modal-size-wide: 760px;
+  --modal-size-full: min(1200px, calc(100vw - 2 * var(--modal-x-offset)));
+}
+
+/* The window never scrolls: its head and foot keep their height, the region between takes the rest. Under .root, to
+   win over Mantine's own styles whatever order they load in. */
+.root .content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.root .header {
+  flex: none;
+  position: static;
+}
+
+.root .body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* The blocks of a window stand on it bare, with no card of their own. */
+.scroll :global([data-block]) {
+  padding: 0;
+  border-radius: 0;
+}
+
+/* A table takes the scroll: what holds it gives it the room left, and its own scroller scrolls. */
+.scroll:has(:global([data-table])) {
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll :has(:global([data-table])),
+.scroll :global([data-table]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.scroll :has(:global([data-table])) > :not(:has(:global([data-table])), :global([data-table])),
+.scroll :global([data-table]) > :not(:global([data-table-scroll])) {
+  flex: none;
+  height: auto;
+}
+
+.scroll :global([data-table-scroll]) {
+  flex: 1 1 auto;
+  min-height: 10rem;
+  overflow: auto;
+}
+
+/* A module dragged out of a folder rides over the window's edge. */
+.root .content:has(:global([data-dragging])),
+.root .content:has(:global([data-dragging])) :is(.body, .scroll) {
+  overflow: visible;
+}
+
+.scroll :global([data-table-scroll]) thead {
+  background: var(--deck-dialog, var(--mantine-color-body));
+}

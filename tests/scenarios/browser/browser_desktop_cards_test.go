@@ -89,7 +89,7 @@ func TestRealBrowserAModuleInAFolderIsPinned(t *testing.T) {
 		b.until("the folder opened", `document.querySelector('[data-folder-open="Personal"] [data-folder-item="alpha"]')`)
 	}
 	fold := func() {
-		b.eval(`(document.querySelector('[data-folder-open="Personal"] button[aria-label]').click(), '')`)
+		b.eval(`(document.querySelector('[data-folder-open="Personal"]').closest('.mantine-Modal-content').querySelector('.mantine-Modal-close').click(), '')`)
 		b.until("the folder closed", `!document.querySelector('[data-folder-open]')`)
 	}
 	unfold()

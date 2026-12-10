@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { ActionIcon, Group, Modal, Text } from '@mantine/core';
+import { ActionIcon, Group, Text } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Actions } from '../../ui/actions/Actions';
+import { Window } from '../../ui/Window';
 import { Download } from './Download';
 import type { Item } from './kinds';
 import { Viewer } from './Viewer';
@@ -22,21 +23,19 @@ export function Lightbox({ items, at, onAt }: { items: Item[]; at: number | null
     return () => window.removeEventListener('keydown', key);
   }, [at, items.length]);
   return (
-    <Modal opened={!!it} onClose={() => onAt(null)} size="xl" centered data-lightbox
+    <Window opened={!!it} onClose={() => onAt(null)} width="full" data-lightbox
       title={it && <Group gap="xs" wrap="nowrap"><Text size="sm" fw={600} truncate>{it.title || it.name}</Text>
-        {items.length > 1 && <Text size="xs" c="dimmed">{(at ?? 0) + 1} / {items.length}</Text>}</Group>}>
-      {it && (
-        <>
-          <Viewer key={String(it.id) + at} it={it} />
-          <Group justify="space-between" mt="sm">
-            <Group gap={4}>
-              <ActionIcon variant="default" onClick={() => step(-1)} disabled={items.length < 2} aria-label={t('Previous')} data-lightbox-prev><IconChevronLeft size={16} /></ActionIcon>
-              <ActionIcon variant="default" onClick={() => step(1)} disabled={items.length < 2} aria-label={t('Next')} data-lightbox-next><IconChevronRight size={16} /></ActionIcon>
-            </Group>
-            <Group gap={4}>{!it.error && <Download it={it} />}<Actions actions={it.actions} max={2} /></Group>
+        {items.length > 1 && <Text size="xs" c="dimmed">{(at ?? 0) + 1} / {items.length}</Text>}</Group>}
+      foot={it && (
+        <Group justify="space-between" w="100%">
+          <Group gap={4}>
+            <ActionIcon variant="default" onClick={() => step(-1)} disabled={items.length < 2} aria-label={t('Previous')} data-lightbox-prev><IconChevronLeft size={16} /></ActionIcon>
+            <ActionIcon variant="default" onClick={() => step(1)} disabled={items.length < 2} aria-label={t('Next')} data-lightbox-next><IconChevronRight size={16} /></ActionIcon>
           </Group>
-        </>
-      )}
-    </Modal>
+          <Group gap={4}>{!it.error && <Download it={it} />}<Actions actions={it.actions} max={2} /></Group>
+        </Group>
+      )}>
+      {it && <Viewer key={String(it.id) + at} it={it} />}
+    </Window>
   );
 }

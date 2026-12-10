@@ -55,5 +55,8 @@ func (s *Service) Commands() []*registry.Command {
 			registry.OwnerOnly, func(context.Context, registry.Actor, struct{}) ([]snapshot, error) {
 				return list(s.Home.Backups()), nil
 			}).On(events.Snapshots),
+		registry.Read("disk_list", "Space on the disk",
+			"What deck takes on its disk in bytes: the base, snapshots, stored files, the folders of modules and runs as of the daily walk, and the free space, then a row a module (part module) with its stored files, folder and caches.",
+			registry.OwnerOnly, s.diskList).Brief("part", "title", "size", "project").On(events.Health, events.Files, events.Projects),
 	}
 }

@@ -7573,6 +7573,91 @@
       }
     },
     {
+      "name": "deck.disk_list",
+      "title": "Space on the disk",
+      "description": "What deck takes on its disk in bytes: the base, snapshots, stored files, the folders of modules and runs as of the daily walk, and the free space, then a row a module (part module) with its stored files, folder and caches.",
+      "tool": "What deck takes on its disk in bytes: the base, snapshots, stored files, the folders of modules and runs as of the daily walk, and the free space, then a row a module (part module) with its stored files, folder and caches.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Project name; deck's parts and every module of the workspace when left out",
+            "format": "project",
+            "type": "string"
+          },
+          "lang": {
+            "description": "Language of the titles, such as ru; English without one",
+            "type": "string"
+          },
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "caches": {
+              "type": "integer"
+            },
+            "files": {
+              "type": "integer"
+            },
+            "folder": {
+              "type": "integer"
+            },
+            "icon": {
+              "type": "string"
+            },
+            "part": {
+              "type": "string"
+            },
+            "project": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "caches",
+            "files",
+            "folder",
+            "part",
+            "size",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "health",
+        "files",
+        "projects"
+      ],
+      "traits": [
+        "brief:part,title,size,project",
+        "fields:fields,lang,project",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "data"
+      }
+    },
+    {
       "name": "deck.dock_pin",
       "title": "Pin to dock",
       "description": "Pins a module at the end of the dock, the same on every device, or takes it out.",
@@ -23167,6 +23252,7 @@
       "deck.device_rename",
       "deck.device_revoke",
       "deck.devices_list",
+      "deck.disk_list",
       "deck.dock_pin",
       "deck.document_delete",
       "deck.document_get",

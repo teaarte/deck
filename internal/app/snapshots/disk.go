@@ -1,6 +1,7 @@
 package snapshots
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io/fs"
@@ -26,34 +27,55 @@ func (s *Service) CheckDisk(ctx context.Context, now time.Time) {
 		return
 	}
 	s.disk = now
-	size, err := s.St.Q.TotalFileSize(ctx)
+	sp, err := s.space(ctx)
 	if err != nil {
 		return
 	}
-	var st syscall.Statfs_t
-	if err := syscall.Statfs(string(s.Home), &st); err != nil {
-		return
-	}
-	free := uint64(st.Bavail) * uint64(st.Bsize)
-	text := fmt.Sprintf("files: %d MB, free: %d MB", size>>20, free>>20)
-	s.weights.Lock()
-	base, tables, work := s.base, s.tables, s.work
-	s.weights.Unlock()
-	if tables != "" {
+	text := fmt.Sprintf("files: %d MB, free: %d MB", sp.files>>20, sp.free>>20)
+	if sp.tables != "" {
 		text = fmt.Sprintf("base: %d MB, the largest tables in MB: %s; snapshots: %d MB, files: %d MB, free: %d MB",
-			base>>20, tables, folderSize(s.Home.Backups())>>20, size>>20, free>>20)
+			sp.base>>20, sp.tables, sp.snapshots>>20, sp.files>>20, sp.free>>20)
 	}
-	if work != nil {
+	if work := sp.work; work != nil {
+		parts := make([]string, len(work.by))
+		for i, m := range work.by {
+			parts[i] = fmt.Sprintf("%s %d", m.name, m.size>>20)
+		}
 		text = fmt.Sprintf("%s; modules: %d MB, caches of them: %d MB, by module in MB: %s; runs: %d MB",
-			text, work.modules>>20, work.caches>>20, work.by, work.runs>>20)
+			text, work.modules>>20, work.caches>>20, cmp.Or(strings.Join(parts, ", "), "none"), work.runs>>20)
 	}
 	status := health.OK
-	if free < lowDisk {
+	if sp.free < lowDisk {
 		status, text = health.Warning, fmt.Sprintf("the disk is almost full; %s", text)
 	}
 	if err := health.Write(ctx, s.St, health.Of{}, health.Disk, status, text); err != nil {
 		slog.Error("write health", "err", err)
 	}
+}
+
+// space is what deck's state takes: the base and its largest tables by the last weigh, the folders of the modules
+// by the last daily walk, the snapshots, files/ and the free space as of now.
+type space struct {
+	base, snapshots, files, free int64
+	tables                       string
+	work                         *workSize
+}
+
+// space looks at what deck's state takes; it walks only backups/, the folders of the modules wait for the daily walk.
+func (s *Service) space(ctx context.Context) (space, error) {
+	size, err := s.St.Q.TotalFileSize(ctx)
+	if err != nil {
+		return space{}, err
+	}
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(string(s.Home), &st); err != nil {
+		return space{}, err
+	}
+	sp := space{files: size, free: int64(uint64(st.Bavail) * uint64(st.Bsize)), snapshots: folderSize(s.Home.Backups())}
+	s.weights.Lock()
+	sp.base, sp.tables, sp.work = s.base, s.tables, s.work
+	s.weights.Unlock()
+	return sp, nil
 }
 
 // weigh finds what the base and its largest tables take, at most once in tablesEvery, for the disk row; it reads

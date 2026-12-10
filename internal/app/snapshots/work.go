@@ -3,7 +3,6 @@ package snapshots
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -21,14 +20,16 @@ import (
 // envsKept is how long a spare environment of uv stays, so none a run is building goes.
 const envsKept = 7 * 24 * time.Hour
 
-// workSize is what the folders of the modules, their caches among them, and the runs take; by names each module.
+// workSize is what the folders of the modules, their caches among them, and the runs take; by is each module's, the
+// largest first.
 type workSize struct {
 	modules, caches, runs int64
-	by                    string
+	by                    []moduleSize
 }
 
 // moduleSize is what the folder of a module takes, and its caches of that.
 type moduleSize struct {
+	id           int64
 	name         string
 	size, caches int64
 }
@@ -58,7 +59,7 @@ func (s *Service) tidyWork(ctx context.Context, now time.Time) {
 				slog.Error("remove a cache of a module", "project", id, "cache", rel, "err", err)
 			}
 		}
-		m := moduleSize{name: name, size: folderSize(dir)}
+		m := moduleSize{id: id, name: name, size: folderSize(dir)}
 		for _, c := range cacheFolders(s.Home, id) {
 			m.caches += folderSize(filepath.Join(dir, c))
 		}
@@ -66,12 +67,8 @@ func (s *Service) tidyWork(ctx context.Context, now time.Time) {
 		total, caches = total+m.size, caches+m.caches
 	}
 	slices.SortFunc(sizes, func(a, b moduleSize) int { return cmp.Or(cmp.Compare(b.size, a.size), strings.Compare(a.name, b.name)) })
-	parts := make([]string, len(sizes))
-	for i, m := range sizes {
-		parts[i] = fmt.Sprintf("%s %d", m.name, m.size>>20)
-	}
 	s.weights.Lock()
-	s.work = &workSize{modules: total, caches: caches, runs: folderSize(s.Home.Runs()), by: cmp.Or(strings.Join(parts, ", "), "none")}
+	s.work = &workSize{modules: total, caches: caches, runs: folderSize(s.Home.Runs()), by: sizes}
 	s.weights.Unlock()
 }
 

@@ -1685,3 +1685,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   included; an account's `group` is the CLI of its login (`claude-code`, `codex`), `agent`, `api`, or `service` (a
   connection whose models are none of text or agent), and its `logos` are the marks of the models it serves.
   Modules: a script or prompt that reads `group` `subscription`, `key` or `server` reads the new values.
+- 2026-12-10: `deck.disk_list` (the owner's) reads what deck takes on its disk in bytes: rows `part` `base`,
+  `snapshots`, `files`, `modules`, `runs`, `free`, then a row `module` a module with its `files`, `folder` and
+  `caches`; `project` gives only that module's row. The folders are as of the daily walk. Modules: nothing.

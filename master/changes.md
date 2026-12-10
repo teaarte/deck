@@ -1746,3 +1746,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   is enabled, to each subject whose models are all free or local, and at a call that reaches only those; the Rights
   row says "free models only". A call that may reach a paid model on that subject still asks, and a no stays.
   Modules: nothing; `run_usd` matters only for paid models.
+- 2026-12-11: the island's corners are one token, `island-radius` (the calm island's, a pill by default); the grown
+  island and Today's sheet take theirs in proportion (26 to 18 px, at most a third of the width). `island-calm-radius`
+  is `island-radius` now and `island-open` is gone: deck rewrote the stored themes, a theme with an old name is worn
+  by the new one with a warning and refused on save.
+  Modules: a theme a module ships sets `island-radius`, not `island-calm-radius` or `island-open`.

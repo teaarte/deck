@@ -186,8 +186,8 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	if math.Abs(folded.X+folded.W/2-folded.VW/2) > 2 || folded.Y > 80 {
 		t.Fatalf("the island sits at the top centre: %+v", folded)
 	}
-	if got := b.eval(`getComputedStyle(` + islandEl + `).transitionDuration`); got == "0s" || got == "" {
-		t.Fatalf("the island grows in motion: %q", got)
+	if got := b.eval(`document.documentElement.dataset.deckMotion !== 'off' && getComputedStyle(document.documentElement).getPropertyValue('--deck-motion-spring')`); got == "" || got == "false" || got == "0ms" {
+		t.Fatalf("the island grows in motion, by the theme's spring: %q", got)
 	}
 	b.shot("island-calm")
 
@@ -220,6 +220,59 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	}
 	grows(t, b, still, b.islandAt())
 	b.shot("island-reduced")
+}
+
+// openFrames records each frame for 240 frames the island's height and corners and how many morphs it started.
+const openFrames = `(window.of = [], window.ms = new Set(), (function f() { const el = ` + islandEl + `, r = el.getBoundingClientRect();
+  for (const a of el.getAnimations()) if (a.id === 'morph') ms.add(a);
+  of.push([r.height, parseFloat(getComputedStyle(el).borderTopLeftRadius), ms.size]); if (of.length < 240) requestAnimationFrame(f) })(), '')`
+
+// openedOnce is "ok" when the sampled opening grew in one morph, height and corners back only by the spring's settle
+// (5% of the way), the corners moving through values between, to the island's box and the corners the calm derive.
+const openedOnce = `(() => { const el = ` + islandEl + `, r = el.getBoundingClientRect(), a = of[0], z = of[of.length - 1], bad = [];
+  const want = Math.min(a[1] * 26 / 18, r.width / 3), sheet = parseFloat(getComputedStyle(el.querySelector('[data-today-panel]').closest('[data-surface]').parentElement).borderTopLeftRadius);
+  if (z[2] !== 1) bad.push(z[2] + ' morphs');
+  for (const [i, side] of [[0, 'height'], [1, 'corners']]) {
+    const span = Math.abs(z[i] - a[i]); let top = -Infinity;
+    for (const x of of) { if (x[i] < top - span * 0.05 - 0.5) { bad.push(side + ' went back: ' + of.map((y) => y[i].toFixed(1)).join(' ')); break } top = Math.max(top, x[i]) }
+  }
+  if (new Set(of.map((x) => x[1].toFixed(1)).filter((v) => v !== a[1].toFixed(1) && v !== z[1].toFixed(1))).size < 3) bad.push('corners jump: ' + of.map((y) => y[1].toFixed(1)).join(' '));
+  if (Math.abs(z[0] - r.height) >= 1) bad.push('ended at ' + z[0] + ', the box is ' + r.height);
+  if (Math.abs(z[1] - want) > 0.5) bad.push('corners ' + z[1] + ', derived ' + want);
+  if (Math.abs(sheet - (want - 6)) > 0.5) bad.push('sheet corners ' + sheet + ', derived ' + (want - 6));
+  return bad.join(', ') || 'ok' })()`
+
+// corners are the island's and its sheet's corners, in px.
+const corners = `[` + islandEl + `, document.querySelector('[data-today-panel]').closest('[data-surface]').parentElement].map((x) => parseFloat(getComputedStyle(x).borderTopLeftRadius).toFixed(2)).join(' ')`
+
+// TestRealBrowserTheIslandOpensOnce: with nothing read yet and a slow network, Today unfolds the island in one
+// morph to its whole height, size and corners on one clock, to the corners the theme's island-radius derives.
+func TestRealBrowserTheIslandOpensOnce(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e, b, _, _ := islandEnv(t, 1440, 900)
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const s = await page.context().newCDPSession(page);
+		await s.send('Network.enable');
+		await s.send('Network.emulateNetworkConditions', { offline: false, latency: 200, downloadThroughput: -1, uploadThroughput: -1 }); }`})
+	opened := `'today' in ` + islandEl + `.dataset && ` + islandEl + `.querySelector('[data-today-panel] [data-block]') && ` + islandStill
+	b.eval(openFrames)
+	b.press(`[data-island-pill]`)
+	b.until("the frames of the opening", `of.length >= 240`)
+	b.until("Today unfolded", opened)
+	if got := b.eval(openedOnce); got != "ok" {
+		t.Fatalf("with a cold cache Today unfolds the island once: %s", got)
+	}
+
+	e.Must("deck.theme_save", map[string]any{"name": "corners", "text": `{"version": 1, "title": {"en": "Corners"}, "mood": "m",
+		"tokens": {"island-radius": "9px"}}`}, nil)
+	e.Must("deck.theme_use", map[string]any{"name": "corners"}, nil)
+	b.eval(`(location.hash = '#/', location.reload(), '')`)
+	b.until("the calm island of the theme", islandEl+`?.dataset.island === 'idle' && getComputedStyle(`+islandEl+`).borderTopLeftRadius === '9px' && `+islandStill)
+	b.press(`[data-island-pill]`)
+	b.until("Today unfolded", opened)
+	if got := b.eval(corners); got != "13.00 7.00" {
+		t.Fatalf("island-radius 9px gives the open island 9 x 26/18 and its sheet 6 px less: %s", got)
+	}
 }
 
 // TestRealBrowserIslandOnAPhone: on a phone the island sits at the top centre and an ask opens as a sheet at the foot;

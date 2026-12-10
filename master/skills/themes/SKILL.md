@@ -36,7 +36,8 @@ asks, as a theme of its own name.
 5. The attention and the sizes are tokens too: `attention-ask` (what waits for the owner: the island's dot, the
    dock's badge; the device's accent by default, and a warn chip or stat wears the accent's light), `attention-error`,
    `attention-done` (the dot after a work and of a running module, 3:1 on body), the island's `island-calm`,
-   `island-calm-radius` (its corners while calm, a pill by default), `island-open` and `island-grown`, `dock`, `chip`, `stat-icon`. The island stays black.
+   `island-radius` (its corners while calm, a pill by default; the grown island and Today take theirs in proportion)
+   and `island-grown`, `dock`, `chip`, `stat-icon`. The island stays black.
    Every move of the client is timed by the motion tokens: the durations `motion-quick` (a press, a hover),
    `motion-base` (a fade, a dialog), `motion-move` (a screen or card moving, a block rising), `motion-spring` (the
    island) and `motion-loop` (one beat of a pulse), and the easings `ease-out`, `ease-in-out` and `ease-spring`.

@@ -31,15 +31,16 @@
   max-height: calc(100dvh * 2 / 3 - max(var(--deck-gap), env(safe-area-inset-top)));
   overflow: hidden;
   border: 0;
-  border-radius: var(--deck-island-calm-radius);
+  border-radius: var(--deck-island-radius);
   color: var(--deck-island-text);
   background: var(--deck-island);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);
-  transition: border-radius var(--deck-motion-spring) var(--deck-ease-spring);
 }
 
+/* The open corners are the calm ones in proportion, 26 to 18 px, at most a third of the width; the sheet's concentric. */
 .island:is([data-grown], [data-today]) {
-  border-radius: var(--deck-island-open);
+  --island-open: min(calc((var(--deck-island-radius) + 0px) * 26 / 18), calc(var(--island-width) / 3));
+  border-radius: var(--island-open);
 }
 
 .island[data-grown] {
@@ -249,14 +250,16 @@
   background: var(--deck-island);
 }
 
-/* Today is the island's black head over the theme's panel, opaque so its text reads in every theme. */
+/* Today is the island's black head over the theme's panel, opaque so its text reads in every theme; folded while its
+   screen comes, its width does not widen the calm island. */
 .sheet {
+  contain: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
   margin: 0 6px 6px;
-  border-radius: calc(var(--deck-island-open) - 6px);
+  border-radius: max(0px, calc(var(--island-open) - 6px));
   color: var(--mantine-color-text);
   background-color: var(--mantine-color-body);
 }

@@ -206,6 +206,12 @@ var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow"
 var Paced = map[string]string{"duration-press": "motion-quick", "duration-hover": "motion-quick", "duration-chevron": "motion-base",
 	"duration-grow": "motion-base", "duration-travel": "motion-move", "duration-island-grow": "motion-spring"}
 
+// Rounded is the island's corners before one token: the calm radius it is now, the open one that follows it.
+var Rounded = map[string]string{"island-calm-radius": "island-radius"}
+
+// Unrounded are the island's corners no theme sets: they follow island-radius.
+var Unrounded = []string{"island-open"}
+
 // lift takes out of a theme the tokens deck no longer reads and the parts that are surfaces now, and names each;
 // any other text as it is.
 func lift(raw []byte) ([]byte, []string) {
@@ -231,13 +237,21 @@ func lift(raw []byte) ([]byte, []string) {
 				delete(m, "island")
 				out = append(out, k+": island is the token panel now")
 			}
-			for _, old := range slices.Sorted(maps.Keys(Paced)) {
-				if v, ok := m[old]; ok {
-					delete(m, old)
-					if _, has := m[Paced[old]]; !has {
-						m[Paced[old]] = v
+			for _, names := range []map[string]string{Paced, Rounded} {
+				for _, old := range slices.Sorted(maps.Keys(names)) {
+					if v, ok := m[old]; ok {
+						delete(m, old)
+						if _, has := m[names[old]]; !has {
+							m[names[old]] = v
+						}
+						out = append(out, fmt.Sprintf("%s: %s is the token %s now", k, old, names[old]))
 					}
-					out = append(out, fmt.Sprintf("%s: %s is the token %s now", k, old, Paced[old]))
+				}
+			}
+			for _, n := range Unrounded {
+				if _, ok := m[n]; ok {
+					delete(m, n)
+					out = append(out, fmt.Sprintf("%s: %s is no token now: the island's open corners follow island-radius", k, n))
 				}
 			}
 			for _, n := range []string{"tile-veil", "toast", "toast-text", "cockpit", "widget-row-gap"} {

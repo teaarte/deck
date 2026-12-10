@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Group, Popover, Text } from '@mantine/core';
 import { IconAlertTriangle, IconCheck } from '@tabler/icons-react';
 
-// Failed holds why the press of a button failed under the button, else the line its run ended with, until a click
-// elsewhere or the next press.
+// Failed holds why the press of a button failed under the button until a click elsewhere or the next press, else the
+// line its run ended with while the press keeps it.
 export function Failed({ error, said, onClose, children }: { error: string; said?: string; onClose: () => void; children: ReactNode }) {
   return (
     <Popover opened={!!error || !!said} onClose={onClose} position="bottom-start" withArrow shadow="md" withinPortal>

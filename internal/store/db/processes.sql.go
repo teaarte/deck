@@ -3180,6 +3180,33 @@ func (q *Queries) SessionRead(ctx context.Context, arg SessionReadParams) (Sessi
 	return i, err
 }
 
+const sessionTopicRead = `-- name: SessionTopicRead :one
+SELECT p.id, p.read_untrusted, p.read_from FROM chat_message m JOIN process p ON p.id = m.process_id
+WHERE m.topic_id = ?1 AND m.process_id != 0 AND p.read_untrusted != ''
+  AND m.id >= (SELECT MIN(s.id) FROM chat_message s JOIN process sp ON sp.id = s.process_id
+    WHERE s.topic_id = ?1 AND sp.session_id = ?2)
+ORDER BY m.id LIMIT 1
+`
+
+type SessionTopicReadParams struct {
+	Topic   int64
+	Session string
+}
+
+type SessionTopicReadRow struct {
+	ID            int64
+	ReadUntrusted string
+	ReadFrom      string
+}
+
+// A process with untrusted text whose words a topic holds since a session of it took its first message.
+func (q *Queries) SessionTopicRead(ctx context.Context, arg SessionTopicReadParams) (SessionTopicReadRow, error) {
+	row := q.db.QueryRowContext(ctx, sessionTopicRead, arg.Topic, arg.Session)
+	var i SessionTopicReadRow
+	err := row.Scan(&i.ID, &i.ReadUntrusted, &i.ReadFrom)
+	return i, err
+}
+
 const setAgain = `-- name: SetAgain :exec
 UPDATE process SET again = ? WHERE id = ?
 `

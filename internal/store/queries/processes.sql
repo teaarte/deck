@@ -544,6 +544,15 @@ SELECT p.id, p.read_untrusted, p.read_from FROM chat_message m JOIN process p ON
 WHERE m.topic_id = ? AND m.process_id != 0 AND p.read_untrusted != '' ORDER BY m.id LIMIT 1;
 
 
+-- name: SessionTopicRead :one
+-- A process with untrusted text whose words a topic holds since a session of it took its first message.
+SELECT p.id, p.read_untrusted, p.read_from FROM chat_message m JOIN process p ON p.id = m.process_id
+WHERE m.topic_id = sqlc.arg(topic) AND m.process_id != 0 AND p.read_untrusted != ''
+  AND m.id >= (SELECT MIN(s.id) FROM chat_message s JOIN process sp ON sp.id = s.process_id
+    WHERE s.topic_id = sqlc.arg(topic) AND sp.session_id = sqlc.arg(session))
+ORDER BY m.id LIMIT 1;
+
+
 -- name: ListProjectOpensSince :many
 SELECT id, opens, read_untrusted, started_at FROM process
 WHERE project_id = sqlc.arg(project_id) AND started_at >= sqlc.arg(since) AND (opens != '' OR read_untrusted != '')

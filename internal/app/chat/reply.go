@@ -145,7 +145,7 @@ func (s *Service) reply(ctx context.Context, topicID int64) (err error) {
 	open, err := s.St.Q.OpenTopicProcess(ctx, topicID)
 	if err == nil {
 		// The reply goes on in the session of the topic, so what it is given carries the topic's words too.
-		topic := s.topicWords(ctx, t, "")
+		topic := s.topicWords(ctx, t, open.SessionID)
 		given := ""
 		if len(files) > 0 {
 			if given, err = s.Runner.Give(ctx, open.ID, files); err != nil {
@@ -259,11 +259,15 @@ func (s *Service) reply(ctx context.Context, topicID int64) (err error) {
 	if err != nil {
 		return err
 	}
+	if o.Resume {
+		// A session that goes on keeps the marks of what it read; a new one only the mark of the summary retold.
+		retell.From = append(retell.From, s.topicWords(ctx, t, o.Session).From...)
+	}
 	news, _, err := s.chatPrompt(ctx, t, pending, "", "", notes, false)
 	if err != nil {
 		return err
 	}
-	o.Note = process.Join("\n\n", s.topicWords(ctx, t, retell), process.Text{Body: t.AgainNote}, news)
+	o.Note = process.Join("\n\n", retell, process.Text{Body: t.AgainNote}, news)
 	id, err := s.Runner.Start(ctx, p.ID, m, reply, map[string]any{"topic": topicID}, o)
 	if err != nil {
 		if id != 0 {
@@ -336,7 +340,7 @@ func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.C
 		Summary                 string
 		Revision, After, Grown  int64
 		Notes                   string
-		Projects, Open          string
+		Projects, Open, Recent  string
 		Language                string
 	}{Topic: t.ID, Summary: summaryName(t.ID), Language: words.Name(s.gives(ctx, t.WorkspaceID, t.ID))}
 	if notes.Body != "" {
@@ -372,9 +376,11 @@ func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.C
 			}
 			switch {
 			case len(lines) > retellTail:
-				if v.Retold, err = s.retelling(ctx, t, pending[0].ID); err != nil {
+				retold, err := s.retelling(ctx, t, pending[0].ID)
+				if err != nil {
 					return process.Text{}, "", err
 				}
+				v.Retold, given = retold.Body, append(given, retold.From...)
 			case len(lines) > 0:
 				v.Missed = untrusted.Block("Messages new to you, oldest first; what deck and the master said is a quoted string", transcript(lines))
 			}
@@ -397,7 +403,7 @@ func (s *Service) chatPrompt(ctx context.Context, t db.ChatTopic, pending []db.C
 	if grown >= summaryDue {
 		v.Grown = grown
 	}
-	v.Projects, v.Open = s.projectIndex(ctx, t.WorkspaceID), s.openWork(ctx, t)
+	v.Projects, v.Open, v.Recent = s.projectIndex(ctx, t.WorkspaceID), s.openWork(ctx, t), s.recentTopics(ctx, t)
 	return process.Text{Body: master.Text("turn", v), From: given}, sign, nil
 }
 
@@ -418,16 +424,16 @@ func (s *Service) summary(ctx context.Context, t db.ChatTopic) (db.DocumentRevis
 }
 
 // retelling is the start of a topic for a session that did not see it: the summary and the messages after it,
-// at most retellTail, before the message before.
-func (s *Service) retelling(ctx context.Context, t db.ChatTopic, before int64) (string, error) {
+// at most retellTail, before the message before; it carries only the mark of the summary's revision. spec: GATE-018
+func (s *Service) retelling(ctx context.Context, t db.ChatTopic, before int64) (process.Text, error) {
 	sum, err := s.summary(ctx, t)
 	if err != nil {
-		return "", err
+		return process.Text{}, err
 	}
 	since, text := sum.CreatedAt, sum.Text
 	tail, err := s.St.Q.LastMessages(ctx, db.LastMessagesParams{TopicID: t.ID, Before: before, Lim: retellTail})
 	if err != nil {
-		return "", err
+		return process.Text{}, err
 	}
 	var after []db.ChatMessage
 	for _, m := range tail {
@@ -437,22 +443,30 @@ func (s *Service) retelling(ctx context.Context, t db.ChatTopic, before int64) (
 	}
 	procs := s.topicProcesses(ctx, t)
 	if strings.TrimSpace(text) == "" && len(after) == 0 && procs == "" {
-		return "", nil
+		return process.Text{}, nil
 	}
 	v := struct{ Summary, After, Processes string }{Processes: procs}
+	var from []process.Source
 	if strings.TrimSpace(text) != "" {
 		v.Summary = untrusted.Block("Summary of the topic", text)
+		if m, err := access.Master(ctx, s.St.Q, t.WorkspaceID); err == nil {
+			from = []process.Source{process.MemoryOf(m.ID, sum.ID)}
+		}
 	}
 	if len(after) > 0 {
 		v.After = untrusted.Block("Messages after the summary, word for word, oldest first; what deck and the master said is a quoted string", transcript(after))
 	}
-	return master.Text("retelling", v), nil
+	return process.Text{Body: master.Text("retelling", v), From: from}, nil
 }
 
-// topicMarked is the process whose untrusted text the words of a topic carry, and what it read: a work whose result or
-// wait it tells, or a process its replies started, that read some; 0 when none did.
-func (s *Service) topicMarked(ctx context.Context, t db.ChatTopic) (int64, string) {
-	if r, err := s.St.Q.TopicRead(ctx, t.ID); err == nil {
+// topicMarked is the process whose untrusted text the words of a topic carry, and what it read; 0 when none did. With
+// a session, only of what it took part in: the messages since its first and the processes its replies started.
+func (s *Service) topicMarked(ctx context.Context, t db.ChatTopic, session string) (int64, string) {
+	if session == "" {
+		if r, err := s.St.Q.TopicRead(ctx, t.ID); err == nil {
+			return r.ID, r.ReadUntrusted
+		}
+	} else if r, err := s.St.Q.SessionTopicRead(ctx, db.SessionTopicReadParams{Topic: t.ID, Session: session}); err == nil {
 		return r.ID, r.ReadUntrusted
 	}
 	m, err := access.Master(ctx, s.St.Q, t.WorkspaceID)
@@ -461,25 +475,32 @@ func (s *Service) topicMarked(ctx context.Context, t db.ChatTopic) (int64, strin
 	}
 	rows, _ := s.St.Q.ListTopicProcesses(ctx, db.ListTopicProcessesParams{MasterID: m.ID, Topic: t.ID, Lim: topicLinks})
 	for _, r := range rows {
-		if r.Process.ReadUntrusted != "" {
-			return r.Process.ID, r.Process.ReadUntrusted
+		if r.Process.ReadUntrusted == "" {
+			continue
 		}
+		if session != "" {
+			if parent, err := s.St.Q.GetProcess(ctx, r.Process.ParentID.Int64); err != nil || parent.SessionID != session {
+				continue
+			}
+		}
+		return r.Process.ID, r.Process.ReadUntrusted
 	}
 	return 0, ""
 }
 
 // topicRead is where the untrusted text the words of a topic carry came from; empty when none.
 func (s *Service) topicRead(ctx context.Context, t db.ChatTopic) string {
-	if id, read := s.topicMarked(ctx, t); id != 0 {
+	if id, read := s.topicMarked(ctx, t, ""); id != 0 {
 		return fmt.Sprintf("topic %d: process %d, which read %s", t.ID, id, read)
 	}
 	return ""
 }
 
-// topicWords is the text of a topic a turn is told, from the process whose untrusted text its words carry.
-func (s *Service) topicWords(ctx context.Context, t db.ChatTopic, body string) process.Text {
-	id, _ := s.topicMarked(ctx, t)
-	return process.Text{Body: body, From: []process.Source{process.InTopic(t.ID, id)}}
+// topicWords is where the words of a topic a session of it took part in came from: the process whose untrusted text
+// they carry.
+func (s *Service) topicWords(ctx context.Context, t db.ChatTopic, session string) process.Text {
+	id, _ := s.topicMarked(ctx, t, session)
+	return process.Text{From: []process.Source{process.InTopic(t.ID, id)}}
 }
 
 // topicLinks is how many processes the replies of a topic started a session that did not see them is told of.

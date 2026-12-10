@@ -213,6 +213,16 @@ WHERE t.workspace_id = sqlc.arg(workspace_id) AND t.deleted_at IS NULL AND m.rol
   AND m.created_at >= sqlc.arg(since) AND m.created_at < sqlc.arg(until)
 ORDER BY m.created_at, m.id LIMIT sqlc.arg(lim);
 
+-- name: ListRecentTopics :many
+-- The other topics of a workspace the owner wrote in since a time, newest first, and whether each has a summary.
+SELECT m.topic_id, CAST(MAX(m.created_at) AS TEXT) AS written,
+    CAST(EXISTS (SELECT 1 FROM document d WHERE d.workspace_id = t.workspace_id AND d.project_id = sqlc.arg(master_id)
+        AND d.record_id IS NULL AND d.deleted_at IS NULL AND d.name = 'topics/' || m.topic_id || '/summary.md') AS INTEGER) AS summarized
+FROM chat_message m CROSS JOIN chat_topic t ON t.id = m.topic_id
+WHERE t.workspace_id = sqlc.arg(workspace_id) AND t.deleted_at IS NULL AND m.role = 'owner'
+  AND m.created_at >= sqlc.arg(since) AND m.topic_id != sqlc.arg(topic)
+GROUP BY m.topic_id ORDER BY written DESC, m.topic_id DESC LIMIT sqlc.arg(lim);
+
 -- name: ListSummariesChangedIn :many
 -- The topics whose summary, a document of the master, got a revision in a period, with the newest of them, oldest first.
 SELECT t.id, t.title, r.text, r.created_at FROM chat_topic t

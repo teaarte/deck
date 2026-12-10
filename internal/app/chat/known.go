@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"deck2/internal/access"
 	"deck2/internal/ask"
 	"deck2/internal/docs"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
+	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
 )
@@ -19,6 +22,9 @@ const (
 	openMax  = 1024
 	// openLook is how many of the newest open processes of a topic a turn looks at.
 	openLook = 50
+	// topicsFor is how long ago the owner wrote in another topic a turn is told of, topicsMax how many.
+	topicsFor = 48 * time.Hour
+	topicsMax = 10
 )
 
 // projectIndex is the projects of a workspace, one a line with its state and the first line of its description, as
@@ -72,6 +78,34 @@ func (s *Service) openWork(ctx context.Context, t db.ChatTopic) string {
 		}
 	}
 	return within("Open work of this topic, newest first", lines, openMax, registry.Deck("processes_list")+" with topic gives it all")
+}
+
+// recentTopics is the other topics the owner wrote in lately, newest first, each by its number, the day of the owner's
+// last message and its summary's name, none of their text, so they mark no turn; empty without any. spec: MST-037
+func (s *Service) recentTopics(ctx context.Context, t db.ChatTopic) string {
+	m, err := access.Master(ctx, s.St.Q, t.WorkspaceID)
+	if err != nil {
+		return ""
+	}
+	rows, err := s.St.Q.ListRecentTopics(ctx, db.ListRecentTopicsParams{MasterID: store.ID(m.ID), WorkspaceID: t.WorkspaceID,
+		Since: store.Time(s.St.Now().Add(-topicsFor)), Topic: t.ID, Lim: topicsMax})
+	if err != nil || len(rows) == 0 {
+		return ""
+	}
+	zone := settings.Zone(ctx, s.St.Q, t.WorkspaceID)
+	lines := make([]string, 0, len(rows))
+	for _, r := range rows {
+		day := r.Written
+		if at, err := store.ParseTime(r.Written); err == nil {
+			day = at.In(zone).Format(time.DateOnly)
+		}
+		summary := "no summary yet"
+		if r.Summarized == 1 {
+			summary = "summary " + summaryName(r.TopicID)
+		}
+		lines = append(lines, fmt.Sprintf("- topic %d, last written %s, %s", r.TopicID, day, summary))
+	}
+	return strings.Join(lines, "\n")
 }
 
 // within is lines as one block of data of at most limit bytes of whole lines, with how many it left out; empty without

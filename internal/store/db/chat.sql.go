@@ -571,6 +571,60 @@ func (q *Queries) ListPendingMessages(ctx context.Context, topicID int64) ([]Cha
 	return items, nil
 }
 
+const listRecentTopics = `-- name: ListRecentTopics :many
+SELECT m.topic_id, CAST(MAX(m.created_at) AS TEXT) AS written,
+    CAST(EXISTS (SELECT 1 FROM document d WHERE d.workspace_id = t.workspace_id AND d.project_id = ?1
+        AND d.record_id IS NULL AND d.deleted_at IS NULL AND d.name = 'topics/' || m.topic_id || '/summary.md') AS INTEGER) AS summarized
+FROM chat_message m CROSS JOIN chat_topic t ON t.id = m.topic_id
+WHERE t.workspace_id = ?2 AND t.deleted_at IS NULL AND m.role = 'owner'
+  AND m.created_at >= ?3 AND m.topic_id != ?4
+GROUP BY m.topic_id ORDER BY written DESC, m.topic_id DESC LIMIT ?5
+`
+
+type ListRecentTopicsParams struct {
+	MasterID    sql.NullInt64
+	WorkspaceID int64
+	Since       string
+	Topic       int64
+	Lim         int64
+}
+
+type ListRecentTopicsRow struct {
+	TopicID    int64
+	Written    string
+	Summarized int64
+}
+
+// The other topics of a workspace the owner wrote in since a time, newest first, and whether each has a summary.
+func (q *Queries) ListRecentTopics(ctx context.Context, arg ListRecentTopicsParams) ([]ListRecentTopicsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listRecentTopics,
+		arg.MasterID,
+		arg.WorkspaceID,
+		arg.Since,
+		arg.Topic,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRecentTopicsRow
+	for rows.Next() {
+		var i ListRecentTopicsRow
+		if err := rows.Scan(&i.TopicID, &i.Written, &i.Summarized); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStaleTopics = `-- name: ListStaleTopics :many
 SELECT t.id FROM chat_topic t
 WHERE t.workspace_id = ?1 AND t.deleted_at IS NULL AND t.updated_at < CAST(?2 AS TEXT)

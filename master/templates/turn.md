@@ -19,5 +19,7 @@
 {{end}}{{if .Summarized}}The summary of this topic is document {{.Summary}} of project master, at revision {{.Revision}}, with {{.After}} messages after it; change it with old and new and if_revision {{.Revision}}; read it with document_get only for lines you do not have.{{else}}This topic has no summary yet; deck asks for one when it grows, as document {{.Summary}} of project master.{{end}}{{if .Grown}} The topic has {{.Grown}} messages after its summary: update it by the topic-summary skill.{{end}}
 {{with .Projects}}{{.}}
 {{end}}{{with .Open}}{{.}}
+{{end}}{{with .Recent}}The other topics the owner wrote in during the last 2 days, newest first; read a summary of project master with document_get only when the owner's message needs it:
+{{.}}
 {{end}}
 {{if .Language}}deck gives this topic the language {{.Language}}. Is the owner's latest message above written in {{.Language}}? If not, your first call is `deck.chat_topic_lang_set` with the code of its language (such as ru or en), and you reply in it: the works, requests and words of this topic follow that mark, not your reply.{{else}}deck knows no language of this topic yet: your first call is `deck.chat_topic_lang_set` with the code of the language of the owner's latest message above (such as ru or en), and you reply in it.{{end}}

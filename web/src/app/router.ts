@@ -36,8 +36,8 @@ export function href(r: Route): string {
 let trail: string[] = [location.hash || '#/'];
 const route = createStore(parse(location.hash));
 
-// moving is the module whose card grows into its screen, or its screen back into the card, while the move shows.
-let moving: string | undefined;
+// moving is the move shown now, a number of show; undefined when none is.
+let moving: number | undefined;
 export const isMoving = () => moving !== undefined;
 const settles = new Set<() => void>();
 
@@ -59,46 +59,64 @@ export const onToday = (r: Route) => !r.project && r.screen === 'cockpit';
 // onDesktop says the address shows the desktop of widgets.
 export const onDesktop = (r: Route) => !r.project && (r.screen === 'apps' || onToday(r));
 
-// named gives an element the name of the move, or takes it; the card and the screen wear it in turn, set on the page
-// alone so the move draws nothing of the frame again.
-const named = (el: Element | null | undefined, on: boolean) => {
-  if (el instanceof HTMLElement) el.style.viewTransitionName = on ? 'module' : '';
+// placeOf is the screen an address shows, its parameters left out: what a frame around the screen draws by.
+const placeOf = (r: Route) => `${r.project ?? ''}/${r.screen}/${r.record ?? ''}`;
+
+// named gives an element a name of the move, or takes it, set on the page alone so the move draws nothing again.
+const named = (el: Element | null | undefined, name: string) => {
+  if (el instanceof HTMLElement) el.style.viewTransitionName = name;
 };
 const cardOf = (project: string) => document.querySelector(`[data-app-tile] > a[data-app="${CSS.escape(project)}"]`)?.parentElement;
 const viewOf = () => document.querySelector('[data-module-view]');
+const mainOf = () => document.querySelector('[data-main]');
 
-// shows counts the addresses shown, so only the last move takes the root's mark of its direction away.
+// shows counts the addresses shown, so only the last move takes the root's mark of its kind away; want is the last.
 let shows = 0;
+let want = route.get();
 const root = document.documentElement;
 
-// show draws a new address; between the tiles and a module the card and the screen pass into each other, where the
-// browser can and the owner keeps the motion.
-function show(r: Route) {
+// The kind of a move: a card grows into its module's screen or back, a step back slides in from the start, a record
+// opened from the end, any other screen fades into the next. spec: QUA-018
+type Kind = 'open' | 'close' | 'back' | 'in' | 'fade';
+
+// show draws a new address; a new screen comes by one view transition of its kind, where the browser can and the owner
+// keeps the motion, and its blocks do not rise under it. A parameter alone, a dialog or a tab, draws only the screen.
+function show(r: Route, back: boolean) {
   const mine = ++shows;
   const was = route.get();
-  const card = onDesktop(was) && r.project && !r.record ? r.project : onDesktop(r) && was.project ? was.project : undefined;
+  want = r;
   const doc = document as Transitions;
-  if (!card || !doc.startViewTransition || still()) {
-    viewOf()?.removeAttribute('data-grown');
+  if (placeOf(was) === placeOf(r)) {
     route.set(r);
     return;
   }
-  // The card grows at once into the module's frame; its screen's read goes beside it and streams into the frame.
-  const opens = !!r.project;
-  if (opens) readEarly(r);
-  moving = card;
-  root.dataset.move = opens ? 'open' : 'close';
-  named(opens ? cardOf(card) : viewOf(), true);
+  if (!doc.startViewTransition || still()) {
+    viewOf()?.removeAttribute('data-moved');
+    route.set(r);
+    return;
+  }
+  const card = onDesktop(was) && r.project && !r.record ? r.project : onDesktop(r) && was.project ? was.project : undefined;
+  const kind: Kind = card ? (r.project ? 'open' : 'close') : back ? 'back' : r.record && !was.record ? 'in' : 'fade';
+  // A card grows at once into the module's frame; its screen's read goes beside it and streams into the frame.
+  if (kind === 'open') readEarly(r);
+  // The card and the screen wear the name module in turn; any other move names the column of the screen.
+  const from = () => (kind === 'open' ? cardOf(card!) : kind === 'close' ? viewOf() : mainOf());
+  const to = () => (kind === 'open' ? viewOf() : kind === 'close' ? cardOf(card!) : mainOf());
+  const name = card ? 'module' : 'screen';
+  moving = mine;
+  root.dataset.move = kind;
+  named(from(), name);
   const move = doc.startViewTransition(() => {
-    named(opens ? cardOf(card) : viewOf(), false);
-    flushSync(() => route.set(r));
-    named(opens ? viewOf() : cardOf(card), true);
-    if (opens) viewOf()?.setAttribute('data-grown', '');
+    named(from(), '');
+    flushSync(() => route.set(want));
+    named(to(), name);
+    viewOf()?.setAttribute('data-moved', '');
   });
   void move.finished?.finally(() => {
-    named(cardOf(card), false);
-    named(viewOf(), false);
-    if (moving === card) {
+    if (card) named(cardOf(card), '');
+    named(viewOf(), '');
+    named(mainOf(), '');
+    if (moving === mine) {
       moving = undefined;
       settles.forEach((f) => f());
       settles.clear();
@@ -109,17 +127,15 @@ function show(r: Route) {
 
 window.addEventListener('hashchange', () => {
   const now = location.hash || '#/';
-  if (trail.length > 1 && trail[trail.length - 2] === now) trail = trail.slice(0, -1);
+  const back = trail.length > 1 && trail[trail.length - 2] === now;
+  if (back) trail = trail.slice(0, -1);
   else if (trail[trail.length - 1] !== now) trail = [...trail, now];
   const r = parse(now);
   shown(r);
-  show(r);
+  show(r, back);
 });
 
 export const useRoute = () => useStore(route);
-
-// placeOf is the screen an address shows, its parameters left out: what a frame around the screen draws by.
-const placeOf = (r: Route) => `${r.project ?? ''}/${r.screen}/${r.record ?? ''}`;
 
 // usePlace is the address without its parameters, drawn again only when the screen changes, not a dialog or a tab.
 export function usePlace(): Route {

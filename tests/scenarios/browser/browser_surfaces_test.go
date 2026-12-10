@@ -52,9 +52,6 @@ const allHTML = `(() => {
 const selected = `(() => { const b = document.querySelector('[data-block][data-surface]'); const r = document.createRange(); r.selectNodeContents(b);
   getSelection().removeAllRanges(); getSelection().addRange(r); const s = getSelection().toString(); getSelection().removeAllRanges(); return s })()`
 
-// screenChange is the length in ms of the last screen change, a fade, or 0 for a cut.
-const screenChange = `(document.querySelector('[data-main]').dataset.screenChange ?? '')`
-
 func surfacesEnv(t *testing.T) (*harness.Env, *playwright) {
 	t.Helper()
 	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
@@ -96,9 +93,6 @@ func TestRealBrowserSurfacesWearTheirMaterials(t *testing.T) {
 	b.until("the settings", `document.querySelector('[data-dock-gear][aria-current=page]') && document.querySelector('[data-main] [data-block]')`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
-	if got := b.eval(screenChange); got != "220" {
-		t.Fatalf("a screen change fades over the theme's motion-base, 220 ms: %q", got)
-	}
 	for _, check := range []struct{ what, js string }{{"each surface of the module wears its material", everyWorn}, {"the module's buttons press", allHTML}} {
 		if got := b.eval(check.js); got != "ok" {
 			t.Fatalf("%s: %s", check.what, got)
@@ -132,7 +126,7 @@ func TestRealBrowserReducedMotionCutsAScreenChange(t *testing.T) {
 	b.until("Today", `document.querySelector('[data-today-panel] [data-block][data-surface]')`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
-	if got := b.eval(screenChange + ` + ' ' + document.querySelector('[data-module-view]').getAnimations().length`); got != "0 0" {
+	if got := b.eval(`String(document.getAnimations().length)`); got != "0" {
 		t.Fatalf("a screen change under reduced motion is a cut: %s", got)
 	}
 	if got := b.eval(everyWorn); got != "ok" {

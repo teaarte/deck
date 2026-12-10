@@ -43,7 +43,7 @@ const movesInstall = `(() => { if (window.__perf) return '';
 	return '' })()`
 
 // move is what one move did, in ms after the press: startViewTransition's call, its callback, the animation's start,
-// frames animating, those with no text and no skeleton, and the widest the card's picture showed over the card.
+// frames animating, those with no text and no skeleton, the card's widest picture, transitions started, blocks rising.
 type move struct {
 	At, Callback, Ready     float64
 	Content                 float64
@@ -53,15 +53,19 @@ type move struct {
 	ScreenRead              float64 // when the module's screen read answered, 0 for none
 	Draws                   map[string]float64
 	LongestFrame            float64
+	Transitions, Rises      int
+	Duration                float64 // the longest view transition's animation seen, ms
 }
 
 // moveOf presses by act, samples every frame for ms and says what the move did; done is when its content is there.
 func moveOf(t *testing.T, b *playwright, act, done string, ms int) move {
 	t.Helper()
-	b.eval(`(() => { const R = window.__run = { draws: { ...(window.deckDraws || {}) }, t0: performance.now(), content: 0, anim: 0, blank: 0, done: false };
+	b.eval(`(() => { const R = window.__run = { draws: { ...(window.deckDraws || {}) }, t0: performance.now(), content: 0, anim: 0, blank: 0, rise: 0, done: false };
 		const tick = () => { const now = performance.now(), at = now - R.t0;
 			if (!R.content && (` + done + `)) R.content = at;
-			const a = document.getAnimations().some((x) => x.effect?.pseudoElement?.startsWith('::view-transition'));
+			const all = document.getAnimations(), vts = all.filter((x) => x.effect?.pseudoElement?.startsWith('::view-transition')), a = vts.length > 0;
+			for (const x of vts) R.dur = Math.max(R.dur ?? 0, Number(x.effect.getComputedTiming().duration) || 0);
+			if (all.some((x) => x.animationName === 'deck-rise' && x.playState === 'running' && x.effect?.target?.closest?.('[data-main]'))) R.rise++;
 			if (a) { R.anim++; const main = document.querySelector('[data-main]'); if ((main?.innerText.trim().length ?? 0) < 20 && !main?.querySelector('[data-pending]')) R.blank++;
 				const card = getComputedStyle(document.documentElement, '::view-transition-new(module)');
 				if (document.documentElement.dataset.move === 'close' && Number(card.opacity) > 0.02) R.card = Math.max(R.card ?? 0, parseFloat(card.width) || 0); }
@@ -78,6 +82,7 @@ func moveOf(t *testing.T, b *playwright, act, done string, ms int) move {
 		const tile = document.querySelector('[data-app-tile] > a[data-app="' + window.__tile + '"]')?.parentElement.getBoundingClientRect().width;
 		return JSON.stringify({ At: vt.at ? vt.at - t0 : 0, Callback: vt.cbEnd ? vt.cbEnd - vt.cbStart : 0, Ready: vt.ready ? vt.ready - t0 : 0,
 			Content: R.content, AnimFrames: R.anim, BlankFrames: R.blank, Reads: reads, ScreenRead: screen, Draws: draws, LongestFrame: longest,
+			Transitions: L.vt.filter((v) => v.at >= t0 && v.at < end).length, Rises: R.rise, Duration: R.dur ?? 0,
 			Wide: R.card && tile ? R.card / tile : 0 }); })()`)
 	var m move
 	if err := json.Unmarshal([]byte(raw), &m); err != nil {
@@ -260,5 +265,61 @@ func TestRealBrowserADialogDrawsNoShell(t *testing.T) {
 	}
 	if d["shell"] != 0 || d["main"] != 0 || d["island"] != 0 {
 		t.Errorf("a dialog and a tab drew the frame %v, the column %v and the island %v times", d["shell"], d["main"], d["island"])
+	}
+}
+
+// TestRealBrowserEveryMoveIsOneTransition (QUA-018): a move by the dock and a step back each run one view transition on
+// the motion tokens, no block rising under it, a median of 10 frames or more over three. spec: DQUA-018
+func TestRealBrowserEveryMoveIsOneTransition(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e, b := surfacesEnv(t)
+	b.Open(e, "#/p/web/main")
+	module := `location.hash.startsWith('#/p/web/main') && [...document.querySelectorAll('[data-main] [data-block]')].some((x) => x.innerText.includes('alpha'))`
+	b.until("the notes of the module", module)
+	time.Sleep(time.Second)
+	b.eval(movesInstall)
+	token := b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--deck-motion-move').trim()`)
+	var tokenMs float64
+	if _, err := fmt.Sscanf(token, "%fms", &tokenMs); err != nil || tokenMs == 0 {
+		t.Fatalf("the theme's motion-move token: %q", token)
+	}
+	settings := `location.hash.includes('settings') && document.querySelector('[data-dock-gear][aria-current=page]') && document.querySelector('[data-main] [data-block]')`
+	steps := []struct{ what, before, act, done, kind string }{
+		{"a move by the dock", `document.querySelector('[data-dock-gear]').click()`, `document.querySelector('[data-gear-item="settings"]').click()`, settings, "fade"},
+		{"a step back", "", `history.back()`, module, "back"},
+	}
+	moves := make([][]move, len(steps))
+	for range 3 {
+		for i, step := range steps {
+			if step.before != "" {
+				b.eval(`(` + step.before + `, '')`)
+				b.until("the dock's menu", `document.querySelector('[data-gear-item="settings"]')`)
+			}
+			b.eval(`(window.__kinds = [], window.__kindsOf = new MutationObserver(() => { const k = document.documentElement.dataset.move; if (k) window.__kinds.push(k) }),
+			window.__kindsOf.observe(document.documentElement, { attributes: true, attributeFilter: ['data-move'] }), '')`)
+			m := moveOf(t, b, step.act, step.done, 1500)
+			kinds := b.eval(`(window.__kindsOf.disconnect(), window.__kinds.join(' '))`)
+			t.Logf("%s (%s): %+v", step.what, kinds, m)
+			if m.Content == 0 {
+				t.Fatalf("%s: the screen did not come", step.what)
+			}
+			if m.Transitions != 1 || kinds != step.kind {
+				t.Errorf("%s: %d view transitions of kinds %q, want one %q", step.what, m.Transitions, kinds, step.kind)
+			}
+			if m.Duration != tokenMs {
+				t.Errorf("%s: the move lasts %.0f ms, not the theme's motion-move, %s", step.what, m.Duration, token)
+			}
+			if m.Rises != 0 {
+				t.Errorf("%s: a block of the screen rose in %d frames under the move", step.what, m.Rises)
+			}
+			moves[i] = append(moves[i], m)
+			time.Sleep(500 * time.Millisecond)
+		}
+	}
+	for i, step := range steps {
+		if frames := median(moves[i], func(m move) float64 { return float64(m.AnimFrames) }); frames < 10 {
+			t.Errorf("%s: a median of %.0f frames of the move, under 10", step.what, frames)
+		}
 	}
 }

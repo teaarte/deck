@@ -56,3 +56,32 @@
     opacity: 0;
   }
 }
+
+/* The screen's pictures as a step back or into a record slides (theme/base.css). */
+@keyframes deck-come-start {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes deck-come-end {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes deck-leave-start {
+  to {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes deck-leave-end {
+  to {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}

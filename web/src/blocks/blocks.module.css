@@ -133,9 +133,9 @@
   display: inline-flex;
 }
 
-/* A screen rises in, but not one a card grew into: the card brings it whole. */
-:global([data-grown]) .grid > .cell,
-:global([data-grown]) :global([data-screen-head]) {
+/* A screen rises in, but not one a move brought (app/router.ts): the move brings it whole. */
+:global([data-moved]) .grid > .cell,
+:global([data-moved]) :global([data-screen-head]) {
   animation: none;
 }
 

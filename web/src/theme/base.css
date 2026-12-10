@@ -91,6 +91,12 @@ body {
   animation-timing-function: linear;
 }
 
+/* A step back slides the screen in from the start, a record opened from the end; any other move fades. */
+:root[data-move='back']::view-transition-old(screen) { animation-name: deck-leave-end; }
+:root[data-move='back']::view-transition-new(screen) { animation-name: deck-come-start; }
+:root[data-move='in']::view-transition-old(screen) { animation-name: deck-leave-start; }
+:root[data-move='in']::view-transition-new(screen) { animation-name: deck-come-end; }
+
 /* The one switch of reduced motion (motion/still.ts) stops every animation and transition. */
 :root[data-deck-motion='off'] *,
 :root[data-deck-motion='off'] *::before,

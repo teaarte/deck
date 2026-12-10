@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { tally } from '../lib/tally';
@@ -20,10 +20,7 @@ import { Island } from './Island';
 import { ModuleLead } from './ModuleLead';
 import { Places } from './Places';
 import { BackButton, Toolbar } from './Toolbar';
-import { dropParam, follow, followPlace, followShows, isMoving, onDesktop, onMove, usePlace, useRoute } from './router';
-import { enter } from '../motion/animate';
-import { still } from '../motion/still';
-import { motion } from '../motion/tokens';
+import { dropParam, follow, followPlace, followShows, onDesktop, onMove, usePlace, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 
@@ -87,24 +84,13 @@ function Main({ menu, phone }: { menu: Menu; phone: boolean }) {
   // The desktop, once shown, stays drawn and live under a module, hidden, so a way back to it draws and reads nothing.
   const [desk, setDesk] = useState(apps);
   if (apps && !desk) setDesk(true);
-  const main = useRef<HTMLElement>(null);
-  const at = `${place.project ?? ''}/${place.screen}/${place.record ?? ''}`;
-  const was = useRef(at);
-  useLayoutEffect(() => {
-    if (was.current === at || !main.current) return;
-    was.current = at;
-    const cut = still() || isMoving();
-    main.current.dataset.screenChange = String(cut ? 0 : motion('base'));
-    const view = main.current.querySelector(apps ? ':scope > [data-apps]' : ':scope > [data-module-view]');
-    if (!cut && view) enter(view);
-  }, [at]);
   const entry = entryOf(menu, place.project);
   const screen = apps ? t('Desktop') : screenOf(menu, place.project, place.screen)?.title;
   useEffect(() => titlePlace([screen, place.project && entry?.title].filter(Boolean).join(' · ')), [screen, place.project, entry?.title]);
   const heading = apps ? t('deck') : place.project ? entry?.title : undefined;
   const lead = { place: place.record ? undefined : screen, ...(place.project && entry && !place.record ? { under: <ModuleLead entry={entry} /> } : {}) };
   return (
-    <main ref={main} className={s.main} data-main data-main-apps={apps || undefined}>
+    <main className={s.main} data-main data-main-apps={apps || undefined}>
       {phone ? (
         (heading || place.record) && (
           <header className={s.phoneHead} data-phone-head>

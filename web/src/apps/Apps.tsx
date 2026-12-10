@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, CloseButton, Menu, Modal, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
@@ -131,14 +131,19 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
 
 // useSettled is the width the tiles lay out for: while the chat slides, the narrower of the column's widths before
 // and after the slide, so the cards move once and not at every width between.
-function useSettled(width: number, ref: React.RefObject<HTMLDivElement | null>) {
+function useSettled(width: number, ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
   const by = useStore(sliding);
-  const held = useRef<number | undefined>(undefined);
+  const [held, setHeld] = useState<number>();
+  // after is the column's width read once the slide ended, kept until the observer reports a width past the one it had.
+  const [after, setAfter] = useState<{ from: number; to: number }>();
   const now = (plus = 0) => Math.round((ref.current?.getBoundingClientRect().width ?? width) + plus);
-  if (by !== undefined) held.current ??= by < 0 ? now(by) : width;
-  // Measured a frame late, the width is let go once it is the one the slide ended at.
-  else if (held.current !== undefined && width === now()) held.current = undefined;
-  return held.current ?? width;
+  useLayoutEffect(() => {
+    if (by !== undefined && !hidden) return setHeld((h) => h ?? (by < 0 ? now(by) : width));
+    setHeld(undefined);
+    if (held !== undefined && !hidden) setAfter({ from: width, to: now() });
+  }, [by, hidden]);
+  useLayoutEffect(() => { if (after && after.from !== width) setAfter(undefined); }, [after, width]);
+  return held ?? (after?.from === width ? after.to : width);
 }
 
 const EMPTY: Saved = { columns: 0, own: false, cards: [] };
@@ -167,7 +172,7 @@ export const Apps = memo(function Apps({ hidden = false }: { hidden?: boolean })
   // Hidden under a module the desktop measures nothing: it keeps the width it had.
   const room = hidden || !measuredRoom ? seen.width || measuredRoom : measuredRoom;
   if (mounted && !hidden && measuredRoom) seen.width = measuredRoom;
-  const width = useSettled(room, containerRef);
+  const width = useSettled(room, containerRef, hidden);
   const measured = useCell(containerRef, hidden);
   // A phone keeps half the gap between its cards.
   const cell = phone ? { ...measured, gap: measured.gap / 2 } : measured;

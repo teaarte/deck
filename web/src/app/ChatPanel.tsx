@@ -1,6 +1,7 @@
 import { ActionIcon, Drawer, Group, Text, Tooltip } from '@mantine/core';
 import { IconActivity, IconArrowsMaximize, IconArrowsMinimize, IconSparkles, IconX } from '@tabler/icons-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
@@ -39,9 +40,12 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
     const by = el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft);
     const frames = [{ marginRight: `${-by}px` }, { marginRight: '0px' }];
     sliding.set(open ? -by : by);
-    const move = el.animate(open ? frames : frames.reverse(), { duration: motion('move'), easing: ease('out') });
-    const end = () => { if (el.getAnimations().length === 0) sliding.set(undefined); };
-    move.finished.then(end, end);
+    // Sliding out the panel keeps its last frame until it is hidden, so the column never narrows again for a frame.
+    const move = el.animate(open ? frames : frames.reverse(), { duration: motion('move'), easing: ease('out'), fill: open ? 'none' : 'forwards' });
+    if (open) {
+      const end = () => { if (el.getAnimations().length === 0) sliding.set(undefined); };
+      move.finished.then(end, end);
+    }
     return move;
   };
   // Closing keeps the panel drawn while it slides out: leaving holds it until the slide ends.
@@ -56,7 +60,12 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
     if (!leaving) return;
     const move = slide(false);
     if (!move) return setLeaving(false);
-    move.finished.then(() => setLeaving(false), () => undefined);
+    // The slide ends once the panel is hidden: the screen's column then has the width it keeps.
+    move.finished.then(() => {
+      flushSync(() => setLeaving(false));
+      move.cancel();
+      sliding.set(undefined);
+    }, () => undefined);
   }, [leaving]);
   const mark = mascot ? <DekiHead size={30} square /> : <span className={s.mark}><IconSparkles size={15} stroke={2} /></span>;
   const title = (

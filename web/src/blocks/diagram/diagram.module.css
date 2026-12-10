@@ -39,7 +39,9 @@
   padding: 2px 14px;
   border: 1px solid var(--deck-line, var(--mantine-color-default-border));
   border-radius: var(--deck-block-radius);
-  background: var(--deck-fill, var(--mantine-color-default-hover));
+  /* Opaque: a link behind a node never shows through it. */
+  background: linear-gradient(var(--deck-fill, var(--mantine-color-default-hover)), var(--deck-fill, var(--mantine-color-default-hover))),
+    var(--mantine-color-body);
 }
 
 .leads {

@@ -8,7 +8,8 @@ type Node = NonNullable<Data['items']>[number];
 
 const key = (v: unknown) => String(v);
 
-// layers puts a node that leads to others left of them; a node with no link stands apart.
+// layers puts a node that leads to others left of them, a source one column before its nearest target; a node with
+// no link stands apart.
 function layers(items: Node[]) {
   const ids = new Set(items.map((n) => key(n.id)));
   const to = (n: Node) => (n.links ?? []).map(key).filter((t) => ids.has(t) && t !== key(n.id));
@@ -19,9 +20,25 @@ function layers(items: Node[]) {
   for (let i = 0; i < linked.length; i++) {
     for (const n of linked) for (const t of to(n)) depth.set(t, Math.max(depth.get(t)!, depth.get(key(n.id))! + 1));
   }
+  for (const n of linked) if (!fed.has(key(n.id))) depth.set(key(n.id), Math.min(...to(n).map((t) => depth.get(t)!)) - 1);
   const cols: Node[][] = [];
   for (const n of linked) (cols[Math.min(depth.get(key(n.id))!, linked.length)] ||= []).push(n);
   return { cols: cols.filter(Boolean), alone: items.filter((n) => !depth.has(key(n.id))), to };
+}
+
+type Box = { top: number; bottom: number };
+
+// free is the height nearest to want at which a line crosses a column between its nodes, above or below them.
+function free(nodes: Box[], want: number) {
+  const m = 4;
+  const edges = [-Infinity, ...nodes.toSorted((a, b) => a.top - b.top).flatMap((r) => [r.top, r.bottom]), Infinity];
+  let best = want, far = Infinity;
+  for (let i = 0; i < edges.length; i += 2) {
+    const lo = edges[i], hi = edges[i + 1];
+    const y = hi - lo < 2 * m ? (lo + hi) / 2 : Math.min(Math.max(want, lo + m), hi - m);
+    if (Math.abs(y - want) < far) [best, far] = [y, Math.abs(y - want)];
+  }
+  return best;
 }
 
 // Diagram lays its nodes in columns by their links and draws each link as a curve; on a phone the nodes stand in one
@@ -37,14 +54,27 @@ export function Diagram({ items }: { items: Node[] }) {
     const draw = () => {
       const box = el.getBoundingClientRect();
       const at = (id: string) => el.querySelector(`[data-node="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+      const columns = [...el.querySelectorAll<HTMLElement>('[data-col]')].map((c) => ({
+        box: c.getBoundingClientRect(),
+        nodes: [...c.querySelectorAll('[data-node]')].map((x) => x.getBoundingClientRect()).map((r) => ({ top: r.top - box.top, bottom: r.bottom - box.top })),
+      }));
       const out: string[] = [];
       for (const n of items) for (const t of to(n)) {
         const a = at(key(n.id)), b = at(t);
         if (!a || !b || a.right > b.left) continue;
-        const x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
         const x2 = b.left - box.left - 2, y2 = b.top + b.height / 2 - box.top;
-        const mid = (x1 + x2) / 2;
-        out.push(`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`);
+        let x = a.right - box.left, y = a.top + a.height / 2 - box.top;
+        let d = `M${x},${y}`;
+        // A link that skips a column bends in the gap before it and crosses it between its nodes.
+        const skipped = columns.filter((c) => c.box.left >= a.right && c.box.right <= b.left);
+        skipped.forEach((c, i) => {
+          const left = c.box.left - box.left, right = c.box.right - box.left, mid = (x + left) / 2;
+          const yc = free(c.nodes, y + (y2 - y) / (skipped.length - i + 1));
+          d += ` C${mid},${y} ${mid},${yc} ${left},${yc} L${right},${yc}`;
+          [x, y] = [right, yc];
+        });
+        const mid = (x + x2) / 2;
+        out.push(`${d} C${mid},${y} ${mid},${y2} ${x2},${y2}`);
       }
       setPaths(out);
     };
@@ -74,7 +104,7 @@ export function Diagram({ items }: { items: Node[] }) {
             </defs>
             {paths.map((d, i) => <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth={1.5} markerEnd="url(#deck-diagram-arrow)" data-link />)}
           </svg>
-          {cols.map((col, i) => <div key={i} className={s.col}>{col.map(node)}</div>)}
+          {cols.map((col, i) => <div key={i} className={s.col} data-col>{col.map(node)}</div>)}
         </div>
       )}
       {alone.length > 0 && <div className={s.alone}>{alone.map(node)}</div>}

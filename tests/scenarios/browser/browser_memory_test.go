@@ -9,8 +9,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserMemoryTab opens Settings → Memory: one diagram of deck's block, its nodes linked by curves on a
-// desktop and saying where they lead on a phone, the lessons behind their button, in English and in Russian.
+// TestRealBrowserMemoryTab opens Settings → Memory: one diagram of deck's block, its links crossing no node on a
+// desktop and its nodes saying where they lead on a phone, the lessons behind their button, in English and Russian.
 func TestRealBrowserMemoryTab(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -28,6 +28,7 @@ func TestRealBrowserMemoryTab(t *testing.T) {
 	b.until("the diagram of deck's own block", `document.querySelector('[data-diagram]') && !document.querySelector('iframe[data-custom]')`)
 	b.until("sleep linked to what it feeds", `document.querySelector('[data-node="sleep"]') && Number(document.querySelector('[data-links]')?.dataset.links) >= 3`)
 	b.until("sleep says its schedule in words", `document.querySelector('[data-node="sleep"]').innerText.includes('03:30')`)
+	b.until("no link crosses a node", linksMissNodes)
 	b.shot("memory-desktop")
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.until("a node says where it leads on a phone", `[...document.querySelectorAll('[data-leads]')].some((x) => x.offsetParent !== null)`)
@@ -42,3 +43,17 @@ func TestRealBrowserMemoryTab(t *testing.T) {
 	b.until("the diagram in Russian", fmt.Sprintf(`[...document.querySelectorAll('[data-diagram]')].some((d) => d.innerText.includes(%q))`, words.In("ru")["Own memory of the agents"]))
 	b.shot("memory-desktop-ru")
 }
+
+// linksMissNodes samples every link of the diagrams and holds when no point falls inside a node's box.
+const linksMissNodes = `[...document.querySelectorAll('[data-diagram]')].every((d) => {
+	const svg = d.querySelector('svg'), links = [...d.querySelectorAll('[data-link]')];
+	if (!svg || links.length === 0) return false;
+	const o = svg.getBoundingClientRect(), nodes = [...d.querySelectorAll('[data-node]')].map((n) => n.getBoundingClientRect());
+	return links.every((p) => {
+		for (let s = 0; s <= p.getTotalLength(); s += 2) {
+			const q = p.getPointAtLength(s), x = o.left + q.x, y = o.top + q.y;
+			if (nodes.some((r) => x > r.left + 1 && x < r.right - 1 && y > r.top + 1 && y < r.bottom - 1)) return false;
+		}
+		return true;
+	});
+})`

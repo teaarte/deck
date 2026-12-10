@@ -188,8 +188,8 @@ func TestAYesToTheCallOfATokenRevokedMeanwhileMakesNothing(t *testing.T) {
 	}
 }
 
-// TestEachRequestKeepsItsDiffApart: the requests of one work to save two documents are two rows whose text holds no
-// diff and whose diff is a field of its own, which Today shows under the details of each card. spec: SCR-023
+// TestEachRequestKeepsItsDiffApart: one work's saves of two documents of a module are one card whose text holds no diff,
+// each diff apart under its details, on Today too. spec: SCR-023, GATE-018
 func TestEachRequestKeepsItsDiffApart(t *testing.T) {
 	t.Parallel()
 	page := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) {
@@ -220,24 +220,30 @@ func TestEachRequestKeepsItsDiffApart(t *testing.T) {
 		t.Fatal("the agent saves")
 	}
 	diffs := []string{"+ Work on the new list.", "+ Keep the list short."}
-	var rows []struct{ Text, Change, Diff string }
-	e.Must("deck.asks_list", nil, &rows)
-	if len(rows) != 2 {
-		t.Fatalf("the two saves of one work are two requests: %+v", rows)
+	var rows []struct {
+		Text, Change, Diff, Details string
+		Count                       int
 	}
-	for i, r := range rows {
-		if strings.Contains(r.Text+r.Change, diffs[0]) || strings.Contains(r.Text+r.Change, diffs[1]) || !strings.Contains(r.Diff, diffs[i]) {
-			t.Fatalf("a request's text holds no diff, its diff field holds its save's: %+v", r)
-		}
+	e.Must("deck.asks_list", nil, &rows)
+	if len(rows) != 1 || rows[0].Count != 2 {
+		t.Fatalf("the two saves of one work to one module are one request: %+v", rows)
+	}
+	r := rows[0]
+	if strings.Contains(r.Text+r.Change, diffs[0]) || strings.Contains(r.Text+r.Change, diffs[1]) || !strings.Contains(r.Diff, diffs[0]) ||
+		strings.Contains(r.Diff, diffs[1]) {
+		t.Fatalf("a request's text holds no diff, its diff field holds its first save's: %+v", r)
+	}
+	if strings.Count(r.Details, diffs[0]) != 1 || strings.Count(r.Details, diffs[1]) != 1 {
+		t.Fatalf("each save's diff is apart under the card's details: %q", r.Details)
 	}
 	decisions := e.CockpitItems()
-	if len(decisions) != 2 {
-		t.Fatalf("Today lists each request of the work as its row: %+v", decisions)
+	if len(decisions) != 1 {
+		t.Fatalf("Today lists the saves of the work as one row: %+v", decisions)
 	}
-	for i, d := range decisions {
-		if strings.Contains(d.Title+d.Text, diffs[i]) || !strings.Contains(d.Details, diffs[i]) {
-			t.Fatalf("each request's diff is under the details of its card, never in a text: %+v", d)
-		}
+	d := decisions[0]
+	if strings.Contains(d.Title+d.Text, diffs[0]) || strings.Contains(d.Title+d.Text, diffs[1]) || !strings.Contains(d.Details, diffs[0]) ||
+		!strings.Contains(d.Details, diffs[1]) {
+		t.Fatalf("each diff is under the details of the card, never in a text: %+v", d)
 	}
 }
 

@@ -29,8 +29,8 @@ type Models interface {
 	TurnModel(workspace int64, m db.Model, c db.Connection) func(provider.ModelHooks) http.Handler
 	// Unassign takes a model out of every assignment of a workspace, in the transaction of its removal.
 	Unassign(ctx context.Context, q *db.Queries, workspace int64, name string) error
-	// Used says an assignment of a workspace names a model, on a node too.
-	Used(ctx context.Context, q *db.Queries, workspace int64, name string) (bool, error)
+	// Used is the work an assignment of a workspace gives a model, on a node too; empty when none names it.
+	Used(ctx context.Context, q *db.Queries, workspace int64, name string) (string, error)
 }
 
 // Service keeps the providers. Wake lets turns that wait for a provider go on once it is ready; Ctx and Go are
@@ -166,7 +166,7 @@ func (s *Service) All(ctx context.Context, workspace int64) ([]provider.Provider
 	if err != nil {
 		return nil, err
 	}
-	var out []provider.Provider
+	var out, models []provider.Provider
 	for _, pv := range s.Builtin {
 		if s.Off(ctx, workspace, pv.Name()) == "" {
 			out = append(out, pv)
@@ -178,9 +178,16 @@ func (s *Service) All(ctx context.Context, workspace int64) ([]provider.Provider
 		}
 		if pv, err := s.Provider(ctx, workspace, r.Model.Name); err == nil {
 			out = append(out, pv)
+			models = append(models, pv)
 		}
 	}
-	return append(out, s.onNodes(ctx, workspace, out)...), nil
+	// A login on a node is an account of its own: on while the built-in one of deck's machine is off.
+	for _, pv := range s.onNodes(ctx, workspace, slices.Concat(s.Builtin, models)) {
+		if s.Off(ctx, workspace, pv.Name()) == "" {
+			out = append(out, pv)
+		}
+	}
+	return out, nil
 }
 
 // Agent is a built-in provider by name, on a node too, such as claude-code@Mac; nil when there is none.

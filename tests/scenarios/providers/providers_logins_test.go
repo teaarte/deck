@@ -164,7 +164,7 @@ func TestRemovingASecondLoginLeavesTheFirst(t *testing.T) {
 	e.Refused("deck.model_delete", map[string]any{"name": "claude-code-2"}, 422, "connection_delete")
 	e.Refused("deck.model_set", map[string]any{"connection": "claude-code", "model": "opus", "name": "claude-code-2"}, 422, "stays on its own connection")
 	e.Refused("deck.connection_delete", map[string]any{"name": "claude-code"}, 422, "deck keeps itself")
-	e.Must("deck.connection_delete", map[string]any{"name": "claude-code-2"}, nil)
+	e.Must("deck.account_delete", map[string]any{"name": "claude-code-2"}, nil)
 
 	if _, err := os.Stat(filepath.Join(e.App.Cfg.Home, "agents", "claude.claude-code-2")); !os.IsNotExist(err) {
 		t.Fatalf("removing the login removes its sign-in and homes: %v", err)
@@ -336,5 +336,109 @@ func TestAnUndeclaredLoginIsHeldAtNoDoor(t *testing.T) {
 	e.Refused("deck.chat_send", map[string]any{"text": "hi", "model": "claude-code"}, 422, "do not run on")
 	if c.Calls() != 0 {
 		t.Fatalf("the CLI never ran: %d", c.Calls())
+	}
+}
+
+// accountRows are the accounts of models_list by name, and the names Add an account offers back.
+func accountRows(e *harness.Env) (map[string]provider.Account, []string) {
+	e.T.Helper()
+	var list struct {
+		Accounts []provider.Account
+		Adds     []provider.AccountAdd
+	}
+	e.Must("deck.models_list", map[string]any{}, &list)
+	out := map[string]provider.Account{}
+	for _, a := range list.Accounts {
+		out[a.Name] = a
+	}
+	var back []string
+	for _, a := range list.Adds {
+		if a.Back {
+			back = append(back, a.Name)
+		}
+	}
+	return out, back
+}
+
+// TestEveryAccountTurnsOffAndIsRemovedAlike: spec: MDL-045, MDL-047. Every kind of account turns off, its work going on,
+// and is removed alike; the built-in and a node's login stay away until on again, a key in a work is refused.
+func TestEveryAccountTurnsOffAndIsRemovedAlike(t *testing.T) {
+	t.Parallel()
+	e, own, onNode, _ := claudeOnNode(t, time.Minute)
+	own.ChecksPass()
+	onNode.ChecksPass()
+	secondLogin(e, "good-code-2")
+	h := deckhome.Layout(e.App.Cfg.Home)
+	signIn := filepath.Join(h.Login("claude"), ".credentials.json")
+	if err := os.MkdirAll(h.Login("claude"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(signIn, []byte("the owner's login\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": "https://api.groq.com/openai/v1", "key": "gsk-1"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "fast", "kind": "text"}, nil)
+	e.Must("deck.agent_set", map[string]any{"name": "mine", "command": []string{"mine-agent", "acp"}}, nil)
+	p := e.Project("plain", harness.Declare(harness.PlainManifest, bothLogins))
+	e.UseModels("plain.work", "claude-code@Mac", "claude-code-2", "claude-code")
+	accounts := []string{"claude-code@Mac", "claude-code-2", "claude-code", "groq", "mine"}
+
+	for i, next := range []string{"claude-code-2", "claude-code"} {
+		e.Must("deck.account_switch", map[string]any{"name": accounts[i], "off": true}, nil)
+		if got := e.WaitState(e.Run(p, "work"), "done", "error"); got.State != "done" || got.Provider != next {
+			t.Fatalf("with %s off the work goes on on %s: %+v", accounts[i], next, got)
+		}
+	}
+	for _, name := range accounts[2:] {
+		e.Must("deck.account_switch", map[string]any{"name": name, "off": true}, nil)
+	}
+	rows, _ := accountRows(e)
+	for _, name := range accounts {
+		if rows[name].Status != "off" {
+			t.Fatalf("an account turned off reads off: %s %+v", name, rows[name])
+		}
+	}
+	e.Refused("deck.account_switch", map[string]any{"name": "nope", "off": true}, 404, "no account")
+	for _, name := range accounts {
+		e.Must("deck.account_switch", map[string]any{"name": name, "off": false}, nil)
+	}
+	e.Until("every account on again", func() bool {
+		rows, _ := accountRows(e)
+		for _, name := range accounts {
+			if a, ok := rows[name]; !ok || a.Status == "off" {
+				return false
+			}
+		}
+		return true
+	})
+
+	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"groq/fast"}}, nil)
+	e.Refused("deck.account_delete", map[string]any{"name": "groq"}, 422, "does the work text")
+	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{}}, nil)
+	for _, name := range accounts {
+		e.Must("deck.account_delete", map[string]any{"name": name}, nil)
+	}
+	rows, back := accountRows(e)
+	for _, name := range accounts {
+		if _, ok := rows[name]; ok {
+			t.Fatalf("a removed account has no row: %s %+v", name, rows[name])
+		}
+	}
+	slices.Sort(back)
+	if !slices.Equal(back, []string{"claude-code", "claude-code@Mac"}) {
+		t.Fatalf("Add an account offers back what deck keeps itself, and nothing the owner added: %v", back)
+	}
+	if _, err := os.Stat(signIn); !os.IsNotExist(err) {
+		t.Fatalf("removing the built-in login signs it out: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(e.App.Cfg.Home, "agents", "claude.claude-code-2")); !os.IsNotExist(err) {
+		t.Fatalf("removing an added login removes its sign-in and homes: %v", err)
+	}
+	e.Must("deck.account_switch", map[string]any{"name": "claude-code@Mac", "off": false}, nil)
+	if rows, back := accountRows(e); rows["claude-code@Mac"].Name == "" || slices.Contains(back, "claude-code@Mac") {
+		t.Fatalf("turned on, a removed account is back: %+v %v", rows, back)
+	}
+	if got := e.WaitState(e.Run(p, "work"), "done", "error"); got.State != "done" || got.Provider != "claude-code@Mac" {
+		t.Fatalf("the work runs on the account brought back: %+v", got)
 	}
 }

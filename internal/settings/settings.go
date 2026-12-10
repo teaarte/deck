@@ -179,8 +179,8 @@ func SetAuto(ctx context.Context, q *db.Queries, workspace int64, on bool, until
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: autoKey, Value: value})
 }
 
-// The owner's choices kept beside the settings of the list: the theme a workspace wears, the built-in providers it
-// turned off and the names of its accounts.
+// The owner's choices kept beside the settings of the list: the theme a workspace wears, the accounts it turned off
+// or removed and the names of its accounts.
 const themeKey = "theme"
 
 func offKey(provider string) string { return "off:" + provider }
@@ -196,19 +196,34 @@ func SetTheme(ctx context.Context, q *db.Queries, workspace int64, name string) 
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: themeKey, Value: name})
 }
 
-// ProviderOff says the owner turned a built-in provider of the workspace off.
-func ProviderOff(ctx context.Context, q *db.Queries, workspace int64, provider string) bool {
-	v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: offKey(provider)})
-	return err == nil && v == "1"
+// removed is the value of an account's off key the owner removed while deck keeps it itself.
+const removed = "removed"
+
+// ProviderOff says the owner turned an account of the workspace off, or removed it.
+func ProviderOff(ctx context.Context, q *db.Queries, workspace int64, account string) bool {
+	v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: offKey(account)})
+	return err == nil && v != ""
 }
 
-// SetProviderOff turns a built-in provider of the workspace off or on again.
-func SetProviderOff(ctx context.Context, q *db.Queries, workspace int64, provider string, off bool) error {
+// ProviderRemoved says the owner removed an account deck keeps itself: a CLI's built-in login, one on a node, an agent
+// deck ships.
+func ProviderRemoved(ctx context.Context, q *db.Queries, workspace int64, account string) bool {
+	v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: offKey(account)})
+	return err == nil && v == removed
+}
+
+// SetProviderOff turns an account of the workspace off or on again; on brings a removed one back too.
+func SetProviderOff(ctx context.Context, q *db.Queries, workspace int64, account string, off bool) error {
 	value := ""
 	if off {
 		value = "1"
 	}
-	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: offKey(provider), Value: value})
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: offKey(account), Value: value})
+}
+
+// RemoveProvider removes an account deck keeps itself: it is off and shows no card until it is turned on again.
+func RemoveProvider(ctx context.Context, q *db.Queries, workspace int64, account string) error {
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: offKey(account), Value: removed})
 }
 
 func titleKey(account string) string { return "title:" + account }

@@ -89,6 +89,8 @@ type AccountAdd struct {
 	// URL and API are the address and the API a provider of keys is reached by; none for the owner's own server.
 	URL string `json:"url,omitempty"`
 	API string `json:"api,omitempty"`
+	// Back is an account the owner removed that deck keeps itself, which deck.account_switch turns on again.
+	Back bool `json:"back,omitempty"`
 }
 
 // Ledger is what a read of the models tells the accounts: the models, the works of the modules and who works on a

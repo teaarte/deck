@@ -107,3 +107,46 @@ func TestALoginOnANodeReadsAsItsAccountOnTheNode(t *testing.T) {
 		t.Fatalf("a login on a node reads as its account on the node: %+v", list.Models)
 	}
 }
+
+// TestAnAccountIsNamedAsItIsAdded: spec: MDL-045. A login, a key and an ACP agent take the name the owner gives as
+// they are added, which the accounts, the labels of models and a work's chain read; a change without a name keeps it.
+func TestAnAccountIsNamedAsItIsAdded(t *testing.T) {
+	t.Parallel()
+	c := harness.NewCLI(t)
+	c.ChecksPass()
+	e := harness.New(t, harness.WithCLI(c))
+	e.Refused("deck.connection_set", map[string]any{"name": "claude-code-2", "api": "cli", "agent": "claude-code", "title": "Per\nsonal"}, 422, "one line")
+	e.Must("deck.connection_set", map[string]any{"name": "claude-code-2", "api": "cli", "agent": "claude-code", "title": " Personal "}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": "https://api.groq.com/openai/v1", "title": "Fast key"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": "https://api.groq.com/openai/v1", "key": "gsk-2"}, nil)
+	e.Must("deck.agent_set", map[string]any{"name": "mine", "command": []string{"mine-agent", "acp"}, "title": "My agent"}, nil)
+	e.Project("own", harness.Declare(harness.PlainManifest, bothLogins))
+	e.UseModels("own.work", "claude-code-2")
+
+	var list struct {
+		Accounts []provider.Account
+		Models   []struct{ Name, Label string }
+		Work     []struct {
+			Project string
+			provider.Work
+		}
+	}
+	e.Must("deck.models_list", map[string]any{}, &list)
+	titles := map[string]string{}
+	for _, a := range list.Accounts {
+		titles[a.Name] = a.Title
+	}
+	if titles["claude-code-2"] != "Personal" || titles["groq"] != "Fast key" || titles["mine"] != "My agent" {
+		t.Fatalf("each account reads by the name it was added under: %v", titles)
+	}
+	for _, m := range list.Models {
+		if m.Name == "claude-code-2" && m.Label != "Personal" {
+			t.Fatalf("the login's model reads by its account's name: %+v", m)
+		}
+	}
+	for _, w := range list.Work {
+		if w.Project == "own" && (len(w.Labels) != 1 || w.Labels[0] != "Personal") {
+			t.Fatalf("the work's chain names the login as it was added: %+v", w.Work)
+		}
+	}
+}

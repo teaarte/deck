@@ -83,7 +83,17 @@ again, renames and removes it.
 It is a model of its name: put it after the first in the fallbacks of the work, and a new turn goes to it once the
 first's quota (5 hours or the week) is spent or nearly so; a short limit waits on the same login. A module runs on it
 only when its rights name it: `{"right": "login", "what": ["claude-code", "claude-code-2"], …}` — propose that edit
-when the owner wants a module to use both. Removing the login (`deck.connection_delete`) removes its sign-in.
+when the owner wants a module to use both. Removing the login (`deck.account_delete`) removes its sign-in.
+
+## Turning an account off, removing it
+
+Every account acts alike, by its name, and only the owner turns one off or removes it, in Settings → Models:
+`deck.account_switch {name, off}` turns a login of a CLI (`claude-code`, `claude-code-2`, `claude-code@Mac` on a
+node), a key's connection or an ACP agent off or on; off, it takes no work and the work on it goes on to the next model
+of its chain. `deck.account_delete {name}` removes one; a key is refused while a work names one of its models, so the
+work gets another model first. The built-in login of a CLI is signed out, and it, a node's login and an agent deck
+ships stay off with no card until `account_switch` turns them on. The name the owner gives an account as it is added
+is `title` of `deck.connection_set` or `deck.agent_set`.
 
 ## Cloud or own: by how often
 

@@ -33,10 +33,11 @@ func LoginHome(cli, builtin, login string) string {
 	return cli + "." + login
 }
 
-// Forget removes the sign-in and the homes of a login of a CLI other than its built-in one.
+// Forget removes the sign-in and the homes of a login of a CLI; of the built-in login only its sign-in, as its
+// homes hold the CLI's lock and turns.
 func Forget(h home.Layout, cli, builtin, login string) error {
 	if login == "" || login == builtin {
-		return fmt.Errorf("%s is the built-in login of its CLI", builtin)
+		return os.RemoveAll(h.Login(cli))
 	}
 	return os.RemoveAll(h.Agents(LoginHome(cli, builtin, login)))
 }

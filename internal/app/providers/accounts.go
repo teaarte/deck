@@ -102,6 +102,15 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			accounts = append(accounts, a)
 		}
 	}
+	// One turned off takes no work, so no read of the models gives it a seat.
+	for _, pv := range s.onNodes(ctx, act.Workspace, s.Builtin) {
+		base, node, _ := provider.AtNode(pv.Name())
+		if _, ok := seat[pv.Name()]; !ok && settings.ProviderOff(ctx, s.St.Q, act.Workspace, pv.Name()) {
+			a := login(pv.Name(), base, provider.Seat{Login: pv.Name()})
+			a.Title = fmt.Sprintf(tr("%s · on %s"), s.Name(ctx, act.Workspace, base), node)
+			accounts = append(accounts, a)
+		}
+	}
 	for _, g := range agents {
 		if g.Builtin {
 			continue
@@ -109,8 +118,20 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Group: "agent", Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
 			Line: g.Version, Removable: g.Own})
 	}
+	// One the owner removed shows no card; Add an account offers it back.
+	accounts = slices.DeleteFunc(accounts, func(a provider.Account) bool {
+		if !settings.ProviderRemoved(ctx, s.St.Q, act.Workspace, a.Name) {
+			return false
+		}
+		adds = append(adds, provider.AccountAdd{Kind: a.Name, Type: a.Type, Title: cmp.Or(a.Title, s.Name(ctx, act.Workspace, a.Name)), Logo: a.Logo,
+			Name: a.Name, Text: tr("Removed earlier: adding it brings it back as it was"), Back: true})
+		return true
+	})
 	for i := range accounts {
 		a := &accounts[i]
+		if settings.ProviderOff(ctx, s.St.Q, act.Workspace, a.Name) {
+			a.Status, a.Error = health.Off, ""
+		}
 		if t := s.Name(ctx, act.Workspace, a.Name); a.Title == "" || t != a.Name {
 			a.Title = t
 		}

@@ -233,10 +233,10 @@
       }
     },
     {
-      "name": "deck.account_rename",
-      "title": "Rename account",
-      "description": "Names a login of a CLI, a connection or an ACP agent for the owner; its name, which work and rights go by, stays.",
-      "tool": "Names a login of a CLI, a connection or an ACP agent for the owner; its name, which work and rights go by, stays.",
+      "name": "deck.account_delete",
+      "title": "Remove account",
+      "description": "Removes an account: a login the owner added with its sign-in, a key's connection with its models no work names (refused while a work names one), an ACP agent no model runs in; the built-in login of a CLI is signed out, and it, a login on a node and an agent deck ships stay off with no card until account_switch turns them on.",
+      "tool": "Removes an account: a login the owner added with its sign-in, a key's connection with its models no work names (refused while a work names one), an ACP agent no model runs in; the built-in login of a CLI is signed out, and it, a login on a node and an agent deck ships stay off with no card until account_switch turns them on.",
       "callers": [
         "owner"
       ],
@@ -244,7 +244,34 @@
         "additionalProperties": false,
         "properties": {
           "name": {
-            "description": "The account: a login of a CLI or a connection by its name, or an ACP agent",
+            "description": "The account, as account_switch names it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
+      "name": "deck.account_rename",
+      "title": "Rename account",
+      "description": "Names an account for the owner: a login of a CLI, on a node too, a connection or an ACP agent; its name, which work and rights go by, stays.",
+      "tool": "Names an account for the owner: a login of a CLI, on a node too, a connection or an ACP agent; its name, which work and rights go by, stays.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The account, as account_switch names it",
             "type": "string"
           },
           "title": {
@@ -259,6 +286,38 @@
       },
       "traits": [
         "fields:name,title",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
+      "name": "deck.account_switch",
+      "title": "Turn account off",
+      "description": "Turns an account off or on again: a login of a CLI, on a node too, a connection of a key or an ACP agent. Off, deck gives it no work, the work on it goes on to the next model of its chain and none of its models is offered; on brings back one removed.",
+      "tool": "Turns an account off or on again: a login of a CLI, on a node too, a connection of a key or an ACP agent. Off, deck gives it no work, the work on it goes on to the next model of its chain and none of its models is offered; on brings back one removed.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The account: a login of a CLI (claude-code, claude-code-2, claude-code@Mac on a node), a connection of a key or an ACP agent",
+            "type": "string"
+          },
+          "off": {
+            "description": "True turns it off, false on again; on brings back one removed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "off"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name,off",
         "stays"
       ],
       "gate": {}
@@ -446,6 +505,10 @@
           "skills": {
             "description": "The folder in its home where it reads skills; .agents/skills when left out",
             "type": "string"
+          },
+          "title": {
+            "description": "The name the owner reads the account by, one line; without it a new one shows its name and a changed one keeps its own",
+            "type": "string"
           }
         },
         "required": [
@@ -455,7 +518,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:command,env,name,skills",
+        "fields:command,env,name,skills,title",
         "stays"
       ],
       "gate": {}
@@ -6973,8 +7036,8 @@
     {
       "name": "deck.connection_delete",
       "title": "Remove connection",
-      "description": "Removes a connection that has no models left.",
-      "tool": "Removes a connection that has no models left.",
+      "description": "Removes a connection with its models; refused while a work of a module goes to one of them.",
+      "tool": "Removes a connection with its models; refused while a work of a module goes to one of them.",
       "callers": [
         "owner"
       ],
@@ -7047,6 +7110,10 @@
           "node": {
             "description": "Where it runs: empty when deck reaches the address itself; the name of a node in Devices, such as Mac, for a server of that machine on 127.0.0.1",
             "type": "string"
+          },
+          "title": {
+            "description": "The name the owner reads the account by, one line; without it a new one shows its name and a changed one keeps its own",
+            "type": "string"
           }
         },
         "required": [
@@ -7055,7 +7122,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:agent,api,key,local,name,node,url",
+        "fields:agent,api,key,local,name,node,title,url",
         "stays"
       ],
       "gate": {}
@@ -13501,6 +13568,9 @@
                 "api": {
                   "type": "string"
                 },
+                "back": {
+                  "type": "boolean"
+                },
                 "by": {
                   "enum": [
                     "cli",
@@ -17705,8 +17775,8 @@
     {
       "name": "deck.provider_switch",
       "title": "Turn provider off",
-      "description": "Turns a built-in provider (claude-code, codex) off or on again: off, deck does not check it, gives it no work and offers none of its models; a provider whose program is not installed is off by itself.",
-      "tool": "Turns a built-in provider (claude-code, codex) off or on again: off, deck does not check it, gives it no work and offers none of its models; a provider whose program is not installed is off by itself.",
+      "description": "Turns a built-in provider (claude-code, codex) off or on again, as account_switch does; a provider whose program is not installed is off by itself.",
+      "tool": "Turns a built-in provider (claude-code, codex) off or on again, as account_switch does; a provider whose program is not installed is off by itself.",
       "callers": [
         "owner"
       ],
@@ -23317,7 +23387,9 @@
       "clips.tag",
       "clips.tell",
       "clips.touch",
+      "deck.account_delete",
       "deck.account_rename",
+      "deck.account_switch",
       "deck.agent_delete",
       "deck.agent_login",
       "deck.agent_login_finish",

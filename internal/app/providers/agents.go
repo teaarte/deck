@@ -116,6 +116,7 @@ type agentSetIn struct {
 	Command []string `desc:"The command that starts it as an ACP agent, its program first, such as [\"my-agent\", \"acp\"]"`
 	Env     []string `opt:"" desc:"KEY=value lines of its environment; {model_url}, {model} and {key} take deck's proxy with the turn's token in its path, the model and a stand-in key the proxy ignores, never a connection's key"`
 	Skills  string   `opt:"" desc:"The folder in its home where it reads skills; .agents/skills when left out"`
+	Title   string   `opt:"" desc:"The name the owner reads the account by, one line; without it a new one shows its name and a changed one keeps its own"`
 }
 
 type agentDeleteIn struct {
@@ -134,7 +135,11 @@ func (s *Service) agentCommands() []*registry.Command {
 	}
 }
 
-func (s *Service) agentSet(ctx context.Context, _ registry.Actor, in agentSetIn) (any, error) {
+func (s *Service) agentSet(ctx context.Context, act registry.Actor, in agentSetIn) (any, error) {
+	title, err := titleOf(in.Title)
+	if err != nil {
+		return nil, err
+	}
 	g := acp.Agent{Command: in.Command, Env: in.Env, Skills: in.Skills}
 	switch _, shipped := acp.Shipped[in.Name]; {
 	case !schemas.ProjectName.MatchString(in.Name):
@@ -149,10 +154,12 @@ func (s *Service) agentSet(ctx context.Context, _ registry.Actor, in agentSetIn)
 	g.Env = append([]string{}, g.Env...)
 	env, _ := json.Marshal(g.Env)
 	var row db.AcpAgent
-	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		var err error
-		row, err = q.SetACPAgent(ctx, db.SetACPAgentParams{Name: in.Name, Command: string(command), Env: string(env), Skills: in.Skills})
-		return err
+		if row, err = q.SetACPAgent(ctx, db.SetACPAgentParams{Name: in.Name, Command: string(command), Env: string(env), Skills: in.Skills}); err != nil || title == "" {
+			return err
+		}
+		return settings.SetTitle(ctx, q, act.Workspace, in.Name, title)
 	})
 	if err != nil {
 		return nil, err
@@ -184,7 +191,7 @@ func (s *Service) agentDelete(ctx context.Context, act registry.Actor, in agentD
 		if n == 0 {
 			return registry.NotFound("no agent %q the owner added", in.Name)
 		}
-		if err := settings.SetTitle(ctx, q, act.Workspace, in.Name, ""); err != nil {
+		if err := forgetAccount(ctx, q, act.Workspace, in.Name); err != nil {
 			return err
 		}
 		return health.Clear(ctx, q, health.Of{}, health.Agent(in.Name))

@@ -103,14 +103,15 @@ func (s *Service) spare(ctx context.Context, q *db.Queries, a registry.Actor, m 
 		return false, nil
 	}
 	used, err := s.Used(ctx, q, m.WorkspaceID, m.Name)
-	return !used, err
+	return used == "", err
 }
 
-// Used says an assignment of a workspace names a model, on a node too.
-func (s *Service) Used(ctx context.Context, q *db.Queries, workspace int64, name string) (bool, error) {
+// Used is the work an assignment of a workspace gives a model, on a node too: its command, else its kind of work;
+// empty when none names it.
+func (s *Service) Used(ctx context.Context, q *db.Queries, workspace int64, name string) (string, error) {
 	rows, err := q.ListAssignments(ctx, workspace)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	for _, r := range rows {
 		var names []string
@@ -119,10 +120,13 @@ func (s *Service) Used(ctx context.Context, q *db.Queries, workspace int64, name
 			base, _, _ := provider.AtNode(n)
 			return n == name || base == name
 		}) {
-			return true, nil
+			if r.Project != "" {
+				return r.Project + "." + r.Command, nil
+			}
+			return r.Role, nil
 		}
 	}
-	return false, nil
+	return "", nil
 }
 
 // back is the input of model_set that makes a model again as it is.

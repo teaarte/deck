@@ -72,7 +72,7 @@ func (a *Adapter) Of(login string) provider.Provider {
 	return &c
 }
 
-// Forget removes the sign-in and the homes of a login other than the built-in one.
+// Forget removes the sign-in and the homes of a login; of the built-in one only its sign-in.
 func (a *Adapter) Forget(login string) error { return provider.Forget(a.Home, cli, builtin, login) }
 
 // Installed says deck finds the program of the CLI.

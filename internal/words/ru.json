@@ -1531,6 +1531,7 @@
   "Accounts": "Аккаунты",
   "No accounts yet: Add an account": "Аккаунтов пока нет: добавьте аккаунт",
   "A subscription: sign in with its account": "Подписка: войдите в её аккаунт",
+  "Removed earlier: adding it brings it back as it was": "Удалён раньше: добавьте, и он вернётся каким был",
   "An ACP agent": "Агент в песочнице",
   "Your own agent by its command; it runs on a model of a connection": "Свой агент по его команде; работает на модели подключения",
   "Works": "Работает исправно",

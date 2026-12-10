@@ -252,7 +252,7 @@ func TestAModelInUseAndAConnectionWithModelsStay(t *testing.T) {
 		e.Must("deck.model_set", map[string]any{"connection": "groq", "model": m, "kind": "text", "input_usd": 0.5, "output_usd": 1}, nil)
 	}
 	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"groq/fact-model", "groq/spare-model"}}, nil)
-	e.Refused("deck.connection_delete", map[string]any{"name": "groq"}, 422, "remove the models first")
+	e.Refused("deck.connection_delete", map[string]any{"name": "groq"}, 422, "model groq/fact-model of groq does the work text")
 	e.Must("deck.model_delete", map[string]any{"name": "groq/fact-model"}, nil)
 	e.Project("films", harness.Declared(harness.ModelManifest))
 	got := e.WaitState(e.Start("films", "factcheck", map[string]any{"claim": "Owls are birds"}), "done", "error")

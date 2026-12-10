@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"deck2/internal/egress"
+	"deck2/internal/health"
 	"deck2/internal/modelproxy"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
@@ -23,9 +24,15 @@ type connectionSetIn struct {
 	Key   string `type:"secret" opt:"" desc:"The API key; deck keeps it apart from the secrets of modules, and a connection changed without it keeps its own"`
 	Local bool   `opt:"" desc:"The models run on the owner's own hardware"`
 	Node  string `opt:"" desc:"Where it runs: empty when deck reaches the address itself; the name of a node in Devices, such as Mac, for a server of that machine on 127.0.0.1"`
+	Title string `opt:"" desc:"The name the owner reads the account by, one line; without it a new one shows its name and a changed one keeps its own"`
 }
 
 func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in connectionSetIn) (any, error) {
+	title, err := titleOf(in.Title)
+	if err != nil {
+		return nil, err
+	}
+	in.Title = title
 	if in.API == modelproxy.APICLI || in.Agent != "" {
 		return s.loginSet(ctx, act, in)
 	}
@@ -48,9 +55,11 @@ func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in conn
 		return nil, err
 	}
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		_, err := q.AddConnection(ctx, db.AddConnectionParams{WorkspaceID: act.Workspace, Name: in.Name, Api: in.API, Url: in.URL,
-			Local: store.Bool(in.Local), NodeID: node})
-		return err
+		if _, err := q.AddConnection(ctx, db.AddConnectionParams{WorkspaceID: act.Workspace, Name: in.Name, Api: in.API, Url: in.URL,
+			Local: store.Bool(in.Local), NodeID: node}); err != nil || in.Title == "" {
+			return err
+		}
+		return settings.SetTitle(ctx, q, act.Workspace, in.Name, in.Title)
 	})
 	if err != nil {
 		return nil, err
@@ -98,10 +107,11 @@ type connectionDeleteIn struct {
 	Name string `desc:"Connection name"`
 }
 
+// connectionDelete removes a connection with its models while no work names one of them.
 func (s *Service) connectionDelete(ctx context.Context, act registry.Actor, in connectionDeleteIn) (any, error) {
 	if c, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Name}); err == nil && c.Api == modelproxy.APICLI {
 		if !added(c) {
-			return nil, registry.Invalid("connection %s is the %s CLI, which deck keeps itself; remove its models instead", in.Name, in.Name)
+			return nil, registry.Invalid("connection %s is the %s CLI, which deck keeps itself; remove it with account_delete", in.Name, in.Name)
 		}
 		return s.loginDelete(ctx, act, c)
 	}
@@ -112,15 +122,32 @@ func (s *Service) connectionDelete(ctx context.Context, act registry.Actor, in c
 			return err
 		}
 		for _, m := range models {
-			if m.Connection.Name == in.Name {
-				return registry.Invalid("model %s is on connection %s; remove the models first", m.Model.Name, in.Name)
+			if m.Connection.Name != in.Name {
+				continue
+			}
+			if work, err := s.Models.Used(ctx, q, act.Workspace, m.Model.Name); err != nil {
+				return err
+			} else if work != "" {
+				return registry.Invalid("model %s of %s does the work %s; give that work another model in the settings of its module first", m.Model.Name, in.Name, work)
+			}
+			if active, err := q.CountActiveOnProvider(ctx, db.CountActiveOnProviderParams{Provider: m.Model.Name, WorkspaceID: act.Workspace}); err != nil {
+				return err
+			} else if active > 0 {
+				return registry.Invalid("%d processes still run on %s; stop them or let them finish first", active, m.Model.Name)
+			}
+			if err := q.DeleteFilesOf(ctx, db.DeleteFilesOfParams{OwnerKind: "model", OwnerID: m.Model.ID}); err != nil {
+				return err
+			}
+			if err := q.DeleteModelHealth(ctx, db.DeleteModelHealthParams{WorkspaceID: store.ID(act.Workspace), Model: health.Model(m.Model.Name),
+				Provider: health.Provider(m.Model.Name), Name: m.Model.Name}); err != nil {
+				return err
 			}
 		}
 		n, err = q.DeleteConnection(ctx, db.DeleteConnectionParams{WorkspaceID: act.Workspace, Name: in.Name})
 		if err != nil || n == 0 {
 			return err
 		}
-		return settings.SetTitle(ctx, q, act.Workspace, in.Name, "")
+		return forgetAccount(ctx, q, act.Workspace, in.Name)
 	})
 	if err != nil {
 		return nil, err
@@ -131,15 +158,25 @@ func (s *Service) connectionDelete(ctx context.Context, act registry.Actor, in c
 	return map[string]any{"removed": in.Name}, nil
 }
 
+// forgetAccount drops what the owner set of an account by its name, its title and its switch, so one added again
+// under the name starts anew.
+func forgetAccount(ctx context.Context, q *db.Queries, workspace int64, name string) error {
+	if err := settings.SetTitle(ctx, q, workspace, name, ""); err != nil {
+		return err
+	}
+	return settings.SetProviderOff(ctx, q, workspace, name, false)
+}
+
 func (s *Service) connectionCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("connection_set", "Set connection",
 			"Adds or changes a connection models are reached through: its API, address and key.",
 			registry.OwnerOnly, s.connectionSet).Stays(),
-		registry.Def("connection_delete", "Remove connection", "Removes a connection that has no models left.",
+		registry.Def("connection_delete", "Remove connection",
+			"Removes a connection with its models; refused while a work of a module goes to one of them.",
 			registry.OwnerOnly, s.connectionDelete).Stays(),
 		registry.Def("account_rename", "Rename account",
-			"Names a login of a CLI, a connection or an ACP agent for the owner; its name, which work and rights go by, stays.",
+			"Names an account for the owner: a login of a CLI, on a node too, a connection or an ACP agent; its name, which work and rights go by, stays.",
 			registry.OwnerOnly, s.accountRename).Stays(),
 	}
 }

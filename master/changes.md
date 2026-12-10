@@ -1693,3 +1693,14 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `given`, `unused`); `deck.right_revoke` answers `modules` and a `line` of what it revoked; the new read
   `deck.right_unused_list` lists what `right_revoke` with the same input takes. All three are the owner's.
   Modules: nothing.
+- 2026-12-10: every account turns off and is removed alike: `deck.account_switch {name, off}` turns off or on a
+  login of a CLI (the built-in one, an added one, one on a node such as `claude-code@Mac`), a key's connection or an
+  ACP agent, each by its own name, and the work on it goes on to the next model of its chain (turning off the
+  built-in login no longer turns off the logins added beside it); `deck.account_delete {name}` removes one: an added
+  login with its sign-in, a key's connection with its models no work names, an owner's ACP agent; the built-in login
+  is signed out, and it, a node's login and an agent deck ships stay off with no card, offered back in
+  `models_list.adds` with `back`, until `account_switch` turns them on. `deck.connection_delete` now removes a
+  connection's models with it and is refused only while a work names one. `deck.connection_set` and `deck.agent_set`
+  take an optional `title`, the account's name for the owner; `deck.account_rename` renames a node's login too.
+  Modules: nothing; a script that removed a connection's models one by one before `connection_delete` may leave
+  that to it.

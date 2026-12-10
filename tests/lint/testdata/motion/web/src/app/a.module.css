@@ -1,0 +1,5 @@
+.a { transition: opacity var(--deck-motion-quick) var(--deck-ease-out); }
+.b { animation: rise 360ms ease-out; }
+.c { animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+.d { animation: pulse 1.4s linear(0, 1) infinite; }
+.h2s { animation-delay: calc(var(--deck-motion-move) / 12 * 2); }

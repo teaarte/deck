@@ -21,12 +21,11 @@ import { ModuleLead } from './ModuleLead';
 import { Places } from './Places';
 import { BackButton, Toolbar } from './Toolbar';
 import { dropParam, followShows, isMoving, onDesktop, onMove, useRoute } from './router';
+import { enter } from '../motion/animate';
 import { still } from '../motion/still';
+import { motion } from '../motion/tokens';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
-
-// A screen change fades the new screen in over CHANGE ms; under reduced motion or with the motion off it is a cut.
-const CHANGE = 260;
 
 // Shell is the frame of deck: the tiles or a screen under the tabs of its screens, the dock at the foot, the chat with
 // the master beside it, on a phone a sheet over it, and the island over them all.
@@ -60,9 +59,9 @@ export function Shell() {
     if (was.current === at || !main.current) return;
     was.current = at;
     const cut = still() || isMoving();
-    main.current.dataset.screenChange = String(cut ? 0 : CHANGE);
+    main.current.dataset.screenChange = String(cut ? 0 : motion('base'));
     const view = main.current.querySelector(apps ? ':scope > [data-apps]' : ':scope > [data-module-view]');
-    if (!cut) view?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CHANGE, easing: 'ease-out' });
+    if (!cut && view) enter(view);
   }, [at]);
   useEffect(() => setChatScreen(route), [route.project, route.screen, route.record, route.params?.tab]);
   // ?chat=new opens a new topic, ?chat=<id> that topic: the address of a topic. spec: SCR-007, DSCR-033

@@ -22,7 +22,7 @@ var (
 	attrs        = []string{"data-variant", "data-active", "data-disabled", "data-checked", "data-expanded", "data-cover"}
 	pseudos      = []string{"hover", "active", "focus", "focus-visible", "focus-within", "disabled", "first-child", "last-child"}
 	elements     = []string{"before", "after", "placeholder"}
-	functions    = []string{"rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color-mix", "linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient", "calc", "min", "max", "clamp", "var", "blur", "saturate", "brightness", "contrast", "grayscale", "opacity", "drop-shadow", "hue-rotate", "translate", "translatex", "translatey", "scale", "rotate", "cubic-bezier", "steps"}
+	functions    = []string{"rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color-mix", "linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient", "calc", "min", "max", "clamp", "var", "blur", "saturate", "brightness", "contrast", "grayscale", "opacity", "drop-shadow", "hue-rotate", "translate", "translatex", "translatey", "scale", "rotate", "cubic-bezier", "steps", "linear"}
 	mediaFeature = regexp.MustCompile(`^(prefers-[a-z-]+|forced-colors|hover|any-hover|pointer|any-pointer|min-width|max-width)$`)
 	property     = regexp.MustCompile(`^-?[a-z][a-z-]*$`)
 	attrValue    = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)

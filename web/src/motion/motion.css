@@ -1,0 +1,23 @@
+/* The one keyframe set of the client; a part names one by global(deck-<name>) on the motion tokens. spec: QUA-018 */
+@keyframes deck-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes deck-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes deck-wiggle {
+  from {
+    rotate: -0.6deg;
+  }
+
+  to {
+    rotate: 0.6deg;
+  }
+}

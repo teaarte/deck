@@ -36,8 +36,10 @@ asks, as a theme of its own name.
 5. The attention and the sizes are tokens too: `attention-ask` (what waits for the owner: the island's dot, the
    dock's badge; the device's accent by default, and a warn chip or stat wears the accent's light), `attention-error`,
    `attention-done` (the dot after a work and of a running module, 3:1 on body), the island's `island-calm`,
-   `island-calm-radius` (its corners while calm, a pill by default), `island-open` and `island-grown`, `dock`, `chip`, `stat-icon`, and the durations `duration-press`, `duration-hover`,
-   `duration-chevron`, `duration-grow`, `duration-travel` and `duration-island-grow`. The island stays black.
+   `island-calm-radius` (its corners while calm, a pill by default), `island-open` and `island-grown`, `dock`, `chip`, `stat-icon`. The island stays black.
+   Every move of the client is timed by the motion tokens: the durations `motion-quick` (a press, a hover),
+   `motion-base` (a fade, a dialog), `motion-move` (a screen or card moving, a block rising), `motion-spring` (the
+   island) and `motion-loop` (one beat of a pulse), and the easings `ease-out`, `ease-in-out` and `ease-spring`.
 6. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
    catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,
    backdrop-filter, box-shadow or border-radius on a surface (`catalog.surfaces`): that is its material. A card of a module is `.tile` (`[data-cover]` one with a

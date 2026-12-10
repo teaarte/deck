@@ -14,7 +14,7 @@
   overflow: hidden;
   color: var(--deck-tile-text);
   text-decoration: none;
-  transition: transform var(--deck-duration-hover) ease-out;
+  transition: transform var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 .card[data-waits] {
@@ -34,7 +34,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity var(--deck-duration-grow) ease-out;
+  transition: opacity var(--deck-motion-base) var(--deck-ease-out);
 }
 
 .cover[data-shown] {
@@ -185,26 +185,16 @@
 .apps[data-placing] .card {
   cursor: grab;
   touch-action: none;
-  animation: wiggle 320ms ease-in-out infinite alternate;
+  animation: global(deck-wiggle) var(--deck-motion-move) var(--deck-ease-in-out) infinite alternate;
 }
 
 .apps[data-placing] :global(.react-grid-item:nth-child(2n)) .card {
-  animation-delay: -160ms;
+  animation-delay: calc(var(--deck-motion-move) / -2);
 }
 
 /* While a card is dragged or grown the cards stand still, as on iOS. */
 .apps[data-placing]:has(:global(.react-draggable-dragging), :global(.resizing)) .card {
   animation: none;
-}
-
-@keyframes wiggle {
-  from {
-    rotate: -0.6deg;
-  }
-
-  to {
-    rotate: 0.6deg;
-  }
 }
 
 .room :global(.react-grid-placeholder) {
@@ -444,11 +434,11 @@ a.openedItem:hover {
 .opened[data-placing] .openedItem {
   cursor: grab;
   touch-action: none;
-  animation: wiggle 320ms ease-in-out infinite alternate;
+  animation: global(deck-wiggle) var(--deck-motion-move) var(--deck-ease-in-out) infinite alternate;
 }
 
 .opened[data-placing] .openedItem:nth-child(2n) {
-  animation-delay: -160ms;
+  animation-delay: calc(var(--deck-motion-move) / -2);
 }
 
 /* While a module is dragged out the others stand still; the dragged one rides over the folder's edge. */

@@ -10,6 +10,7 @@ import { NamedIcon } from '../ui/NamedIcon';
 import { ModuleMark } from './ModuleHead';
 import { href, onDesktop, useRoute } from './router';
 import { still } from '../motion/still';
+import { ease, motion } from '../motion/tokens';
 import s from './dock.module.css';
 
 // ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
@@ -17,9 +18,6 @@ const ITEM = 48;
 const LINE = 9;
 const PAD = 12;
 
-// grow is how long, in ms, an icon or divider takes to widen into the dock or narrow out of it: the theme's token.
-const grow = (el: Element) => parseFloat(getComputedStyle(el).getPropertyValue('--deck-duration-grow')) || 0;
-const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
 // Attention is what the dock reads of deck's one attention: its state, for Deki's pose.
 interface Attention { state: string; count: number }
@@ -61,14 +59,14 @@ function useGrow(at: RefObject<HTMLElement | null>, gap: string, leaving: boolea
     const el = at.current;
     if (!el || leaving || still()) return;
     const whole = { width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 };
-    el.animate([none, whole], { duration: grow(el), easing: EASE });
+    el.animate([none, whole], { duration: motion('base'), easing: ease('out') });
   }, []);
   useLayoutEffect(() => {
     const el = at.current;
     if (!leaving) return;
     if (!el || still()) return onGone();
     const a = el.animate([{ width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 }, none],
-      { duration: grow(el), easing: EASE, fill: 'forwards' });
+      { duration: motion('base'), easing: ease('out'), fill: 'forwards' });
     a.onfinish = onGone;
     return () => a.cancel();
   }, [leaving]);

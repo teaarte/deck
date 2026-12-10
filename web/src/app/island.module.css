@@ -23,9 +23,6 @@
 
 /* A solid black capsule in every theme, as the Dynamic Island of iOS: no frame, no blur, no material of the theme. */
 .island {
-  --island-spring: linear(0, 0.05, 0.167, 0.316, 0.469, 0.611, 0.734, 0.833, 0.909, 0.964, 1.001, 1.023, 1.034, 1.038, 1.037,
-    1.033, 1.027, 1.022, 1.016, 1.011, 1.007, 1.004, 1.002, 1);
-  --island-grow: var(--deck-duration-island-grow) var(--island-spring);
   display: flex;
   flex-direction: column;
   width: var(--island-width, auto);
@@ -38,7 +35,7 @@
   color: var(--deck-island-text);
   background: var(--deck-island);
   box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);
-  transition: border-radius var(--island-grow);
+  transition: border-radius var(--deck-motion-spring) var(--deck-ease-spring);
 }
 
 .island:is([data-grown], [data-today]) {
@@ -166,7 +163,7 @@
 .dot[data-state='working'],
 .dot[data-state='chat'] {
   background: var(--mantine-primary-color-filled);
-  animation: pulse 1.4s ease-in-out infinite;
+  animation: global(deck-pulse) var(--deck-motion-loop) var(--deck-ease-in-out) infinite;
 }
 
 .dot[data-state='done'] {
@@ -183,18 +180,12 @@
 
 /* A new ask pulses the count once. */
 .count[data-pulse] {
-  animation: beat var(--deck-duration-island-grow) var(--island-spring);
+  animation: beat var(--deck-motion-spring) var(--deck-ease-spring);
 }
 
 @keyframes beat {
   40% {
     transform: scale(1.35);
-  }
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
   }
 }
 

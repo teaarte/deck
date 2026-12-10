@@ -7,7 +7,7 @@
 
 .copyButton {
   opacity: 0;
-  transition: opacity var(--deck-duration-hover) ease;
+  transition: opacity var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 .copy:hover .copyButton,

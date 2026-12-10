@@ -13,7 +13,7 @@ import (
 )
 
 // Migrations are the Go migrations of the base, by version.
-var Migrations = append([]*goose.Migration{}, frozen, format18, theme19, incident, older, format19)
+var Migrations = append([]*goose.Migration{}, frozen, format18, theme19, incident, older, format19, motion)
 
 // Floor is the last migration of v0.3.2, the oldest release a base updates from.
 const Floor = 90

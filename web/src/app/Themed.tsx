@@ -5,6 +5,7 @@ import { theme, useLook } from '../theme/look';
 import { useStill } from '../motion/still';
 import '../theme/base.css';
 import '../theme/surfaces.css';
+import '../motion/motion.css';
 import { resolver } from '../theme/palette';
 import { PreviewBar } from '../theme/PreviewBar';
 import { forgetDevice } from '../screen/cache';

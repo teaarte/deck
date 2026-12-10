@@ -7,7 +7,7 @@
   top: 4px;
   right: 4px;
   opacity: 0;
-  transition: opacity var(--deck-duration-hover) ease;
+  transition: opacity var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 .text pre:hover .codeTools,

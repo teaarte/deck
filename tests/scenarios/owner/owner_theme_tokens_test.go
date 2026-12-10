@@ -51,10 +51,10 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 	}
 
 	e.Must("deck.theme_save", map[string]any{"name": "big", "text": `{"version": 1, "title": {"en": "Big"}, "mood": "m",
-		"tokens": {"island-calm": "44px", "attention-ask": "#5b62f9", "dock": "64px", "duration-hover": "90ms"}}`}, nil)
+		"tokens": {"island-calm": "44px", "attention-ask": "#5b62f9", "dock": "64px", "motion-quick": "90ms"}}`}, nil)
 	e.Must("deck.theme_get", map[string]any{"name": "big"}, &l)
 	for _, want := range []string{"--deck-island-calm: 44px;", "--deck-attention-ask: #5b62f9;", "--deck-dock: 64px;",
-		"--deck-duration-hover: 90ms;", "--deck-chip: 20px;", "--deck-island-grown: 420px;", "--deck-duration-island-grow: 520ms;",
+		"--deck-motion-quick: 90ms;", "--deck-chip: 20px;", "--deck-island-grown: 420px;", "--deck-motion-spring: 520ms;",
 		"--deck-attention-error: var(--mantine-color-red-6);", "--deck-round-radius: 32px;", "--deck-block-radius: 14px;",
 		"--deck-panel-radius: 20px;", "--deck-host-border-radius-lg: var(--deck-block-radius);",
 		"--deck-host-color-text-success: var(--mantine-color-green-8);", "--deck-host-font-text-md-size: var(--mantine-font-size-md, 1rem);",

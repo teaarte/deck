@@ -7,13 +7,11 @@ import { useTurnLive } from '../chat/chatStore';
 import { useResizable } from '../hooks/useResizable';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
 import { still } from '../motion/still';
+import { ease, motion } from '../motion/tokens';
 import s from './shell.module.css';
 import { sliding, type useChatLayout } from './useChatLayout';
 
 type Layout = ReturnType<typeof useChatLayout>;
-
-// The chat slides in from the right over SLIDE ms and out the same way; under reduced motion or the motion off it is a cut.
-const SLIDE = 260;
 
 // ChatPanel is the chat with the master, deck's chat widget mounted whole: a panel beside the screen that its left edge
 // resizes, or on a phone a sheet over it.
@@ -41,7 +39,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
     const by = el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft);
     const frames = [{ marginRight: `${-by}px` }, { marginRight: '0px' }];
     sliding.set(open ? -by : by);
-    const move = el.animate(open ? frames : frames.reverse(), { duration: SLIDE, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    const move = el.animate(open ? frames : frames.reverse(), { duration: motion('move'), easing: ease('out') });
     const end = () => { if (el.getAnimations().length === 0) sliding.set(undefined); };
     move.finished.then(end, end);
     return move;

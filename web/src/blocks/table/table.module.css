@@ -24,7 +24,7 @@
   }
 
   & tbody tr {
-    transition: background-color var(--deck-duration-hover) ease;
+    transition: background-color var(--deck-motion-quick) var(--deck-ease-out);
   }
 }
 
@@ -40,7 +40,7 @@
 
 .sortHint {
   opacity: 0;
-  transition: opacity var(--deck-duration-hover) ease;
+  transition: opacity var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 .sort:hover .sortHint,
@@ -78,7 +78,7 @@
 }
 
 .chevron {
-  transition: transform var(--deck-duration-hover) ease;
+  transition: transform var(--deck-motion-quick) var(--deck-ease-out);
 
   &[data-open] {
     transform: rotate(90deg);

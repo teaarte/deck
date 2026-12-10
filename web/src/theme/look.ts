@@ -3,6 +3,7 @@ import { colors, palette } from './palette';
 import type { Worn } from './worn';
 import { createStore, useStore } from '../lib/store';
 import { keepMotion } from '../motion/still';
+import { ease, motion } from '../motion/tokens';
 
 // Look is what this device keeps of the look: the theme itself is the whole deck's, and the color scheme Mantine's.
 export interface Look {
@@ -58,15 +59,19 @@ const scaled = (sizes: Record<string, string>, by: number) =>
 const SYSTEM = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const SPACE = { compact: 0.75, default: 1, comfortable: 1.25 };
-// STILL are Mantine's moving parts held still: Mantine reads only the system's reduced motion, not deck's switch.
-const STILL = {
-  Modal: { defaultProps: { transitionProps: { duration: 0 } } },
-  Drawer: { defaultProps: { transitionProps: { duration: 0 } } },
-  Popover: { defaultProps: { transitionProps: { duration: 0 } } },
-  Tooltip: { defaultProps: { transitionProps: { duration: 0 } } },
-  Collapse: { defaultProps: { transitionDuration: 0 } },
-  Spoiler: { defaultProps: { transitionDuration: 0 } },
-  SegmentedControl: { defaultProps: { transitionDuration: 0 } },
+// paced are Mantine's moving parts on the theme's motion-base and ease-out, held still (0) by deck's switch, which
+// Mantine does not read itself.
+const paced = (still: boolean) => {
+  const duration = still ? 0 : motion('base'), timingFunction = ease('out');
+  return {
+    Modal: { defaultProps: { transitionProps: { transition: 'fade-down', duration, timingFunction } } },
+    Drawer: { defaultProps: { transitionProps: { duration, timingFunction } } },
+    Popover: { defaultProps: { transitionProps: { transition: 'fade', duration, timingFunction } } },
+    Tooltip: { defaultProps: { transitionProps: { transition: 'fade', duration, timingFunction } } },
+    Collapse: { defaultProps: { transitionDuration: duration, transitionTimingFunction: timingFunction } },
+    Spoiler: { defaultProps: { transitionDuration: duration } },
+    SegmentedControl: { defaultProps: { transitionDuration: duration, transitionTimingFunction: timingFunction } },
+  };
 };
 // SQUARE are the parts Mantine rounds by its own pill radius, squared in a theme of radius 0.
 // SURFACES mark the surfaces of Mantine that wear a material: the list of tabs.
@@ -88,7 +93,7 @@ export function theme(l: Look, w: Worn, still: boolean): MantineThemeOverride {
     autoContrast: true,
     defaultRadius: w.radius === '0' ? 0 : w.radius,
     // A theme of radius 0 squares every radius of deck, the round ones too.
-    components: { ...SURFACES, ...(w.radius === '0' ? SQUARE : {}), ...(still ? STILL : {}) },
+    components: { ...SURFACES, ...(w.radius === '0' ? SQUARE : {}), ...paced(still) },
     ...(w.radius === '0' ? { radius: { xs: '0', sm: '0', md: '0', lg: '0', xl: '0' } } : {}),
     scale: { small: 0.9, default: 1, large: 1.15 }[l.font],
     spacing: scaled(DEFAULT_THEME.spacing, space),

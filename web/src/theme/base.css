@@ -44,8 +44,8 @@ body {
 
 .mantine-Button-root,
 .mantine-ActionIcon-root {
-  transition: transform var(--deck-duration-press) ease, box-shadow var(--deck-duration-hover) ease,
-    background-color var(--deck-duration-hover) ease, filter var(--deck-duration-hover) ease;
+  transition: transform var(--deck-motion-quick) var(--deck-ease-out), box-shadow var(--deck-motion-quick) var(--deck-ease-out),
+    background-color var(--deck-motion-quick) var(--deck-ease-out), filter var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 .mantine-Button-root:not(:disabled):not([data-disabled]):active,
@@ -59,7 +59,7 @@ body {
 }
 
 [data-opens] {
-  transition: background-color var(--deck-duration-hover) ease, transform var(--deck-duration-hover) ease;
+  transition: background-color var(--deck-motion-quick) var(--deck-ease-out), transform var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 [data-item][data-opens]:hover {
@@ -68,8 +68,8 @@ body {
 
 /* A card of the tiles grows into the screen of its module and back; the rest of the page fades across. */
 ::view-transition-group(*) {
-  animation-duration: var(--deck-duration-travel);
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-duration: var(--deck-motion-move);
+  animation-timing-function: var(--deck-ease-out);
 }
 
 ::view-transition-old(module),

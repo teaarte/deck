@@ -96,8 +96,8 @@ func TestRealBrowserSurfacesWearTheirMaterials(t *testing.T) {
 	b.until("the settings", `document.querySelector('[data-dock-gear][aria-current=page]') && document.querySelector('[data-main] [data-block]')`)
 	b.eval(`(location.hash = '#/p/web/main', '')`)
 	b.until("the notes of the module", `[...document.querySelectorAll('[data-block][data-surface]')].some((x) => x.innerText.includes('alpha'))`)
-	if got := b.eval(screenChange); got != "260" {
-		t.Fatalf("a screen change fades over 260 ms: %q", got)
+	if got := b.eval(screenChange); got != "220" {
+		t.Fatalf("a screen change fades over the theme's motion-base, 220 ms: %q", got)
 	}
 	for _, check := range []struct{ what, js string }{{"each surface of the module wears its material", everyWorn}, {"the module's buttons press", allHTML}} {
 		if got := b.eval(check.js); got != "ok" {

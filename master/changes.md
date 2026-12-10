@@ -1704,3 +1704,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   take an optional `title`, the account's name for the owner; `deck.account_rename` renames a node's login too.
   Modules: nothing; a script that removed a connection's models one by one before `connection_delete` may leave
   that to it.
+- 2026-12-10: a theme times the client's motion by the tokens `motion-quick`, `motion-base`, `motion-move`,
+  `motion-spring` and `motion-loop` (durations) and `ease-out`, `ease-in-out` and `ease-spring` (easings); the
+  durations `duration-press`, `duration-hover` (both `motion-quick`), `duration-chevron`, `duration-grow` (both
+  `motion-base`), `duration-travel` (`motion-move`) and `duration-island-grow` (`motion-spring`) are gone: deck rewrote
+  the stored themes, a theme with an old name is worn by its new one with a warning and refused on save. A token's
+  value may be `linear(…)`.
+  Modules: a theme a module ships names the motion tokens.

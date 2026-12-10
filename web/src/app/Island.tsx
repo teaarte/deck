@@ -14,6 +14,7 @@ import { taken, usePressed } from '../ui/actions/pressStore';
 import s from './island.module.css';
 import { go, onMove, onToday, parse, useRoute } from './router';
 import { still } from '../motion/still';
+import { ease, motion } from '../motion/tokens';
 import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
 
@@ -149,14 +150,12 @@ export function Island() {
     last.current = to;
     if (!from || still() || (Math.abs(to.width - from.width) < 1 && Math.abs(to.height - from.height) < 1)) return;
     const px = (r: DOMRect) => ({ width: `${r.width}px`, height: `${r.height}px` });
-    const css = getComputedStyle(el);
-    const spring = css.getPropertyValue('--island-spring').trim();
-    const duration = parseFloat(css.getPropertyValue('--deck-duration-island-grow')) || 0;
+    const duration = motion('spring');
     let grow: Animation;
     try {
-      grow = el.animate([px(from), px(to)], { id: 'morph', duration, easing: spring || 'ease-out' });
+      grow = el.animate([px(from), px(to)], { id: 'morph', duration, easing: ease('spring') });
     } catch {
-      grow = el.animate([px(from), px(to)], { id: 'morph', duration, easing: 'ease-out' });
+      grow = el.animate([px(from), px(to)], { id: 'morph', duration, easing: ease('out') });
     }
     grow.onfinish = () => morph();
   }).current;

@@ -823,8 +823,8 @@ func TestHealthShowsTheModelOfAFailingScheduleAndTheWorkOfAModel(t *testing.T) {
 	}
 }
 
-// TestLookIsATabOfSettings: Look is the tab of Settings that holds the appearance and its buttons, before Advanced; no
-// screen look is left, and the menu names none.
+// TestLookIsATabOfSettings: Look is the tab of Settings that holds the appearance, its buttons and the wallpaper's
+// dialog, before Advanced; no screen look is left, and the menu names none.
 func TestLookIsATabOfSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -837,11 +837,8 @@ func TestLookIsATabOfSettings(t *testing.T) {
 			look = tab
 		}
 	}
-	if look == nil || slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || len(look.Blocks) != 1 || look.Blocks[0].Kind != "appearance" {
-		t.Fatalf("Settings has the tab Look before Advanced, of the appearance alone: %v %+v", keys, look)
-	}
-	for _, text := range []string{"Draw the covers the modules lack in the theme in use.", "Draw the background and the scene of Today for the theme in use."} {
-		e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.chat_send", map[string]any{"text": text})
+	if look == nil || slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || len(look.Blocks) != 2 || look.Blocks[0].Kind != "appearance" || look.Blocks[1].Kind != "dialog" {
+		t.Fatalf("Settings has the tab Look before Advanced, of the appearance and the wallpaper's dialog: %v %+v", keys, look)
 	}
 	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
 	e.Refused("deck.screen_get", map[string]any{"screen": "look"}, 404, `no screen "look"`)

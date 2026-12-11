@@ -20591,7 +20591,7 @@
         "additionalProperties": false,
         "properties": {
           "theme": {
-            "description": "The theme, by name",
+            "description": "Theme name; the one deck wears without one",
             "type": "string"
           },
           "slot": {
@@ -20621,7 +20621,6 @@
           }
         },
         "required": [
-          "theme",
           "slot"
         ],
         "type": "object"

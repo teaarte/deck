@@ -122,7 +122,7 @@ func (s *Service) putPicture(ctx context.Context, act registry.Actor, p db.Proje
 }
 
 type themeImageSetIn struct {
-	Theme  string `desc:"The theme, by name"`
+	Theme  string `opt:"" desc:"Theme name; the one deck wears without one"`
 	Slot   string `enum:"backdrop|pattern" desc:"backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind"`
 	File   string `type:"file" opt:"" desc:"The picture: an upload, a stored file of the master, or results/<name> of the calling process"`
 	Scheme string `opt:"" enum:"light|dark" desc:"The color scheme the picture is for: light by default; a scheme without its own shows the other"`
@@ -132,6 +132,7 @@ type themeImageSetIn struct {
 // themeImage sets a picture of a theme in a slot from a file, kept by the master's project with its light copy and
 // main color, or takes it off; the one it replaces goes to the trash.
 func (s *Service) themeImage(ctx context.Context, act registry.Actor, in themeImageSetIn) (any, error) {
+	in.Theme = cmp.Or(in.Theme, s.Current(ctx, act.Workspace))
 	if !s.Exists(ctx, act.Workspace, in.Theme) {
 		return nil, registry.NotFound("no theme %q", in.Theme)
 	}

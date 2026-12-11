@@ -51,22 +51,6 @@ func TestAThemeHasItsPictures(t *testing.T) {
 	}
 }
 
-// The owner asks Deki to draw the pictures of the theme in use from Settings → Look: a message in the owner's words.
-func TestTheMasterIsAskedForThePicturesOfTheTheme(t *testing.T) {
-	t.Parallel()
-	e := harness.New(t, harness.WithAgent(harness.Idle))
-	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
-	a := e.Button("", "settings", map[string]any{"lang": "ru", "tab": "Look"}, "deck.chat_send", map[string]any{"text": "Нарисуй фон и сцену «Сегодня» для темы, что сейчас надета."})
-	code, raw := e.Press(a)
-	var out struct{ Topic int64 }
-	if code != 200 || json.Unmarshal(raw, &out) != nil {
-		t.Fatalf("the press sends the message: %d %s", code, raw)
-	}
-	if msgs := e.ChatMessages(out.Topic); len(msgs) == 0 || msgs[0].Text != "Нарисуй фон и сцену «Сегодня» для темы, что сейчас надета." {
-		t.Fatalf("the master is asked to draw the pictures: %+v", msgs)
-	}
-}
-
 // A workspace whose theme deck no longer ships wears juce and is told so once.
 func TestAGoneThemeGivesWayToJuceAndSaysSo(t *testing.T) {
 	t.Parallel()

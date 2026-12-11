@@ -65,7 +65,8 @@ asks, as a theme of its own name.
 A theme may have pictures, each for the light and the dark scheme, set apart from its text with
 `deck.theme_image_set` (theme, slot, scheme, the file as `results/<name>` of an image call): `backdrop`, one wide
 picture behind the page, or `pattern`, a seamless square tile repeated behind it, `pattern-size` wide. Keep them quiet: they stay
-behind everything. The owner's button "Draw the background" in Settings → Look asks for them in the chat. `deck.theme_get`
+behind everything. The owner's button "Draw a wallpaper" in Settings → Look asks for them in the chat, with the owner's
+words after it; "Upload a wallpaper" there sets the owner's own picture as the backdrop. `deck.theme_get`
 without a name is the theme in use: its title, `mood` and schemes (`dark` only, or both). For each scheme draw,
 as fits the mood, a backdrop or a pattern with `deck.model_call` of kind image — the model the owner
 names; else a free image model of `deck.models_list` (`fields` `["models.name", "models.kind", "models.free", "models.price", "models.connection", "connections.name", "connections.local"]`: `kind` image, `free`), one on a `local` connection of the

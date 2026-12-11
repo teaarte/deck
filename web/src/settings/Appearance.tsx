@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import type { Action } from '../lib/catalog.gen';
 import { Button, CheckIcon, ColorSwatch, Group, Select, SimpleGrid, Stack, Switch, Text, useMantineColorScheme, type MantineColorScheme } from '@mantine/core';
-import { IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { ACCENTS, DENSITIES, FONTS, setLook, useLook, type Look } from '../theme/look';
 import { useWorn, endPreview } from '../theme/worn';
 import { useLiveRead } from '../hooks/useLiveRead';
 import { press, useBlockContext } from '../screen/press';
 import { Failed } from '../ui/actions/Failed';
+import { actionIcon } from '../ui/actions/ActionButton';
 import { Pushes } from './Pushes';
 import { languageSetting } from '../lib/i18n';
+import { useMascotName } from '../ui/deki/Deki';
 
 // OPTIONS are the words of the values of the look.
 const OPTIONS: Record<string, string> = {
@@ -36,6 +37,7 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
   const look = useLook();
   const worn = useWorn();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
+  const mascot = useMascotName();
   const of = (command: string) => actions.find((a) => a.command === command);
   if (part === 'pushes') return <Pushes subscribe={of('deck.push_subscribe')} unsubscribe={of('deck.push_unsubscribe')} />;
   return (
@@ -43,7 +45,7 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
       <Text size="sm" c="dimmed">{t("The theme is the whole deck's; the rest stays on this device.")}</Text>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md" verticalSpacing="md">
         <Language act={of('deck.setting_set')} />
-        <Theme draws={actions.filter((a) => a.command === 'deck.chat_send')} />
+        <Theme draws={actions.filter((a) => a.chat || a.screen)} />
         {worn.schemes.length === 1 ? (
           <Text size="sm" c="dimmed" data-look-note="scheme">{t(worn.schemes[0] === 'dark' ? '{{theme}} is dark only.' : '{{theme}} is light only.', { theme: worn.title })}</Text>
         ) : (
@@ -65,7 +67,7 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
         </Group>
       </Stack>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-        <Switch label={t('Mascot Deki')} checked={look.mascot} onChange={(e) => setLook({ mascot: e.currentTarget.checked })} data-look="mascot" />
+        <Switch label={t('Mascot {{name}}', { name: mascot })} checked={look.mascot} onChange={(e) => setLook({ mascot: e.currentTarget.checked })} data-look="mascot" />
         <Switch label={t('Animations')} checked={look.motion} onChange={(e) => setLook({ motion: e.currentTarget.checked })} data-look="motion" />
       </SimpleGrid>
     </Stack>
@@ -75,7 +77,7 @@ export function Appearance({ part, actions }: { part?: string; actions: Action[]
 interface ThemeRow { name: string; title: string; current: boolean; problems?: string[]; use?: Action }
 
 // Theme is the theme of the whole deck, picked when there are two; one with an accent gives it to this device.
-// draws are the buttons that ask the master to draw in it; why a pick or a press failed shows under them.
+// draws are the buttons of its pictures and of the master's chat; why a pick or a press failed shows under them.
 function Theme({ draws }: { draws: Action[] }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
@@ -107,9 +109,9 @@ function Theme({ draws }: { draws: Action[] }) {
       ) : (
         <Text size="sm" c="dimmed" data-look="theme" data-value={current} data-look-note="theme">{t('{{theme}} is the only theme.', { theme: rows[0].title })}</Text>
       )}
-      {draws.map((a, i) => (
-        <Button key={a.label} variant="subtle" size="compact-sm" leftSection={<IconSparkles size={14} />} onClick={() => void ask(a)}
-          {...{ [i ? 'data-draw-pictures' : 'data-fill-covers']: true }} className="deck-start">{a.label}</Button>
+      {draws.map((a) => (
+        <Button key={a.label} variant="subtle" size="compact-sm" leftSection={actionIcon(a)} onClick={() => void ask(a)}
+          data-look-button={a.icon} className="deck-start">{a.label}</Button>
       ))}
     </Stack></Failed>
   );

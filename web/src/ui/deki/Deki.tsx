@@ -50,11 +50,17 @@ export const actPose = (act: string): Pose => ACTS[act] ?? 'thinking';
 // useMascot says whether this device shows the mascot.
 export const useMascot = () => useLook().mascot;
 
+// useMascotName is the name the owner gave the mascot, Deki by default.
+export function useMascotName() {
+  const { t } = useTranslation();
+  return useSetting()?.name || t('Deki');
+}
+
 // useMasterName is what the master is called: the mascot's name while the mascot is on.
 export function useMasterName() {
   const { t } = useTranslation();
-  const name = useSetting()?.name;
-  return useMascot() ? name || t('Deki') : t('Master');
+  const name = useMascotName();
+  return useMascot() ? name : t('Master');
 }
 
 // Picture is one pose drawn, moving the way it moves unless still; one leaving fades out under the next. Its motion

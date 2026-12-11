@@ -339,9 +339,15 @@
       {"title": "Look", "icon": "palette", "blocks": [
         {"type": "appearance", "actions": [
           {"label": "Language of the interface (for the whole workspace)", "command": "deck.setting_set", "params": {"name": "language"}, "input": "value"},
-          {"label": "Draw the missing covers for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the covers the modules lack in the theme in use."}, "chat": true},
-          {"label": "Draw the background and the scene of Today for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the background and the scene of Today for the theme in use."}, "chat": true}
-        ]}
+          {"label": "Upload a wallpaper", "icon": "photo-up", "screen": "settings", "params": {"tab": "Look", "dialog": "wallpaper"}},
+          {"label": "Draw a wallpaper", "icon": "photo", "chat": true, "draft": "Draw a wallpaper for the theme in use: "},
+          {"label": "Create a new theme", "icon": "palette", "chat": true, "draft": "Create a new theme of deck: "},
+          {"label": "Edit the mascot", "icon": "brush", "chat": true, "draft": "Change your look, the mascot of deck, in all six states: "},
+          {"label": "Draw the missing covers for this theme", "icon": "sparkles", "chat": true, "draft": "Draw the covers the modules lack in the theme in use."}
+        ]},
+        {"type": "dialog", "name": "wallpaper", "title": "Upload a wallpaper", "icon": "photo-up", "button": false, "blocks": [
+          {"type": "form", "command": "deck.theme_image_set", "description": "Your picture behind the desktop and every screen in the theme in use, for its light or dark scheme.",
+            "values": {"slot": "backdrop", "remove": "=false"}, "fixed": ["slot", "remove"]}]}
       ]},
       {"title": "Advanced", "icon": "adjustments", "blocks": [
         {"type": "table", "title": "deck", "icon": "info-circle", "source": {"from": "deck.health_list", "where": "subject == 'update'"},

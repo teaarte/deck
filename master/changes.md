@@ -1785,3 +1785,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   import of one is read the same way. `models_list.accounts` lost `removable`: every account is removed alike by
   `deck.account_delete`.
   Modules: a script or prompt that calls `provider_switch` calls `deck.account_switch` with `name`.
+- 2026-12-11: `deck.theme_image_set` takes `theme` as optional: without one it sets the picture of the theme deck
+  wears, as `deck.widget_layer_set` does. Settings → Look uploads the owner's own wallpaper by it.
+  Modules: nothing.

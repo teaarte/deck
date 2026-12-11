@@ -159,6 +159,67 @@ func (q *Queries) ListProjectCallsSince(ctx context.Context, arg ListProjectCall
 	return items, nil
 }
 
+const listProjectReachesSince = `-- name: ListProjectReachesSince :many
+SELECT id, workspace_id, project_id, process_id, actor, caller, tool, need, outcome, params, external_id, error, ask_id, run, created_at, subject, count FROM tool_call WHERE project_id = ?1 AND need = ?2 AND outcome = ?3
+  AND subject != '*' AND created_at >= ?4 ORDER BY id DESC LIMIT ?5
+`
+
+type ListProjectReachesSinceParams struct {
+	ProjectID sql.NullInt64
+	Need      string
+	Outcome   string
+	Since     string
+	Lim       int64
+}
+
+// A project's calls of one need and outcome on a named subject since a time, the newest first, at most lim.
+func (q *Queries) ListProjectReachesSince(ctx context.Context, arg ListProjectReachesSinceParams) ([]ToolCall, error) {
+	rows, err := q.db.QueryContext(ctx, listProjectReachesSince,
+		arg.ProjectID,
+		arg.Need,
+		arg.Outcome,
+		arg.Since,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ToolCall
+	for rows.Next() {
+		var i ToolCall
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.ProjectID,
+			&i.ProcessID,
+			&i.Actor,
+			&i.Who,
+			&i.Tool,
+			&i.Need,
+			&i.Outcome,
+			&i.Params,
+			&i.ExternalID,
+			&i.Error,
+			&i.AskID,
+			&i.Run,
+			&i.CreatedAt,
+			&i.Subject,
+			&i.Count,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRunningDecisions = `-- name: ListRunningDecisions :many
 SELECT a.id, a.workspace_id, a.project_id, a.process_id, a.kind, a.text, a.payload, a.answer, a.state, a.created_at, a.answered_at, a.expires_at, a.delivered_at, a.unheard_at, a.shown_at, a.later_until FROM tool_call t JOIN ask a ON a.id = t.ask_id WHERE t.run = 'running' ORDER BY t.id
 `

@@ -260,7 +260,7 @@ func (s *Service) reply(ctx context.Context, topicID int64) (err error) {
 		return err
 	}
 	if o.Resume {
-		// A session that goes on keeps the marks of what it read; a new one only the mark of the summary retold.
+		// A session that goes on keeps the marks of what it read; a new one only those of what it is retold.
 		retell.From = append(retell.From, s.topicWords(ctx, t, o.Session).From...)
 	}
 	news, _, err := s.chatPrompt(ctx, t, pending, "", "", notes, false)
@@ -424,7 +424,7 @@ func (s *Service) summary(ctx context.Context, t db.ChatTopic) (db.DocumentRevis
 }
 
 // retelling is the start of a topic for a session that did not see it: the summary and the messages after it,
-// at most retellTail, before the message before; it carries only the mark of the summary's revision. spec: GATE-018
+// at most retellTail, before the message before; marked by the summary's revision and the tail's processes. spec: GATE-018
 func (s *Service) retelling(ctx context.Context, t db.ChatTopic, before int64) (process.Text, error) {
 	sum, err := s.summary(ctx, t)
 	if err != nil {
@@ -451,6 +451,15 @@ func (s *Service) retelling(ctx context.Context, t db.ChatTopic, before int64) (
 		v.Summary = untrusted.Block("Summary of the topic", text)
 		if m, err := access.Master(ctx, s.St.Q, t.WorkspaceID); err == nil {
 			from = []process.Source{process.MemoryOf(m.ID, sum.ID)}
+		}
+	}
+	for _, m := range after {
+		if m.ProcessID == 0 {
+			continue
+		}
+		if p, err := s.St.Q.GetProcess(ctx, m.ProcessID); err == nil && p.ReadUntrusted != "" {
+			from = append(from, process.InTopic(t.ID, p.ID))
+			break
 		}
 	}
 	if len(after) > 0 {
@@ -533,7 +542,7 @@ func toldNothing(state string) string {
 }
 
 // transcript retells messages a line each; only the owner's text stands as written, what deck and the master said is
-// one quoted line, so no line of a work's result reads as the owner's; a turn that reads one is marked by topicRead.
+// one quoted line, so no line of a work's result reads as the owner's; a turn told them is marked by their processes.
 func transcript(ms []db.ChatMessage) string {
 	var b strings.Builder
 	for _, m := range ms {

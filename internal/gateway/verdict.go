@@ -131,7 +131,9 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 	f.InForce = v.Subject.InForce || v.Subject.Changes != nil && len(v.Subject.Changes) == 0
 	asked := act
 	asked.Trial = f.Draft
-	needs, err := c.Gate.Needs(ctx, asked, v.Subject, input)
+	sub := v.Subject
+	sub.Acting = look
+	needs, err := c.Gate.Needs(ctx, asked, sub, input)
 	if err != nil {
 		v.err, f.Needs, f.Refused = err, true, err.Error()
 		v.Row = decide(*f)
@@ -178,7 +180,7 @@ func (g *Gateway) verdict(ctx context.Context, call Call, c *registry.Command, p
 		case f.Reads && !granted.Denies(n) && slices.ContainsFunc(allows, func(a Allow) bool { return a.Any && a.Command == c.Name }):
 			// The owner's answer for the work of a marked reader of the web, which its always does not stand for.
 			answer = Work
-		case m.Holds(granted, n) || !mine && granted.Gives(n):
+		case m.Holds(granted, n) || !mine && granted.Gives(n) || n.Given:
 			answer = manifest.Always
 		case granted.Denies(n):
 			answer = manifest.No

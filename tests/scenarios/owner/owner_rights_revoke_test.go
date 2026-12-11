@@ -36,14 +36,20 @@ func TestRevokingTheUnusedAsksThenSaysWhatItDid(t *testing.T) {
 		t.Fatal("listing what a revoke takes revokes nothing")
 	}
 
+	var groups []struct{ Unused int }
+	e.Must("deck.right_groups_list", map[string]any{"by": "module"}, &groups)
+	unused := 0
+	for _, g := range groups {
+		unused += g.Unused
+	}
 	var did struct {
 		Revoked, Modules int
 		Line             string
 	}
 	ru := words.In("ru")["Rights revoked: %d, of modules: %d; each asks again when it next needs it"]
 	e.In("ru").Must("deck.right_revoke", map[string]any{}, &did)
-	if did.Revoked != len(parts) || did.Modules != 2 || ru == "" || did.Line != fmt.Sprintf(ru, 2, 2) {
-		t.Fatalf("the revoke takes what the yes listed and says it in a line of the owner's language: %+v", did)
+	if unused != 3 || did.Revoked != unused || did.Modules != 2 || ru == "" || did.Line != fmt.Sprintf(ru, 3, 2) {
+		t.Fatalf("the revoke takes what the yes listed and counts it as the cards do, in the owner's language: %d %+v", unused, did)
 	}
 	if given("reach") || given("post") || !given("fresh") {
 		t.Fatal("the unused rights are revoked, the fresh one stays")

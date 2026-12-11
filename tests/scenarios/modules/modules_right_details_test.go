@@ -66,6 +66,10 @@ print(json.dumps({"got": fetch("`+svc.URL+`/a")}))
 		e.Must("deck.calls_list", map[string]any{"project": "reach", "outcome": "reached"}, &calls)
 		return len(calls) > 0
 	})
+	// Newer lines of the journal that reach no site, more than went looks through, seeded.
+	e.SQL(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)
+	  INSERT INTO tool_call (workspace_id, project_id, tool, need, outcome, subject)
+	  SELECT p.workspace_id, p.id, 'reach.go', 'send', 'done', 'go' FROM n, project p WHERE p.name = 'reach'`)
 	got := detailsOf(e, map[string]any{"project": "reach", "right": "network"})
 	star, one := got["*"], got[host]
 	if !strings.Contains(star.Says, "any site") || strings.Contains(star.Says, "*") || star.Who != "programs" || star.Why != "reads the news" {

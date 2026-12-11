@@ -14,24 +14,30 @@ import (
 )
 
 // Off is why a provider of a workspace takes no work: health.Missing, or health.Off when the owner turned off an
-// account it works through; empty when it is on.
+// account it works through; empty when it is on. On a node only a CLI login is an account of its own.
 func (s *Service) Off(ctx context.Context, workspace int64, name string) string {
 	base, node, at := provider.AtNode(name)
 	if !at {
 		base = name
 	}
-	through := []string{base}
+	through := []string{name}
 	pv := s.builtinNamed(base)
 	if row, err := s.St.Q.GetModel(ctx, db.GetModelParams{WorkspaceID: workspace, Name: base}); err == nil {
-		through = append(through, row.Connection.Name)
 		switch {
 		case row.Connection.Api == modelproxy.APICLI:
 			pv = s.builtinNamed(row.Model.Agent)
+			login := row.Connection.Name
+			if at {
+				login += "@" + node
+			}
+			through = append(through, login)
 		case row.Model.Agent != "":
-			through = append(through, row.Model.Agent)
+			through = append(through, row.Connection.Name, row.Model.Agent)
 			if !at && !s.Installed(row.Model.Agent) {
 				return health.Missing
 			}
+		default:
+			through = append(through, row.Connection.Name)
 		}
 	}
 	if i, ok := pv.(provider.Installed); ok && !at && !i.Installed() {
@@ -39,9 +45,6 @@ func (s *Service) Off(ctx context.Context, workspace int64, name string) string 
 	}
 	offs := settings.Offs(ctx, s.St.Q, workspace)
 	for _, account := range through {
-		if at {
-			account += "@" + node
-		}
 		if offs[account] != "" {
 			return health.Off
 		}

@@ -168,16 +168,16 @@ func (s *Service) dataOf(ctx context.Context, p db.Project, m *manifest.Manifest
 func (s *Service) went(ctx context.Context, p db.Project, who, subject string) ([]string, error) {
 	days := settings.Keep(ctx, s.St.Q, p.WorkspaceID, 0, "keep_runs_days")
 	since := store.Time(s.St.Now().Add(-time.Duration(days) * 24 * time.Hour))
-	calls, err := s.St.Q.ListProjectCallsSince(ctx, db.ListProjectCallsSinceParams{ProjectID: store.ID(p.ID), Since: since})
+	calls, err := s.St.Q.ListProjectReachesSince(ctx, db.ListProjectReachesSinceParams{ProjectID: store.ID(p.ID), Need: manifest.Network,
+		Outcome: gateway.Reached, Since: since, Lim: wentScan})
 	if err != nil {
 		return nil, err
 	}
 	var out []string
-	for _, c := range slices.Backward(calls) {
+	for _, c := range calls {
 		var params struct{ Who string }
 		_ = json.Unmarshal([]byte(c.Params), &params)
-		if c.Outcome != gateway.Reached || c.Need != manifest.Network || manifest.WhomOf(manifest.Network, params.Who) != who ||
-			c.Subject == "*" || slices.Contains(out, c.Subject) || !manifest.Covers(manifest.Network, subject, c.Subject) {
+		if manifest.WhomOf(manifest.Network, params.Who) != who || slices.Contains(out, c.Subject) || !manifest.Covers(manifest.Network, subject, c.Subject) {
 			continue
 		}
 		if out = append(out, c.Subject); len(out) == 10 {
@@ -186,6 +186,9 @@ func (s *Service) went(ctx context.Context, p db.Project, who, subject string) (
 	}
 	return out, nil
 }
+
+// wentScan is how many of the newest reaches of a module went looks through.
+const wentScan = 200
 
 // money says what a run may spend on a subject, what the module spent today and this month, its daily budget, and
 // the models on the subject now, each free or paid.

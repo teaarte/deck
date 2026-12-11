@@ -83,6 +83,12 @@ SELECT sqlc.embed(a) FROM tool_call t JOIN ask a ON a.id = t.ask_id WHERE t.run 
 SELECT * FROM tool_call WHERE project_id = sqlc.arg(project_id) AND created_at >= sqlc.arg(since) ORDER BY id;
 
 
+-- name: ListProjectReachesSince :many
+-- A project's calls of one need and outcome on a named subject since a time, the newest first, at most lim.
+SELECT * FROM tool_call WHERE project_id = sqlc.arg(project_id) AND need = sqlc.arg(need) AND outcome = sqlc.arg(outcome)
+  AND subject != '*' AND created_at >= sqlc.arg(since) ORDER BY id DESC LIMIT sqlc.arg(lim);
+
+
 -- name: ListWorkspaceUses :many
 SELECT project_id, need, subject, CAST(max(created_at) AS TEXT) AS used_at FROM tool_call
 WHERE workspace_id = sqlc.arg(workspace_id) AND project_id IS NOT NULL AND need != '' AND outcome IN ('done', 'reached')

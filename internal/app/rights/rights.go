@@ -361,15 +361,16 @@ func (s *Service) rightRevoke(ctx context.Context, act registry.Actor, in rightR
 	if err != nil {
 		return nil, err
 	}
-	modules := map[string]bool{}
+	modules, count := map[string]bool{}, 0
 	for _, r := range rows {
 		if _, err := s.rightSet(ctx, act, rightSetIn{Project: r.Project, Right: string(r.Right), Who: r.Who, Subject: r.Subject, Subjects: r.Subjects, Answer: "revoke"}); err != nil {
 			return nil, err
 		}
-		modules[r.Project] = true
+		modules[r.Project], count = true, count+len(r.Subjects)
 	}
 	ws := words.In(registry.Lang(ctx))
-	out := revoked{OK: true, Revoked: len(rows), Modules: len(modules),
+	// Counted by subject, as the cards of right_groups_list count.
+	out := revoked{OK: true, Revoked: count, Modules: len(modules),
 		Line: manifest.Tr(ws, "Nothing to revoke: every right given was used in the last 14 days")}
 	if out.Revoked > 0 {
 		out.Line = fmt.Sprintf(manifest.Tr(ws, "Rights revoked: %d, of modules: %d; each asks again when it next needs it"), out.Revoked, out.Modules)

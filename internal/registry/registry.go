@@ -43,6 +43,8 @@ type Need struct {
 	Subject string `json:"subject"`
 	Print   string `json:"print,omitempty"`
 	Asked   bool   `json:"asked,omitempty"`
+	// Given says deck answers always to the need when the call is made, so a call explained reads it so.
+	Given bool `json:"-"`
 }
 
 // Subject is what a call acts on beside its input, as it is now: the print an answer holds to, where it goes or what
@@ -63,6 +65,8 @@ type Subject struct {
 	Unseen bool `json:"-"`
 	// Instructs says the call rewrites what deck runs: an instruction of an enabled module or of the workspace.
 	Instructs bool `json:"-"`
+	// Acting says the gateway decides a call it makes, not one it explains; Needs writes nothing when false.
+	Acting bool `json:"-"`
 	// Module is the module whose prompt, skill, script or manifest the call rewrites; zero for the workspace's and for
 	// a custom block.
 	Module int64 `json:"-"`

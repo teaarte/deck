@@ -178,3 +178,26 @@ func TestAnEnabledModuleGetsFreeMoneyAtItsCall(t *testing.T) {
 		t.Fatalf("nothing asked: %+v", asks)
 	}
 }
+
+// TestExplainingAFreeCallGrantsNothing: call_explain on a call of free models says it goes, yet grants nothing and
+// writes no line; only the call made does. spec: MDL-041, DGATE-029
+func TestExplainingAFreeCallGrantsNothing(t *testing.T) {
+	t.Parallel()
+	w := newFreeWriter(t, "router/pro")
+	id := w.Start("writer", "write", map[string]any{})
+	w.WaitAsk()
+	w.assign("router/lite")
+	var v struct{ Row, Does string }
+	w.Must("deck.call_explain", map[string]any{"command": "deck.model_call", "process": id, "input": `{"kind": "text", "prompt": "hi"}`}, &v)
+	if v.Row != "always" || v.Does != "run" {
+		t.Fatalf("call_explain says the call of free models goes: %+v", v)
+	}
+	if a, _, _ := w.grant(); a != "" {
+		t.Fatalf("an explained call grants nothing: %q", a)
+	}
+	var lines []struct{ Tool, Actor string }
+	w.Must("deck.calls_list", map[string]any{"project": "writer"}, &lines)
+	if slices.ContainsFunc(lines, func(l struct{ Tool, Actor string }) bool { return l.Tool == "deck.right_set" }) {
+		t.Fatalf("an explained call writes no line: %+v", lines)
+	}
+}

@@ -364,7 +364,7 @@ func accountRows(e *harness.Env) (map[string]provider.Account, []string) {
 // and is removed alike; the built-in and a node's login stay away until on again, a key in a work is refused.
 func TestEveryAccountTurnsOffAndIsRemovedAlike(t *testing.T) {
 	t.Parallel()
-	e, own, onNode, _ := claudeOnNode(t, time.Minute)
+	e, own, onNode, n := claudeOnNode(t, time.Minute)
 	own.ChecksPass()
 	onNode.ChecksPass()
 	secondLogin(e, "good-code-2")
@@ -380,8 +380,24 @@ func TestEveryAccountTurnsOffAndIsRemovedAlike(t *testing.T) {
 	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "fast", "kind": "text"}, nil)
 	e.Must("deck.agent_set", map[string]any{"name": "mine", "command": []string{"mine-agent", "acp"}}, nil)
 	p := e.Project("plain", harness.Declare(harness.PlainManifest, bothLogins))
-	e.UseModels("plain.work", "claude-code@Mac", "claude-code-2", "claude-code")
 	accounts := []string{"claude-code@Mac", "claude-code-2", "claude-code", "groq", "mine"}
+
+	// A key is reached from deck's machine, so off it stops its model on a node too.
+	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "slow", "name": "slow", "kind": "text"}, nil)
+	// An agent model whose agent only the node runs, which model_set refuses on deck's machine.
+	e.SQL(`UPDATE model SET agent = 'goose' WHERE name = 'slow'`)
+	n.Stop()
+	n.Allow("claude-code", "goose")
+	n.Start()
+	e.Until("claude-code@Mac among the agents again", func() bool { return hasModel(e, "claude-code@Mac") })
+	e.UseModels("plain.work", "slow@Mac", "claude-code")
+	e.Must("deck.account_switch", map[string]any{"name": "groq", "off": true}, nil)
+	if got := e.WaitState(e.Run(p, "work"), "done", "error"); got.State != "done" || got.Provider != "claude-code" {
+		t.Fatalf("with the key off its model on a node takes no work: %+v", got)
+	}
+	e.Must("deck.account_switch", map[string]any{"name": "groq", "off": false}, nil)
+	e.Must("deck.model_delete", map[string]any{"name": "slow"}, nil)
+	e.UseModels("plain.work", "claude-code@Mac", "claude-code-2", "claude-code")
 
 	for i, next := range []string{"claude-code-2", "claude-code"} {
 		e.Must("deck.account_switch", map[string]any{"name": accounts[i], "off": true}, nil)

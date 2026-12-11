@@ -222,7 +222,7 @@ func (s *Service) hop(ctx context.Context, workspace int64, m db.Model, c db.Con
 
 // moneyNeeds are the rights of money an agent's call of a model needs, which its module declares, by grantFree when it
 // reaches only free or local models; none for others' calls, nor for a trial or draft's call that reaches only those.
-func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, _ registry.Subject, input json.RawMessage) ([]registry.Need, error) {
+func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, sub registry.Subject, input json.RawMessage) ([]registry.Need, error) {
 	if act.Kind != registry.Agent {
 		return nil, nil
 	}
@@ -238,12 +238,12 @@ func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, _ registry
 	if free, err := s.free(ctx, act, input); err != nil || !free {
 		return needs, nil
 	}
-	return s.grantFree(ctx, act, needs)
+	return s.grantFree(ctx, act, needs, sub.Acting)
 }
 
-// grantFree puts the print Free on the needs of an enabled module's call, but those answered otherwise, and answers
-// always to the unanswered, a line of deck's in the journal. spec: MDL-041, DGATE-029
-func (s *Service) grantFree(ctx context.Context, act registry.Actor, needs []registry.Need) ([]registry.Need, error) {
+// grantFree puts the print Free on the needs of an enabled module's call, but those answered otherwise; a call made
+// answers always to the unanswered, a line of deck's in the journal. spec: MDL-041, DGATE-029
+func (s *Service) grantFree(ctx context.Context, act registry.Actor, needs []registry.Need, acting bool) ([]registry.Need, error) {
 	p, err := s.St.Q.GetProject(ctx, act.ProjectID)
 	if err != nil || p.Status != store.ProjectEnabled {
 		return needs, err
@@ -260,10 +260,11 @@ func (s *Service) grantFree(ctx context.Context, act registry.Actor, needs []reg
 		}
 		needs[i].Print = manifest.Free
 		if !ok {
+			needs[i].Given = !acting
 			give = append(give, needs[i])
 		}
 	}
-	if len(give) == 0 {
+	if len(give) == 0 || !acting {
 		return needs, nil
 	}
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {

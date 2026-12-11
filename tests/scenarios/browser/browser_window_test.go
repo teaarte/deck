@@ -116,6 +116,12 @@ func TestRealBrowserAWindowNeverScrolls(t *testing.T) {
 	if w.Width != "narrow" || w.W < 460 || w.W > 500 || !still(w.Content) || !still(w.Body) {
 		t.Errorf("a question is narrow and does not scroll: %+v", w)
 	}
+	// The question says what the press does; the command and its parameters wait under the details. spec: SCR-034
+	if got := b.eval(`document.querySelector('[data-confirm]').innerText`); strings.Contains(got, "long.tell") || strings.Contains(got, "{") {
+		t.Errorf("a question shows no command or parameters before its details open: %q", got)
+	}
+	b.eval(`(document.querySelector('[data-confirm] [data-details]').click(), '')`)
+	b.until("the command under the details", `document.querySelector('[data-confirm]').innerText.includes('long.tell')`)
 	b.call("browser_press_key", map[string]any{"key": "Escape"})
 	b.until("the question closed", `!document.querySelector('[data-confirm]')`)
 

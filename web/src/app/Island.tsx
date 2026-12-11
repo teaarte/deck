@@ -14,8 +14,8 @@ import { taken, usePressed } from '../ui/actions/pressStore';
 import { tally } from '../lib/tally';
 import s from './island.module.css';
 import { go, onMove, onToday, parse, type Route, useToday } from './router';
-import { still } from '../motion/still';
-import { ease, motion } from '../motion/tokens';
+import { morph } from '../motion/animate';
+import { readEarly } from '../screen/useScreen';
 import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
 import { useFollow } from './useChatLayout';
@@ -48,9 +48,6 @@ const readShown = (): number[] => {
 const keepShown = (ids: number[]) => {
   try { localStorage.setItem(SHOWN, JSON.stringify(ids.slice(-200))); } catch { /* a private window keeps none */ }
 };
-
-// HOLD is how long Today waits for its screen before it grows with what it shows, in ms.
-const HOLD = 600;
 
 // TODAY is Today's address with no parameters, the one its panel shows away from it.
 const TODAY: Route = { screen: 'cockpit' };
@@ -144,60 +141,23 @@ export function Island() {
     else if (ask) setGrown(true);
     else if (words?.topic) openTopic(words.topic);
     else if (note) setNoted(true);
-    else setOpen(true);
+    else {
+      // Today's read goes with the press, and the island grows at once, its screen streaming in. spec: SCR-036
+      readEarly(TODAY);
+      setOpen(true);
+    }
   };
-  // Today grows once its screen is drawn in the folded sheet, so the island takes its whole height in one morph; a
-  // screen slow to come grows it after HOLD with what it shows. spec: DSCR-032
-  const sheet = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState(false);
-  useLayoutEffect(() => {
-    if (!open) {
-      setDrawn(false);
-      return;
-    }
-    const el = sheet.current;
-    const ready = () => !!el?.querySelector('[data-screen-view], [data-screen-error], [data-screen-slow]');
-    if (!el || ready()) {
-      setDrawn(true);
-      return;
-    }
-    const mo = new MutationObserver(() => { if (ready()) setDrawn(true); });
-    mo.observe(el, { subtree: true, childList: true });
-    const late = setTimeout(() => setDrawn(true), HOLD);
-    return () => { mo.disconnect(); clearTimeout(late); };
-  }, [open]);
-  const unfoldedToday = open && drawn;
-  // The capsule morphs from the box and corners it had to those it takes, in pixels, size and corners on one clock,
-  // on a change of state or of its content's size; a change while it morphs starts from where it is. spec: DSCR-032
+  // The capsule morphs from the box and corners it had to those it takes, on a change of state or of its content's
+  // size; a change while it morphs turns that move from where it is. spec: DSCR-032
   const box = useRef<HTMLDivElement>(null);
-  const last = useRef<{ r: DOMRect; round: string } | null>(null);
-  const morph: () => void = useRef(() => {
-    const el = box.current;
-    if (!el) return;
-    const run = el.getAnimations().find((x) => x.id === 'morph');
-    const from = run ? { r: el.getBoundingClientRect(), round: getComputedStyle(el).borderTopLeftRadius } : last.current;
-    run?.cancel();
-    const to = { r: el.getBoundingClientRect(), round: getComputedStyle(el).borderTopLeftRadius };
-    last.current = to;
-    if (!from || still() || (Math.abs(to.r.width - from.r.width) < 1 && Math.abs(to.r.height - from.r.height) < 1)) return;
-    const frame = (x: { r: DOMRect; round: string }) => ({ width: `${x.r.width}px`, height: `${x.r.height}px`, borderRadius: x.round });
-    const duration = motion('spring');
-    let grow: Animation;
-    try {
-      grow = el.animate([frame(from), frame(to)], { id: 'morph', duration, easing: ease('spring') });
-    } catch {
-      grow = el.animate([frame(from), frame(to)], { id: 'morph', duration, easing: ease('out') });
-    }
-    grow.onfinish = () => morph();
-  }).current;
-  const shape = `${showAsk}|${showNote}|${unfoldedToday}|${ask?.id ?? ''}|${phone}`;
-  useLayoutEffect(morph, [shape]);
+  const shape = `${showAsk}|${showNote}|${open}|${ask?.id ?? ''}|${phone}`;
+  useLayoutEffect(() => { if (box.current) morph(box.current); }, [shape]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     // A change of the content morphs in the microtask after it, before a frame shows it; a change of layout alone, after.
-    const settle = () => { if (!el.getAnimations().some((x) => x.id === 'morph')) morph(); };
-    const mo = new MutationObserver(settle), ro = new ResizeObserver(settle);
+    const mo = new MutationObserver(() => morph(el));
+    const ro = new ResizeObserver(() => { if (!el.getAnimations().some((x) => x.id === 'morph')) morph(el); });
     mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
     ro.observe(el);
     return () => { mo.disconnect(); ro.disconnect(); };
@@ -217,7 +177,7 @@ export function Island() {
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : note ? note.title : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
-      <div ref={box} className={s.island} data-island={state} data-grown={unfolded || undefined} data-today={unfoldedToday || undefined}>
+      <div ref={box} className={s.island} data-island={state} data-grown={unfolded || undefined} data-today={open || undefined}>
         <div className={s.head}>
           <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
             aria-label={label} data-island-pill>
@@ -233,7 +193,7 @@ export function Island() {
             {showAsk && <AskCard key={ask.id} ask={ask} className={s.card} onGone={() => setWent((l) => [...l, ask.id])} />}
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
-              <div ref={sheet} className={s.sheet}>
+              <div className={s.sheet}>
                 <div data-surface="panel"><TodayPanel route={today ?? TODAY} phone={phone} onFold={foldToday}
                   asks={parts.asks ?? []} /></div>
               </div>

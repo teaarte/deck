@@ -640,18 +640,7 @@
 /* The original a quote was pressed on, marked a moment. */
 [data-feed] [data-message-id][data-marked] {
   border-radius: var(--mantine-radius-md);
-  animation: marked var(--deck-motion-loop) var(--deck-ease-out);
-}
-
-@keyframes marked {
-  0%,
-  40% {
-    background: var(--mantine-primary-color-light);
-  }
-
-  100% {
-    background: transparent;
-  }
+  animation: global(deck-marked) var(--deck-motion-loop) var(--deck-ease-out);
 }
 
 /* The model's button stands in its own box, so why a pick failed shows under it. */

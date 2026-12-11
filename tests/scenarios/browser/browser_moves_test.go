@@ -149,6 +149,8 @@ func TestRealBrowserMovesStayQuick(t *testing.T) {
 		check(open.Draws["main"] <= 1, "open mod%d: the screen's column drawn %v times, over 1", mod, open.Draws["main"])
 		check(open.BlankFrames == 0, "open mod%d: %d blank frames while the card grows", mod, open.BlankFrames)
 		check(open.Content > 0 && open.Content <= open.ScreenRead+250, "open mod%d: the rows at %.0f ms, the read answered at %.0f", mod, open.Content, open.ScreenRead)
+		// The screen takes the read its card began, built by the same input. spec: DQUA-018
+		check(open.Reads["deck.screen_get"] == 1, "open mod%d: the screen read %d times, not once", mod, open.Reads["deck.screen_get"])
 		opens = append(opens, open)
 		time.Sleep(1500 * time.Millisecond)
 		closed := moveOf(t, b, fmt.Sprintf(`window.__tile = 'mod%d'; document.querySelector('[data-dock-home]').click()`, mod), desk, 2500)
@@ -333,4 +335,40 @@ func TestRealBrowserEveryMoveIsOneTransition(t *testing.T) {
 	if got := b.eval(`document.querySelector('[data-phone-head]')?.innerText ?? 'none'`); got != "none" {
 		t.Errorf("the desktop on a phone has a head at its top: %q", got)
 	}
+}
+
+// TestRealBrowserAnOpenHearsAChangeBeforeItsScreen: a change deck tells after a card's open began the screen's read
+// and before the screen mounted is read once the screen is drawn. spec: QUA-018, DQUA-018
+func TestRealBrowserAnOpenHearsAChangeBeforeItsScreen(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("shelf", harness.Manifest(`{"collections": [{"name": "items", "description": "An item.", "key": "name", "display": "name",
+    "schema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}],
+  "screens": [{"name": "main", "title": "Items", "blocks": [{"type": "table", "title": "Items", "source": {"collection": "items"},
+    "columns": [{"label": "Name", "bind": "name"}]}]}],
+  "widget": {"name": "card", "sizes": ["1x1"], "blocks": [{"type": "stat", "title": "Items", "source": {"collection": "items", "limit": 1}, "value": "1"}]}}`))
+	e.Must("deck.record_upsert", map[string]any{"project": "shelf", "collection": "items", "records": `{"name": "old"}`}, nil)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
+	b.Open(e, "#/")
+	b.until("the card on the desktop", `document.querySelector('[data-app="shelf"]') && document.startViewTransition`)
+	// The move's update waits for the test, so the screen mounts only after the change.
+	b.eval(`(() => { const go = document.startViewTransition.bind(document);
+		document.startViewTransition = (f) => go(() => new Promise((done) => { window.held = () => { f(); done(); } }));
+		window.pressed = performance.now(); document.querySelector('[data-app="shelf"]').click(); return '' })()`)
+	b.until("the screen's read answered, its screen not mounted", `typeof window.held === 'function' && !document.querySelector('[data-module-view] [data-block]') &&
+		performance.getEntriesByType('resource').some((r) => r.name.endsWith('/api/commands/deck.screen_get') && r.startTime >= window.pressed)`)
+	e.Must("deck.record_upsert", map[string]any{"project": "shelf", "collection": "items", "records": `{"name": "fresh"}`}, nil)
+	time.Sleep(time.Second)
+	b.eval(`(window.held(), '')`)
+	b.until("the screen drawn", `document.querySelectorAll('[data-module-view] [data-block] tbody tr').length >= 1`)
+	rows := `[...document.querySelectorAll('[data-module-view] [data-block] tbody tr')].map((r) => r.innerText.trim()).sort().join(',')`
+	got := ""
+	for start := time.Now(); time.Since(start) < 5*time.Second; time.Sleep(200 * time.Millisecond) {
+		if got = b.eval(rows); got == "fresh,old" {
+			return
+		}
+	}
+	t.Fatalf("the change told before the screen mounted is read once it is drawn: %q", got)
 }

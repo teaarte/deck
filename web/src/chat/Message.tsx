@@ -11,6 +11,7 @@ import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
 import { CopyText } from '../ui/CopyText';
 import { Details } from '../ui/Details';
 import { Markdown } from '../ui/Markdown';
+import { still } from '../motion/still';
 import s from './chat.module.css';
 import { ModelMark, Processes } from './Turn';
 import { Shown } from './Shown';
@@ -114,14 +115,14 @@ function Left({ undo }: { undo: { text: string; action: Action }[] }) {
 
 type Quote = NonNullable<ChatMessage['quote']>;
 
-// markOriginal scrolls the feed to the message a quote names and marks it a moment; a message no longer in the feed
-// is not there to show.
+// markOriginal scrolls the feed to the message a quote names and marks it for its animation; a message no longer in the
+// feed is not there to show.
 function markOriginal(message: number) {
   const el = document.querySelector<HTMLElement>(`[data-message-id="${message}"]`);
   if (!el) return;
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
   el.dataset.marked = '';
-  setTimeout(() => delete el.dataset.marked, 1800);
+  void Promise.allSettled(el.getAnimations().map((a) => a.finished)).then(() => delete el.dataset.marked);
 }
 
 // Quoted is the message, or the part of it, a message of the owner replies to; a press shows the original.

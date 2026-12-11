@@ -32,29 +32,41 @@ const shownOf = (store: Store): Screen | undefined => store.root === undefined ?
 // keyOf is the key of a screen in the tab's cache: its address as read whole, in the language shown.
 const keyOf = (r: Route) => wholeKey(r) + ' ' + i18n.language;
 
-// firstInput is the read of a screen as it opens, before the owner picked, paged or unfolded anything.
-function firstInput(r: Route) {
+// inputOf is the read of a screen at the address r, with what the owner opened as its state; a screen as it opens
+// has nothing opened.
+function inputOf(r: Route, opened: ReadState = {}, extra: Record<string, unknown> = {}) {
   const params = serverParams(r);
   const state: ReadState = {
     ...(r.params?.dialog ? { dialog: r.params.dialog } : {}),
     ...(r.params?.tab ? { tab: r.params.tab } : {}),
     ...(r.params?.sub ? { sub: r.params.sub } : {}),
+    ...opened,
   };
   return { project: r.project, screen: r.screen, record: r.record, ...(params ? { params: JSON.stringify(params) } : {}),
-    ...(Object.keys(state).length ? { state } : {}) };
+    ...(Object.keys(state).length ? { state } : {}), ...extra };
 }
 
+// Early is a first read begun before its screen is drawn, with the changes deck told meanwhile.
+type Early = { input: string; read: Promise<Message[]>; heard: LiveEvent[]; stop: () => void };
+
 // early are the first reads of screens begun before the screen is drawn, by their key; the screen takes its own.
-const early = new Map<string, { input: string; read: Promise<Message[]> }>();
+const early = new Map<string, Early>();
 
 // readEarly begins the first read of a screen about to open, which the screen takes once it mounts.
 export function readEarly(r: Route) {
   const key = keyOf(r);
-  const input = firstInput(r);
+  const input = inputOf(r);
   const read = call<Message[]>('deck.screen_get', input);
   read.catch(() => undefined);
-  early.set(key, { input: JSON.stringify(input), read });
-  setTimeout(() => { if (early.get(key)?.read === read) early.delete(key); }, 10_000);
+  const heard: LiveEvent[] = [];
+  early.get(key)?.stop();
+  const begun: Early = { input: JSON.stringify(input), read, heard, stop: events((e) => heard.push(e)) };
+  early.set(key, begun);
+  setTimeout(() => {
+    if (early.get(key) !== begun) return;
+    early.delete(key);
+    begun.stop();
+  }, 10_000);
 }
 
 // useScreen reads a screen and keeps it fresh by its topics, read again once shown when hidden; its host acts on a press
@@ -92,25 +104,12 @@ export function useScreen(route: Route, shownNow = true) {
     const opened = folds.current.get(key) ?? new Set<string>();
     folds.current.set(key, opened);
     // input is a read of the screen with what the owner has opened as its state; more is the state of a block read.
-    const input = (extra: Record<string, unknown> = {}, more: ReadState = {}) => {
-      const r = routeRef.current;
-      const params = serverParams(r);
-      const state: ReadState = {
-        ...(r.params?.dialog ? { dialog: r.params.dialog } : {}),
-        ...(r.params?.tab ? { tab: r.params.tab } : {}),
-        ...(r.params?.sub ? { sub: r.params.sub } : {}),
-        ...(Object.keys(picked).length ? { filters: picked } : {}),
-        ...(Object.keys(pages).length ? { pages } : {}),
-        ...(opened.size ? { open: [...opened] } : {}),
-        ...more,
-      };
-      return {
-        project: route.project, screen: route.screen, record: route.record,
-        ...(params ? { params: JSON.stringify(params) } : {}),
-        ...(Object.keys(state).length ? { state } : {}),
-        ...extra,
-      };
-    };
+    const input = (extra: Record<string, unknown> = {}, more: ReadState = {}) => inputOf(routeRef.current, {
+      ...(Object.keys(picked).length ? { filters: picked } : {}),
+      ...(Object.keys(pages).length ? { pages } : {}),
+      ...(opened.size ? { open: [...opened] } : {}),
+      ...more,
+    }, extra);
     const store = new Store();
     let generation = 0;
     // wide is the ticket of the last read of the whole screen or of a topic, which leaves the tabs not shown as they were.
@@ -195,16 +194,21 @@ export function useScreen(route: Route, shownNow = true) {
       const late = setTimeout(() => { if (!gone && !shown && mine === generation) setSlow(true); }, SLOW);
       try {
         const asked = input();
-        const begun = early.get(kept());
-        if (begun) early.delete(kept());
-        const msgs = await (begun && begun.input === JSON.stringify(asked) ? begun.read : call<Message[]>('deck.screen_get', asked));
+        let begun = early.get(kept());
+        if (begun) {
+          early.delete(kept());
+          begun.stop();
+          if (begun.input !== JSON.stringify(asked)) begun = undefined;
+        }
+        const msgs = await (begun ? begun.read : call<Message[]>('deck.screen_get', asked));
         if (gone || mine !== generation) return;
         setError('');
         setStale('');
         setSlow(false);
         wide = ticket;
         draw(msgs, ticket);
-        // A change heard while the screen was first read is read again now that it is drawn.
+        // A change heard while the screen was first read, before it mounted too, is read again now that it is drawn.
+        begun?.heard.forEach(onEvent);
         flush();
       } catch (e) {
         if (gone || mine !== generation) return;

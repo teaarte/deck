@@ -46,3 +46,43 @@ export function flip(el: Element, from: DOMRect, pace: Pace = 'move'): Animation
   a.finished.then(done, done);
   return a;
 }
+
+// Box is an element's size and corners as it stands.
+type Box = { w: number; h: number; round: string };
+const boxOf = (el: Element): Box => {
+  const r = el.getBoundingClientRect();
+  return { w: r.width, h: r.height, round: getComputedStyle(el).borderTopLeftRadius };
+};
+const frame = (b: Box): Keyframe => ({ width: `${b.w}px`, height: `${b.h}px`, borderRadius: b.round });
+const near = (a: Box, b: Box) => Math.abs(a.w - b.w) < 1 && Math.abs(a.h - b.h) < 1 && a.round === b.round;
+// rest is the box an element morphed to last; its next morph starts there.
+const rest = new WeakMap<Element, Box>();
+
+// morph moves an element's size and corners on the spring from the box of its last call to the box it stands in now,
+// laid out each frame so what it holds flows in it; a call while it moves turns that one move toward the new box.
+export function morph(el: Element): void {
+  const run = el.getAnimations().find((x) => x.id === 'morph');
+  const effect = run?.effect instanceof KeyframeEffect ? run.effect : undefined;
+  const from = run ? boxOf(el) : rest.get(el);
+  const kept = effect?.getKeyframes();
+  effect?.setKeyframes([]);
+  const to = boxOf(el);
+  const aim = rest.get(el);
+  rest.set(el, to);
+  if (!from || still()) return void run?.cancel();
+  // The same aim keeps its move as it runs; a new one turns it from where it stands, on the clock anew.
+  if (effect && kept && aim && near(aim, to)) return void effect.setKeyframes(kept);
+  if (near(from, to)) return void run?.cancel();
+  if (run && effect) {
+    effect.setKeyframes([frame(from), frame(to)]);
+    run.currentTime = 0;
+    return;
+  }
+  let m: Animation;
+  try {
+    m = el.animate([frame(from), frame(to)], { id: 'morph', duration: motion('spring'), easing: ease('spring') });
+  } catch {
+    m = el.animate([frame(from), frame(to)], { id: 'morph', duration: motion('spring'), easing: ease('out') });
+  }
+  m.onfinish = () => morph(el);
+}

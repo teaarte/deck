@@ -907,6 +907,22 @@ func TestRealBrowserChatRepliesWithAQuote(t *testing.T) {
 	b.eval(`(` + sent + `.click(), '')`)
 	b.until("the original scrolled to and marked", fmt.Sprintf(`document.querySelector('[data-message-id="%d"]').hasAttribute('data-marked') && `, original.ID)+inView)
 	b.shot("quote-original")
+	b.until("the mark gone once its animation ends", fmt.Sprintf(`!document.querySelector('[data-message-id="%d"]').hasAttribute('data-marked')`, original.ID))
+
+	// With the look's motion off the press scrolls the feed at once, no glide. spec: QUA-018
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), location.reload(), '')`)
+	b.until("the cockpit held still", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-chat-toggle]')`)
+	if b.eval(`String(!!document.querySelector('[data-feed]'))`) != "true" {
+		b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
+	}
+	b.until("the feed at the last message again", `document.querySelectorAll('[data-message="master"]').length === 6 && !`+inView+` && `+sent)
+	jumped := fmt.Sprintf(`(() => { let f = document.querySelector('[data-message-id="%d"]').parentElement;
+		while (f && !(f.scrollHeight > f.clientHeight && /auto|scroll/.test(getComputedStyle(f).overflowY))) f = f.parentElement;
+		const before = f.scrollTop; %s.click(); return String(f.scrollTop !== before) })()`, original.ID, sent)
+	if got := b.eval(jumped); got != "true" {
+		t.Fatalf("with the look's motion off a quote's press scrolls at once: %s", got)
+	}
+	b.until("the original in view", inView)
 }
 
 // TestRealBrowserTheTurnSaysWhatItDoes: the running turn shows the server's words of what it does now, Deki in the

@@ -8,13 +8,11 @@ import { go, parse } from '../../app/router';
 import type { CustomValue } from '../../lib/catalog.gen';
 import { hostContext } from './hostContext';
 import { useWorn } from '../../theme/worn';
+import { own } from '../../lib/reserved';
 
 type CustomButton = NonNullable<CustomValue['actions']>[number];
 export type Ask = { act: CustomButton; input: Record<string, unknown> };
 
-// reserved are deck's own fields of a press, which the relay sets and a frame never gives.
-const reserved = ['allows', 'retry_key', 'drawn', 'from_frame'];
-const own = (args: Record<string, unknown>) => Object.fromEntries(Object.entries(args).filter(([k]) => !reserved.includes(k)));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 // button is the one of the block's buttons a call means: by its command, and of two with one command, by the fixed params

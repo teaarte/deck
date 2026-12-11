@@ -222,10 +222,16 @@ func TestRealBrowserIslandGrowsForAnAsk(t *testing.T) {
 	b.shot("island-reduced")
 }
 
-// openFrames records each frame for 240 frames the island's height and corners and how many morphs it started.
-const openFrames = `(window.of = [], window.ms = new Set(), (function f() { const el = ` + islandEl + `, r = el.getBoundingClientRect();
+// openFrames records each frame for 240 frames the island's height, corners, how many morphs it started, its width and
+// the frame's time, and the time of the press on the island.
+const openFrames = `(window.of = [], window.ms = new Set(), window.pressedAt = 0, document.addEventListener('click', () => { pressedAt ||= performance.now() }, true),
+  (function f(now) { const el = ` + islandEl + `, r = el.getBoundingClientRect();
   for (const a of el.getAnimations()) if (a.id === 'morph') ms.add(a);
-  of.push([r.height, parseFloat(getComputedStyle(el).borderTopLeftRadius), ms.size]); if (of.length < 240) requestAnimationFrame(f) })(), '')`
+  of.push([r.height, parseFloat(getComputedStyle(el).borderTopLeftRadius), ms.size, r.width, now ?? performance.now()]); if (of.length < 240) requestAnimationFrame(f) })(), '')`
+
+// answeredAt is how long after the press the first frame showed the island's box changed, in ms; -1 for never.
+const answeredAt = `(() => { const a = of[0], x = of.find((y) => y[4] >= pressedAt && (Math.abs(y[0] - a[0]) >= 1 || Math.abs(y[3] - a[3]) >= 1));
+  return String(x && pressedAt ? Math.round(x[4] - pressedAt) : -1) })()`
 
 // openedOnce is "ok" when the sampled opening grew in one morph, height and corners back only by the spring's settle
 // (5% of the way), the corners moving through values between, to the island's box and the corners the calm derive.
@@ -245,8 +251,8 @@ const openedOnce = `(() => { const el = ` + islandEl + `, r = el.getBoundingClie
 // corners are the island's and its sheet's corners, in px.
 const corners = `[` + islandEl + `, document.querySelector('[data-today-panel]').closest('[data-surface]').parentElement].map((x) => parseFloat(getComputedStyle(x).borderTopLeftRadius).toFixed(2)).join(' ')`
 
-// TestRealBrowserTheIslandOpensOnce: with nothing read yet and a slow network, Today unfolds the island in one
-// morph to its whole height, size and corners on one clock, to the corners the theme's island-radius derives.
+// TestRealBrowserTheIslandOpensOnce: cold and on a slow network, a press grows the island at once and Today unfolds it
+// in one morph to its whole height, size and corners on one clock, to the corners the theme's island-radius derives.
 func TestRealBrowserTheIslandOpensOnce(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -261,6 +267,10 @@ func TestRealBrowserTheIslandOpensOnce(t *testing.T) {
 	b.until("Today unfolded", opened)
 	if got := b.eval(openedOnce); got != "ok" {
 		t.Fatalf("with a cold cache Today unfolds the island once: %s", got)
+	}
+	// The press answers in the next frames, not after Today's read: two frames of a slow host's 60 Hz.
+	if got, _ := strconv.Atoi(b.eval(answeredAt)); got < 0 || got > 50 {
+		t.Fatalf("with a cold cache and a slow network the island grows at once from the press: %d ms", got)
 	}
 
 	e.Must("deck.theme_save", map[string]any{"name": "corners", "text": `{"version": 1, "title": {"en": "Corners"}, "mood": "m",

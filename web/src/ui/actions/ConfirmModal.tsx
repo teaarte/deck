@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Code, List, Loader, Stack, Text } from '@mantine/core';
+import { Alert, Button, List, Loader, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { liveRead } from '../../lib/live';
 import { errorText } from '../../lib/api';
+import { own } from '../../lib/reserved';
+import { Details } from '../Details';
 import { Window } from '../Window';
 
 type Part = { kind: string; name: string };
@@ -33,22 +35,26 @@ function Parts({ from, label, params, onReady }: { from: string; label: string; 
   );
 }
 
-// ConfirmModal asks before a call goes: what it does and with which parameters, or what it takes when the server
-// names a read of that; then the yes waits for the list.
+// ConfirmModal asks before a call goes: what it does, and what it takes, read when the server names a read of that, else
+// its plain values in short; the command and its parameters stay under the details. spec: SCR-034
 export function ConfirmModal({ opened, label, command, parts, params, onCancel, onConfirm }: {
   opened: boolean; label: string; command?: string; parts?: string; params?: Record<string, unknown>; onCancel: () => void; onConfirm: () => void;
 }) {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
   useEffect(() => { if (!opened) setReady(false); }, [opened]);
+  const plain = parts ? [] : Object.entries(own(params ?? {})).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) && v !== '');
   return (
     <Window opened={opened} onClose={onCancel} width="narrow" title={t('{{action}}?', { action: label })} foot={<>
       <Button variant="default" onClick={onCancel}>{t('Cancel')}</Button>
       <Button color="red" onClick={onConfirm} disabled={!!parts && !ready} data-confirm-yes>{label}</Button>
     </>}>
       <Stack gap="sm" data-confirm>
-        {command && <Text size="sm" data-confirm-command>{t('Command')}: <Code>{command}</Code></Text>}
-        {parts ? opened && <Parts from={parts} label={label} params={params} onReady={setReady} /> : <Code block>{JSON.stringify(params ?? {}, null, 2)}</Code>}
+        {parts && opened && <Parts from={parts} label={label} params={params} onReady={setReady} />}
+        {plain.length > 0 && (
+          <List size="sm" spacing={2} data-confirm-values>{plain.map(([k, v]) => <List.Item key={k}>{k}: {String(v)}</List.Item>)}</List>
+        )}
+        <Details text={[command, JSON.stringify(own(params ?? {}), null, 2)].filter(Boolean).join('\n')} />
       </Stack>
     </Window>
   );

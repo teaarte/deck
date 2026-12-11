@@ -53,74 +53,25 @@
 
 /* A picture comes in once; its state plays its motion a few times and rests, again when it wakes. */
 .pose:not([data-leaving]) img {
-  animation: arrive var(--deck-motion-move) var(--deck-ease-out);
+  animation: global(deck-deki-arrive) var(--deck-motion-move) var(--deck-ease-out);
 }
 
 .pose[data-leaving] {
-  animation: leave var(--deck-motion-move) var(--deck-ease-in-out) forwards;
+  animation: global(deck-deki-leave) var(--deck-motion-move) var(--deck-ease-in-out) forwards;
 }
 
 .pose:not([data-still]):is([data-pose='working']) {
-  animation: type var(--deck-motion-loop) var(--deck-ease-in-out) var(--deck-motion-move) 3;
+  animation: global(deck-deki-type) var(--deck-motion-loop) var(--deck-ease-in-out) var(--deck-motion-move) 3;
 }
 
 .pose:not([data-still]):is([data-pose='waiting'], [data-pose='done']) {
-  animation: wave calc(var(--deck-motion-loop) * 1.5) var(--deck-ease-in-out) var(--deck-motion-move) 2;
+  animation: global(deck-deki-wave) calc(var(--deck-motion-loop) * 1.5) var(--deck-ease-in-out) var(--deck-motion-move) 2;
 }
 
 .pose:not([data-still]):is([data-pose='thinking'], [data-pose='error']) {
-  animation: ponder calc(var(--deck-motion-loop) * 2.5) var(--deck-ease-in-out) var(--deck-motion-move) 2;
+  animation: global(deck-deki-ponder) calc(var(--deck-motion-loop) * 2.5) var(--deck-ease-in-out) var(--deck-motion-move) 2;
 }
 
 .pose:not([data-still]):is([data-pose='idle']) {
-  animation: float calc(var(--deck-motion-loop) * 4) var(--deck-ease-in-out) var(--deck-motion-move) 1;
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.97);
-  }
-}
-
-@keyframes leave {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes type {
-  30% {
-    transform: translateY(-2px);
-  }
-
-  60% {
-    transform: translateY(0);
-  }
-}
-
-@keyframes wave {
-  20% {
-    transform: rotate(-2.5deg);
-  }
-
-  40% {
-    transform: rotate(2deg);
-  }
-
-  60% {
-    transform: rotate(0);
-  }
-}
-
-@keyframes ponder {
-  50% {
-    transform: rotate(1.5deg) translateY(-2px);
-  }
-}
-
-@keyframes float {
-  50% {
-    transform: translateY(-8px);
-  }
+  animation: global(deck-deki-float) calc(var(--deck-motion-loop) * 4) var(--deck-ease-in-out) var(--deck-motion-move) 1;
 }

@@ -181,13 +181,7 @@
 
 /* A new ask pulses the count once. */
 .count[data-pulse] {
-  animation: beat var(--deck-motion-spring) var(--deck-ease-spring);
-}
-
-@keyframes beat {
-  40% {
-    transform: scale(1.35);
-  }
+  animation: global(deck-beat) var(--deck-motion-spring) var(--deck-ease-spring);
 }
 
 .line {
@@ -250,8 +244,8 @@
   background: var(--deck-island);
 }
 
-/* Today is the island's black head over the theme's panel, opaque so its text reads in every theme; folded while its
-   screen comes, its width does not widen the calm island. */
+/* Today is the island's black head over the theme's panel, opaque so its text reads in every theme; its content does
+   not widen the island, which grows by its own width. */
 .sheet {
   contain: inline-size;
   display: flex;

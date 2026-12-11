@@ -89,13 +89,14 @@ func TestRealBrowserCatalog(t *testing.T) {
 	b.until("a time that is not one shown as it is", `[...document.querySelectorAll('[data-format="relative"]')].some(x => x.innerText === '3')`)
 }
 
-// TestRealBrowserMedia shows a picture, a PDF and another file of a module in the real browser of Playwright MCP;
-// a download gives the same file.
+// TestRealBrowserMedia shows a picture, a PDF and another file of a module in the real browser of Playwright MCP, a
+// picture alone opening in the lightbox too; a download gives the same file.
 func TestRealBrowserMedia(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
 	e := harness.New(t)
-	id := e.Project("coin", harness.EstimateManifest)
+	id := e.Project("coin", strings.Replace(harness.EstimateManifest, `"empty": "No files yet"}]},`, `"empty": "No files yet"},
+      {"type": "media", "title": "First", "source": {"collection": "attachments", "sort": "title", "limit": 1}, "item": {"file": "file", "title": "title"}}]},`, 1))
 	var pic bytes.Buffer
 	img := image.NewRGBA(image.Rect(0, 0, 64, 48))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{30, 120, 220, 255}}, image.Point{}, draw.Src)
@@ -122,6 +123,12 @@ func TestRealBrowserMedia(t *testing.T) {
 	b.until("an SVG as the badge of its type, never a picture", `(() => { const t = [...document.querySelectorAll('[data-tile]')].find((x) => x.innerText.includes('e logo')); return t && !t.querySelector('img') && t.querySelector('[data-type-icon]') })()`)
 	b.until("the error of a missing file on its tile", `document.querySelector('[data-media="error"]')?.innerText.includes('gone.png')`)
 	b.shot("media-tiles")
+	// One picture alone opens in the one lightbox, its title and download there.
+	b.until("the first file alone, a picture", `document.querySelector('[data-media="image"] img')?.naturalWidth > 0`)
+	b.eval(`(document.querySelector('[data-media="image"]').click(), '')`)
+	b.until("the picture in the lightbox", `document.querySelector('[data-lightbox] img[data-media-full]')?.naturalWidth === 64 && document.querySelector('[data-lightbox] [data-download]')`)
+	b.eval(`(document.querySelector('[data-lightbox] button.mantine-Modal-close').click(), '')`)
+	b.until("the lightbox closed", `!document.querySelector('[data-lightbox] [data-media-full]')`)
 	b.eval(`([...document.querySelectorAll('[data-tile]')].find((x) => x.innerText.includes('b report')).click(), '')`)
 	b.until("the PDF opened in the lightbox", `!!(document.querySelector('[data-lightbox] [data-media="pdf"] canvas[data-page="1"]')?.width > 100 || document.querySelector('[data-lightbox] [data-media="pdf-native"]'))`)
 	b.eval(`(document.querySelector('[data-lightbox-next]').click(), '')`)

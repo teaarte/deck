@@ -85,3 +85,72 @@
     transform: translateX(32px);
   }
 }
+
+/* The island's count when a new ask comes. */
+@keyframes deck-beat {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+/* The original of a quote, marked a moment. */
+@keyframes deck-marked {
+  0%,
+  40% {
+    background: var(--mantine-primary-color-light);
+  }
+
+  100% {
+    background: transparent;
+  }
+}
+
+/* Deki's poses (ui/deki). */
+@keyframes deck-deki-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes deck-deki-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes deck-deki-type {
+  30% {
+    transform: translateY(-2px);
+  }
+
+  60% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes deck-deki-wave {
+  20% {
+    transform: rotate(-2.5deg);
+  }
+
+  40% {
+    transform: rotate(2deg);
+  }
+
+  60% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes deck-deki-ponder {
+  50% {
+    transform: rotate(1.5deg) translateY(-2px);
+  }
+}
+
+@keyframes deck-deki-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}

@@ -6,38 +6,45 @@
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
-        {"type": "list", "title": "Did not pass", "icon": "clock-x", "span": "full", "when": "len(rows) > 0", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "-last_at"},
-          "item": {"title": "title + ' · ' + project_title", "text": "failure", "meta": "(failures ?? 0) > 1 ? '×' + string(failures) : ''", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
+        {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.triggers_list"}, "field": "project"},
+        {"type": "list", "title": "Did not pass", "icon": "clock-x", "span": "full", "cards": true, "when": "len(rows) > 0",
+          "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "where": "(failure ?? '') != ''", "sort": "-last_at"},
+          "item": {"title": "title", "text": "failure", "meta": "join(filter([project_title, (failures ?? 0) > 1 ? '×' + string(failures) : ''], # != ''), ' · ')", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
           "actions": [
             {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
             {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-            {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"}
+            {"label": "Open the run", "icon": "arrow-up-right", "screen": "process", "record": "=last_process", "when": "last_process != 0"}
           ]},
-        {"type": "dialog", "name": "pause", "title": "Pause trigger", "icon": "player-pause", "when": "(param.trigger ?? 0) != 0", "blocks": [
+        {"type": "dialog", "name": "pause", "title": "Pause trigger", "icon": "player-pause", "button": false, "blocks": [
           {"type": "form", "command": "deck.trigger_pause", "values": {"trigger": "=param.trigger", "paused": "=true"}, "fixed": ["trigger", "paused"],
             "description": "It does not run by itself until the time you set, or until you resume it."}]},
-        {"type": "list", "title": "What runs by itself", "icon": "repeat", "span": "full",
-          "description": "By the day of the next run, each command with those that run after it; what is paused or a draft at the end.",
+        {"type": "table", "title": "Next runs", "icon": "clock", "span": "full",
+          "description": "Each command by its next run, with those that run after it.",
           "empty": "Nothing runs by itself yet: a module's schedule shows here",
-          "source": {"from": "deck.triggers_list", "sort": "order"}, "filter": ["project_title", "word"],
-          "item": {"group": "day", "title": "step > 0 ? repeat('\u00a0\u00a0', step - 1) + '↳ ' + title : title", "text": "project_title",
-            "cron": "kind == 'cron' ? spec : nil",
-            "meta": "join(filter([every ?? '', paused || draft || (held ?? false) ? word : '', last_word ?? ''], # != ''), ' · ')",
-            "since": "paused || draft || (held ?? false) ? nil : next_at",
-            "tone": "(failure ?? '') != '' ? 'error' : paused || draft || (held ?? false) ? 'muted' : ''",
-            "icon": "step > 0 ? 'corner-down-right' : 'clock'",
-            "details": "(failure ?? '') != '' ? failure + ' · ' + command : command"},
+          "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "where": "step == 0 && !paused && !draft", "sort": "order"},
+          "columns": [
+            {"label": "When", "bind": "(next_at ?? '') != '' ? next_at : nil", "format": "relative"},
+            {"label": "What", "bind": "join(concat([title], then ?? []), ' → ')", "details": "join(filter([description ?? '', project_title, command], # != ''), ' · ')"},
+            {"label": "How often", "bind": "kind == 'cron' ? spec : every ?? ''", "format": "cron"},
+            {"label": "Last", "bind": "last_word ?? ''", "format": "tag", "tone": "(failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "failure ?? nil"},
+            {"label": "Model", "bind": "logo ?? model ?? ''", "format": "logo"}
+          ],
           "actions": [
-            {"verb": "run_now", "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
-            {"verb": "pause", "screen": "schedule", "params": {"dialog": "pause", "trigger": "=id"}, "when": "step == 0 && !paused && !draft"},
-            {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
-            {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused && step == 0"},
-            {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-            {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"}
+            {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"},
+            {"verb": "run_now", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
+            {"verb": "pause", "screen": "schedule", "params": {"dialog": "pause", "trigger": "=id"}},
+            {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"}
           ]},
-        {"type": "diagram", "title": "What starts what", "icon": "route", "span": "full", "when": "len(filter(rows, .kind == 'after')) > 0",
+        {"type": "list", "title": "Paused and drafts", "icon": "player-pause", "span": "full", "collapsed": true, "when": "len(rows) > 0",
+          "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "where": "step == 0 && (paused || draft)", "sort": "order"},
+          "item": {"title": "join(concat([title], then ?? []), ' → ')", "text": "project_title", "meta": "word", "cron": "kind == 'cron' ? spec : nil", "tone": "'muted'", "icon": "draft ? 'pencil' : 'player-pause'", "details": "command"},
+          "actions": [
+            {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
+            {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused"}
+          ]},
+        {"type": "diagram", "title": "What starts what", "icon": "route", "span": "full", "collapsed": true, "when": "len(filter(rows, .kind == 'after')) > 0",
           "description": "Each schedule and the commands that run after it, with how each last ended.",
-          "source": {"from": "deck.triggers_list", "sort": "order", "where": "kind == 'cron' && len(leads ?? []) > 0 || kind == 'after'"},
+          "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "sort": "order", "where": "kind == 'cron' && len(leads ?? []) > 0 || kind == 'after'"},
           "item": {"title": "title", "text": "project_title", "cron": "kind == 'cron' ? spec : nil", "meta": "last_word ?? ''", "links": "leads ?? []",
             "tone": "(failure ?? '') != '' ? 'error' : paused || draft || (held ?? false) ? 'muted' : ''", "details": "command"},
           "actions": [
@@ -48,16 +55,16 @@
         {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
         {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
         {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]},
-        {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask Deki in the chat",
+        {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask in the chat",
           "source": {"from": "deck.processes_list", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
             "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",
             "cost": "={'from $0.01': 0.01, 'from $0.10': 0.1, 'from $1': 1}[param.paid ?? ''] ?? 0",
-            "sort": "={'Oldest': 'started', 'Model': 'model', 'Module': 'project', 'What': 'command', 'Most paid': '-cost'}[param.sort ?? ''] ?? '-started'"}}, "filter": ["model", "project", "state"],
-          "description": "Every run, by schedule, by a button or by Deki; a run shows its log and the calls it made.",
+            "sort": "={'Oldest': 'started', 'Model': 'model', 'Module': 'project', 'What': 'command', 'Most paid': '-cost'}[param.sort ?? ''] ?? '-started'"}}, "filter": ["project", "command", "model", "state"],
+          "description": "Every run, by schedule, by a button or in the chat; a run shows its log and the calls it made.",
           "columns": [
             {"label": "What", "bind": "(title ?? '') != '' ? title : project"},
             {"label": "Started", "bind": "started_at", "format": "relative"},
-            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : project == 'master' || (topic ?? '') != '' ? 'Deki' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
+            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : (topic ?? '') != '' ? 'in the chat' : project == 'master' ? 'by the master' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
             {"label": "State", "bind": "word", "format": "tag", "tone": "tone ?? ''"},
             {"label": "Model", "bind": "kind == 'script' || kind == 'tool' ? '' : model ?? provider ?? ''", "format": "logo"},
             {"label": "Paid", "bind": "cost_usd ?? ((model ?? '') != '' && subscription_usd == nil ? 'unknown' : nil)", "format": "money", "currency": "USD"},

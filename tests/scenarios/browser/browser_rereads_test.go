@@ -88,5 +88,5 @@ func TestRealBrowserAScreenReadsItsChangesOneAtATime(t *testing.T) {
 	b.shot("rereads-slow")
 	front.stall.Store(false)
 	b.eval(`(document.querySelector('[data-screen-retry]').click(), '')`)
-	b.until("the screen after the retry", `document.body.innerText.includes('What runs by itself') && !document.querySelector('[data-screen-slow]')`)
+	b.until("the screen after the retry", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Next runs')) && !document.querySelector('[data-screen-slow]')`)
 }

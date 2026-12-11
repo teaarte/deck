@@ -196,8 +196,8 @@ func TestRealBrowserWebClientII(t *testing.T) {
 
 	e.Project("timed", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
 	b.open(b.base + "/#/deck/schedule")
-	// The Schedule tab is deck's list: a line says the schedule in words, its run now presses with no ask.
-	row := `[...document.querySelectorAll('[data-item]')].find((r) => r.innerText.includes('job') && r.innerText.includes('09:00'))`
+	// The Schedule tab is deck's table: a row says the schedule in words, its run now presses with no ask.
+	row := `[...document.querySelectorAll('[data-table] tbody tr')].find((r) => r.innerText.includes('job') && r.innerText.includes('09:00'))`
 	b.until("the schedule in words", row+` && !`+row+`.innerText.includes('0 9 * * *')`)
 	b.eval(`(` + row + `.querySelector('[data-verb="run_now"]').click(), '')`)
 	e.Until("the run of the trigger", func() bool { return e.CountOf("job") == 1 })

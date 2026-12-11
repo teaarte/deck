@@ -11,8 +11,9 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk: Schedule is deck's agenda, chains and chips, no custom block;
-// run now and a pause with its term press as every button, with no ask. spec: SCR-024, SCR-034
+// TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk: Schedule is deck's blocks, no custom block and no side: a
+// Module drop-down on top, Next a row a chain with what it runs then, paused and drafts and what starts what folded;
+// run now and a pause with its term press as every button, with no ask. spec: SCR-024, DSCR-020, SCR-034
 func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())
@@ -22,59 +23,89 @@ func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
   "triggers": [{"command": "collect", "cron": "0 9 * * *"}, {"command": "summarize", "after": "collect"}]}`))
 	e.Project("prices", harness.TestManifest([]string{harness.AgentCommand("watch", "")}, []string{`{"command": "watch", "cron": "*/30 * * * *"}`}))
 
-	type line struct {
-		harness.ListItem
-		Cron []string `json:"cron"`
-	}
-	agenda := func() (*harness.View, []line) {
-		v := e.View("", "schedule", map[string]any{"tab": "Schedule"})
-		var items []line
-		if err := json.Unmarshal(v.Block("What runs by itself").Data["items"], &items); err != nil {
-			t.Fatal(err)
+	type line = harness.ScreenRow
+	col := func(v *harness.View, label string) int {
+		t.Helper()
+		cols, _ := v.Block("Next runs").Fields["columns"].([]any)
+		for i, c := range cols {
+			if c.(map[string]any)["label"] == label {
+				return i
+			}
 		}
-		return v, items
+		t.Fatalf("Next runs has no column %q: %v", label, cols)
+		return -1
 	}
+	agenda := func(params string) (*harness.View, []line) {
+		v := e.View("", "schedule", map[string]any{"tab": "Schedule", "params": params})
+		return v, v.Block("Next runs").Rows()
+	}
+	v, items := agenda(`{}`)
+	what, when, often := col(v, "What"), col(v, "When"), col(v, "How often")
 	find := func(items []line, title string) line {
 		t.Helper()
-		i := slices.IndexFunc(items, func(it line) bool { return strings.HasSuffix(it.Title, title) })
+		i := slices.IndexFunc(items, func(it line) bool { return strings.HasPrefix(fmt.Sprint(it.Cells[what]), title) })
 		if i < 0 {
-			t.Fatalf("the agenda has %q: %+v", title, items)
+			t.Fatalf("Next runs has %q: %+v", title, items)
 		}
 		return items[i]
 	}
-	v, items := agenda()
 	if c := v.Kind("custom"); len(c) > 0 {
 		t.Fatalf("Schedule holds no custom block: %+v", c[0].Title)
 	}
-	if b := v.Block("What runs by itself"); b.Kind != "list" {
-		t.Fatalf("what runs by itself is deck's list: %s", b.Kind)
+	if len(v.Side) != 0 {
+		t.Fatalf("Schedule has no side: %+v", v.Side)
 	}
-	collect, sum, watch := find(items, "Collect the news"), find(items, "Sum it up"), find(items, "watch")
-	if collect.Group != "Today" || collect.Text != "Morning news" || !slices.Equal(collect.Cron, []string{"0 9 * * *"}) || collect.Since == "" {
-		t.Fatalf("a schedule's line says its module, how often and when next, under the day of its next run: %+v", collect)
-	}
-	if !strings.HasPrefix(sum.Title, "↳ ") || sum.Group != collect.Group || !strings.Contains(sum.Meta, "after Collect the news") || len(sum.Cron) != 0 {
-		t.Fatalf("a command after another stands under it and says after what in words: %+v", sum)
-	}
-	for command, it := range map[string]line{"collect": collect, "summarize": sum} {
-		if strings.Contains(it.Title+it.Text+it.Meta, command) || !strings.Contains(it.Details, command) {
-			t.Fatalf("the command's name shows only under details: %+v", it)
+	for _, tab := range v.Tabs() {
+		if len(tab.Blocks) == 0 || tab.Blocks[0].Kind != "filter" {
+			t.Fatalf("each tab of Schedule starts with its drop-downs: %s", tab.Key)
 		}
 	}
-	if i, j := slices.IndexFunc(items, func(it line) bool { return it.ID == watch.ID }), slices.IndexFunc(items, func(it line) bool { return it.ID == collect.ID }); i > j {
-		t.Fatalf("the agenda goes by the next run: the half-hourly one at 08:30 before 09:00: %+v", items)
+	if b := v.Block("Next runs"); b.Kind != "table" {
+		t.Fatalf("Next is deck's table: %s", b.Kind)
 	}
-	var filters []struct{ Field string }
-	_ = json.Unmarshal(v.Block("What runs by itself").Data["filters"], &filters)
-	if len(filters) != 2 || filters[0].Field != "project_title" || filters[1].Field != "word" {
-		t.Fatalf("the agenda filters by module and state: %+v", filters)
+	for _, title := range []string{"Paused and drafts", "What starts what"} {
+		if b := v.Find(title); b != nil && b.Fields["collapsed"] != true {
+			t.Fatalf("%s stands folded: %+v", title, b.Fields)
+		}
+	}
+	collect, watch := find(items, "Collect the news"), find(items, "watch")
+	if collect.Cells[what] != "Collect the news → Sum it up" || collect.Cells[often] != "0 9 * * *" || collect.Cells[when] == nil {
+		t.Fatalf("a chain is one row: what it runs then, how often and when next: %+v", collect)
+	}
+	if slices.ContainsFunc(items, func(it line) bool { return strings.HasPrefix(fmt.Sprint(it.Cells[what]), "Sum it up") }) {
+		t.Fatalf("a command after another stands in its chain's row, not its own: %+v", items)
+	}
+	detail := func(it line, i int) string {
+		if i < len(it.Details) && it.Details[i] != nil {
+			return fmt.Sprint(it.Details[i])
+		}
+		return ""
+	}
+	for i, c := range collect.Cells {
+		if strings.Contains(fmt.Sprint(c), "collect") || i != what && strings.Contains(detail(collect, i), "collect") {
+			t.Fatalf("the command's name shows only under the details of What: %+v", collect)
+		}
+	}
+	if !strings.Contains(detail(collect, what), "collect") || !strings.Contains(detail(collect, what), "Morning news") {
+		t.Fatalf("the command's name is under the details of What: %+v", collect.Details)
+	}
+	if i, j := slices.IndexFunc(items, func(it line) bool { return it.ID == watch.ID }), slices.IndexFunc(items, func(it line) bool { return it.ID == collect.ID }); i > j {
+		t.Fatalf("Next goes by the next run: the half-hourly one at 08:30 before 09:00: %+v", items)
+	}
+	var filters []struct{ Field, Value string }
+	_ = json.Unmarshal(v.Tabs()[0].Blocks[0].Data["filters"], &filters)
+	if len(filters) != 1 || filters[0].Field != "project" {
+		t.Fatalf("Schedule filters by module on top: %+v", filters)
+	}
+	if _, picked := agenda(`{"project": "news"}`); len(picked) != 1 || picked[0].ID != collect.ID {
+		t.Fatalf("a module picked leaves its chains only: %+v", picked)
 	}
 	var nodes []struct {
 		ID    any   `json:"id"`
 		Links []any `json:"links"`
 	}
 	_ = json.Unmarshal(v.Block("What starts what").Data["items"], &nodes)
-	if len(nodes) != 2 || fmt.Sprint(nodes[0].Links) != fmt.Sprint([]any{sum.ID}) {
+	if len(nodes) != 2 || len(nodes[0].Links) != 1 {
 		t.Fatalf("what starts what links a schedule to the command after it: %+v", nodes)
 	}
 
@@ -85,7 +116,7 @@ func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 				return a
 			}
 		}
-		t.Fatalf("%q has no %s: %+v", it.Title, verb, it.Actions)
+		t.Fatalf("%v has no %s: %+v", it.Cells, verb, it.Actions)
 		return nil
 	}
 	press := func(a map[string]any) {
@@ -125,14 +156,26 @@ func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 	// The form sends its fixed fields with the term the owner gave.
 	form.Fixed["until"] = e.Clock.Now().Add(3 * time.Hour).UTC().Format(time.RFC3339)
 	press(map[string]any{"command": "deck.trigger_pause", "params": form.Fixed})
-	_, items = agenda()
-	collect = find(items, "Collect the news")
-	resume := button(collect, "resume")
-	if collect.Group != "Paused or a draft" || collect.Tone != "muted" || collect.Since != "" || resume["until"] == nil || resume["until"] == "" {
-		t.Fatalf("a paused schedule stands apart, its resume until the term of its pause: %+v %+v", collect, resume)
+	v, items = agenda(`{}`)
+	if slices.ContainsFunc(items, func(it line) bool { return it.ID == collect.ID }) {
+		t.Fatalf("a paused chain leaves Next: %+v", items)
+	}
+	paused := v.Block("Paused and drafts").Items()
+	i := slices.IndexFunc(paused, func(it harness.ListItem) bool { return fmt.Sprint(it.ID) == fmt.Sprint(collect.ID) })
+	if i < 0 || paused[i].Tone != "muted" {
+		t.Fatalf("a paused chain stands in Paused and drafts: %+v", paused)
+	}
+	var resume map[string]any
+	for _, a := range paused[i].Actions {
+		if a["verb"] == "resume" {
+			resume = a
+		}
+	}
+	if resume == nil || resume["until"] == nil || resume["until"] == "" {
+		t.Fatalf("its resume says until the term of its pause: %+v", paused[i].Actions)
 	}
 	press(resume)
-	if _, items = agenda(); find(items, "Collect the news").Group != "Today" {
-		t.Fatalf("resumed, it is back on its day: %+v", items)
+	if _, items = agenda(`{}`); !slices.ContainsFunc(items, func(it line) bool { return it.ID == collect.ID }) {
+		t.Fatalf("resumed, it is back in Next: %+v", items)
 	}
 }

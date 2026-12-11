@@ -40,7 +40,7 @@ func TestRealBrowserScheduleAndSpendRead(t *testing.T) {
 				&& [...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('qwen3-fact'))
 		})()`)
 		b.Open(e, "#/deck/schedule")
-		b.until(size.name+": the schedule", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('What runs by itself'))`)
+		b.until(size.name+": the schedule", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Next runs'))`)
 		b.shot("schedule-" + size.name)
 	}
 }

@@ -93,13 +93,15 @@ func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
     "description": "Reads the feeds and keeps what is new.", "input": {"type": "object", "properties": {}},
     "executor": {"type": "agent", "prompt": "Gather."}, "result": {"type": "object", "properties": {}}}],
   "triggers": [{"command": "gather_feeds", "cron": "0 9 * * *"}]}`))
-	items := e.View("", "schedule", nil).Block("What runs by itself").Items()
-	i := slices.IndexFunc(items, func(it harness.ListItem) bool { return it.Title == "Gather the news" })
-	if i < 0 || items[i].Text != "Morning reader" || items[i].Details != "gather_feeds" || strings.Contains(items[i].Meta, "gather_feeds") {
-		t.Fatalf("the schedule says what the trigger does and its module, the command's name only under details: %+v", items)
+	next := e.View("", "schedule", nil).Block("Next runs")
+	rows := next.Rows()
+	if len(rows) != 1 || rows[0].Cells[1] != "Gather the news" || len(rows[0].Details) < 2 ||
+		!strings.Contains(fmt.Sprint(rows[0].Details[1]), "Morning reader") || !strings.Contains(fmt.Sprint(rows[0].Details[1]), "gather_feeds") ||
+		strings.Contains(fmt.Sprint(rows[0].Cells), "gather_feeds") {
+		t.Fatalf("Next says what the trigger does, its module and the command's name only under details: %+v", rows)
 	}
 	var it map[string]any
-	for _, a := range items[i].Actions {
+	for _, a := range rows[0].Actions {
 		if a["verb"] == "run_now" {
 			it = map[string]any{"id": a["params"].(map[string]any)["trigger"]}
 		}
@@ -114,7 +116,7 @@ func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
 		top = harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "schedule", "Did not pass", nil)["items"])
 		return len(top) == 1
 	})
-	if top[0].Title != "Gather the news · Morning reader" || top[0].Details != "gather_feeds" || strings.Contains(top[0].Title+top[0].Text, "gather_feeds") {
+	if top[0].Title != "Gather the news" || !strings.Contains(top[0].Meta, "Morning reader") || top[0].Details != "gather_feeds" || strings.Contains(top[0].Title+top[0].Text, "gather_feeds") {
 		t.Fatalf("the row on top says what did not pass and its module, the command's name only under details: %+v", top[0])
 	}
 }
@@ -182,5 +184,40 @@ func TestRunsSortByWhatTheOwnerPicks(t *testing.T) {
 	}
 	if !slices.Contains(top, "Sort") {
 		t.Fatalf("the owner picks the sort at the top of the runs: %v", top)
+	}
+}
+
+// TestTheErrorLinksLandOnTheFailedRunsOfTheirCommand: History filters by the command and the state of the address, its
+// drop-downs show both, so a link to the errors of a command lists only its failed runs. spec: SCR-024, DSCR-020
+func TestTheErrorLinksLandOnTheFailedRunsOfTheirCommand(t *testing.T) {
+	t.Parallel()
+	var fail atomic.Bool
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if fail.Load() {
+			return provider.Fail(fault.TaskFailed, "the feed is down")
+		}
+		return provider.Result{Structured: json.RawMessage(`{}`)}
+	}))
+	p := e.Project("reader", harness.TestManifest([]string{harness.AgentCommand("gather", ""), harness.AgentCommand("sort", "")}, nil))
+	for i, command := range []string{"gather", "gather", "sort", "sort"} {
+		fail.Store(i%2 == 0)
+		e.WaitState(e.Run(p, command), "done", "error")
+	}
+	history := func(params string) ([]harness.ScreenRow, []map[string]any) {
+		d := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": params})
+		return harness.BlockData[[]harness.ScreenRow](t, d["rows"]), harness.BlockData[[]map[string]any](t, d["filters"])
+	}
+	rows, filters := history(`{"project": "reader", "command": "gather", "state": "error"}`)
+	if len(rows) != 1 {
+		t.Fatalf("the errors of a command list only its failed runs: %+v", rows)
+	}
+	for _, field := range []string{"command", "state"} {
+		i := slices.IndexFunc(filters, func(f map[string]any) bool { return f["field"] == field })
+		if i < 0 || filters[i]["param"] != true || filters[i]["value"] == nil || filters[i]["value"] == "" {
+			t.Fatalf("History shows the %s it is filtered by, the param of the address: %+v", field, filters)
+		}
+	}
+	if rows, _ = history(`{"project": "reader", "command": "gather"}`); len(rows) != 2 {
+		t.Fatalf("without the state every run of the command: %+v", rows)
 	}
 }

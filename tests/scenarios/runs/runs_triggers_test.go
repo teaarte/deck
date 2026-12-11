@@ -370,9 +370,28 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	e.Project("alpha", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
 	e.Project("beta", harness.TestManifest([]string{harness.AgentCommand("sync", "")}, []string{`{"command": "sync", "cron": "0 10 * * *"}`}))
 	check.View(t, e.Read("", "schedule", nil))
-	// The schedule is deck's list: a line a trigger, its buttons acting on it.
-	block := func() []harness.ListItem { return e.View("", "schedule", nil).Block("What runs by itself").Items() }
-	find := func(project string) harness.ListItem {
+	// Next is a row a chain, its buttons acting on it; a paused one stands in Paused and drafts.
+	type line struct {
+		ID           any
+		What, Meta   string
+		When         any
+		Actions      []map[string]any
+		Next, Paused bool
+	}
+	block := func() []line {
+		v := e.View("", "schedule", nil)
+		var out []line
+		for _, r := range v.Block("Next runs").Rows() {
+			out = append(out, line{ID: r.ID, What: fmt.Sprint(r.Cells[1]), When: r.Cells[0], Actions: r.Actions, Next: true})
+		}
+		if p := v.Find("Paused and drafts"); p != nil && p.Data != nil {
+			for _, it := range p.Items() {
+				out = append(out, line{ID: it.ID, What: it.Title, Meta: it.Meta, Actions: it.Actions, Paused: true})
+			}
+		}
+		return out
+	}
+	find := func(project string) line {
 		t.Helper()
 		var ts []struct{ ID int64 }
 		e.Must("deck.triggers_list", map[string]any{"project": project}, &ts)
@@ -383,7 +402,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 			}
 		}
 		t.Fatalf("no trigger of %s in %+v", project, items)
-		return harness.ListItem{}
+		return line{}
 	}
 	state := func(project string) (word, last, next string) {
 		var ts []struct {
@@ -394,7 +413,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		e.Must("deck.triggers_list", map[string]any{"project": project}, &ts)
 		return ts[0].Word, ts[0].LastWord, ts[0].NextRunAt
 	}
-	button := func(it harness.ListItem, verb string) map[string]any {
+	button := func(it line, verb string) map[string]any {
 		t.Helper()
 		for _, a := range it.Actions {
 			if a["verb"] == verb || a["label"] == verb {
@@ -412,7 +431,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		}
 	}
 	job := find("alpha")
-	if n := len(slices.DeleteFunc(block(), func(it harness.ListItem) bool { return it.Text == "master" })); n != 2 || job.Title != "job" || job.Since == "" {
+	if beta := find("beta"); !job.Next || !beta.Next || job.What != "job" || job.When == nil {
 		t.Fatalf("every trigger of every project with what it runs and when next: %+v", block())
 	}
 	if model := button(job, "Change the model"); model["command"] != "deck.assignment_set" || model["input"] != "model" {
@@ -431,7 +450,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	}
 
 	e.Must("deck.project_pause", map[string]any{"project": "alpha", "paused": true}, nil)
-	if word, _, _ := state("alpha"); word != "module paused" || !strings.Contains(find("alpha").Meta, "module paused") || button(find("alpha"), "Resume project") == nil {
+	if word, _, _ := state("alpha"); word != "module paused" || !find("alpha").Paused || !strings.Contains(find("alpha").Meta, "module paused") || button(find("alpha"), "Resume project") == nil {
 		t.Fatalf("a paused project's triggers say why: %s %+v", word, find("alpha"))
 	}
 	e.Clock.Add(26 * time.Hour)

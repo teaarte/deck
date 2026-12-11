@@ -122,8 +122,8 @@ func TestRealBrowserShell(t *testing.T) {
 		t.Fatalf("the blocks of a row fill the width of the screen: %s", got)
 	}
 	b.open(b.base + "/#/deck/schedule")
-	// What runs by itself is drawn by deck's blocks, no frame (TestRealBrowserScheduleInThePickedLook).
-	b.until("the schedule in deck's blocks", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('What runs by itself')) && !document.querySelector('[data-block] iframe')`)
+	// Next is drawn by deck's blocks, no frame (TestRealBrowserScheduleInThePickedLook).
+	b.until("the schedule in deck's blocks", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Next runs')) && !document.querySelector('[data-block] iframe')`)
 	if got := b.eval(`[...document.querySelectorAll('td')].filter((x) => x.offsetParent && /^[0-9*\/,-]+( [0-9*\/,-]+){4}$/.test(x.innerText.trim())).map((x) => x.innerText).join('|')`); got != "" {
 		t.Fatalf("no schedule shows as cron: %s", got)
 	}

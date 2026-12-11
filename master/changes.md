@@ -1776,3 +1776,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `project.builtin`); where it does not hold, the tab is not shown and the first tab that is opens. A module's
   settings gain a Memory tab, and the master's open on Deki's tab in place of General.
   Modules: a tab that matters only for some params may hide by `when` instead of standing empty.
+- 2026-12-11: a button of deck's own screens may carry `parts` with `confirm`: a read of deck the client calls with
+  the button's params and lists before the yes, such as what "Revoke the unused" takes. It is `deck_only`: the format
+  a model reads leaves it out, and a module's manifest with it is read with a warning and saved only without it.
+  Modules: nothing.

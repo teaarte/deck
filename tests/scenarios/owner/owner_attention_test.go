@@ -117,6 +117,20 @@ func TestAttentionIsOneRead(t *testing.T) {
 	if len(fails) != 1 || fails[0].Check == "" {
 		t.Fatalf("the failing check is left: %+v", fails)
 	}
+	var today []harness.ListItem
+	_ = json.Unmarshal(e.ScreenBlock("", "cockpit", "What was", nil)["items"], &today)
+	health := false
+	for _, it := range today {
+		for _, a := range it.Actions {
+			if s, _ := a["screen"].(string); strings.HasPrefix(s, "deck/") {
+				t.Fatalf("a button of Today opens deck's screen by its name, not deck/<name>: %+v", a)
+			}
+			health = health || a["screen"] == "settings"
+		}
+	}
+	if !health {
+		t.Fatalf("the failing check on Today opens Settings' Health: %+v", today)
+	}
 	e.Must("deck.health_mark_seen", map[string]any{"subject": fails[0].Check, "project": fails[0].Project}, nil)
 	want("the failing check read", "working", counts{0, 0, 1})
 	release <- struct{}{}

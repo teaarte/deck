@@ -166,7 +166,7 @@ func TestRealBrowserMovesStayQuick(t *testing.T) {
 	ready, frames := median(closes, func(m move) float64 { return m.Ready }), median(moves, func(m move) float64 { return float64(m.AnimFrames) })
 	t.Logf("medians: press to the move %.0f ms; callback %.0f ms; close ready %.0f ms; %.0f frames", at, cb, ready, frames)
 	check(at <= 50, "open: %.0f ms from the press to the move, over 50", at)
-	// The module's screen and its column still draw in the callback; 1.10 tries 60 ms.
+	// The module's screen and its column still draw in the callback; 60 ms failed solo (76, 68 ms), so 80 stays.
 	check(cb <= 80, "the update callback takes %.0f ms, over 80", cb)
 	check(ready <= 500, "close: the shrink starts at %.0f ms, over 500", ready)
 	// CI's runners draw fewer frames than a desk.

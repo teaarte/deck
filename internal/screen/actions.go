@@ -147,7 +147,7 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 		if !strings.HasPrefix(a.Draft, "=") {
 			act.Draft = a.Draft
 		}
-	case strings.HasPrefix(a.Screen, "deck/") && !r.deck():
+	case strings.HasPrefix(a.Screen, "deck/"):
 		act.Screen = strings.TrimPrefix(a.Screen, "deck/")
 		if len(a.Params) > 0 {
 			act.Params = address()

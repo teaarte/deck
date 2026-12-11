@@ -7,10 +7,10 @@ import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
 import { useResizable } from '../hooks/useResizable';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
+import { play } from '../motion/animate';
 import { still } from '../motion/still';
-import { ease, motion } from '../motion/tokens';
 import s from './shell.module.css';
-import { sliding, type useChatLayout } from './useChatLayout';
+import { widened, type useChatLayout } from './useChatLayout';
 
 type Layout = ReturnType<typeof useChatLayout>;
 
@@ -31,40 +31,36 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   const panel = drawn ? <ChatWidget visible={layout.chat} /> : null;
   const aside = useRef<HTMLElement>(null);
   const was = useRef(layout.chat);
+  const turn = useRef(0);
   const { leaving, setLeaving } = layout;
-  // The panel's right margin takes its width and gap back, so the screen's column and its dock narrow as it slides.
-  const slide = (open: boolean) => {
-    const el = aside.current;
-    if (!el) return undefined;
-    el.getAnimations().forEach((a) => a.cancel());
-    const by = el.getBoundingClientRect().width + parseFloat(getComputedStyle(el).marginLeft);
-    const frames = [{ marginRight: `${-by}px` }, { marginRight: '0px' }];
-    sliding.set(open ? -by : by);
-    // Sliding out the panel keeps its last frame until it is hidden, so the column never narrows again for a frame.
-    const move = el.animate(open ? frames : frames.reverse(), { duration: motion('move'), easing: ease('out'), fill: open ? 'none' : 'forwards' });
-    if (open) {
-      const end = () => { if (el.getAnimations().length === 0) sliding.set(undefined); };
-      move.finished.then(end, end);
-    }
-    return move;
+  // The column takes its width once as the chat comes or goes: the panel slides by transform, the dock follows the column.
+  const slide = (el: HTMLElement, open: boolean) => {
+    const r = el.getBoundingClientRect();
+    const off = { transform: `translateX(${el.parentElement!.getBoundingClientRect().right - r.left}px)` };
+    if (!layout.full) widened.set((open ? -1 : 1) * (r.width + parseFloat(getComputedStyle(el).marginLeft)));
+    return play(el, open ? [off, { transform: 'none' }] : [{ transform: 'none' }, off], 'move', !open);
   };
   // Closing keeps the panel drawn while it slides out: leaving holds it until the slide ends.
   useLayoutEffect(() => {
     if (phone || was.current === layout.chat) return;
     was.current = layout.chat;
+    turn.current++;
+    const el = aside.current;
+    el?.getAnimations().forEach((a) => a.cancel());
     const moving = !still();
     setLeaving(!layout.chat && moving);
-    if (layout.chat && moving) slide(true);
+    if (layout.chat && moving && el) slide(el, true);
   }, [layout.chat, phone]);
   useLayoutEffect(() => {
+    const el = aside.current;
     if (!leaving) return;
-    const move = slide(false);
-    if (!move) return setLeaving(false);
-    // The slide ends once the panel is hidden: the screen's column then has the width it keeps.
+    const move = el && slide(el, false);
+    if (!el || !move) return setLeaving(false);
+    const at = turn.current;
     move.finished.then(() => {
+      if (at !== turn.current) return;
       flushSync(() => setLeaving(false));
       move.cancel();
-      sliding.set(undefined);
     }, () => undefined);
   }, [leaving]);
   const mark = mascot ? <DekiHead size={30} square /> : <span className={s.mark}><IconSparkles size={15} stroke={2} /></span>;
@@ -85,8 +81,10 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   }
   if (!drawn) return null;
   const full = layout.full;
+  // Sliding out beside the screen the panel stands over the shell's edge, so the column takes its width at once.
+  const out = leaving && !full ? { position: 'absolute', top: 'var(--deck-gap)', bottom: 'var(--deck-gap)', right: 'max(var(--deck-gap), env(safe-area-inset-right))' } as const : {};
   return (
-    <aside ref={aside} className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat || leaving ? undefined : 'none' }}
+    <aside ref={aside} className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat || leaving ? undefined : 'none', ...out }}
       data-chat-panel={layout.chat || undefined} data-panel data-surface="panel">
       <div className={s.grip} {...grip.props} data-dragging={grip.dragging || undefined} role="separator" aria-orientation="vertical" aria-label={t('Width of the chat')} />
       <div className={s.asideHead}>

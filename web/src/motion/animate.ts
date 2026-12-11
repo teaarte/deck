@@ -16,6 +16,11 @@ const here = (kind: Kind): Keyframe => ('transform' in away[kind] ? { opacity: 1
 const run = (el: Element, frames: Keyframe[], pace: Pace, fill?: FillMode) =>
   el.animate(frames, { duration: motion(pace), easing: ease('out'), fill });
 
+// play moves the element through frames of transform, opacity or clip-path; held keeps the last frame until cancelled.
+export function play(el: Element, frames: Keyframe[], pace: Pace = 'move', held = false): Animation | undefined {
+  return still() ? undefined : run(el, frames, pace, held ? 'forwards' : undefined);
+}
+
 // enter shows the element coming in; undefined when held still.
 export function enter(el: Element, kind: Kind = 'fade', pace: Pace = 'base'): Animation | undefined {
   return still() ? undefined : run(el, [away[kind], here(kind)], pace);

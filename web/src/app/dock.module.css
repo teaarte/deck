@@ -9,6 +9,7 @@
   z-index: var(--deck-layer-float);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   width: fit-content;
   max-width: 100%;
@@ -71,12 +72,10 @@
   display: contents;
 }
 
-/* An icon of the active part widens in and narrows out; its badge may stand a little past its edge. */
+/* An icon of the active part, which comes and goes in its place. */
 .grow {
   display: flex;
   flex: none;
-  overflow: clip;
-  overflow-clip-margin: 4px;
 }
 
 .glyph {

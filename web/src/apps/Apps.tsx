@@ -7,9 +7,7 @@ import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolder
 import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
 import { dropParam, href, settled, useParam } from '../app/router';
-import { sliding } from '../app/useChatLayout';
 import { useLiveRead } from '../hooks/useLiveRead';
-import { useStore } from '../lib/store';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
 import type { Action } from '../lib/catalog.gen';
@@ -130,23 +128,6 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
   return cell;
 }
 
-// useSettled is the width the tiles lay out for: while the chat slides, the narrower of the column's widths before
-// and after the slide, so the cards move once and not at every width between.
-function useSettled(width: number, ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
-  const by = useStore(sliding);
-  const [held, setHeld] = useState<number>();
-  // after is the column's width read once the slide ended, kept until the observer reports a width past the one it had.
-  const [after, setAfter] = useState<{ from: number; to: number }>();
-  const now = (plus = 0) => Math.round((ref.current?.getBoundingClientRect().width ?? width) + plus);
-  useLayoutEffect(() => {
-    if (by !== undefined && !hidden) return setHeld((h) => h ?? (by < 0 ? now(by) : width));
-    setHeld(undefined);
-    if (held !== undefined && !hidden) setAfter({ from: width, to: now() });
-  }, [by, hidden]);
-  useLayoutEffect(() => { if (after && after.from !== width) setAfter(undefined); }, [after, width]);
-  return held ?? (after?.from === width ? after.to : width);
-}
-
 // HIDDEN keeps the desktop under a module laid out and painted but skipped, so a way back to it costs little.
 const HIDDEN = { contentVisibility: 'hidden', flex: 'none', paddingBlock: '0px' } as const;
 const EMPTY: Saved = { columns: 0, own: false, cards: [] };
@@ -190,9 +171,8 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
   const dark = useComputedColorScheme('light') === 'dark';
   const { width: measuredRoom, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
   // Hidden under a module the desktop measures nothing: it keeps the width it had.
-  const room = hidden || !measuredRoom ? seen.width || measuredRoom : measuredRoom;
+  const width = hidden || !measuredRoom ? seen.width || measuredRoom : measuredRoom;
   if (mounted && !hidden && measuredRoom) seen.width = measuredRoom;
-  const width = useSettled(room, containerRef, hidden);
   const measured = useCell(containerRef, hidden);
   // A phone keeps half the gap between its cards.
   const cell = phone ? { ...measured, gap: measured.gap / 2 } : measured;

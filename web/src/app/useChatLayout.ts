@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useChatPanel } from '../chat/chatStore';
 import { createStore } from '../lib/store';
 
-// sliding is how many pixels the screen's column widens by, narrowing below 0, while the chat slides; none when still.
-export const sliding = createStore<number | undefined>(undefined);
+// widened tells how many pixels the screen's column widened by at once, narrowing below 0, as the chat slid; the dock follows.
+export const widened = createStore(0);
 
 // useChatLayout is the layout this device keeps: the chat open, full or its width, and whether it slides out now.
 export function useChatLayout() {

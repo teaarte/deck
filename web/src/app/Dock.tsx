@@ -9,8 +9,9 @@ import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { ModuleMark } from './ModuleHead';
 import { href, onDesktop, usePlace } from './router';
+import { enter, flip, leave, play } from '../motion/animate';
 import { still } from '../motion/still';
-import { ease, motion } from '../motion/tokens';
+import { widened } from './useChatLayout';
 import s from './dock.module.css';
 
 // ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
@@ -51,56 +52,104 @@ function useRoom(at: RefObject<HTMLElement | null>) {
   return room;
 }
 
-// useGrow widens the element in from nothing as it comes and narrows it out as it goes, so the dock's width changes
-// smoothly about its centre; held still (motion/still.ts) it is a cut. spec: SCR-039
-function useGrow(at: RefObject<HTMLElement | null>, gap: string, leaving: boolean, onGone: () => void) {
-  const none = { width: '0px', marginInlineStart: gap, opacity: 0 };
+// useGrow shows an icon of the active part coming and going in its place; useSmooth moves the others round it. Held
+// still (motion/still.ts) it is a cut. spec: SCR-039
+function useGrow(at: RefObject<HTMLElement | null>, leaving: boolean, onGone: () => void) {
   useLayoutEffect(() => {
     const el = at.current;
-    if (!el || leaving || still()) return;
-    const whole = { width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 };
-    el.animate([none, whole], { duration: motion('base'), easing: ease('out') });
+    if (el && !leaving) enter(el, 'scale');
   }, []);
   useLayoutEffect(() => {
     const el = at.current;
     if (!leaving) return;
-    if (!el || still()) return onGone();
-    const a = el.animate([{ width: el.offsetWidth + 'px', marginInlineStart: getComputedStyle(el).marginInlineStart, opacity: 1 }, none],
-      { duration: motion('base'), easing: ease('out'), fill: 'forwards' });
-    a.onfinish = onGone;
-    return () => a.cancel();
+    if (!el) return onGone();
+    let live = true;
+    leave(el, 'scale').then(() => { if (live) onGone(); });
+    return () => { live = false; el.getAnimations().forEach((a) => a.cancel()); };
   }, [leaving]);
 }
 
-// Grow holds an icon of the active part of the dock as it widens in and narrows out.
+// partsOf is where each part of the dock stands from its centre, by layout and not by a transform it moves by.
+function partsOf(dock: HTMLElement) {
+  const middle = dock.clientWidth / 2;
+  const parts = new Map<Element, number>();
+  for (const el of dock.children) {
+    for (const part of getComputedStyle(el).display === 'contents' ? [...el.children] : [el]) {
+      if (part instanceof HTMLElement) parts.set(part, part.offsetLeft + part.offsetWidth / 2 - middle);
+    }
+  }
+  return parts;
+}
+
+// useSmooth moves the dock's parts from where they stood by transform and its edges by clip-path, so a change of its
+// icons lays it out once; a narrower dock keeps its width until its edges have come in. spec: QUA-018
+function useSmooth(at: RefObject<HTMLElement | null>, parts: string) {
+  const was = useRef<{ width: number; parts: Map<Element, number> }>(undefined);
+  const edges = useRef<Animation>(undefined);
+  // A change of size the parts did not make (a font, a picture) is kept as it is, read once laid out.
+  useEffect(() => {
+    const dock = at.current;
+    if (!dock) return;
+    const o = new ResizeObserver(() => {
+      if (!dock.style.minWidth) was.current = dock.offsetWidth ? { width: dock.offsetWidth, parts: partsOf(dock) } : undefined;
+    });
+    o.observe(dock);
+    return () => o.disconnect();
+  }, [at]);
+  useLayoutEffect(() => {
+    const dock = at.current;
+    if (!dock) return;
+    edges.current?.cancel();
+    dock.style.minWidth = '';
+    const width = dock.offsetWidth;
+    const before = was.current;
+    const narrower = !!before && !still() && width < before.width - 0.5;
+    if (narrower) dock.style.minWidth = before.width + 'px';
+    const parts = partsOf(dock);
+    was.current = width ? { width, parts } : undefined;
+    if (!before || !width || still()) return;
+    for (const [part, x] of parts) {
+      const from = before.parts.get(part);
+      const r = part.getBoundingClientRect();
+      if (from !== undefined) flip(part, new DOMRect(r.x + from - x, r.y, r.width, r.height), 'base');
+    }
+    const round = getComputedStyle(dock).borderRadius;
+    const side = (w: number) => `inset(0 ${Math.abs(before.width - width) / 2 * w}px round ${round})`;
+    if (width > before.width + 0.5) edges.current = play(dock, [{ clipPath: side(1) }, { clipPath: side(0) }], 'base');
+    if (!narrower) return;
+    const a = edges.current = play(dock, [{ clipPath: side(0) }, { clipPath: side(1) }], 'base', true);
+    a?.finished.then(() => { if (edges.current !== a) return; dock.style.minWidth = ''; a.cancel(); }, () => undefined);
+  }, [parts]);
+}
+
+// Grow holds an icon of the active part of the dock as it comes and goes.
 function Grow({ leaving, onGone, children }: { leaving: boolean; onGone: () => void; children: ReactNode }) {
   const at = useRef<HTMLSpanElement>(null);
-  useGrow(at, '-4px', leaving, onGone);
+  useGrow(at, leaving, onGone);
   return <span ref={at} className={s.grow} data-dock-grow data-dock-leaving={leaving || undefined}>{children}</span>;
 }
 
 // Line is the divider before the active part, which comes and goes with it.
 function Line({ leaving, onGone }: { leaving: boolean; onGone: () => void }) {
   const at = useRef<HTMLSpanElement>(null);
-  useGrow(at, '-6px', leaving, onGone);
+  useGrow(at, leaving, onGone);
   return <span ref={at} className={s.line} data-dock-line={leaving ? undefined : true} data-dock-leaving={leaving || undefined} aria-hidden />;
 }
 
 // Kept is a part of the dock as drawn: still there, or leaving until it has narrowed out.
 interface Kept<T> { item: T; key: string; leaving: boolean; gone: () => void }
 
-// useKept keeps what left the dock drawn, at its place, until its Grow has narrowed it out.
+// useKept keeps what left the dock drawn, at its place, until its Grow has gone out.
 function useKept<T>(now: T[], key: (x: T) => string): Kept<T>[] {
   const [left, setLeft] = useState<{ item: T; at: number }[]>([]);
-  const was = useRef<T[]>(now);
-  const keys = now.map(key).join('|');
-  useLayoutEffect(() => {
+  const [was, setWas] = useState(now);
+  // What left is known in the same draw, so the dock never lays out once without it.
+  if (was.map(key).join('|') !== now.map(key).join('|')) {
     const here = new Set(now.map(key));
-    const before = was.current;
-    was.current = now;
+    setWas(now);
     setLeft((l) => [...l.filter((x) => !here.has(key(x.item))),
-      ...before.map((item, at) => ({ item, at })).filter((x) => !here.has(key(x.item)) && !l.some((y) => key(y.item) === key(x.item)))]);
-  }, [keys]);
+      ...was.map((item, at) => ({ item, at })).filter((x) => !here.has(key(x.item)) && !l.some((y) => key(y.item) === key(x.item)))]);
+  }
   const out: Kept<T>[] = now.map((item) => ({ item, key: key(item), leaving: false, gone: () => undefined }));
   for (const l of [...left].sort((a, b) => a.at - b.at)) {
     if (out.some((x) => x.key === key(l.item))) continue;
@@ -144,6 +193,12 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const attention = useLiveRead<Attention>('deck.attention_get', {}, { state: 'idle', count: 0 });
   const at = useRef<HTMLElement>(null);
   const room = useRoom(at);
+  // The column took its width at once as the chat came or went: the dock moves from where it stood to its centre.
+  useEffect(() => widened.subscribe(() => {
+    const el = at.current;
+    const r = el?.getBoundingClientRect();
+    if (el && r) flip(el, new DOMRect(r.x - widened.get() / 2, r.y, r.width, r.height));
+  }), []);
   const keyboard = useKeyboard(!!phone);
   // wake plays the mascot's motion again as the pointer comes.
   const [wake, setWake] = useState(0);
@@ -160,6 +215,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const desktop = onDesktop(route);
   const drawn = useKept(shown, (p) => p.project ?? '');
   const lines = useKept(shown.length > 0 || folded.length > 0 ? ['line'] : [], (x) => x);
+  useSmooth(at, [pinned.map((p) => p.project), lines.map((l) => l.leaving), drawn.map((p) => p.key + p.leaving), folded.length, !!(hidden || keyboard)].join(' '));
   const mark = (p: MenuEntry, data: Record<string, string>) => (
     <Item key={p.project} label={p.title} to={entryHref(p)} current={p.project === here} running={p.running} asks={p.asks} data={data}>
       <ModuleMark entry={p} />

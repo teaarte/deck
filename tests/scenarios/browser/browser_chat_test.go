@@ -956,3 +956,89 @@ func TestRealBrowserTheTurnSaysWhatItDoes(t *testing.T) {
 	b.until("the broken turn's retry names the other provider, the main button", `[...document.querySelectorAll('[data-reply-cut] [data-verb="retry"]')].some((x) => x.innerText.trim() === 'Answer on other' && x.dataset.variant === 'filled')`)
 	b.shot("turn-broken")
 }
+
+// TestRealBrowserTheChatSlidesSmoothly: the chat slides in and out beside a desktop of modules by transform alone, the
+// column taking its width once and the dock following by transform, an open with no animation frame over 50 ms. spec: QUA-018
+func TestRealBrowserTheChatSlidesSmoothly(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	for _, name := range []string{"alpha", "beta", "gamma", "delta", "omega"} {
+		e.Project(name, harness.PlainManifest)
+	}
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	b.Open(e, "#/")
+	b.until("the cards and Deki in the dock", `document.querySelector('[data-dock-deki]') && document.querySelectorAll('[data-apps] [data-cell]').length === 5`)
+	idle := `[...document.querySelectorAll('aside, [data-dock]')].every((a) => a.getAnimations({ subtree: true }).length === 0)`
+	b.eval(`(document.querySelector('[data-chat-close]')?.click(), '')`)
+	b.until("the chat closed", `!document.querySelector('[data-chat-panel]') && `+idle)
+	// The first open mounts the chat; the sampled slides are those of a chat drawn once.
+	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
+	b.until("the chat open once", `document.querySelector('[data-chat-panel] [data-composer]') && `+idle)
+	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
+	b.until("the chat closed again", `!document.querySelector('[data-chat-panel]') && `+idle)
+
+	// sample presses the button and gives, for every frame of the slide, the panel's left edge and the column's width,
+	// the properties its moves animate and the longest animation frame.
+	sample := func(press string) (s struct {
+		Lefts, Mains   []int
+		Props          []string
+		Longest        float64
+		Frames, Moving int
+		Why            []string
+	}) {
+		t.Helper()
+		out := b.eval(`(async () => {
+			const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+			const long = [];
+			const o = new PerformanceObserver((l) => { for (const x of l.getEntries()) long.push(x); });
+			o.observe({ type: 'long-animation-frame' });
+			const lefts = [], mains = [], props = new Set();
+			let moving = 0, frames = 0;
+			mains.push(Math.round(document.querySelector('[data-main]').getBoundingClientRect().width));
+			document.querySelector('` + press + `').click();
+			const end = performance.now() + 1500;
+			while (performance.now() < end) {
+				await frame();
+				frames++;
+				const p = document.querySelector('aside[data-panel]'), m = document.querySelector('[data-main]');
+				const moves = [...(p?.getAnimations() ?? []), ...document.querySelector('[data-dock]').getAnimations()];
+				for (const a of moves) for (const k of a.effect.getKeyframes()) for (const n of Object.keys(k)) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(n)) props.add(n);
+				if (moves.some((a) => a.playState === 'running')) moving++;
+				lefts.push(p?.offsetParent ? Math.round(p.getBoundingClientRect().left) : -1);
+				mains.push(Math.round(m.getBoundingClientRect().width));
+			}
+			await frame();
+			o.disconnect();
+			return JSON.stringify({ lefts, mains, props: [...props], longest: Math.max(0, ...long.map((x) => x.duration)), frames, moving,
+				why: long.filter((x) => x.duration > 50).map((x) => Math.round(x.duration) + ' ms: ' + x.scripts.map((c) => c.invoker + ' ' + Math.round(c.duration)).join(', ')) });
+		})()`)
+		if err := json.Unmarshal([]byte(out), &s); err != nil {
+			t.Fatalf("the frames of the slide: %v %s", err, out)
+		}
+		return s
+	}
+	for _, step := range []struct{ what, press string }{{"in", "[data-chat-toggle]"}, {"out", "[data-chat-close]"}} {
+		s := sample(step.press)
+		widths := slices.Compact(slices.Clone(s.Mains))
+		lefts := slices.Compact(slices.Clone(s.Lefts))
+		t.Logf("slide %s: %d frames, %d moving, longest frame %.0f ms, animated %v, column widths %v, %d panel edges", step.what, s.Frames, s.Moving, s.Longest, s.Props, widths, len(lefts))
+		// The open is the sampled slide; a close's frames are told.
+		if step.what == "in" && s.Longest > 50 {
+			t.Fatalf("the chat slides %s with no animation frame over 50 ms: %.0f ms, %v", step.what, s.Longest, s.Why)
+		}
+		if s.Moving < 8 || len(lefts) < 8 {
+			t.Fatalf("the chat slides %s over many frames: %d moving, panel edges %v", step.what, s.Moving, lefts)
+		}
+		if len(widths) != 2 {
+			t.Fatalf("the column takes its width once as the chat slides %s: %v", step.what, widths)
+		}
+		for _, p := range s.Props {
+			if p != "transform" && p != "opacity" && p != "clipPath" {
+				t.Fatalf("the chat and the dock move %s by transform and clip-path alone: %v", step.what, s.Props)
+			}
+		}
+	}
+	b.until("the chat closed after its slide", `!document.querySelector('[data-chat-panel]') && `+idle)
+}

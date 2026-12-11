@@ -60,4 +60,12 @@ func TestRealBrowserEveryFullViewHasBack(t *testing.T) {
 	b.shot("picture-back")
 	b.eval(`(document.querySelector('[data-lightbox] [data-back]').click(), '')`)
 	b.until("back in the folder of files", `!document.querySelector('[data-lightbox] [data-back]') && location.hash === `+fmt.Sprintf("%q", at)+` && `+tile)
+
+	arrows := `[...document.querySelectorAll('[data-back], [data-module-back]')].filter((x) => x.offsetParent)`
+	b.Open(e, "#/p/web/documents")
+	b.until("a module's files with only its arrow to the desktop", `(() => { const a = `+arrows+`; return a.length === 1 && a[0].matches('[data-module-back]') })()`)
+	place("the module's documents", `x.innerText.startsWith('Documents')`)
+	b.until("a module's folder opened deeper has one way back, up", `(() => { const a = `+arrows+`; return location.hash.includes('path=') && a.length === 1 && a[0].matches('[data-toolbar] [data-back]') })()`)
+	b.eval(`(` + back + `.click(), '')`)
+	b.until("back at the top of the module's files", `!location.hash.includes('path=') && document.querySelector('[data-module-back]')?.offsetParent && !`+back)
 }

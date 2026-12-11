@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { Cover } from '../ui/Cover';
 import { NamedIcon } from '../ui/NamedIcon';
-import { href, usePlace } from './router';
+import { href, useParam, usePlace } from './router';
 import s from './shell.module.css';
 
 // ModuleMark is the mark of a module: its cover, else its icon.
@@ -14,7 +14,8 @@ export function ModuleMark({ entry }: { entry: MenuEntry }) {
     : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size={16} /></span>;
 }
 
-// ModuleBack is the arrow back to the desktop by the name of the module; an open record has its own way back.
+// ModuleBack is the arrow back to the desktop by the name of the module; an open record or a folder opened deeper has
+// its own way back.
 export function ModuleBack() {
   const { t } = useTranslation();
   return (
@@ -31,10 +32,11 @@ export function ModuleBack() {
 // spec: SCR-014, DSCR-015
 export function ModuleHead({ entry }: { entry: MenuEntry }) {
   const route = usePlace();
+  const path = useParam('path');
   const first = entry.screens[0]?.name ?? entry.open?.name;
   return (
     <>
-      {!route.record && <ModuleBack />}
+      {!route.record && !path && <ModuleBack />}
       <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
         <ModuleMark entry={entry} />
         <Text fw={700} size="sm" truncate>{entry.title}</Text>

@@ -141,6 +141,14 @@
   letter-spacing: 0.01em;
 }
 
+.logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
 :global(:root[data-mantine-color-scheme='dark']) .item[data-tone='ok'] .itemIcon {
   background: color-mix(in srgb, var(--mantine-color-green-7) 18%, transparent);
 }

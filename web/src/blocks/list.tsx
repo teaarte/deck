@@ -244,6 +244,7 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
               {meta && <Text size="xs" c="dimmed" className={s.meta}>{meta}</Text>}
             </Group>
           )}
+          {!!it.logos?.length && <Logos names={it.logos} />}
         </Stack>
         {'onClick' in opens && <IconChevronRight size={18} className={s.opensMark} aria-hidden />}
       </Group>
@@ -268,6 +269,15 @@ function Since({ at, inline }: { at: string; inline?: boolean }) {
   if (!d) return null;
   if (inline) return <span data-since>{relative(d, now)}</span>;
   return <Text size="xs" c="dimmed" className={s.meta} data-since>{relative(d, now)}</Text>;
+}
+
+// Logos is a row of the marks of the models a line names, such as those an account serves; one it does not know is left out.
+function Logos({ names }: { names: string[] }) {
+  return (
+    <div className={s.logos} data-logos title={names.join(', ')}>
+      {names.map((n) => <Logo key={n} names={n} size={16} letter={false} />)}
+    </div>
+  );
 }
 
 type Mark = NonNullable<Item['marks']>[number];

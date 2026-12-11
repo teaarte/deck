@@ -157,6 +157,7 @@ type Item struct {
 	Kind      string   `json:"kind,omitzero"`
 	Group     string   `json:"group,omitzero"`
 	Logo      string   `json:"logo,omitzero"`
+	Logos     []string `json:"logos,omitzero"`
 	Cover     *Picture `json:"cover,omitzero"`
 	Questions any      `json:"questions,omitzero"`
 	Marks     any      `json:"marks,omitzero"`

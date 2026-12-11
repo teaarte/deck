@@ -1757,3 +1757,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   on save, and one after another block is refused.
   Modules: put each filter first in the `blocks` of the screen or tab whose blocks read its param; `side` keeps
   buttons and small blocks.
+- 2026-12-11: a list's `item` may have `logos`, an expression giving a list of words each naming a model, its maker
+  or provider, such as the models an account serves; the client draws a row of their marks under the line, those it
+  knows.
+  Modules: nothing.

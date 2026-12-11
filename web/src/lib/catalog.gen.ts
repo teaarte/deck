@@ -445,6 +445,10 @@ export interface Data {
      * words naming a model, its maker or provider; the client draws the mark of the first it knows in place of the icon, else the first letter
      */
     logo?: string;
+    /**
+     * words naming models, their makers or providers, each drawn as a mark in a row under the line
+     */
+    logos?: string[];
     questions?: Question[];
     /**
      * small labels beside the title

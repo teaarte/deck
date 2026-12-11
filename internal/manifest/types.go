@@ -450,6 +450,8 @@ type Item struct {
 	Group string `json:"group,omitempty"`
 	// Logo is an expression giving words that name a model, its maker or provider, whose mark the client draws.
 	Logo string `json:"logo,omitempty"`
+	// Logos is an expression giving a list of such words, drawn as a row of marks under the line.
+	Logos string `json:"logos,omitempty"`
 	// File is the file of a line of a media block: a stored file id or a path in the data folder.
 	File string `json:"file,omitempty"`
 	// Cover is a picture shown on a card or a folder tile: a stored file id, a path in the data folder or a cover

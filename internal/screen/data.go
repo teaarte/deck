@@ -385,6 +385,13 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 			}
 			line.Links, _ = v.([]any)
 		}
+		if b.Item.Logos != "" {
+			v, err := r.eval(b.Item.Logos, it)
+			if err != nil {
+				return nil, fmt.Errorf("item logos: %w", err)
+			}
+			line.Logos = values(v)
+		}
 		if b.Item.Cron != "" {
 			v, err := r.eval(b.Item.Cron, it)
 			if err != nil {

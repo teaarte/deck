@@ -25,7 +25,7 @@
               {"label": "Add the account", "icon": "plus", "primary": true, "command": "deck.connection_set", "params": {"name": "=param.account", "agent": "=kind", "api": "cli"}, "when": "!(param.account in taken)"},
               {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=param.account"}, "when": "param.account in taken"}
             ]}]}]},
-        {"type": "dialog", "name": "signin", "title": "Sign in", "icon": "login", "when": "(param.login ?? '') != ''", "blocks": [
+        {"type": "dialog", "name": "signin", "title": "Sign in", "icon": "login", "button": false, "blocks": [
           {"type": "list", "title": "The account", "source": {"from": "deck.models_list", "rows": "accounts", "where": "name == param.login"},
             "description": "Get the link, open it and sign in there, then enter the code its page gives; the self-check runs once the account is signed in. The sign-in stays in deck's machine.",
             "item": {"title": "title", "text": "status == 'ok' ? join(['Signed in', line], ' · ') : line", "logo": "logo", "details": "(error ?? '') != '' ? error : nil",
@@ -49,7 +49,7 @@
           {"type": "form", "title": "Step 2: enter the code", "icon": "key", "command": "deck.agent_login_finish", "keep_open": true, "when": "!(param.login startsWith 'codex')",
             "description": "The code the page gives once you signed in there.",
             "values": {"provider": "=param.login"}, "fixed": ["provider"]}]},
-        {"type": "dialog", "name": "used", "title": "Used by", "icon": "route", "button": false, "when": "(param.used ?? '') != ''", "blocks": [
+        {"type": "dialog", "name": "used", "title": "Used by", "icon": "route", "button": false, "blocks": [
           {"type": "list", "title": "The works on it", "source": {"from": "deck.models_list", "rows": "work", "where": "param.used in (accounts ?? []) || param.used in (models ?? [])"},
             "empty": "No work goes to it",
             "item": {"title": "title", "meta": "kind == 'default' ? 'The default of every module' : project_title ?? project", "text": "join(labels ?? [], ' → ')"},
@@ -69,23 +69,23 @@
               "tpm": "=param.tpm", "context": "=param.context"},
             "fixed": ["connection", "kind"],
             "choices": {"agent": {"source": {"from": "deck.model_choices_list", "input": {"connection": "=param.connection", "kind": "=param.kind"}, "rows": "agents"}, "value": "name", "logo": "name"}}}]},
-        {"type": "dialog", "name": "connections", "title": "Edit the account", "icon": "pencil", "when": "(param.name ?? '') != '' && (param.create ?? '') == ''", "blocks": [
+        {"type": "dialog", "name": "connections", "title": "Edit the account", "icon": "pencil", "button": false, "blocks": [
           {"type": "list", "source": {"from": "deck.models_list", "rows": "accounts", "where": "name == param.name"},
             "item": {"title": "title", "text": "line", "logo": "logo"}},
           {"type": "form", "command": "deck.connection_set", "description": "A key left empty keeps the one deck has; enter one to replace it.",
             "values": {"name": "=param.name", "api": "=param.api", "url": "=param.url", "local": "=param.local", "node": "=param.node", "agent": "=''"},
             "fixed": ["name", "agent"],
             "choices": {"node": {"source": {"from": "deck.devices_list", "where": "kind == 'node' && !revoked"}, "value": "name"}}}]},
-        {"type": "dialog", "name": "key", "title": "Add the key", "icon": "key", "when": "(param.create ?? '') == 'key'", "blocks": [
+        {"type": "dialog", "name": "key", "title": "Add the key", "icon": "key", "button": false, "blocks": [
           {"type": "form", "command": "deck.connection_set", "description": "The key of your account there; deck keeps it apart from modules.",
             "values": {"name": "=param.name", "api": "=param.api", "url": "=param.url", "agent": "=''", "local": "=false", "node": "=''"},
             "fixed": ["name", "api", "url", "agent", "local", "node"]}]},
-        {"type": "dialog", "name": "server", "title": "Add your server", "icon": "server", "when": "(param.create ?? '') == 'server'", "blocks": [
+        {"type": "dialog", "name": "server", "title": "Add your server", "icon": "server", "button": false, "blocks": [
           {"type": "form", "command": "deck.connection_set", "description": "The address of a server of models of yours and its key, if it takes one. A server of a Mac on 127.0.0.1 is reached through its node.",
             "values": {"name": "=param.name", "agent": "=''", "local": "=true"},
             "fixed": ["agent"],
             "choices": {"node": {"source": {"from": "deck.devices_list", "where": "kind == 'node' && !revoked"}, "value": "name"}}}]},
-        {"type": "dialog", "name": "agent", "title": "Add an agent", "icon": "robot", "when": "(param.create ?? '') == 'agent'", "blocks": [
+        {"type": "dialog", "name": "agent", "title": "Add an agent", "icon": "robot", "button": false, "blocks": [
           {"type": "form", "command": "deck.agent_set", "description": "An ACP agent of your own: the command that starts it and its environment. It runs in deck's box on a model through deck's proxy; then add a model that runs in it.",
             "values": {"name": "=param.name"}}]},
         {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "blocks": [

@@ -14,8 +14,8 @@ func TestRealBrowserEditsAConnection(t *testing.T) {
 	e.Must("deck.connection_set", map[string]any{"name": "whisper", "api": "raw", "url": "http://127.0.0.1:8178/inference", "local": true}, nil)
 	b := Open(t)
 	b.Open(e, "#/deck/settings?tab=Models")
-	row := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('whisper') && x.querySelector('[data-verb="edit"]'))`
-	b.until("the connection among the accounts, with its edit", row)
+	row := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('whisper') && x.querySelector('[data-more]'))`
+	b.until("the connection among the accounts, its edit under its …", row)
 	b.eval(pressIn(row, "edit"))
 	b.until("the form filled with the connection", `[...document.querySelectorAll('input')].some((x) => x.offsetParent && x.value === 'http://127.0.0.1:8178/inference')`)
 }

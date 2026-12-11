@@ -229,10 +229,11 @@ func TestRealBrowserSettings(t *testing.T) {
 		b.until("the step to the account's sign-in", wizard+`?.querySelector('[data-verb="sign_in"]')`)
 		b.eval(`(` + wizard + `.querySelector('[data-verb="sign_in"]').click(), '')`)
 	}
-	b.until("the sign-in dialog of the account", signin+`?.querySelector('[data-verb="sign_in"]')`)
+	getLink := `[...(` + signin + `?.querySelectorAll('button') ?? [])].find((x) => x.innerText.trim() === 'Get the link')`
+	b.until("the sign-in dialog of the account", getLink)
 	b.shot("settings-account-wizard")
-	b.eval(`(` + signin + `.querySelector('[data-verb="sign_in"]').click(), '')`)
-	b.until("the link of the sign-in in its dialog", signin+`?.querySelector('a[href*="claude.com"]')`)
+	b.eval(`(` + getLink + `.click(), '')`)
+	b.until("the link of the sign-in in its dialog", `[...`+signin+`.querySelectorAll('tr')].some((r) => r.innerText.includes('claude.com') && r.querySelector('[data-format="copy"]'))`)
 	b.eval(`(` + signin + `.querySelector('.mantine-Modal-close').click(), '')`)
 
 	tab("Advanced")

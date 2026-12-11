@@ -14,6 +14,7 @@ import (
 	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/screen"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 )
@@ -52,7 +53,7 @@ type widgetGetIn struct {
 
 // widgetGet resolves a widget of a module, or of deck without a project, into one message of deck's protocol.
 func (s *Service) widgetGet(ctx context.Context, act registry.Actor, in widgetGetIn) (any, error) {
-	req := screen.Request{Deck: s.Deck, Lang: registry.Lang(ctx)}
+	req := screen.Request{Deck: s.Deck, Lang: registry.Lang(ctx), Named: settings.Named(ctx, s.St.Q, act.Workspace)}
 	if in.Project == "" {
 		req.Project.WorkspaceID = act.Workspace
 		w := s.Deck.DeckWidget(in.Widget)

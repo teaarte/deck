@@ -77,11 +77,11 @@ func TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage(t 
 		Title, Icon, Url string
 		Actions          []map[string]any
 	}
-	root := harness.BlockData[[]tileV](t, e.Screen("web", "documents", nil)["b0"]["files"])
+	root := harness.BlockData[[]tileV](t, e.Screen("web", "documents", nil)["b1"]["files"])
 	if len(root) != 3 || harness.Verb(t, root[1].Actions, "open")["params"].(map[string]any)["path"] != "documents" {
 		t.Fatalf("the files screen of a module holds its files, documents and data folder: %+v", root)
 	}
-	list := e.Screen("web", "documents", map[string]any{"params": `{"path": "documents"}`})["b0"]
+	list := e.Screen("web", "documents", map[string]any{"params": `{"path": "documents"}`})["b1"]
 	tiles := harness.BlockData[[]tileV](t, list["files"])
 	byName := map[string]int{}
 	for i, f := range tiles {

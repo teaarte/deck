@@ -14,6 +14,7 @@ import (
 	"deck2/internal/protocol"
 	"deck2/internal/registry"
 	"deck2/internal/screen"
+	"deck2/internal/settings"
 	"deck2/internal/store/db"
 	"deck2/schemas"
 )
@@ -53,7 +54,8 @@ func (s *Service) screenGet(ctx context.Context, act registry.Actor, in screenGe
 		return *p
 	}
 	req := screen.Request{Deck: s.Deck, Record: in.Record, Topics: strings.Fields(in.Topic), Changed: in.Changed, Brief: act.Kind != registry.Owner && !act.Looks && in.Block == "",
-		Dialog: text(st.Dialog), Tab: text(st.Tab), Sub: text(st.Sub), Block: in.Block, Filter: st.Filters, Pages: st.Pages}
+		Dialog: text(st.Dialog), Tab: text(st.Tab), Sub: text(st.Sub), Block: in.Block, Filter: st.Filters, Pages: st.Pages,
+		Named: settings.Named(ctx, s.St.Q, act.Workspace)}
 	if st.Open != nil {
 		req.Open = map[string]bool{}
 		for _, id := range st.Open {

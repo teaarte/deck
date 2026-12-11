@@ -26,6 +26,7 @@ import (
 	"deck2/internal/fault"
 	deckhome "deck2/internal/home"
 	"deck2/internal/provider"
+	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
@@ -651,7 +652,7 @@ func TestTheFileManagerHoldsEveryModuleInOnePlace(t *testing.T) {
 	if len(all) != 1 || all[0].Name != "invoice-october.pdf" {
 		t.Fatalf("files_list looks for the words through every file: %+v", all)
 	}
-	if mod := e.Screen("inbox", "documents", map[string]any{"params": `{"path": "files"}`})["b0"]; !strings.Contains(string(mod["files"]), "invoice-october.pdf") {
+	if mod := e.Screen("inbox", "documents", map[string]any{"params": `{"path": "files"}`})["b1"]; !strings.Contains(string(mod["files"]), "invoice-october.pdf") {
 		t.Fatalf("the files of a module are the same manager inside it: %s", mod["files"])
 	}
 	var cache struct {
@@ -731,5 +732,78 @@ func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
 	e.Secret("digest", "svc", "value")
 	if id, _ := e.FindBlock("digest", "settings", "Secrets"); id == "" {
 		t.Fatal("a module with a secret shows its Secrets table")
+	}
+}
+
+// TestAModulesFilesOpenWithTheSpaceItTakes: a module's Files open with the space the module and its data take, by
+// part, as deck.disk_list reads it for the module. spec: SCR-025, OPS-018
+func TestAModulesFilesOpenWithTheSpaceItTakes(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	id := e.Project("notes", harness.FilesManifest())
+	dir := filepath.Join(deckhome.Layout(e.App.Cfg.Home).Project(id), "data", "out")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a.bin"), bytes.Repeat([]byte("x"), 1<<20), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.Upload("notes", "note.txt", "text/plain", "uploaded text")
+	e.Tick()
+
+	var rows []struct{ Size, Files, Folder, Caches int64 }
+	e.Must("deck.disk_list", map[string]any{"project": "notes"}, &rows)
+	if len(rows) != 1 || rows[0].Folder < 1<<20 || rows[0].Files == 0 {
+		t.Fatalf("the module's row reads its folder and stored files: %+v", rows)
+	}
+	v := e.Read("notes", "documents", nil)
+	space := v.Blocks[0]
+	if space.Title != "Space on the disk" || space.Kind != "card" {
+		t.Fatalf("the space stands on top of the module's Files: %+v", v.Blocks)
+	}
+	var card struct {
+		Fields []struct {
+			Label string
+			Value any
+		}
+	}
+	if err := json.Unmarshal(space.Data["value"], &card); err != nil {
+		t.Fatalf("the card reads: %v %s", err, space.Data["value"])
+	}
+	got := map[string]any{}
+	for _, f := range card.Fields {
+		got[f.Label] = f.Value
+	}
+	want := map[string]any{"Size": float64(rows[0].Size), "Files": float64(rows[0].Files), "Folder": float64(rows[0].Folder)}
+	if rows[0].Caches > 0 {
+		want["Caches"] = float64(rows[0].Caches)
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("the space is the module's row of disk_list, by part: %v, want %v", got, want)
+	}
+	if files := v.Blocks[1]; files.Kind != "media" {
+		t.Fatalf("the module's files follow the space: %+v", files)
+	}
+}
+
+// TestTheHintsOfScreensNameDekiAsTheOwnerDoes: deck's screens and a broken block's hint read the owner's name of
+// Deki. spec: SCR-038
+func TestTheHintsOfScreensNameDekiAsTheOwnerDoes(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("work", brokenManifest)
+	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "a"}`}, nil)
+	e.Must("deck.mascot_set", map[string]any{"name": "Bat"}, nil)
+	for _, lang := range []string{"en", "ru"} {
+		deki := cmp.Or(words.In(lang)["Deki"], "Deki")
+		in := map[string]any{"lang": lang}
+		hint := e.Read("work", "board", in).Block("Tasks").Data.String("hint")
+		other := e.Read("work", "other", in).Block("Elsewhere").Data.String("hint")
+		desc, _ := e.Read("", "files", in).Block(cmp.Or(words.In(lang)["Modules"], "Modules")).Fields["description"].(string)
+		for _, s := range []string{hint, other, desc} {
+			if s == "" || strings.Contains(s, deki) || !strings.Contains(s, "Bat") {
+				t.Fatalf("%s: a hint and a description name Bat, not %s: %q", lang, deki, s)
+			}
+		}
 	}
 }

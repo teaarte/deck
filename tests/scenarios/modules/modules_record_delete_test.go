@@ -685,7 +685,7 @@ func TestTheDataFolderOfAProjectShowsByItsFolders(t *testing.T) {
 	if len(tiles[1].Actions) != 0 {
 		t.Fatalf("a file has no button to open a folder: %+v", tiles[1].Actions)
 	}
-	own := harness.BlockData[[]tile](t, e.Screen("films", "documents", map[string]any{"params": `{"path": "data/cache"}`})["b0"]["files"])
+	own := harness.BlockData[[]tile](t, e.Screen("films", "documents", map[string]any{"params": `{"path": "data/cache"}`})["b1"]["files"])
 	if len(own) != 2 || own[1].Error != "" || !strings.Contains(own[1].URL, "/api/files/data/films/cache/tiles.bin") {
 		t.Fatalf("the files screen of a module shows its data folder inside it: %+v", own)
 	}

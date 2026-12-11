@@ -6,12 +6,18 @@ import (
 	"deck2/internal/manifest"
 )
 
-// tr is a text of the screen in the owner's language, or itself without a translation.
-func (r *renderer) tr(s string) string { return manifest.Tr(r.req.Words, s) }
+// tr is a text of the screen in the owner's language, or itself without a translation, with the owner's name of Deki.
+func (r *renderer) tr(s string) string {
+	t := manifest.Tr(r.req.Words, s)
+	if r.req.Named != nil {
+		t = r.req.Named(r.req.Words, t)
+	}
+	return t
+}
 
 // translated is a block with its texts in the owner's language.
 func (r *renderer) translated(b manifest.Block) manifest.Block {
-	if len(r.req.Words) == 0 {
+	if len(r.req.Words) == 0 && r.req.Named == nil {
 		return b
 	}
 	raw, _ := json.Marshal(b)

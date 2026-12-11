@@ -142,6 +142,7 @@
   "Nothing in the log: a script logs only what it writes to stderr, a tool or a model call nothing; its input and result are above": "В логе ничего: скрипт пишет в лог только свой stderr, инструмент и вызов модели — ничего; вход и результат — выше",
   "Data folder": "Папка данных",
   "Folder": "Папка",
+  "Caches": "Кеши",
   "The folder is empty": "Папка пуста",
   "Folders on disk its agent commands work in, such as a repository, on deck's machine or on that of a node; only you add one.": "Папки на диске, в которых работают его агентские команды, например репозиторий, — на машине deck или узла; добавляете их только вы.",
   "Model calls": "Вызовы моделей",

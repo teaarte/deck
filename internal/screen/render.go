@@ -105,6 +105,8 @@ type Request struct {
 	// Words translate the texts of the screen into Lang, the owner's language.
 	Words map[string]string
 	Lang  string
+	// Named puts the owner's name of Deki in a text of the screen; nil leaves it. spec: SCR-038
+	Named func(words map[string]string, text string) string
 	// Brief gives the HTML of custom blocks and the text of documents by name and size, with the block that gives it whole.
 	Brief bool
 	// Dialog is the dialog open on the screen: the blocks of any other dialog are read only when it opens.

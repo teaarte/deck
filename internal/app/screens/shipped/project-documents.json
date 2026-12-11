@@ -4,6 +4,13 @@
   "title": "Files",
   "params": {"path": "string"},
   "blocks": [
+    {"type": "card", "title": "Space on the disk", "icon": "database", "span": "full", "source": {"from": "deck.disk_list"},
+      "fields": [
+        {"label": "Size", "bind": "size", "format": "bytes"},
+        {"label": "Files", "bind": "files", "format": "bytes"},
+        {"label": "Folder", "bind": "folder", "format": "bytes"},
+        {"label": "Caches", "bind": "caches > 0 ? caches : nil", "format": "bytes"}
+      ]},
     {"type": "media", "span": "full", "path": "param.path ?? ''",
       "source": {"from": "deck.files_folder_list", "input": {"path": "=param.path ?? ''"}, "rows": "entries", "sort": "-dir"},
       "empty": "The folder is empty",

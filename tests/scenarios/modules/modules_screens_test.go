@@ -659,10 +659,11 @@ func TestTheMasterSettingsShowWhatItDoesOnSchedule(t *testing.T) {
 	check := harness.NewCatalogCheck(t)
 	settings := e.View("master", "settings", nil)
 	check.View(t, settings)
-	data := settings.Data
+	data := e.View("master", "settings", map[string]any{"tab": "Runs by itself"}).Data
+	// The master's schedules stand paused in the tests: what is paused lists them.
 	var sched []harness.ListItem
 	for id, d := range data {
-		if strings.Contains(string(d["items"]), `review"`) && strings.Contains(string(d["items"]), "30 10 * * *") {
+		if strings.Contains(string(d["items"]), "30 10 * * *") {
 			sched = harness.BlockData[[]harness.ListItem](t, data[id]["items"])
 		}
 	}

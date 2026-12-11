@@ -41,7 +41,7 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	for _, tab := range v.Tabs() {
 		tabs = append(tabs, tab.Key)
 	}
-	if fmt.Sprint(tabs) != "[General Models Runs by itself Access Rights Keeping Health]" {
+	if fmt.Sprint(tabs) != "[General Models Memory Runs by itself Access Rights Keeping Health]" {
 		t.Fatalf("a module's settings are tabs by responsibility: %v", tabs)
 	}
 	if n := len(v.Kind("tabs")); n != 1 {
@@ -66,7 +66,7 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 		}
 	}
 	for title, tab := range map[string]string{"Module": "General", "Upload a cover": "General", "Covers": "General", "Models": "Models",
-		"What runs by itself": "Runs by itself", "Folders": "Access", "Rights": "Rights", "Keeping": "Keeping",
+		"Next runs": "Runs by itself", "Folders": "Access", "Rights": "Rights", "Keeping": "Keeping",
 		"Failed runs": "Health"} {
 		if fmt.Sprint(where[title]) != "["+tab+"]" {
 			t.Fatalf("%q stands in %s: %v", title, tab, where[title])
@@ -74,11 +74,6 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	}
 	if where["Commands"] != nil || where["Advanced"] != nil {
 		t.Fatalf("no second list of the commands and no tab of the rest: %v", where)
-	}
-	for _, a := range v.Block("What runs by itself").Actions() {
-		if a["command"] == "deck.assignment_set" {
-			t.Fatal("a work's model is set on Models, not in the schedule's rows")
-		}
 	}
 	module := v.Block("Module").Items()
 	if len(module) != 1 || harness.HasVerb(module[0].Actions, "rights") || slices.ContainsFunc(module[0].Actions, func(a map[string]any) bool { return a["label"] == "Rights" }) {

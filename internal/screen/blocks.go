@@ -116,9 +116,11 @@ type readOf struct {
 }
 
 func (r *renderer) block(id string, b manifest.Block) {
-	keys := make([]string, 0, len(b.Tabs))
-	for _, t := range b.Tabs {
-		keys = append(keys, t.Title)
+	keys := make([]string, len(b.Tabs))
+	for j, t := range b.Tabs {
+		if t.Master == nil || *t.Master == (r.req.Project.Builtin == 1) {
+			keys[j] = t.Title
+		}
 	}
 	// The blocks of a tab translate themselves, so the keys of the tabs inside keep the manifest's titles.
 	raw := b.Tabs
@@ -153,10 +155,17 @@ func (r *renderer) block(id string, b manifest.Block) {
 		return
 	case "tabs":
 		n := r.node(id, "tabs", b.Title, b.Description)
-		shown := max(0, slices.Index(keys, []string{r.req.Tab, r.req.Sub}[min(r.tabs, 1)]))
+		// A tab not on this project's screen has no key; the first that has one shows without a pick.
+		shown := slices.IndexFunc(keys, func(k string) bool { return k != "" })
+		if want := []string{r.req.Tab, r.req.Sub}[min(r.tabs, 1)]; want != "" && slices.Contains(keys, want) {
+			shown = slices.Index(keys, want)
+		}
 		r.tabs++
 		defer func() { r.tabs-- }()
 		for j, t := range b.Tabs {
+			if keys[j] == "" {
+				continue
+			}
 			tid := TabID(id, j)
 			n.Children = append(n.Children, tid)
 			panel := r.node(tid, "screen", t.Title, "")

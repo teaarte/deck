@@ -472,7 +472,9 @@ type Tab struct {
 	Title string `json:"title"`
 	Icon  string `json:"icon,omitempty"`
 	// Count names a count of deck the tab shows beside its title; only on deck's screens.
-	Count  string  `json:"count,omitempty" enum:"failures"`
+	Count string `json:"count,omitempty" enum:"failures"`
+	// Master shows the tab only on the master's screen when true, only on another module's when false.
+	Master *bool   `json:"master,omitempty"`
 	Blocks []Block `json:"blocks"`
 }
 

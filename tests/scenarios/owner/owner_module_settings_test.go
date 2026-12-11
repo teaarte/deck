@@ -27,9 +27,8 @@ func tabOf(t *testing.T, v *harness.View, key string) *harness.Tab {
 	return nil
 }
 
-// TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember: Runs by itself opens on what did not pass, then what runs
-// next with its chain on one line; Memory lists a lesson the module's agent wrote, apart from its files.
-// spec: SCR-025, DSCR-021, SCR-024, MST-017
+// TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember: Runs by itself opens on what did not pass, then the next
+// runs; Memory lists a lesson its agent wrote, apart from its files. spec: SCR-025, DSCR-021, SCR-024, MST-017
 func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -221,12 +220,12 @@ func TestAModulesRightsHoldItsBudgetAndOpenTheirDetails(t *testing.T) {
 		t.Fatalf("a row of Rights opens the dialog of its details as a request's Details does: %+v", details)
 	}
 	raw, _ := json.Marshal(asked)
-	d := e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "right_details", "params": string(raw)}).Block("Details of the right")
+	d := e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "right_details", "params": string(raw)}).Block("Details of a right")
 	b, _ := json.Marshal(d.Items())
 	if !strings.Contains(string(b), "any site") || !strings.Contains(string(b), "items") {
 		t.Fatalf("the details of the network say any site and the module's collection: %s", b)
 	}
-	ru := e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "right_details", "params": string(raw), "lang": "ru"}).Block(words.In("ru")["Details of the right"])
+	ru := e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "right_details", "params": string(raw), "lang": "ru"}).Block(words.In("ru")["Details of a right"])
 	if b, _ := json.Marshal(ru.Items()); strings.Contains(string(b), "Its data") || !strings.Contains(string(b), words.In("ru")["Its data that may go out"]) {
 		t.Fatalf("the details say their words in the owner's language: %s", b)
 	}

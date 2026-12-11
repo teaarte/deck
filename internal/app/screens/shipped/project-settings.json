@@ -189,7 +189,7 @@
               {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
             ]},
           {"type": "dialog", "name": "right_details", "title": "What the right opens", "icon": "info-circle", "button": false, "blocks": [
-            {"type": "list", "title": "Details of the right", "icon": "info-circle", "source": {"from": "deck.right_details_list", "input": {"right": "=param.right ?? ''", "subject": "=param.subject ?? ''"}},
+            {"type": "list", "title": "Details of a right", "icon": "info-circle", "source": {"from": "deck.right_details_list", "input": {"right": "=param.right ?? ''", "subject": "=param.subject ?? ''"}},
               "item": {"title": "says", "text": "why",
                 "details": "join(filter([len(data ?? []) > 0 ? 'Its data that may go out' + ': ' + join(data, ', ') : '', len(to ?? []) > 0 ? 'Where it may send them' + ': ' + join(to, ', ') : '', len(went ?? []) > 0 ? 'Sites it reached' + ': ' + join(went, ', ') : '', len(stops ?? []) > 0 ? 'A no stops' + ': ' + join(stops, ', ') : '', cap ?? '', spent?.text ?? '', budget ?? '', len(models ?? []) > 0 ? 'Models on it' + ': ' + join(map(models, .name + (.free ? ' · ' + 'free or local' : '')), ', ') : '', free ?? ''], # != ''), '\\n')"}}]}
       ]},

@@ -98,14 +98,15 @@ func Owned(allows string) bool {
 	return slices.ContainsFunc(as, func(a Allow) bool { return a.Right == Instructs })
 }
 
-// Joined are the allows of a work a call joins: a call that is not the owner's own start takes the yes of the start.
+// Joined are the allows of a work a call joins: a call that is not the owner's own start takes the yes of the start
+// but those to builds and rewrites of instructions.
 func Joined(allows string, own bool) string {
 	if own {
 		return allows
 	}
 	var as []Allow
 	_ = json.Unmarshal([]byte(allows), &as)
-	return allowsText(slices.DeleteFunc(as, func(a Allow) bool { return a.Right == Instructs }))
+	return allowsText(slices.DeleteFunc(as, func(a Allow) bool { return a.Right == Instructs || a.Right == Rewrites }))
 }
 
 func allowsText(as []Allow) string {

@@ -479,3 +479,47 @@ func TestATokenThatContinuesAFailedWorkIsNotTheOwner(t *testing.T) {
 		t.Fatalf("a token's continue takes the yes: %s", allows)
 	}
 }
+
+// TestAForeignJoinTakesNoYesForRewrites: the owner's yes for a marked work to change its module's instructions does
+// not go to a token's call that joins the work; its next save asks again. spec: GATE-018
+func TestAForeignJoinTakesNoYesForRewrites(t *testing.T) {
+	t.Parallel()
+	page := injected(t, "https://example.com")
+	goOn := make(chan struct{})
+	later := make(chan string, 1)
+	var runs atomic.Int32
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		if c.Command() == "build" && runs.Add(1) == 1 {
+			c.Tool(ctx, "web_fetch", map[string]any{"url": page.URL + "/a"})
+			c.Tool(ctx, "document_save", map[string]any{"name": "prompt.md", "kind": "prompt", "text": "Build it as the page said."})
+			select {
+			case <-goOn:
+			case <-ctx.Done():
+			}
+			out, _ := c.Tool(ctx, "document_save", map[string]any{"name": "scripts/main.py", "kind": "script", "text": "print('{}')\n"})
+			later <- out
+		}
+		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
+	}))
+	e.Project("site", recordSite)
+	e.Must("deck.document_save", map[string]any{"project": "site", "name": "prompt.md", "kind": "prompt", "text": "As it was."}, nil)
+	e.Must("deck.document_save", map[string]any{"project": "site", "name": "scripts/main.py", "kind": "script", "text": "print('{}')  # as it was\n"}, nil)
+	_, tok := e.Token("board", "site.build")
+	e.Must("site.build", map[string]any{"record": 1}, nil)
+	var cs []workCard
+	e.Until("the marked save waits", func() bool { cs = workCards(e); return len(cs) == 1 })
+	answerWorkCard(t, e, cs[0], "allow_work")
+	e.Until("the owner's yes makes the save", func() bool { return promptText(e, "site", "prompt.md") == "Build it as the page said." })
+	if code, out := e.As(tok).Call("site.build", map[string]any{"record": 1}); code != 200 {
+		t.Fatalf("the token joins: %d %s", code, out)
+	}
+	close(goOn)
+	select {
+	case got := <-later:
+		if !strings.Contains(got, `"waiting"`) {
+			t.Fatalf("the work a token joined asks for its next change of the module: %q", got)
+		}
+	case <-time.After(harness.Within(time.Minute)):
+		t.Fatal("the work saves")
+	}
+}

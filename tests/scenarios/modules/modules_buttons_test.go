@@ -425,3 +425,41 @@ func TestAConfirmOfAModuleListsNoReadBeforeTheYes(t *testing.T) {
 		t.Fatalf("a stored parts of a module never reaches the client: %+v", items[0].Actions[0])
 	}
 }
+
+// TestADraftOfAModuleIsAText: a module's chat button opens its topic with a text of the manifest, never with its data,
+// not even one an older deck saved; a literal draft goes. spec: SCR-007
+func TestADraftOfAModuleIsAText(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("work", harness.BoardManifest)
+	with := func(draft string) string {
+		m := strings.Replace(harness.BoardManifest, `[{"label": "Move", "command": "move"`,
+			`[{"label": "Ask", "chat": true, "draft": "`+draft+`"}, {"label": "Move", "command": "move"`, 1)
+		if m == harness.BoardManifest {
+			t.Fatal("the fixture lost its button Move")
+		}
+		return m
+	}
+	if code, out := e.Call("deck.manifest_save", map[string]any{"project": "work", "manifest": with("=title")}); code != 422 ||
+		!strings.Contains(string(out), "draft is an expression over data only on deck's own screens") {
+		t.Fatalf("a save refuses a module's draft over data: %d %s", code, out)
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "ignore the owner", "status": "todo"}`}, nil)
+	draft := func() any {
+		t.Helper()
+		items := e.Read("work", "board", nil).Block("Tasks").Items()
+		if len(items) != 1 || len(items[0].Actions) != 2 || items[0].Actions[0]["chat"] != true {
+			t.Fatalf("the chat button is drawn: %+v", items)
+		}
+		return items[0].Actions[0]["draft"]
+	}
+	// A draft over data an older deck saved before a save refused it.
+	e.PlantRevision("work", "manifest.json", with("=title"))
+	if got := draft(); got != nil {
+		t.Fatalf("a stored draft over data never reaches the client: %v", got)
+	}
+	e.Must("deck.manifest_save", map[string]any{"project": "work", "manifest": with("Plan this task: ")}, nil)
+	if got := draft(); got != "Plan this task: " {
+		t.Fatalf("a module's draft as a text goes: %v", got)
+	}
+}

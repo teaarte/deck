@@ -186,3 +186,16 @@ func TestAddForTodayLetsAModuleGoOn(t *testing.T) {
 		t.Fatalf("spending the added budget holds the module again")
 	}
 }
+
+// TestABudgetIsANumberAboveZero: spec: MDL-051. A budget not finite or not above 0 is refused, so none stored never
+// holds.
+func TestABudgetIsANumberAboveZero(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("paint", harness.ColorManifest)
+	for _, c := range []struct{ name, value string }{{"budget_usd", "NaN"}, {"budget_usd", "Inf"}, {"budget_usd", "-Inf"},
+		{"budget_usd", "-1"}, {"budget_tokens", "NaN"}, {"budget_tokens", "-5"}} {
+		e.Refused("deck.setting_set", map[string]any{"name": c.name, "value": c.value, "project": "paint"}, 422, c.name)
+	}
+	e.Must("deck.setting_set", map[string]any{"name": "budget_usd", "value": "2.5", "project": "paint"}, nil)
+}

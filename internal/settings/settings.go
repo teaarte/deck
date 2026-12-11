@@ -428,7 +428,7 @@ func (d def) value(text string) (string, error) {
 	}
 	if d.money {
 		f, err := strconv.ParseFloat(strings.TrimPrefix(text, "$"), 64)
-		if err != nil || f <= 0 || f > float64(d.max) {
+		if err != nil || !(f > 0) || f > float64(d.max) {
 			return "", registry.Invalid("%s is a sum of dollars above 0, up to %d", d.name, d.max)
 		}
 		return strconv.FormatFloat(f, 'f', -1, 64), nil

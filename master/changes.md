@@ -1796,3 +1796,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-11: `deck.processes_list` `model` also takes an account: the name of a connection lists the runs that called
   its models, the name of an ACP agent the runs on the models it runs on.
   Modules: nothing.
+- 2026-12-11: an action's `draft` on a module's screen is a text of the manifest, not an expression over data (`=`):
+  a save refuses one, a stored one opens the topic empty; an account turned off takes no call of a model, by name or
+  by role; a module past its daily budget is refused on free models too, with no ask of money.
+  Modules: a `draft` that starts with `=` becomes a plain text; a script that names a connection the owner turned off
+  calls its role (`@text`, ...) instead.

@@ -73,6 +73,9 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 			return fmt.Errorf("%s: %w", k, err)
 		}
 	}
+	if strings.HasPrefix(a.Draft, "=") && !c.deck {
+		c.warn("screen %q: draft is an expression over data only on deck's own screens; a module's draft is a text", c.screen.Name)
+	}
 	if a.Parts != "" && c.deck {
 		if _, ok := c.catalog.Read(a.Parts); !a.Confirm || c.catalog != nil && !ok {
 			return fmt.Errorf("parts %q: a read of deck that a confirm lists before the yes", a.Parts)

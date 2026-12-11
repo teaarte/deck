@@ -114,6 +114,20 @@ func (s *Service) Route(ctx context.Context, act registry.Actor, ask modelproxy.
 			picks = append(picks, pick{row.Model, c})
 		}
 	}
+	on := picks[:0]
+	for _, p := range picks {
+		if s.Providers.Standing(ctx, act.Workspace, p.m.Name).Off != health.Off {
+			on = append(on, p)
+		}
+	}
+	if len(on) == 0 {
+		what := picks[0].m.Name
+		if strings.HasPrefix(asked, "@") {
+			what = asked
+		}
+		return nil, registry.Refuse("%s on connection %s is turned off in Settings → Models: it takes no call until the owner turns it on", what, picks[0].c.Name)
+	}
+	picks = on
 	if strings.HasPrefix(asked, "@") {
 		names := make([]string, len(picks))
 		for i, p := range picks {
@@ -234,6 +248,9 @@ func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, sub regist
 	needs, err := s.spends(ctx, act, input)
 	if err != nil || act.Trial || len(needs) == 0 {
 		return needs, err
+	}
+	if err := s.overBudget(ctx, act); err != nil {
+		return nil, err
 	}
 	if free, err := s.free(ctx, act, input); err != nil || !free {
 		return needs, nil

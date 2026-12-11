@@ -273,15 +273,15 @@ func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 	for _, r := range rows {
 		switch r.Title {
 		case "goose":
-			if harness.HasVerb(r.Actions, "remove") {
-				t.Fatalf("a shipped agent has no remove button: %+v", r.Actions)
+			if remove := harness.Verb(t, r.Actions, "remove"); remove["command"] != "deck.account_delete" {
+				t.Fatalf("a shipped agent is removed as every account is: %+v", r.Actions)
 			}
 		case "my-agent":
 			remove = harness.Verb(t, r.Actions, "remove")
 		}
 	}
-	if remove == nil || remove["command"] != "deck.agent_delete" {
-		t.Fatalf("the owner's agent has a remove button of agent_delete: %+v", rows)
+	if remove == nil || remove["command"] != "deck.account_delete" {
+		t.Fatalf("the owner's agent has a remove button of account_delete: %+v", rows)
 	}
 	if code, out := e.Press(remove); code != 200 {
 		t.Fatalf("the remove press deletes the agent: %d %s", code, out)

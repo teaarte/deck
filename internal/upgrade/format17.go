@@ -407,7 +407,7 @@ func raiseAsks(ctx context.Context, tx *sql.Tx, raise func(string) string) error
 }
 
 // Manifest raises a manifest of format 16, 17 or 18 an import brings from outside to the current one, its side's
-// filters on top; any other text as it is. It grants nothing.
+// filters on top and its calls by the names of deck's commands now; any other text as it is. It grants nothing.
 func Manifest(text string) string {
-	return filtersOnTop(carried(manifest19(manifest18(manifest17(text)))))
+	return commandsRenamed(filtersOnTop(carried(manifest19(manifest18(manifest17(text))))))
 }

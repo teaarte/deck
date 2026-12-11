@@ -52,9 +52,8 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		taken[c.Name] = true
 	}
 	login := func(name, cli string, v provider.Seat) provider.Account {
-		_, _, at := provider.AtNode(name)
 		a := provider.Account{Name: name, Type: "cli", Group: cli, Agent: cli, Logo: cli, Status: v.Status, Error: v.Error,
-			Builtin: name == cli, Removable: name != cli && !at}
+			Builtin: name == cli}
 		if g, ok := agent[name]; ok && a.Builtin {
 			a.Status, a.Error = g.Status, g.Error
 			a.Line = g.Version
@@ -74,10 +73,13 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 	for _, c := range conns {
 		switch v, ok := seat[c.Name]; {
 		case c.API == "cli" && ok && v.Login == c.Name:
-			accounts = append(accounts, login(c.Name, c.Agent, v))
+			// The CLI's own login shows once the CLI is installed.
+			if a := login(c.Name, c.Agent, v); !a.Builtin || a.Status != health.Missing {
+				accounts = append(accounts, a)
+			}
 		case c.API != "cli":
 			cv := c
-			a := provider.Account{Name: c.Name, Type: "key", Group: "api", Logo: c.Name + " " + c.URL, Removable: c.Models == 0, Connection: &cv}
+			a := provider.Account{Name: c.Name, Type: "key", Group: "api", Logo: c.Name + " " + c.URL, Connection: &cv}
 			for _, m := range seats {
 				if m.Connection == c.Name && m.Status == health.Error && a.Error == "" {
 					a.Status, a.Error = health.Error, m.Error
@@ -113,11 +115,12 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		}
 	}
 	for _, g := range agents {
-		if g.Builtin {
+		// An agent deck ships shows once it is installed.
+		if g.Builtin || !g.Own && g.Status == health.Missing {
 			continue
 		}
 		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Group: "agent", Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
-			Line: g.Version, Removable: g.Own})
+			Line: g.Version})
 	}
 	// One the owner removed shows no card; Add an account offers it back.
 	accounts = slices.DeleteFunc(accounts, func(a provider.Account) bool {

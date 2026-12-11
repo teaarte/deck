@@ -61,7 +61,7 @@ a waiting call makes the same call again with the fact of that answer.
 - **Providers.** One interface with one outcome of a turn: `claudecode` (the Claude Code CLI), `codex` (Codex
   app-server, a generated protocol) and `acp` (an ACP agent such as Goose, run in deck's sandbox on a model reached
   through deck's proxy). Each has a self-check; a red one is checked again every 30 minutes. A built-in CLI that is
-  not installed is off by itself, and the owner may turn an installed one off (`deck.provider_switch`).
+  not installed is off by itself, and the owner may turn any account off (`deck.account_switch`).
 - **Gateway.** Each process gets deck's MCP server. It exposes the module's commands as tools, questions and
   confirmations to the owner, and the deck commands the module may call. Scripts reach deck over an HTTP entry with
   a per-run token. The model proxy holds the keys, so a module does not see one. `egress` is the only way out to the

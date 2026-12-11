@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "settings",
   "title": "Settings",
-  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "adding": "string", "account": "string", "period": "string", "login": "string", "code": "string", "module": "string"},
+  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "adding": "string", "account": "string", "period": "string", "login": "string", "code": "string", "module": "string", "of": "string", "used": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
@@ -10,11 +10,12 @@
           {"type": "columns", "when": "(param.adding ?? '') == ''", "blocks": [{"type": "list", "title": "What to add", "source": {"from": "deck.models_list", "rows": "adds"},
             "item": {"title": "title", "text": "text", "meta": "modules ?? nil", "logo": "logo"},
             "actions": [
-              {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name"}, "when": "by == 'cli' && name in taken"},
-              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "account", "adding": "=kind", "account": "=name"}, "when": "by == 'cli' && !(name in taken)"},
-              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "key", "create": "key", "name": "=name", "url": "=url", "api": "=api"}, "when": "by == 'key' && (url ?? '') != ''"},
-              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "server", "create": "server", "name": "=name"}, "when": "by == 'key' && (url ?? '') == ''"},
-              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "agent", "create": "agent"}, "when": "by == 'acp'"}
+              {"label": "Bring back", "icon": "arrow-back-up", "primary": true, "command": "deck.account_switch", "params": {"name": "=name", "off": "false"}, "when": "back ?? false"},
+              {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name"}, "when": "!(back ?? false) && by == 'cli' && name in taken"},
+              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "account", "adding": "=kind", "account": "=name"}, "when": "!(back ?? false) && by == 'cli' && !(name in taken)"},
+              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "key", "create": "key", "name": "=name", "url": "=url", "api": "=api"}, "when": "!(back ?? false) && by == 'key' && (url ?? '') != ''"},
+              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "server", "create": "server", "name": "=name"}, "when": "!(back ?? false) && by == 'key' && (url ?? '') == ''"},
+              {"verb": "continue", "screen": "settings", "params": {"tab": "Models", "dialog": "agent", "create": "agent"}, "when": "!(back ?? false) && by == 'acp'"}
             ]}]},
           {"type": "columns", "when": "(param.adding ?? '') != ''", "blocks": [
           {"type": "list", "title": "Add the account", "source": {"from": "deck.models_list", "rows": "adds", "where": "kind == param.adding"},
@@ -26,24 +27,34 @@
             ]}]}]},
         {"type": "dialog", "name": "signin", "title": "Sign in", "icon": "login", "when": "(param.login ?? '') != ''", "blocks": [
           {"type": "list", "title": "The account", "source": {"from": "deck.models_list", "rows": "accounts", "where": "name == param.login"},
-            "description": "Sign in gives the link: open it, sign in there and enter the code here; the self-check runs once the account is signed in. The sign-in stays in deck's machine.",
-            "item": {"title": "title", "text": "line", "logo": "logo", "details": "(error ?? '') != '' ? error : nil",
+            "description": "Get the link, open it and sign in there, then enter the code its page gives; the self-check runs once the account is signed in. The sign-in stays in deck's machine.",
+            "item": {"title": "title", "text": "status == 'ok' ? join(['Signed in', line], ' · ') : line", "logo": "logo", "details": "(error ?? '') != '' ? error : nil",
               "tone": "status == 'error' ? 'error' : status == 'ok' ? 'ok' : 'warn'"},
             "actions": [
-              {"verb": "sign_in", "primary": true, "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "status != 'ok'"},
-              {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "status == 'ok'"},
-              {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "status != 'needs_login' && status != ''"}
+              {"label": "Get the link", "icon": "link", "primary": true, "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "status != 'ok'"},
+              {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "status != 'needs_login' && status != ''"},
+              {"label": "Sign in again", "icon": "login", "command": "deck.agent_login", "params": {"provider": "=name"}, "when": "status == 'ok'"}
             ]},
-          {"type": "table", "title": "The link and the code", "icon": "link", "source": {"from": "deck.agent_logins_list", "where": "provider == param.login"},
-            "empty": "Press Sign in: its link and the field of its code come here",
+          {"type": "table", "title": "Step 1: open the link", "icon": "link", "source": {"from": "deck.agent_logins_list", "where": "provider == param.login"},
+            "empty": "Press Get the link: the link of the sign-in comes here",
             "columns": [
-              {"label": "Link", "bind": "url", "format": "link"},
+              {"label": "Link", "bind": "url", "format": "copy"},
               {"label": "Code", "bind": "code ?? ''", "format": "copy"},
               {"label": "Status", "bind": "(error ?? '') != '' ? error : paste ? 'Waits for the code of the page' : 'Waits for the sign-in'", "tone": "(error ?? '') != '' ? 'error' : 'warn'"}
             ],
             "actions": [
-              {"label": "Enter the code", "icon": "key", "primary": true, "command": "deck.agent_login_finish", "params": {"provider": "=provider"}, "input": "code", "when": "paste && (error ?? '') == ''"},
-              {"verb": "sign_in", "command": "deck.agent_login", "params": {"provider": "=provider"}, "when": "(error ?? '') != ''"}
+              {"label": "Open the link", "icon": "external-link", "primary": true, "url": "=url", "when": "(error ?? '') == ''"},
+              {"label": "Get the link", "icon": "link", "command": "deck.agent_login", "params": {"provider": "=provider"}, "when": "(error ?? '') != ''"}
+            ]},
+          {"type": "form", "title": "Step 2: enter the code", "icon": "key", "command": "deck.agent_login_finish", "keep_open": true, "when": "!(param.login startsWith 'codex')",
+            "description": "The code the page gives once you signed in there.",
+            "values": {"provider": "=param.login"}, "fixed": ["provider"]}]},
+        {"type": "dialog", "name": "used", "title": "Used by", "icon": "route", "button": false, "when": "(param.used ?? '') != ''", "blocks": [
+          {"type": "list", "title": "The works on it", "source": {"from": "deck.models_list", "rows": "work", "where": "param.used in (accounts ?? []) || param.used in (models ?? [])"},
+            "empty": "No work goes to it",
+            "item": {"title": "title", "meta": "kind == 'default' ? 'The default of every module' : project_title ?? project", "text": "join(labels ?? [], ' → ')"},
+            "actions": [
+              {"verb": "open", "primary": true, "screen": "settings", "project": "=project", "params": {"tab": "Models"}, "when": "project != ''"}
             ]}]},
         {"type": "dialog", "name": "model", "title": "Add a model", "icon": "plus", "blocks": [
           {"type": "columns", "when": "(param.connection ?? '') == ''", "blocks": [{"type": "list", "title": "Where it works", "source": {"from": "deck.models_list", "rows": "connections"},
@@ -94,52 +105,56 @@
           ]},
         {"type": "tabs", "tabs": [
           {"title": "Accounts", "icon": "users", "blocks": [
-            {"type": "list", "title": "Accounts", "icon": "users", "cards": true, "source": {"from": "deck.models_list", "rows": "accounts", "where": "status != 'missing' || removable"},
+            {"type": "list", "title": "Accounts", "icon": "users", "cards": true, "source": {"from": "deck.models_list", "rows": "accounts"},
               "empty": "No accounts yet: Add an account",
-              "item": {"title": "title", "text": "line", "meta": "serves", "logo": "logo", "marks": "quotas ?? nil",
+              "item": {"title": "title", "text": "by == 'cli' && status == 'ok' ? join(['Signed in', line], ' · ') : line", "meta": "serves", "logo": "logo", "logos": "logos", "marks": "quotas ?? nil",
                 "group": "{'claude-code': 'Claude Code', 'codex': 'Codex', 'agent': 'Agents', 'api': 'Model APIs', 'service': 'Services'}[group]",
                 "details": "(error ?? '') != '' ? error : title != name ? name : nil",
                 "tone": "status == 'error' ? 'error' : status == 'ok' ? 'ok' : status == 'off' ? 'muted' : by == 'key' && status == '' ? nil : 'warn'"},
               "actions": [
-                {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name"}, "when": "by == 'cli' && (status == 'needs_login' || status == '')"},
-                {"verb": "sign_in", "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name"}, "when": "by == 'cli' && status != 'needs_login' && status != '' && status != 'off'"},
+                {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name"}, "when": "by == 'cli' && status in ['needs_login', '', 'error']"},
+                {"verb": "open", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "of": "=title"}},
                 {"label": "Give it work", "icon": "route", "command": "deck.assignment_set", "input": "assignments", "options": "=give", "groups": "=give_groups", "notes": "=give_notes", "when": "len(give) > 0 && status != 'off'"},
-                {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "by == 'cli' && status != 'off' && status != 'needs_login' && status != ''"},
+                {"label": "Used by", "icon": "list-details", "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "used", "used": "=name"}},
+                {"label": "Runs", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=name"}},
+                {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "by != 'key'"},
+                {"verb": "check", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "of": "=title"}, "when": "by == 'key'"},
+                {"label": "Sign in again", "icon": "login", "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name"}, "when": "by == 'cli' && !(status in ['needs_login', '', 'error', 'off'])"},
                 {"label": "Add a model", "icon": "plus", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "model", "connection": "=name"}, "when": "by == 'key'"},
                 {"label": "Add a model", "icon": "plus", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "model", "agent": "=name"}, "when": "by == 'acp'"},
                 {"verb": "edit", "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "connections", "name": "=name", "api": "=connection.api", "url": "=connection.url", "local": "=connection.local", "node": "=connection.node ?? ''"}, "when": "by == 'key'"},
                 {"label": "Rename", "icon": "pencil", "command": "deck.account_rename", "params": {"name": "=name"}, "input": "title"},
-                {"verb": "turn_off", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "true"}, "when": "builtin && status != 'off'"},
-                {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"},
-                {"verb": "remove", "confirm": true, "command": "deck.connection_delete", "params": {"name": "=name"}, "when": "removable && by != 'acp'"},
-                {"verb": "remove", "confirm": true, "command": "deck.agent_delete", "params": {"name": "=name"}, "when": "removable && by == 'acp'"}
+                {"verb": "turn_off", "command": "deck.account_switch", "params": {"name": "=name", "off": "true"}, "when": "status != 'off'"},
+                {"verb": "turn_on", "command": "deck.account_switch", "params": {"name": "=name", "off": "false"}, "when": "status == 'off'"},
+                {"verb": "remove", "confirm": true, "command": "deck.account_delete", "params": {"name": "=name"}}
               ]}]},
           {"title": "All models", "icon": "cpu", "blocks": [
-            {"type": "list", "title": "Models", "icon": "cpu", "cards": true, "filter": ["kind", "connection", "status"],
-              "source": {"from": "deck.models_list", "rows": "models", "input": {"period": "={'Today': 'day', '30 days': 'month'}[param.period ?? ''] ?? 'week'"}},
-              "description": "A card a model, by the account it works through; which model does a work is set in the settings of its module.",
+            {"type": "filter", "title": "Accounts", "icon": "users", "param": "of", "source": {"from": "deck.models_list", "rows": "models", "where": "(login ?? '') != name"}, "field": "account"},
+            {"type": "list", "title": "Models", "icon": "cpu", "cards": true, "filter": ["kind", "status"],
+              "source": {"from": "deck.models_list", "rows": "models", "input": {"period": "={'Today': 'day', '30 days': 'month'}[param.period ?? ''] ?? 'week'"},
+                "where": "(login ?? '') != name && ((param.of ?? '') == '' || account == param.of)"},
+              "description": "A card a model, under the account it works through; which model does a work is set in the settings of its module.",
               "empty": "No models yet: add one with Add a model",
               "head": [
                 {"label": "Today", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "period": "Today"}},
                 {"label": "7 days", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "period": "7 days"}},
                 {"label": "30 days", "icon": "calendar", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "period": "30 days"}}
               ],
-              "item": {"title": "name", "text": "(error ?? '') != '' && (limit == nil || (limit.refused_at ?? '') == '') ? split(error, '\\n')[0][:120] : join(filter([account, used_in ?? '', price, limit != nil ? limit.text : ''], # != ''), ' · ')",
-                "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "provider", "logo": "logo",
+              "item": {"title": "label", "text": "(error ?? '') != '' && (limit == nil || (limit.refused_at ?? '') == '') ? split(error, '\\n')[0][:120] : join(filter([used_in ?? '', price, limit != nil ? limit.text : ''], # != ''), ' · ')",
+                "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "account", "logo": "logo",
                 "details": "(error ?? '') != '' ? error : len(places ?? []) > 0 ? join(places, '; ') : status == nil ? 'No work has gone to it yet' : nil",
                 "tone": "status == 'error' ? 'error' : !used || status == 'missing' || status == 'off' ? 'muted' : status == 'ok' ? 'ok' : status != nil ? 'warn' : nil"},
               "actions": [
                 {"verb": "sign_in", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "signin", "login": "=login"}, "when": "(login ?? '') != '' && (status == 'needs_login' || status == 'error' || status == 'warning')"},
+                {"label": "Used by", "icon": "list-details", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "used", "used": "=name"}},
                 {"label": "=use.text", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=(agent ?? '') == '' && (model ?? '') != '' ? model : name", "period": "=param.period ?? '7 days'"}, "when": "use != nil && use.calls > 0"},
                 {"label": "Runs", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=(agent ?? '') == '' && (model ?? '') != '' ? model : name"}, "when": "used && (use == nil || use.calls == 0)"},
                 {"verb": "check", "command": "deck.provider_check", "params": {"provider": "=name"}, "when": "(agent ?? '') != '' && status != 'missing'"},
                 {"verb": "check", "command": "deck.model_call", "params": {"kind": "tts", "model": "=name", "text": "This is a short check of the voice."}, "when": "kind == 'tts'"},
                 {"verb": "check", "command": "deck.model_call", "params": {"kind": "text", "model": "=name", "prompt": "This is a short check of the model: reply with the one word ok."}, "when": "kind == 'text' && (agent ?? '') == ''"},
-                {"verb": "turn_off", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "true"}, "when": "builtin && status != 'off' && status != 'missing'"},
-                {"verb": "turn_on", "command": "deck.provider_switch", "params": {"provider": "=name", "off": "false"}, "when": "builtin && status == 'off'"},
                 {"verb": "edit", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "model", "name": "=name", "connection": "=connection", "model": "=model", "kind": "=kind", "agent": "=agent ?? ''", "free": "=free", "subscription": "=subscription",
-                  "input_usd": "=input_usd", "output_usd": "=output_usd", "call_usd": "=call_usd", "unit": "=unit", "options": "=options ?? ''", "tpm": "=tpm ?? 0", "context": "=context ?? 0"}, "when": "!builtin && (login ?? '') != name"},
-                {"verb": "remove", "confirm": true, "command": "deck.model_delete", "params": {"name": "=name"}, "when": "!builtin && (login ?? '') != name"}
+                  "input_usd": "=input_usd", "output_usd": "=output_usd", "call_usd": "=call_usd", "unit": "=unit", "options": "=options ?? ''", "tpm": "=tpm ?? 0", "context": "=context ?? 0"}, "when": "!builtin"},
+                {"verb": "remove", "confirm": true, "command": "deck.model_delete", "params": {"name": "=name"}, "when": "!builtin"}
               ]}]}
         ]}
       ]},

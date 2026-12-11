@@ -13701,9 +13701,6 @@
                   },
                   "type": "array"
                 },
-                "removable": {
-                  "type": "boolean"
-                },
                 "serves": {
                   "type": "string"
                 },
@@ -13731,7 +13728,6 @@
                 "logo",
                 "logos",
                 "name",
-                "removable",
                 "serves",
                 "status",
                 "title",
@@ -17953,38 +17949,6 @@
       },
       "traits": [
         "fields:provider",
-        "stays"
-      ],
-      "gate": {}
-    },
-    {
-      "name": "deck.provider_switch",
-      "title": "Turn provider off",
-      "description": "Turns a built-in provider (claude-code, codex) off or on again, as account_switch does; a provider whose program is not installed is off by itself.",
-      "tool": "Turns a built-in provider (claude-code, codex) off or on again, as account_switch does; a provider whose program is not installed is off by itself.",
-      "callers": [
-        "owner"
-      ],
-      "input": {
-        "additionalProperties": false,
-        "properties": {
-          "provider": {
-            "description": "A built-in provider: claude-code or codex",
-            "type": "string"
-          },
-          "off": {
-            "description": "True turns it off, false on again",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "provider",
-          "off"
-        ],
-        "type": "object"
-      },
-      "traits": [
-        "fields:off,provider",
         "stays"
       ],
       "gate": {}
@@ -23897,7 +23861,6 @@
       "deck.project_update",
       "deck.projects_list",
       "deck.provider_check",
-      "deck.provider_switch",
       "deck.push_key_get",
       "deck.push_key_reset",
       "deck.push_subscribe",

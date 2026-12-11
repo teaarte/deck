@@ -1083,8 +1083,8 @@ func TestModelsTabHoldsAllOfModels(t *testing.T) {
 	for _, f := range filters {
 		fields = append(fields, fmt.Sprint(f["field"]))
 	}
-	if !slices.Equal(fields, []string{"kind", "connection", "status"}) {
-		t.Fatalf("the models filter by kind, connection and state: %v", fields)
+	if !slices.Equal(fields, []string{"kind", "status"}) {
+		t.Fatalf("the models filter by kind and state, their account on top: %v", fields)
 	}
 	items := e.AllModels(nil)
 	var broken *harness.ListItem

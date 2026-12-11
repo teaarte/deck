@@ -73,7 +73,7 @@ func TestTheOwnerTurnsAProviderOffAndOnAgain(t *testing.T) {
 	e := harness.New(t, harness.WithCodex(c))
 	e.App.Providers.Check("codex")
 	e.Until("the first self-check of codex", func() bool { a, _ := agentStatus(e, "codex"); return a == "ok" })
-	e.Must("deck.provider_switch", map[string]any{"provider": "codex", "off": true}, nil)
+	e.Must("deck.account_switch", map[string]any{"name": "codex", "off": true}, nil)
 	if a, m := agentStatus(e, "codex"); a != "off" || m != "off" {
 		t.Fatalf("a provider turned off says so: %q %q", a, m)
 	}
@@ -86,8 +86,8 @@ func TestTheOwnerTurnsAProviderOffAndOnAgain(t *testing.T) {
 		t.Fatalf("work assigned to a provider turned off is refused with why: %d %s", code, out)
 	}
 	_ = p
-	e.Refused("deck.provider_switch", map[string]any{"provider": "nope", "off": true}, 422, "no built-in provider")
+	e.Refused("deck.account_switch", map[string]any{"name": "nope", "off": true}, 404, "no account")
 	before := c.Calls()
-	e.Must("deck.provider_switch", map[string]any{"provider": "codex", "off": false}, nil)
+	e.Must("deck.account_switch", map[string]any{"name": "codex", "off": false}, nil)
 	e.Until("turned on again, the provider is checked", func() bool { a, _ := agentStatus(e, "codex"); return c.Calls() > before && a == "ok" })
 }

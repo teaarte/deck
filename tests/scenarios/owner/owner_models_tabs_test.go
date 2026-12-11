@@ -61,13 +61,13 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 	}
 	e.Press(e.Button("", "settings", dialog, "deck.agent_login", map[string]any{"provider": "claude-code"}))
 	e.Until("the link of the sign-in in its dialog", func() bool {
-		rows := harness.BlockData[[]harness.ScreenRow](t, e.Read("", "settings", dialog).Block("The link and the code").Data["rows"])
+		rows := harness.BlockData[[]harness.ScreenRow](t, e.Read("", "settings", dialog).Block("Step 1: open the link").Data["rows"])
 		return len(rows) == 1 && strings.HasPrefix(fmt.Sprint(rows[0].Cells[0]), "http")
 	})
 
 	models := harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "All models"}).Block("Models").Data["items"])
-	if it := harness.FindItem(t, models, "router/some/model"); !strings.HasPrefix(it.Text, "router") {
-		t.Fatalf("a model's card names the account it works through: %+v", it)
+	if it := harness.FindItem(t, models, "router/some/model"); it.Group != "router" {
+		t.Fatalf("a model's card stands under the account it works through: %+v", it)
 	}
 
 	var list struct {

@@ -60,7 +60,7 @@ func TestTheOwnerAddsASecondLoginInSettings(t *testing.T) {
 	if err := json.Unmarshal(out, &l); code != 200 || err != nil || !l.Paste || l.URL == "" {
 		t.Fatalf("Sign in on the login starts the sign-in of the login: %d %s", code, out)
 	}
-	if code, out := e.Press(e.Button("", "settings", nil, "deck.connection_delete", map[string]any{"name": "claude-code-2"})); code != 200 {
+	if code, out := e.Press(e.Button("", "settings", nil, "deck.account_delete", map[string]any{"name": "claude-code-2"})); code != 200 {
 		t.Fatalf("Remove on the card of the login removes it: %d %s", code, out)
 	}
 	e.Must("deck.models_list", map[string]any{}, &list)

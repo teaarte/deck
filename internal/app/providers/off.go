@@ -78,22 +78,6 @@ func (s *Service) resting(ctx context.Context, pv provider.Provider) bool {
 	return len(spaces) > 0
 }
 
-type providerSwitchIn struct {
-	Provider string `desc:"A built-in provider: claude-code or codex"`
-	Off      bool   `desc:"True turns it off, false on again"`
-}
-
-// providerSwitch turns a built-in provider off or on for the workspace, as account_switch does any account.
-func (s *Service) providerSwitch(ctx context.Context, act registry.Actor, in providerSwitchIn) (any, error) {
-	if _, ok := s.builtinNamed(in.Provider).(provider.SelfChecker); !ok {
-		return nil, registry.Invalid("%q is no built-in provider; a model of an agent is removed in Settings → Models", in.Provider)
-	}
-	if _, err := s.accountSwitch(ctx, act, accountSwitchIn{Name: in.Provider, Off: in.Off}); err != nil {
-		return nil, err
-	}
-	return map[string]any{"provider": in.Provider, "off": in.Off}, nil
-}
-
 // What an account is, by what removing it does: signed out, kept off, or deleted with what is its own.
 const (
 	byBuiltin = "builtin"
@@ -228,9 +212,6 @@ func (s *Service) accountDelete(ctx context.Context, act registry.Actor, in acco
 
 func (s *Service) offCommands() []*registry.Command {
 	return []*registry.Command{
-		registry.Def("provider_switch", "Turn provider off",
-			"Turns a built-in provider (claude-code, codex) off or on again, as account_switch does; a provider whose program is not installed is off by itself.",
-			registry.OwnerOnly, s.providerSwitch).Stays(),
 		registry.Def("account_switch", "Turn account off",
 			"Turns an account off or on again: a login of a CLI, on a node too, a connection of a key or an ACP agent. Off, deck gives it no work, the work on it goes on to the next model of its chain and none of its models is offered; on brings back one removed.",
 			registry.OwnerOnly, s.accountSwitch).Stays(),

@@ -122,8 +122,8 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		if len(acc) != 1 {
 			t.Fatalf("the account added stands in the one list: %+v", acc)
 		}
-		if acc[0].Tone == "ok" || !harness.HasVerb(acc[0].Actions, "sign_in") || harness.HasVerb(acc[0].Actions, "check") {
-			t.Fatalf("an account not signed in offers its sign-in and no check yet: %+v", acc)
+		if acc[0].Tone == "ok" || !harness.HasVerb(acc[0].Actions, "sign_in") {
+			t.Fatalf("an account not signed in offers its sign-in: %+v", acc)
 		}
 		if harness.Verb(t, acc[0].Actions, "sign_in")["params"].(map[string]any)["login"] != name {
 			t.Fatalf("Sign in on the card opens the account's sign-in: %+v", acc)
@@ -132,7 +132,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		if err := json.Unmarshal(press(e.Button("", "settings", signin(name), "deck.agent_login", map[string]any{"provider": name}), nil), &l); err != nil || l.URL == "" {
 			t.Fatalf("Sign in of the dialog gives the link: %+v %v", l, err)
 		}
-		if b := harness.BlockData[[]harness.ScreenRow](t, e.Read("", "settings", signin(name)).Block("The link and the code").Data["rows"]); !strings.Contains(fmt.Sprint(b), l.URL) {
+		if b := harness.BlockData[[]harness.ScreenRow](t, e.Read("", "settings", signin(name)).Block("Step 1: open the link").Data["rows"]); !strings.Contains(fmt.Sprint(b), l.URL) {
 			t.Fatalf("the sign-in dialog shows the link of the account: %+v", b)
 		}
 		signIn()
@@ -160,8 +160,13 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	code := func(name, code string) func() {
 		return func() {
-			a := e.Button("", "settings", signin(name), "deck.agent_login_finish", map[string]any{"provider": name})
-			press(a, map[string]any{"code": code})
+			// The dialog's step 2 is a form of the code, its account fixed.
+			var form struct{ Fixed map[string]any }
+			_ = json.Unmarshal(e.View("", "settings", signin(name)).Block("Step 2: enter the code").Data["value"], &form)
+			if form.Fixed["provider"] != name {
+				t.Fatalf("the code goes to the account's sign-in: %+v", form)
+			}
+			press(map[string]any{"command": "deck.agent_login_finish", "params": form.Fixed}, map[string]any{"code": code})
 		}
 	}
 	claudeChecked := func() bool { return true }
@@ -207,7 +212,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	got := list()
 	for name, work := range map[string]string{"claude-code": "master · Reply", "claude-code-2": "deck · widget", "codex": "master · Look into an error"} {
-		if it, ok := got[name]; !ok || it.Tone != "ok" || !strings.Contains(it.Meta, work) || !strings.HasPrefix(it.Text, "Works") {
+		if it, ok := got[name]; !ok || it.Tone != "ok" || !strings.Contains(it.Meta, work) || !strings.HasPrefix(it.Text, "Signed in · Works") {
 			t.Fatalf("the one list shows %s with its work and state: %+v", name, got)
 		}
 	}
@@ -223,8 +228,10 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}) {
 		t.Fatalf("an account is offered only the work it does not have yet: %+v", give)
 	}
-	if harness.HasVerb(got["claude-code"].Actions, "remove") || !harness.HasVerb(got["claude-code-2"].Actions, "remove") {
-		t.Fatal("the CLI's own login stays; another login is removed from the list")
+	for _, name := range []string{"claude-code", "claude-code-2"} {
+		if harness.Verb(t, got[name].Actions, "remove")["command"] != "deck.account_delete" {
+			t.Fatalf("every login is removed alike: %+v", got[name].Actions)
+		}
 	}
 
 	var rename map[string]any
@@ -257,7 +264,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		t.Fatalf("a removed account takes its name for the owner with it: %+v", list())
 	}
 
-	e.Must("deck.provider_switch", map[string]any{"provider": "codex", "off": true}, nil)
+	e.Must("deck.account_switch", map[string]any{"name": "codex", "off": true}, nil)
 	for _, it := range rows("What to add", at(nil)) {
 		if strings.Contains(fmt.Sprint(it.Actions), "codex") {
 			t.Fatalf("a CLI turned off is no account to add: %+v", it)

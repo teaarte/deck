@@ -99,7 +99,7 @@ func TestAnAccountsCardNamesTheModulesOnItAndWhyItIsIdle(t *testing.T) {
 		t.Fatalf("an account no work goes to says why, by the fit: %+v", second)
 	}
 
-	e.Must("deck.provider_switch", map[string]any{"provider": "claude-code", "off": true}, nil)
+	e.Must("deck.account_switch", map[string]any{"name": "claude-code", "off": true}, nil)
 	e.UseModels("one.work", "claude-code-2")
 	if w := worksOn(e, "claude-code-2"); !slices.Contains(w, "one · Work") {
 		t.Fatalf("the work given to the second login shows on its card: %v", w)

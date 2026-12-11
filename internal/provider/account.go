@@ -62,9 +62,8 @@ type Account struct {
 	GiveNotes  []string `json:"give_notes"`
 	Limit      string   `json:"limit,omitempty"`
 	// Quotas are the windows of a subscription's limit, each in words and the percent of it used.
-	Quotas    []Quota `json:"quotas,omitempty"`
-	Builtin   bool    `json:"builtin"`
-	Removable bool    `json:"removable"`
+	Quotas  []Quota `json:"quotas,omitempty"`
+	Builtin bool    `json:"builtin"`
 	// Connection is the connection of an account of type key, as its form edits it.
 	Connection *Connection `json:"connection,omitempty"`
 }

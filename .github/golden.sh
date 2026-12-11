@@ -101,6 +101,9 @@ flows=(
   TestRealBrowserAPressShowsNoDone                      # a press that ends with no line shows nothing
   TestRealBrowserAChatButtonLeavesItsPrompt             # a chat button leaves its prompt in the composer
   TestRealBrowserEveryFullViewHasBack                   # a document, a picture and a folder each have a way back
+  TestRealBrowserMemoryTab                              # Memory apart from Files, a module picked, its facts
+  TestRealBrowserTheModelsTabActsFirst                  # account cards with their marks, used by, one set of buttons
+  TestRealBrowserScheduleAndSpendRead                   # Spent's totals of the period first, Schedule's next runs
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

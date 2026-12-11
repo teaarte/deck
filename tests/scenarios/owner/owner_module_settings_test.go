@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"deck2/internal/fault"
 	"deck2/internal/provider"
@@ -159,6 +160,20 @@ func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 	if m.Name != "Bat" {
 		t.Fatalf("Rename on Deki's tab names Deki: %+v", m)
 	}
+	renamed := tabOf(t, e.View("master", "settings", nil), "Deki")
+	var reset map[string]any
+	for _, b := range renamed.Blocks {
+		var as []map[string]any
+		_ = json.Unmarshal(b.Data["value"], &as)
+		for _, a := range as {
+			if params, _ := a["params"].(map[string]any); fmt.Sprint(params["reset"]) == "true" {
+				reset = a
+			}
+		}
+	}
+	if renamed.Title != "Bat" || reset == nil || strings.Contains(fmt.Sprint(reset["label"]), "Bat") {
+		t.Fatalf("the tab says the new name, and its reset, which brings Deki back, names neither: %q %+v", renamed.Title, reset)
+	}
 }
 
 // TestAModulesRightsHoldItsBudgetAndOpenTheirDetails: Rights holds the module's own daily budget, and a row of a
@@ -228,5 +243,56 @@ func TestAModulesRightsHoldItsBudgetAndOpenTheirDetails(t *testing.T) {
 	ru := e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "right_details", "params": string(raw), "lang": "ru"}).Block(words.In("ru")["Details of a right"])
 	if b, _ := json.Marshal(ru.Items()); strings.Contains(string(b), "Its data") || !strings.Contains(string(b), words.In("ru")["Its data that may go out"]) {
 		t.Fatalf("the details say their words in the owner's language: %s", b)
+	}
+}
+
+// TestAModulesRightsRevokeTheUnusedAfterAYesThatListsThem: the module's own Rights tab asks before it revokes what the
+// module left unused, listing it as the Rights of Settings do, and the press says what it did.
+func TestAModulesRightsRevokeTheUnusedAfterAYesThatListsThem(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	e.Project("reach", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["a.example", "b.example"], "why": "reads the news"}`))
+	e.Clock.Add(15 * 24 * time.Hour)
+	var head []map[string]any
+	_ = json.Unmarshal(e.View("reach", "settings", map[string]any{"tab": "Rights"}).Block("Rights").Data["head"], &head)
+	var revoke map[string]any
+	for _, a := range head {
+		if a["label"] == "Revoke the unused" {
+			revoke = a
+		}
+	}
+	params, _ := revoke["params"].(map[string]any)
+	if revoke["confirm"] != true || revoke["parts"] != "deck.right_unused_list" || params["project"] != "reach" {
+		t.Fatalf("the tab revokes what the module left unused after a yes that lists it: %+v", head)
+	}
+	var parts []map[string]any
+	e.Must("deck.right_unused_list", params, &parts)
+	if len(parts) != 1 || !strings.Contains(fmt.Sprint(parts[0]["name"]), "a.example, b.example") {
+		t.Fatalf("the yes lists the right the revoke takes, with both its sites: %+v", parts)
+	}
+	if code, out := e.Press(revoke); code != 200 || !strings.Contains(string(out), "Rights revoked: 2") {
+		t.Fatalf("the revoke says what it did: %d %s", code, out)
+	}
+}
+
+// TestAModulesDialogsARowOpensHaveNoButtonOfTheirOwn: a dialog a row opens with its params draws no head button, which
+// would open its form with none.
+func TestAModulesDialogsARowOpensHaveNoButtonOfTheirOwn(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("reach", harness.PlainManifest)
+	seen := map[string]any{}
+	for _, tab := range []string{"Models", "Access"} {
+		for _, b := range tabOf(t, e.View("reach", "settings", map[string]any{"tab": tab}), tab).Blocks {
+			if name := fmt.Sprint(b.Fields["name"]); b.Kind == "dialog" {
+				seen[name] = b.Fields["button"]
+			}
+		}
+	}
+	if seen["assign"] != false || seen["edit-folder"] != false {
+		t.Fatalf("the fallbacks of a role and the change of a folder open from their row alone: %v", seen)
+	}
+	if _, ok := seen["secret"]; !ok || seen["secret"] == false {
+		t.Fatalf("a secret of a free name is set from the head of Access: %v", seen)
 	}
 }

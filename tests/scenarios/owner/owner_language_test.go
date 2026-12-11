@@ -275,14 +275,23 @@ func TestDecksListsAndFiltersSpeakTheLanguageOfTheOwner(t *testing.T) {
 		t.Fatalf("a command's title comes in the owner's language: %+v", cmds)
 	}
 	e.WaitState(e.Run(p, "work"), "done")
-	history := e.ScreenBlock("", "schedule", "History", map[string]any{"lang": "ru"})
 	runs := e.ScreenBlock("", "schedule", "Next runs", map[string]any{"lang": "ru"})
 	var filters []struct {
 		Field, Label string
 		Labels       []string
 	}
-	_ = json.Unmarshal(history["filters"], &filters)
-	if len(filters) != 4 || filters[0].Label != "Модуль" || filters[1].Label != "Команда" || filters[2].Label != "Модель" || filters[3].Label != "Состояние" || !slices.Contains(filters[3].Labels, "готово") {
+	for _, b := range tabOf(t, e.View("", "schedule", map[string]any{"tab": "Runs", "lang": "ru"}), "Runs").Blocks {
+		if b.Kind != "filter" {
+			continue
+		}
+		var one []struct {
+			Field, Label string
+			Labels       []string
+		}
+		_ = json.Unmarshal(b.Data["filters"], &one)
+		filters = append(filters, one...)
+	}
+	if len(filters) != 8 || filters[3].Label != "Модуль" || filters[4].Label != "Команда" || filters[5].Label != "Модель" || filters[6].Label != "Состояние" || !slices.Contains(filters[6].Labels, "готово") {
 		t.Fatalf("a filter is named like its column and offers deck's values in words: %+v", filters)
 	}
 	if rows := string(runs["rows"]); !strings.Contains(rows, "после «Работа»") {

@@ -1778,7 +1778,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Modules: a tab that matters only for some params may hide by `when` instead of standing empty.
 - 2026-12-11: a button of deck's own screens may carry `parts` with `confirm`: a read of deck the client calls with
   the button's params and lists before the yes, such as what "Revoke the unused" takes. It is `deck_only`: the format
-  a model reads leaves it out, and a module's manifest with it is read with a warning and saved only without it.
+  a model reads leaves it out, and a module's manifest with it is read with a warning and saved only without it; a
+  module's screen never carries it to the client, and on deck's screens it names a read of deck or deck does not start.
+  Modules: nothing.
+- 2026-12-11: Schedule's Runs filters by module, command, model, state and the outcome of a call in drop-downs at the
+  top of the tab; History and Calls of the gateway have no drop-downs of their own. A button to `deck/schedule` may give
+  `outcome` beside `project`, `command`, `model` and `state`.
   Modules: nothing.
 - 2026-12-11: `provider_switch` is gone; `deck.account_switch {name, off}` turns off or on any account, the
   built-in login of a CLI among them. deck rewrote the stored manifests that called it, `provider` as `name`, and an

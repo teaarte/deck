@@ -14,6 +14,15 @@ import (
 	"deck2/internal/registry"
 )
 
+// parts is the read a confirm lists before the yes: only one of deck's on a screen deck ships, since the client
+// calls it as the owner before any yes.
+func (r *renderer) parts(a manifest.Action) string {
+	if _, ok := r.req.Deck.Read(a.Parts); !ok || !a.Confirm || !r.ownScreen() {
+		return ""
+	}
+	return a.Parts
+}
+
 // rowActions are the buttons of a block that hold for a row; one whose expression fails on the data of the row,
 // such as a field the row lacks, is not on that row.
 func (r *renderer) rowActions(b manifest.Block, it map[string]any) []*manifest.Press {
@@ -93,7 +102,7 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 		return ps
 	}
 	act := &manifest.Press{Label: a.Label, Verb: a.Verb, Icon: a.Icon, Input: a.Input, Primary: a.Primary, Confirm: a.Confirm,
-		Parts: a.Parts, Hold: a.Hold, Chat: a.Chat, Download: a.Download}
+		Parts: r.parts(a), Hold: a.Hold, Chat: a.Chat, Download: a.Download}
 	// A label of an expression says what the button does for this item, such as what it allows from now on.
 	if strings.HasPrefix(a.Label, "=") {
 		if l, err := manifest.Resolve(a.Label, "", env); err == nil && l != nil {

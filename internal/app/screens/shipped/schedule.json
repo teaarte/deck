@@ -2,7 +2,7 @@
   "name": "schedule",
   "icon": "calendar-time",
   "title": "Schedule",
-  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "period": "string", "paid": "string", "sort": "string", "trigger": "integer"},
+  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "outcome": "string", "period": "string", "paid": "string", "sort": "string", "trigger": "integer"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
@@ -55,11 +55,16 @@
         {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
         {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
         {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]},
+        {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "project"},
+        {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command"},
+        {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "model"},
+        {"type": "filter", "title": "State", "icon": "circle-check", "param": "state", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "state"},
+        {"type": "filter", "title": "Outcome", "icon": "arrows-exchange", "param": "outcome", "source": {"from": "deck.calls_list", "input": {"limit": 100}}, "field": "outcome"},
         {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask in the chat",
           "source": {"from": "deck.processes_list", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
             "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",
             "cost": "={'from $0.01': 0.01, 'from $0.10': 0.1, 'from $1': 1}[param.paid ?? ''] ?? 0",
-            "sort": "={'Oldest': 'started', 'Model': 'model', 'Module': 'project', 'What': 'command', 'Most paid': '-cost'}[param.sort ?? ''] ?? '-started'"}}, "filter": ["project", "command", "model", "state"],
+            "sort": "={'Oldest': 'started', 'Model': 'model', 'Module': 'project', 'What': 'command', 'Most paid': '-cost'}[param.sort ?? ''] ?? '-started'"}},
           "description": "Every run, by schedule, by a button or in the chat; a run shows its log and the calls it made.",
           "columns": [
             {"label": "What", "bind": "(title ?? '') != '' ? title : project"},
@@ -75,8 +80,7 @@
             {"verb": "open", "screen": "process", "record": "=id"},
             {"label": "='Stop' + ' ' + ((title ?? '') != '' ? title : project)", "icon": "player-stop", "confirm": true, "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
           ]},
-        {"type": "table", "title": "Calls of the gateway", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"limit": 100, "project": "=param.project ?? ''"}},
-          "filter": ["project", "outcome"],
+        {"type": "table", "title": "Calls of the gateway", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"limit": 100, "project": "=param.project ?? ''", "outcome": "=param.outcome ?? ''"}},
           "description": "The tools and commands the runs called through deck, and how each ended.",
           "empty": "Nothing called through deck yet",
           "columns": [

@@ -315,6 +315,20 @@ func (r *renderer) shipped() bool {
 	return r.deck() || r.req.Manifest == nil || r.req.Manifest.Screen(r.req.Screen.Name) == nil
 }
 
+// ownScreen says the screen drawn is one deck ships, not a module's screen or widget nor an inline block.
+func (r *renderer) ownScreen() bool {
+	if d := r.req.Deck; d != nil {
+		for _, list := range [][]manifest.Screen{d.Screens, d.Project} {
+			for i := range list {
+				if &list[i] == r.req.Screen {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // withParam is an expression environment with the parameters of the screen, or a widget's in, as param.
 func (r *renderer) withParam(env map[string]any) map[string]any {
 	if len(r.req.Screen.Params) == 0 && r.req.In == nil {

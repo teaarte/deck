@@ -368,7 +368,7 @@ func TestFailedRunsStayInTheHistoryOfTheSchedule(t *testing.T) {
 	id := e.Start("films", "voice", map[string]any{"record": recs[0].ID})
 	e.WaitState(id, "done", "error")
 	e.Must("deck.process_dismiss", map[string]any{"process": id}, nil)
-	failed := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"])
+	failed := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": string(harness.MustJSON(map[string]any{"state": "error"}))})["rows"])
 	if len(failed) != 1 || failed[0].Cells[0] != "Voice" || failed[0].ID != float64(id) || failed[0].Tones[3] != "error" || failed[0].Cells[2] != "by a button" {
 		t.Fatalf("the failed run is in the history by its state, closed on the cockpit or not: %+v", failed)
 	}
@@ -463,7 +463,7 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 	if feed, ok := e.Screen("", "cockpit", nil)["b4"]; ok {
 		t.Fatalf("What was lists nothing read or closed, and is not drawn: %s %s", feed["head"], feed["items"])
 	}
-	if runs := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(runs) != 2 {
+	if runs := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": string(harness.MustJSON(map[string]any{"state": "error"}))})["rows"]); len(runs) != 2 {
 		t.Fatalf("the history of the schedule keeps both failed runs: %+v", runs)
 	}
 	notes := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "cockpit", "Notes", nil)["rows"])
@@ -502,7 +502,7 @@ func TestTheOpenFailuresAreThoseNotClosedNorMadeGood(t *testing.T) {
 
 	var open []struct{ ID int64 }
 	e.Must("deck.processes_list", map[string]any{"failed": true}, &open)
-	failed := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"])
+	failed := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": string(harness.MustJSON(map[string]any{"state": "error"}))})["rows"])
 	if len(open) != 1 || open[0].ID != ids[1] || len(failed) != 3 {
 		t.Fatalf("3 failed as the history finds them, 1 open as processes_list gives it: %+v, %d rows", open, len(failed))
 	}
@@ -836,7 +836,7 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 	if len(changes) != 1 || !changes[0].Read || len(notes) != 2 || !notes[0].Read || !notes[1].Read {
 		t.Fatalf("the feed keeps its entries, read: %+v %+v", changes, notes)
 	}
-	if runs := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(runs) != 1 {
+	if runs := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": string(harness.MustJSON(map[string]any{"state": "error"}))})["rows"]); len(runs) != 1 {
 		t.Fatalf("the history of the schedule keeps the failed run: %+v", runs)
 	}
 	if seen, failing := e.HealthSeen("photos", "secret:photos.pexels"); !seen || !failing {

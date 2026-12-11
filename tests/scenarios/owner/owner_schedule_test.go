@@ -45,15 +45,20 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 	}
 	history := func(params string) ([]harness.ScreenRow, []map[string]any) {
 		d := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": params})
-		return harness.BlockData[[]harness.ScreenRow](t, d["rows"]), harness.BlockData[[]map[string]any](t, d["filters"])
+		var filters []map[string]any
+		_ = json.Unmarshal(d["filters"], &filters)
+		return harness.BlockData[[]harness.ScreenRow](t, d["rows"]), filters
 	}
 	rows, filters := history(`{"model": "big"}`)
 	if len(rows) != 2 || slices.ContainsFunc(rows, func(r harness.ScreenRow) bool { return r.Cells[model] != "big" || r.Cells[paid] != 0.5 }) {
 		t.Fatalf("the model in the address leaves only its runs, with the model and what each paid: %+v", rows)
 	}
-	i := slices.IndexFunc(filters, func(f map[string]any) bool { return f["field"] == "model" })
-	if i < 0 || filters[i]["param"] != true || filters[i]["value"] != "big" || !slices.Contains(filters[i]["options"].([]any), any("small")) {
-		t.Fatalf("the model filter is the param of the address, picked, offering the other models too: %+v", filters)
+	if len(filters) != 0 {
+		t.Fatalf("History has no drop-downs of its own: %+v", filters)
+	}
+	top := runsFilters(t, e, `{"model": "big"}`)
+	if f := top["model"]; f == nil || f["value"] != "big" || !slices.Contains(f["options"].([]any), any("small")) {
+		t.Fatalf("the model drop-down at the top of Runs is the param of the address, picked, offering the other models too: %+v", top)
 	}
 	rows, _ = history(`{"model": "small"}`)
 	if len(rows) != 1 || rows[0].Cells[model] != "small" || rows[0].Cells[paid] != "unknown" {
@@ -187,6 +192,21 @@ func TestRunsSortByWhatTheOwnerPicks(t *testing.T) {
 	}
 }
 
+// runsFilters are the drop-downs at the top of the tab Runs, by the param each picks, read with params as the address.
+func runsFilters(t *testing.T, e *harness.Env, params string) map[string]map[string]any {
+	t.Helper()
+	out := map[string]map[string]any{}
+	for _, b := range tabOf(t, e.View("", "schedule", map[string]any{"tab": "Runs", "params": params}), "Runs").Blocks {
+		if b.Kind != "filter" {
+			continue
+		}
+		for _, f := range harness.BlockData[[]map[string]any](t, b.Data["filters"]) {
+			out[fmt.Sprint(f["field"])] = f
+		}
+	}
+	return out
+}
+
 // TestTheErrorLinksLandOnTheFailedRunsOfTheirCommand: History filters by the command and the state of the address, its
 // drop-downs show both, so a link to the errors of a command lists only its failed runs. spec: SCR-024, DSCR-020
 func TestTheErrorLinksLandOnTheFailedRunsOfTheirCommand(t *testing.T) {
@@ -205,16 +225,18 @@ func TestTheErrorLinksLandOnTheFailedRunsOfTheirCommand(t *testing.T) {
 	}
 	history := func(params string) ([]harness.ScreenRow, []map[string]any) {
 		d := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": params})
-		return harness.BlockData[[]harness.ScreenRow](t, d["rows"]), harness.BlockData[[]map[string]any](t, d["filters"])
+		var filters []map[string]any
+		_ = json.Unmarshal(d["filters"], &filters)
+		return harness.BlockData[[]harness.ScreenRow](t, d["rows"]), filters
 	}
 	rows, filters := history(`{"project": "reader", "command": "gather", "state": "error"}`)
 	if len(rows) != 1 {
 		t.Fatalf("the errors of a command list only its failed runs: %+v", rows)
 	}
-	for _, field := range []string{"command", "state"} {
-		i := slices.IndexFunc(filters, func(f map[string]any) bool { return f["field"] == field })
-		if i < 0 || filters[i]["param"] != true || filters[i]["value"] == nil || filters[i]["value"] == "" {
-			t.Fatalf("History shows the %s it is filtered by, the param of the address: %+v", field, filters)
+	top := runsFilters(t, e, `{"project": "reader", "command": "gather", "state": "error"}`)
+	for field, want := range map[string]string{"project": "reader", "command": "gather", "state": "error"} {
+		if f := top[field]; len(filters) != 0 || f == nil || f["value"] != want {
+			t.Fatalf("the drop-downs at the top of Runs show the %s it is filtered by, the param of the address: %+v %+v", field, top, filters)
 		}
 	}
 	if rows, _ = history(`{"project": "reader", "command": "gather"}`); len(rows) != 2 {

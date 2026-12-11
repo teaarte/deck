@@ -391,3 +391,37 @@ func TestThePartsOfAnItemAreGone(t *testing.T) {
 		t.Fatalf("a stored item.parts is a warning on read: %v", read.Warnings)
 	}
 }
+
+// TestAConfirmOfAModuleListsNoReadBeforeTheYes: the client calls the read parts names as the owner before the yes, so
+// a module's button never carries one, not even one an older deck saved; deck's own confirm keeps its read.
+func TestAConfirmOfAModuleListsNoReadBeforeTheYes(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("work", harness.BoardManifest)
+	parts := strings.Replace(harness.BoardManifest, `{"label": "Move", "command": "move"`,
+		`{"label": "Move", "confirm": true, "parts": "deck.project_delete", "command": "move"`, 1)
+	if parts == harness.BoardManifest {
+		t.Fatal("the fixture lost its button Move")
+	}
+	if code, out := e.Call("deck.manifest_save", map[string]any{"project": "work", "manifest": parts}); code != 422 ||
+		!strings.Contains(string(out), "only on deck's own screens") || !strings.Contains(string(out), "parts") {
+		t.Fatalf("a save refuses parts on a module's button: %d %s", code, out)
+	}
+	// A button an older deck saved before parts was refused on a module.
+	e.PlantRevision("work", "manifest.json", parts)
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "work"}, &read)
+	if !slices.ContainsFunc(read.Warnings, func(w string) bool {
+		return strings.Contains(w, "only on deck's own screens") && strings.Contains(w, "parts")
+	}) {
+		t.Fatalf("a stored parts is a warning on read: %v", read.Warnings)
+	}
+	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "a", "status": "todo"}`}, nil)
+	items := e.Read("work", "board", nil).Block("Tasks").Items()
+	if len(items) != 1 || len(items[0].Actions) != 1 || items[0].Actions[0]["confirm"] != true {
+		t.Fatalf("the stored button still asks before its call: %+v", items)
+	}
+	if _, ok := items[0].Actions[0]["parts"]; ok {
+		t.Fatalf("a stored parts of a module never reaches the client: %+v", items[0].Actions[0])
+	}
+}

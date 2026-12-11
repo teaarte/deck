@@ -12,7 +12,7 @@
               {"label": "Rename", "icon": "pencil", "primary": true, "command": "deck.mascot_set", "input": "name"},
               {"label": "Draw a new look", "icon": "brush", "chat": true, "draft": "Draw a new look for you, the mascot of deck, in all six states: "},
               {"label": "Remake from a picture", "icon": "photo-up", "chat": true, "draft": "Remake your look, the mascot of deck, in all six states from the picture I attach."},
-              {"label": "Back to today's Deki", "icon": "arrow-back-up", "confirm": true, "command": "deck.mascot_set", "params": {"reset": "true"}}
+              {"label": "Back to the first look and name", "icon": "arrow-back-up", "confirm": true, "command": "deck.mascot_set", "params": {"reset": "true"}}
             ]}
       ]},
       {"title": "General", "icon": "box", "when": "!project.builtin", "blocks": [
@@ -45,7 +45,7 @@
             ]}
       ]},
       {"title": "Models", "icon": "cpu", "blocks": [
-          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "blocks": [
+          {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "button": false, "blocks": [
             {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
               "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
               "fixed": ["model", "assignments"],
@@ -129,7 +129,7 @@
           {"type": "dialog", "name": "folder", "title": "Add a folder", "icon": "folder-plus", "primary": true, "blocks": [
             {"type": "form", "command": "deck.folder_add",
               "choices": {"node": {"source": {"from": "deck.devices_list", "where": "kind == 'node' && !revoked"}, "value": "name"}}}]},
-          {"type": "dialog", "name": "edit-folder", "title": "Change the folder", "icon": "folder-cog", "blocks": [
+          {"type": "dialog", "name": "edit-folder", "title": "Change the folder", "icon": "folder-cog", "button": false, "blocks": [
             {"type": "form", "command": "deck.folder_add", "fixed": ["name", "node", "replace"],
               "values": {"name": "=param.folder", "path": "=param.path", "node": "=param.node", "replace": "=true"},
               "description": "Another path for this folder; its agent commands work in the new one from their next run."}]},
@@ -177,7 +177,7 @@
               {"label": "Details", "icon": "info-circle", "screen": "settings", "params": {"tab": "Rights", "dialog": "right_details", "right": "=right", "subject": "=subject"}, "when": "declared"}
             ],
             "head": [{"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=rows[0].project"}, "when": "len(rows) > 0"},
-              {"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "params": {"project": "=rows[0].project"},
+              {"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "params": {"project": "=rows[0].project"},
                 "when": "any(rows, .answer == 'always' && .unused_days >= 14)"}]},
           {"type": "table", "title": "Daily budget", "icon": "coin", "source": {"from": "deck.settings_list", "where": "name startsWith 'budget_'"},
             "description": "The most its model calls may use in a day, in tokens and in dollars; past it they wait until midnight. Empty is no budget.",

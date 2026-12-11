@@ -475,12 +475,12 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 		t.Fatalf("a trigger resumes: %s", word)
 	}
 
-	history := e.FilterBlock("", "schedule", "History", map[string]any{"project": "alpha"})
+	history := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": `{"project": "alpha"}`})
 	hrows := harness.BlockData[[]harness.ScreenRow](t, history["rows"])
-	if len(hrows) != 1 || hrows[0].Cells[6] != "alpha" || !strings.Contains(string(history["filters"]), `"value":"alpha"`) {
-		t.Fatalf("the history filters by project: %+v %s", hrows, history["filters"])
+	if len(hrows) != 1 || hrows[0].Cells[6] != "alpha" {
+		t.Fatalf("the history filters by project: %+v", hrows)
 	}
-	if states := harness.BlockData[[]harness.ScreenRow](t, e.FilterBlock("", "schedule", "History", map[string]any{"state": "error"})["rows"]); len(states) != 0 {
+	if states := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": `{"state": "error"}`})["rows"]); len(states) != 0 {
 		t.Fatalf("the history filters by state: %+v", states)
 	}
 	e.Refused("deck.trigger_run", map[string]any{"trigger": 999}, 404, "no trigger")

@@ -73,6 +73,11 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 			return fmt.Errorf("%s: %w", k, err)
 		}
 	}
+	if a.Parts != "" && c.deck {
+		if _, ok := c.catalog.Read(a.Parts); !a.Confirm || c.catalog != nil && !ok {
+			return fmt.Errorf("parts %q: a read of deck that a confirm lists before the yes", a.Parts)
+		}
+	}
 	if err := c.allows(b, a, fields); err != nil {
 		return err
 	}

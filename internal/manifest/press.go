@@ -42,6 +42,8 @@ type Press struct {
 	Pick     string   `json:"pick,omitempty"`
 	Chat     bool     `json:"chat,omitempty"`
 	Download bool     `json:"download,omitempty"`
+	// Draft is the text a new topic of the chat waits with in its input, not sent.
+	Draft string `json:"draft,omitempty"`
 }
 
 // Open is the button of verb open that moves to a screen, with the record it shows when not zero.

@@ -1761,3 +1761,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   or provider, such as the models an account serves; the client draws a row of their marks under the line, those it
   knows.
   Modules: nothing.
+- 2026-12-11: a button with `chat: true` alone may carry `draft`, a text in English: its press opens a new topic of the
+  chat with that text waiting in the input, not sent, so the owner adds words or attaches a picture first. A save no
+  longer refuses such a button as repeating the button of Deki; a `draft` beside a command, a screen or a url is
+  refused.
+  Modules: a button that sends a fixed prompt by `deck.chat_send` the owner should finish first (a picture, details)
+  becomes `{"chat": true, "draft": "<prompt>"}`.

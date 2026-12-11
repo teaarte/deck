@@ -7,12 +7,13 @@ export interface ChatScreen {
   tab?: string;
 }
 
-// ChatWish is what the shell wants of the chat: the owner's screen, which each message carries, the topic asked for
-// until the chat shows it, and the voice wished for a new topic until a composer has the microphone in reach.
+// ChatWish is what the shell wants of the chat: the owner's screen a message carries, the topic asked for until shown,
+// the voice wished for a new topic until a composer has the microphone, the draft until the input holds it.
 interface ChatWish {
   screen: ChatScreen;
   topic?: number | 'new';
   voice: boolean;
+  draft?: string;
 }
 
 const wish = createStore<ChatWish>({ screen: { screen: 'cockpit' }, voice: false });
@@ -37,6 +38,7 @@ export const useChatWish = () => useStore(wish);
 // tookTopic says the chat shows the topic asked for; tookVoice that a composer has the microphone in reach.
 export const tookTopic = () => wish.set({ ...wish.get(), topic: undefined });
 export const tookVoice = () => wish.set({ ...wish.get(), voice: false });
+export const tookDraft = () => wish.set({ ...wish.get(), draft: undefined });
 
 const OPEN = 'deck-chat-open';
 const read = () => {
@@ -57,9 +59,10 @@ export function setChatOpen(v: boolean) {
   open.set(v);
 }
 
-// openTopic shows a topic in the chat panel and opens the panel; a new one waits for the owner's voice.
-export function openTopic(topic: number | 'new') {
-  wish.set({ ...wish.get(), topic, voice: topic === 'new' });
+// openTopic shows a topic in the chat panel and opens the panel; a new one waits for the owner's voice, or with a draft
+// in its input for the owner to finish.
+export function openTopic(topic: number | 'new', draft?: string) {
+  wish.set({ ...wish.get(), topic, voice: topic === 'new' && !draft, draft: topic === 'new' ? draft : undefined });
   setChatOpen(true);
 }
 

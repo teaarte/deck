@@ -539,8 +539,9 @@ type Action struct {
 	Groups string `json:"groups,omitempty"`
 	Notes  string `json:"notes,omitempty"`
 	Logos  string `json:"logos,omitempty"`
-	// Chat opens the chat topic the result of the call names.
-	Chat bool `json:"chat,omitempty"`
+	// Chat opens the chat topic the result of the call names; alone, a new topic, with Draft waiting in its input.
+	Chat  bool   `json:"chat,omitempty"`
+	Draft string `json:"draft,omitempty"`
 	// Download downloads the stored file the result of the call names.
 	Download bool `json:"download,omitempty"`
 	Confirm  bool `json:"confirm,omitempty"`

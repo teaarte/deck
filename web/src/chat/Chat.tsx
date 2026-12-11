@@ -16,7 +16,7 @@ import { Deki, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import s from './chat.module.css';
-import { setTurnLive, tookTopic, useChatWish } from './chatStore';
+import { setTurnLive, tookDraft, tookTopic, useChatWish } from './chatStore';
 import { Composer, type Quoting } from './Composer';
 import { Feed } from './Feed';
 import { Replying } from './Message';
@@ -124,6 +124,13 @@ function Picked({ onReply }: { onReply: (message: number, picked: string) => voi
 // the height of its place, presses and picks its topic through its port.
 export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
   const [text, setText] = useState('');
+  // A draft the shell asks for stands in the input, not sent.
+  const draft = useChatWish().draft;
+  useEffect(() => {
+    if (draft === undefined) return;
+    setText(draft);
+    tookDraft();
+  }, [draft]);
   // model is the one picked for a new topic before its first message.
   const [model, setModel] = useState('');
   const topics = useTopics(value, port);

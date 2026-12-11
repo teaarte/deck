@@ -134,6 +134,7 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 			return nil, failed
 		}
 	case a.Command == "" && a.Chat:
+		act.Draft = text(value(a.Draft))
 	case strings.HasPrefix(a.Screen, "deck/") && !r.deck():
 		act.Screen = strings.TrimPrefix(a.Screen, "deck/")
 		if len(a.Params) > 0 {

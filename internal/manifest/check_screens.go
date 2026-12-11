@@ -433,9 +433,9 @@ func btoi(b bool) int {
 	return 0
 }
 
-// chatOnly warns of a button that only opens the chat, which the button of Deki does on every screen.
+// chatOnly warns of a button that only opens the chat with nothing in its input, as the button of Deki does.
 func (c *screenCheck) chatOnly(where string, a Action) {
-	if a.Chat && a.Command == "" && a.Screen == "" {
+	if a.Chat && a.Command == "" && a.Screen == "" && a.Draft == "" {
 		c.warn("%s %q: a button that only opens the chat repeats the button of Deki, which opens it with this screen in its context; remove it", where, cmp.Or(a.Label, a.Verb))
 	}
 }

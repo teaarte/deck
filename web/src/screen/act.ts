@@ -8,10 +8,10 @@ import { watchRun } from '../ui/actions/pressStore';
 export interface Done { result?: unknown; effect?: Effect }
 
 // act does what a pressed button means and gives the answer of its call, made with the key of the press; a failed call
-// throws. A chat button opens its topic, a download button downloads its file, a following one opens the run it started.
+// throws. A chat button opens its topic, a new one with its draft in the input, a download button downloads its file, a following one opens the run it started.
 export async function act(c: Action, key?: string): Promise<Done> {
   if (c.chat && !c.command && !c.screen) {
-    openTopic('new');
+    openTopic('new', c.draft);
     return {};
   }
   if (c.screen) {

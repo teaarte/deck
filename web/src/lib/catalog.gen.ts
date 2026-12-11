@@ -165,9 +165,13 @@ export interface Action {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -641,9 +645,13 @@ export interface Action1 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -734,9 +742,13 @@ export interface Action2 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -907,9 +919,13 @@ export interface Action3 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -1033,9 +1049,13 @@ export interface Action4 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -1126,9 +1146,13 @@ export interface Action5 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -1565,9 +1589,13 @@ export interface Action6 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -1658,9 +1686,13 @@ export interface Action7 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */
@@ -1751,9 +1783,13 @@ export interface Action8 {
    */
   pick?: string;
   /**
-   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it.
+   * With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft.
    */
   chat?: boolean;
+  /**
+   * With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending.
+   */
+  draft?: string;
   /**
    * With a command, the result names a stored file (file), which the client downloads.
    */

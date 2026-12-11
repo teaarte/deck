@@ -200,7 +200,8 @@ to pick and how they fit.
   an external call the row shows names it in `allows` (the press is the owner's
   yes to exactly that call) — not for calls that spend money or change a skill. A row of the module's own collection
   may carry `{"label": "Delete", "command": "deck.record_delete"}`. No button only opens the chat: Deki's button is
-  on every screen. A board drag presses the button whose `input` is `status`; a focus list (`"focus": true`) is a
+  on every screen; `{"chat": true, "draft": "<English prompt>"}` opens a new topic with the prompt in its input, not
+  sent, for the owner to finish. A board drag presses the button whose `input` is `status`; a focus list (`"focus": true`) is a
   queue the owner goes through; buttons over a whole list go in its `head`.
   A command the owner fills in by hand is a `form` (`{"type": "form", "command": "score"}`); on a record page
   `{"type": "form", "command": "deck.record_update"}` edits the record. `{"type": "document", "document": "…"}`

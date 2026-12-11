@@ -64,7 +64,7 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 		}
 	}
 	values := map[string]string{"screen": a.Screen, "record": a.Record, "project": a.Project, "until": a.Until,
-		"options": a.Options, "groups": a.Groups, "notes": a.Notes, "logos": a.Logos}
+		"options": a.Options, "groups": a.Groups, "notes": a.Notes, "logos": a.Logos, "draft": a.Draft}
 	for k, v := range a.Params {
 		values["param "+strconv.Quote(k)] = v
 	}
@@ -80,6 +80,8 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 		c.warn("screen %q: a button's undo is gone, deck offers no Undo after a press; save the manifest without it", c.screen.Name)
 	}
 	switch n := btoi(a.Command != "") + btoi(a.Screen != "") + btoi(a.URL != ""); {
+	case a.Draft != "" && (!a.Chat || n > 0):
+		return errors.New("draft is the text a new topic of the chat opens with: it goes with chat alone")
 	case a.Chat && (a.Screen != "" || n == 0 && len(a.Params) > 0):
 		return errors.New("chat opens the topic its command made; a screen opens without it")
 	case n == 0 && a.Chat:

@@ -665,6 +665,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -1038,6 +1041,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -1937,6 +1943,9 @@
                     "download": {
                       "type": "boolean"
                     },
+                    "draft": {
+                      "type": "string"
+                    },
                     "from_block": {
                       "items": {
                         "type": "string"
@@ -2063,6 +2072,9 @@
               "download": {
                 "type": "boolean"
               },
+              "draft": {
+                "type": "string"
+              },
               "from_block": {
                 "items": {
                   "type": "string"
@@ -2174,6 +2186,9 @@
               "download": {
                 "type": "boolean"
               },
+              "draft": {
+                "type": "string"
+              },
               "from_block": {
                 "items": {
                   "type": "string"
@@ -2284,6 +2299,9 @@
               },
               "download": {
                 "type": "boolean"
+              },
+              "draft": {
+                "type": "string"
               },
               "from_block": {
                 "items": {
@@ -2436,6 +2454,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -2629,6 +2650,9 @@
                               "download": {
                                 "type": "boolean"
                               },
+                              "draft": {
+                                "type": "string"
+                              },
                               "from_block": {
                                 "items": {
                                   "type": "string"
@@ -2753,6 +2777,9 @@
                                   },
                                   "download": {
                                     "type": "boolean"
+                                  },
+                                  "draft": {
+                                    "type": "string"
                                   },
                                   "from_block": {
                                     "items": {
@@ -2888,6 +2915,9 @@
                         },
                         "download": {
                           "type": "boolean"
+                        },
+                        "draft": {
+                          "type": "string"
                         },
                         "from_block": {
                           "items": {
@@ -3043,6 +3073,9 @@
                         "download": {
                           "type": "boolean"
                         },
+                        "draft": {
+                          "type": "string"
+                        },
                         "from_block": {
                           "items": {
                             "type": "string"
@@ -3159,6 +3192,9 @@
                               },
                               "download": {
                                 "type": "boolean"
+                              },
+                              "draft": {
+                                "type": "string"
                               },
                               "from_block": {
                                 "items": {
@@ -3282,6 +3318,9 @@
                         },
                         "download": {
                           "type": "boolean"
+                        },
+                        "draft": {
+                          "type": "string"
                         },
                         "from_block": {
                           "items": {
@@ -3442,6 +3481,9 @@
                               },
                               "download": {
                                 "type": "boolean"
+                              },
+                              "draft": {
+                                "type": "string"
                               },
                               "from_block": {
                                 "items": {
@@ -3613,6 +3655,9 @@
               },
               "download": {
                 "type": "boolean"
+              },
+              "draft": {
+                "type": "string"
               },
               "from_block": {
                 "items": {
@@ -3801,6 +3846,9 @@
                             "download": {
                               "type": "boolean"
                             },
+                            "draft": {
+                              "type": "string"
+                            },
                             "from_block": {
                               "items": {
                                 "type": "string"
@@ -3925,6 +3973,9 @@
                                 },
                                 "download": {
                                   "type": "boolean"
+                                },
+                                "draft": {
+                                  "type": "string"
                                 },
                                 "from_block": {
                                   "items": {
@@ -4060,6 +4111,9 @@
                       },
                       "download": {
                         "type": "boolean"
+                      },
+                      "draft": {
+                        "type": "string"
                       },
                       "from_block": {
                         "items": {
@@ -4224,6 +4278,9 @@
               },
               "download": {
                 "type": "boolean"
+              },
+              "draft": {
+                "type": "string"
               },
               "from_block": {
                 "items": {
@@ -4685,6 +4742,9 @@
                               "download": {
                                 "type": "boolean"
                               },
+                              "draft": {
+                                "type": "string"
+                              },
                               "from_block": {
                                 "items": {
                                   "type": "string"
@@ -4809,6 +4869,9 @@
                                   },
                                   "download": {
                                     "type": "boolean"
+                                  },
+                                  "draft": {
+                                    "type": "string"
                                   },
                                   "from_block": {
                                     "items": {
@@ -4944,6 +5007,9 @@
                         },
                         "download": {
                           "type": "boolean"
+                        },
+                        "draft": {
+                          "type": "string"
                         },
                         "from_block": {
                           "items": {
@@ -5209,6 +5275,9 @@
                               "download": {
                                 "type": "boolean"
                               },
+                              "draft": {
+                                "type": "string"
+                              },
                               "from_block": {
                                 "items": {
                                   "type": "string"
@@ -5333,6 +5402,9 @@
                                   },
                                   "download": {
                                     "type": "boolean"
+                                  },
+                                  "draft": {
+                                    "type": "string"
                                   },
                                   "from_block": {
                                     "items": {
@@ -5468,6 +5540,9 @@
                         },
                         "download": {
                           "type": "boolean"
+                        },
+                        "draft": {
+                          "type": "string"
                         },
                         "from_block": {
                           "items": {
@@ -5705,6 +5780,9 @@
                     "download": {
                       "type": "boolean"
                     },
+                    "draft": {
+                      "type": "string"
+                    },
                     "from_block": {
                       "items": {
                         "type": "string"
@@ -5856,6 +5934,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -6017,6 +6098,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -6187,6 +6271,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -6309,6 +6396,9 @@
                         },
                         "download": {
                           "type": "boolean"
+                        },
+                        "draft": {
+                          "type": "string"
                         },
                         "from_block": {
                           "items": {
@@ -6457,6 +6547,9 @@
                   },
                   "download": {
                     "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "string"
                   },
                   "from_block": {
                     "items": {
@@ -7427,6 +7520,9 @@
                 "download": {
                   "type": "boolean"
                 },
+                "draft": {
+                  "type": "string"
+                },
                 "from_block": {
                   "items": {
                     "type": "string"
@@ -7543,6 +7639,9 @@
                 },
                 "download": {
                   "type": "boolean"
+                },
+                "draft": {
+                  "type": "string"
                 },
                 "from_block": {
                   "items": {
@@ -8648,6 +8747,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -8827,6 +8929,9 @@
                 "download": {
                   "type": "boolean"
                 },
+                "draft": {
+                  "type": "string"
+                },
                 "from_block": {
                   "items": {
                     "type": "string"
@@ -8946,6 +9051,9 @@
                 },
                 "download": {
                   "type": "boolean"
+                },
+                "draft": {
+                  "type": "string"
                 },
                 "from_block": {
                   "items": {
@@ -10208,6 +10316,9 @@
               "download": {
                 "type": "boolean"
               },
+              "draft": {
+                "type": "string"
+              },
               "from_block": {
                 "items": {
                   "type": "string"
@@ -10318,6 +10429,9 @@
               },
               "download": {
                 "type": "boolean"
+              },
+              "draft": {
+                "type": "string"
               },
               "from_block": {
                 "items": {
@@ -10432,6 +10546,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -11803,6 +11920,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -11988,6 +12108,9 @@
                   },
                   "download": {
                     "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "string"
                   },
                   "from_block": {
                     "items": {
@@ -12178,6 +12301,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -12364,6 +12490,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -12544,6 +12673,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -12730,6 +12862,9 @@
                     },
                     "download": {
                       "type": "boolean"
+                    },
+                    "draft": {
+                      "type": "string"
                     },
                     "from_block": {
                       "items": {
@@ -15070,6 +15205,9 @@
               "download": {
                 "type": "boolean"
               },
+              "draft": {
+                "type": "string"
+              },
               "from_block": {
                 "items": {
                   "type": "string"
@@ -17140,6 +17278,9 @@
                 "download": {
                   "type": "boolean"
                 },
+                "draft": {
+                  "type": "string"
+                },
                 "from_block": {
                   "items": {
                     "type": "string"
@@ -18916,6 +19057,9 @@
                   "download": {
                     "type": "boolean"
                   },
+                  "draft": {
+                    "type": "string"
+                  },
                   "from_block": {
                     "items": {
                       "type": "string"
@@ -20336,6 +20480,9 @@
               "download": {
                 "type": "boolean"
               },
+              "draft": {
+                "type": "string"
+              },
               "from_block": {
                 "items": {
                   "type": "string"
@@ -20665,6 +20812,9 @@
                 "download": {
                   "type": "boolean"
                 },
+                "draft": {
+                  "type": "string"
+                },
                 "from_block": {
                   "items": {
                     "type": "string"
@@ -20834,6 +20984,9 @@
                   },
                   "download": {
                     "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "string"
                   },
                   "from_block": {
                     "items": {
@@ -21044,6 +21197,9 @@
                   },
                   "download": {
                     "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "string"
                   },
                   "from_block": {
                     "items": {

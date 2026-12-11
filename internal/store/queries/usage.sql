@@ -91,10 +91,13 @@ FROM llm_call WHERE project_id = sqlc.arg(project_id) AND created_at >= sqlc.arg
 
 
 -- name: ModuleSpendSince :one
--- What a module's calls not refused used since a time: the tokens of every call, the dollars of those not on a subscription.
-SELECT CAST(COALESCE(sum(gen_ai_usage_input_tokens + gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens,
-    CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd
-FROM llm_call WHERE workspace_id = sqlc.arg(workspace_id) AND created_at >= sqlc.arg(since) AND project_id = sqlc.arg(project_id) AND refused = 0;
+-- What a module's calls not refused used since a time: the tokens of every call, the dollars of those not on a subscription,
+-- and how many paid calls of a connection not local had no price.
+SELECT CAST(COALESCE(sum(l.gen_ai_usage_input_tokens + l.gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens,
+    CAST(COALESCE(sum(CASE WHEN l.subscription = 0 THEN l.cost_usd END), 0) AS REAL) AS cost_usd,
+    CAST(count(*) FILTER (WHERE l.cost_usd IS NULL AND l.subscription = 0 AND COALESCE(c.local, 0) = 0) AS INTEGER) AS unpriced
+FROM llm_call l LEFT JOIN connection c ON c.id = l.connection_id
+WHERE l.workspace_id = sqlc.arg(workspace_id) AND l.created_at >= sqlc.arg(since) AND l.project_id = sqlc.arg(project_id) AND l.refused = 0;
 
 
 -- name: ListProjectHolds :many

@@ -153,6 +153,41 @@ func TestADollarBudgetCountsOnlyPaidCalls(t *testing.T) {
 	}
 }
 
+// TestAnUnpricedPaidCallSpendsADollarBudget: spec: MDL-051. A paid call of a model deck has no price for may have
+// spent any sum: under budget_usd alone the module's next call is refused as past its budget.
+func TestAnUnpricedPaidCallSpendsADollarBudget(t *testing.T) {
+	t.Parallel()
+	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/v1/chat/completions": func(int, map[string]any) (int, string, string) {
+			return 200, "application/json", harness.TextReply("done").Body
+		},
+	})
+	e := harness.New(t)
+	e.Must("deck.connection_set", map[string]any{"name": "custom", "api": "openai", "url": api.URL + "/v1", "key": "sk-or-custom"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "custom", "model": "house-model", "name": "house"}, nil)
+	e.Project("films", harness.Declared(harness.ScriptManifest("media", "",
+		`, "rights": [{"right": "money", "what": ["custom"], "why": "calls models"}]`)))
+	e.SaveScript("films", "scripts/main.py", modelScript)
+	e.Must("deck.setting_set", map[string]any{"name": "budget_usd", "value": "100", "project": "films"}, nil)
+	call := func() map[string]any {
+		t.Helper()
+		body := `{"model": "house-model", "messages": [{"role": "user", "content": "hi"}]}`
+		got := e.WaitState(e.Start("films", "media", map[string]any{"key": "custom/chat/completions", "other": body}), "done", "error")
+		var out map[string]any
+		if got.State != "done" || json.Unmarshal(got.Result, &out) != nil {
+			t.Fatalf("the script ran: %+v %+v", got, e.Fault(got.ID))
+		}
+		return out
+	}
+	if out := call(); out["status"] != 200.0 {
+		t.Fatalf("the first call goes: %+v", out)
+	}
+	out := call()
+	if answer, _ := out["answer"].(string); out["status"] != 429.0 || !strings.Contains(answer, "films spent its daily budget of $100.00") {
+		t.Fatalf("the call after an unpriced paid one is refused as past the budget: %+v", out)
+	}
+}
+
 // TestAddForTodayLetsAModuleGoOn: spec: MDL-051. Today's attention has the module over its budget with Add for
 // today; the press wakes its held turn and the row leaves, and spending as much again holds it again.
 func TestAddForTodayLetsAModuleGoOn(t *testing.T) {

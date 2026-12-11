@@ -214,9 +214,11 @@ func (q *Queries) LogModelCall(ctx context.Context, arg LogModelCallParams) erro
 }
 
 const moduleSpendSince = `-- name: ModuleSpendSince :one
-SELECT CAST(COALESCE(sum(gen_ai_usage_input_tokens + gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens,
-    CAST(COALESCE(sum(CASE WHEN subscription = 0 THEN cost_usd END), 0) AS REAL) AS cost_usd
-FROM llm_call WHERE workspace_id = ?1 AND created_at >= ?2 AND project_id = ?3 AND refused = 0
+SELECT CAST(COALESCE(sum(l.gen_ai_usage_input_tokens + l.gen_ai_usage_output_tokens), 0) AS INTEGER) AS tokens,
+    CAST(COALESCE(sum(CASE WHEN l.subscription = 0 THEN l.cost_usd END), 0) AS REAL) AS cost_usd,
+    CAST(count(*) FILTER (WHERE l.cost_usd IS NULL AND l.subscription = 0 AND COALESCE(c.local, 0) = 0) AS INTEGER) AS unpriced
+FROM llm_call l LEFT JOIN connection c ON c.id = l.connection_id
+WHERE l.workspace_id = ?1 AND l.created_at >= ?2 AND l.project_id = ?3 AND l.refused = 0
 `
 
 type ModuleSpendSinceParams struct {
@@ -226,15 +228,17 @@ type ModuleSpendSinceParams struct {
 }
 
 type ModuleSpendSinceRow struct {
-	Tokens  int64
-	CostUsd float64
+	Tokens   int64
+	CostUsd  float64
+	Unpriced int64
 }
 
-// What a module's calls not refused used since a time: the tokens of every call, the dollars of those not on a subscription.
+// What a module's calls not refused used since a time: the tokens of every call, the dollars of those not on a subscription,
+// and how many paid calls of a connection not local had no price.
 func (q *Queries) ModuleSpendSince(ctx context.Context, arg ModuleSpendSinceParams) (ModuleSpendSinceRow, error) {
 	row := q.db.QueryRowContext(ctx, moduleSpendSince, arg.WorkspaceID, arg.Since, arg.ProjectID)
 	var i ModuleSpendSinceRow
-	err := row.Scan(&i.Tokens, &i.CostUsd)
+	err := row.Scan(&i.Tokens, &i.CostUsd, &i.Unpriced)
 	return i, err
 }
 

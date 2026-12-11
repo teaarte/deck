@@ -295,6 +295,9 @@ func (s *Service) projectMemory(ctx context.Context, p db.Project, ws map[string
 		title, icon, _ := manifest.Nav(p.Name, m, manifest.Words(ws, m, registry.Lang(ctx)))
 		row.Title, row.Icon = title, cmpOr(icon, row.Icon)
 	}
+	if p.Builtin == 1 {
+		row.Title = settings.MascotName(ctx, s.St.Q, p.WorkspaceID, registry.Lang(ctx))
+	}
 	var ls []lessonRow
 	for _, r := range rows {
 		if row.Changed == "" {
@@ -392,6 +395,6 @@ func (s *Service) mapCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("memory_map", "Memory map",
 			"The parts of deck's memory: the memory of the owner and of each project (its title and icon, facts of the owner's words, lessons, lines of its index of 150, its last change) with its lessons, summaries of topics, skills, the commands the master's triggers start (their work and the models to pick, triggers, schedules, last run), and the agents' own memory (off) with the settings that turn it off; each part names the parts it feeds.",
-			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models, events.Health),
+			registry.OwnerSide, s.memoryMap).On(events.Documents, events.Processes, events.Projects, events.Triggers, events.Assignments, events.Models, events.Health, events.Settings),
 	}
 }

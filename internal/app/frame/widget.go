@@ -40,14 +40,14 @@ func (s *Service) widgetModels(ctx context.Context, workspace int64) func(projec
 
 // lookOf gives the button of a module's card that asks the master in the chat to make its widget live, on the model
 // of the role widget for the module, else for the workspace, else the master's.
-func (s *Service) lookOf(ctx context.Context, workspace int64, deckWords map[string]string) func(project int64) *manifest.Press {
+func (s *Service) lookOf(ctx context.Context, workspace int64, deckWords map[string]string, named func(map[string]string, string) string) func(project int64) *manifest.Press {
 	model := s.widgetModels(ctx, workspace)
 	return func(project int64) *manifest.Press {
 		params := map[string]any{"text": manifest.Tr(deckWords, "Make the widget of this module live from its data by the widgets skill: its blocks and a skin of how it lives, never the card's shell.")}
 		if m := model(project); m != "" {
 			params["model"] = m
 		}
-		return &manifest.Press{Label: manifest.Tr(deckWords, "Deki makes its look"), Icon: "sparkles",
+		return &manifest.Press{Label: named(deckWords, manifest.Tr(deckWords, "Deki makes its look")), Icon: "sparkles",
 			Command: registry.Deck("chat_send"), Params: params, Chat: true}
 	}
 }

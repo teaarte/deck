@@ -23,7 +23,7 @@ func (s *Service) dockPin(ctx context.Context, act registry.Actor, in dockPinIn)
 		return nil, err
 	}
 	if p.Builtin != 0 {
-		return nil, registry.Invalid("the master stands in the dock as Deki and is not pinned")
+		return nil, registry.Invalid("the master stands in the dock as %s and is not pinned", settings.MascotName(ctx, s.St.Q, act.Workspace, ""))
 	}
 	var dock []int64
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {

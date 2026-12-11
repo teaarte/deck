@@ -436,11 +436,11 @@ func (s *Service) icons(ctx context.Context, act registry.Actor) func(string) st
 
 // titles give the title of a project by its name in the owner's words; deck's own work is Deki.
 func (s *Service) titles(ctx context.Context, act registry.Actor, in spendDaysListIn) func(string) string {
-	ws := words.In(registry.Lang(ctx))
+	ws, named := words.In(registry.Lang(ctx)), settings.Named(ctx, s.St.Q, act.Workspace)
 	seen := map[string]string{}
 	return func(name string) string {
 		if name == "" {
-			return manifest.Tr(ws, "Deki")
+			return named(ws, manifest.Tr(ws, "Deki"))
 		}
 		if t, ok := seen[name]; ok {
 			return t
@@ -467,7 +467,7 @@ func (s *Service) Commands() []*registry.Command {
 			registry.OwnerSide, s.spendList).Brief("project", "command", "model", "cost_usd").On(events.Usage),
 		registry.Read("spend_days_list", "Spend by day",
 			"Gives the tokens, calls and cost of model calls of the last days: a row for every day, or the totals of each provider or project with their share; by provider also the runs each model did, the account it spends on with the line of its limits.",
-			registry.OwnerSide, s.spendDaily).Brief("day", "account", "cost_usd").On(events.Usage, events.Processes, events.Projects).
+			registry.OwnerSide, s.spendDaily).Brief("day", "account", "cost_usd").On(events.Usage, events.Processes, events.Projects, events.Settings).
 			Follows(registry.Deck("models_list")),
 	)
 }

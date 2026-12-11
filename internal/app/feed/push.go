@@ -162,6 +162,7 @@ func (s *Service) pushSources(hidden bool) []pushSource {
 			func(ctx context.Context, ws int64, cursor string) []pushItem {
 				ns, _ := s.St.Q.ListNotesAfter(ctx, db.ListNotesAfterParams{WorkspaceID: ws, ID: id(cursor)})
 				var items []pushItem
+				named := settings.Named(ctx, s.St.Q, ws)
 				for _, row := range ns {
 					n := row.Feed
 					url := "/#/deck/cockpit"
@@ -174,7 +175,8 @@ func (s *Service) pushSources(hidden bool) []pushSource {
 						url += fmt.Sprintf("/%d", n.RecordID.Int64)
 					}
 					say := sayOf(ctx, ws, n.ProcessID.Int64)
-					items = append(items, pushItem{s.pushText(ctx, say, hidden, n.ProjectID, row.ProjectName, deckText(say, n.Kind, n.Author, n.Text), url), fmt.Sprint(n.ID)})
+					text := deckText(named, say, n.Kind, n.Author, n.Text)
+					items = append(items, pushItem{s.pushText(ctx, say, hidden, n.ProjectID, row.ProjectName, text, url), fmt.Sprint(n.ID)})
 				}
 				return items
 			}},

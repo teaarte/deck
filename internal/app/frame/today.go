@@ -183,8 +183,9 @@ func (s *Service) start(ctx context.Context, act registry.Actor) ([]todayLineVie
 	if set, err := s.moduleSetUp(ctx, act); err != nil || set {
 		return []todayLineView{}, err
 	}
-	return []todayLineView{{ID: "setup", Kind: "setup", Title: tr("Set deck up with Deki"),
-		Text: tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you"), Icon: "sparkles",
+	named := settings.Named(ctx, s.St.Q, act.Workspace)
+	return []todayLineView{{ID: "setup", Kind: "setup", Title: named(ws, tr("Set deck up with Deki")),
+		Text: named(ws, tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you")), Icon: "sparkles",
 		Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
 			Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}}}, nil
 }

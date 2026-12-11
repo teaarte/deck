@@ -292,6 +292,26 @@ func MascotName(ctx context.Context, q *db.Queries, workspace int64, lang string
 	return cmp.Or(v, words.In(lang)["Deki"], "Deki")
 }
 
+// Named puts the owner's name of the mascot for its default, Deki or its word in ws, in a text of deck's words; the
+// setting is read once, at the first text that names Deki. spec: SCR-038
+func Named(ctx context.Context, q *db.Queries, workspace int64) func(ws map[string]string, text string) string {
+	var name *string
+	return func(ws map[string]string, text string) string {
+		def := cmp.Or(ws["Deki"], "Deki")
+		if !strings.Contains(text, def) && !strings.Contains(text, "Deki") {
+			return text
+		}
+		if name == nil {
+			v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: mascotKey})
+			name = &v
+		}
+		if *name == "" {
+			return text
+		}
+		return strings.NewReplacer(def, *name, "Deki", *name).Replace(text)
+	}
+}
+
 // SetMascotName names the mascot of the workspace.
 func SetMascotName(ctx context.Context, q *db.Queries, workspace int64, name string) error {
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: mascotKey, Value: name})

@@ -27,6 +27,7 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/process"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
@@ -169,11 +170,11 @@ type feedView struct {
 // FeedFailure is the kind of a failure among the lines of the feed.
 const FeedFailure = "failure"
 
-// deckText is the text of a line of the feed in the owner's words when deck wrote it: a change made without the owner
-// or a note of deck; a note of a module or the master is theirs as they wrote it.
-func deckText(ws map[string]string, kind, author, text string) string {
+// deckText is the text of a line of the feed in the owner's words, Deki by its name, when deck wrote it: a change
+// made without the owner or a note of deck; a note of a module or the master is theirs as they wrote it.
+func deckText(named func(map[string]string, string) string, ws map[string]string, kind, author, text string) string {
 	if kind == store.FeedChange || author == "deck" {
-		return manifest.TrText(ws, text)
+		return named(ws, manifest.TrText(ws, text))
 	}
 	return text
 }
@@ -186,7 +187,7 @@ type notePart struct {
 }
 
 // parts fills in the notes of the cause of f, its own first, and their projects.
-func (r *feedView) parts(f db.Feed, names map[int64]string, ws map[string]string) {
+func (r *feedView) parts(f db.Feed, names map[int64]string, ws map[string]string, named func(map[string]string, string) string) {
 	var more []struct {
 		ProjectID int64  `json:"project_id"`
 		Author    string `json:"author"`
@@ -195,7 +196,7 @@ func (r *feedView) parts(f db.Feed, names map[int64]string, ws map[string]string
 	_ = json.Unmarshal([]byte(f.Parts), &more)
 	r.Parts = []notePart{{Project: r.Project, Author: r.Author, Text: r.Text}}
 	for _, m := range more {
-		r.Parts = append(r.Parts, notePart{Project: names[m.ProjectID], Author: m.Author, Text: deckText(ws, store.FeedNote, m.Author, m.Text)})
+		r.Parts = append(r.Parts, notePart{Project: names[m.ProjectID], Author: m.Author, Text: deckText(named, ws, store.FeedNote, m.Author, m.Text)})
 	}
 	for _, p := range r.Parts {
 		if !slices.Contains(r.Projects, p.Project) {
@@ -209,7 +210,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 	if err != nil {
 		return nil, err
 	}
-	titled := s.titles(act.Workspace)
+	titled, named := s.titles(act.Workspace), settings.Named(ctx, s.St.Q, act.Workspace)
 	if in.Kind == FeedFailure {
 		fails, err := s.failures(ctx, act, in)
 		slices.SortStableFunc(fails, func(a, b feedView) int { return strings.Compare(b.CreatedAt, a.CreatedAt) })
@@ -240,13 +241,13 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 			ws = words.In(s.Langs.LangOf(ctx, act.Workspace, f.ProcessID.Int64))
 			langs[f.ProcessID.Int64] = ws
 		}
-		r := feedView{ID: f.ID, Kind: f.Kind, Project: names[f.ProjectID], Author: f.Author, Text: deckText(ws, f.Kind, f.Author, f.Text), Screen: f.Screen,
+		r := feedView{ID: f.ID, Kind: f.Kind, Project: names[f.ProjectID], Author: f.Author, Text: deckText(named, ws, f.Kind, f.Author, f.Text), Screen: f.Screen,
 			Record: f.RecordID.Int64, Buttons: []manifest.Press{}, CanUndo: f.Command != "" && !f.UndoneAt.Valid, Undone: f.UndoneAt.Valid,
 			Read: f.ReadAt.Valid, CanRead: f.Kind != FeedFailure && !f.ReadAt.Valid, CreatedAt: f.CreatedAt, Repeats: f.Repeats}
 		r.Module = titled(ctx, r.Project)
 		if f.Cause != "" {
 			r.Cause = f.Cause
-			r.parts(f, names, ws)
+			r.parts(f, names, ws, named)
 		}
 		if f.Kind == store.FeedChange && f.Repeats > 1 {
 			parts, undo, err := process.ChangeLine(ctx, s.St.Q, f)
@@ -254,7 +255,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 				return nil, err
 			}
 			for i, p := range parts {
-				parts[i] = manifest.TrText(ws, p)
+				parts[i] = named(ws, manifest.TrText(ws, p))
 			}
 			r.Text, r.CanUndo = strings.Join(parts, "; "), undo && !f.UndoneAt.Valid
 		}
@@ -344,7 +345,7 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 			return nil, err
 		}
 	}
-	ws := words.In(registry.Lang(ctx))
+	ws, named := words.In(registry.Lang(ctx)), settings.Named(ctx, s.St.Q, act.Workspace)
 	var out []feedView
 	for _, p := range runs {
 		text := cmp.Or(p.Title, p.Command)
@@ -367,18 +368,18 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
 		}
-		v.Hint = manifest.TrText(ws, v.Hint)
+		v.Hint = named(ws, manifest.TrText(ws, v.Hint))
 		out = append(out, v)
 	}
 	for _, c := range checks {
 		h := fnv.New32a()
 		h.Write([]byte(c.Project + "\x00" + c.Subject))
 		out = append(out, feedView{ID: -(int64(1)<<40 + int64(h.Sum32())), Kind: FeedFailure, Project: c.Project, Author: "deck",
-			Text: manifest.TrText(ws, failingCheck(c.Kind, c.Subject, c.Title)), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
+			Text: named(ws, manifest.TrText(ws, failingCheck(c.Kind, c.Subject, c.Title))), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
 			Error: c.Error, Check: c.Subject, DeckScreen: true, SelfCheck: c.SelfCheck, Role: c.Role, Command: c.Command,
 			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, ChoiceOptions: options(c.Choices, c.ChoiceLabels), Trigger: c.Trigger,
 			Open:    manifest.Open("settings", 0).With(map[string]any{"tab": "Health"}),
-			Hint:    manifest.TrText(ws, checkHint(c.Kind)),
+			Hint:    named(ws, manifest.TrText(ws, checkHint(c.Kind))),
 			Running: c.Trigger != 0 && slices.ContainsFunc(open, func(o db.Process) bool { return o.TriggerID.Int64 == c.Trigger })})
 	}
 	return out, nil
@@ -656,7 +657,7 @@ func (s *Service) feedCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("feed_list", "Feed",
 			"Lists the owner's feed, newest first: notes written with owner_notify, with the screen each opens and its buttons, changes made without the owner, with whether they can be undone, and with failures the open failures.",
-			registry.OwnerSide, s.feedList).Brief("id", "text", "read").On(events.Feed, events.Processes, events.Asks, events.Projects, events.Documents, events.Health, events.Secrets, events.Models, events.Assignments, events.Triggers),
+			registry.OwnerSide, s.feedList).Brief("id", "text", "read").On(events.Feed, events.Processes, events.Asks, events.Projects, events.Documents, events.Health, events.Secrets, events.Models, events.Assignments, events.Triggers, events.Settings),
 		registry.Def("feed_undo", "Undo",
 			"Undoes a change made without the owner, unless the document changed since.",
 			registry.OwnerOnly, s.feedUndo).Stays(),

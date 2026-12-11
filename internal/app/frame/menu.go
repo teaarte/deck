@@ -128,7 +128,8 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	open, _ := s.St.Q.ListOpenProcesses(ctx, db.ListOpenProcessesParams{WorkspaceID: act.Workspace})
 	triggers, _ := s.St.Q.ListWorkspaceTriggers(ctx, db.ListWorkspaceTriggersParams{WorkspaceID: act.Workspace})
 	theme := s.Theme(ctx, act.Workspace)
-	look := s.lookOf(ctx, act.Workspace, deckWords)
+	named := settings.Named(ctx, s.St.Q, act.Workspace)
+	look := s.lookOf(ctx, act.Workspace, deckWords, named)
 	pinned, shown := settings.Dock(ctx, s.St.Q, act.Workspace), map[int64]string{}
 	for _, p := range ps {
 		m := ms[p.ID]
@@ -153,7 +154,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			}
 		}
 		if p.Builtin == 1 {
-			e.Title = settings.MascotName(ctx, s.St.Q, act.Workspace, registry.Lang(ctx))
+			e.Title = named(deckWords, manifest.Tr(deckWords, "Deki"))
 			out.Master = &e
 			continue
 		}

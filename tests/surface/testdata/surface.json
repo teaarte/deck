@@ -9254,7 +9254,8 @@
         "secrets",
         "models",
         "assignments",
-        "triggers"
+        "triggers",
+        "settings"
       ],
       "traits": [
         "brief:id,text,read",
@@ -11741,7 +11742,8 @@
         "triggers",
         "assignments",
         "models",
-        "health"
+        "health",
+        "settings"
       ],
       "traits": [
         "fields:days,fields",
@@ -20067,7 +20069,8 @@
       "topics": [
         "usage",
         "processes",
-        "projects"
+        "projects",
+        "settings"
       ],
       "traits": [
         "brief:day,account,cost_usd",

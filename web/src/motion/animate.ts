@@ -3,15 +3,10 @@ import { ease, motion, type Pace } from './tokens';
 
 // The one animator of the client: a part comes, goes or moves by transform and opacity on the theme's motion tokens,
 // and stands still while motion/still.ts holds. spec: QUA-018
-export type Kind = 'fade' | 'rise' | 'scale';
 
-const away: Record<Kind, Keyframe> = {
-  fade: { opacity: 0 },
-  rise: { opacity: 0, transform: 'translateY(8px)' },
-  scale: { opacity: 0, transform: 'scale(0.96)' },
-};
-// here is where a kind comes to: the same properties at rest.
-const here = (kind: Kind): Keyframe => ('transform' in away[kind] ? { opacity: 1, transform: 'none' } : { opacity: 1 });
+// away is where a part comes from and goes to; here, where it stands.
+const away: Keyframe = { opacity: 0, transform: 'scale(0.96)' };
+const here: Keyframe = { opacity: 1, transform: 'none' };
 
 const run = (el: Element, frames: Keyframe[], pace: Pace, fill?: FillMode) =>
   el.animate(frames, { duration: motion(pace), easing: ease('out'), fill });
@@ -22,14 +17,14 @@ export function play(el: Element, frames: Keyframe[], pace: Pace = 'move', held 
 }
 
 // enter shows the element coming in; undefined when held still.
-export function enter(el: Element, kind: Kind = 'fade', pace: Pace = 'base'): Animation | undefined {
-  return still() ? undefined : run(el, [away[kind], here(kind)], pace);
+export function enter(el: Element, pace: Pace = 'base'): Animation | undefined {
+  return still() ? undefined : run(el, [away, here], pace);
 }
 
 // leave shows the element going and resolves once it is gone; at once when held still.
-export async function leave(el: Element, kind: Kind = 'fade', pace: Pace = 'base'): Promise<void> {
+export async function leave(el: Element, pace: Pace = 'base'): Promise<void> {
   if (still()) return;
-  await run(el, [here(kind), away[kind]], pace, 'forwards').finished.catch(() => undefined);
+  await run(el, [here, away], pace, 'forwards').finished.catch(() => undefined);
 }
 
 // flip moves the element from the box it had to where it stands now by a transform alone, so nothing lays out again

@@ -57,14 +57,14 @@ function useRoom(at: RefObject<HTMLElement | null>) {
 function useGrow(at: RefObject<HTMLElement | null>, leaving: boolean, onGone: () => void) {
   useLayoutEffect(() => {
     const el = at.current;
-    if (el && !leaving) enter(el, 'scale');
+    if (el && !leaving) enter(el);
   }, []);
   useLayoutEffect(() => {
     const el = at.current;
     if (!leaving) return;
     if (!el) return onGone();
     let live = true;
-    leave(el, 'scale').then(() => { if (live) onGone(); });
+    leave(el).then(() => { if (live) onGone(); });
     return () => { live = false; el.getAnimations().forEach((a) => a.cancel()); };
   }, [leaving]);
 }

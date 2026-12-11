@@ -64,7 +64,7 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 		}
 	}
 	values := map[string]string{"screen": a.Screen, "record": a.Record, "project": a.Project, "until": a.Until,
-		"options": a.Options, "groups": a.Groups, "notes": a.Notes, "logos": a.Logos, "draft": a.Draft}
+		"options": a.Options, "groups": a.Groups, "notes": a.Notes, "logos": a.Logos}
 	for k, v := range a.Params {
 		values["param "+strconv.Quote(k)] = v
 	}
@@ -73,8 +73,11 @@ func (c *screenCheck) action(b Block, a Action, fields []string) error {
 			return fmt.Errorf("%s: %w", k, err)
 		}
 	}
-	if strings.HasPrefix(a.Draft, "=") && !c.deck {
-		c.warn("screen %q: draft is an expression over data only on deck's own screens; a module's draft is a text", c.screen.Name)
+	if strings.HasPrefix(a.Draft, "=") {
+		if c.deck {
+			return errors.New("draft is a fixed text, not an expression over data")
+		}
+		c.warn("screen %q: draft is a fixed text, not an expression over data", c.screen.Name)
 	}
 	if a.Parts != "" && c.deck {
 		if _, ok := c.catalog.Read(a.Parts); !a.Confirm || c.catalog != nil && !ok {

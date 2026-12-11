@@ -1671,7 +1671,6 @@
   "This page signs in by itself once you approve the code; the code works for ten minutes.": "Эта страница войдёт сама, как только вы подтвердите код; код действует десять минут.",
   "Draw a new look": "Нарисовать новый облик",
   "Remake from a picture": "Переделать по картинке",
-  "Back to the first look and name": "Вернуть исходный вид и имя",
   "The agent who lives in deck: it takes your tasks in the chat and works on the modules. Give it another name, or a new look it draws for you from your words or from a picture you attach.": "Агент, который живёт в deck: принимает ваши задачи в чате и работает с модулями. Дайте ему другое имя или новый облик — он нарисует его по вашим словам или по картинке, которую вы приложите.",
   "What its agents remember between runs: the facts and lessons they wrote and the index of them; open one to read or edit it, delete what is wrong.": "Что его агенты помнят между запусками: записанные ими факты и уроки и их оглавление; откройте запись, чтобы прочитать или исправить её, удалите неверное.",
   "Its agents remember nothing yet": "Его агенты пока ничего не помнят",

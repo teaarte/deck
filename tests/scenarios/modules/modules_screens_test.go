@@ -723,3 +723,30 @@ func TestATableSendsOnlyWhatItsColumnsShow(t *testing.T) {
 		t.Fatalf("the button keeps the record it opens: %+v", rows[0].Actions[0])
 	}
 }
+
+// TestATabsWhenIsDecksOwn: a tab hidden by when stands only on deck's own screens; a module's manifest with one is
+// refused on save and warned on read, as an older deck saved it. spec: SCR-025
+func TestATabsWhenIsDecksOwn(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	tabbed := strings.Replace(harness.SideManifest, `"blocks": [`, `"blocks": [{"type": "tabs", "tabs": [{"title": "Trades", "blocks": [`, 1)
+	tabbed = strings.Replace(tabbed, `"bind": "title"}]}]}]}`, `"bind": "title"}]}]}]}]}]}`, 1)
+	e.Project("tabbed", tabbed)
+	when := strings.Replace(tabbed, `{"title": "Trades", "blocks"`, `{"title": "Trades", "when": "!project.builtin", "blocks"`, 1)
+	if when == tabbed {
+		t.Fatal("the fixture lost its tab")
+	}
+	if code, out := e.Call("deck.manifest_save", map[string]any{"project": "tabbed", "manifest": when}); code != 422 ||
+		!strings.Contains(string(out), "only on deck's own screens") || !strings.Contains(string(out), "when") {
+		t.Fatalf("a save refuses a module's tab with when: %d %s", code, out)
+	}
+	// A tab with when an older deck saved before a save refused it.
+	e.PlantRevision("tabbed", "manifest.json", when)
+	var read struct{ Warnings []string }
+	e.Must("deck.manifest_get", map[string]any{"project": "tabbed"}, &read)
+	if !slices.ContainsFunc(read.Warnings, func(w string) bool {
+		return strings.Contains(w, "only on deck's own screens") && strings.Contains(w, "when")
+	}) {
+		t.Fatalf("a stored tab with when is a warning on read: %v", read.Warnings)
+	}
+}

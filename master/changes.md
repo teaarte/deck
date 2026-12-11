@@ -1772,10 +1772,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   entry.
   Modules: a prompt or script that reads a document by `after` with a line that repeats, such as a date or
   `Modules: nothing.`, keeps a whole line that occurs once instead.
-- 2026-12-11: a tab of a `tabs` block may carry `when`, an expression over `param` and `project` (`project.name`,
-  `project.builtin`); where it does not hold, the tab is not shown and the first tab that is opens. A module's
-  settings gain a Memory tab, and the master's open on Deki's tab in place of General.
-  Modules: a tab that matters only for some params may hide by `when` instead of standing empty.
+- 2026-12-11: a tab of a `tabs` block on deck's own screens may carry `when`, an expression over `param` and `project`
+  (`project.name`, `project.builtin`); where it does not hold, the tab is not shown and the first tab that is opens. It
+  is `deck_only`: the format a model reads leaves it out, and a module's manifest with it is read with a warning and
+  saved only without it. A module's settings gain a Memory tab, and the master's open on Deki's tab in place of General.
+  Modules: nothing.
 - 2026-12-11: a button of deck's own screens may carry `parts` with `confirm`: a read of deck the client calls with
   the button's params and lists before the yes, such as what "Revoke the unused" takes. It is `deck_only`: the format
   a model reads leaves it out, and a module's manifest with it is read with a warning and saved only without it; a
@@ -1796,7 +1797,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-11: `deck.processes_list` `model` also takes an account: the name of a connection lists the runs that called
   its models, the name of an ACP agent the runs on the models it runs on.
   Modules: nothing.
-- 2026-12-11: an action's `draft` on a module's screen is a text of the manifest, not an expression over data (`=`):
+- 2026-12-11: an action's `draft` is a fixed text on every screen, deck's own too, not an expression over data (`=`):
   a save refuses one, a stored one opens the topic empty; an account turned off takes no call of a model, by name or
   by role; a module past its daily budget is refused on free models too, with no ask of money.
   Modules: a `draft` that starts with `=` becomes a plain text; a script that names a connection the owner turned off

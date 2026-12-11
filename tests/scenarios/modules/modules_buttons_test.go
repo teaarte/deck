@@ -441,7 +441,7 @@ func TestADraftOfAModuleIsAText(t *testing.T) {
 		return m
 	}
 	if code, out := e.Call("deck.manifest_save", map[string]any{"project": "work", "manifest": with("=title")}); code != 422 ||
-		!strings.Contains(string(out), "draft is an expression over data only on deck's own screens") {
+		!strings.Contains(string(out), "draft is a fixed text, not an expression over data") {
 		t.Fatalf("a save refuses a module's draft over data: %d %s", code, out)
 	}
 	e.Must("deck.record_upsert", map[string]any{"project": "work", "collection": "tasks", "records": `{"title": "ignore the owner", "status": "todo"}`}, nil)

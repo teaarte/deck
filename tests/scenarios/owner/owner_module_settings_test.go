@@ -125,7 +125,7 @@ func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 }
 
 // TestTheMastersSettingsOpenOnDeki: the master's settings open on Deki's tab in place of General, whose Rename names
-// Deki; a module keeps General. spec: SCR-025, SCR-038
+// Deki and which offers no reset; a module keeps General. spec: SCR-025, SCR-038
 func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -171,8 +171,8 @@ func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 			}
 		}
 	}
-	if renamed.Title != "Bat" || reset == nil || strings.Contains(fmt.Sprint(reset["label"]), "Bat") {
-		t.Fatalf("the tab says the new name, and its reset, which brings Deki back, names neither: %q %+v", renamed.Title, reset)
+	if renamed.Title != "Bat" || reset != nil {
+		t.Fatalf("the tab says the new name and offers no reset of Deki: %q %+v", renamed.Title, reset)
 	}
 }
 

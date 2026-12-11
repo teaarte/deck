@@ -11,8 +11,7 @@
             "actions": [
               {"label": "Rename", "icon": "pencil", "primary": true, "command": "deck.mascot_set", "input": "name"},
               {"label": "Draw a new look", "icon": "brush", "chat": true, "draft": "Draw a new look for you, the mascot of deck, in all six states: "},
-              {"label": "Remake from a picture", "icon": "photo-up", "chat": true, "draft": "Remake your look, the mascot of deck, in all six states from the picture I attach."},
-              {"label": "Back to the first look and name", "icon": "arrow-back-up", "confirm": true, "command": "deck.mascot_set", "params": {"reset": "true"}}
+              {"label": "Remake from a picture", "icon": "photo-up", "chat": true, "draft": "Remake your look, the mascot of deck, in all six states from the picture I attach."}
             ]}
       ]},
       {"title": "General", "icon": "box", "when": "!project.builtin", "blocks": [

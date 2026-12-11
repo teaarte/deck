@@ -144,8 +144,8 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 		}
 	case a.Command == "" && a.Chat:
 		// spec: SCR-007
-		if r.ownScreen() || !strings.HasPrefix(a.Draft, "=") {
-			act.Draft = text(value(a.Draft))
+		if !strings.HasPrefix(a.Draft, "=") {
+			act.Draft = a.Draft
 		}
 	case strings.HasPrefix(a.Screen, "deck/") && !r.deck():
 		act.Screen = strings.TrimPrefix(a.Screen, "deck/")

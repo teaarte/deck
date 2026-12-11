@@ -2,17 +2,21 @@ import { ActionIcon, Group, Tooltip } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './shell.module.css';
-import { back, go, useCanGoBack, usePlace } from './router';
+import { back, go, useCanGoBack, useParam, usePlace } from './router';
 
-// BackButton leads from an open record back to its screen.
+// BackButton leads from an open record back to its screen and from a folder opened deeper one step up, or back to
+// where the owner came from. spec: SCR-014, DSCR-015
 export function BackButton() {
   const { t } = useTranslation();
   const route = usePlace();
+  const path = useParam('path');
   const trail = useCanGoBack();
-  if (!route.record) return null;
+  if (!route.record && !path) return null;
+  const up = path && !route.record ? path.split('/').slice(0, -1).join('/') : '';
   return (
     <Tooltip label={t('Back')}>
-      <ActionIcon variant="default" size="lg" onClick={() => (trail ? back() : go({ project: route.project, screen: route.screen }))}
+      <ActionIcon variant="default" size="lg"
+        onClick={() => (trail ? back() : go({ project: route.project, screen: route.screen, params: up ? { path: up } : undefined }))}
         aria-label={t('Back')} data-back>
         <IconArrowLeft size={18} />
       </ActionIcon>
@@ -20,7 +24,7 @@ export function BackButton() {
   );
 }
 
-// Toolbar is the head of a screen on a wide screen: the way back from a record, under the band the island floats in.
+// Toolbar is the head of a screen on a wide screen: the way back from a record or a folder, under the band the island floats in.
 export function Toolbar() {
   return (
     <div className={s.toolbar} data-toolbar>

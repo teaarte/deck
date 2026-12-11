@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { ActionIcon, Group, Text } from '@mantine/core';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconArrowLeft, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Actions } from '../../ui/actions/Actions';
 import { Window } from '../../ui/Window';
@@ -8,7 +8,8 @@ import { Download } from './Download';
 import type { Item } from './kinds';
 import { Viewer } from './Viewer';
 
-// Lightbox opens one file of a set over the screen, with the one before and after it by button or arrow key.
+// Lightbox opens one file of a set over the screen, with the one before and after it by button or arrow key, and a
+// way back to the screen it covers. spec: SCR-014
 export function Lightbox({ items, at, onAt }: { items: Item[]; at: number | null; onAt: (i: number | null) => void }) {
   const { t } = useTranslation();
   const it = at === null ? undefined : items[at];
@@ -24,7 +25,9 @@ export function Lightbox({ items, at, onAt }: { items: Item[]; at: number | null
   }, [at, items.length]);
   return (
     <Window opened={!!it} onClose={() => onAt(null)} width="full" data-lightbox
-      title={it && <Group gap="xs" wrap="nowrap"><Text size="sm" fw={600} truncate>{it.title || it.name}</Text>
+      title={it && <Group gap="xs" wrap="nowrap">
+        <ActionIcon variant="subtle" color="gray" onClick={() => onAt(null)} aria-label={t('Back')} data-back><IconArrowLeft size={18} /></ActionIcon>
+        <Text size="sm" fw={600} truncate>{it.title || it.name}</Text>
         {items.length > 1 && <Text size="xs" c="dimmed">{(at ?? 0) + 1} / {items.length}</Text>}</Group>}
       foot={it && (
         <Group justify="space-between" w="100%">

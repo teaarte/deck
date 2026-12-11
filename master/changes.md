@@ -1780,8 +1780,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   the button's params and lists before the yes, such as what "Revoke the unused" takes. It is `deck_only`: the format
   a model reads leaves it out, and a module's manifest with it is read with a warning and saved only without it.
   Modules: nothing.
-- 2026-12-11: `deck.provider_switch` is gone; `deck.account_switch {name, off}` turns off or on any account, the
+- 2026-12-11: `provider_switch` is gone; `deck.account_switch {name, off}` turns off or on any account, the
   built-in login of a CLI among them. deck rewrote the stored manifests that called it, `provider` as `name`, and an
   import of one is read the same way. `models_list.accounts` lost `removable`: every account is removed alike by
   `deck.account_delete`.
-  Modules: a script or prompt that calls `deck.provider_switch` calls `deck.account_switch` with `name`.
+  Modules: a script or prompt that calls `provider_switch` calls `deck.account_switch` with `name`.

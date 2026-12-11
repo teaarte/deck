@@ -6,9 +6,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserScheduleInThePickedLook: on a desk and a phone Schedule is deck's blocks, no frame: a Module
-// drop-down on top whose pick changes the rows, Next a row a chain with how often in words; Runs says when and by
-// whom; "Look into an error" lands on Runs with its filters shown. spec: SCR-024, DSCR-020
+// TestRealBrowserScheduleInThePickedLook: Schedule is deck's blocks: a Module pick changes Next runs, Runs says when
+// and by whom, "Look into an error" lands on Runs with its filters shown. spec: SCR-024, DSCR-020
 func TestRealBrowserScheduleInThePickedLook(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()

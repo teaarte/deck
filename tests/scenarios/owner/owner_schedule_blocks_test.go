@@ -11,9 +11,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk: Schedule is deck's blocks, no custom block and no side: a
-// Module drop-down on top, Next a row a chain with what it runs then, paused and drafts and what starts what folded;
-// run now and a pause with its term press as every button, with no ask. spec: SCR-024, DSCR-020, SCR-034
+// TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk: Schedule has no side, a Module pick on top, a row a chain and the
+// rest folded; run now and a pause press with no ask. spec: SCR-024, DSCR-020, SCR-034
 func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())

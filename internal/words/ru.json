@@ -1052,7 +1052,7 @@
   "Take the picture of the slot off instead; without a scheme both": "Вместо этого снять картинку с места; без схемы — обе",
   "The color scheme the picture is for: light by default; a scheme without its own shows the other": "Схема, для которой картинка: по умолчанию светлая; схема без своей показывает другую",
   "The picture: an upload, a stored file of the master, or results/<name> of the calling process": "Картинка: загруженная, сохранённый файл мастера или results/<имя> вызывающего процесса",
-  "Theme name; the one deck wears without one": "Имя темы; без него — та, что надета",
+  "Theme; else the worn one": "Тема; без неё — надетая",
   "backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind": "backdrop — страница позади всего, широкая; pattern — бесшовная плитка, повторяемая позади",
   "Draw a wallpaper": "Нарисовать обои",
   "Create a new theme": "Создать новую тему",

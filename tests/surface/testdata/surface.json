@@ -20591,7 +20591,7 @@
         "additionalProperties": false,
         "properties": {
           "theme": {
-            "description": "Theme name; the one deck wears without one",
+            "description": "Theme; else the worn one",
             "type": "string"
           },
           "slot": {
@@ -22147,7 +22147,7 @@
             "type": "string"
           },
           "theme": {
-            "description": "Theme name; the one deck wears without one",
+            "description": "Theme; else the worn one",
             "type": "string"
           },
           "file": {

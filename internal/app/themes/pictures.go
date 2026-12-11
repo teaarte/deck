@@ -122,7 +122,7 @@ func (s *Service) putPicture(ctx context.Context, act registry.Actor, p db.Proje
 }
 
 type themeImageSetIn struct {
-	Theme  string `opt:"" desc:"Theme name; the one deck wears without one"`
+	Theme  string `opt:"" desc:"Theme; else the worn one"`
 	Slot   string `enum:"backdrop|pattern" desc:"backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind"`
 	File   string `type:"file" opt:"" desc:"The picture: an upload, a stored file of the master, or results/<name> of the calling process"`
 	Scheme string `opt:"" enum:"light|dark" desc:"The color scheme the picture is for: light by default; a scheme without its own shows the other"`
@@ -170,7 +170,7 @@ type widgetLayerSetIn struct {
 	Project string `type:"project" desc:"Project name"`
 	Widget  string `opt:"" desc:"Widget name; the module's one widget without one"`
 	Size    string `desc:"A size of the widget, such as 2x2"`
-	Theme   string `opt:"" desc:"Theme name; the one deck wears without one"`
+	Theme   string `opt:"" desc:"Theme; else the worn one"`
 	File    string `type:"file" desc:"The picture, with no text: an upload, a stored file of the project or the master, or results/<name> of the calling process"`
 }
 

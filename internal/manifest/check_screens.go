@@ -212,6 +212,9 @@ func (c *screenCheck) block(where string, b Block) {
 			c.fail("%s tab %q: duplicate; the tabs of a screen have their own titles, the names of the address", where, t.Title)
 		}
 		c.tabs[t.Title] = true
+		if _, err := compileField(t.When, c.withParam([]string{"project"})); t.When != "" && err != nil {
+			c.fail("%s tab %q when: %v", where, t.Title, err)
+		}
 	}
 	var fields []string
 	switch b.Type {

@@ -1772,3 +1772,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   entry.
   Modules: a prompt or script that reads a document by `after` with a line that repeats, such as a date or
   `Modules: nothing.`, keeps a whole line that occurs once instead.
+- 2026-12-11: a tab of a `tabs` block may carry `when`, an expression over `param` and `project` (`project.name`,
+  `project.builtin`); where it does not hold, the tab is not shown and the first tab that is opens. A module's
+  settings gain a Memory tab, and the master's open on Deki's tab in place of General.
+  Modules: a tab that matters only for some params may hide by `when` instead of standing empty.

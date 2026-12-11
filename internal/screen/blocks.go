@@ -38,6 +38,16 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 	return ids
 }
 
+// tabHolds reports whether a tab is on the screen by its when, read over the params and the screen's project; a
+// when that fails shows the tab.
+func (r *renderer) tabHolds(t manifest.Tab) bool {
+	if t.When == "" {
+		return true
+	}
+	ok, err := manifest.Where(t.When, r.withParam(map[string]any{"project": map[string]any{"name": r.req.Project.Name, "builtin": r.req.Project.Builtin == 1}}))
+	return ok || err != nil
+}
+
 // holds reports whether the block is on the screen by its when; a when that fails shows the block with its error.
 // A read of some blocks after an event reads no source for it: one whose when it may change draws the screen whole.
 func (r *renderer) holds(id string, b manifest.Block) (bool, error) {
@@ -118,7 +128,7 @@ type readOf struct {
 func (r *renderer) block(id string, b manifest.Block) {
 	keys := make([]string, len(b.Tabs))
 	for j, t := range b.Tabs {
-		if t.Master == nil || *t.Master == (r.req.Project.Builtin == 1) {
+		if r.tabHolds(t) {
 			keys[j] = t.Title
 		}
 	}

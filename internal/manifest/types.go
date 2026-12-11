@@ -473,8 +473,8 @@ type Tab struct {
 	Icon  string `json:"icon,omitempty"`
 	// Count names a count of deck the tab shows beside its title; only on deck's screens.
 	Count string `json:"count,omitempty" enum:"failures"`
-	// Master shows the tab only on the master's screen when true, only on another module's when false.
-	Master *bool   `json:"master,omitempty"`
+	// When is an expression over param and project (name, builtin); where it does not hold the tab is not shown.
+	When   string  `json:"when,omitempty"`
 	Blocks []Block `json:"blocks"`
 }
 

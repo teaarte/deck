@@ -5,7 +5,7 @@
   "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string", "trigger": "integer", "right": "string", "subject": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
-      {"title": "Deki", "icon": "sparkles", "master": true, "blocks": [
+      {"title": "Deki", "icon": "sparkles", "when": "project.builtin", "blocks": [
           {"type": "actions", "title": "Deki", "icon": "sparkles",
             "description": "The agent who lives in deck: it takes your tasks in the chat and works on the modules. Give it another name, or a new look it draws for you from your words or from a picture you attach.",
             "actions": [
@@ -15,7 +15,7 @@
               {"label": "Back to today's Deki", "icon": "arrow-back-up", "confirm": true, "command": "deck.mascot_set", "params": {"reset": "true"}}
             ]}
       ]},
-      {"title": "General", "icon": "box", "master": false, "blocks": [
+      {"title": "General", "icon": "box", "when": "!project.builtin", "blocks": [
           {"type": "dialog", "name": "pause", "title": "Pause the module", "icon": "player-pause", "button": false, "blocks": [
             {"type": "form", "command": "deck.project_pause", "values": {"paused": "=true"}, "fixed": ["paused"],
               "description": "Nothing of the module runs by itself and no agent works on it until the time you set, or until you resume it."}]},

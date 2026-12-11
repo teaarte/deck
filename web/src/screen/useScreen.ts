@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { errorText } from '../lib/api';
 import catalogSchema from '../lib/catalogSchema';
 import type { Action } from '../lib/catalog.gen';
-import type { Route } from '../app/router';
+import { setParam, type Route } from '../app/router';
 import { pickParams, placeKey, serverParams, wholeKey } from './place';
 import type { Message, ReadState, Screen } from '../lib/protocol.gen';
 import { Store, VERSION } from '../protocol/store';
@@ -72,9 +72,12 @@ export function useScreen(route: Route, shownNow = true) {
   // missedHidden is set by a change heard while the screen was not shown; again reads it whole.
   const missedHidden = useRef(false);
   const again = useRef<() => void>(() => undefined);
+  // after are the blocks a pick at the top reads again once it is in the address; readAfter reads them.
+  const after = useRef<string[]>(undefined);
+  const readAfter = useRef<(ids: string[]) => void>(() => undefined);
   const retry = useRef<() => void>(() => undefined);
-  // A pick of the side panel reads the screen again into the same store; another key draws another screen. A
-  // screen whose picks became known after its first read keeps its key.
+  // A pick of a filter reads the screen again into the same store; another key draws another screen. A screen whose
+  // picks became known after its first read keeps its key.
   const place = useRef<{ key: string; route: Route }>(undefined);
   const key = place.current && placeKey(place.current.route) === placeKey(route) ? place.current.key : placeKey(route);
   place.current = { key, route };
@@ -134,6 +137,15 @@ export function useScreen(route: Route, shownNow = true) {
           return void readBlock(block);
         case 'dialog':
           return void readBlock(block, { dialog: String(c.dialog ?? '') });
+        case 'pick': {
+          // The blocks after the filter in its place are read again with the pick, once it is in the address.
+          const param = String(c.param), value = String(c.value ?? '');
+          if (routeRef.current.params?.[param] === value) return;
+          const place = Object.values(store.nodes).find((n) => n.children?.includes(block));
+          const ids = place?.children ?? [];
+          after.current = ids.slice(ids.indexOf(block) + 1).filter((id) => store.nodes[id]?.kind !== 'filter');
+          return setParam(param, value);
+        }
         case 'tab': {
           // A tab shown with what the last wide read gave it is not read again.
           const ids = (c.children as string[] | undefined) ?? [];
@@ -263,6 +275,7 @@ export function useScreen(route: Route, shownNow = true) {
     };
     const stop = events(onEvent, () => void load());
     again.current = () => void load();
+    readAfter.current = (ids) => ids.forEach((id) => void readBlock(id));
     retry.current = () => {
       setError('');
       void load();
@@ -292,7 +305,11 @@ export function useScreen(route: Route, shownNow = true) {
   useEffect(() => {
     const was = picked.current;
     picked.current = { key, whole };
-    if (was.key === key && was.whole !== whole) again.current();
+    if (was.key !== key || was.whole === whole) return;
+    const ids = after.current;
+    after.current = undefined;
+    if (ids) readAfter.current(ids);
+    else again.current();
   }, [key, whole]);
   // Another language reads the screen again into the same store, so what is open and typed stays.
   const first = useRef(true);

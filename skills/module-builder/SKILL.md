@@ -172,7 +172,7 @@ to pick and how they fit.
   the owner. One button a screen is `"primary": true`; settings and rare actions sit in a `dialog`. Every block
   with a source has `empty`: what will appear and when ("Picks appear after the first run, at 8:00"). State is a
   `tone`, never a colour in words. `tabs` only when the module does two or more different jobs, four at most, the
-  first these three questions. The `side` holds filters and links to screens and records.
+  first these three questions. The `side` holds links to screens and records.
 - **Screens** are lists of blocks from the catalog (`schemas/catalog.json`; in `manifest_format_get` each block
   type has its fields and its rules in `description`, and a refusal names the JSON path and the
   schema rule, such as `missing property 'item'` or `additional properties 'source' not allowed`): `table`, `list`, `card` (the
@@ -222,8 +222,8 @@ to pick and how they fit.
   deck filled. A button's `"url"` (http or https on any host, the owner's local services too, or `=<field>` of
   the item) opens the site in a new tab and calls nothing; a row whose `primary` button has one opens it on a press. The pipeline of a record is a table over `{"from": "deck.processes_list", "input": {"record": "=_id"}}`.
   A screen declares the `params` it takes (`{"n": "integer"}`) and reads them as `param.<name>`; give an optional
-  one a default with `??`. The side panel `side` holds `filter` blocks that set a param of the screen, read by
-  every block of it (`"where": "param.coin == nil || coin == param.coin"`).
+  one a default with `??`. `filter` blocks stand first in a screen's or a tab's `blocks`, one row of drop-downs,
+  never in `side`; each sets a param the blocks after it read (`"where": "param.coin == nil || coin == param.coin"`).
 - **Look and words**: `title` is the name the owner sees on its tile, `icon` a Tabler icon name. Write texts in
   English and add `i18n` with a translation into the owner's language (`{"ru": {"Notes": "Заметки"}}`) for every
   title, label, description, empty text and field name, also enum values wherever they show. `manifest_save`

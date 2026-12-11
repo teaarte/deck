@@ -28,7 +28,7 @@ func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 		}
 		// A block with nothing in it that is not the first of its place stands out of sight: an empty one is of no
 		// use but to say why a screen is empty.
-		if b.Type != "dialog" {
+		if b.Type != "dialog" && b.Type != "filter" {
 			if d, ok := r.data[id]; ok && before && d.State() == protocol.StateEmpty && len(b.Head) == 0 && len(b.Filter)+len(b.Search) == 0 && !b.Collapsed {
 				d.Quiet()
 			}

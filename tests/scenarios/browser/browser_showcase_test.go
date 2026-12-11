@@ -23,10 +23,10 @@ var readingManifest = harness.Manifest(`{"title": "Reading list",
     "executor": {"type": "agent", "prompt": "Send the digest."}}],
   "screens": [{"name": "list", "title": "Reading list", "params": {"status": "string"},
     "side": [
-      {"type": "filter", "title": "Status", "param": "status", "options": ["inbox", "reading", "done"]},
       {"type": "stat", "title": "To read", "source": {"collection": "articles", "where": "status != 'done'"}},
       {"type": "stat", "title": "Minutes left", "source": {"collection": "articles", "where": "status != 'done'"}, "value": "sum(rows, .minutes)"}],
     "blocks": [
+      {"type": "filter", "title": "Status", "param": "status", "options": ["inbox", "reading", "done"]},
       {"type": "chart", "kind": "bar", "title": "Read this week", "source": {"collection": "days", "sort": "day"}, "x": "day",
         "series": [{"label": "Articles", "y": "read"}]},
       {"type": "table", "title": "Articles", "source": {"collection": "articles", "sort": "title", "where": "param.status == nil || status == param.status"},

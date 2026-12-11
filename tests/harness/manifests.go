@@ -477,11 +477,12 @@ var SideManifest = Manifest(`{"i18n": {"ru": {"Trades": "Сделки", "Coin": 
   "commands": [],
   "screens": [{"name": "lab", "title": "Trades", "params": {"coin": "string", "side": "string"},
     "side": [
-      {"type": "filter", "title": "Coin", "param": "coin", "source": {"collection": "trades"}, "field": "coin"},
-      {"type": "filter", "title": "Side", "param": "side", "options": ["long", "short"]},
       {"type": "stat", "title": "Open", "source": {"collection": "trades", "where": "param.coin == nil || coin == param.coin"}},
       {"type": "actions", "actions": [{"label": "All coins", "screen": "lab"}]}],
-    "blocks": [{"type": "table", "title": "Trades", "source": {"collection": "trades", "sort": "title",
+    "blocks": [
+      {"type": "filter", "title": "Coin", "param": "coin", "source": {"collection": "trades"}, "field": "coin"},
+      {"type": "filter", "title": "Side", "param": "side", "options": ["long", "short"]},
+      {"type": "table", "title": "Trades", "source": {"collection": "trades", "sort": "title",
         "where": "(param.coin == nil || coin == param.coin) && (param.side == nil || side == param.side)"},
       "columns": [{"label": "Title", "bind": "title"}]}]}]}`)
 

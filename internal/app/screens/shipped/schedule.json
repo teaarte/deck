@@ -3,11 +3,6 @@
   "icon": "calendar-time",
   "title": "Schedule",
   "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "period": "string", "paid": "string", "sort": "string", "trigger": "integer"},
-  "side": [
-    {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
-    {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
-    {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]}
-  ],
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
@@ -50,6 +45,9 @@
           ]}
       ]},
       {"title": "Runs", "icon": "list", "blocks": [
+        {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
+        {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
+        {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]},
         {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask Deki in the chat",
           "source": {"from": "deck.processes_list", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
             "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",

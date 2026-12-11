@@ -9,7 +9,7 @@
       "default": "7 days"
     }
   },
-  "side": [
+  "blocks": [
     {
       "type": "filter",
       "title": "Period",
@@ -20,9 +20,7 @@
         "7 days",
         "30 days"
       ]
-    }
-  ],
-  "blocks": [
+    },
     {
       "type": "card",
       "span": "full",

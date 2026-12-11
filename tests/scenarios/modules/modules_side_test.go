@@ -7,9 +7,9 @@ import (
 	"deck2/tests/harness"
 )
 
-// A filter of the side panel of a screen sets a param of the screen, and every block that reads it in its where is
-// narrowed by it; the filter offers the values its source has, in the owner's words.
-func TestASideFilterNarrowsTheBlocksOfItsScreen(t *testing.T) {
+// A filter at the top of a screen sets a param of the screen, and every block that reads it in its where is narrowed
+// by it, the side panel's too; the filter offers the values its source has, in the owner's words.
+func TestAFilterNarrowsTheBlocksOfItsScreen(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	e.Project("lab", harness.SideManifest)
@@ -22,49 +22,49 @@ func TestASideFilterNarrowsTheBlocksOfItsScreen(t *testing.T) {
 	for _, b := range view.Side {
 		ids = append(ids, b.ID)
 	}
-	if strings.Join(ids, ",") != "s0,s1,s2,s3" || len(view.Kind("filter")) == 0 {
-		t.Fatalf("the screen names the blocks of its side panel: %v", ids)
+	if strings.Join(ids, ",") != "s0,s1" || len(view.Kind("filter")) != 2 {
+		t.Fatalf("the screen names the blocks of its side panel, its filters at the top: %v", ids)
 	}
 	all := view.Data
 	type filter struct {
 		Field, Label, Value string
 		Options, Labels     []string
 	}
-	coin := harness.BlockData[[]filter](t, all["s0"]["filters"])
+	coin := harness.BlockData[[]filter](t, all["b0"]["filters"])
 	if len(coin) != 1 || coin[0].Field != "coin" || coin[0].Label != "Монета" || strings.Join(coin[0].Options, ",") != "COIN,ETH" || coin[0].Value != "" {
 		t.Fatalf("a filter offers the values of its field: %+v", coin)
 	}
-	side := harness.BlockData[[]filter](t, all["s1"]["filters"])
+	side := harness.BlockData[[]filter](t, all["b1"]["filters"])
 	if strings.Join(side[0].Options, ",") != "long,short" || strings.Join(side[0].Labels, ",") != "в рост,в падение" {
 		t.Fatalf("the options of a filter are said by the i18n of the module: %+v", side)
 	}
-	if rows := harness.BlockData[[]harness.ScreenRow](t, all["b0"]["rows"]); len(rows) != 3 {
+	if rows := harness.BlockData[[]harness.ScreenRow](t, all["b2"]["rows"]); len(rows) != 3 {
 		t.Fatalf("no pick, every row: %+v", rows)
 	}
 
 	picked := e.Screen("lab", "lab", map[string]any{"params": `{"coin": "COIN", "side": "short"}`})
-	if rows := harness.BlockData[[]harness.ScreenRow](t, picked["b0"]["rows"]); len(rows) != 1 {
+	if rows := harness.BlockData[[]harness.ScreenRow](t, picked["b2"]["rows"]); len(rows) != 1 {
 		t.Fatalf("the picks narrow the table: %+v", rows)
 	}
-	if v := string(picked["s2"]["value"]); v != "2" {
+	if v := string(picked["s0"]["value"]); v != "2" {
 		t.Fatalf("a small block of the panel reads the param too: %s", v)
 	}
-	if coin := harness.BlockData[[]filter](t, picked["s0"]["filters"]); coin[0].Value != "COIN" {
+	if coin := harness.BlockData[[]filter](t, picked["b0"]["filters"]); coin[0].Value != "COIN" {
 		t.Fatalf("the filter shows its pick: %+v", coin)
 	}
 }
 
-// The side panel holds only filters, buttons and small blocks; a filter sets a param the screen declares and stands
-// nowhere else.
-func TestTheSidePanelHoldsFiltersButtonsAndSmallBlocks(t *testing.T) {
+// The side panel holds only buttons and small blocks; a filter sets a param the screen declares and stands only at the
+// top of its screen or tab.
+func TestTheSidePanelHoldsButtonsAndSmallBlocks(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
 	for _, c := range []struct{ from, to, want string }{
 		{`{"type": "actions", "actions": [{"label": "All coins", "screen": "lab"}]}]`,
-			`{"type": "table", "source": {"collection": "trades"}, "columns": [{"label": "Title", "bind": "title"}]}]`, "the side panel holds filter, actions, stat, list blocks, not table"},
+			`{"type": "table", "source": {"collection": "trades"}, "columns": [{"label": "Title", "bind": "title"}]}]`, "the side panel holds actions, stat, list blocks, not table"},
 		{`"params": {"coin": "string", "side": "string"}`, `"params": {"coin": "string"}`, `the filter sets param "side"`},
 		{`"options": ["long", "short"]}`, `"options": ["long", "short"], "field": "side"}`, "not both"},
-		{`"blocks": [{"type": "table"`, `"blocks": [{"type": "filter", "param": "coin", "options": ["COIN"]}, {"type": "table"`, "a filter stands in side of its screen"},
+		{`"columns": [{"label": "Title", "bind": "title"}]}]`, `"columns": [{"label": "Title", "bind": "title"}]}, {"type": "filter", "param": "coin", "options": ["COIN"]}]`, "a filter stands at the top of its screen or tab"},
 		{`"field": "coin"}`, `"field": "price"}`, `"price" is no field of its source`},
 		{`"param": "side", "options"`, `"param": "tab", "options"`, "tab is a param only the client reads"},
 	} {
@@ -87,11 +87,11 @@ func TestAFilterStartsOnTheDefaultOfItsParam(t *testing.T) {
 		map[string]any{"title": "c", "coin": "COIN", "side": "short"})}, nil)
 	type filter struct{ Value string }
 	first := e.Screen("lab", "lab", nil)
-	if rows := harness.BlockData[[]harness.ScreenRow](t, first["b0"]["rows"]); len(rows) != 2 || harness.BlockData[[]filter](t, first["s0"]["filters"])[0].Value != "COIN" {
+	if rows := harness.BlockData[[]harness.ScreenRow](t, first["b2"]["rows"]); len(rows) != 2 || harness.BlockData[[]filter](t, first["b0"]["filters"])[0].Value != "COIN" {
 		t.Fatalf("the screen starts on the default of its param: %+v", rows)
 	}
 	all := e.Screen("lab", "lab", map[string]any{"params": `{"coin": ""}`})
-	if rows := harness.BlockData[[]harness.ScreenRow](t, all["b0"]["rows"]); len(rows) != 3 || harness.BlockData[[]filter](t, all["s0"]["filters"])[0].Value != "" {
+	if rows := harness.BlockData[[]harness.ScreenRow](t, all["b2"]["rows"]); len(rows) != 3 || harness.BlockData[[]filter](t, all["b0"]["filters"])[0].Value != "" {
 		t.Fatalf("all picked shows every row: %+v", rows)
 	}
 	var cur struct{ Manifest string }

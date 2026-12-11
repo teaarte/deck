@@ -43,6 +43,9 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
     if (p.key) port?.read('tab', { param: inTab ? 'sub' : 'tab', key: p.key, children: p.children });
   }, [p.key, port]);
   const side = ids(p.side);
+  // The filters first among the blocks stand in one row above them.
+  const rest = p.children.findIndex((id) => nodes[id]?.kind !== 'filter');
+  const top = p.children.slice(0, rest < 0 ? p.children.length : rest);
   const body = (
     <Stack gap="lg" data-screen data-span="full">
       {(titled || buttons.length > 0 || under) && (
@@ -53,8 +56,9 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
       )}
       {dialogs.filter((id) => !buttons.includes(id)).map((id) => <Drawn key={id} id={id} />)}
       {titled && under}
+      {top.length > 0 && <Group gap="md" wrap="wrap" data-filters>{top.map((id) => <Drawn key={id} id={id} />)}</Group>}
       <div className={s.grid} data-grid>
-        {p.children.map((id) => <div key={id} className={s.cell} data-span={p.spans?.[id]}><Drawn id={id} /></div>)}
+        {p.children.slice(top.length).map((id) => <div key={id} className={s.cell} data-span={p.spans?.[id]}><Drawn id={id} /></div>)}
       </div>
     </Stack>
   );

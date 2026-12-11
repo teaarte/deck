@@ -7,10 +7,10 @@ const LOCAL = ['tab', 'sub', 'dialog', 'chat', 'arrange', 'focus'];
 // screenOf names a screen without its params.
 const screenOf = (r: Route) => [r.project ?? '', r.screen, r.record ?? ''].join('/');
 
-// picks are the params the filters of the side panel of a screen set, by the screen; a pick reads it again in place.
+// picks are the params the filters at the top of a screen set, by the screen; a pick reads it again in place.
 const picks = new Map<string, Set<string>>();
 export const pickParams = (r: Route, params: string[]) => picks.set(screenOf(r), new Set(params));
-// A pick of the side panel empty is the owner's pick of all, which the address keeps: without it the default holds.
+// A pick of a filter empty is the owner's pick of all, which the address keeps: without it the default holds.
 export const picked = (r: Route, name: string) => picks.get(screenOf(r))?.has(name) === true;
 // kept are the params the filters of the blocks of a screen set, by the screen: a pick reads it again in place too.
 const kept = new Map<string, Set<string>>();
@@ -46,8 +46,8 @@ const screenKey = (r: Route) => {
   return screenOf(r) + '?' + new URLSearchParams(Object.entries(params).filter(([k, v]) => v !== '' || picked(r, k))).toString();
 };
 
-// placeKey is the key of a screen but for the picks of its side panel and its blocks: the screen stays drawn while
-// they change.
+// placeKey is the key of a screen but for the picks of its filters and its blocks: the screen stays drawn while they
+// change.
 export const placeKey = (r: Route) => screenKey(without(without(without(r, picks.get(screenOf(r))), kept.get(screenOf(r))), held.get(screenOf(r))));
 
 // wholeKey is the key of a screen as it is read whole: the params of its open dialog read only the dialog.

@@ -78,25 +78,45 @@ func (m *Manifest) checkScreenList(d *Deck, deck bool, fail func(string, ...any)
 		c := &screenCheck{m: m, deck: deck, catalog: d, screen: s, fail: fail, dialogs: map[string]bool{}, tabs: map[string]bool{}}
 		c.warn = func(format string, a ...any) { m.warnings = append(m.warnings, fmt.Sprintf(format, a...)) }
 		c.params()
-		for j, b := range s.Blocks {
-			c.block(fmt.Sprintf("screen %q /screens/%d/blocks/%d", s.Name, i, j), b)
-		}
+		c.blocks(fmt.Sprintf("screen %q /screens/%d/blocks", s.Name, i), s.Blocks, true)
 		for j, b := range s.Side {
 			c.side(fmt.Sprintf("screen %q /screens/%d/side/%d", s.Name, i, j), b)
 		}
 	}
 }
 
-// side checks a block of the side panel: a filter of a param of the screen, buttons or a small block.
-func (c *screenCheck) side(where string, b Block) {
-	if !slices.Contains(SideBlocks, b.Type) {
-		c.fail("%s: the side panel holds %s blocks, not %s", where, strings.Join(SideBlocks, ", "), b.Type)
-		return
+// blocks checks a list of blocks; a filter stands only in the first ones of a screen or a tab, top.
+func (c *screenCheck) blocks(where string, bs []Block, top bool) {
+	for j, b := range bs {
+		at := fmt.Sprintf("%s/%d", where, j)
+		if b.Type != "filter" {
+			top = false
+			c.block(at, b)
+			continue
+		}
+		if !top {
+			c.fail("%s: a filter stands at the top of its screen or tab, before its other blocks", at)
+		}
+		c.filter(at, b)
 	}
+}
+
+// side checks a block of the side panel: buttons or a small block; a filter there is read and stands at the top.
+func (c *screenCheck) side(where string, b Block) {
 	if b.Type != "filter" {
+		if !slices.Contains(SideBlocks, b.Type) {
+			c.fail("%s: the side panel holds %s blocks, not %s", where, strings.Join(SideBlocks, ", "), b.Type)
+			return
+		}
 		c.block(where, b)
 		return
 	}
+	c.warn("%s: a filter stands at the top of the blocks of its screen, not in side; move it there", where)
+	c.filter(where, b)
+}
+
+// filter checks a filter: a param of the screen and its options.
+func (c *screenCheck) filter(where string, b Block) {
 	if b.When != "" {
 		c.when(where, b)
 	}
@@ -196,16 +216,12 @@ func (c *screenCheck) block(where string, b Block) {
 	var fields []string
 	switch b.Type {
 	case "filter":
-		c.fail("%s: a filter stands in side of its screen", where)
+		c.fail("%s: a filter stands at the top of its screen or tab, before its other blocks", where)
 		return
 	case "columns", "tabs", "dialog":
-		for j, x := range b.Blocks {
-			c.block(fmt.Sprintf("%s/blocks/%d", where, j), x)
-		}
+		c.blocks(where+"/blocks", b.Blocks, false)
 		for j, t := range b.Tabs {
-			for k, x := range t.Blocks {
-				c.block(fmt.Sprintf("%s/tabs/%d/blocks/%d", where, j, k), x)
-			}
+			c.blocks(fmt.Sprintf("%s/tabs/%d/blocks", where, j), t.Blocks, true)
 		}
 	case "actions":
 		fields = c.recordFields()

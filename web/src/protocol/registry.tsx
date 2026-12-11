@@ -1,12 +1,11 @@
-import { useContext, useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Alert, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { setParam } from '../app/router';
+import { setParam, useRoute } from '../app/router';
 import type { Data, FilterProps, ScreenProps } from '../lib/catalog.gen';
 import type { Widget } from '../lib/protocol.gen';
 import type { BlockPort } from '../screen/port';
 import { Pending } from '../ui/Pending';
-import { Picks } from '../blocks/side';
 import { Filter } from '../blocks/Filters';
 import { actionsPlain } from '../blocks/actions';
 import { appearancePlain } from '../blocks/appearance';
@@ -29,15 +28,16 @@ import type { NodeProps } from './ProtocolView';
 // Renderer draws a node of its kind with its data and the port of its block.
 export type Renderer = (p: NodeProps, d: Data | undefined, port: BlockPort | undefined) => ReactNode;
 
-// SideFilter is a pick of the side panel that sets a param of the screen in its address; the screen is read again.
-function SideFilter({ p, d }: { p: NodeProps & FilterProps; d?: Data }) {
-  const mark = useContext(Picks);
+// TopFilter is a filter at the top of a screen or a tab: its pick shows at once, goes into the address and reads again
+// only the blocks after it.
+function TopFilter({ p, d, port }: { p: NodeProps & FilterProps; d?: Data; port?: BlockPort }) {
+  const route = useRoute();
   const f = d?.filters?.[0];
-  const value = f?.value || null;
-  useEffect(() => mark(p.param, !!value), [mark, p.param, value]);
   if (!f) return <Pending />;
+  const params = route.params ?? {};
   // All is a pick of its own: a filter with a default starts on it, and all stays picked in the address.
-  return <Filter f={f} label={f.label || p.title} onPick={(v) => setParam(f.field, v)} attrs={{ 'data-side-filter': f.field }} />;
+  return <Filter f={f} label={f.label || p.title} value={f.field in params ? params[f.field] : undefined} attrs={{ 'data-top-filter': f.field }}
+    onPick={(v) => (port ? port.read('pick', { param: f.field, value: v }) : setParam(f.field, v))} />;
 }
 
 // Unknown stands for a node of a kind this client does not know: the web client of a newer deck may.
@@ -68,6 +68,6 @@ export const renderers: Record<string, Renderer> = {
   columns: (p) => <Columns p={p} />,
   tabs: (p) => <TabsBody p={p} />,
   dialog: (p, _, port) => <Dialog p={p} port={port} />,
-  filter: (p, d) => <SideFilter p={p as NodeProps & FilterProps} d={d} />,
+  filter: (p, d, port) => <TopFilter p={p as NodeProps & FilterProps} d={d} port={port} />,
   widget: (p, _, port) => <WidgetView id={p.id} title={p.title} widget={p.widget as Widget} blocks={p.children} port={port} />,
 };

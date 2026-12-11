@@ -36,7 +36,7 @@
         "name": {"type": "string", "description": "Of the window of a dialog: the name of its dialog, ?dialog=<name> in the address opens it."},
         "spans": {"type": "object", "additionalProperties": {"enum": [1, 2]}, "description": "The cells of the grid a standard child narrower than the screen takes, by its id."},
         "topics": {"type": "array", "items": {"type": "string"}, "description": "Of the root screen: the event topics after which the client reads it again; it ignores the others."},
-        "side": {"$ref": "#/$defs/childIds", "description": "Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone."}
+        "side": {"$ref": "#/$defs/childIds", "description": "Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone; no filter."}
       }
     },
     "table": {
@@ -167,8 +167,8 @@
       }
     },
     "filter": {
-      "description": "A pick of the owner in the side panel of a screen that sets a param of the screen, param.<name> in the address; the blocks read it in their where, such as param.coin == nil || coin == param.coin, so the pick narrows them all and stays in a link.",
-      "block": {"description": "Only in side. Needs param, declared in params of the screen, and its options: the values of field in the items of source, or options as they are; title is its label. A value of a module's i18n shows translated.", "required": ["param"], "properties": {"param": {"$ref": "#/$defs/name"}, "source": {"$ref": "#/$defs/source"}, "field": {"type": "string", "minLength": 1}, "options": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}},
+      "description": "A pick of the owner, a drop-down at the top of a screen or a tab, that sets a param of the screen, param.<name> in the address; the blocks after it read it in their where, such as param.coin == nil || coin == param.coin, so the pick narrows them at once and stays in a link.",
+      "block": {"description": "Only first among the blocks of a screen or a tab, the filters there in one row; never in side. Needs param, declared in params of the screen, and its options: the values of field in the items of source, or options as they are; title is its label. A value of a module's i18n shows translated.", "required": ["param"], "properties": {"param": {"$ref": "#/$defs/name"}, "source": {"$ref": "#/$defs/source"}, "field": {"type": "string", "minLength": 1}, "options": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}},
       "type": "object",
       "additionalProperties": false,
       "required": ["param", "data"],

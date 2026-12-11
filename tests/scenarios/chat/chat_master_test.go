@@ -152,9 +152,9 @@ func TestAManifestCheckOfAProjectAloneChecksItsCurrentManifest(t *testing.T) {
       "Collect ideas": "Собрать идеи", "Writes ideas": "Пишет идеи", "Short ideas": "Короткие идеи", "title": "название", "score": "оценка",
       "topic": "тема", "written": "записано", "fresh": "свежая", "high": "высокая", "Level": "Уровень", "rare": "редко"}},
   "screens": [{
-    "name": "main", "title": "Ideas", "params": {"level": "string", "topic": "string"},
-    "side": [{"type": "filter", "title": "Level", "param": "level", "options": ["high", "COIN"]},
-      {"type": "filter", "param": "topic", "source": {"collection": "ideas"}, "field": "topic"}],`, 1)
+    "name": "main", "title": "Ideas", "params": {"level": "string", "topic": "string"},`, 1)
+	m = strings.Replace(m, `"blocks": [{"type": "table", "title": "Best ideas",`, `"blocks": [{"type": "filter", "title": "Level", "param": "level", "options": ["high", "COIN"]},
+      {"type": "filter", "param": "topic", "source": {"collection": "ideas"}, "field": "topic"}, {"type": "table", "title": "Best ideas",`, 1)
 	m = strings.Replace(m, `{"label": "Score", "bind": "score"}`, `{"label": "Score", "bind": "score > 8 ? 'fresh' : '$0'", "format": "tag"}, {"label": "R:R", "bind": "score"}`, 1)
 	e.Project("notes", harness.Declared(m))
 	e.Must("deck.record_upsert", map[string]any{"project": "notes", "collection": "ideas", "records": harness.Jsonl(map[string]any{"title": "a", "score": 9, "topic": "Биткоин"}, map[string]any{"title": "b", "score": 1, "topic": "ETH"}, map[string]any{"title": "c", "score": 2, "topic": "rare"})}, nil)

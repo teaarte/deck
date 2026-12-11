@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Chip, Group, Text, TextInput } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Group, Select, Text, TextInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -12,16 +12,24 @@ type Picked = NonNullable<Data['filters']>[number];
 
 const ALL = '\u0000all';
 
-// Filter is the one pick of a filter, of a block or of the side panel: its values as chips, All first, one picked.
-export function Filter({ f, label, onPick, attrs }: { f: Picked; label?: string; onPick: (v: string) => void; attrs?: Record<string, string> }) {
+// Filter is the one pick of a filter, of a block or at the top of a screen: a drop-down of its values, All first; it
+// shows the owner's pick at once, value when given, else the one read.
+export function Filter({ f, label, value, onPick, attrs }: { f: Picked; label?: string; value?: string; onPick: (v: string) => void; attrs?: Record<string, string> }) {
   const { t } = useTranslation();
+  const [mine, setMine] = useState<string>();
+  const read = value ?? f.value ?? '';
+  useEffect(() => setMine(undefined), [read]);
+  const now = mine ?? read;
+  const data = [{ value: ALL, label: t('All') }, ...f.options.map((o, i) => ({ value: o, label: f.labels?.[i] ?? o }))];
   return (
-    <Group gap={6} wrap="wrap" data-value={f.value ?? ''} {...attrs}>
+    <Group gap={6} wrap="nowrap">
       {label && <Text size="xs" c="dimmed" fw={600}>{label}</Text>}
-      <Chip.Group value={f.value || ALL} onChange={(v) => onPick(v === ALL ? '' : v)}>
-        <Chip size="xs" value={ALL} data-chip-value="">{t('All')}</Chip>
-        {f.options.map((o, i) => <Chip key={o} size="xs" value={o} data-chip-value={o}>{f.labels?.[i] ?? o}</Chip>)}
-      </Chip.Group>
+      <Select size="xs" w={150} data={data} value={now || ALL} allowDeselect={false} comboboxProps={{ withinPortal: true }} {...attrs} data-value={now}
+        onChange={(v) => {
+          const picked = !v || v === ALL ? '' : v;
+          setMine(picked);
+          onPick(picked);
+        }} />
     </Group>
   );
 }

@@ -176,11 +176,11 @@ func TestRunsSortByWhatTheOwnerPicks(t *testing.T) {
 			t.Errorf("sorted by %q the runs come %v, not %v", c.sort, got, c.want)
 		}
 	}
-	var side []string
-	for _, b := range e.Read("", "schedule", map[string]any{"tab": "Runs"}).Side {
-		side = append(side, b.Title)
+	var top []string
+	for _, b := range e.Read("", "schedule", map[string]any{"tab": "Runs"}).Kind("filter") {
+		top = append(top, b.Title)
 	}
-	if !slices.Contains(side, "Sort") {
-		t.Fatalf("the owner picks the sort on the side: %v", side)
+	if !slices.Contains(top, "Sort") {
+		t.Fatalf("the owner picks the sort at the top of the runs: %v", top)
 	}
 }

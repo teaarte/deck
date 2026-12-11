@@ -8,7 +8,7 @@
       "default": "30 days"
     }
   },
-  "side": [
+  "blocks": [
     {
       "type": "filter",
       "title": "Period",
@@ -19,9 +19,7 @@
         "7 days",
         "30 days"
       ]
-    }
-  ],
-  "blocks": [
+    },
     {
       "type": "dialog",
       "name": "breakdown",

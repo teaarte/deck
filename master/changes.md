@@ -1751,3 +1751,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   is `island-radius` now and `island-open` is gone: deck rewrote the stored themes, a theme with an old name is worn
   by the new one with a warning and refused on save.
   Modules: a theme a module ships sets `island-radius`, not `island-calm-radius` or `island-open`.
+- 2026-12-11: a `filter` stands first among the blocks of a screen or of a tab, never in `side`: the filters there
+  draw as one row of drop-downs, and a pick shows at once and reads again only the blocks after it. deck moved the
+  side filters of stored modules to the top of their screens; a filter in `side` is read with a warning and refused
+  on save, and one after another block is refused.
+  Modules: put each filter first in the `blocks` of the screen or tab whose blocks read its param; `side` keeps
+  buttons and small blocks.

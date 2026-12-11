@@ -248,7 +248,7 @@ type Screen struct {
 	// Params are the parameters of its address by name, param.<name> in its expressions.
 	Params map[string]Param `json:"params,omitempty"`
 	Blocks []Block          `json:"blocks"`
-	// Side are the blocks of the panel beside the screen: filters of its params, buttons, small blocks.
+	// Side are the blocks of the panel beside the screen: buttons and small blocks.
 	Side []Block `json:"side,omitempty"`
 }
 
@@ -287,7 +287,7 @@ func (p Param) MarshalJSON() ([]byte, error) {
 var ClientParams = []string{"tab", "sub", "dialog", "chat", "edit"}
 
 // SideBlocks are the types of blocks the side panel of a screen holds.
-var SideBlocks = []string{"filter", "actions", "stat", "list"}
+var SideBlocks = []string{"actions", "stat", "list"}
 
 // All are the blocks of the screen and of its side panel.
 func (s Screen) All() []Block {

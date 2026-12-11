@@ -1792,7 +1792,7 @@ export interface ScreenProps {
    */
   topics?: string[];
   /**
-   * Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone.
+   * Of the root screen: the blocks of its side panel, beside its blocks on a computer, in a sheet on a phone; no filter.
    */
   side?: string[];
 }

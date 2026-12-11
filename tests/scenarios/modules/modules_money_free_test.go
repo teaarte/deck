@@ -111,6 +111,11 @@ func TestMoneyOnFreeModelsIsGrantedByItself(t *testing.T) {
 	if asks := w.Asks(); len(asks) != 0 {
 		t.Fatalf("money on free models asks nothing: %+v", asks)
 	}
+	var lines []struct{ Tool string }
+	w.Must("deck.calls_list", map[string]any{"project": "writer"}, &lines)
+	if slices.ContainsFunc(lines, func(l struct{ Tool string }) bool { return l.Tool == "deck.right_set" }) {
+		t.Fatalf("enabling grants as its other grants, with no line in the journal: %+v", lines)
+	}
 }
 
 // TestAPaidModelOnAFreeRoleAsks: a paid model put first on a role granted on free models asks money at the next call;
@@ -167,12 +172,17 @@ func TestAnEnabledModuleGetsFreeMoneyAtItsCall(t *testing.T) {
 	if a, p, dev := w.grant(); a != "always" || p != "free" || dev {
 		t.Fatalf("deck granted the money on free models at the call: %q %q %v", a, p, dev)
 	}
-	var lines []struct{ Tool, Actor, Need, Subject, Outcome string }
+	type callLine struct {
+		Tool, Actor, Need, Subject, Outcome, Params string
+		Process                                     int64
+	}
+	var lines []callLine
 	w.Must("deck.calls_list", map[string]any{"project": "writer"}, &lines)
-	if !slices.ContainsFunc(lines, func(l struct{ Tool, Actor, Need, Subject, Outcome string }) bool {
-		return l.Actor == "deck" && l.Tool == "deck.right_set" && l.Need == "money" && l.Subject == "@text"
+	if !slices.ContainsFunc(lines, func(l callLine) bool {
+		return l.Actor == "deck" && l.Tool == "deck.right_set" && l.Need == "money" && l.Subject == "@text" && l.Process != 0 &&
+			strings.Contains(l.Params, `"print":"free"`)
 	}) {
-		t.Fatalf("the grant is a line of deck's in the journal: %+v", lines)
+		t.Fatalf("the grant is a line of deck's in the journal of the call's process: %+v", lines)
 	}
 	if asks := w.Asks(); len(asks) != 0 {
 		t.Fatalf("nothing asked: %+v", asks)

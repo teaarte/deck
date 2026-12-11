@@ -8,12 +8,17 @@ import (
 	"deck2/internal/store/db"
 )
 
+// costless says a model m on connection c costs nothing to call: free, or on the owner's hardware, never a CLI's login.
+func costless(m db.Model, c db.Connection) bool {
+	return c.Api != modelproxy.APICLI && (m.Free != 0 || c.Local != 0)
+}
+
 // OnMoney are the models a subject of money stands on now, read by q: an @role's for the module, the model, a
-// connection's; free says which cost nothing, free or local, as a call's hops do. spec: DGATE-029
+// connection's; free says which cost nothing (costless), as a call's hops do. spec: DGATE-029
 func (s *Service) OnMoney(ctx context.Context, q *db.Queries, workspace, project int64, subject string) (names []string, free []bool, err error) {
 	add := func(m db.Model, c db.Connection) {
 		if c.Api != modelproxy.APICLI {
-			names, free = append(names, m.Name), append(free, m.Free != 0 || c.Local != 0)
+			names, free = append(names, m.Name), append(free, costless(m, c))
 		}
 	}
 	if role, ok := strings.CutPrefix(subject, "@"); ok {

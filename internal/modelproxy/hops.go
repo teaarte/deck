@@ -45,9 +45,9 @@ type Hop struct {
 	// when not known; ToolsAt keeps the most tools the API said it takes.
 	TPM, Context, Tools int64
 	ToolsAt             func(ctx context.Context, n int64)
-	// Local is a connection on the owner's hardware; Free is a model that costs nothing; Queue sends one call at a
-	// time to its server, such as a local server of pictures that would time out the calls it holds.
-	Local, Free, Queue bool
+	// Free is a model that costs nothing, free or local; Queue sends one call at a time to its server, such as a
+	// local server of pictures that would time out the calls it holds.
+	Free, Queue bool
 	// Options are the fields a call of a kind adds to the request of this model, such as language.
 	Options map[string]any
 	// Done keeps the call: the status the API answered (0 when the request never reached it, -1 when it broke off

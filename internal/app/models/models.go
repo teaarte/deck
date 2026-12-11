@@ -37,6 +37,12 @@ type Providers interface {
 }
 
 // Service keeps the work; Providers says who exists and whether it is up.
+// Rights is the one writer of deck's grant of money on free models.
+type Rights interface {
+	// GiveFree answers always on the print Free to needs of module p, with deck's line in the journal of its process.
+	GiveFree(ctx context.Context, q *db.Queries, p db.Project, process int64, needs []registry.Need) error
+}
+
 type Service struct {
 	St   *store.Store
 	Home home.Layout
@@ -52,6 +58,8 @@ type Service struct {
 	Builtin []provider.Provider
 	// Providers says who exists to do the work and whether it is up.
 	Providers Providers
+	// Rights grants money on free models.
+	Rights Rights
 	// Node carries the calls of a connection over the connection of the node that serves it; Online says the node
 	// is connected.
 	Node   func(ctx context.Context, device int64) http.RoundTripper

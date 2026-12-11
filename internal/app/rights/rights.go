@@ -451,13 +451,14 @@ func (s *Service) GrantDeclared(ctx context.Context, q *db.Queries, act registry
 	return s.grantFree(ctx, q, p, m)
 }
 
-// grantFree answers always on the print Free, by deck and with no passkey, to each subject of money m declares whose
-// models now are all free or local, but those answered already. spec: MDL-041, DMOD-014
+// grantFree answers always on the print Free to each subject of money m declares whose models now are all free or
+// local, but those answered already. spec: MDL-041, DMOD-014
 func (s *Service) grantFree(ctx context.Context, q *db.Queries, p db.Project, m *manifest.Manifest) error {
 	granted, err := docs.Grants(ctx, q, p.ID)
 	if err != nil {
 		return err
 	}
+	var give []registry.Need
 	for _, subject := range m.Uses() {
 		n := registry.Need{Right: manifest.Money, Subject: subject, Print: manifest.Free}
 		if _, ok := granted.Answered(n); ok {
@@ -467,10 +468,28 @@ func (s *Service) grantFree(ctx context.Context, q *db.Queries, p db.Project, m 
 		if err != nil {
 			return err
 		}
-		if len(free) == 0 || slices.Contains(free, false) {
+		if len(free) > 0 && !slices.Contains(free, false) {
+			give = append(give, n)
+		}
+	}
+	return s.GiveFree(ctx, q, p, 0, give)
+}
+
+// GiveFree answers always to needs of module p, by deck with no passkey; the call of a process gets deck's line in
+// the journal, enabling none, as its other grants. One writer of money on free models. spec: MDL-041, DGATE-029
+func (s *Service) GiveFree(ctx context.Context, q *db.Queries, p db.Project, process int64, needs []registry.Need) error {
+	now := s.St.Now()
+	for _, n := range needs {
+		if err := docs.Grant(ctx, q, registry.OwnerIn(p.WorkspaceID), p.ID, n, manifest.Always, nil, now); err != nil {
+			return err
+		}
+		if process == 0 {
 			continue
 		}
-		if err := docs.Grant(ctx, q, registry.OwnerIn(p.WorkspaceID), p.ID, n, manifest.Always, nil, s.St.Now()); err != nil {
+		params, _ := json.Marshal(map[string]string{"project": p.Name, "right": n.Right, "subject": n.Subject, "answer": manifest.Always, "print": manifest.Free})
+		if _, err := q.LogToolCall(ctx, db.LogToolCallParams{CreatedAt: store.Time(now), WorkspaceID: p.WorkspaceID, ProcessID: store.ID(process),
+			ProjectID: store.ID(p.ID), Actor: "deck", Tool: registry.Deck("right_set"), Need: n.Right, Subject: n.Subject, Count: 1, Outcome: "done",
+			Params: string(params)}); err != nil {
 			return err
 		}
 	}

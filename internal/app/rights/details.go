@@ -130,11 +130,10 @@ func (s *Service) detail(ctx context.Context, p db.Project, m *manifest.Manifest
 		v.Data = []string{shown}
 		for _, d := range m.Rights {
 			if d.Right == manifest.Network {
-				v.To = append(v.To, d.What...)
+				for _, w := range d.What {
+					v.To = append(v.To, manifest.Site(tr, w))
+				}
 			}
-		}
-		if i := slices.Index(v.To, "*"); i >= 0 {
-			v.To[i] = tr(manifest.AnySite)
 		}
 	case manifest.Send:
 		v.Says = manifest.Says(tr, manifest.Send, "", []string{s.commandTitle(ctx, p, v.Subject)})

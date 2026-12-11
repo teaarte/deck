@@ -180,6 +180,15 @@ func TestATrialSearchesOnlyThroughALocalOrFreeService(t *testing.T) {
 	if !strings.Contains(said, "trial run") || len(search.Requests()) != 0 {
 		t.Fatalf("a trial does not search through a paid service: %q, %d requests", said, len(search.Requests()))
 	}
+	// A service on the owner's hardware costs nothing, a price written on it too.
+	e.Must("deck.connection_set", map[string]any{"name": "home", "api": "raw", "url": search.URL, "local": true}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "home", "model": "home", "name": "home", "kind": "search", "call_usd": 0.01}, nil)
+	e.Must("deck.assignment_set", map[string]any{"role": "search", "models": []string{"home"}}, nil)
+	e.Must("deck.command_try", map[string]any{"live": true, "command": "sketch.look"}, &try)
+	e.WaitState(try.Process, "done")
+	if strings.Contains(said, "trial run") || len(search.Requests()) == 0 {
+		t.Fatalf("a trial searches through a local service: %q, %d requests", said, len(search.Requests()))
+	}
 }
 
 // TestHealthSaysHowToSetUpSearch: without a search of the workspace health says agents only read pages and how to

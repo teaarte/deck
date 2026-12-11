@@ -110,10 +110,7 @@ func headline(tr func(string) string, r askView) string {
 		}
 	}
 	if f != nil {
-		host := outward(*f)
-		if host == "*" {
-			host = tr(manifest.AnySite)
-		}
+		host := manifest.Site(tr, outward(*f))
 		if host != "" && !strings.Contains(line, host) {
 			line = fmt.Sprintf(tr("%s, to %s"), line, host)
 		}

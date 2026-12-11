@@ -166,3 +166,48 @@ func TestEditsOfTwoModulesStayTwoCards(t *testing.T) {
 		t.Fatal("the other module's save waits for its own answer")
 	}
 }
+
+// TestAPlainAllowOfACardOfSavesLetsNoLaterSaveGo: Allow on one card of a work's saves makes those it stands for, once;
+// a later save of the module asks again, unlike For this work. spec: GATE-018
+func TestAPlainAllowOfACardOfSavesLetsNoLaterSaveGo(t *testing.T) {
+	t.Parallel()
+	goOn := make(chan struct{})
+	fourth := make(chan string, 1)
+	e := markedWork(t, func(ctx context.Context, c *harness.Call) {
+		for _, n := range []string{"a.md", "b.md", "c.md"} {
+			savePrompt(ctx, c, "pages", n, "New "+n)
+		}
+		select {
+		case <-goOn:
+		case <-ctx.Done():
+			return
+		}
+		fourth <- savePrompt(ctx, c, "pages", "d.md", "New d.md")
+	})
+	e.Say(0, "rewrite pages")
+	var cs []workCard
+	e.Until("the three saves wait as one card", func() bool {
+		cs = workCards(e)
+		return len(cs) == 1 && cs[0].Count == 3
+	})
+	answerWorkCard(t, e, cs[0], "allow")
+	e.Until("the one answer makes the three saves", func() bool {
+		return promptText(e, "pages", "a.md") == "New a.md" && promptText(e, "pages", "b.md") == "New b.md" && promptText(e, "pages", "c.md") == "New c.md"
+	})
+	close(goOn)
+	var out string
+	e.Until("the work's later save", func() bool {
+		select {
+		case out = <-fourth:
+			return true
+		default:
+			return false
+		}
+	})
+	if !strings.Contains(out, "waiting") || promptText(e, "pages", "d.md") != "As it was." {
+		t.Fatalf("a plain allow gives no yes for the module's later save: %s", out)
+	}
+	if cs = workCards(e); len(cs) != 1 || cs[0].Count != 0 || !strings.HasPrefix(cs[0].Headline, "pages") {
+		t.Fatalf("the later save waits as a new card: %+v", cs)
+	}
+}

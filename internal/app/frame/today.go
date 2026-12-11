@@ -57,7 +57,7 @@ func accessLine(tr func(string, ...any) string, adds []accessAdd) (string, strin
 		}
 	}
 	acts = append(acts, &manifest.Press{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: map[string]any{"tab": "Models", "dialog": "account"}})
-	return tr("No model can work as an agent yet"), tr("Sign in to Claude Code or Codex, or add a key of OpenRouter, Groq or NVIDIA"), acts
+	return tr("No model can work as an agent yet"), tr("Sign in to an agent's CLI or add a key of a model API"), acts
 }
 
 // Access is the line of Today that no model can work as an agent yet in the language of ctx; ok false while one can.

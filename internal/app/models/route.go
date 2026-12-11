@@ -222,7 +222,7 @@ func (s *Service) target(ctx context.Context, c db.Connection, key string) model
 // hop is where a call of model m goes, with deck's key.
 func (s *Service) hop(ctx context.Context, workspace int64, m db.Model, c db.Connection) (modelproxy.Hop, error) {
 	h := modelproxy.Hop{Target: s.target(ctx, c, s.Key(workspace, c.Name)), Connection: c.Name, Name: m.Name, Model: m.Model,
-		Local: c.Local != 0, Free: m.Free != 0, Queue: c.Local != 0 && slices.Contains(queuedKinds, m.Kind)}
+		Free: costless(m, c), Queue: c.Local != 0 && slices.Contains(queuedKinds, m.Kind)}
 	if m.Kind == RoleText {
 		h.TPM, h.Context, h.Tools = m.Tpm, m.Context, m.Tools
 		h.ToolsAt = func(ctx context.Context, n int64) { s.toolsAt(ctx, workspace, m.Name, n) }
@@ -259,7 +259,7 @@ func (s *Service) moneyNeeds(ctx context.Context, act registry.Actor, sub regist
 }
 
 // grantFree puts the print Free on the needs of an enabled module's call, but those answered otherwise; a call made
-// answers always to the unanswered, a line of deck's in the journal. spec: MDL-041, DGATE-029
+// has Rights.GiveFree answer always to the unanswered. spec: MDL-041, DGATE-029
 func (s *Service) grantFree(ctx context.Context, act registry.Actor, needs []registry.Need, acting bool) ([]registry.Need, error) {
 	p, err := s.St.Q.GetProject(ctx, act.ProjectID)
 	if err != nil || p.Status != store.ProjectEnabled {
@@ -284,22 +284,9 @@ func (s *Service) grantFree(ctx context.Context, act registry.Actor, needs []reg
 	if len(give) == 0 || !acting {
 		return needs, nil
 	}
-	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		now := s.St.Now()
-		for _, n := range give {
-			if err := docs.Grant(ctx, q, registry.OwnerIn(act.Workspace), p.ID, n, manifest.Always, nil, now); err != nil {
-				return err
-			}
-			params, _ := json.Marshal(map[string]string{"project": p.Name, "right": n.Right, "subject": n.Subject, "answer": manifest.Always, "print": manifest.Free})
-			if _, err := q.LogToolCall(ctx, db.LogToolCallParams{CreatedAt: store.Time(now), WorkspaceID: act.Workspace, ProcessID: store.ID(act.ProcessID),
-				ProjectID: store.ID(p.ID), Actor: "deck", Tool: registry.Deck("right_set"), Need: n.Right, Subject: n.Subject, Count: 1, Outcome: "done",
-				Params: string(params)}); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
+	if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		return s.Rights.GiveFree(ctx, q, p, act.ProcessID, give)
+	}); err != nil {
 		return nil, err
 	}
 	return needs, nil
@@ -382,7 +369,7 @@ func (s *Service) free(ctx context.Context, act registry.Actor, input json.RawMe
 		return false, err
 	}
 	for _, h := range hops {
-		if !h.Local && !h.Free {
+		if !h.Free {
 			return false, nil
 		}
 	}

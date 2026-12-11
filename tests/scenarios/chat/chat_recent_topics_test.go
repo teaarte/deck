@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"deck2/internal/provider"
 	"deck2/tests/harness"
@@ -45,5 +47,52 @@ func TestATurnNamesTheRecentTopicsWithoutTheirText(t *testing.T) {
 	}
 	if got := markOf(e, lastReply(e)); got != "" {
 		t.Fatalf("a marked other topic does not mark the turn: %q", got)
+	}
+}
+
+// TestATurnNamesOnlyTheTopicsOfTheLastTwoDaysAndAtMostTen: a topic last written over two days ago is not named; of
+// eleven recent ones a turn names the ten newest. spec: MST-037
+func TestATurnNamesOnlyTheTopicsOfTheLastTwoDaysAndAtMostTen(t *testing.T) {
+	t.Parallel()
+	clock := &harness.Clock{At: harness.T0}
+	e := harness.New(t, harness.WithClock(clock), harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Result{Text: "ok"}
+	}))
+	named := func(text string) []string {
+		var prompt string
+		for _, c := range e.Fake.Calls() {
+			if strings.Contains(c.Prompt, text) {
+				prompt = c.Prompt
+			}
+		}
+		var ids []string
+		for _, m := range regexp.MustCompile(`(?m)^- topic (\d+), last written `).FindAllStringSubmatch(prompt, -1) {
+			ids = append(ids, m[1])
+		}
+		return ids
+	}
+	say := func(text string) int64 {
+		topic := e.Say(0, text)
+		e.MasterSaid(topic, 1)
+		clock.Add(time.Minute)
+		return topic
+	}
+	say("old words")
+	clock.Add(48*time.Hour + time.Minute)
+	var recent []string
+	recent = append(recent, fmt.Sprint(say("fresh 0")))
+	if got := named("fresh 0"); len(got) != 0 {
+		t.Fatalf("a topic last written over two days ago is not named: %v", got)
+	}
+	for i := 1; i <= 10; i++ {
+		recent = append(recent, fmt.Sprint(say(fmt.Sprintf("fresh %d", i))))
+	}
+	say("the last")
+	var want []string
+	for i := len(recent) - 1; i >= 1; i-- {
+		want = append(want, recent[i])
+	}
+	if got := named("the last"); !slices.Equal(got, want) {
+		t.Fatalf("a turn names the ten newest topics, newest first:\n got %v\nwant %v", got, want)
 	}
 }

@@ -192,8 +192,8 @@ func TestAddingALoginNamesTheModulesThatWillUseIt(t *testing.T) {
 	}
 }
 
-// TestEveryLoginIsOneAccountUnderItsHarness: spec: MDL-045, DMDL-029. Each login, a node's too, is one account under
-// its CLI with its models' marks; a connection of speech models is a service, one of a text model an API.
+// TestEveryLoginIsOneAccountUnderItsHarness: spec: MDL-045, DMDL-029. Each login is one account under its CLI with
+// its models' marks; a connection of speech models is a service, of a text model an API; an ACP agent an agent.
 func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	t.Parallel()
 	e, own, _, _ := claudeOnNode(t, time.Minute)
@@ -203,6 +203,7 @@ func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	e.Must("deck.model_set", map[string]any{"connection": "speech", "model": "whisper-1", "kind": "stt"}, nil)
 	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "https://openrouter.ai/api/v1"}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "openrouter", "model": "some/model", "kind": "text"}, nil)
+	e.Must("deck.agent_set", map[string]any{"name": "mine", "command": []string{"mine-agent", "acp"}}, nil)
 
 	var m struct {
 		Accounts []struct {
@@ -228,7 +229,7 @@ func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	if title["claude-code@Mac"] != "claude-code · on Mac" {
 		t.Fatalf("a node's login reads by its account and node: %+v", m.Accounts)
 	}
-	if group["speech"] != "service" || group["openrouter"] != "api" {
-		t.Fatalf("a connection of speech models is a service, one of a text model an API of models: %+v", m.Accounts)
+	if group["speech"] != "service" || group["openrouter"] != "api" || group["mine"] != "agent" || seen["mine"] != 1 {
+		t.Fatalf("a connection of speech models is a service, one of a text model an API of models, an ACP agent an agent: %+v", m.Accounts)
 	}
 }

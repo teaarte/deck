@@ -225,7 +225,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Reach:   func(ctx context.Context) error { return a.Gateway.Reach(ctx, cfg.MCPBase) },
 		Builtin: builtin, Ctx: a.ctx, Go: a.bg.Go, Models: &a.Models}
 	a.Models = appmodels.Service{St: st, Home: h, Hold: a.Files.Hold, VideoPoll: cfg.VideoPoll, VideoCeiling: cfg.VideoCeiling,
-		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Providers: &a.Providers, Node: a.nodeTransport,
+		Key: a.Secrets.Key, Resolve: a.Tools.Resolve, Builtin: builtin, Providers: &a.Providers, Rights: &a.Rights, Node: a.nodeTransport,
 		Online: func(device int64) bool { return a.Nodes.State(device).Online }, FolderNodes: a.Folders.Nodes, Go: a.bg.Go,
 		Spend: a.Journal.Spend, Tools: a.Gateway.CountOf, Name: a.Providers.Name, Accounts: a.Providers.Accounts}
 	a.Web = web.Service{St: st, Route: a.Models.Route}

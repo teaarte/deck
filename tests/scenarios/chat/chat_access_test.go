@@ -2,7 +2,6 @@ package chat
 
 import (
 	"fmt"
-	"strings"
 	"testing"
 
 	"deck2/tests/harness"
@@ -44,7 +43,7 @@ func TestAnEmptyChatLeadsToAccessWhileNoModelCanAnswer(t *testing.T) {
 		n++
 	}
 	v := read(map[string]any{"topic": "new"})
-	if n == 0 || v.Access == nil || v.Access.Title != "No model can work as an agent yet" || !strings.Contains(v.Access.Text, "OpenRouter") ||
+	if n == 0 || v.Access == nil || v.Access.Title != "No model can work as an agent yet" || v.Access.Text != "Sign in to an agent's CLI or add a key of a model API" ||
 		len(v.Access.Actions) == 0 || v.Access.Actions[len(v.Access.Actions)-1]["screen"] != "settings" ||
 		v.Access.Actions[len(v.Access.Actions)-1]["label"] != "Add an API key" {
 		t.Fatalf("an empty chat leads to an account while no agent of %d works: %+v", n, v.Access)

@@ -50,7 +50,7 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	// spec: SCR-036, DMST-027
 	c := harness.NewCLI(t)
 	c.ChecksPass()
-	e := harness.New(t, harness.WithCLI(c))
+	e := harness.New(t, harness.WithCLI(c), harness.WithCodex(harness.NewCodex(t)))
 	type line struct {
 		ID, Kind, Title, Text string
 		Actions               []map[string]any
@@ -87,7 +87,7 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 		e.SQL(`INSERT INTO health (subject, status, error) VALUES (?, ?, 'not signed in')`, "provider:"+name, []string{"needs_login", "missing"}[min(i, 1)])
 	}
 	l := access()
-	if len(agents) < 2 || agents[0] != "claude-code" || l == nil || l.Title != "No model can work as an agent yet" || !strings.Contains(l.Text, "OpenRouter") {
+	if len(agents) < 2 || agents[0] != "claude-code" || l == nil || l.Title != "No model can work as an agent yet" || l.Text != "Sign in to an agent's CLI or add a key of a model API" {
 		t.Fatalf("the first line of Today leads to access while %v work in none: %+v", agents, l)
 	}
 	// One sign-in of the CLI signed out, none of one not installed, and a key to add.
@@ -127,5 +127,15 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	}
 	if want := []string{"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
 		t.Fatalf("a removed login gets no sign-in button:\n got %q\nwant %q", acts, want)
+	}
+	// Codex signed out too: its own sign-in by the same kind.
+	e.SQL(`UPDATE health SET status = 'needs_login' WHERE subject = ?`, "provider:codex")
+	acts = acts[:0]
+	for _, a := range access().Actions {
+		acts = append(acts, fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"]))
+	}
+	if want := []string{"Connect Codex settings map[agent:codex dialog:signin login:codex sub:Accounts tab:Models]",
+		"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
+		t.Fatalf("a signed-out Codex gets its sign-in button:\n got %q\nwant %q", acts, want)
 	}
 }

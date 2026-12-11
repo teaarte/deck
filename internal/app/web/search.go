@@ -105,7 +105,7 @@ func (s *Service) searches(ctx context.Context, act registry.Actor) ([]modelprox
 		return nil, err
 	}
 	if act.Trial {
-		hops = slices.DeleteFunc(hops, func(h modelproxy.Hop) bool { return !h.Local && !h.Free })
+		hops = slices.DeleteFunc(hops, func(h modelproxy.Hop) bool { return !h.Free })
 		if len(hops) == 0 {
 			return nil, registry.Refuse("trial run: no search of deck's settings is local or free, so a trial does not search")
 		}

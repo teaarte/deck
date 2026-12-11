@@ -53,8 +53,9 @@ func TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat(t *testing.T) {
 			t.Fatalf("deck's own Memory draws no custom block: %+v", b)
 		}
 	}
-	// Beside the scheme of kinds and the instructions for a while, the one button is the dialog of lessons.
-	if fmt.Sprint(kinds) != "[diagram:Kinds of memory list:For a while diagram:What feeds what dialog:Lessons]" {
+	// Beside the scheme of kinds and the instructions for a while, the one button is the dialog of lessons; the pick of
+	// a module opens by its node.
+	if fmt.Sprint(kinds) != "[diagram:Kinds of memory list:For a while diagram:What feeds what dialog:Memory of modules dialog:Lessons]" {
 		t.Fatalf("the tab is the kinds, what holds for a while, the diagram and the button of lessons alone: %v", kinds)
 	}
 	for _, gone := range []string{"Parts of memory", "Who sleeps and reviews", "Memory of each module"} {
@@ -89,7 +90,7 @@ func TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat(t *testing.T) {
 	if o := opens(ns["owner"]); len(o) != 1 || o[0]["screen"] != "document" || fmt.Sprint(o[0]["record"]) != fmt.Sprint(index.ID) || len(ns["owner"].Actions) != 1 {
 		t.Fatalf("the owner's memory opens its facts and nothing else: %+v", ns["owner"])
 	}
-	if o := opens(ns["projects"]); len(o) != 1 || o[0]["screen"] != "files" {
+	if o := opens(ns["projects"]); len(o) != 1 || o[0]["screen"] != "settings" {
 		t.Fatalf("the memory of modules opens the modules with their facts: %+v", ns["projects"])
 	}
 	for _, id := range []string{"summaries", "skills", "cli"} {

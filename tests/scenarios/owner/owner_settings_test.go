@@ -19,6 +19,7 @@ import (
 
 	"deck2/internal/app"
 	"deck2/internal/events"
+	"deck2/internal/fault"
 	"deck2/internal/gateway"
 	"deck2/internal/health"
 	deckhome "deck2/internal/home"
@@ -48,11 +49,21 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 		Cover             map[string]string
 		Actions           []map[string]any
 	}
+	if b := e.Read("", "settings", map[string]any{"tab": "Modules"}).Block("Modules"); b.Fields["cards"] != true {
+		t.Fatalf("the modules stand as cards: %+v", b.Fields)
+	}
 	var cards []card
 	_ = json.Unmarshal(e.SettingsBlock("Modules", nil)["items"], &cards)
+	var said []struct{ Name, Description string }
+	e.Must("deck.projects_list", nil, &said)
+	described := map[string]string{}
+	for _, p := range said {
+		described[p.Name] = p.Description
+	}
 	i := slices.IndexFunc(cards, func(c card) bool { return c.Title == "notes" })
-	if m := slices.IndexFunc(cards, func(c card) bool { return c.Title != "notes" }); m < 0 || cards[m].Cover["light"] != "/deki/chill.webp" || cards[i].Text != "" || cards[i].Meta != "works" {
-		t.Fatalf("a line of a module says only its name and state, the master's wears Deki: %+v", cards)
+	if m := slices.IndexFunc(cards, func(c card) bool { return c.Title != "notes" }); m < 0 || cards[m].Cover["light"] != "/deki/chill.webp" || cards[m].Text == "" ||
+		cards[m].Text != described["master"] || cards[i].Text != "" || cards[i].Meta != "works" {
+		t.Fatalf("a card of a module says its description and state, the master's wears Deki: %+v", cards)
 	}
 	if i < 0 || len(m.Projects) != 1 || cards[i].Cover["light"] != m.Projects[0].Cover || !strings.HasPrefix(cards[i].Cover["color"], "#") {
 		t.Fatalf("the card of the module wears the cover of its tile: %+v %+v", cards, m)
@@ -281,20 +292,40 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	if len(head) != 1 || head[0]["label"] != "Create a token" || fmt.Sprint(head[0]["params"]) != "map[create:token dialog:token tab:Advanced]" {
 		t.Fatalf("the head of the block of tokens holds the button that creates one: %s", d["head"])
 	}
-	// The button of a dialog is a component; the head of a block is its data.
-	buttons := func(params map[string]any) (n int) {
-		for _, b := range e.Read("", "settings", params).All() {
-			if b.Title == "Create a token" {
-				n++
-			}
+	// The head of a block is the one button of the dialog of a token, which draws none of its own.
+	for _, b := range e.Read("", "settings", tab).Dialogs() {
+		if b.Fields["name"] == "token" && b.Fields["button"] != false {
+			t.Fatalf("the dialog of a token puts no second button beside the tab's title: %+v", b.Fields)
 		}
-		return n
 	}
-	if n := buttons(tab); n != 0 {
-		t.Fatalf("the dialog of a token puts no second button beside the tab's title: %d", n)
+	// spec: SCR-031, OPS-018
+	e.Tick()
+	var parts []struct {
+		Part, Title string
+		Size        int64
 	}
-	if n := buttons(map[string]any{"tab": "Advanced", "dialog": "token", "params": `{"create": "token"}`}); n != 1 {
-		t.Fatalf("the head button opens the dialog of a token: %d", n)
+	e.Must("deck.disk_list", nil, &parts)
+	var takes int64
+	var want []string
+	for _, p := range parts {
+		if p.Part != "module" {
+			want = append(want, p.Title)
+		}
+		if p.Part != "module" && p.Part != "free" {
+			takes += p.Size
+		}
+	}
+	v := e.Read("", "settings", tab)
+	var got []string
+	for _, r := range v.Block("Space on the disk").Rows() {
+		got = append(got, fmt.Sprint(r.Cells[0]))
+	}
+	if len(want) < 4 || fmt.Sprint(got) != fmt.Sprint(want) || got[len(got)-1] != "Free" {
+		t.Fatalf("Advanced shows the space deck takes by part, the room left last: %v, want %v", got, want)
+	}
+	var total float64
+	if err := json.Unmarshal(v.Block("deck takes").Data["value"], &total); err != nil || int64(total) != takes || takes == 0 {
+		t.Fatalf("the stat is all deck takes but the room left: %s, want %d", v.Block("deck takes").Data["value"], takes)
 	}
 	var labels []string
 	cols, _ := e.Read("", "settings", tab).Block("Automation tokens").Fields["columns"].([]any)
@@ -992,11 +1023,11 @@ func TestRightsTabIsCardsByCategory(t *testing.T) {
 	}
 	var head []map[string]any
 	_ = json.Unmarshal(d["head"], &head)
-	if len(head) != 1 || head[0]["command"] != "deck.right_revoke" {
-		t.Fatalf("the card Revoke? has one button revoking them all: %s", d["head"])
+	if len(head) != 1 || head[0]["command"] != "deck.right_revoke" || head[0]["confirm"] != true || head[0]["parts"] != "deck.right_unused_list" {
+		t.Fatalf("the card Revoke? has one button revoking them all, which lists what it takes before the yes: %s", d["head"])
 	}
-	if code, out := e.Press(head[0]); code != 200 {
-		t.Fatalf("one press revokes: %d %s", code, out)
+	if code, out := e.Press(head[0]); code != 200 || !strings.Contains(string(out), "Rights revoked: 2") {
+		t.Fatalf("one press revokes and says what it did: %d %s", code, out)
 	}
 	if answer("reach") != "" || answer("fresh") != "always" {
 		t.Fatalf("one press revoked the unused right and kept the fresh one: %s, %s", answer("reach"), answer("fresh"))
@@ -1014,4 +1045,140 @@ func blockWith(e *harness.Env, title string, extra map[string]any) (map[string]j
 	}
 	e.T.Fatalf("settings %v has no block %q", extra, title)
 	return nil, ""
+}
+
+// TestRightsByModuleOpenTheWindowOfAModule: beside the groups a card a module counts its rights; a press opens the
+// window of that module's rights, each opening its Details. spec: GATE-019, DGATE-012, GATE-042
+func TestRightsByModuleOpenTheWindowOfAModule(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithClock())
+	e.Project("reach", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["a.example", "b.example"], "why": "reads the news"}`))
+	e.Clock.Add(15 * 24 * time.Hour)
+	e.Project("fresh", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["c.example"], "why": "reads the weather"}`))
+
+	cards := e.Read("", "settings", map[string]any{"tab": "Rights"}).Block("Rights by module")
+	if cards.Fields["cards"] != true {
+		t.Fatalf("the modules stand as cards beside the groups: %+v", cards.Fields)
+	}
+	opens, texts := map[string]map[string]any{}, map[string]string{}
+	for _, it := range cards.Items() {
+		params, _ := harness.Verb(t, it.Actions, "open")["params"].(map[string]any)
+		module := fmt.Sprint(params["module"])
+		opens[module], texts[module] = params, it.Text
+	}
+	if len(opens) != 2 || opens["reach"]["dialog"] != "module-rights" || texts["reach"] != "given: 2 · unused 14 days or more: 2" ||
+		texts["fresh"] != "given: 1 · unused 14 days or more: 0" {
+		t.Fatalf("a card a module counts what it holds and opens its window: %+v %+v", opens, texts)
+	}
+
+	raw, _ := json.Marshal(map[string]any{"module": "reach"})
+	w := e.Read("", "settings", map[string]any{"tab": "Rights", "dialog": "module-rights", "params": string(raw)})
+	for _, d := range w.Dialogs() {
+		if name := d.Fields["name"]; (name == "right" || name == "module-rights") && d.Fields["button"] != false {
+			t.Fatalf("a window of rights opens by its card, with no button of its own: %+v", d.Fields)
+		}
+	}
+	rights := w.Block("Rights")
+	items := rights.Items()
+	if len(items) == 0 {
+		t.Fatalf("the window lists the module's rights: %+v", rights.Data)
+	}
+	var details map[string]any
+	for _, it := range items {
+		if it.Group != "Network" {
+			t.Fatalf("the window groups the module's rights by right: %+v", it)
+		}
+		for _, a := range it.Actions {
+			if a["label"] == "Details" {
+				if a["screen"] != "settings" || a["project"] != "reach" {
+					t.Fatalf("Details open the module's own dialog: %+v", a)
+				}
+				details, _ = a["params"].(map[string]any)
+			}
+		}
+	}
+	if details["dialog"] != "right_details" || details["right"] != "network" || details["subject"] == nil {
+		t.Fatalf("each right of the window opens its Details by right and subject: %+v", details)
+	}
+	raw, _ = json.Marshal(details)
+	said, _ := json.Marshal(e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "right_details", "params": string(raw)}).Block("Details of a right").Items())
+	if !strings.Contains(string(said), "a.example") || strings.Contains(string(said), "c.example") {
+		t.Fatalf("the Details are those of the module's right: %s", said)
+	}
+
+	var head []map[string]any
+	_ = json.Unmarshal(rights.Data["head"], &head)
+	var revoke map[string]any
+	for _, a := range head {
+		if a["label"] == "Revoke the unused" {
+			revoke = a
+		}
+	}
+	params, _ := revoke["params"].(map[string]any)
+	if revoke["confirm"] != true || revoke["parts"] != "deck.right_unused_list" || params["project"] != "reach" {
+		t.Fatalf("the window revokes what the module left unused after a yes that lists it: %+v", head)
+	}
+	var parts []map[string]any
+	e.Must("deck.right_unused_list", params, &parts)
+	if len(parts) == 0 {
+		t.Fatalf("the yes lists what the revoke takes: %+v", parts)
+	}
+	if code, out := e.Press(revoke); code != 200 || !strings.Contains(string(out), "Rights revoked: 2, of modules: 1") {
+		t.Fatalf("the revoke says what it did: %d %s", code, out)
+	}
+}
+
+// TestTheMemoryOfModulesPicksAModuleAndAFailingWorkOpensItsFailures: the node of the modules' memory opens a pick of a
+// module that leads to its memory, and a failing work's node opens its failed runs. spec: MST-022, DMST-019
+func TestTheMemoryOfModulesPicksAModuleAndAFailingWorkOpensItsFailures(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(context.Context, *harness.Call) provider.Result {
+		return provider.Fail(fault.TaskFailed, "the model is down")
+	}))
+	e.Project("shop", harness.FilesManifest())
+	e.Must("deck.document_save", map[string]any{"project": "shop", "name": "memory/site-slow.md", "kind": "memory",
+		"text": harness.Fact("site-slow", "project", "The site answers slowly")}, nil)
+	var r struct{ Process int64 }
+	e.Must("master.sleep", map[string]any{}, &r)
+	e.WaitState(r.Process, "error")
+
+	tab := map[string]any{"tab": "Memory"}
+	var nodes []diagramNode
+	if err := json.Unmarshal(e.SettingsBlock("What feeds what", tab)["items"], &nodes); err != nil {
+		t.Fatal(err)
+	}
+	opens := map[string]map[string]any{}
+	for _, n := range nodes {
+		for _, a := range n.Actions {
+			if a["role"] == "opens" {
+				opens[fmt.Sprint(n.ID)] = a
+			}
+		}
+	}
+	if p, _ := opens["projects"]["params"].(map[string]any); opens["projects"]["screen"] != "settings" || p["dialog"] != "modules-memory" {
+		t.Fatalf("the memory of modules opens a pick of a module, not a folder: %+v", opens["projects"])
+	}
+	if p, _ := opens["sleep"]["params"].(map[string]any); opens["sleep"]["screen"] != "schedule" || p["tab"] != "Runs" || p["command"] != "sleep" || p["state"] != "error" {
+		t.Fatalf("a failing work opens its failed runs: %+v", opens["sleep"])
+	}
+
+	v := e.Read("", "settings", map[string]any{"tab": "Memory", "dialog": "modules-memory"})
+	for _, d := range v.Dialogs() {
+		if d.Fields["name"] == "modules-memory" && d.Fields["button"] != false {
+			t.Fatalf("the pick of a module opens by its node, with no button of its own: %+v", d.Fields)
+		}
+	}
+	pick := v.Block("Pick a module")
+	items := pick.Items()
+	if pick.Fields["cards"] != true || len(items) != 1 || items[0].Text != "1 facts, 0 lessons" {
+		t.Fatalf("the pick is a card a module with what it remembers, the owner's memory apart: %+v", items)
+	}
+	open := harness.Verb(t, items[0].Actions, "open")
+	if p, _ := open["params"].(map[string]any); open["screen"] != "settings" || open["project"] != "shop" || p["tab"] != "Memory" {
+		t.Fatalf("a module's card opens its memory: %+v", open)
+	}
+	facts, _ := json.Marshal(e.Read("shop", "settings", map[string]any{"tab": "Memory"}).Block("Memory").Items())
+	if !strings.Contains(string(facts), "site-slow") {
+		t.Fatalf("the module's memory lists its fact: %s", facts)
+	}
 }

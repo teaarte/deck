@@ -93,7 +93,7 @@ func (r *renderer) action(a manifest.Action, id int64, env map[string]any) (*man
 		return ps
 	}
 	act := &manifest.Press{Label: a.Label, Verb: a.Verb, Icon: a.Icon, Input: a.Input, Primary: a.Primary, Confirm: a.Confirm,
-		Hold: a.Hold, Chat: a.Chat, Download: a.Download}
+		Parts: a.Parts, Hold: a.Hold, Chat: a.Chat, Download: a.Download}
 	// A label of an expression says what the button does for this item, such as what it allows from now on.
 	if strings.HasPrefix(a.Label, "=") {
 		if l, err := manifest.Resolve(a.Label, "", env); err == nil && l != nil {

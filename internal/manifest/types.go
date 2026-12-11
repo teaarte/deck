@@ -547,7 +547,9 @@ type Action struct {
 	// Download downloads the stored file the result of the call names.
 	Download bool `json:"download,omitempty"`
 	Confirm  bool `json:"confirm,omitempty"`
-	Primary  bool `json:"primary,omitempty"`
+	// Parts is the read of deck that lists, before a Confirm's yes, what the call takes, with the same params.
+	Parts   string `json:"parts,omitempty"`
+	Primary bool   `json:"primary,omitempty"`
 	// Hold steps the part of the screen the button stands in aside once its call went through.
 	Hold bool `json:"hold,omitempty"`
 	// Undo is gone: read only to warn, so a save refuses it.

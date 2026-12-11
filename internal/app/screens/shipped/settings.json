@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "settings",
   "title": "Settings",
-  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "adding": "string", "account": "string", "period": "string", "login": "string", "code": "string"},
+  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "adding": "string", "account": "string", "period": "string", "login": "string", "code": "string", "module": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
@@ -146,9 +146,9 @@
       {"title": "Modules", "icon": "folders", "blocks": [
         {"type": "dialog", "name": "import-project", "title": "Import module", "icon": "file-import", "blocks": [
           {"type": "form", "command": "deck.project_import", "description": "A .zip of a module or a folder of this machine; it comes as a draft, and deck shows what it may do before you enable it."}]},
-        {"type": "list", "title": "Modules", "icon": "apps", "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "sort": "name"},
+        {"type": "list", "title": "Modules", "icon": "apps", "cards": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "sort": "name"},
           "head": [{"label": "Create module", "icon": "plus", "primary": true, "command": "deck.chat_send", "params": {"text": "I want a new module: ask me what it should do."}, "chat": true}],
-          "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? (builtin ? {'light': '/deki/chill.webp', 'color': '#f4ede4', 'dark_color': '#2a2522'} : nil)", "meta": "state",
+          "item": {"title": "title", "text": "description", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? (builtin ? {'light': '/deki/chill.webp', 'color': '#f4ede4', 'dark_color': '#2a2522'} : nil)", "meta": "state",
             "tone": "state == 'failed' ? 'error' : paused ? 'muted' : status == 'draft' || state != 'works' ? 'warn' : ''"},
           "actions": [
             {"verb": "open", "primary": true, "screen": "settings", "project": "=name", "when": "status != 'draft' || manifest_error != ''"},
@@ -161,17 +161,32 @@
         {"type": "list", "title": "Revoke?", "icon": "clock-off", "span": "full", "empty": "No right has gone unused for 14 days yet",
           "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "!(builtin ?? false) && answer == 'always' && unused_days >= 14"},
           "description": "Given and unused for 14 days or more.",
-          "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "when": "len(rows) > 0", "params": {"project": "=len(rows) > 0 && all(rows, .project == rows[0].project) ? rows[0].project : ''"}}],
+          "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "when": "len(rows) > 0", "params": {"project": "=len(rows) > 0 && all(rows, .project == rows[0].project) ? rows[0].project : ''"}}],
           "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'warn'", "actions": "actions ?? []"}},
         {"type": "list", "title": "Rights by group", "icon": "shield-check", "span": "full", "cards": true,
           "source": {"from": "deck.right_groups_list", "input": {"project": "=param.project ?? ''"}},
           "item": {"title": "title", "text": "text", "icon": "icon", "tone": "unused > 0 ? 'warn' : ''"},
           "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "=right", "project": "=param.project ?? ''"}}]},
-        {"type": "dialog", "name": "right", "title": "Rights of modules", "icon": "shield-check", "when": "(param.right ?? '') != ''", "blocks": [
+        {"type": "list", "title": "Rights by module", "icon": "apps", "span": "full", "cards": true,
+          "source": {"from": "deck.right_groups_list", "input": {"by": "module", "project": "=param.project ?? ''"}},
+          "item": {"title": "title", "text": "text", "icon": "icon", "cover": "cover ?? nil", "tone": "unused > 0 ? 'warn' : ''"},
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "module-rights", "module": "=project"}}]},
+        {"type": "dialog", "name": "module-rights", "title": "Rights of the module", "icon": "shield-check", "button": false, "blocks": [
+          {"type": "list", "title": "Rights", "icon": "shield-check", "span": "full", "empty": "It asks for no rights",
+            "source": {"from": "deck.rights_list", "input": {"project": "=param.module ?? ''"}, "where": "!(builtin ?? false)"},
+            "head": [{"label": "Report", "icon": "report-analytics", "screen": "rights-report", "params": {"project": "=rows[0].project"}, "when": "len(rows) > 0"},
+              {"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "params": {"project": "=rows[0].project"},
+                "when": "any(rows, .answer == 'always' && .unused_days >= 14)"}],
+            "item": {"group": "title", "title": "says", "text": "why", "details": "details ?? ''", "icon": "icon", "since": "used ?? ''", "meta": "state",
+              "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
+            "actions": [
+              {"label": "Details", "icon": "info-circle", "screen": "settings", "project": "=project", "params": {"tab": "Rights", "dialog": "right_details", "right": "=right", "subject": "=subject"}, "when": "declared"}
+            ]}]},
+        {"type": "dialog", "name": "right", "title": "Rights of modules", "icon": "shield-check", "button": false, "blocks": [
           {"type": "list", "title": "By module", "icon": "apps", "span": "full",
             "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == param.right && !(builtin ?? false)"},
             "empty": "No module declares a right of this kind",
-            "head": [{"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "params": {"project": "=all(rows, .project == rows[0].project) ? rows[0].project : ''", "right": "=rows[0].right"},
+            "head": [{"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "params": {"project": "=all(rows, .project == rows[0].project) ? rows[0].project : ''", "right": "=rows[0].right"},
               "when": "any(rows, .answer == 'always' && .unused_days >= 14)"}],
             "item": {"group": "module", "title": "says", "text": "why", "details": "details ?? ''", "icon": "icon", "since": "used ?? ''", "meta": "state",
               "tone": "answer == 'always' ? 'ok' : 'muted'", "actions": "actions ?? []"},
@@ -233,11 +248,17 @@
             "details": "details ?? nil", "tone": "tone ?? nil", "links": "feeds", "cron": "cron ?? nil"},
           "actions": [
             {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=index", "when": "id == 'owner' && (index ?? 0) != 0"},
-            {"verb": "open", "primary": true, "screen": "files", "when": "id == 'projects'"},
-            {"verb": "open", "primary": true, "screen": "schedule", "params": {"tab": "Runs", "project": "=project", "command": "=command"}, "when": "(command ?? '') != ''"},
+            {"verb": "open", "primary": true, "screen": "settings", "params": {"tab": "Memory", "dialog": "modules-memory"}, "when": "id == 'projects'"},
+            {"verb": "open", "primary": true, "screen": "schedule", "params": {"tab": "Runs", "project": "=project", "command": "=command"}, "when": "(command ?? '') != '' && (tone ?? '') != 'error'"},
+            {"verb": "open", "primary": true, "screen": "schedule", "params": {"tab": "Runs", "project": "=project", "command": "=command", "state": "error"}, "when": "(command ?? '') != '' && (tone ?? '') == 'error'"},
             {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"},
               "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"}
           ]},
+        {"type": "dialog", "name": "modules-memory", "title": "Memory of modules", "icon": "apps", "button": false, "blocks": [
+          {"type": "list", "title": "Pick a module", "icon": "apps", "span": "full", "cards": true, "empty": "No module remembers anything yet",
+            "source": {"from": "deck.memory_map", "rows": "projects", "where": "project != 'master'"},
+            "item": {"title": "title", "text": "summary", "meta": "lines", "icon": "icon != '' ? icon : 'box'", "since": "changed ?? ''"},
+            "actions": [{"verb": "open", "primary": true, "screen": "settings", "project": "=project", "params": {"tab": "Memory"}}]}]},
         {"type": "dialog", "name": "lessons", "title": "Lessons", "icon": "bulb", "blocks": [
           {"type": "list", "title": "Lessons", "icon": "bulb", "span": "full", "source": {"from": "deck.memory_map", "rows": "lessons"}, "filter": ["project", "command"],
             "description": "What deck's agents concluded from their runs, not your words; delete what you do not want.",
@@ -318,7 +339,14 @@
             {"label": "Update", "icon": "download", "command": "deck.update_install", "when": "status == 'warning'"},
             {"label": "Look for an update", "icon": "refresh", "command": "deck.update_check", "when": "version startsWith 'v'"}
           ]},
-        {"type": "dialog", "name": "token", "title": "Create a token", "icon": "ticket", "when": "(param.create ?? '') == 'token'", "blocks": [
+        {"type": "stat", "title": "deck takes", "icon": "database", "format": "bytes", "source": {"from": "deck.disk_list", "where": "part != 'module' && part != 'free'"}, "value": "sum(rows, .size)"},
+        {"type": "table", "title": "Space on the disk", "icon": "database", "source": {"from": "deck.disk_list", "where": "part != 'module'"},
+          "description": "What deck takes by part, as of the daily walk, and the room left on the disk.",
+          "columns": [
+            {"label": "What", "bind": "title"},
+            {"label": "Size", "bind": "size", "format": "bytes"}
+          ]},
+        {"type": "dialog", "name": "token", "title": "Create a token", "icon": "ticket", "button": false, "blocks": [
           {"type": "form", "command": "deck.token_create", "keep_open": true,
             "choices": {"commands": {"source": {"from": "deck.commands_list", "sort": "name", "where": "name startsWith 'deck.'"}, "value": "name"},
               "data": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"},

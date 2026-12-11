@@ -397,9 +397,12 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 	memory := at("Kinds of memory", "What feeds what")
 	for _, topic := range []string{"health", "models"} {
 		want := slices.Concat(at("Waiting for you", "Accounts", "Modules", "Broken now", "Checks that pass"), memory, at("deck"))
+		if topic == "health" {
+			want = append(want, at("deck takes", "Space on the disk")...)
+		}
 		slices.Sort(want)
 		if got := paths("", "settings", topic); !slices.Equal(got, want) {
-			t.Fatalf("%s reads what is broken and passes, the accounts, the modules, the memory and the version: %v", topic, got)
+			t.Fatalf("%s reads what is broken and passes, the accounts, the modules, the memory, the version and on health the space: %v", topic, got)
 		}
 		if got := paths("", "settings", topic, "Health", "checks"); !slices.Contains(got, at("Everything deck checks")[0]) {
 			t.Fatalf("%s reads every check in its open dialog: %v", topic, got)

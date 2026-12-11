@@ -1690,5 +1690,11 @@
   "A no stops": "Отказ остановит",
   "Read by agents": "Прочитано агентами",
   "Models on it": "Модели на нём",
-  "free or local": "бесплатная или локальная"
+  "free or local": "бесплатная или локальная",
+  "Rights by module": "Права по модулям",
+  "Rights of the module": "Права модуля",
+  "Pick a module": "Выберите модуль",
+  "No module remembers anything yet": "Модули пока ничего не запомнили",
+  "deck takes": "deck занимает",
+  "What deck takes by part, as of the daily walk, and the room left on the disk.": "Сколько занимает deck по частям, по последнему ежедневному обходу, и сколько места осталось на диске."
 }

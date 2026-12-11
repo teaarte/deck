@@ -24,7 +24,7 @@ type group struct {
 }
 
 // TestRightsShowByGroupsWithTheirCounts: a card a group with its given and unused opens its modules, like rights folded,
-// answers from deck, a revoke of the unused; no list of every right by module. spec: GATE-019, DGATE-012
+// answers from deck, a revoke of the unused; a module's rights only in its window. spec: GATE-019, DGATE-012
 func TestRightsShowByGroupsWithTheirCounts(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithClock())
@@ -59,8 +59,8 @@ func TestRightsShowByGroupsWithTheirCounts(t *testing.T) {
 	tab := map[string]any{"tab": "Rights"}
 	v := e.View("", "settings", tab)
 	for _, b := range v.All() {
-		if b.Kind == "list" && b.Title == "Rights" {
-			t.Fatal("Settings → Rights lays out no list of every right by module")
+		if b.Kind == "list" && b.Title == "Rights" && b.In["dialog"] == nil {
+			t.Fatal("Settings → Rights lays out no list of every right by module outside a module's window")
 		}
 	}
 	cards := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Rights by group", tab)["items"])

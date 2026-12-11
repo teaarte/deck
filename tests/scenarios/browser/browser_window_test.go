@@ -146,6 +146,21 @@ func TestRealBrowserAWindowNeverScrolls(t *testing.T) {
 	if w.Width != "full" || w.W < 0.85*w.VW || !still(w.Content) || !still(w.Body) {
 		t.Errorf("the island's dialog is one of the windows, full width with its table, and does not scroll: %+v", w)
 	}
+
+	// The window of a module's rights, opened by its card on Settings. spec: GATE-019
+	e.Project("reach", harness.Declare(harness.PlainManifest, `{"right": "network", "what": ["a.example", "b.example"], "why": "reads the news"}`,
+		`{"right": "money", "what": ["@text"], "why": "sums it up"}`))
+	b.Open(e, "#/deck/settings?tab=Rights")
+	card := `[...document.querySelectorAll('[data-item]')].find((x) => x.innerText.split('\n')[0].trim() === 'reach')`
+	b.until("the card of the module's rights", card)
+	b.eval(`(` + card + `.click(), '')`)
+	b.until("the window of the module's rights", `document.querySelectorAll('[data-dialog="module-rights"] [data-item]').length >= 2`)
+	w = readWindow(t, b, `[data-dialog="module-rights"] [data-item]`)
+	t.Logf("the rights of a module: %+v", w)
+	if !still(w.Content) || !still(w.Body) || w.Bottom > w.VH+1 {
+		t.Errorf("the window of a module's rights does not scroll as a whole or as its body: %+v", w)
+	}
+	b.shot("rights-module-window")
 }
 
 var openManifest = harness.Manifest(`{"title": "Notes", "icon": "list",

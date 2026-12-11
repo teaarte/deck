@@ -1793,3 +1793,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-11: `deck.theme_image_set` takes `theme` as optional: without one it sets the picture of the theme deck
   wears, as `deck.widget_layer_set` does. Settings → Look uploads the owner's own wallpaper by it.
   Modules: nothing.
+- 2026-12-11: `deck.processes_list` `model` also takes an account: the name of a connection lists the runs that called
+  its models, the name of an ACP agent the runs on the models it runs on.
+  Modules: nothing.

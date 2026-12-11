@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"deck2/internal/health"
 	"deck2/internal/store"
 	"deck2/internal/upgrade"
 	"deck2/tests/harness"
@@ -57,6 +58,29 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 		if off["command"] != "deck.account_switch" || remove["command"] != "deck.account_delete" || remove["confirm"] != true {
 			t.Fatalf("every account turns off and is removed by the same commands: %+v", it.Actions)
 		}
+	}
+	// The code of a sign-in is asked by what the account is, a Claude Code login whatever its name, never a Codex one.
+	e.Must("deck.connection_set", map[string]any{"name": "codex-mine", "api": "cli", "agent": "claude-code"}, nil)
+	signin := func(params map[string]any) *harness.View {
+		at, _ := json.Marshal(map[string]any{"login": params["login"], "agent": params["agent"]})
+		return e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "params": string(at)})
+	}
+	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
+		if it.Title != "codex-mine" {
+			continue
+		}
+		var params map[string]any
+		for _, a := range it.Actions {
+			if a["verb"] == "sign_in" || a["label"] == "Sign in again" {
+				params, _ = a["params"].(map[string]any)
+			}
+		}
+		if params["agent"] != "claude-code" || signin(params).Find("Step 2: enter the code") == nil {
+			t.Fatalf("the sign-in of a Claude Code login asks for its code: %+v", params)
+		}
+	}
+	if signin(map[string]any{"login": "work", "agent": "codex"}).Find("Step 2: enter the code") != nil {
+		t.Fatalf("the sign-in of a Codex login asks for no code")
 	}
 	if len(cards["router"].Logos) == 0 {
 		t.Fatalf("a key's card shows the marks of its models: %+v", cards["router"])
@@ -121,10 +145,25 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 		!strings.Contains(got.Manifest, `"name": "claude-code"`) {
 		t.Fatalf("a manifest that calls provider_switch is read calling account_switch by the name: %s", got.Manifest)
 	}
+
+	// An account deck keeps itself, once removed, is brought back from What to add.
+	e.Must("deck.account_delete", map[string]any{"name": "claude-code"}, nil)
+	add := map[string]any{"tab": "Models", "dialog": "account"}
+	back := e.Button("", "settings", add, "deck.account_switch", map[string]any{"name": "claude-code", "off": "false"})
+	if back["label"] != "Bring back" || e.View("", "settings", add).Block("What to add") == nil {
+		t.Fatalf("What to add offers to bring the removed account back: %+v", back)
+	}
+	if code, out := e.Press(back); code != 200 {
+		t.Fatalf("Bring back turns the account on: %d %s", code, out)
+	}
+	accounts := harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"])
+	if !slices.ContainsFunc(accounts, func(c card) bool { return c.Title == "claude-code" }) {
+		t.Fatalf("the account brought back has its card again: %+v", accounts)
+	}
 }
 
 // TestAStoredCallOfAnOldCommandMovesToItsNewName: spec: MDL-045. The update rewrites a stored manifest that calls
-// provider_switch to call account_switch, its provider as the name.
+// provider_switch to call account_switch, its provider as the name wherever a call names the field.
 func TestAStoredCallOfAnOldCommandMovesToItsNewName(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "deck.db")
@@ -132,7 +171,9 @@ func TestAStoredCallOfAnOldCommandMovesToItsNewName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := `{"commands": [], "screens": [{"name": "main", "blocks": [{"type": "actions", "actions": [{"label": "Rest", "command": "deck.provider_switch", "params": {"provider": "codex", "off": "true"}}]}]}]}`
+	old := `{"commands": [], "screens": [{"name": "main", "blocks": [{"type": "actions", "actions": [{"label": "Rest", "command": "deck.provider_switch", "params": {"provider": "codex", "off": "true"}},
+    {"label": "Pick", "command": "deck.provider_switch", "input": "provider", "params": {"off": "true"}}]},
+  {"type": "form", "command": "deck.provider_switch", "values": {"provider": "codex"}, "fixed": ["provider", "off"], "choices": {"provider": {"from": "deck.models_list"}}}]}]}`
 	for _, q := range []string{`INSERT INTO project (workspace_id, name) VALUES (1, 'rest')`,
 		`INSERT INTO "document" (workspace_id, project_id, kind, name) SELECT 1, id, 'manifest', 'manifest.json' FROM project WHERE name = 'rest'`,
 		`INSERT INTO document_revision (document_id, n, text, author) SELECT id, 1, '` + old + `', 'owner' FROM "document" WHERE name = 'manifest.json'`,
@@ -150,7 +191,55 @@ func TestAStoredCallOfAnOldCommandMovesToItsNewName(t *testing.T) {
 	if err := st.DB.QueryRow(`SELECT text FROM document_revision`).Scan(&text); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(text, "provider_switch") || !strings.Contains(text, `"command": "deck.account_switch"`) || !strings.Contains(text, `"name": "codex"`) {
-		t.Fatalf("the stored manifest calls account_switch by the name: %s", text)
+	if strings.Contains(text, "provider_switch") || !strings.Contains(text, `"command": "deck.account_switch"`) || !strings.Contains(text, `"name": "codex"`) ||
+		strings.Contains(text, `"provider"`) || !strings.Contains(text, `"input": "name"`) || !strings.Contains(text, `"name",`) {
+		t.Fatalf("the stored manifest calls account_switch by the name, in its params, values, choices, fixed and input: %s", text)
+	}
+}
+
+// TestRunsOfAnAccountAreTheRunsOnItsModels: spec: MDL-045, DMDL-029. Runs of a key account lists the runs that
+// called its models, Runs of an ACP agent's account the runs on the models it runs on.
+func TestRunsOfAnAccountAreTheRunsOnItsModels(t *testing.T) {
+	t.Parallel()
+	f := harness.NewACP(t)
+	f.SelfCheck()
+	f.StreamText(4, harness.AcpTurn(`{"color": "blue"}`))
+	llm := harness.AcpLLM(t)
+	e := harness.New(t, harness.WithACP(f, nil))
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": llm.URL + "/v1", "key": "sk-router"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "m", "name": "router-x", "agent": "goose"}, nil)
+	e.Until("the self-check of router-x", func() bool {
+		h, err := health.Get(t.Context(), e.App.Store.Q, health.Of{}, "provider:router-x")
+		return err == nil && h.Status == "ok"
+	})
+	p := e.Project("paint", harness.ColorManifest)
+	e.UseModels("paint.work", "router-x")
+	run := e.WaitState(e.Run(p, "work"), "done", "error")
+	if run.State != "done" {
+		t.Fatalf("the turn on router-x ends: %+v", run)
+	}
+
+	runs := map[string]string{}
+	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
+		for _, a := range it.Actions {
+			if params, _ := a["params"].(map[string]any); a["label"] == "Runs" && a["screen"] == "schedule" {
+				runs[it.Title] = fmt.Sprint(params["model"])
+			}
+		}
+	}
+	if runs["router"] != "router" || !slices.Contains(slices.Collect(maps.Values(runs)), "goose") {
+		t.Fatalf("Runs of an account lists the runs by its name: %v", runs)
+	}
+	for _, name := range []string{"router", "goose"} {
+		var listed []struct{ ID int64 }
+		e.Must("deck.processes_list", map[string]any{"model": name}, &listed)
+		if !slices.ContainsFunc(listed, func(r struct{ ID int64 }) bool { return r.ID == run.ID }) {
+			t.Fatalf("Runs of %s lists the turn on its model router-x: %+v", name, listed)
+		}
+	}
+	var none []struct{ ID int64 }
+	e.Must("deck.processes_list", map[string]any{"model": "claude-code"}, &none)
+	if len(none) != 0 {
+		t.Fatalf("Runs of an account lists no run on another's models: %+v", none)
 	}
 }

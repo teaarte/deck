@@ -16232,7 +16232,7 @@
             "type": "string"
           },
           "model": {
-            "description": "Only runs that called this model (name or id)",
+            "description": "Only runs that called this model (name or id) or a model of this account",
             "type": "string"
           },
           "since": {

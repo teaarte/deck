@@ -4,15 +4,23 @@ import { useTranslation } from 'react-i18next';
 import s from './shell.module.css';
 import { back, go, useCanGoBack, useParam, usePlace } from './router';
 
+// useFolder is the folder opened deeper in Files, deck's or a module's; a param path of another screen is none.
+export function useFolder(): string {
+  const route = usePlace();
+  const path = useParam('path');
+  const files = route.project ? route.screen === 'documents' : route.screen === 'files';
+  return files && !route.record ? path ?? '' : '';
+}
+
 // BackButton leads from an open record back to its screen and from a folder opened deeper one step up, or back to
 // where the owner came from. spec: SCR-014, DSCR-015
 export function BackButton() {
   const { t } = useTranslation();
   const route = usePlace();
-  const path = useParam('path');
+  const path = useFolder();
   const trail = useCanGoBack();
   if (!route.record && !path) return null;
-  const up = path && !route.record ? path.split('/').slice(0, -1).join('/') : '';
+  const up = path ? path.split('/').slice(0, -1).join('/') : '';
   return (
     <Tooltip label={t('Back')}>
       <ActionIcon variant="default" size="lg"

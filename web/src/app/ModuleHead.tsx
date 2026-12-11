@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { Cover } from '../ui/Cover';
 import { NamedIcon } from '../ui/NamedIcon';
-import { href, useParam, usePlace } from './router';
+import { href, usePlace } from './router';
+import { useFolder } from './Toolbar';
 import s from './shell.module.css';
 
 // ModuleMark is the mark of a module: its cover, else its icon.
@@ -32,7 +33,7 @@ export function ModuleBack() {
 // spec: SCR-014, DSCR-015
 export function ModuleHead({ entry }: { entry: MenuEntry }) {
   const route = usePlace();
-  const path = useParam('path');
+  const path = useFolder();
   const first = entry.screens[0]?.name ?? entry.open?.name;
   return (
     <>

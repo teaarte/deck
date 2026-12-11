@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"bytes"
 	"encoding/json"
 
 	"deck2/internal/manifest"
@@ -21,6 +22,10 @@ func (r *renderer) translated(b manifest.Block) manifest.Block {
 		return b
 	}
 	raw, _ := json.Marshal(b)
+	// In English only a text naming Deki may change.
+	if len(r.req.Words) == 0 && !bytes.Contains(raw, []byte("Deki")) {
+		return b
+	}
 	var v any
 	_ = json.Unmarshal(raw, &v)
 	raw, _ = json.Marshal(manifest.Translate(v, r.tr))

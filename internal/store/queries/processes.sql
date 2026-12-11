@@ -25,6 +25,7 @@ SELECT * FROM process WHERE id = ?;
 
 
 -- name: ListProcessesFiltered :many
+-- model is a model by name, or an account: a connection by name, or an ACP agent by the models it runs on.
 SELECT * FROM process
 WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = sqlc.arg(workspace_id))
   AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR project_id = CAST(sqlc.arg(project_id) AS INTEGER))
@@ -38,7 +39,10 @@ WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = sqlc.arg(
   AND (CAST(sqlc.arg(until) AS TEXT) = '' OR started_at < CAST(sqlc.arg(until) AS TEXT))
   AND (CAST(sqlc.arg(model) AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL AND c.refused = 0
     AND (c.gen_ai_provider_name = CAST(sqlc.arg(model) AS TEXT) OR c.gen_ai_request_model = CAST(sqlc.arg(model) AS TEXT)
-      OR c.gen_ai_response_model = CAST(sqlc.arg(model) AS TEXT))))
+      OR c.gen_ai_response_model = CAST(sqlc.arg(model) AS TEXT)
+      OR c.connection_id IN (SELECT k.id FROM connection k WHERE k.workspace_id = sqlc.arg(workspace_id) AND k.name = CAST(sqlc.arg(model) AS TEXT))
+      OR c.gen_ai_provider_name IN (SELECT m.name FROM model m JOIN connection k ON k.id = m.connection_id
+        WHERE m.workspace_id = sqlc.arg(workspace_id) AND m.agent = CAST(sqlc.arg(model) AS TEXT) AND k.api != 'cli'))))
 ORDER BY id DESC LIMIT sqlc.arg(lim);
 
 

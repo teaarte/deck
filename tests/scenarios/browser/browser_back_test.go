@@ -11,7 +11,7 @@ import (
 )
 
 // TestRealBrowserEveryFullViewHasBack: a document, a picture and a folder opened deeper from Files each have a back
-// button, and it leads back to where the owner came from (SCR-014).
+// button, and it leads back to where the owner came from; a path of another screen has none (SCR-014).
 func TestRealBrowserEveryFullViewHasBack(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -68,4 +68,11 @@ func TestRealBrowserEveryFullViewHasBack(t *testing.T) {
 	b.until("a module's folder opened deeper has one way back, up", `(() => { const a = `+arrows+`; return location.hash.includes('path=') && a.length === 1 && a[0].matches('[data-toolbar] [data-back]') })()`)
 	b.eval(`(` + back + `.click(), '')`)
 	b.until("back at the top of the module's files", `!location.hash.includes('path=') && document.querySelector('[data-module-back]')?.offsetParent && !`+back)
+
+	// A path of another screen is no folder of Files: the folder's dialog of Settings keeps the arrow to the desktop.
+	b.Open(e, "#/p/web/settings?tab=Access&dialog=edit-folder&folder=repo&path=%2Ftmp%2Frepo")
+	b.until("the dialog of a folder by its address", `document.querySelector('[data-dialog="edit-folder"]')`)
+	if got := b.eval(`String(!!` + back + ` + '/' + !!document.querySelector('[data-module-back]'))`); got != `"false/true"` && got != "false/true" {
+		t.Fatalf("a param path outside Files has no way up and keeps the module's arrow: %s", got)
+	}
 }

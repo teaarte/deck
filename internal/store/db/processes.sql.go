@@ -1905,7 +1905,10 @@ WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = ?1)
   AND (CAST(?9 AS TEXT) = '' OR started_at < CAST(?9 AS TEXT))
   AND (CAST(?10 AS TEXT) = '' OR id IN (SELECT c.process_id FROM llm_call c WHERE c.process_id IS NOT NULL AND c.refused = 0
     AND (c.gen_ai_provider_name = CAST(?10 AS TEXT) OR c.gen_ai_request_model = CAST(?10 AS TEXT)
-      OR c.gen_ai_response_model = CAST(?10 AS TEXT))))
+      OR c.gen_ai_response_model = CAST(?10 AS TEXT)
+      OR c.connection_id IN (SELECT k.id FROM connection k WHERE k.workspace_id = ?1 AND k.name = CAST(?10 AS TEXT))
+      OR c.gen_ai_provider_name IN (SELECT m.name FROM model m JOIN connection k ON k.id = m.connection_id
+        WHERE m.workspace_id = ?1 AND m.agent = CAST(?10 AS TEXT) AND k.api != 'cli'))))
 ORDER BY id DESC LIMIT ?11
 `
 
@@ -1923,6 +1926,7 @@ type ListProcessesFilteredParams struct {
 	Lim         int64
 }
 
+// model is a model by name, or an account: a connection by name, or an ACP agent by the models it runs on.
 func (q *Queries) ListProcessesFiltered(ctx context.Context, arg ListProcessesFilteredParams) ([]Process, error) {
 	rows, err := q.db.QueryContext(ctx, listProcessesFiltered,
 		arg.WorkspaceID,

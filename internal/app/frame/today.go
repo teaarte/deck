@@ -53,7 +53,7 @@ func accessLine(tr func(string, ...any) string, adds []accessAdd) (string, strin
 	for _, a := range adds {
 		if a.By == "cli" && !a.Back {
 			acts = append(acts, &manifest.Press{Label: tr("Connect %s", a.Title), Icon: "login", Screen: "settings",
-				Params: map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": a.Kind}})
+				Params: map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": a.Kind, "agent": a.Kind}})
 		}
 	}
 	acts = append(acts, &manifest.Press{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: map[string]any{"tab": "Models", "dialog": "account"}})

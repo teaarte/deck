@@ -95,7 +95,7 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	for i, a := range l.Actions {
 		acts[i] = fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"])
 	}
-	if want := []string{"Connect Claude Code settings map[dialog:signin login:claude-code sub:Accounts tab:Models]",
+	if want := []string{"Connect Claude Code settings map[agent:claude-code dialog:signin login:claude-code sub:Accounts tab:Models]",
 		"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
 		t.Fatalf("the line's buttons sign in to each CLI found and add a key:\n got %q\nwant %q", acts, want)
 	}

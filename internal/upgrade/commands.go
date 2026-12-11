@@ -95,19 +95,53 @@ func renameIn(raw json.RawMessage) (json.RawMessage, bool) {
 			if w, ok := renameIn(m.val); ok {
 				ms[i].val, changed = w, true
 			}
-			if fields == nil || m.key != "params" && m.key != "values" {
+			if fields == nil {
 				continue
 			}
-			if in, ok := members(ms[i].val); ok {
-				for j, f := range in {
-					if to, ok := fields[f.key]; ok {
-						in[j].key, changed = to, true
-					}
-				}
-				ms[i].val = object(in)
+			if w, ok := fieldsRenamed(m.key, ms[i].val, fields); ok {
+				ms[i].val, changed = w, true
 			}
 		}
 		return object(ms), changed
 	}
 	return raw, false
+}
+
+// fieldsRenamed is the member key of a call with the fields of its input renamed: the keys of its params, values and
+// choices, the names in fixed and the field an input names.
+func fieldsRenamed(key string, val json.RawMessage, fields map[string]string) (json.RawMessage, bool) {
+	changed := false
+	switch key {
+	case "params", "values", "choices":
+		in, ok := members(val)
+		if !ok {
+			return val, false
+		}
+		for j, f := range in {
+			if to, ok := fields[f.key]; ok {
+				in[j].key, changed = to, true
+			}
+		}
+		return object(in), changed
+	case "fixed":
+		var names []string
+		if json.Unmarshal(val, &names) != nil {
+			return val, false
+		}
+		for j, n := range names {
+			if to, ok := fields[n]; ok {
+				names[j], changed = to, true
+			}
+		}
+		b, _ := json.Marshal(names)
+		return b, changed
+	case "input":
+		var n string
+		if json.Unmarshal(val, &n) != nil || fields[n] == "" {
+			return val, false
+		}
+		b, _ := json.Marshal(fields[n])
+		return b, true
+	}
+	return val, false
 }

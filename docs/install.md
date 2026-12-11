@@ -229,6 +229,7 @@ On start, deck migrates its database and the stored manifests, keeping the base 
   the CLIs and paired devices (a test updates the released image and binary of every release from v0.3.2).
 - **From before v0.3.2.** Such a base is refused at start, before anything touches it, with the advice in the log.
   Update to v0.3.2 first, start it once, then update on.
+- **To v0.4.2 from v0.4.1** nothing is done by hand; what changed: [its notes](releases/v0.4.2.md).
 - **A deck on the built-in Tailscale** moves off it first: [moving off the built-in Tailscale](#moving-off-the-built-in-tailscale).
 - **The image `deck:local`, built from a checkout:** [from a checkout](#from-a-checkout).
 - **A released binary:** Settings → Advanced → **Update** ([without Docker](#without-docker)).

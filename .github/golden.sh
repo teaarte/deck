@@ -71,7 +71,7 @@ flows=(
   TestRealBrowserSignInHappensWhereItIsPressed          # a card's Sign in opens its dialog, an empty field is marked
   TestRealBrowserLargeTextScalesEveryPart               # large text grows chips, the dock and stats; icon buttons 44 px
   TestRealBrowserACustomBlockWearsTheThemesRadius       # a custom block wears the theme's radius and the large font
-  TestRealBrowserScheduleInThePickedLook                # Schedule is an agenda of deck's blocks, desk and phone
+  TestRealBrowserScheduleInThePickedLook                # Schedule: next runs, a period pick, error links land on failed runs
   TestRealBrowserDoneWithoutYouIsAnIconAndTwoTabs       # Done without you is an icon opening a window of two tabs
   TestRealBrowserTodayIsCompact                         # Today on a phone: one line a row, buttons at its end
   TestRealBrowserEveryCardWearsOneShell                 # every card wears the theme's one shell, whatever its skin
@@ -87,6 +87,20 @@ flows=(
   TestRealBrowserMovesStayQuick                         # a module's open and close, a return and a load within budget
   TestRealBrowserTheThemeTimesTheMotion                 # a loaded screen's rise and a dialog take the theme's motion
   TestRealBrowserCockpitHistory                         # History in Today's head keeps its place as lists come in
+  TestRealBrowserReducedMotionIsOneSwitch               # deck's switch and the system's reduce motion alike
+  TestRealBrowserEveryMoveIsOneTransition               # every screen change is one transition of its kind
+  TestRealBrowserAModuleHasItsArrowBack                 # a module's arrow back on computer and tablet
+  TestRealBrowserAWindowNeverScrolls                    # a window fits its body, never the page scrolls
+  TestRealBrowserADialogDrawsNoShell                    # a dialog opened by address draws no shell behind
+  TestRealBrowserADialogOpensAtOnce                     # a dialog opens in the press's frame
+  TestRealBrowserTheIslandOpensOnce                     # a press grows the island at once, one morph
+  TestRealBrowserTheChatSlidesSmoothly                  # the chat slides in and out with no long frame of the page
+  TestRealBrowserTheDesktopFollowsTheChat               # the desktop lays out again as the chat closes
+  TestRealBrowserAnOpenHearsAChangeBeforeItsScreen      # a change before a screen mounts is read once it is drawn
+  TestRealBrowserAFilterAnswersAtOnce                   # a filter at the top answers at once, side blocks too
+  TestRealBrowserAPressShowsNoDone                      # a press that ends with no line shows nothing
+  TestRealBrowserAChatButtonLeavesItsPrompt             # a chat button leaves its prompt in the composer
+  TestRealBrowserEveryFullViewHasBack                   # a document, a picture and a folder each have a way back
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

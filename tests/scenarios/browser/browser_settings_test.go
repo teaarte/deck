@@ -102,7 +102,7 @@ func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	}
 }
 
-// TestRealBrowserRunsFilterSurvivesReload: a model picked in the filter of the Runs tab goes into the address, the
+// TestRealBrowserRunsFilterSurvivesReload: a model picked in the top filter of the Runs tab goes into the address, the
 // History shows only its runs, and a reload keeps both (SCR-024).
 func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -122,13 +122,14 @@ func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 1000})
 	b.Open(e, "#/deck/schedule?tab=Runs")
-	history := `[...document.querySelectorAll('[data-block]')].find((x) => x.querySelector('[data-filter="model"]'))`
+	history := `[...document.querySelectorAll('[data-block]')].find((x) => x.offsetParent && x.querySelector('[data-table]') && x.innerText.includes('History'))`
 	rows := history + `?.querySelectorAll('tbody tr:not([data-row-more])').length`
+	model := `[...document.querySelectorAll('[data-top-filter="model"]')].find((x) => x.offsetParent)`
 	b.until("every run in the History", rows+` === 3`)
-	b.pick(`[data-filter="model"]`, "big")
+	b.pick(`[data-top-filter="model"]`, "big")
 	b.until("the model in the address and only its runs", `location.hash.includes('model=big') && `+rows+` === 2 && ![...`+history+`.querySelectorAll('tbody')].some((x) => x.innerText.includes('small'))`)
 	b.eval(`(location.reload(), '')`)
 	b.until("the filter and its runs after a reload", `location.hash.includes('model=big') && `+rows+` === 2
-		&& document.querySelector('[data-filter="model"]')?.dataset.value === 'big'`)
+		&& `+model+`?.getAttribute('data-value') === 'big'`)
 	b.shot("runs-filter-reload")
 }

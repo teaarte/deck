@@ -97,30 +97,29 @@
             "actions": [
               {"label": "Run again", "icon": "player-play", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
               {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "open", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"}
+              {"label": "Open the run", "icon": "arrow-up-right", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"}
             ]},
-          {"type": "table", "title": "Next runs", "icon": "clock", "source": {"from": "deck.triggers_list", "where": "step == 0 && !paused && !draft && !(held ?? false)", "sort": "next_at"},
-            "description": "Each command that runs by itself, by its next run; those that run after it are on its line.",
+          {"type": "table", "title": "Next runs", "icon": "clock", "source": {"from": "deck.triggers_list", "where": "step == 0 && !paused && !draft", "sort": "order"},
+            "description": "Each command by its next run, with those that run after it.",
             "empty": "Nothing runs by itself yet: a module's schedule shows here",
             "columns": [
-              {"label": "When", "bind": "next_at", "format": "relative"},
-              {"label": "What", "bind": "title", "details": "len(then ?? []) > 0 ? 'After it' + ': ' + join(then, ' → ') : description ?? ''"},
+              {"label": "When", "bind": "(next_at ?? '') != '' ? next_at : nil", "format": "relative"},
+              {"label": "What", "bind": "join(concat([title], then ?? []), ' → ')", "details": "join(filter([description ?? '', command], # != ''), ' · ')"},
               {"label": "How often", "bind": "kind == 'cron' ? spec : every ?? ''", "format": "cron"},
-              {"label": "Last", "bind": "last_word ?? ''", "format": "tag", "tone": "last_tone ?? ''"},
+              {"label": "Last", "bind": "last_word ?? ''", "format": "tag", "tone": "(failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "failure ?? nil"},
               {"label": "Model", "bind": "logo ?? model ?? ''", "format": "logo"}
             ],
             "actions": [
+              {"verb": "open", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"},
               {"verb": "run_now", "primary": true, "command": "deck.trigger_run", "params": {"trigger": "=id"}, "when": "kind == 'cron'"},
               {"verb": "pause", "screen": "settings", "params": {"dialog": "pause-trigger", "trigger": "=id"}},
-              {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"},
-              {"verb": "open", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"}
+              {"label": "Change the model", "icon": "cpu", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"}, "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"}
             ]},
-          {"type": "list", "title": "Paused and drafts", "icon": "player-pause", "collapsed": true, "when": "len(rows) > 0", "source": {"from": "deck.triggers_list", "where": "paused || draft || (held ?? false)", "sort": "order"},
-            "item": {"title": "title", "meta": "join(filter([kind == 'cron' ? '' : every ?? '', word], # != ''), ' · ')", "cron": "kind == 'cron' ? spec : nil", "tone": "'muted'", "details": "command",
-              "icon": "draft ? 'pencil' : 'player-pause'"},
+          {"type": "list", "title": "Paused and drafts", "icon": "player-pause", "collapsed": true, "when": "len(rows) > 0", "source": {"from": "deck.triggers_list", "where": "step == 0 && (paused || draft)", "sort": "order"},
+            "item": {"title": "join(concat([title], then ?? []), ' → ')", "meta": "word", "cron": "kind == 'cron' ? spec : nil", "tone": "'muted'", "icon": "draft ? 'pencil' : 'player-pause'", "details": "command"},
             "actions": [
               {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
-              {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused && step == 0"}
+              {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused"}
             ]},
           {"type": "dialog", "name": "pause-trigger", "title": "Pause trigger", "icon": "player-pause", "button": false, "blocks": [
             {"type": "form", "command": "deck.trigger_pause", "values": {"trigger": "=param.trigger", "paused": "=true"}, "fixed": ["trigger", "paused"],

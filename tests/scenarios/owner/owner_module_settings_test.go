@@ -103,7 +103,7 @@ func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 	if len(next) != 1 {
 		t.Fatalf("Next is a row a chain, its follower on the head's line: %+v", next)
 	}
-	if b, _ := json.Marshal(next[0]); !strings.Contains(string(b), "After it: sum") {
+	if b, _ := json.Marshal(next[0]); !strings.Contains(string(b), "work → sum") {
 		t.Fatalf("the head of a chain says what runs after it: %s", b)
 	}
 

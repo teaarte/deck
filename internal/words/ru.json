@@ -1673,7 +1673,6 @@
   "This page signs in by itself once you approve the code; the code works for ten minutes.": "Эта страница войдёт сама, как только вы подтвердите код; код действует десять минут.",
   "Next runs": "Ближайшие запуски",
   "How often": "Как часто",
-  "Each command that runs by itself, by its next run; those that run after it are on its line.": "Каждая команда, что запускается сама, по времени ближайшего запуска; те, что идут после неё, — в её строке.",
   "Paused and drafts": "На паузе и черновики",
   "Draw a new look": "Нарисовать новый облик",
   "Remake from a picture": "Переделать по картинке",
@@ -1692,7 +1691,6 @@
   "Where it may send them": "Куда он может их отправить",
   "Sites it reached": "Сайты, куда он ходил",
   "A no stops": "Отказ остановит",
-  "After it": "После неё",
   "Read by agents": "Прочитано агентами",
   "Models on it": "Модели на нём",
   "free or local": "бесплатная или локальная"

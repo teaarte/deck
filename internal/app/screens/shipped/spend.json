@@ -21,57 +21,19 @@
       ]
     },
     {
-      "type": "dialog",
-      "name": "breakdown",
-      "title": "By account and model",
-      "icon": "list-details",
-      "blocks": [
-        {
-          "type": "list",
-          "title": "By account and model",
-          "source": {
-            "from": "deck.spend_days_list",
-            "input": {
-              "days": 30,
-              "by": "provider"
-            }
-          },
-          "description": "The last 30 days, as the numbers above; each account with the line of its limits.",
-          "empty": "No model calls",
-          "item": {
-            "title": "provider",
-            "logo": "provider",
-            "text": "models",
-            "meta": "share > 0 ? string(round(share * 100)) + '%' : nil",
-            "group": "(account ?? '') + ((limit ?? '') != '' ? ' · ' + limit : '')"
-          }
-        }
-      ]
-    },
-    {
       "type": "stat",
-      "title": "Paid in 30 days",
+      "title": "Paid",
       "icon": "coin",
       "span": 1,
       "source": {
         "from": "deck.spend_days_list",
         "input": {
-          "days": 30
+          "days": "={'Today': 1, '7 days': 7, '30 days': 30}[param.period] ?? 30"
         }
       },
       "value": "sum(map(rows, .cost_usd))",
       "format": "money",
-      "currency": "USD",
-      "actions": [
-        {
-          "label": "By account and model",
-          "icon": "list-details",
-          "screen": "spend",
-          "params": {
-            "dialog": "breakdown"
-          }
-        }
-      ]
+      "currency": "USD"
     },
     {
       "type": "stat",
@@ -82,23 +44,13 @@
       "source": {
         "from": "deck.spend_days_list",
         "input": {
-          "days": 30
+          "days": "={'Today': 1, '7 days': 7, '30 days': 30}[param.period] ?? 30"
         }
       },
       "value": "sum(map(rows, .subscription_usd))",
       "format": "money",
       "currency": "USD",
-      "description": "What the work on the subscriptions of Claude Code and Codex would cost by the prices of their models.",
-      "actions": [
-        {
-          "label": "By account and model",
-          "icon": "list-details",
-          "screen": "spend",
-          "params": {
-            "dialog": "breakdown"
-          }
-        }
-      ]
+      "description": "What the work on the subscriptions of Claude Code and Codex would cost by the prices of their models."
     },
     {
       "type": "chart",

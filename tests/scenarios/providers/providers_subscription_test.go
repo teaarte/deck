@@ -35,16 +35,16 @@ func TestACallOnASubscriptionShowsAnEstimateOutOfTheMoneySpent(t *testing.T) {
 	if len(days) != 1 || days[0].CostUSD != 0 || days[0].SubscriptionUSD < 0.04 || !days[0].Subscription {
 		t.Fatalf("the spend keeps the estimate out of the money: %+v", days)
 	}
-	page := e.Screen("", "spend", nil)
-	rows := harness.BlockData[[]harness.ScreenRow](t, page["b5"]["rows"])
+	page := e.View("", "spend", nil)
+	rows := page.Block("By module").Rows()
 	if len(rows) != 1 || rows[0].Cells[0] != "plain" || rows[0].Cells[1] != nil || rows[0].Cells[4].(float64) < 0.04 {
 		t.Fatalf("the spend of a project shows a model on a subscription apart from the money paid: %+v", rows)
 	}
-	if paid := string(page["b2"]["value"]); paid != "0" {
-		t.Fatalf("what is paid leaves the subscription out: %s", page["b2"])
+	if paid := string(page.Block("Paid").Data["value"]); paid != "0" {
+		t.Fatalf("what is paid leaves the subscription out: %s", paid)
 	}
-	if covered := string(page["b3"]["value"]); covered == "0" || covered == "" {
-		t.Fatalf("what a subscription covers is shown apart: %s", page["b3"])
+	if covered := string(page.Block("Covered by subscriptions, about").Data["value"]); covered == "0" || covered == "" {
+		t.Fatalf("what a subscription covers is shown apart: %s", covered)
 	}
 	var models struct {
 		Models []struct {

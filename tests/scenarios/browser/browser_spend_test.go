@@ -6,8 +6,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserScheduleAndSpendRead: on a desk and a phone spend gives 30 days, its modules with their icons and a
-// press of the top numbers the money by provider and model; the schedule stands in the order of a day.
+// TestRealBrowserScheduleAndSpendRead: on a desk and a phone spend gives 30 days, the totals first, its modules with
+// their icons and the money by provider and model on the page; the schedule stands in the order of a day.
 func TestRealBrowserScheduleAndSpendRead(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -34,9 +34,11 @@ func TestRealBrowserScheduleAndSpendRead(t *testing.T) {
 		b.until(size.name+": the module with its icon", `[...document.querySelectorAll('[data-table] td')].some((x) => x.innerText.includes('films') && x.querySelector('svg, [data-icon-letter]'))`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("spend-" + size.name)
-		b.eval(`(document.querySelector('[data-stat-block][data-opens]').click(), '')`)
-		b.until(size.name+": the money by provider and model", `[...document.querySelectorAll('[role=dialog]')].some((x) => x.innerText.includes('qwen3-fact'))`)
-		b.shot("spend-breakdown-" + size.name)
+		b.until(size.name+": the totals first, then the money by provider and model on the page", `(() => {
+			const stat = document.querySelector('[data-stat-block]'), table = document.querySelector('[data-table]')
+			return stat && table && stat.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING && !document.querySelector('[data-stat-block][data-opens], [role=dialog]')
+				&& [...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('qwen3-fact'))
+		})()`)
 		b.Open(e, "#/deck/schedule")
 		b.until(size.name+": the schedule", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('What runs by itself'))`)
 		b.shot("schedule-" + size.name)

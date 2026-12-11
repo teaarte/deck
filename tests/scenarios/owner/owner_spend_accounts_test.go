@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"deck2/internal/provider"
 	"deck2/tests/harness"
@@ -101,5 +102,39 @@ func TestSpendShowsEachAccountWithItsLimit(t *testing.T) {
 	}
 	if heads["claude-code"] != login.Title+" · "+login.Limit || heads["glm"] != "Z work" {
 		t.Fatalf("Spend lists the models under their accounts, each with its limits: %+v", items)
+	}
+}
+
+// TestSpendReadsTheTotalsOfThePeriodFirst: spec: MDL-028, DSCR-028. Spend has no side: the period stands on top, the
+// totals of that period follow it, and a call older than the period is left out of what is paid.
+func TestSpendReadsTheTotalsOfThePeriodFirst(t *testing.T) {
+	t.Parallel()
+	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
+		"/v1/chat/completions": func(int, map[string]any) (int, string, string) {
+			return 200, "application/json", harness.ChatText(`{"answer": "yes"}`)
+		},
+	})
+	e := harness.New(t, harness.WithClock())
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "url": api.URL + "/v1", "key": "k"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "qwen3", "name": "qwen", "kind": "text", "call_usd": 0.25}, nil)
+	call := func() {
+		e.Must("deck.model_call", map[string]any{"model": "qwen", "kind": "text", "prompt": "hi"}, nil)
+	}
+	call()
+	e.Clock.Add(10 * 24 * time.Hour)
+	call()
+
+	v := e.View("", "spend", nil)
+	if len(v.Side) != 0 || len(v.Dialogs()) != 0 || len(v.Blocks) < 3 {
+		t.Fatalf("spend has no side and no dialog: %+v %+v", v.Side, v.Blocks)
+	}
+	if v.Blocks[0].Kind != "filter" || v.Blocks[1].Title != "Paid" || v.Blocks[2].Title != "Covered by subscriptions, about" {
+		t.Fatalf("the period stands on top, the totals right after it: %+v", v.Blocks[:3])
+	}
+	for period, want := range map[string]string{"7 days": "0.25", "30 days": "0.5"} {
+		got := string(e.ScreenBlock("", "spend", "Paid", map[string]any{"params": `{"period": "` + period + `"}`})["value"])
+		if got != want {
+			t.Fatalf("what is paid follows the period %s, a call 10 days old in 30 days only: %s, want %s", period, got, want)
+		}
 	}
 }

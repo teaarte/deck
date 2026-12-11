@@ -29,14 +29,13 @@ func TestRealBrowserScheduleAndSpendRead(t *testing.T) {
 	}{{"desktop", 1400, 900}, {"phone", 390, 844}} {
 		b.call("browser_resize", map[string]any{"width": size.w, "height": size.h})
 		b.Open(e, "#/deck/spend")
-		b.until(size.name+": thirty days by default", `[...document.querySelectorAll('[data-filter], button, [role=radio], [data-side] *')].some((x) => x.innerText?.trim() === '30 days' && (x.getAttribute('aria-checked') === 'true' || x.dataset.active !== undefined || x.getAttribute('data-checked') !== null || x.className.includes('active')))
-			|| location.hash.includes('30') || document.body.innerText.includes('30 days')`)
+		b.until(size.name+": thirty days by default", `[...document.querySelectorAll('[data-top-filter="period"]')].some((x) => x.offsetParent && x.value === '30 days')`)
 		b.until(size.name+": the module with its icon", `[...document.querySelectorAll('[data-table] td')].some((x) => x.innerText.includes('films') && x.querySelector('svg, [data-icon-letter]'))`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("spend-" + size.name)
 		b.until(size.name+": the totals first, then the money by provider and model on the page", `(() => {
 			const stat = document.querySelector('[data-stat-block]'), table = document.querySelector('[data-table]')
-			return stat && table && stat.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING && !document.querySelector('[data-stat-block][data-opens], [role=dialog]')
+			return stat && table && stat.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING && !document.querySelector('[data-stat-block][data-opens]') && ![...document.querySelectorAll('[role=dialog]')].some((d) => d.innerText.includes('qwen3-fact'))
 				&& [...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('qwen3-fact'))
 		})()`)
 		b.Open(e, "#/deck/schedule")

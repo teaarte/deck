@@ -367,40 +367,6 @@
   background: var(--mantine-color-body);
 }
 
-.procs {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px 0;
-}
-
-.proc {
-  min-height: 24px;
-}
-
-.procsFold {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  color: var(--mantine-color-dimmed);
-}
-
-.procDots {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.procDot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--mantine-radius-xl);
-}
-
-.work {
-  margin-top: 4px;
-}
-
 .made {
   margin-top: 6px;
   max-width: 520px;

@@ -13,7 +13,7 @@ import { Details } from '../ui/Details';
 import { Markdown } from '../ui/Markdown';
 import { still } from '../motion/still';
 import s from './chat.module.css';
-import { ModelMark, Processes } from './Turn';
+import { ModelMark } from './Turn';
 import { Shown } from './Shown';
 
 import { Thumb } from '../blocks/media/Thumb';
@@ -26,12 +26,6 @@ type WorkValue = NonNullable<ChatMessage['work']>;
 
 // cost is a price in dollars.
 const cost = (usd: number) => formatted(usd, { format: 'money', currency: 'USD' });
-
-// Work is what of a reply needs the owner: the processes it started that failed or still wait, each with its log.
-function Work({ w }: { w: WorkValue }) {
-  if (!w.processes.length) return null;
-  return <div className={s.work} data-work><Processes list={w.processes} /></div>;
-}
 
 // Meta is how a reply went in one line, the mark of its model, cost, time and steps, and when it was written.
 function Meta({ w, at }: { w?: WorkValue; at: string }) {
@@ -240,7 +234,6 @@ export const Message = memo(function Message({ m }: { m: ChatMessage }) {
       {m.text && <Markdown text={m.text} />}
       {m.block && <Shown b={m.block} />}
       {!!m.files?.length && <div className={s.made} data-message-files><Suspense><Media items={m.files} /></Suspense></div>}
-      {m.work && <Work w={m.work} />}
       <Group gap={4} className={s.lineTools} data-line-tools>
         <CopyText text={m.text} />
         <ReplyTo onReply={() => onReply(m.id)} />

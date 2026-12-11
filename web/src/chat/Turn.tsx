@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react';
-import { Button, Group, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { Button, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconArrowUpRight, IconChevronDown, IconChevronUp, IconCurrencyDollar } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
@@ -14,7 +14,6 @@ import { usePress } from '../ui/actions/usePress';
 import s from './chat.module.css';
 
 type TurnValue = NonNullable<ChatData['turn']>;
-type Proc = NonNullable<TurnValue['processes']>[number];
 
 // PaidModels are the models priced in deck's settings, by name, for the marks of the chat.
 export const PaidModels = createContext<Record<string, boolean>>({});
@@ -49,39 +48,6 @@ function calls(lines: TurnValue['lines']): Call[] {
   });
 }
 
-// dot is the color of a process's dot by its tone, grey without one.
-const dot = (tone?: string | null) => {
-  const c = toneColor(tone);
-  return c && c !== 'dimmed' ? `var(--mantine-color-${c}-filled)` : 'var(--mantine-color-gray-5)';
-};
-
-// Processes are the processes a reply started folded in one line, how many with a dot of each in the color of its
-// state, that opens into a line each with the button that opens its log.
-export function Processes({ list }: { list: Proc[] }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  if (!list.length) return null;
-  return (
-    <div className={s.procs} data-turn-processes={list.length}>
-      <UnstyledButton className={s.procsFold} onClick={() => setOpen(!open)} aria-expanded={open} data-turn-processes-fold>
-        <Text span size="xs" c="dimmed">{t('Processes: {{count}}', { count: list.length })}</Text>
-        <span className={s.procDots}>
-          {list.map((p) => <span key={p.id} className={s.procDot} style={{ background: dot(p.tone) }}
-            title={`${p.project}.${p.command}: ${p.word ?? p.state}`} data-process-dot={p.tone} />)}
-        </span>
-        {open ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
-      </UnstyledButton>
-      {open && list.map((p) => (
-        <Group key={p.id} gap={6} wrap="nowrap" className={s.proc} data-process={p.id}>
-          <Text size="xs" ff="monospace" truncate className="deck-grow">{p.project}.{p.command}</Text>
-          <Text size="xs" c={toneColor(p.tone) ?? 'dimmed'} data-process-tone={p.tone}>{p.word}</Text>
-          <ActionIconButton act={p.open} variant="subtle" icon={<IconArrowUpRight size={13} />} />
-        </Group>
-      ))}
-    </div>
-  );
-}
-
 // Stop is the red word that stops the reply.
 function Stop({ act }: { act: Action }) {
   const { busy, label, send } = usePress(act);
@@ -89,7 +55,7 @@ function Stop({ act }: { act: Action }) {
 }
 
 // Turn is the reply going on in one line: what it does now with a timer, the mark of its model and Stop; a press on
-// the line opens its calls, one line each, and the processes it started.
+// the line opens its calls, one line each.
 export function Turn({ turn }: { turn: TurnValue }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -97,10 +63,9 @@ export function Turn({ turn }: { turn: TurnValue }) {
   const running = turn.state === 'running';
   const mascot = useMascot();
   const lines = calls(turn.lines);
-  const procs = turn.processes ?? [];
   const tick = useClock(1000, running);
   const started = turn.started_at ? Date.parse(turn.started_at) : NaN;
-  const more = lines.length > 0 || procs.length > 0;
+  const more = lines.length > 0;
   return (
     <div className={s.turn} data-turn={turn.state}>
       <div className={s.turnHead} data-turn-head data-live={running || undefined} data-open={open || undefined}>
@@ -132,7 +97,6 @@ export function Turn({ turn }: { turn: TurnValue }) {
               {turn.open && <div className={s.logButtons}><ActionIconButton act={turn.open} variant="default" icon={<IconArrowUpRight size={15} />} /></div>}
             </div>
           )}
-          <Processes list={procs} />
         </div>
       )}
     </div>

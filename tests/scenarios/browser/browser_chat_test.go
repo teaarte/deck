@@ -680,13 +680,11 @@ func TestRealBrowserTheChatIsLight(t *testing.T) {
 	b.until("the work strip opened into a pill each", `document.querySelectorAll('[data-chat-work] [data-chat-work-pill]').length === 2`)
 	b.until("the turn with its model's mark", `document.querySelector('[data-turn="running"] [data-turn-model] [data-model-mark]')`)
 	b.eval(`(document.querySelector('[data-turn-fold]').click(), '')`)
-	b.until("one line a call, none for deck's inner calls, and the processes folded in one line", `(() => { const body = document.querySelector('[data-turn-open]'); if (!body) return false;
-		const calls = [...body.querySelectorAll('[data-turn-line]')]; const p = body.querySelector('[data-turn-processes]');
+	b.until("one line a call, none for deck's inner calls, and the processes only in the work strip", `(() => { const body = document.querySelector('[data-turn-open]'); if (!body) return false;
+		const calls = [...body.querySelectorAll('[data-turn-line]')];
 		return calls.some((l) => l.innerText.includes('records_list')) && calls.filter((l) => l.innerText.includes('records_list')).length === 1 && !body.querySelector('[data-turn-step]')
-			&& p?.dataset.turnProcesses === '2' && p.querySelector('[data-turn-processes-fold]') && !p.querySelector('[data-process]') })()`)
+			&& !document.querySelector('[data-turn-processes], [data-work]') && document.querySelectorAll('[data-chat-work] [data-chat-work-pill]').length === 2 })()`)
 	b.shot("light-turn")
-	b.eval(`(document.querySelector('[data-turn-processes-fold]').click(), '')`)
-	b.until("the processes opened, a line each", `document.querySelectorAll('[data-turn-processes] [data-process]').length === 2`)
 	b.eval(`(document.querySelector('[data-turn] [data-verb="stop"]').click(), '')`)
 	b.until("the turn stopped", `!document.querySelector('[data-turn="running"]')`)
 

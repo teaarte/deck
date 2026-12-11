@@ -11,7 +11,7 @@ import { ModuleMark } from './ModuleHead';
 import { href, onDesktop, usePlace } from './router';
 import { enter, flip, leave, play } from '../motion/animate';
 import { still } from '../motion/still';
-import { widened } from './useChatLayout';
+import { useFollow } from './useChatLayout';
 import s from './dock.module.css';
 
 // ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
@@ -193,12 +193,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const attention = useLiveRead<Attention>('deck.attention_get', {}, { state: 'idle', count: 0 });
   const at = useRef<HTMLElement>(null);
   const room = useRoom(at);
-  // The column took its width at once as the chat came or went: the dock moves from where it stood to its centre.
-  useEffect(() => widened.subscribe(() => {
-    const el = at.current;
-    const r = el?.getBoundingClientRect();
-    if (el && r) flip(el, new DOMRect(r.x - widened.get() / 2, r.y, r.width, r.height));
-  }), []);
+  useFollow(at);
   const keyboard = useKeyboard(!!phone);
   // wake plays the mascot's motion again as the pointer comes.
   const [wake, setWake] = useState(0);

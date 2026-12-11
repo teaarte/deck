@@ -512,14 +512,14 @@ const centres = `(() => { const c = (el) => { const r = el?.getBoundingClientRec
 // slideFrames records the centres each frame for 90 frames.
 const slideFrames = `(window.cf = [], (function f() { cf.push(` + centres + `); if (cf.length < 90) requestAnimationFrame(f) })(), '')`
 
-// offCentre is "ok" when in every frame the island's centre is the dock's and the column's within a pixel, and the column
-// moved through at least three places; else the frames.
-const offCentre = `(() => { const bad = cf.filter(([i, d, m]) => Math.abs(i - d) > 1 || Math.abs(i - m) > 1);
-  const moved = new Set(cf.map((x) => Math.round(x[2]))).size;
+// offCentre is "ok" when in every frame the island's centre is the dock's within a pixel, and the island moved through
+// at least three places, gliding while the column took its width at once; else the frames.
+const offCentre = `(() => { const bad = cf.filter(([i, d]) => Math.abs(i - d) > 1);
+  const moved = new Set(cf.map((x) => Math.round(x[0]))).size;
   return !bad.length && moved >= 3 ? 'ok' : 'moved ' + moved + ': ' + cf.map((x) => x.map(Math.round).join('/')).join(' ') })()`
 
-// TestRealBrowserTheIslandCentresOnTheColumn: with the chat beside, the island centres on the screen's column as the
-// dock, in every frame of the chat's slide in and out; at full width it keeps a band of its own above the chat's head.
+// TestRealBrowserTheIslandCentresOnTheColumn: the island centres on the screen's column, and on the dock in every frame
+// of the chat's slide in and out; at full width it keeps a band of its own above the chat's head.
 func TestRealBrowserTheIslandCentresOnTheColumn(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()

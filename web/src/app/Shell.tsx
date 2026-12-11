@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { tally } from '../lib/tally';
@@ -38,9 +38,9 @@ export function Shell() {
   useEffect(() => titleCount(menu.pulse.notes ?? 0), [menu.pulse.notes]);
   useEffect(() => { if (menu.language) setLanguage(menu.language); }, [menu.language]);
   useEffect(() => preload(menu), [menu]);
-  const layout = useChatLayout();
-  const { chat, setChat, full } = layout;
   const phone = usePhone();
+  const layout = useChatLayout(phone);
+  const { chat, setChat, full } = layout;
   const [dragging, setDragging] = useState(false);
   const moveFocus = useFocusHandoff([chat]);
   useEffect(() => followPlace(setChatScreen), []);
@@ -59,13 +59,15 @@ export function Shell() {
   }), [chat, phone, full]);
   const toggle = () => { moveFocus(chat ? '[data-chat-toggle]' : '[data-chat-close]'); setChat(!chat); };
   const side = !phone && (chat || layout.leaving);
+  // A chat on the whole width leaves it at once: the screen shows under its slide.
+  const wide = !phone && chat && full;
   return (
     <MenuContext.Provider value={menu}>
       <Backdrop />
-      <div className={s.shell} data-full={(side && full) || undefined} data-phone={phone || undefined} data-dragging={dragging || undefined}
-        style={!phone ? { gridTemplateColumns: [!(side && full) && 'minmax(0, 1fr)', side && (full ? 'minmax(0, 1fr)' : 'auto')].filter(Boolean).join(' ') } : undefined}>
+      <div className={s.shell} data-full={wide || undefined} data-phone={phone || undefined} data-dragging={dragging || undefined}
+        style={!phone ? { gridTemplateColumns: [!wide && 'minmax(0, 1fr)', side && (wide ? 'minmax(0, 1fr)' : 'auto')].filter(Boolean).join(' ') } : undefined}>
         <Main menu={menu} phone={phone} />
-        <Dock phone={phone} open={chat} hidden={(phone && chat) || (side && full)} onChat={toggle} />
+        <Dock phone={phone} open={chat} hidden={(phone && chat) || wide} onChat={toggle} />
         <ChatPanel phone={phone} layout={layout} onDragging={setDragging}
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
         <Island />
@@ -75,8 +77,8 @@ export function Shell() {
 }
 
 // Main is the column of the screen: its head, the tabs of a module and the screen, or the desktop. It draws by the
-// screen of the address; a dialog's or a tab's parameter draws only the screen.
-function Main({ menu, phone }: { menu: Menu; phone: boolean }) {
+// screen of the address, never by the chat beside it; a dialog's or a tab's parameter draws only the screen.
+const Main = memo(function Main({ menu, phone }: { menu: Menu; phone: boolean }) {
   const { t } = useTranslation();
   const place = usePlace();
   tally('main');
@@ -112,7 +114,7 @@ function Main({ menu, phone }: { menu: Menu; phone: boolean }) {
       {desk && <Apps hidden={!apps} />}
     </main>
   );
-}
+});
 
 // RouteView is the screen of the address with its parameters, the one part that draws by them.
 function RouteView() {

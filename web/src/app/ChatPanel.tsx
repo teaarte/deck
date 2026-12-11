@@ -40,29 +40,24 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
     if (!layout.full) widened.set((open ? -1 : 1) * (r.width + parseFloat(getComputedStyle(el).marginLeft)));
     return play(el, open ? [off, { transform: 'none' }] : [{ transform: 'none' }, off], 'move', !open);
   };
-  // Closing keeps the panel drawn while it slides out: leaving holds it until the slide ends.
+  // The press's draw has the panel drawn and, closing, leaving: its slide starts before that frame is painted, and
+  // leaving holds the panel until the slide ends.
   useLayoutEffect(() => {
     if (phone || was.current === layout.chat) return;
     was.current = layout.chat;
-    turn.current++;
+    const at = ++turn.current;
     const el = aside.current;
     el?.getAnimations().forEach((a) => a.cancel());
-    const moving = !still();
-    setLeaving(!layout.chat && moving);
-    if (layout.chat && moving && el) slide(el, true);
-  }, [layout.chat, phone]);
-  useLayoutEffect(() => {
-    const el = aside.current;
-    if (!leaving) return;
-    const move = el && slide(el, false);
-    if (!el || !move) return setLeaving(false);
-    const at = turn.current;
+    if (!el || still()) return;
+    if (layout.chat) return void slide(el, true);
+    const move = slide(el, false);
+    if (!move) return setLeaving(false);
     move.finished.then(() => {
       if (at !== turn.current) return;
       flushSync(() => setLeaving(false));
       move.cancel();
     }, () => undefined);
-  }, [leaving]);
+  }, [layout.chat, phone]);
   const mark = mascot ? <DekiHead size={30} square /> : <span className={s.mark}><IconSparkles size={15} stroke={2} /></span>;
   const title = (
     <Group gap={8} wrap="nowrap" miw={0} fw={700}>
@@ -81,8 +76,9 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   }
   if (!drawn) return null;
   const full = layout.full;
-  // Sliding out beside the screen the panel stands over the shell's edge, so the column takes its width at once.
-  const out = leaving && !full ? { position: 'absolute', top: 'var(--deck-gap)', bottom: 'var(--deck-gap)', right: 'max(var(--deck-gap), env(safe-area-inset-right))' } as const : {};
+  // Sliding out the panel stands over the shell's edge, so the screen's column takes its width at once.
+  const edge = (side: string) => `max(var(--deck-gap), env(safe-area-inset-${side}))`;
+  const out = leaving ? { position: 'absolute', top: 'var(--deck-gap)', bottom: 'var(--deck-gap)', right: edge('right'), ...(full ? { left: edge('left'), width: 'auto' } : {}) } as const : {};
   return (
     <aside ref={aside} className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat || leaving ? undefined : 'none', ...out }}
       data-chat-panel={layout.chat || undefined} data-panel data-surface="panel">

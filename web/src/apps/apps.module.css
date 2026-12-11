@@ -6,6 +6,16 @@
   padding: var(--mantine-spacing-md) 0 var(--mantine-spacing-xs);
 }
 
+/* Out of arranging, a change of the column's width lays the cards out once: they move by transform, never by a width
+   or a height that lays them out at every frame. */
+.apps:not([data-placing]) :global(.react-grid-layout) {
+  transition: none;
+}
+
+.apps:not([data-placing]) :global(.react-grid-item.cssTransforms) {
+  transition-property: transform;
+}
+
 .card {
   position: relative;
   display: block;

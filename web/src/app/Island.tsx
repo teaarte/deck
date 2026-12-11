@@ -18,6 +18,7 @@ import { still } from '../motion/still';
 import { ease, motion } from '../motion/tokens';
 import { TodayDate } from './TodayDate';
 import { TodayPanel } from './TodayPanel';
+import { useFollow } from './useChatLayout';
 
 // State is the state of deck's one attention the island reads, with the line of that state.
 type State = 'ask' | 'error' | 'chat' | 'done' | 'working' | 'idle';
@@ -72,6 +73,7 @@ export function Island() {
   const pressed = usePressed();
   const [open, setOpen] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
+  useFollow(layer);
   // The asks are the one source of what waits: their rows make the count, the cards and the state ask. spec: SCR-036
   const asks = (parts.asks ?? []).filter((x) => !x.later);
   const waiting = asks.filter((x) => !went.includes(x.id));

@@ -90,4 +90,5 @@ deck keeps no old answer for them; you bring the modules in line.
   line, you do not make: name it in the note.
 - Then one `owner_notify` for the update: each module with each file you changed and why in a few words, and what
   you left for the owner. Nothing changed — write nothing.
-- Save your lesson `review-changes-read` with the last line you read.
+- Save your lesson `review-changes-read` with the first line of the newest entry you read, whole, from its `- <date>`
+  on: it occurs once. The lines after it up to the next entry are its own, read already.

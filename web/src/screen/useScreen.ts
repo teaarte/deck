@@ -137,12 +137,15 @@ export function useScreen(route: Route, shownNow = true) {
         case 'dialog':
           return void readBlock(block, { dialog: String(c.dialog ?? '') });
         case 'pick': {
-          // The blocks after the filter in its place are read again with the pick, once it is in the address.
+          // The blocks after the filter in its place and those of the side are read again with the pick, once it is
+          // in the address.
           const param = String(c.param), value = String(c.value ?? '');
           if (routeRef.current.params?.[param] === value) return;
           const place = Object.values(store.nodes).find((n) => n.children?.includes(block));
           const ids = place?.children ?? [];
-          after.current = ids.slice(ids.indexOf(block) + 1).filter((id) => store.nodes[id]?.kind !== 'filter');
+          const side = (store.root ? (store.nodes[store.root]?.props as { side?: string[] } | undefined)?.side : undefined) ?? [];
+          const next = [...ids.slice(ids.indexOf(block) + 1), ...side.filter((id) => !ids.includes(id))];
+          after.current = next.filter((id) => id !== block && store.nodes[id]?.kind !== 'filter');
           return setParam(param, value);
         }
         case 'tab': {

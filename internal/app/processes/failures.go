@@ -219,6 +219,10 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 		what = "screen:" + f.Screen
 	}
 	key := fmt.Sprintf("%d.%s.%s", proj.ID, of, what)
+	// A streak of empty runs is told once a streak, not lost in the hour of another incident of its command.
+	if f.Kind == process.FailureIncident && f.Type == process.IncidentEmpty {
+		key += "." + f.Type
+	}
 	now := s.St.Now()
 	// The input quotes the failed process, or a block of the module's data: their mark follows. spec: GATE-008
 	o := process.Origin{Key: "failure:" + key, From: []process.Source{process.NoteOf(f.Process)}}

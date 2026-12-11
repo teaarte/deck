@@ -7,7 +7,7 @@ import (
 )
 
 // TestRealBrowserAFilterAnswersAtOnce: a pick of a filter at the top shows in the next frame, and reads again only the
-// blocks after it.
+// blocks after it and those of the side.
 func TestRealBrowserAFilterAnswersAtOnce(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -20,7 +20,8 @@ func TestRealBrowserAFilterAnswersAtOnce(t *testing.T) {
 	rows := `[...document.querySelectorAll('[data-grid] tbody tr')].filter((x) => x.offsetParent).length`
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
 	b.Open(e, "#/p/lab/lab")
-	b.until("every trade", rows+` === 3 && document.querySelector('[data-top-filter="coin"]')`)
+	open := `document.querySelector('[data-title="Open"] [data-stat]')?.innerText.trim()`
+	b.until("every trade", rows+` === 3 && document.querySelector('[data-top-filter="coin"]') && `+open+` === '3'`)
 	// Each read of the screen from now on is kept with the block it asked for, none for the whole screen.
 	b.eval(`(window.reads = [], window.fetch = ((f) => (u, init) => {
 		if (String(u).includes('deck.screen_get')) window.reads.push(JSON.parse(init.body).block ?? 'whole');
@@ -33,9 +34,9 @@ func TestRealBrowserAFilterAnswersAtOnce(t *testing.T) {
 		return document.querySelector('[data-top-filter="coin"]').value })()`); got != "ETH" {
 		t.Fatalf("the pick shows in the next frame: %q", got)
 	}
-	b.until("the blocks after the filter narrowed", `location.hash.includes('coin=ETH') && `+rows+` === 1`)
-	if got := b.eval(`window.reads.join(',')`); got != "b2" {
-		t.Fatalf("only the table after the filters is read again: %q", got)
+	b.until("the blocks after the filter and the side narrowed", `location.hash.includes('coin=ETH') && `+rows+` === 1 && `+open+` === '1'`)
+	if got := b.eval(`window.reads.slice().sort().join(',')`); got != "b2,s0,s1" {
+		t.Fatalf("only the table after the filters and the side are read again: %q", got)
 	}
 	b.shot("filter-picked")
 }

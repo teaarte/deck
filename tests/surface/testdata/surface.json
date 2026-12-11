@@ -7970,7 +7970,7 @@
             "type": "boolean"
           },
           "after": {
-            "description": "Only the text after the last line holding it",
+            "description": "Only the text after the first line holding it",
             "type": "string"
           },
           "fields": {

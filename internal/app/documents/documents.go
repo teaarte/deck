@@ -220,7 +220,7 @@ type documentGetIn struct {
 	Revision int64  `opt:"" desc:"Revision number"`
 	Record   int64  `type:"record" opt:"" desc:"Record the named document belongs to"`
 	History  bool   `opt:"" desc:"Also its revisions, newest first, with author and why"`
-	After    string `opt:"" desc:"Only the text after the last line holding it"`
+	After    string `opt:"" desc:"Only the text after the first line holding it"`
 }
 
 // withoutProject is the hint of a name missing in a project that the caller finds among the documents of the workspace.
@@ -284,10 +284,15 @@ func (s *Service) documentGet(ctx context.Context, act registry.Actor, in docume
 		}
 	}
 	if in.After != "" {
-		if text, from, ok := textAfter(r.Text, in.After); ok {
-			v.Text, v.From = text, from
-		} else {
+		text, from, n := textAfter(r.Text, in.After)
+		switch {
+		case n == 0:
 			v.Warning = strings.TrimPrefix(v.Warning+"; no line holds after: this is the whole text", "; ")
+		case n > 1:
+			v.Warning = strings.TrimPrefix(fmt.Sprintf("%s; %d lines hold after: this is the text after the first of them; keep a line that occurs once", v.Warning, n), "; ")
+			fallthrough
+		default:
+			v.Text, v.From = text, from
 		}
 	}
 	if in.History {
@@ -299,19 +304,30 @@ func (s *Service) documentGet(ctx context.Context, act registry.Actor, in docume
 	return v, err
 }
 
-// textAfter is the text after the last line holding mark and the number of its first line; ok is false when none holds it.
-func textAfter(text, mark string) (string, int, bool) {
+// textAfter is the text after the first line holding mark, the number of its first line and how many lines hold mark.
+func textAfter(text, mark string) (string, int, int) {
 	mark = strings.TrimSpace(mark)
-	i := strings.LastIndex(text, mark)
-	if mark == "" || i < 0 {
-		return text, 1, false
+	if mark == "" {
+		return text, 1, 0
 	}
-	end := strings.IndexByte(text[i+len(mark):], '\n')
-	if end < 0 {
-		return "", strings.Count(text, "\n") + 2, true
+	from, n, rest := 0, 0, ""
+	for i, at := 0, 0; at < len(text); i++ {
+		end := strings.IndexByte(text[at:], '\n')
+		next := len(text)
+		if end >= 0 {
+			next = at + end + 1
+		}
+		if strings.Contains(text[at:next], mark) {
+			if n++; n == 1 {
+				from, rest = i+2, text[next:]
+			}
+		}
+		at = next
 	}
-	rest := i + len(mark) + end + 1
-	return text[rest:], strings.Count(text[:rest], "\n") + 1, true
+	if n == 0 {
+		return text, 1, 0
+	}
+	return rest, from, n
 }
 
 type documentSaveIn struct {

@@ -1,7 +1,7 @@
 # What changed in deck for modules
 
-Newest last. Remember in your memory the last line you read; after an update of deck read only the lines after it
-and bring the modules in line. Since 2026-11-10 each line ends with `Modules:` — what to look for in a manifest, its
+Newest last. Remember in your memory the first line of the newest entry you read, whole; after an update of deck read
+only the lines after it and bring the modules in line. Since 2026-11-10 each line ends with `Modules:` — what to look for in a manifest, its
 scripts and prompts and what to put instead — or `Modules: nothing.`
 
 - 2026-10-31, format 14: deck's commands are named `<entity>_<verb>` — `_get` one, `<plural>_list` many, `_delete`,
@@ -1767,3 +1767,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   refused.
   Modules: a button that sends a fixed prompt by `deck.chat_send` the owner should finish first (a picture, details)
   becomes `{"chat": true, "draft": "<prompt>"}`.
+- 2026-12-11: `document_get` with `after` gives the text after the first line holding it, not the last, and warns
+  how many lines hold it when more than one does; keep a mark that occurs once, such as the whole first line of an
+  entry.
+  Modules: a prompt or script that reads a document by `after` with a line that repeats, such as a date or
+  `Modules: nothing.`, keeps a whole line that occurs once instead.

@@ -3,11 +3,13 @@ package runs
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"deck2/internal/provider"
+	"deck2/internal/store"
 	"deck2/tests/harness"
 )
 
@@ -94,4 +96,19 @@ func TestAnHourlyCommandEmptyThreeTimesReachesTheMaster(t *testing.T) {
 		t.Fatalf("one incident a streak, none for a command whose third run had a result: %d runs, %d and %d incidents",
 			n, m, emptyIncidents(t, e, "busy"))
 	}
+}
+
+// TestAnEmptyStreakReachesTheMasterInTheHourOfAnotherIncident: another incident of the same command handed to the
+// master within the hour does not swallow the streak of empty runs.
+func TestAnEmptyStreakReachesTheMasterInTheHourOfAnotherIncident(t *testing.T) {
+	t.Parallel()
+	e := emptyRuns(t, "0 * * * *", 3)
+	runEmpty(e, time.Hour, 2)
+	// The row deck leaves when it hands the master, half an hour before the third run, an incident of idle that still
+	// ran after its result.
+	e.SQL(`INSERT INTO master_handover (workspace_id, key, project_id, command, kind, type, about, state, at)
+		VALUES (1, ?, ?, 'idle', 'incident', 'result_running', (SELECT MAX(id) FROM process WHERE command = 'idle'), 'noted', ?)`,
+		fmt.Sprintf("%d.incident.idle", e.ProjectID("feeds")), e.ProjectID("feeds"), store.Time(e.Clock.Now().Add(30*time.Minute)))
+	runEmpty(e, time.Hour, 1)
+	e.Until("the third empty run reaches the master", func() bool { return emptyIncidents(t, e, "idle") == 1 })
 }

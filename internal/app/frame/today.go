@@ -39,18 +39,19 @@ type todayLineView struct {
 	Actions []*manifest.Press `json:"actions,omitempty"`
 }
 
-// accessAdd is a kind of account models_list says the owner may add now.
+// accessAdd is a kind of account models_list says the owner may add now; Back one the owner removed.
 type accessAdd struct {
 	Kind, Title string
 	By          string `json:"by"`
+	Back        bool   `json:"back"`
 }
 
-// accessLine is the line that no model can work as an agent yet, with a button to sign in to each CLI deck finds and
-// one to add a key. spec: SCR-036, DMST-027
+// accessLine is the line that no model can work as an agent yet, with a button to sign in to each CLI deck finds but
+// one the owner removed, and one to add a key. spec: SCR-036, DMST-027
 func accessLine(tr func(string, ...any) string, adds []accessAdd) (string, string, []*manifest.Press) {
 	var acts []*manifest.Press
 	for _, a := range adds {
-		if a.By == "cli" {
+		if a.By == "cli" && !a.Back {
 			acts = append(acts, &manifest.Press{Label: tr("Connect %s", a.Title), Icon: "login", Screen: "settings",
 				Params: map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": a.Kind}})
 		}

@@ -115,4 +115,17 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	if l := access(); l != nil {
 		t.Fatalf("an agent that works again takes the line away: %+v", l)
 	}
+	// A login the owner removed is offered back by Add an account, not by a sign-in with no card to sign in.
+	e.Must("deck.account_delete", map[string]any{"name": "claude-code"}, nil)
+	l = access()
+	if l == nil {
+		t.Fatal("with the only agent removed the line of access comes back")
+	}
+	acts = acts[:0]
+	for _, a := range l.Actions {
+		acts = append(acts, fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"]))
+	}
+	if want := []string{"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
+		t.Fatalf("a removed login gets no sign-in button:\n got %q\nwant %q", acts, want)
+	}
 }

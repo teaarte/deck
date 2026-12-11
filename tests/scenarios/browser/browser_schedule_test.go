@@ -19,7 +19,7 @@ func TestRealBrowserScheduleInThePickedLook(t *testing.T) {
 	e.Project("prices", harness.TestManifest([]string{harness.AgentCommand("watch", "")}, []string{`{"command": "watch", "cron": "*/30 * * * *"}`}))
 	e.WaitState(e.Start("prices", "watch", map[string]any{}), "done")
 	rows := `[...document.querySelectorAll('[data-table] tbody tr')].filter((x) => x.offsetParent && x.closest('[data-block]')?.innerText.includes('Next runs'))`
-	module := `[...document.querySelectorAll('[data-filter="project"]')].find((x) => x.offsetParent)`
+	module := `[...document.querySelectorAll('[data-top-filter="project"]')].find((x) => x.offsetParent)`
 	b := Open(t)
 	for _, size := range []struct {
 		name string
@@ -37,9 +37,9 @@ func TestRealBrowserScheduleInThePickedLook(t *testing.T) {
 		b.until(size.name+": the Module drop-down on top", module)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("schedule-agenda-" + size.name)
-		b.pick(`[data-filter="project"]`, "news")
+		b.pick(`[data-top-filter="project"]`, "news")
 		b.until(size.name+": a module picked leaves its rows", rows+`.length === 1 && !`+rows+`.some((x) => x.innerText.includes('watch'))`)
-		b.pick(`[data-filter="project"]`, "All")
+		b.pick(`[data-top-filter="project"]`, "All")
 		b.until(size.name+": all again", rows+`.some((x) => x.innerText.includes('watch'))`)
 
 		b.Open(e, "#/deck/schedule?tab=Runs")

@@ -216,7 +216,7 @@ type processesListIn struct {
 	Record  int64   `type:"record" opt:"" desc:"Only those whose input record is this one"`
 	Topic   int64   `opt:"" desc:"Only the master's replies in this chat topic and their processes"`
 	Lang    string  `opt:"" desc:"Language of the state words, such as ru; English by default"`
-	Model   string  `opt:"" desc:"Only runs that called this model (name or id) or a model of this account"`
+	Model   string  `opt:"" desc:"Only runs that called this model or account (name or id)"`
 	Since   string  `type:"datetime" opt:"" desc:"Started from"`
 	Until   string  `type:"datetime" opt:"" desc:"Started before"`
 	Cost    float64 `opt:"" desc:"Least paid cost_usd"`

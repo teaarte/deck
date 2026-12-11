@@ -105,7 +105,7 @@ func Spent[T any](calls []T, of func(T) (cost sql.NullFloat64, subscription bool
 const OnBudget = "daily budget"
 
 // Day is what a module used today against its daily budget, raised by the owner's additions: Over once either sum
-// is spent, a paid call with no price spending the dollars, until the next midnight of the workspace's zone. spec: MDL-051
+// is spent or its paid calls with no price outnumber the additions, until the next midnight of the zone. spec: MDL-051
 type Day struct {
 	Tokens, Used, Unpriced int64
 	USD, Paid              float64
@@ -128,7 +128,7 @@ func Budgeted(ctx context.Context, q *db.Queries, workspace, project int64, now 
 	}
 	d := Day{Tokens: tokens * times, USD: usd * float64(times), Used: spent.Tokens, Paid: spent.CostUsd, Unpriced: spent.Unpriced,
 		Until: midnight.AddDate(0, 0, 1)}
-	d.Over = d.Tokens > 0 && d.Used >= d.Tokens || d.USD > 0 && (d.Paid >= d.USD || d.Unpriced > 0)
+	d.Over = d.Tokens > 0 && d.Used >= d.Tokens || d.USD > 0 && (d.Paid >= d.USD || d.Unpriced >= times)
 	return d, nil
 }
 

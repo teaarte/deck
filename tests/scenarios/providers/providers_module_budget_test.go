@@ -153,8 +153,8 @@ func TestADollarBudgetCountsOnlyPaidCalls(t *testing.T) {
 	}
 }
 
-// TestAnUnpricedPaidCallSpendsADollarBudget: spec: MDL-051. A paid call of a model deck has no price for may have
-// spent any sum: under budget_usd alone the module's next call is refused as past its budget.
+// TestAnUnpricedPaidCallSpendsADollarBudget: spec: MDL-051. A paid call deck has no price for spends budget_usd, so the
+// next call is refused; each Add for today lets one more such call go.
 func TestAnUnpricedPaidCallSpendsADollarBudget(t *testing.T) {
 	t.Parallel()
 	api := harness.NewModels(t, map[string]func(int, map[string]any) (int, string, string){
@@ -185,6 +185,13 @@ func TestAnUnpricedPaidCallSpendsADollarBudget(t *testing.T) {
 	out := call()
 	if answer, _ := out["answer"].(string); out["status"] != 429.0 || !strings.Contains(answer, "films spent its daily budget of $100.00") {
 		t.Fatalf("the call after an unpriced paid one is refused as past the budget: %+v", out)
+	}
+	e.Must("deck.budget_add", map[string]any{"project": "films"}, nil)
+	if out := call(); out["status"] != 200.0 {
+		t.Fatalf("after Add for today one more unpriced call goes: %+v", out)
+	}
+	if out := call(); out["status"] != 429.0 {
+		t.Fatalf("the unpriced call past the addition is refused: %+v", out)
 	}
 }
 

@@ -37,8 +37,7 @@ func TestAThemeSetsItsShadowsAndRoundnessOnce(t *testing.T) {
 		"--mantine-shadow-xs: " + at(1) + " " + at(1) + " 0 0 #000000;", "--mantine-shadow-sm: " + at(1) + " " + at(1) + " 0 0 #000000;",
 		"--mantine-shadow-md: " + at(2) + " " + at(2) + " 0 0 #000000;",
 		"--mantine-shadow-lg: " + at(4) + " " + at(4) + " 0 0 #000000;", "--mantine-shadow-xl: " + at(4) + " " + at(4) + " 0 0 #000000;",
-		"--deck-ring: 0 0 0 2px var(--mantine-color-text);", "--deck-shadow: var(--mantine-shadow-md);", "--deck-tile-shadow: var(--mantine-shadow-sm);",
-		"--deck-block-radius: 0;", "--deck-panel-radius: 0;", "--deck-round-radius: 0px;",
+		"--deck-ring: 0 0 0 2px var(--mantine-color-text);",
 	} {
 		if strings.Count(l.CSS, want) != 2 {
 			t.Fatalf("the hard theme wears %q in both schemes: %s", want, l.CSS)
@@ -86,7 +85,7 @@ const leveled = `{"version": 1, "title": {"en": "Leveled"}, "mood": "m",
   "tokens": {"ring": "0 0 0 1px rgb(20 40 70 / 0.05)", "shadow": "0 10px 40px -20px rgb(20 40 70 / 0.4)", "panel-radius": "24px",
     "block-radius": "20px", "tile-radius": "24px", "tabs-shadow": "none", "dock": "64px", "chip": "22px", "tile-min": "240px", "tile-gap": "24px"},
   "dark": {"shadow": "0 10px 40px -20px rgb(0 0 0 / 0.8)", "tile-shadow": "0 1px 2px #000", "side-width": "260px"},
-  "css": ".button { box-shadow: var(--tile-shadow); border-radius: var(--block-radius); }\n"}`
+  "css": ".button { box-shadow: var(--tile-shadow); border-radius: var(--block-radius); outline-offset: var(--chip); }\n"}`
 
 // TestAStoredThemeTakesTheLevels: a theme stored with the shadows, corners and sizes of surfaces and parts reads after
 // the update as the recipe, the edge and the roundness, is worn alike and saves with no warning (SCR-028, DSCR-024).
@@ -121,7 +120,7 @@ func TestAStoredThemeTakesTheLevels(t *testing.T) {
 			t.Fatalf("%s is %q, not %q: %s", k, doc.Tokens[k], v, l.Text)
 		}
 	}
-	if doc.CSS != ".button { box-shadow: var(--shadow-1); border-radius: var(--corner-block); }\n" {
+	if doc.CSS != ".button { box-shadow: var(--shadow-1); border-radius: var(--corner-block); outline-offset: var(--size-chip); }\n" {
 		t.Fatalf("the CSS reads the level and the corner role: %q", doc.CSS)
 	}
 	// Level 2 of the recipe is the shadow the theme had: what custom blocks read stays.
@@ -133,8 +132,8 @@ func TestAStoredThemeTakesTheLevels(t *testing.T) {
 			t.Fatalf("%s: the corners of a block and a panel follow the roundness: %s %s", scheme, lg, xl)
 		}
 	}
-	for _, w := range []string{"--deck-block-radius: calc(1.1375rem * var(--mantine-scale));", "--deck-ring: 0 0 0 1px rgb(20 40 70 / 0.05);",
-		"box-shadow: var(--mantine-shadow-sm);", "border-radius: var(--deck-corner-block);"} {
+	for _, w := range []string{"--deck-corner-block: calc(1.1375rem * var(--mantine-scale));", "--deck-ring: 0 0 0 1px rgb(20 40 70 / 0.05);",
+		"box-shadow: var(--mantine-shadow-sm);", "border-radius: var(--deck-corner-block);", "outline-offset: var(--deck-size-chip);"} {
 		if !strings.Contains(l.CSS, w) {
 			t.Fatalf("the raised theme wears %q: %s", w, l.CSS)
 		}
@@ -157,4 +156,16 @@ func TestAStoredThemeTakesTheLevels(t *testing.T) {
 		t.Fatalf("a theme with the old names is worn raised: %s", l.CSS)
 	}
 	e.Refused("deck.theme_save", map[string]any{"name": "x", "text": leveled}, 422, "ring is the token edge now")
+	for name, want := range map[string]string{"panel-shadow": "panel-shadow is no token now", "dock": "dock is no token now"} {
+		text := `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"` + name + `": "4px"}}`
+		var c struct {
+			OK       bool
+			Problems []string
+		}
+		e.Must("deck.theme_check", map[string]any{"text": text}, &c)
+		if c.OK || len(c.Problems) != 1 || !strings.Contains(c.Problems[0], want) {
+			t.Fatalf("a theme setting %s warns: %v", name, c.Problems)
+		}
+		e.Refused("deck.theme_save", map[string]any{"name": "x", "text": text}, 422, want)
+	}
 }

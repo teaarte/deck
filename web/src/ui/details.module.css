@@ -25,9 +25,9 @@
 
 .text {
   padding: 12px 14px;
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
   background: var(--deck-fill, var(--mantine-color-default-hover));
-  box-shadow: inset 0 0 0 1px var(--mantine-color-default-border);
+  border: 1px solid var(--mantine-color-default-border);
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

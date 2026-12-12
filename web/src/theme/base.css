@@ -1,19 +1,15 @@
 :root {
   --deck-gap: 12px;
   --deck-cell: 240px;
-  --deck-tile-min: 200px;
-  --deck-tile-height: 180px;
   --deck-tile-gap: var(--mantine-spacing-xl);
   --deck-tile-text: #fff;
   --deck-tile-text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
   --deck-tile-shade: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.55) 100%);
   --deck-tile-icon: rgb(0 0 0 / 0.28);
-  --deck-tile-shadow: var(--mantine-shadow-md);
   --deck-tile-lift: scale(1.015);
   --deck-island: #000;
   --deck-island-text: #fff;
   --deck-side: var(--deck-fill, var(--mantine-color-default-hover));
-  --deck-side-width: 240px;
   --deck-layer-float: 20;
   --deck-layer-bar: 150;
   --deck-layer-island: 180;
@@ -22,13 +18,13 @@
   --deck-layer-preview: 300;
 }
 
-/* What floats over the page wears the material of a dialog, with no blur. */
+/* What floats over the page wears the material of a dialog, with no blur: the dialog's corners, the edge and level 3. */
 :root :is(.mantine-Modal-content, .mantine-Drawer-content, .mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-HoverCard-dropdown,
   .mantine-Combobox-dropdown, .mantine-Select-dropdown, .mantine-MultiSelect-dropdown, .mantine-TagsInput-dropdown,
   .mantine-Autocomplete-dropdown) {
   background: var(--deck-dialog, var(--mantine-color-body));
-  border-radius: var(--deck-dialog-radius, var(--paper-radius, var(--popover-radius, var(--mantine-radius-default))));
-  box-shadow: var(--deck-dialog-shadow, var(--paper-shadow, var(--popover-shadow, var(--mantine-shadow-md))));
+  border-radius: var(--deck-corner-dialog);
+  box-shadow: var(--deck-ring), var(--mantine-shadow-lg);
 }
 
 

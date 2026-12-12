@@ -77,17 +77,16 @@ type partDef struct {
 }
 
 // Catalog is what a theme may name: tokens, variables, classes and parts; and the standard tokens it gives. Surfaces
-// are the classes the client draws, whose look is their material in the tokens; corners their radii by the theme's.
+// are the classes the client draws, whose look is their material in the tokens.
 var Catalog struct {
-	Standard map[string]tokenDef          `json:"standard"`
-	Radii    map[string]string            `json:"radii"`
-	Scales   scales                       `json:"scales"`
-	Corners  map[string]map[string]string `json:"corners"`
-	Tokens   map[string]tokenDef          `json:"tokens"`
-	Vars     map[string]string            `json:"vars"`
-	Classes  map[string]string            `json:"classes"`
-	Surfaces []string                     `json:"surfaces"`
-	Parts    map[string]partDef           `json:"parts"`
+	Standard map[string]tokenDef `json:"standard"`
+	Radii    map[string]string   `json:"radii"`
+	Scales   scales              `json:"scales"`
+	Tokens   map[string]tokenDef `json:"tokens"`
+	Vars     map[string]string   `json:"vars"`
+	Classes  map[string]string   `json:"classes"`
+	Surfaces []string            `json:"surfaces"`
+	Parts    map[string]partDef  `json:"parts"`
 }
 
 // Palette is deck's colors and the accents a device picks from.
@@ -222,7 +221,7 @@ var Shadowed = []struct{ Name, Level string }{{"shadow", "2"}, {"tile-shadow", "
 
 // unshadowed are the shadows of surfaces a theme sets no more, by what the surface wears now.
 var unshadowed = map[string]string{"panel-shadow": "a panel wears the edge and level 2", "block-shadow": "a block wears the edge and level 1",
-	"tabs-shadow": "the tabs wear the edge and level 2"}
+	"tabs-shadow": "the tabs wear the edge and level 2 when they have a fill"}
 
 // recornered are the corners of surfaces that became the roundness, by their role; uncornered those that go.
 var (
@@ -236,11 +235,21 @@ var Leveled = map[string]string{"shadow": "var(--shadow-2)", "tile-shadow": "var
 	"panel-radius": "var(--corner-panel)", "block-radius": "var(--corner-block)", "dialog-radius": "var(--corner-dialog)",
 	"tile-radius": "var(--corner-block)", "tabs-radius": "var(--corner-control)"}
 
-var leveledVar = regexp.MustCompile(`var\(\s*--((?:panel|block|tabs|tile|dialog)-(?:shadow|radius)|shadow)\s*\)`)
+var leveledVar = regexp.MustCompile(`var\(\s*--((?:panel|block|tabs|tile|dialog)-(?:shadow|radius)|shadow|[a-z-]+)\s*\)`)
 
-// Relevel is a theme's CSS reading the levels and corner roles where it read the shadows and corners of surfaces.
+// Relevel is a theme's CSS reading the levels, corner roles and derived sizes where it read the shadows and corners of
+// surfaces and the sizes of parts.
 func Relevel(css string) string {
-	return leveledVar.ReplaceAllStringFunc(css, func(m string) string { return Leveled[leveledVar.FindStringSubmatch(m)[1]] })
+	return leveledVar.ReplaceAllStringFunc(css, func(m string) string {
+		n := leveledVar.FindStringSubmatch(m)[1]
+		if v, ok := Leveled[n]; ok {
+			return v
+		}
+		if _, ok := Catalog.Scales.Sizes[n]; ok {
+			return "var(--size-" + n + ")"
+		}
+		return m
+	})
 }
 
 // Elevate raises a theme's tokens by scheme to the shadow recipe and the edge, without corners or sizes of parts;
@@ -621,10 +630,9 @@ func (t *Theme) Wear(name, lang string) Look {
 		for _, k := range slices.Sorted(maps.Keys(Catalog.Scales.Shadows)) {
 			fmt.Fprintf(&b, "  --mantine-shadow-%s: %s;\n", k, level(checked, Catalog.Scales.Shadows[k], true))
 		}
-		for _, s := range slices.Sorted(maps.Keys(Catalog.Corners)) {
-			if toks[s+"-radius"] == "" {
-				fmt.Fprintf(&b, "  --deck-%s-radius: %s;\n", s, t.cornerOf(s, l.Radius, true))
-			}
+		fmt.Fprintf(&b, "  %s: %s;\n", Catalog.Vars["ring"], checked["edge"])
+		if toks["tabs"] != "" {
+			b.WriteString("  --deck-tabs-shadow: var(--deck-ring), var(--mantine-shadow-md);\n")
 		}
 		for _, n := range slices.Sorted(maps.Keys(Catalog.Standard)) {
 			if v, err := Value(Catalog.Standard[n].of(scheme)); err == nil {
@@ -661,14 +669,6 @@ func (t *Theme) Wear(name, lang string) Look {
 	l.Problems = append(l.Problems, problems...)
 	l.Problems = append(l.Problems, t.Contrast()...)
 	return l
-}
-
-// cornerOf is a surface's corners by the table of its radius, or by its role for a theme that sets its roundness.
-func (t *Theme) cornerOf(surface, radius string, css bool) string {
-	if (surface == "block" || surface == "panel") && t.Roundness != nil {
-		return t.corner(surface, css)
-	}
-	return Catalog.Corners[surface][radius]
 }
 
 func (d tokenDef) of(scheme string) string {
@@ -708,13 +708,7 @@ func (l *Look) resolve(t *Theme, worn map[string]map[string]string) map[string]m
 		for _, lvl := range []string{"1", "2", "3"} {
 			r.cs.tokens["shadow-"+lvl] = level(toks, lvl, false)
 		}
-		for s := range Catalog.Corners {
-			v := cmp.Or(toks[s+"-radius"], t.cornerOf(s, l.Radius, false))
-			if Catalog.Radii[v] != "" {
-				v = scale(v)
-			}
-			r.cs.tokens[s+"-radius"] = v
-		}
+		r.cs.tokens["ring"] = toks["edge"]
 		out[scheme] = map[string]string{}
 		for n, d := range Catalog.Standard {
 			out[scheme][n] = r.value(d.of(scheme), 0)

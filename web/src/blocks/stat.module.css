@@ -4,7 +4,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
 }
 
 .stat[data-opens] {
@@ -26,8 +26,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--deck-stat-icon);
-  height: var(--deck-stat-icon);
+  width: var(--deck-size-stat-icon);
+  height: var(--deck-size-stat-icon);
   border-radius: var(--mantine-radius-md);
   color: var(--mantine-color-dimmed);
   background: var(--deck-fill, var(--mantine-color-default-hover));

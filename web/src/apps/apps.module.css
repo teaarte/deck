@@ -20,7 +20,7 @@
   position: relative;
   display: block;
   height: 100%;
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
   overflow: hidden;
   color: var(--deck-tile-text);
   text-decoration: none;
@@ -208,7 +208,7 @@
 }
 
 .room :global(.react-grid-placeholder) {
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
   background: var(--deck-placing, var(--mantine-primary-color-light));
   opacity: 1;
 }
@@ -280,7 +280,7 @@
   top: 8px;
   right: 8px;
   z-index: 6;
-  box-shadow: var(--deck-shadow);
+  box-shadow: var(--mantine-shadow-md);
 }
 
 /* A module's menu in an opened folder stands at its item's other corner from the button that takes it out. */
@@ -317,7 +317,7 @@
 
 .starterCards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--deck-tile-min), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--deck-size-tile-min), 1fr));
   gap: var(--deck-tile-gap);
 }
 
@@ -325,9 +325,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
-  min-height: var(--deck-tile-height);
+  min-height: var(--deck-size-tile-height);
   padding: var(--mantine-spacing-md);
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
 }
 
 .starterAdd {

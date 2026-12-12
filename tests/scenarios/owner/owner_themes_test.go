@@ -128,7 +128,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 		t.Fatalf("the clouds of juce are its pictures, shipped with deck: %+v %d", l.Images, code)
 	}
 	if l.Name != "juce" || l.Accent != "coral" || !strings.Contains(l.CSS, "--deck-canvas: linear-gradient(180deg, #cfe6fa") ||
-		!strings.Contains(l.CSS, "--deck-panel-radius: calc(1.625rem * var(--mantine-scale))") || strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
+		!strings.Contains(l.CSS, "--deck-corner-panel: calc(1.625rem * var(--mantine-scale))") || strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
 		t.Fatalf("juce as the client wears it: %+v", l)
 	}
 
@@ -244,8 +244,8 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	e.Must("deck.theme_save", map[string]any{"name": "cards", "text": cards}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "cards"}, nil)
 	e.Must("deck.theme_get", map[string]any{}, &l)
-	for _, want := range []string{"--deck-tile: #ffffff", "--deck-tile-min: 200px",
-		"--deck-meadow: radial-gradient", "--deck-ring: 0 0 0 1px #e7e9ee;", "--deck-tile-shadow: var(--mantine-shadow-sm);",
+	for _, want := range []string{"--deck-tile: #ffffff", "--deck-size-tile-min: calc(12.5rem * var(--mantine-scale));",
+		"--deck-meadow: radial-gradient", "--deck-ring: 0 0 0 1px #e7e9ee;", "--mantine-shadow-sm: ",
 		".mantine-Notification-root { border-radius: 14px; }", ":is(.mantine-Tabs-tab, [data-places] > a) { font-weight: 600; }",
 		"[data-app-tile][data-cover] h2", "[data-app-tile]:not([data-cover]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-lane] [data-card] .mantine-Button-root",
 		"[data-widget] [data-item]"} {
@@ -299,10 +299,9 @@ func TestJuceWearsTheCornersOfItsCardsAndPanels(t *testing.T) {
 			t.Fatalf("%s: a block of juce has 18.2px corners and a panel 26px: %s %s", scheme, lg, xl)
 		}
 	}
-	if strings.Count(l.CSS, "--deck-block-radius: calc(1.1375rem * var(--mantine-scale));") != 2 ||
-		strings.Count(l.CSS, "--deck-panel-radius: calc(1.625rem * var(--mantine-scale));") != 2 ||
-		!strings.Contains(l.CSS, "--deck-corner-block: calc(1.1375rem * var(--mantine-scale));") {
-		t.Fatalf("the CSS of juce gives the client the corners in both schemes: %s", l.CSS)
+	if strings.Count(l.CSS, "--deck-corner-block: calc(1.1375rem * var(--mantine-scale));") != 1 ||
+		strings.Count(l.CSS, "--deck-corner-panel: calc(1.625rem * var(--mantine-scale));") != 1 || strings.Contains(l.CSS, "--deck-block-radius") {
+		t.Fatalf("the CSS of juce gives the client the corners once for both schemes, by role: %s", l.CSS)
 	}
 }
 
@@ -330,8 +329,8 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 
 	var juce themeLook
 	e.Must("deck.theme_get", map[string]any{"name": "juce"}, &juce)
-	for _, css := range []string{"--mantine-color-text: #0e1116;", "--mantine-color-dimmed: #5b6470;", "--deck-block-radius: calc(1.1375rem * var(--mantine-scale));",
-		"--deck-panel-radius: calc(1.625rem * var(--mantine-scale));", "--deck-shadow: var(--mantine-shadow-md);"} {
+	for _, css := range []string{"--mantine-color-text: #0e1116;", "--mantine-color-dimmed: #5b6470;", "--deck-corner-block: calc(1.1375rem * var(--mantine-scale));",
+		"--deck-corner-panel: calc(1.625rem * var(--mantine-scale));", "--deck-ring: 0 0 0 1px rgb(20 40 70 / 0.05);"} {
 		if !strings.Contains(juce.CSS, css) {
 			t.Fatalf("the CSS of juce sets %q: %s", css, juce.CSS)
 		}
@@ -370,8 +369,8 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 		{"dark", "--color-text-info", pal.Colors["blue"][4]},
 		{"light", "--border-radius-xs", "2px"},
 		{"light", "--border-radius-md", "4px"},
-		{"light", "--border-radius-lg", "8px"},
-		{"dark", "--border-radius-xl", "12px"},
+		{"light", "--border-radius-lg", "14px"},
+		{"dark", "--border-radius-xl", "20px"},
 		{"light", "--font-sans", "Georgia, serif"},
 		// slate sets no dark scheme of its own and no mono font: the catalog's defaults.
 		{"dark", "--color-text-primary", pal.Colors["dark"][0]},
@@ -427,7 +426,7 @@ func TestAStoredThemeBecomesMaterials(t *testing.T) {
 			t.Fatalf("no %s in the CSS of the raised theme: %s", gone, doc.CSS)
 		}
 	}
-	if !strings.Contains(doc.CSS, ".tab[data-active]") || !strings.Contains(l.CSS, "--deck-tabs-blur: 20px;") || strings.Contains(l.Text, "dialog-blur") || !strings.Contains(l.CSS, "--deck-panel-radius: calc(1.25rem * var(--mantine-scale));") {
+	if !strings.Contains(doc.CSS, ".tab[data-active]") || !strings.Contains(l.CSS, "--deck-tabs-blur: 20px;") || strings.Contains(l.Text, "dialog-blur") || !strings.Contains(l.CSS, "--deck-corner-panel: calc(1.25rem * var(--mantine-scale));") {
 		t.Fatalf("the text of the theme stays and the client gets the materials: %s\n%s", doc.CSS, l.CSS)
 	}
 

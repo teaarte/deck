@@ -1814,3 +1814,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   and `roundness`, and its CSS to `--shadow-1..3` and `--corner-*`. A theme that still sets one is worn raised with a
   warning and refused on save. juce and the themes skill's examples are raised alike.
   Modules: nothing.
+- 2026-12-12: every surface wears the edge and the shadow level of its kind (a block, a card and a widget 1, a panel
+  2, a dialog and a menu 3) and its corner role; a theme's CSS reads the edge as `--ring` and the derived size of a part
+  as `--size-<part>` (`--size-dock`, `--size-chip`, ...), and a stored CSS that read `var(--dock)` and the like is raised
+  to them.
+  Modules: nothing.

@@ -13,7 +13,7 @@
 
 .option {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
   border: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-body);
 }

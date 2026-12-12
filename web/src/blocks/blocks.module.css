@@ -4,7 +4,7 @@
   background: none;
   overflow-wrap: break-word;
   border: 0;
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
 }
 
 .screenTitle {
@@ -188,7 +188,7 @@
 
 .withSide {
   display: grid;
-  grid-template-columns: var(--deck-side-width) minmax(0, 1fr);
+  grid-template-columns: var(--deck-size-side-width) minmax(0, 1fr);
   gap: var(--mantine-spacing-lg);
   align-items: start;
 }
@@ -197,7 +197,7 @@
   position: sticky;
   top: var(--mantine-spacing-md);
   padding: var(--mantine-spacing-md);
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
   background: var(--deck-side);
 }
 
@@ -208,8 +208,8 @@
 .sideSheet {
   height: auto;
   max-height: 85dvh;
-  border-top-left-radius: var(--deck-panel-radius);
-  border-top-right-radius: var(--deck-panel-radius);
+  border-top-left-radius: var(--deck-corner-panel);
+  border-top-right-radius: var(--deck-corner-panel);
 }
 
 .sideButton {

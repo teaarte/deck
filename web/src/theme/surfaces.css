@@ -1,4 +1,5 @@
-/* The surfaces of the client: each wears its material by the theme's tokens, set by its kind below. */
+/* The surfaces of the client: each wears its material by the theme's tokens, and the corner role and shadow level of
+   its kind: a block, a card and a widget level 1, a panel level 2; every one the theme's edge. */
 @property --surface-fill {
   syntax: '<color> | <image> | none';
   inherits: false;
@@ -20,33 +21,34 @@
 
 [data-surface='panel'] {
   --surface-fill: var(--deck-panel-bg, var(--mantine-color-body));
-  --surface-radius: var(--deck-panel-radius);
-  --surface-shadow: var(--deck-panel-shadow, var(--deck-ring), var(--deck-shadow));
+  --surface-radius: var(--deck-corner-panel);
+  --surface-shadow: var(--deck-ring), var(--mantine-shadow-md);
   --surface-glass: var(--deck-panel-blur, 0px);
 }
 
 [data-surface='block'] {
   --surface-fill: var(--deck-block-bg, var(--mantine-color-body));
-  --surface-radius: var(--deck-block-radius);
-  --surface-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow));
+  --surface-radius: var(--deck-corner-block);
+  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm);
   transition: box-shadow var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 [data-surface='block'][data-opens]:hover {
-  --surface-shadow: var(--deck-block-shadow, var(--deck-ring), var(--deck-shadow)), 0 0 0 2px var(--mantine-primary-color-light);
+  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm), 0 0 0 2px var(--mantine-primary-color-light);
 }
 
+/* The tabs wear the edge and level 2 only where the theme gives them a fill: deck writes --deck-tabs-shadow then. */
 [data-surface='tabs'] {
   --surface-fill: var(--deck-tabs, none);
-  --surface-radius: var(--deck-tabs-radius, var(--mantine-radius-default));
+  --surface-radius: var(--deck-corner-control);
   --surface-shadow: var(--deck-tabs-shadow, none);
   --surface-glass: var(--deck-tabs-blur, 0px);
 }
 
 [data-surface='card'] {
   --surface-fill: var(--deck-tile, var(--deck-tile-auto));
-  --surface-radius: var(--deck-tile-radius, var(--deck-block-radius));
-  --surface-shadow: var(--deck-tile-shadow);
+  --surface-radius: var(--deck-corner-block);
+  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm);
 }
 
 [data-surface='card'][data-cover] {
@@ -59,7 +61,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   [data-surface='card']:hover {
-    --surface-shadow: var(--deck-tile-shadow), var(--mantine-shadow-lg);
+    --surface-shadow: var(--deck-ring), var(--mantine-shadow-md);
   }
 }
 
@@ -88,6 +90,6 @@
 /* A widget wears the theme's material, its skin or none; a skin lays only its glow inside, by --surface-over. */
 [data-surface='widget'] {
   --surface-fill: var(--deck-widget-card, var(--deck-block-bg, var(--mantine-color-body)));
-  --surface-radius: var(--deck-block-radius, 16px);
-  --surface-shadow: var(--deck-tile-shadow, var(--mantine-shadow-md));
+  --surface-radius: var(--deck-corner-block);
+  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm);
 }

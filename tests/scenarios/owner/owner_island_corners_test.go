@@ -17,7 +17,7 @@ func TestAThemeSetsTheIslandsCorners(t *testing.T) {
 
 	var l themeLook
 	e.Must("deck.theme_get", map[string]any{"name": "plain"}, &l)
-	if len(l.Problems) > 0 || strings.Count(l.CSS, "--deck-island-radius: calc(var(--deck-island-calm) / 2);") != 2 ||
+	if len(l.Problems) > 0 || strings.Count(l.CSS, "--deck-island-radius: calc(var(--deck-size-island-calm) / 2);") != 2 ||
 		strings.Contains(l.CSS, "--deck-island-open") || strings.Contains(l.CSS, "--deck-island-calm-radius") {
 		t.Fatalf("a stored theme without the token wears the pill in both schemes, one radius: %v\n%s", l.Problems, l.CSS)
 	}

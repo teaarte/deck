@@ -118,7 +118,7 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
         probe.style.width = `var(${name})`;
         return probe.getBoundingClientRect().width;
       };
-      const next = { min: px('--deck-tile-min') || 200, height: px('--deck-tile-height') || 180, gap: px('--deck-tile-gap') };
+      const next = { min: px('--deck-size-tile-min') || 200, height: px('--deck-size-tile-height') || 180, gap: px('--deck-tile-gap') };
       seen.cell = next;
       setCell((c) => (c.min === next.min && c.height === next.height && c.gap === next.gap ? c : next));
     };

@@ -2,9 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: var(--deck-chip);
+  height: var(--deck-size-chip);
   padding: 0 8px;
-  border-radius: var(--deck-round-radius);
+  border-radius: var(--deck-corner-pill);
   color: var(--mantine-color-dimmed);
   background: var(--deck-fill, var(--mantine-color-default-hover));
   font-size: 12px;

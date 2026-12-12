@@ -46,6 +46,9 @@ func variable(name string) (string, error) {
 	if v, ok := Catalog.Vars[n]; ok {
 		return v, nil
 	}
+	if part, ok := strings.CutPrefix(n, "size-"); ok && Catalog.Scales.Sizes[part] != nil {
+		return "--deck-size-" + part, nil
+	}
 	if strings.HasPrefix(n, "theme-") && property.MatchString(n) {
 		return "--" + n, nil
 	}

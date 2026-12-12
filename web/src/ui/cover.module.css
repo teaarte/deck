@@ -1,7 +1,7 @@
 .cover {
   display: block;
   overflow: hidden;
-  border-radius: var(--deck-block-radius);
+  border-radius: var(--deck-corner-block);
   background: var(--mantine-color-default);
 }
 

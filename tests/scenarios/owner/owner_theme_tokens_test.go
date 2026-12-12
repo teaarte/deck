@@ -15,8 +15,8 @@ const juce18 = `{"version": 1, "title": {"en": "Juce"}, "mood": "m", "accent": "
   "light": {"text-2": "#374151"},
   "css": ".nav .asks { color: var(--color-coral-8); background: var(--color-coral-1); }\n.nav .running { background: #2e9e6b; }\n.today[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-big]) .tile-icon { color: var(--accent) }\n.h2, .turn-step { font-weight: 600; }\n.toast .button { color: red; }\n"}`
 
-// TestEveryAttentionColourSizeAndDurationIsAThemeToken: attention, sizes and durations are tokens a theme sets; a stored
-// theme of format 18 is raised to them; radius 0 squares round parts; no Today card in the catalog (SCR-028).
+// TestEveryAttentionColourSizeAndDurationIsAThemeToken: attention and durations are tokens a theme sets, sizes deck's
+// from its scales; a stored theme of format 18 is raised; radius 0 squares round parts; no Today card (SCR-028).
 func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithHome(t.TempDir()))
@@ -53,10 +53,11 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 	e.Must("deck.theme_save", map[string]any{"name": "big", "text": `{"version": 1, "title": {"en": "Big"}, "mood": "m",
 		"tokens": {"attention-ask": "#5b62f9", "motion-quick": "90ms"}}`}, nil)
 	e.Must("deck.theme_get", map[string]any{"name": "big"}, &l)
-	for _, want := range []string{"--deck-island-calm: 36px;", "--deck-attention-ask: #5b62f9;", "--deck-dock: 56px;",
-		"--deck-motion-quick: 90ms;", "--deck-chip: 20px;", "--deck-island-grown: 420px;", "--deck-motion-spring: 520ms;",
-		"--deck-attention-error: var(--mantine-color-red-6);", "--deck-round-radius: 32px;", "--deck-block-radius: 14px;",
-		"--deck-panel-radius: 20px;", "--deck-host-border-radius-lg: var(--deck-block-radius);",
+	for _, want := range []string{"--deck-size-island-calm: calc(2.25rem * var(--mantine-scale));", "--deck-attention-ask: #5b62f9;",
+		"--deck-size-dock: calc(3.5rem * var(--mantine-scale));", "--deck-motion-quick: 90ms;", "--deck-size-chip: calc(1.5rem * var(--mantine-scale));",
+		"--deck-size-island-grown: calc(26.25rem * var(--mantine-scale));", "--deck-motion-spring: 520ms;",
+		"--deck-attention-error: var(--mantine-color-red-6);", "--deck-corner-pill: 9999px;", "--deck-corner-block: calc(0.875rem * var(--mantine-scale));",
+		"--deck-corner-panel: calc(1.25rem * var(--mantine-scale));", "--deck-host-border-radius-lg: var(--deck-corner-block);",
 		"--deck-host-color-text-success: var(--mantine-color-green-8);", "--deck-host-font-text-md-size: var(--mantine-font-size-md, 1rem);",
 		"--deck-host-font-heading-xl-size: var(--mantine-h1-font-size, 2.125rem);"} {
 		if !strings.Contains(l.CSS, want) {
@@ -76,8 +77,8 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 
 	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "m", "radius": "0"}`}, nil)
 	e.Must("deck.theme_get", map[string]any{"name": "square"}, &l)
-	for _, want := range []string{"--deck-round-radius: 0px;", "--deck-block-radius: 0px;", "--deck-panel-radius: 0px;"} {
-		if strings.Count(l.CSS, want) != 2 {
+	for _, want := range []string{"--deck-corner-pill: 0;", "--deck-corner-block: 0;", "--deck-corner-panel: 0;"} {
+		if strings.Count(l.CSS, want) != 1 {
 			t.Fatalf("a radius of 0 squares round parts, blocks and panels in both schemes (%s): %s", want, l.CSS)
 		}
 	}

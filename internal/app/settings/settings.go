@@ -130,6 +130,29 @@ func (s *Service) settingsList(ctx context.Context, act registry.Actor, in setti
 	return settings.List(ctx, s.St.Q, act.Workspace, s.DefaultTTL, registry.Lang(ctx)), nil
 }
 
+type lookSetIn struct {
+	Name  string `desc:"The part of the look to change"`
+	Value string `desc:"Its new value, one of the options look_list gives"`
+}
+
+// lookSet changes a part of the look of the device the call came from. spec: SCR-028
+func (s *Service) lookSet(ctx context.Context, act registry.Actor, in lookSetIn) (any, error) {
+	if act.Device == 0 {
+		return nil, registry.Refuse("the look is kept for each device, and this call comes from none")
+	}
+	if err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		return settings.SetLook(ctx, q, act.Workspace, act.Device, in.Name, in.Value)
+	}); err != nil {
+		return nil, err
+	}
+	return s.lookList(ctx, act, struct{}{})
+}
+
+// lookList is the language of the workspace and the look of the device the call came from. spec: SCR-028
+func (s *Service) lookList(ctx context.Context, act registry.Actor, _ struct{}) ([]settings.LookView, error) {
+	return settings.Look(ctx, s.St.Q, act.Workspace, act.Device, registry.Lang(ctx)), nil
+}
+
 // Commands are the commands of settings.
 func (s *Service) Commands() []*registry.Command {
 	return append(s.mascotCommands(),
@@ -140,6 +163,13 @@ func (s *Service) Commands() []*registry.Command {
 			"Sets one setting of the workspace to a value.",
 			registry.OwnerOnly, s.settingsSet).Stays().
 			Enum("name", settings.Names()...),
+		registry.Read("look_list", "Look",
+			"Lists the language of the workspace and the look of the device the call comes from (color scheme, accent, density, font size, mascot, animations), each with its value and options; own marks a part the device set.",
+			registry.OwnerOnly, s.lookList).Brief("name", "value").Brings(registry.FromDeck).On(events.Settings),
+		registry.Def("look_set", "Change the look",
+			"Sets one part of the look of the device the call comes from to one of its options.",
+			registry.OwnerOnly, s.lookSet).Stays().
+			Enum("name", settings.LookNames()...),
 		registry.Def("budget_add", "Add for today",
 			"Lets a module that spent its daily budget spend one more today; its held work goes on.",
 			registry.OwnerOnly, s.budgetAdd).Stays(),

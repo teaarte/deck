@@ -304,6 +304,7 @@
         "chat": {"type": "boolean", "description": "With a command, the result names a chat topic, which opens. Alone, without command or screen, it would only open the chat, which the button of Deki does on every screen with the screen in its context: a save refuses it, a read warns, unless it carries a draft."},
         "draft": {"type": "string", "description": "With chat alone: a fixed text in English a new topic of the chat opens with in its input, not sent, so the owner adds words or attaches a picture before sending, such as the start of a request Deki can do."},
         "download": {"type": "boolean", "description": "With a command, the result names a stored file (file), which the browser downloads, such as an export."},
+        "browser": {"enum": ["push_on", "push_off"], "deck_only": true, "description": "A step of the browser around the call of a button of deck: push_on subscribes the browser to pushes and gives the command the subscription, push_off ends it after the call."},
         "confirm": {"type": "boolean", "description": "The owner says yes before the call."},
         "parts": {"type": "string", "deck_only": true, "description": "With confirm, a read of deck the client calls with the same params and lists before the yes: what the call takes."},
         "hold": {"type": "boolean", "description": "The part of the screen the button stands in steps aside once its call went through: for an answer that settles that part, such as a decision."},

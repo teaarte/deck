@@ -364,6 +364,11 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeNameIn) (
 		return nil, registry.Invalid("%v", err)
 	}
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		if act.Device != 0 && slices.Contains(theme.Palette.Accents, t.Accent) {
+			if err := settings.SetLook(ctx, q, act.Workspace, act.Device, "accent", t.Accent); err != nil {
+				return err
+			}
+		}
 		return settings.SetTheme(ctx, q, act.Workspace, in.Name)
 	})
 	if err != nil {

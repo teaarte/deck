@@ -48,7 +48,6 @@ export interface Catalog {
   ActionsProps?: ActionsProps;
   LogProps?: LogProps;
   FormProps?: FormProps;
-  AppearanceProps?: AppearanceProps;
   DocumentProps?: DocumentProps;
   CustomProps?: CustomProps;
 }
@@ -176,6 +175,10 @@ export interface Action {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -656,6 +659,10 @@ export interface Action1 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -753,6 +760,10 @@ export interface Action2 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -931,6 +942,10 @@ export interface Action3 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1028,6 +1043,10 @@ export interface Action4 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -1158,6 +1177,10 @@ export interface Action5 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1255,6 +1278,10 @@ export interface Action6 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -1698,6 +1725,10 @@ export interface Action7 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1795,6 +1826,10 @@ export interface Action8 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1892,6 +1927,10 @@ export interface Action9 {
    * With a command, the result names a stored file (file), which the client downloads.
    */
   download?: boolean;
+  /**
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   */
+  browser?: "push_on" | "push_off";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -2121,22 +2160,6 @@ export interface FormProps {
    */
   collapsed?: boolean;
   description?: string;
-  data?: Data;
-}
-/**
- * This interface was referenced by `Catalog`'s JSON-Schema
- * via the `definition` "AppearanceProps".
- */
-export interface AppearanceProps {
-  title?: string;
-  icon?: string;
-  span?: 1 | 2 | "full";
-  /**
-   * The block stands folded under its title, which opens it; for what is seldom needed.
-   */
-  collapsed?: boolean;
-  description?: string;
-  part?: "look" | "pushes";
   data?: Data;
 }
 /**

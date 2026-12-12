@@ -1,14 +1,17 @@
 import { ActionIcon, Avatar, Badge, Button, CloseButton, createTheme, Group, Input, Loader, Stack, Switch, Tabs, Text, ThemeIcon,
-  type MantineThemeOverride } from '@mantine/core';
+  type MantineColorScheme, type MantineColorSchemeManager, type MantineThemeOverride } from '@mantine/core';
+import { useEffect } from 'react';
 import { colors, palette } from './palette';
 import type { Worn } from './worn';
+import { liveRead } from '../lib/live';
 import { createStore, useStore } from '../lib/store';
 import { keepMotion } from '../motion/still';
 import { ease, motion } from '../motion/tokens';
 import { fontSizes, fontWeights, headings, inputVars, lineHeights, spacing, vars } from './scales';
 
-// Look is what this device keeps of the look: the theme itself is the whole deck's, and the color scheme Mantine's.
+// Look is the look deck keeps for this device, cached in it for the next load: the theme itself is the whole deck's.
 export interface Look {
+  scheme: MantineColorScheme;
   accent: string;
   density: 'compact' | 'default' | 'comfortable';
   font: 'small' | 'default' | 'large';
@@ -18,21 +21,30 @@ export interface Look {
 }
 
 const KEY = 'deck-look';
-export const ACCENTS = palette.accents;
-export const DENSITIES: Look['density'][] = ['compact', 'default', 'comfortable'];
-export const FONTS: Look['font'][] = ['small', 'default', 'large'];
-const DEFAULT: Look = { accent: 'coral', density: 'default', font: 'default', mascot: true, motion: true };
+const ACCENTS = palette.accents;
+const SCHEMES: MantineColorScheme[] = ['auto', 'light', 'dark'];
+const DENSITIES: Look['density'][] = ['compact', 'default', 'comfortable'];
+const FONTS: Look['font'][] = ['small', 'default', 'large'];
+const DEFAULT: Look = { scheme: 'auto', accent: 'coral', density: 'default', font: 'default', mascot: true, motion: true };
 
+// sane is a look of the parts given, each a value of its own or its default.
+function sane(got: Partial<Look>): Look {
+  return {
+    scheme: SCHEMES.includes(got.scheme!) ? got.scheme! : DEFAULT.scheme,
+    accent: ACCENTS.includes(got.accent ?? '') ? got.accent! : DEFAULT.accent,
+    density: DENSITIES.includes(got.density!) ? got.density! : DEFAULT.density,
+    font: FONTS.includes(got.font!) ? got.font! : DEFAULT.font,
+    mascot: typeof got.mascot === 'boolean' ? got.mascot : DEFAULT.mascot,
+    motion: typeof got.motion === 'boolean' ? got.motion : DEFAULT.motion,
+  };
+}
+
+// read is the look cached on this device.
 function read(): Look {
   try {
-    const got = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Look>;
-    return {
-      accent: ACCENTS.includes(got.accent ?? '') ? got.accent! : DEFAULT.accent,
-      density: DENSITIES.includes(got.density!) ? got.density! : DEFAULT.density,
-      font: FONTS.includes(got.font!) ? got.font! : DEFAULT.font,
-      mascot: typeof got.mascot === 'boolean' ? got.mascot : DEFAULT.mascot,
-      motion: typeof got.motion === 'boolean' ? got.motion : DEFAULT.motion,
-    };
+    // A device of before kept its scheme in Mantine's key.
+    const scheme = localStorage.getItem('mantine-color-scheme-value') ?? undefined;
+    return sane({ scheme, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Partial<Look>);
   } catch {
     return DEFAULT;
   }
@@ -44,15 +56,35 @@ const show = (l: Look) => {
   keepMotion(l.motion);
   look.set(l);
 };
-export function setLook(change: Partial<Look>) {
-  const l = { ...look.get(), ...change };
-  localStorage.setItem(KEY, JSON.stringify(l));
-  show(l);
-}
 window.addEventListener('storage', (e) => {
   if (e.key === KEY) show(read());
 });
 export const useLook = () => useStore(look);
+
+// Part is a part of the look deck.look_list gives; own marks one this device set.
+interface Part { name: string; value: string; own: boolean }
+
+// useKeptLook follows the look deck keeps for this device while on and caches it; a part the device never set
+// keeps its cached value.
+export function useKeptLook(on: boolean) {
+  useEffect(() => on ? liveRead<Part[]>('deck.look_list', {}, (parts) => {
+    const got: Record<string, unknown> = { ...look.get() };
+    for (const p of parts) if (p.own && p.name in got) got[p.name] = p.name === 'mascot' || p.name === 'motion' ? p.value === 'on' : p.value;
+    const l = sane(got as Partial<Look>);
+    localStorage.setItem(KEY, JSON.stringify(l));
+    if (JSON.stringify(l) !== JSON.stringify(look.get())) show(l);
+  }) : undefined, [on]);
+}
+
+// schemes hands Mantine the color scheme of the look; the Look's table sets it, so Mantine's own set keeps nothing.
+let unfollow: (() => void) | undefined;
+export const schemes: MantineColorSchemeManager = {
+  get: () => look.get().scheme,
+  set: () => undefined,
+  subscribe: (onUpdate) => { unfollow = look.subscribe(() => onUpdate(look.get().scheme)); },
+  unsubscribe: () => unfollow?.(),
+  clear: () => undefined,
+};
 
 // The faces are of the system, none in the build: text and code.
 const SYSTEM = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';

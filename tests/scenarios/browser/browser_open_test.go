@@ -147,15 +147,58 @@ func (b *playwright) eval(js string) string {
 	return s
 }
 
-// look picks a value of a dropdown of the look on the Interface tab, opening the tab when it is not open.
+// look puts a part of the look on from the tab Look of Settings, opening the tab when it is not open: a theme by the
+// button Use of its item, any other part by the picker of its row; it waits until the page wears it.
 func (b *playwright) look(name, value string) {
 	b.t.Helper()
-	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const at = page.locator('[data-look="` + name + `"]');
+	want := `'` + value + `'`
+	if name == "mascot" || name == "motion" {
+		want = fmt.Sprint(value == "on")
+	}
+	worn := `JSON.parse(localStorage.getItem('deck-look') ?? '{}').` + name + ` === ` + want
+	at := `page.locator('[data-table] tr', { hasText: '` + lookTitles[name] + `' }).locator('[data-pick]')`
+	pick := `await at.click(); await page.locator('[role=option][value="` + value + `"]:visible').click();`
+	if name == "theme" {
+		worn = `document.documentElement.dataset.deckTheme === '` + value + `'`
+		if b.eval(`String(`+worn+`)`) == "true" {
+			return
+		}
+		item := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.split('\n')[0].trim().toLowerCase() === '` + value + `')`
+		if b.eval(`String(!!`+item+`)`) != "true" {
+			b.eval(`(location.hash = '#/deck/settings?tab=Look', '')`)
+		}
+		b.until("the theme "+value+" listed", item)
+		// On a phone the item's Use waits in its menu.
+		inline := b.eval(`String(!!(`+item+`).querySelector('[data-verb="use"]')?.offsetParent)`) == "true"
+		b.eval(`(() => { const x = ` + item + `; (x.querySelector('[data-verb="use"]')?.offsetParent ? x.querySelector('[data-verb="use"]') : x.querySelector('[data-more]')).click(); return '' })()`)
+		if !inline {
+			menu := `[...document.querySelectorAll('[data-more-menu] [data-verb="use"]')].find((x) => x.offsetParent)`
+			b.until("the menu of the theme", menu)
+			b.eval(`(` + menu + `.click(), '')`)
+		}
+		b.until(name+" "+value, worn)
+		return
+	}
+	if b.eval(`String(`+worn+`)`) == "true" {
+		return
+	}
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const at = ` + at + `;
 		if (!(await at.isVisible())) { await page.evaluate(() => { location.hash = '#/deck/settings?tab=Look' }); await at.waitFor(); }
-		await at.click();
-		await page.locator('[role=option][value="` + value + `"]:visible').click(); }`})
-	b.until(name+" "+value, `document.querySelector('[data-look="`+name+`"][data-value="`+value+`"]')`)
+		` + pick + ` }`})
+	b.until(name+" "+value, worn)
 }
+
+// lookShown is the table of the look drawn on the tab Look.
+const lookShown = `document.querySelector('[data-table] [data-pick]')`
+
+// lookPick is the picker of the row of a part of the look.
+func lookPick(name string) string {
+	return `[...document.querySelectorAll('[data-table] tr')].find((r) => r.innerText.includes('` + lookTitles[name] + `'))?.querySelector('[data-pick]')`
+}
+
+// lookTitles are the titles of the rows of the look's table by the part each picks.
+var lookTitles = map[string]string{"language": "Language of the interface", "scheme": "Color scheme", "accent": "Accent",
+	"density": "Density", "font": "Font size", "mascot": "Mascot", "motion": "Animations"}
 
 // pageWait is how long the page has to show what a test waits for; a page shows it in seconds.
 const pageWait = 30 * time.Second

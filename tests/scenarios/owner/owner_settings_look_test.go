@@ -22,10 +22,16 @@ func TestLookUploadsAWallpaperAndOffersDeki(t *testing.T) {
 			look = tab
 		}
 	}
-	if look == nil || len(look.Blocks) == 0 || look.Blocks[0].Kind != "appearance" {
-		t.Fatalf("Look has its appearance: %+v", look)
+	if look == nil {
+		t.Fatal("Settings has the tab Look")
 	}
-	acts := look.Blocks[0].Actions()
+	var acts []map[string]any
+	for _, b := range look.Blocks {
+		var some []map[string]any
+		if b.Kind == "actions" && json.Unmarshal(b.Data["value"], &some) == nil {
+			acts = append(acts, some...)
+		}
+	}
 	by := func(label string) map[string]any {
 		i := slices.IndexFunc(acts, func(a map[string]any) bool { return a["label"] == label })
 		if i < 0 {
@@ -78,4 +84,82 @@ func TestLookUploadsAWallpaperAndOffersDeki(t *testing.T) {
 	if back := l.Images["backdrop"]; l.Name == "paper" || !strings.HasPrefix(back.Light, "/api/files/") || other.Images["backdrop"].Light != "" {
 		t.Fatalf("the upload with no theme is the backdrop of the theme in use alone: %s %+v, paper %+v", l.Name, l.Images, other.Images)
 	}
+}
+
+// TestTheLookIsDecksScreen: Look is deck's screen of pickers, themes and pushes with the browser's step named; the
+// look is kept for each device, so one device's change leaves another's. spec: SCR-028, DSCR-024, DWEB-004
+func TestTheLookIsDecksScreen(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.theme_save", map[string]any{"name": "paper", "text": `{"version": 1, "title": {"en": "Paper"}, "mood": "m", "accent": "grape", "tokens": {"tile-shade": "none", "tile": "#1b1b21"}}`}, nil)
+	view := e.Read("", "settings", map[string]any{"tab": "Look"})
+	look, themes := view.Find("Look"), view.Find("Theme")
+	if look == nil || themes == nil {
+		t.Fatalf("Look has the table of the look and the list of themes: %v", view.Paths())
+	}
+	var names []string
+	for _, r := range look.Rows() {
+		params, _ := r.Actions[0]["params"].(map[string]any)
+		name := fmt.Sprint(params["name"])
+		names = append(names, name)
+		want := "deck.look_set"
+		if name == "language" {
+			want = "deck.setting_set"
+		}
+		if len(r.Actions) != 1 || r.Actions[0]["command"] != want || r.Actions[0]["input"] != "value" || r.Actions[0]["options"] == nil {
+			t.Fatalf("each part of the look is picked by one button of deck: %s %+v", name, r.Actions)
+		}
+	}
+	if strings.Join(names, " ") != "language scheme accent density font mascot motion" {
+		t.Fatalf("the table holds the language and the six parts of the device's look: %v", names)
+	}
+	uses := map[string]int{}
+	for _, it := range themes.Items() {
+		for _, a := range it.Actions {
+			if a["command"] == "deck.theme_use" {
+				uses[it.Title]++
+			}
+		}
+	}
+	if len(themes.Items()) != 2 || uses["Paper"] != 1 || uses["Juce"] != 0 {
+		t.Fatalf("each theme is listed, the one not in use with its button: %+v %v", themes.Items(), uses)
+	}
+	devices := e.Read("", "settings", map[string]any{"tab": "Devices"}).Find("Pushes")
+	if devices == nil || len(devices.Rows()) != 1 {
+		t.Fatalf("the pushes list this device: %+v", devices)
+	}
+	on := devices.Rows()[0].Actions
+	if len(on) != 1 || on[0]["command"] != "deck.push_subscribe" || on[0]["browser"] != "push_on" {
+		t.Fatalf("this device gets pushes by deck's button with the browser's step: %+v", on)
+	}
+
+	part := func(c interface{ Must(string, any, any) }, name string) lookPart {
+		var parts []lookPart
+		c.Must("deck.look_list", nil, &parts)
+		i := slices.IndexFunc(parts, func(p lookPart) bool { return p.Name == name })
+		if i < 0 {
+			t.Fatalf("no part %s of the look: %+v", name, parts)
+		}
+		return parts[i]
+	}
+	owner, phone := e, e.Device("phone")
+	owner.Must("deck.look_set", map[string]any{"name": "accent", "value": "teal"}, nil)
+	phone.Must("deck.look_set", map[string]any{"name": "density", "value": "compact"}, nil)
+	if a, d := part(owner, "accent"), part(owner, "density"); a.Value != "teal" || !a.Own || d.Value != "default" || d.Own {
+		t.Fatalf("the owner's browser keeps its own accent and not the phone's density: %+v %+v", a, d)
+	}
+	if a, d := part(phone, "accent"), part(phone, "density"); a.Value != "coral" || a.Own || d.Value != "compact" || !d.Own {
+		t.Fatalf("the phone keeps its own density and not the browser's accent: %+v %+v", a, d)
+	}
+	phone.Must("deck.theme_use", map[string]any{"name": "paper"}, nil)
+	if a, b := part(phone, "accent"), part(owner, "accent"); a.Value != "grape" || b.Value != "teal" {
+		t.Fatalf("a theme put on from the phone gives the phone its accent, not the browser: %+v %+v", a, b)
+	}
+	owner.Refused("deck.look_set", map[string]any{"name": "font", "value": "huge"}, 422, "font is one of small, default, large")
+}
+
+// lookPart is a part of the look as deck.look_list gives it.
+type lookPart struct {
+	Name, Value string
+	Own         bool
 }

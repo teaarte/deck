@@ -74,12 +74,13 @@ func TestAScreenAnswersInDecksProtocol(t *testing.T) {
 		t.Fatalf("the patch gives the block its data and draws nothing else: %v", v.Paths())
 	}
 
-	raw, _ = read(map[string]any{"screen": "settings"})
-	var settings protocol.Screen
-	_ = json.Unmarshal(raw[0], &settings)
+	run := e.Start("notes", "work", nil)
+	raw, _ = read(map[string]any{"screen": "process", "record": run})
+	var page protocol.Screen
+	_ = json.Unmarshal(raw[0], &page)
 	found := false
-	for id, n := range settings.Nodes {
-		found = found || n.Kind == "appearance" && n.ID == id
+	for id, n := range page.Nodes {
+		found = found || n.Kind == "log" && n.ID == id
 	}
 	if !found {
 		t.Fatalf("a block only deck's own client draws keeps its kind and id, so another adapter opens it in the web: %s", raw)

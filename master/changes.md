@@ -1829,3 +1829,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `tone-error` (deck's green, coral and red by default); a list's icon of a tone wears it on a soft tint of it. A
   theme's CSS reads the narrowest column of a list's cards and of a board's lanes as `--size-column`.
   Modules: nothing.
+- 2026-12-12: the look of each device is deck's: `deck.look_list` gives the language of the workspace and the look of
+  the device a call comes from (color scheme, accent, density, font size, mascot, animations), `deck.look_set`
+  changes one part of it, and `deck.theme_use` from a device gives that device the theme's accent. Settings → Look and
+  the pushes of Settings → Devices are deck's blocks; the block `appearance` is gone.
+  Modules: nothing.

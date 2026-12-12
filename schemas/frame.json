@@ -6,6 +6,9 @@
           "actions": {
             "items": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -272,6 +275,9 @@
               },
               "open": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -482,6 +488,9 @@
         },
         "refresh": {
           "properties": {
+            "browser": {
+              "type": "string"
+            },
             "chat": {
               "type": "boolean"
             },
@@ -596,6 +605,9 @@
         },
         "save": {
           "properties": {
+            "browser": {
+              "type": "string"
+            },
             "chat": {
               "type": "boolean"
             },
@@ -713,6 +725,9 @@
             "properties": {
               "add": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -883,6 +898,9 @@
             },
             "draw": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -1072,6 +1090,9 @@
             },
             "pin": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -1264,6 +1285,9 @@
             },
             "draw": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -1453,6 +1477,9 @@
             },
             "pin": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -1637,6 +1664,9 @@
               },
               "draw": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -1826,6 +1856,9 @@
               },
               "pin": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -2544,6 +2577,9 @@
         },
         "use": {
           "properties": {
+            "browser": {
+              "type": "string"
+            },
             "chat": {
               "type": "boolean"
             },

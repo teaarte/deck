@@ -228,23 +228,6 @@
         "data": {"$ref": "#/$defs/blockData", "description": "value: {commands: [{name, title, project, input, result, action}], values, fixed, readonly, record}"}
       }
     },
-    "appearance": {
-      "description": "How deck looks on the device: theme, color scheme, accent, surfaces, density, font size, corners; with part pushes, the pushes of the device.",
-      "deck_only": true,
-      "block": {"description": "Takes no source; part picks the look (by default) or the pushes of the device; actions are the buttons it presses: the language, the drawings of the theme, the pushes of the device.", "properties": {"part": {"enum": ["look", "pushes"]}, "actions": {"$ref": "#/$defs/actions"}}},
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["data"],
-      "properties": {
-        "title": {"type": "string"},
-        "icon": {"type": "string"},
-        "span": {"enum": [1, 2, "full"], "default": "full"},
-        "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
-        "description": {"type": "string"},
-        "part": {"enum": ["look", "pushes"]},
-        "data": {"$ref": "#/$defs/blockData", "description": "the client keeps the look; actions: the buttons of the block"}
-      }
-    },
     "document": {
       "description": "A document of the project: its text, markdown drawn, edited as text when it is md, its revisions and going back to one.",
       "block": {"description": "Names the document in document; on a record page it is a document of the record, else of the project. A document page shows its own document and takes no field.", "properties": {"document": {"type": "string", "minLength": 1}}},
@@ -350,7 +333,8 @@
         "pick": {"type": "string", "description": "The table column with the same pick draws the button as a picker of its options in the cell."},
         "chat": {"type": "boolean", "description": "With a command, the result names a chat topic, which the client opens; alone it opens the chat in a new topic, which the button of Deki does on every screen, so a save refuses it unless it carries a draft."},
         "draft": {"type": "string", "description": "With chat alone, the text in English the new topic waits with in its input, not sent, so the owner adds words or a picture before sending."},
-        "download": {"type": "boolean", "description": "With a command, the result names a stored file (file), which the client downloads."}
+        "download": {"type": "boolean", "description": "With a command, the result names a stored file (file), which the client downloads."},
+        "browser": {"enum": ["push_on", "push_off"], "deck_only": true, "description": "A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through."}
       }
     },
     "values": {

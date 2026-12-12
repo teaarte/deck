@@ -30,8 +30,6 @@ var exceptions = map[string][]string{
 	},
 	// The asset name of a release names the OS of the build.
 	"goos": {"internal/release/release.go#Variant"},
-	// The Look picks its buttons by command until it is deck's screen.
-	"pick": {"web/src/settings/Appearance.tsx"},
 	"env": {
 		"internal/provider/codex/config.go#codexHome", "internal/sandbox/env.go#environ",
 		"internal/sandbox/refused.go#hidden",
@@ -69,7 +67,7 @@ var exceptions = map[string][]string{
 	},
 	// The files of the client not yet on the theme's scales; each box that moves one takes it out.
 	"sized": {
-		"web/src/apps/Apps.tsx", "web/src/apps/apps.module.css", "web/src/settings/Appearance.tsx", "web/src/settings/Pushes.tsx",
+		"web/src/apps/Apps.tsx", "web/src/apps/apps.module.css",
 	},
 }
 

@@ -76,8 +76,8 @@ func TestATabKeepsItsKeyInEveryLanguage(t *testing.T) {
 		t.Fatalf("a tab shows its title translated and keeps its key: %v", tabs)
 	}
 	twice := strings.Replace(harness.WebNotes, `{"name": "main", "title": "Web", "blocks": [`, `{"name": "main", "title": "Web", "blocks": [
-      {"type": "tabs", "tabs": [{"title": "One", "blocks": [{"type": "appearance"}]}]},
-      {"type": "tabs", "tabs": [{"title": "One", "blocks": [{"type": "appearance"}]}]},`, 1)
+      {"type": "tabs", "tabs": [{"title": "One", "blocks": [{"type": "stat", "title": "A", "source": {"collection": "notes"}}]}]},
+      {"type": "tabs", "tabs": [{"title": "One", "blocks": [{"type": "stat", "title": "B", "source": {"collection": "notes"}}]}]},`, 1)
 	e.Refused("deck.project_create", map[string]any{"name": "twice", "manifest": twice}, 422, `tab "One": duplicate`)
 }
 

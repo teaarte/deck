@@ -3,12 +3,13 @@ import type { Action } from '../lib/catalog.gen';
 import { openTopic } from '../chat/chatStore';
 import { go } from '../app/router';
 import { watchRun } from '../ui/actions/pressStore';
+import { pushStep } from '../settings/push';
 
 // Done is what a call of a pressed button gave: its data and what it did.
 export interface Done { result?: unknown; effect?: Effect }
 
 // act does what a pressed button means and gives the answer of its call, made with the key of the press; a failed call
-// throws. A chat button opens its topic, a new one with its draft in the input, a download button downloads its file, a following one opens the run it started.
+// throws; a button naming a step of the browser takes it around its call. A chat button opens its topic, a new one with its draft in the input, a download button downloads its file, a following one opens the run it started.
 export async function act(c: Action, key?: string): Promise<Done> {
   if (c.chat && !c.command && !c.screen) {
     openTopic('new', c.draft);
@@ -19,7 +20,8 @@ export async function act(c: Action, key?: string): Promise<Done> {
     go({ project: c.project || undefined, screen: c.screen, record: c.record, params: params && Object.keys(params).length ? params : undefined });
     return {};
   }
-  const { data, effect } = await invoke(c.command!, c.params ?? {}, key);
+  const step = pushStep(c.browser, async () => (await invoke<{ key: string }>('deck.push_key_get', {})).data.key);
+  const { data, effect } = await step((extra) => invoke(c.command!, { ...c.params, ...extra }, key));
   const done = { result: data, effect };
   const o = outcome(done);
   if (o.started) void watchRun(o.started);

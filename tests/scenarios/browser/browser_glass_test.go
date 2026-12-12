@@ -54,7 +54,7 @@ func TestRealBrowserGlass(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/deck/settings?tab=Look")
-	b.until("the appearance tab with juce for a new device", `document.querySelector('[data-look="theme"][data-value="juce"]')`)
+	b.until("the look's table with juce for a new device", `document.documentElement.dataset.deckTheme === 'juce' && `+lookShown)
 	style := func(sel, prop string) string {
 		return b.eval(`getComputedStyle(document.querySelector('` + sel + `')).` + prop)
 	}
@@ -68,11 +68,11 @@ func TestRealBrowserGlass(t *testing.T) {
 		t.Fatalf("juce has no glass: %s", got)
 	}
 	b.open(b.base + "/#/deck/settings?tab=Look")
-	b.until("the look", `document.querySelector('[data-look="theme"]')`)
+	b.until("the look", lookShown)
 	b.look("theme", "glass")
 	b.look("scheme", "light")
 	b.until("the light glass theme", `document.documentElement.dataset.deckTheme === 'glass' && document.documentElement.dataset.mantineColorScheme === 'light'`)
-	b.until("the interface tab", `document.querySelector('[data-appearance]').offsetParent`)
+	b.until("the interface tab", lookShown+`.offsetParent`)
 	b.shot("glass-look")
 	b.open(b.base + "/#/deck/settings")
 	b.until("the tabs of settings", `document.querySelector('.mantine-Tabs-list')`)
@@ -106,13 +106,13 @@ func TestRealBrowserGlass(t *testing.T) {
 
 	// A filter is chips; the select of the look opens the dropdown.
 	b.open(b.base + "/#/deck/settings?tab=Look")
-	b.until("the select of the scheme", `document.querySelector('[data-look="scheme"]')`)
-	b.eval(`(document.querySelector('[data-look="scheme"]').click(), '')`)
+	b.until("the select of the scheme", lookPick("scheme"))
+	b.eval(`(` + lookPick("scheme") + `.click(), '')`)
 	b.until("the glass dropdown of a select", `document.querySelector('.mantine-Select-dropdown')`)
 	if got := style(".mantine-Select-dropdown", "backgroundColor") + " " + style(".mantine-Select-dropdown", "backdropFilter"); got != "rgba(255, 255, 255, 0.84) none" {
 		t.Fatalf("the dropdown of a select floats in the dialog's material, with no blur: %s", got)
 	}
-	b.eval(`(document.querySelector('[data-look="scheme"]').click(), '')`)
+	b.eval(`(` + lookPick("scheme") + `.click(), '')`)
 	b.until("the dropdown closed", `!document.querySelector('.mantine-Select-dropdown')?.offsetParent`)
 
 	b.look("scheme", "dark")
@@ -179,7 +179,7 @@ func TestRealBrowserGlass(t *testing.T) {
 	media("prefers-contrast", "no-preference")
 
 	b.open(b.base + "/#/deck/settings?tab=Look")
-	b.until("the appearance tab", `document.querySelector('[data-look="theme"]')`)
+	b.until("the look's table", lookShown)
 	b.look("theme", "default")
 	b.until("the default theme back", `document.documentElement.dataset.deckTheme === 'default'`)
 	b.open(b.base + "/#/deck/settings")

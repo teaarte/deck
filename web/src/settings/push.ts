@@ -1,3 +1,5 @@
+import i18n from '../lib/i18n';
+
 // keyBytes turns the base64url VAPID key of deck into the bytes PushManager takes.
 function keyBytes(key: string): Uint8Array<ArrayBuffer> {
   const b64 = (key + '='.repeat((4 - (key.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
@@ -10,47 +12,31 @@ function keyBytes(key: string): Uint8Array<ArrayBuffer> {
 const b64url = (buf: ArrayBuffer | null) =>
   buf ? btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
 
-export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-// currentPush is the subscription of this device, if it has one.
-async function currentPush(): Promise<PushSubscription | null> {
-  if (!pushSupported()) return null;
-  const reg = await navigator.serviceWorker.ready;
-  return reg.pushManager.getSubscription();
-}
+// Call is a button's call, given what the browser's step around it adds to its input.
+type Call<T> = (extra: Record<string, string>) => Promise<T>;
 
-// Subscription is what deck keeps of the subscription of this device.
-export interface Subscription { endpoint: string; p256dh?: string; auth?: string }
-
-const of = (sub: PushSubscription): Subscription => ({ endpoint: sub.endpoint, p256dh: b64url(sub.getKey('p256dh')), auth: b64url(sub.getKey('auth')) });
-
-// subscribePush asks the browser for pushes of deck by its key and hands the subscription to deck by tell.
-export async function subscribePush(key: string, tell: (s: Subscription) => Promise<void>): Promise<void> {
-  if ((await Notification.requestPermission()) !== 'granted') throw new Error('notifications are not allowed for deck');
-  const reg = await navigator.serviceWorker.ready;
-  const old = await reg.pushManager.getSubscription();
-  if (old) await old.unsubscribe();
-  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-  try {
-    await tell(of(sub));
-  } catch (e) {
-    await sub.unsubscribe();
-    throw e;
-  }
-}
-
-// reconcilePush tells deck again of the subscription this browser holds, so a device deck dropped comes back.
-export async function reconcilePush(tell: (s: Subscription) => Promise<void>): Promise<boolean> {
-  const sub = await currentPush();
-  if (!sub) return false;
-  await tell(of(sub));
-  return true;
-}
-
-// unsubscribePush stops pushes to this device, in the browser and in deck.
-export async function unsubscribePush(tell: (s: Subscription) => Promise<void>): Promise<void> {
-  const sub = await currentPush();
-  if (!sub) return;
-  await tell({ endpoint: sub.endpoint }).catch(() => undefined);
-  await sub.unsubscribe();
+// pushStep is the browser's step a button of pushes names around its call: push_on asks the browser's permission,
+// subscribes it by deck's key and gives the call the subscription; push_off ends the subscription after the call.
+export function pushStep(step: string | undefined, key: () => Promise<string>): <T>(call: Call<T>) => Promise<T> {
+  if (step === 'push_on') return async (call) => {
+    if (!pushSupported()) throw new Error(i18n.t('This browser takes no pushes; on an iPhone, add deck to the home screen first'));
+    if ((await Notification.requestPermission()) !== 'granted') throw new Error(i18n.t('Notifications are not allowed for deck'));
+    const reg = await navigator.serviceWorker.ready;
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(await key()) });
+    try {
+      return await call({ endpoint: sub.endpoint, p256dh: b64url(sub.getKey('p256dh')), auth: b64url(sub.getKey('auth')) });
+    } catch (e) {
+      await sub.unsubscribe();
+      throw e;
+    }
+  };
+  if (step === 'push_off') return async (call) => {
+    const done = await call({});
+    if (pushSupported()) await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe();
+    return done;
+  };
+  return (call) => call({});
 }

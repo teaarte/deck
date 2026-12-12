@@ -1042,11 +1042,7 @@
   "{{field}} is not valid JSON": "{{field}} — не JSON",
   "Mascot {{name}}": "Маскот {{name}}",
   "Animations": "Анимации",
-  "The theme is the whole deck's; the rest stays on this device.": "Тема общая для всего deck; остальное хранится на этом устройстве.",
   "Language of the interface (for the whole workspace)": "Язык интерфейса (для всего пространства)",
-  "{{theme}} is dark only.": "Тема «{{theme}}» бывает только тёмной.",
-  "{{theme}} is light only.": "Тема «{{theme}}» бывает только светлой.",
-  "{{theme}} is the only theme.": "Тема «{{theme}}» — единственная.",
   "Draw the missing covers for this theme": "Дорисовать недостающие обложки для этой темы",
   "Upload a wallpaper": "Загрузить обои",
   "Take the picture of the slot off instead; without a scheme both": "Вместо этого снять картинку с места; без схемы — обе",
@@ -1701,5 +1697,15 @@
   "Press Get the link: the link of the sign-in comes here": "Нажмите «Получить ссылку»: ссылка для входа появится здесь",
   "The code the page gives once you signed in there.": "Код, который страница даёт после входа.",
   "Get the link, open it and sign in there, then enter the code its page gives; the self-check runs once the account is signed in. The sign-in stays in deck's machine.": "Получите ссылку, откройте её и войдите там, затем введите код, который даст страница; самопроверка запустится, как только аккаунт войдёт. Вход остаётся на машине deck.",
-  "A card a model, under the account it works through; which model does a work is set in the settings of its module.": "Карточка на модель, под аккаунтом, через который она работает; какая модель делает работу, задаётся в настройках её модуля."
+  "A card a model, under the account it works through; which model does a work is set in the settings of its module.": "Карточка на модель, под аккаунтом, через который она работает; какая модель делает работу, задаётся в настройках её модуля.",
+  "Dark only": "Только тёмная",
+  "Light only": "Только светлая",
+  "In use": "Используется",
+  "Device": "Устройство",
+  "Change the look": "Изменить вид",
+  "Notifications are not allowed for deck": "Уведомления для deck запрещены",
+  "The language is the whole workspace's; the rest of the look stays on this device.": "Язык — общий для всего пространства; остальной вид хранится для этого устройства.",
+  "The theme is the whole deck's: its colors, corners and shadows on every device.": "Тема — общая для всего deck: её цвета, углы и тени на каждом устройстве.",
+  "Wallpaper": "Обои",
+  "With Deki": "С Деки"
 }

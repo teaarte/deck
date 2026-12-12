@@ -653,6 +653,9 @@
             "actions": {
               "items": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -1030,6 +1033,9 @@
                 },
                 "open": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -1931,6 +1937,9 @@
               "actions": {
                 "items": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -2060,6 +2069,9 @@
           },
           "archive": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -2174,6 +2186,9 @@
           },
           "choose": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -2288,6 +2303,9 @@
           },
           "delete": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -2443,6 +2461,9 @@
                 },
                 "delete": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -2638,6 +2659,9 @@
                         "retry": {
                           "items": {
                             "properties": {
+                              "browser": {
+                                "type": "string"
+                              },
                               "chat": {
                                 "type": "boolean"
                               },
@@ -2766,6 +2790,9 @@
                             "properties": {
                               "action": {
                                 "properties": {
+                                  "browser": {
+                                    "type": "string"
+                                  },
                                   "chat": {
                                     "type": "boolean"
                                   },
@@ -2904,6 +2931,9 @@
                     },
                     "open": {
                       "properties": {
+                        "browser": {
+                          "type": "string"
+                        },
                         "chat": {
                           "type": "boolean"
                         },
@@ -3061,6 +3091,9 @@
                     },
                     "go": {
                       "properties": {
+                        "browser": {
+                          "type": "string"
+                        },
                         "chat": {
                           "type": "boolean"
                         },
@@ -3181,6 +3214,9 @@
                         "properties": {
                           "action": {
                             "properties": {
+                              "browser": {
+                                "type": "string"
+                              },
                               "chat": {
                                 "type": "boolean"
                               },
@@ -3307,6 +3343,9 @@
                     },
                     "open": {
                       "properties": {
+                        "browser": {
+                          "type": "string"
+                        },
                         "chat": {
                           "type": "boolean"
                         },
@@ -3470,6 +3509,9 @@
                           },
                           "open": {
                             "properties": {
+                              "browser": {
+                                "type": "string"
+                              },
                               "chat": {
                                 "type": "boolean"
                               },
@@ -3644,6 +3686,9 @@
           },
           "send": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -3834,6 +3879,9 @@
                       "retry": {
                         "items": {
                           "properties": {
+                            "browser": {
+                              "type": "string"
+                            },
                             "chat": {
                               "type": "boolean"
                             },
@@ -3962,6 +4010,9 @@
                           "properties": {
                             "action": {
                               "properties": {
+                                "browser": {
+                                  "type": "string"
+                                },
                                 "chat": {
                                   "type": "boolean"
                                 },
@@ -4100,6 +4151,9 @@
                   },
                   "open": {
                     "properties": {
+                      "browser": {
+                        "type": "string"
+                      },
                       "chat": {
                         "type": "boolean"
                       },
@@ -4267,6 +4321,9 @@
           },
           "transcribe": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -4730,6 +4787,9 @@
                         "retry": {
                           "items": {
                             "properties": {
+                              "browser": {
+                                "type": "string"
+                              },
                               "chat": {
                                 "type": "boolean"
                               },
@@ -4858,6 +4918,9 @@
                             "properties": {
                               "action": {
                                 "properties": {
+                                  "browser": {
+                                    "type": "string"
+                                  },
                                   "chat": {
                                     "type": "boolean"
                                   },
@@ -4996,6 +5059,9 @@
                     },
                     "open": {
                       "properties": {
+                        "browser": {
+                          "type": "string"
+                        },
                         "chat": {
                           "type": "boolean"
                         },
@@ -5263,6 +5329,9 @@
                         "retry": {
                           "items": {
                             "properties": {
+                              "browser": {
+                                "type": "string"
+                              },
                               "chat": {
                                 "type": "boolean"
                               },
@@ -5391,6 +5460,9 @@
                             "properties": {
                               "action": {
                                 "properties": {
+                                  "browser": {
+                                    "type": "string"
+                                  },
                                   "chat": {
                                     "type": "boolean"
                                   },
@@ -5529,6 +5601,9 @@
                     },
                     "open": {
                       "properties": {
+                        "browser": {
+                          "type": "string"
+                        },
                         "chat": {
                           "type": "boolean"
                         },
@@ -5768,6 +5843,9 @@
               "properties": {
                 "answer": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -5923,6 +6001,9 @@
                 },
                 "open": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -6087,6 +6168,9 @@
                 },
                 "open": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -6259,6 +6343,9 @@
               },
               "open": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -6385,6 +6472,9 @@
                     },
                     "open": {
                       "properties": {
+                        "browser": {
+                          "type": "string"
+                        },
                         "chat": {
                           "type": "boolean"
                         },
@@ -6536,6 +6626,9 @@
               },
               "stop": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -7508,6 +7601,9 @@
             },
             "revoke": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -7628,6 +7724,9 @@
             },
             "stop_push": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -8735,6 +8834,9 @@
             "buttons": {
               "items": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -8917,6 +9019,9 @@
             },
             "mark_read": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -9040,6 +9145,9 @@
             },
             "open": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -10305,6 +10413,9 @@
           },
           "refresh": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -10419,6 +10530,9 @@
           },
           "save": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -10536,6 +10650,9 @@
               "properties": {
                 "add": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -10795,6 +10912,129 @@
       "gate": {
         "brings": "outside"
       }
+    },
+    {
+      "name": "deck.look_list",
+      "title": "Look",
+      "description": "Lists the language of the workspace and the look of the device the call comes from (color scheme, accent, density, font size, mascot, animations), each with its value and options; own marks a part the device set.",
+      "tool": "Lists the language of the workspace and the look of the device the call comes from (color scheme, accent, density, font size, mascot, animations), each with its value and options; own marks a part the device set.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "description": "Only these fields of each row or the result; a.b goes into a, its JSON text or list items",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "items": {
+          "properties": {
+            "default": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "own": {
+              "type": "boolean"
+            },
+            "title": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "default",
+            "name",
+            "options",
+            "own",
+            "title",
+            "value"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "topics": [
+        "settings"
+      ],
+      "traits": [
+        "brief:name,value",
+        "fields:fields",
+        "read",
+        "stays"
+      ],
+      "gate": {
+        "brings": "deck"
+      }
+    },
+    {
+      "name": "deck.look_set",
+      "title": "Change the look",
+      "description": "Sets one part of the look of the device the call comes from to one of its options.",
+      "tool": "Sets one part of the look of the device the call comes from to one of its options.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The part of the look to change",
+            "enum": [
+              "scheme",
+              "accent",
+              "density",
+              "font",
+              "mascot",
+              "motion"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "description": "Its new value, one of the options look_list gives",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name,value",
+        "stays"
+      ],
+      "gate": {}
     },
     {
       "name": "deck.manifest_check",
@@ -11910,6 +12150,9 @@
               },
               "draw": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -12099,6 +12342,9 @@
               },
               "pin": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -12291,6 +12537,9 @@
               },
               "draw": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -12480,6 +12729,9 @@
               },
               "pin": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -12664,6 +12916,9 @@
                 },
                 "draw": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -12853,6 +13108,9 @@
                 },
                 "pin": {
                   "properties": {
+                    "browser": {
+                      "type": "string"
+                    },
                     "chat": {
                       "type": "boolean"
                     },
@@ -15191,6 +15449,9 @@
           },
           "say": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -17264,6 +17525,9 @@
             },
             "open": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -19011,6 +19275,9 @@
             "actions": {
               "items": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -20435,6 +20702,9 @@
           },
           "use": {
             "properties": {
+              "browser": {
+                "type": "string"
+              },
               "chat": {
                 "type": "boolean"
               },
@@ -20766,6 +21036,9 @@
             },
             "use": {
               "properties": {
+                "browser": {
+                  "type": "string"
+                },
                 "chat": {
                   "type": "boolean"
                 },
@@ -20939,6 +21212,9 @@
             "actions": {
               "items": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -21152,6 +21428,9 @@
             "actions": {
               "items": {
                 "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
                   "chat": {
                     "type": "boolean"
                   },
@@ -23806,6 +24085,8 @@
       "deck.layout_get",
       "deck.layout_set",
       "deck.library_list",
+      "deck.look_list",
+      "deck.look_set",
       "deck.manifest_check",
       "deck.manifest_format_get",
       "deck.manifest_get",

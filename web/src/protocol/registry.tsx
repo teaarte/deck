@@ -8,7 +8,6 @@ import type { BlockPort } from '../screen/port';
 import { Pending } from '../ui/Pending';
 import { Filter } from '../blocks/Filters';
 import { actionsPlain } from '../blocks/actions';
-import { appearancePlain } from '../blocks/appearance';
 import { cardPlain } from '../blocks/card';
 import { chartPlain } from '../blocks/chart';
 import { customPlain } from '../blocks/custom';
@@ -58,7 +57,7 @@ export function Unknown({ kind }: { kind: string }) {
 // PLAIN are deck's blocks of the catalog, each drawn in its frame.
 const PLAIN: Plain<any>[] = [
   tablePlain, listPlain, cardPlain, statPlain, chartPlain, mediaPlain, actionsPlain, logPlain, formPlain, customPlain, documentPlain,
-  appearancePlain, diagramPlain,
+  diagramPlain,
 ];
 
 // renderers are the one registry of the adapter: each kind of node, a block or a container, by its renderer.

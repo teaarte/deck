@@ -97,8 +97,8 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 	}
 }
 
-// TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice: the look is the client's, so the block
-// carries no data, and a project screen cannot hold it.
+// TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice: Settings is in the menu, and its tab Look draws
+// the look of the device from deck's read, no block of the client's own.
 func TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -117,30 +117,19 @@ func TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice(t *testing.T)
 	check := harness.NewCatalogCheck(t)
 	settings := e.View("", "settings", nil)
 	check.View(t, settings)
-	var looks []*harness.Block
+	var look *harness.Block
 	for _, tab := range settings.Tabs() {
 		for _, b := range tab.Blocks {
-			if tab.Key == "Look" && b.Kind == "appearance" {
-				looks = append(looks, b)
+			if tab.Key == "Look" && b.Kind == "table" && b.Title == "Look" {
+				look = b
 			}
 		}
 	}
-	if len(looks) != 1 {
-		t.Fatalf("the tab Look of settings has the appearance block: %v", check.Comps)
+	if look == nil {
+		t.Fatalf("the tab Look of settings reads the look of the device: %v", check.Comps)
 	}
-	look := looks[0]
-	if got := look.State(); got != "ready" {
-		t.Fatalf("the appearance block is ready without a source: %s", got)
-	}
-	if drawn := e.Read("", "settings", map[string]any{"topic": "processes"}); drawn.Data[look.ID] != nil {
-		t.Fatalf("no event reads the look again: %v", drawn.Paths())
-	}
-
-	e.Project("web", harness.WebNotes)
-	bad := strings.Replace(harness.WebNotes, `{"type": "form", "title": "Score a title", "command": "score"}`, `{"type": "appearance"}`, 1)
-	code, out := e.Call("deck.manifest_save", map[string]any{"project": "web", "manifest": bad})
-	if code != 422 || !strings.Contains(string(out), "only on deck's own screens") {
-		t.Fatalf("a project screen holds no appearance block: %d %s", code, out)
+	if drawn := e.Read("", "settings", map[string]any{"tab": "Look", "topic": "settings"}); drawn.Data[look.ID] == nil {
+		t.Fatalf("a change of the settings reads the look again: %v", drawn.Paths())
 	}
 }
 
@@ -823,8 +812,8 @@ func TestHealthShowsTheModelOfAFailingScheduleAndTheWorkOfAModel(t *testing.T) {
 	}
 }
 
-// TestLookIsATabOfSettings: Look is the tab of Settings that holds the appearance, its buttons and the wallpaper's
-// dialog, before Advanced; no screen look is left, and the menu names none.
+// TestLookIsATabOfSettings: Look is the tab of Settings that holds the look, the themes, their buttons and the
+// wallpaper's dialog, before Advanced; no screen look is left, and the menu names none.
 func TestLookIsATabOfSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -837,8 +826,15 @@ func TestLookIsATabOfSettings(t *testing.T) {
 			look = tab
 		}
 	}
-	if look == nil || slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || len(look.Blocks) != 2 || look.Blocks[0].Kind != "appearance" || look.Blocks[1].Kind != "dialog" {
-		t.Fatalf("Settings has the tab Look before Advanced, of the appearance and the wallpaper's dialog: %v %+v", keys, look)
+	if look == nil {
+		t.Fatalf("Settings has the tab Look: %v", keys)
+	}
+	var kinds []string
+	for _, b := range look.Blocks {
+		kinds = append(kinds, b.Kind)
+	}
+	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table list actions actions dialog" {
+		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes, their pictures and the wallpaper's dialog: %v %v", keys, kinds)
 	}
 	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
 	e.Refused("deck.screen_get", map[string]any{"screen": "look"}, 404, `no screen "look"`)

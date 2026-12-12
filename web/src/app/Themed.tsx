@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { MantineProvider } from '@mantine/core';
 import { useSignedOut } from '../lib/signin';
-import { theme, useLook } from '../theme/look';
+import { schemes, theme, useKeptLook, useLook } from '../theme/look';
 import { useStill } from '../motion/still';
 import '../theme/base.css';
 import '../theme/surfaces.css';
@@ -14,20 +14,21 @@ import { Shell } from './Shell';
 import { SignIn } from './SignIn';
 import { TouchKey } from './TouchKey';
 
-// Themed wears the theme of the whole deck with what this device keeps, and follows the system color scheme unless
-// the device or the theme picked one.
+// Themed wears the theme of the whole deck with the look deck keeps for this device, and follows the system color
+// scheme unless the device or the theme picked one.
 export function Themed() {
   const look = useLook();
   const why = useSignedOut();
   const signed = !why;
   useWear(signed);
+  useKeptLook(signed);
   useEffect(() => { if (!signed) forgetDevice(); }, [signed]);
   const worn = useWorn();
   const preview = usePreview();
   const still = useStill();
   const themed = useMemo(() => theme(look, worn, still), [look.accent, look.density, look.font, worn, still]);
   return (
-    <MantineProvider theme={themed} defaultColorScheme="auto" cssVariablesResolver={resolver} forceColorScheme={forced(worn, preview)}>
+    <MantineProvider theme={themed} defaultColorScheme="auto" colorSchemeManager={schemes} cssVariablesResolver={resolver} forceColorScheme={forced(worn, preview)}>
       {signed && <PreviewBar />}
       {signed ? <Shell /> : <SignIn why={why} />}
       {signed && <TouchKey />}

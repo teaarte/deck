@@ -56,14 +56,6 @@ func kindOf(t string) kind {
 			}
 			return pageOrSource(d, b, deck)
 		}}
-	case "appearance":
-		return kind{own: func(r *renderer, _ string, b manifest.Block) (protocol.Data, bool, error) {
-			acts, err := r.actions(b.Actions, r.req.Record, r.record)
-			if err != nil {
-				return nil, true, err
-			}
-			return protocol.Ready().Actions(acts), true, nil
-		}, topics: func(*manifest.Deck, manifest.Block, bool) []string { return nil }}
 	case "filter":
 		return kind{own: ownOf((*renderer).filter)}
 	case "log":

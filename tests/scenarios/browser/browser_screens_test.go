@@ -126,22 +126,22 @@ func TestRealBrowserSettings(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/deck/settings?tab=Look")
-	b.until("the appearance tab", `document.querySelector('[data-appearance]')`)
+	b.until("the look's table", lookShown)
 	root := func(v string) string {
 		return `getComputedStyle(document.documentElement).getPropertyValue('` + v + `').trim()`
 	}
-	if got := b.eval(`document.documentElement.dataset.mantineColorScheme + ' ' + !!document.querySelector('[data-look="scheme"][data-value="auto"]')`); got != "light true" {
+	if got := b.eval(`document.documentElement.dataset.mantineColorScheme + ' ' + (` + lookPick("scheme") + `?.value === 'As the system')`); got != "light true" {
 		t.Fatalf("the scheme follows the system, light in the headless browser: %s", got)
 	}
 	b.look("scheme", "dark")
 	b.until("the dark scheme", `document.documentElement.dataset.mantineColorScheme === 'dark'`)
-	b.eval(`(document.querySelector('[data-accent="grape"]').click(), '')`)
+	b.look("accent", "grape")
 	b.until("the accent", root("--mantine-primary-color-filled")+` === `+root("--mantine-color-grape-filled"))
 	b.look("density", "compact")
 	b.until("the compact spacing", root("--mantine-spacing-md")+`.includes('0.75')`)
 	b.look("font", "large")
 	b.until("the large text", root("--mantine-font-size-md")+`.includes('1.15')`)
-	if got := b.eval(`String(!document.querySelector('[data-look="radius"]'))`); got != "true" {
+	if got := b.eval(`String(![...document.querySelectorAll('[data-table] tr')].some((r) => /corner|radius/i.test(r.innerText)))`); got != "true" {
 		t.Fatal("the corners are the theme's, not a setting of the device")
 	}
 	b.shot("settings-interface")
@@ -161,7 +161,7 @@ func TestRealBrowserSettings(t *testing.T) {
 
 	b.call("browser_tabs", map[string]any{"action": "new"})
 	b.open(b.base + "/#/deck/settings?tab=Look")
-	b.until("the appearance tab in the second tab", `document.querySelector('[data-appearance]')`)
+	b.until("the look's table in the second tab", lookShown)
 	b.look("scheme", "light")
 	b.until("the light scheme", `document.documentElement.dataset.mantineColorScheme === 'light'`)
 	light := b.eval(root("--mantine-color-body"))
@@ -310,7 +310,7 @@ func TestRealBrowserSettings(t *testing.T) {
 	}
 	b.shot("settings-projects-phone")
 	b.open(b.base + "/#/deck/settings?tab=Look")
-	b.until("the appearance tab on a phone", `document.querySelector('[data-appearance]')`)
+	b.until("the look's table on a phone", lookShown)
 	if got := b.eval(`String(document.documentElement.scrollWidth <= innerWidth + 1)`); got != "true" {
 		t.Fatalf("settings fit the width of a phone: %s", got)
 	}
@@ -350,7 +350,7 @@ func TestRealBrowserAnOldLinkOpensLook(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/deck/look")
-	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!document.querySelector('[data-appearance] [data-look="theme"]')`
+	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!document.querySelector('[data-item] [data-verb="use"]')`
 	b.until("Settings at its tab Look", shown)
 	b.look("theme", "glass")
 	b.until("the glass theme", `document.documentElement.dataset.deckTheme === 'glass'`)

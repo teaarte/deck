@@ -92,18 +92,19 @@ func TestRealBrowserTheLookOffersDeki(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/deck/settings?tab=Look")
-	buttons := `[...document.querySelectorAll('[data-look-button]')].filter((x) => x.offsetParent)`
-	b.until("the Look's buttons", buttons+`.map((x) => x.dataset.lookButton).join(' ') === 'photo-up photo palette brush sparkles'`)
+	buttons := `[...document.querySelectorAll('[data-block] button')].filter((x) => x.offsetParent)`
+	labels := []string{"Upload a wallpaper", "Draw a wallpaper", "Create a new theme", "Edit the mascot", "Draw the missing covers for this theme"}
+	b.until("the Look's buttons", buttons+`.map((x) => x.innerText.trim()).filter((x) => `+fmt.Sprintf("%q", strings.Join(labels, "|"))+`.split('|').includes(x)).join('|') === `+fmt.Sprintf("%q", strings.Join(labels, "|")))
 	b.shot("look-buttons")
 	b.eval(`(() => { window.sent = 0; const f = window.fetch;
 		window.fetch = (u, o) => { if (String(u).includes('chat_send')) window.sent++; return f(u, o); }; return '' })()`)
-	b.eval(`(` + buttons + `.find((x) => x.dataset.lookButton === 'palette').click(), '')`)
+	b.eval(`(` + buttons + `.find((x) => x.innerText.trim() === 'Create a new theme').click(), '')`)
 	input := `document.querySelector('[data-chat-panel] [data-chat-input]')`
 	b.until("the chat open with the theme's draft", input+`?.value === 'Create a new theme of deck: '`)
 	if got := b.eval(`[window.sent, document.querySelectorAll('[data-chat-panel] [data-message-id]').length].join(' ')`); got != "0 0" {
 		t.Fatalf("the press sends nothing and the new topic has no message: %s", got)
 	}
-	b.eval(`(` + buttons + `.find((x) => x.dataset.lookButton === 'photo-up').click(), '')`)
+	b.eval(`(` + buttons + `.find((x) => x.innerText.trim() === 'Upload a wallpaper').click(), '')`)
 	b.until("the wallpaper's dialog", `[...document.querySelectorAll('[role=dialog]')].some((x) => x.innerText.includes('Upload a wallpaper') && x.querySelector('[data-field]'))`)
 }
 
@@ -134,8 +135,8 @@ func TestRealBrowserTheChatSuggests(t *testing.T) {
 	})
 }
 
-// TestRealBrowserPushesTurnOnAndOff: Settings turns pushes on for this device by the browser's subscription, lists
-// the device with its stop, and turns them off by the toggle and by the stop. spec: DWEB-004
+// TestRealBrowserPushesTurnOnAndOff: deck's button of this device subscribes the browser and hands deck its
+// subscription, its stop ends both, and another device's stop ends that device's pushes. spec: DWEB-004
 func TestRealBrowserPushesTurnOnAndOff(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -143,52 +144,52 @@ func TestRealBrowserPushesTurnOnAndOff(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
 	b.Open(e, "#/deck/settings?tab=Devices")
-	toggle := `document.querySelector('[data-pushes] [data-push-toggle]')`
-	b.until("the push toggle, enabled by deck's key", toggle+` && !`+toggle+`.disabled && `+toggle+`.innerText.trim() === 'Get pushes here'`)
-	// Chromium's push service is not reachable from a test: the browser's subscription stands in for it.
-	b.eval(`(() => { let sub = null;
+	button := func(label string) string {
+		return `[...document.querySelectorAll('[data-block] button')].find((x) => x.offsetParent && x.innerText.trim() === '` + label + `')`
+	}
+	b.until("this device's button of pushes from deck", button("Get pushes here"))
+	// Chromium's push service is out of a test's reach: the browser's subscription stands in for it.
+	b.eval(`(() => { window.pushSub = null;
 		const make = () => ({ endpoint: 'https://push.example.com/send/test', getKey: (n) => new TextEncoder().encode(n).buffer,
-			unsubscribe: async () => { sub = null; return true } });
+			unsubscribe: async () => { window.pushSub = null; return true } });
 		Notification.requestPermission = async () => 'granted';
-		PushManager.prototype.getSubscription = async () => sub;
-		PushManager.prototype.subscribe = async () => (sub = make());
+		PushManager.prototype.getSubscription = async () => window.pushSub;
+		PushManager.prototype.subscribe = async () => (window.pushSub = make());
 		return '' })()`)
-	pushed := func() []bool {
-		var ds []struct{ Push bool }
+	pushed := func() []string {
+		var ds []struct {
+			Name       string
+			Push, This bool
+		}
 		e.Must("deck.devices_list", nil, &ds)
-		var on []bool
+		var on []string
 		for _, d := range ds {
 			if d.Push {
-				on = append(on, true)
+				on = append(on, fmt.Sprint(d.Name, d.This))
 			}
 		}
 		return on
 	}
-	turn := func(label string) {
-		b.until("the toggle "+label, toggle+`?.innerText.trim() === '`+label+`' && !`+toggle+`.disabled && !`+toggle+`.dataset.loading`)
-		b.eval(`(` + toggle + `.click(), '')`)
+	press := func(label string) {
+		b.until("the button "+label, button(label)+` && !`+button(label)+`.disabled && !`+button(label)+`.dataset.loading`)
+		b.eval(`(` + button(label) + `.click(), '')`)
 	}
 
-	turn("Get pushes here")
-	b.until("this device listed with its stop", `document.querySelectorAll('[data-pushes] [data-push-device]').length === 1 && `+toggle+`.innerText.trim() === 'Stop pushes here'`)
-	if on := pushed(); len(on) != 1 {
-		t.Fatalf("deck keeps one device with pushes: %v", on)
+	press("Get pushes here")
+	b.until("this device listed with its stop", button("Stop pushes here")+` && window.pushSub`)
+	if on := pushed(); len(on) != 1 || !strings.HasSuffix(on[0], "true") {
+		t.Fatalf("the browser's subscription reaches deck's list of devices as this device's: %v", on)
 	}
 	b.shot("pushes-on")
-	turn("Stop pushes here")
-	b.until("no device listed", `!document.querySelector('[data-pushes] [data-push-device]')`)
+	press("Stop pushes here")
+	b.until("the stop ends the browser's subscription", button("Get pushes here")+` && !window.pushSub`)
 	if on := pushed(); len(on) != 0 {
-		t.Fatalf("the toggle stops the pushes in deck: %v", on)
+		t.Fatalf("the stop ends the pushes in deck: %v", on)
 	}
 
-	turn("Get pushes here")
-	b.until("this device listed again", `document.querySelector('[data-pushes] [data-push-device] button')`)
-	b.eval(`(document.querySelector('[data-pushes] [data-push-device] button').click(), '')`)
-	b.until("its stop takes it off the list", `!document.querySelector('[data-pushes] [data-push-device]')`)
-	if on := pushed(); len(on) != 0 {
-		t.Fatalf("the device's stop ends its pushes in deck: %v", on)
-	}
-	if got := b.eval(`String(!!document.querySelector('[data-failed-press]'))`); got != "false" {
-		t.Fatalf("a press failed: %s", b.eval(`document.querySelector('[data-failed-press]').innerText`))
-	}
+	e.Device("phone").Must("deck.push_subscribe", map[string]any{"endpoint": "https://push.example.com/send/phone", "p256dh": "k", "auth": "a"}, nil)
+	phone := `[...[...document.querySelectorAll('[data-block]')].find((x) => x.querySelector('[data-block-head]')?.innerText.trim().startsWith('Pushes'))?.querySelectorAll('tr') ?? []].find((r) => r.innerText.includes('phone'))?.querySelector('button')`
+	b.until("the phone listed with its stop", phone)
+	b.eval(`(` + phone + `.click(), '')`)
+	e.Until("the phone's stop ends its pushes", func() bool { return len(pushed()) == 0 })
 }

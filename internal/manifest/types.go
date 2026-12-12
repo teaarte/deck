@@ -336,8 +336,6 @@ type Block struct {
 	Tabs    []Tab    `json:"tabs,omitempty"`
 	// Span is how many cells of the grid of the screen the block takes: 1, 2 or "full".
 	Span Span `json:"span,omitzero"`
-	// Part is the part of the device an appearance block shows: its look or its pushes.
-	Part string `json:"part,omitempty"`
 	// Name opens a dialog from the address of its screen; Primary paints its button in the accent; Compact makes its
 	// button its icon alone and its window wide; Button false draws no button, the address alone opens it.
 	Name    string `json:"name,omitempty"`
@@ -546,7 +544,9 @@ type Action struct {
 	Draft string `json:"draft,omitempty"`
 	// Download downloads the stored file the result of the call names.
 	Download bool `json:"download,omitempty"`
-	Confirm  bool `json:"confirm,omitempty"`
+	// Browser is the step of the browser around the call, such as push_on, which subscribes it to pushes.
+	Browser string `json:"browser,omitempty"`
+	Confirm bool   `json:"confirm,omitempty"`
 	// Parts is the read of deck that lists, before a Confirm's yes, what the call takes, with the same params.
 	Parts   string `json:"parts,omitempty"`
 	Primary bool   `json:"primary,omitempty"`

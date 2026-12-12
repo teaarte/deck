@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import { Badge, Code, Collapse, Group, Spoiler, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconChevronDown, IconChevronRight, IconMessage, IconTerminal2, IconTool } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,7 @@ import { ActionInput } from '../ui/actions/ActionInput';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { CopyText } from '../ui/CopyText';
+import { scroller } from '../ui/Virtual';
 import { Markdown } from '../ui/Markdown';
 import { plain } from '../protocol/plain';
 import s from './log.module.css';
@@ -145,15 +147,6 @@ function keysOf(ls: Line[]): string[] {
   return keys;
 }
 
-// scroller is the nearest box around el that scrolls, else the page.
-function scroller(el: HTMLElement): HTMLElement {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const y = getComputedStyle(p).overflowY;
-    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p;
-  }
-  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
-}
-
 // useAnchor keeps the line under the reader where it is as new lines come on top, unless the reader is at the top.
 function useAnchor(lines: unknown) {
   const box = useRef<HTMLDivElement>(null);
@@ -193,7 +186,7 @@ function useAnchor(lines: unknown) {
       window.removeEventListener('scroll', on, { capture: true });
     };
   }, []);
-  return box;
+  return { box, held };
 }
 
 // output puts the lines of a program's stderr that come one after another into one line, in the order it wrote
@@ -214,39 +207,80 @@ function output(ls: Line[]): Line[] {
   return out;
 }
 
-// LogLines are the lines of a run, newest first: messages in markdown with a copy button, thoughts, a tool call a line
-// that unfolds to how it ended, and the owner's messages; new lines keep the line under a reader below the top in place.
-function LogLines({ d }: { d: Data }) {
+// LONG is how many lines a log draws whole; a longer one draws only the lines near the view.
+const LONG = 60;
+
+// OneLine is one line of the log by its kind.
+function OneLine({ l, end, k }: { l: Line; end?: Line; k: string }) {
   const { t } = useTranslation();
+  if (l.kind === 'owner') return <div data-key={k}><Owner l={l} /></div>;
+  if (l.kind === 'tool' && l.id) return <div data-key={k}><Call l={l} end={end} /></div>;
+  const Mark = MARKS[l.kind];
+  return (
+    <Stack data-key={k} gap={4} miw={0} data-line={l.kind}>
+      <Group gap="xs" wrap="nowrap" miw={0}>
+        <Badge size="xs" variant="light" color={l.kind === 'denied' ? 'red' : 'gray'} className="deck-fixed"
+          leftSection={Mark ? <Mark size={11} stroke={2} /> : undefined}>{t(KINDS[l.kind] ?? l.kind)}</Badge>
+        {l.title && <Text size="xs" ff="monospace" truncate>{l.title}</Text>}
+        <At at={l.at} />
+        {l.text && (l.kind === 'message' || l.kind === 'deck') && <CopyText text={l.text} data-log-copy />}
+      </Group>
+      {l.text && (l.kind === 'message' ? <Markdown text={l.text} />
+        : l.kind === 'thought' ? <Spoiler maxHeight={72} showLabel={t('Show more')} hideLabel={t('Show less')}><Text size="sm" c="dimmed" fs="italic" className="deck-pre">{l.text}</Text></Spoiler>
+        : <Raw text={l.text} mark="data-tool-input" />)}
+    </Stack>
+  );
+}
+
+// LogLines are the lines of a run, newest first, a long log only those near the view and the one held under the reader;
+// new lines keep the line under a reader below the top in place.
+function LogLines({ d }: { d: Data }) {
   const lines = d.lines ?? [];
-  const box = useAnchor(d.lines);
+  const { box, held } = useAnchor(d.lines);
+  const list = useRef<HTMLDivElement>(null);
+  const [margin, setMargin] = useState(0);
   const done = new Map(lines.filter((l) => l.kind === 'tool_update' && l.id).map((l) => [l.id, l]));
   const shown = output(lines.filter((l) => l.kind !== 'tool_update' || !l.id));
   const keys = keysOf(shown);
+  const long = shown.length > LONG;
+  const v = useVirtualizer({
+    count: long ? shown.length : 0, estimateSize: () => 64, overscan: 6, scrollMargin: margin,
+    getScrollElement: () => scroller(box.current), getItemKey: (i) => keys[i],
+    rangeExtractor: (r) => {
+      const i = held.current ? keys.indexOf(held.current.key) : -1;
+      const out = defaultRangeExtractor(r);
+      return i < 0 || out.includes(i) ? out : [...out, i].sort((a, b) => a - b);
+    },
+  });
+  // useAnchor keeps the line under the reader in place as lines above it change.
+  v.shouldAdjustScrollPositionOnItemSizeChange = () => false;
+  // The list's top in the box that scrolls moves with what stands above it.
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const sc = scroller(el);
+    const edge = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top;
+    const m = el.getBoundingClientRect().top - edge + sc.scrollTop;
+    if (Math.abs(m - margin) > 0.5) setMargin(m);
+  });
+  const line = (i: number) => {
+    const l = shown[i];
+    return <OneLine key={keys[i]} k={keys[i]} l={l} end={l.kind === 'tool' && l.id ? done.get(l.id) : undefined} />;
+  };
   return (
     <Stack gap="sm" ref={box} className={s.log}>
       {d.since && <Live since={d.since} steps={lines.filter((l) => l.kind === 'tool').length} />}
       {d.say && <Say act={d.say} project={d.attach} />}
-      {shown.map((l, i) => {
-        const key = keys[i];
-        if (l.kind === 'owner') return <div key={key} data-key={key}><Owner l={l} /></div>;
-        if (l.kind === 'tool' && l.id) return <div key={key} data-key={key}><Call l={l} end={done.get(l.id)} /></div>;
-        const Mark = MARKS[l.kind];
-        return (
-          <Stack key={key} data-key={key} gap={4} miw={0} data-line={l.kind}>
-            <Group gap="xs" wrap="nowrap" miw={0}>
-              <Badge size="xs" variant="light" color={l.kind === 'denied' ? 'red' : 'gray'} className="deck-fixed"
-                leftSection={Mark ? <Mark size={11} stroke={2} /> : undefined}>{t(KINDS[l.kind] ?? l.kind)}</Badge>
-              {l.title && <Text size="xs" ff="monospace" truncate>{l.title}</Text>}
-              <At at={l.at} />
-              {l.text && (l.kind === 'message' || l.kind === 'deck') && <CopyText text={l.text} data-log-copy />}
-            </Group>
-            {l.text && (l.kind === 'message' ? <Markdown text={l.text} />
-              : l.kind === 'thought' ? <Spoiler maxHeight={72} showLabel={t('Show more')} hideLabel={t('Show less')}><Text size="sm" c="dimmed" fs="italic" className="deck-pre">{l.text}</Text></Spoiler>
-              : <Raw text={l.text} mark="data-tool-input" />)}
-          </Stack>
-        );
-      })}
+      {!long ? shown.map((_, i) => line(i)) : (
+        <div ref={list} style={{ height: v.getTotalSize(), position: 'relative' }} data-log-virtual>
+          {v.getVirtualItems().map((r) => (
+            <div key={r.key} ref={v.measureElement} data-index={r.index}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, transform: `translateY(${r.start - v.options.scrollMargin}px)`, paddingBottom: 'var(--mantine-spacing-sm)' }}>
+              {line(r.index)}
+            </div>
+          ))}
+        </div>
+      )}
     </Stack>
   );
 }

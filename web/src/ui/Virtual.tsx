@@ -5,7 +5,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 const LONG = 60;
 
 // scroller is the nearest ancestor of el that scrolls, else the page.
-function scroller(el: HTMLElement | null): HTMLElement {
+export function scroller(el: HTMLElement | null): HTMLElement {
   for (let p = el?.parentElement; p; p = p.parentElement) {
     const y = getComputedStyle(p).overflowY;
     if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p;

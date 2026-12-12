@@ -84,5 +84,11 @@ export class Store {
   }
 }
 
-// equal says two values of a read are the same.
-const equal = (a: unknown, b: unknown) => a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));
+// equal says two values of a read are the same, stopping at their first difference.
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
+  const x = a as Record<string, unknown>, y = b as Record<string, unknown>;
+  const ks = Object.keys(x);
+  return ks.length === Object.keys(y).length && ks.every((k) => k in y && equal(x[k], y[k]));
+}

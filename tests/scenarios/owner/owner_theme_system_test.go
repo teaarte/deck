@@ -75,6 +75,16 @@ func TestAThemeSetsItsShadowsAndRoundnessOnce(t *testing.T) {
 	if l.Radius == "0" || l.Tokens["light"]["--border-radius-full"] != "9999px" || l.Tokens["light"]["--border-radius-md"] != "4px" {
 		t.Fatalf("half the roundness halves the corners and keeps round parts round: %q %v", l.Radius, l.Tokens["light"])
 	}
+	// A custom block's weights and line heights are the catalog's scales, the medium one 600.
+	for k, want := range map[string]string{"--font-weight-normal": "400", "--font-weight-medium": "600", "--font-weight-bold": "700",
+		"--font-text-sm-line-height": "1.45", "--font-heading-xl-line-height": "1.25"} {
+		if got := l.Tokens["light"][k]; got != want {
+			t.Fatalf("a custom block reads %s as %q, not the scale's %q", k, got, want)
+		}
+	}
+	if !strings.Contains(l.CSS, "--deck-host-font-weight-medium: var(--mantine-font-weight-medium);") {
+		t.Fatalf("the page gives a custom block the scale's weight: %s", l.CSS)
+	}
 
 	e.Refused("deck.theme_save", map[string]any{"name": "bad", "text": `{"version": 1, "title": {"en": "Bad"}, "mood": "m", "dark": {"shadow-offset": "4px"}}`}, 422, "shadow-offset")
 	e.Refused("deck.theme_save", map[string]any{"name": "bad", "text": `{"version": 1, "title": {"en": "Bad"}, "mood": "m", "css": ".button { box-shadow: var(--edge); }"}`}, 422, "recipe of deck's shadows")
@@ -87,13 +97,18 @@ const leveled = `{"version": 1, "title": {"en": "Leveled"}, "mood": "m",
   "dark": {"shadow": "0 10px 40px -20px rgb(0 0 0 / 0.8)", "tile-shadow": "0 1px 2px #000", "side-width": "260px"},
   "css": ".button { box-shadow: var(--tile-shadow); border-radius: var(--block-radius); outline-offset: var(--chip); }\n"}`
 
-// TestAStoredThemeTakesTheLevels: a theme stored with the shadows, corners and sizes of surfaces and parts reads after
-// the update as the recipe, the edge and the roundness, is worn alike and saves with no warning (SCR-028, DSCR-024).
+// small is a theme of a small radius and no roundness, as v0.4.2 stored it.
+const small = `{"version": 1, "title": {"en": "Small"}, "mood": "m", "radius": "sm"}`
+
+// TestAStoredThemeTakesTheLevels: a theme stored with the shadows, corners, radius and sizes of surfaces and parts reads
+// after the update as the recipe, the edge and the roundness, is worn alike and saves with no warning (SCR-028, DSCR-024).
 func TestAStoredThemeTakesTheLevels(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithHome(t.TempDir()))
 	// A theme as v0.4.2 stored it.
 	e.PlantRevision("", "themes/leveled.json", leveled)
+	// A theme of a radius as v0.4.2 stored it.
+	e.PlantRevision("", "themes/small.json", small)
 	// A base v0.4.2 left.
 	e.Rewind(116)
 	e = e.Restart()
@@ -139,6 +154,13 @@ func TestAStoredThemeTakesTheLevels(t *testing.T) {
 		}
 	}
 	e.Must("deck.theme_save", map[string]any{"name": "leveled", "text": l.Text}, nil)
+	// A theme of a small radius keeps the corners of its blocks near 8 px, by a roundness instead of the radius.
+	l = themeLook{}
+	e.Must("deck.theme_get", map[string]any{"name": "small"}, &l)
+	if len(l.Problems) > 0 || strings.Contains(l.Text, `"radius"`) || !strings.Contains(l.Text, `"roundness":0.6`) && !strings.Contains(l.Text, `"roundness": 0.6`) ||
+		!strings.Contains(l.CSS, "--deck-corner-block: calc(0.525rem * var(--mantine-scale));") {
+		t.Fatalf("a radius sm is the roundness 0.6 after the update: %v\n%s\n%s", l.Problems, l.Text, l.CSS)
+	}
 
 	// The same theme written with the old names after the update: worn raised, said, and refused on save.
 	e.PlantRevision("", "themes/leveled.json", leveled)
@@ -156,6 +178,20 @@ func TestAStoredThemeTakesTheLevels(t *testing.T) {
 		t.Fatalf("a theme with the old names is worn raised: %s", l.CSS)
 	}
 	e.Refused("deck.theme_save", map[string]any{"name": "x", "text": leveled}, 422, "ring is the token edge now")
+	// The old names in the CSS alone, or a radius alone, are said too.
+	for text, want := range map[string]string{
+		`{"version": 1, "title": {"en": "X"}, "mood": "m", "css": ".button { box-shadow: var(--panel-shadow); height: var(--dock); }"}`: "css: var(--panel-shadow) is var(--ring), var(--shadow-2) now",
+		small: "radius is the roundness now"} {
+		var c struct {
+			OK       bool
+			Problems []string
+		}
+		e.Must("deck.theme_check", map[string]any{"text": text}, &c)
+		if c.OK || !strings.Contains(strings.Join(c.Problems, " | "), want) {
+			t.Fatalf("%s warns %q: %v", text, want, c.Problems)
+		}
+		e.Refused("deck.theme_save", map[string]any{"name": "x", "text": text}, 422, want)
+	}
 	for name, want := range map[string]string{"panel-shadow": "panel-shadow is no token now", "dock": "dock is no token now"} {
 		text := `{"version": 1, "title": {"en": "X"}, "mood": "m", "tokens": {"` + name + `": "4px"}}`
 		var c struct {

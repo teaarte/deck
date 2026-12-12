@@ -94,7 +94,7 @@ func themes(e *harness.Env) map[string]harness.ThemeRow {
 }
 
 const nightTheme = `{"version": 1, "title": {"en": "Night", "ru": "Ночь"}, "mood": "Deep blue night, stars, soft glow.",
-  "schemes": ["dark"], "radius": "lg",
+  "schemes": ["dark"], "roundness": 1.5,
   "dark": {"canvas": "#05070d", "body": "#0d1220", "text": "#e8ecf8", "dimmed": "#a3acc4"},
   "parts": {"button": {"transform": "uppercase", "radius": "xl"}},
   "css": ".nav .asks { color: var(--accent-3); }\n.dark .tab[data-active]:hover { color: var(--text); }"}`
@@ -176,7 +176,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 	}
 	e.Must("deck.theme_use", map[string]any{"name": "night"}, nil)
 	e.Must("deck.theme_get", map[string]any{"lang": "ru"}, &l)
-	if l.Name != "night" || !l.Current || l.Title != "Ночь" || len(l.Schemes) != 1 || l.Radius != "lg" ||
+	if l.Name != "night" || !l.Current || l.Title != "Ночь" || len(l.Schemes) != 1 || l.Radius != "md" ||
 		!strings.Contains(l.CSS, "text-transform: uppercase") || !strings.Contains(l.CSS, "border-radius: var(--mantine-radius-xl)") ||
 		!strings.Contains(l.CSS, "[data-mantine-color-scheme='dark'] .mantine-Tabs-tab[data-active]:hover") ||
 		strings.Contains(l.CSS, "data-mantine-color-scheme='light'] {") {
@@ -353,7 +353,7 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 	})
 
 	e.Must("deck.theme_save", map[string]any{"name": "slate", "text": `{"version": 1, "title": {"en": "Slate"}, "mood": "m",
-		"accent": "blue", "radius": "sm", "font": {"text": "Georgia, serif"}, "light": {"text": "#111111", "dimmed": "#555555", "body": "var(--color-gray-0)"}}`}, nil)
+		"accent": "blue", "roundness": 0.5, "font": {"text": "Georgia, serif"}, "light": {"text": "#111111", "dimmed": "#555555", "body": "var(--color-gray-0)"}}`}, nil)
 	var slate themeLook
 	e.Must("deck.theme_get", map[string]any{"name": "slate"}, &slate)
 	if len(slate.Problems) > 0 || !strings.Contains(slate.CSS, "--mantine-color-body: var(--mantine-color-gray-0);") {
@@ -367,10 +367,10 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 		{"light", "--color-ring-primary", pal.Colors["blue"][6]},
 		{"light", "--color-background-info", pal.Colors["blue"][6] + "1a"},
 		{"dark", "--color-text-info", pal.Colors["blue"][4]},
-		{"light", "--border-radius-xs", "2px"},
+		{"light", "--border-radius-xs", "1px"},
 		{"light", "--border-radius-md", "4px"},
-		{"light", "--border-radius-lg", "14px"},
-		{"dark", "--border-radius-xl", "20px"},
+		{"light", "--border-radius-lg", "7px"},
+		{"dark", "--border-radius-xl", "10px"},
 		{"light", "--font-sans", "Georgia, serif"},
 		// slate sets no dark scheme of its own and no mono font: the catalog's defaults.
 		{"dark", "--color-text-primary", pal.Colors["dark"][0]},
@@ -442,6 +442,19 @@ func TestAStoredThemeBecomesMaterials(t *testing.T) {
 	}
 	for want, text := range refused {
 		e.Refused("deck.theme_save", map[string]any{"name": "x", "text": text}, 422, want)
+	}
+	// The lines of parts that are surfaces now point at the fills, never at a token the catalog took out.
+	var c struct{ Problems []string }
+	e.Must("deck.theme_check", map[string]any{"text": `{"version": 1, "title": {"en": "X"}, "mood": "m",
+		"parts": {"card": {"radius": "8px"}, "tile": {"shadow": "none"}, "dialog": {"radius": "8px"}, "tabs": {"radius": "8px", "shadow": "none"}}}`}, &c)
+	said := strings.Join(c.Problems, " | ")
+	if len(c.Problems) != 5 || !strings.Contains(said, "set its fill in tokens (block)") || !strings.Contains(said, "set the fill in tokens (tabs)") {
+		t.Fatalf("the parts of surfaces are said with their fills: %v", c.Problems)
+	}
+	for _, gone := range []string{"block-radius", "block-shadow", "tile-radius", "tile-shadow", "dialog-radius", "dialog-shadow", "tabs-radius", "tabs-shadow"} {
+		if strings.Contains(said, gone) {
+			t.Fatalf("a line names %s, a token taken out: %s", gone, said)
+		}
 	}
 	// A theme a model wrote with island before the update: worn without it, and said.
 	e.PlantRevision("", "themes/frost.json", `{"version": 1, "title": {"en": "Frost"}, "mood": "m", "light": {"island": "#ffffff"}}`)

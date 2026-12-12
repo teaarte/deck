@@ -31,7 +31,7 @@ export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
       {places.map((p) => (
         <a key={(p.project ?? '') + '/' + p.name} href={href({ project: p.project, screen: p.name })} className={s.place}
           aria-current={isPlace(p, route.project, route.screen) ? 'page' : undefined} data-active={isPlace(p, route.project, route.screen) || undefined}>
-          <NamedIcon name={p.icon} fallback={p.title} size={16} />
+          <NamedIcon name={p.icon} fallback={p.title} size="sm" />
           <span>{p.title}</span>
         </a>
       ))}

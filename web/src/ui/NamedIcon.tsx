@@ -11,7 +11,7 @@ export function NamedIcon({ name, fallback, size = 'md' }: { name?: string; fall
   const side = isStep(size) ? step(size) : `calc(${size / 16}rem * var(--mantine-scale))`;
   if (!icon) {
     return (
-      <Box component="span" data-icon-letter
+      <Box component="span" data-icon-letter data-size={isStep(size) ? size : undefined}
         style={{ width: side, height: side, fontSize: `calc(${side} * 0.62)`, fontWeight: 'var(--mantine-font-weight-bold)',
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, textTransform: 'uppercase' }}>
         {icon === undefined ? '' : fallback.slice(0, 1)}
@@ -20,7 +20,7 @@ export function NamedIcon({ name, fallback, size = 'md' }: { name?: string; fall
   }
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" style={{ width: side, height: side, strokeWidth: stroke }}
-      strokeLinecap="round" strokeLinejoin="round" data-icon={name} aria-hidden>
+      strokeLinecap="round" strokeLinejoin="round" data-icon={name} data-size={isStep(size) ? size : undefined} aria-hidden>
       {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { key: key ?? i, ...attrs }))}
     </svg>
   );

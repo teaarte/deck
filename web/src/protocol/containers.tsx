@@ -52,7 +52,7 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
     <Stack gap="lg" data-screen data-span="full">
       {(titled || buttons.length > 0 || under) && (
         <Group justify="space-between" align="center" gap="sm" data-screen-head>
-          {titled ? <IconTitle order={2} className={s.screenTitle} title={String(p.title)} icon={p.icon} size={24} /> : under || <span />}
+          {titled ? <IconTitle order={2} className={s.screenTitle} title={String(p.title)} icon={p.icon} size="lg" /> : under || <span />}
           {buttons.length > 0 && <Group gap="sm">{buttons.map((id) => <span key={id}><Drawn id={id} /></span>)}</Group>}
         </Group>
       )}
@@ -114,7 +114,7 @@ export function TabsBody({ p }: { p: NodeProps }) {
         <Tabs.List>{tabs.map((t, i) => {
           const n = counts[i];
           return (
-            <Tabs.Tab key={t.id} value={String(i)} data-tab={keys[i]} leftSection={t.icon ? <NamedIcon name={t.icon} fallback={t.title} size={16} /> : undefined}
+            <Tabs.Tab key={t.id} value={String(i)} data-tab={keys[i]} leftSection={t.icon ? <NamedIcon name={t.icon} fallback={t.title} size="sm" /> : undefined}
               rightSection={n > 0 ? <Badge size="sm" circle color="red" data-tab-count={t.count}>{n}</Badge> : undefined}>{t.title}</Tabs.Tab>
           );
         })}</Tabs.List>
@@ -164,10 +164,10 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
         </Tooltip>
       ) : (
         <Button variant={p.primary ? 'filled' : 'default'} data-dialog-open={name} onClick={press}
-          leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size={16} /> : undefined}>{title}</Button>
+          leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size="sm" /> : undefined}>{title}</Button>
       )}
       <Window opened={open} onClose={close} width={holds(p.children) ? 'full' : 'wide'} data-dialog={name}
-        title={<Group gap={8}>{p.icon && <NamedIcon name={p.icon} fallback={title} size={20} />}<Text fw={700} size="lg">{title}</Text></Group>}>
+        title={<Group gap={8}>{p.icon && <NamedIcon name={p.icon} fallback={title} size="md" />}<Text fw={700} size="lg">{title}</Text></Group>}>
         <DialogClose.Provider value={close}>
           <Port.Provider value={port}>
             {open && (

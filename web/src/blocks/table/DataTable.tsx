@@ -58,7 +58,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
     const icon = r.icons?.[j];
     const logo = r.logos?.[j];
     if (logo) return <span className={s.iconCell} data-logo-of={logo}><Logo names={logo} size={16} />{value}</span>;
-    return icon ? <span className={s.iconCell}><NamedIcon name={icon} fallback={text(r.cells[j])} size={16} />{value}</span> : value;
+    return icon ? <span className={s.iconCell}><NamedIcon name={icon} fallback={text(r.cells[j])} size="sm" />{value}</span> : value;
   };
   return (
     <div data-table ref={ref} data-narrow={narrow || undefined} data-steady={over || undefined}

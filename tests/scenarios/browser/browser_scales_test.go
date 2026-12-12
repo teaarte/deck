@@ -12,7 +12,7 @@ import (
 )
 
 // scalesProbe measures every visible Button, ActionIcon, CloseButton, Badge and field of a step against its control
-// height, and a box sized by each icon step's variable, the one NamedIcon wears, with the stroke of a drawn icon.
+// height, every drawn NamedIcon of a step against its size, and the stroke of a drawn icon.
 const scalesProbe = `(() => { const steps = %s, icons = %s;
 	const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mantine-scale'));
 	const kinds = { Button: '.mantine-Button-root', ActionIcon: '.mantine-ActionIcon-root', CloseButton: '.mantine-CloseButton-root',
@@ -26,18 +26,22 @@ const scalesProbe = `(() => { const steps = %s, icons = %s;
 		seen[kind] = (seen[kind] ?? 0) + 1;
 		if (Math.abs(h - steps[step] * scale) > 0.75) wrong.push(kind + ' ' + step + ' ' + h);
 	}
-	const box = document.body.appendChild(document.createElement('div'));
-	const iconWrong = Object.entries(icons).filter(([k, px]) => { box.style.width = 'var(--deck-icon-' + k + ')';
-		return Math.abs(box.getBoundingClientRect().width - px * scale) > 0.5 }).map(([k]) => k);
-	box.remove();
+	const iconWrong = [], iconSteps = {};
+	for (const el of document.querySelectorAll('svg[data-icon][data-size], [data-icon-letter][data-size]')) {
+		const step = el.dataset.size, r = el.getBoundingClientRect();
+		if (!el.getClientRects().length || !(step in icons)) continue;
+		iconSteps[step] = (iconSteps[step] ?? 0) + 1;
+		if (Math.abs(r.width - icons[step] * scale) > 0.5 || Math.abs(r.height - icons[step] * scale) > 0.5) iconWrong.push(step + ' ' + r.width);
+	}
 	const drawn = document.querySelector('svg[data-icon]');
-	return JSON.stringify({ scale, seen, wrong, iconWrong, stroke: drawn ? getComputedStyle(drawn).strokeWidth : '' }) })()`
+	return JSON.stringify({ scale, seen, wrong, iconWrong, iconSteps, stroke: drawn ? getComputedStyle(drawn).strokeWidth : '' }) })()`
 
 type scalesSeen struct {
 	Scale     float64        `json:"scale"`
 	Seen      map[string]int `json:"seen"`
 	Wrong     []string       `json:"wrong"`
 	IconWrong []string       `json:"iconWrong"`
+	IconSteps map[string]int `json:"iconSteps"`
 	Stroke    string         `json:"stroke"`
 }
 
@@ -64,8 +68,9 @@ func TestRealBrowserControlsShareOneHeight(t *testing.T) {
 	probe := fmt.Sprintf(scalesProbe, steps, icons)
 
 	e := harness.New(t, harness.WithAgent(harness.WebNotesAgent()))
-	e.Project("web", strings.Replace(harness.WebNotes, `{"type": "form", "title": "Score a title", "command": "score"}`,
-		`{"type": "form", "title": "Score a title", "icon": "notes", "command": "score"}`, 1))
+	notes := strings.Replace(harness.WebNotes, `{"type": "form", "title": "Score a title", "command": "score"}`,
+		`{"type": "form", "title": "Score a title", "icon": "notes", "command": "score"}`, 1)
+	e.Project("web", strings.Replace(notes, `"collections": [`, `"icon": "notes", "collections": [`, 1))
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/p/web/main")
@@ -89,6 +94,9 @@ func TestRealBrowserControlsShareOneHeight(t *testing.T) {
 			if got.Seen[kind] == 0 {
 				t.Fatalf("%s font: no %s of a step on the screen: %+v", font, kind, got)
 			}
+		}
+		if got.IconSteps["sm"] == 0 || got.IconSteps["md"] == 0 {
+			t.Fatalf("%s font: no drawn icon of the module's step and of a block title's: %+v", font, got)
 		}
 		if len(got.Wrong) > 0 || len(got.IconWrong) > 0 {
 			t.Fatalf("%s font: parts off their step's height or icons off their size: %+v", font, got)

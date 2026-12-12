@@ -10,12 +10,12 @@ import (
 	"deck2/internal/theme"
 )
 
-// theme20 raises the stored themes to the shadow recipe, the edge and the roundness: the shadows, corners and sizes
-// of surfaces and parts go, the CSS reads the levels and corner roles.
+// theme20 raises the stored themes to the shadow recipe, the edge and the roundness: the shadows, corners, radius and
+// sizes of surfaces and parts go, the CSS reads the levels and corner roles.
 var theme20 = goose.NewGoMigration(117, &goose.GoFunc{RunTx: themesBy(raiseTheme20)}, nil)
 
 // raiseTheme20 is a stored theme raised by theme.Elevate and theme.Relevel, its members in their order and the
-// roundness its corners stood for beside its radius; any other text as it is.
+// roundness its corners and radius stood for where its radius was; any other text as it is.
 func raiseTheme20(text string) string {
 	top, ok := members([]byte(text))
 	if !ok {
@@ -51,7 +51,7 @@ func raiseTheme20(text string) string {
 			}
 		}
 	}
-	if css := theme.Relevel(d.css); css != d.css {
+	if css, said := theme.Relevel(d.css); len(said) > 0 {
 		d.css, d.changed = css, true
 	}
 	if !d.changed {
@@ -60,6 +60,7 @@ func raiseTheme20(text string) string {
 	if round != nil && !rounded {
 		top = roundness(top, *round)
 	}
+	top = slices.DeleteFunc(top, func(m member) bool { return m.key == "radius" })
 	return d.write(top, text)
 }
 

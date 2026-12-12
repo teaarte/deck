@@ -21,7 +21,7 @@ var (
 	plainVar = regexp.MustCompile(`var\(\s*--[\w-]+\s*\)`)
 	length   = regexp.MustCompile(`(?:^|[^\w.#-])-?(\d*\.?\d+)(px|rem|em|pt)\b`)
 	number   = regexp.MustCompile(`(?:^|[^\w.#-])-?(\d*\.?\d+)\b`)
-	jsxSize  = regexp.MustCompile(`(?:^|\s)(size|stroke|gap|rowGap|columnGap|p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|w|h|miw|mih|maw|mah|fz|fw|lh|zIndex)=(\{\{[^{}]*\}\}|\{[^{}]*\}|"[^"]*"|'[^']*')`)
+	jsxSize  = regexp.MustCompile(`(?:^|\s)(size|stroke|strokeWidth|radius|bdrs|offset|width|height|gap|rowGap|columnGap|p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|w|h|miw|mih|maw|mah|fz|fw|lh|zIndex)=(\{\{[^{}]*\}\}|\{[^{}]*\}|"[^"]*"|'[^']*')`)
 	jsxStyle = regexp.MustCompile(`\bstyles?=\{\{`)
 	jsKey    = regexp.MustCompile(`\b([a-zA-Z]+)\s*:\s*(-?\d*\.?\d+\b|'[^']*'|"[^"]*")`)
 )
@@ -33,7 +33,7 @@ var shadowFn = strings.NewReplacer("drop-shadow(", "", ")", "")
 var sizedKeys = []string{
 	"gap", "row-gap", "column-gap", "padding", "margin", "inset", "top", "left", "right", "bottom", "width", "height",
 	"min-width", "min-height", "max-width", "max-height", "flex-basis", "font-size", "line-height", "font-weight",
-	"z-index", "opacity", "letter-spacing", "outline-offset",
+	"z-index", "opacity", "letter-spacing", "outline-offset", "border-radius",
 }
 
 // unitless are the style keys whose number React writes with no px.
@@ -122,7 +122,7 @@ func sizedCSS(text string, add func(int, string)) {
 
 // sizedValue says why a value of a property is a size of its own, or "" when it is not.
 func sizedValue(prop, value string) string {
-	edge := strings.HasPrefix(prop, "border") || strings.HasPrefix(prop, "outline")
+	edge := (strings.HasPrefix(prop, "border") || strings.HasPrefix(prop, "outline")) && !strings.HasSuffix(prop, "radius")
 	switch {
 	case strings.HasSuffix(prop, "shadow") || strings.Contains(value, "drop-shadow("):
 		if v := strings.Trim(shadowFn.Replace(value), " \t\n,"); v != "" && v != "none" {
@@ -159,7 +159,8 @@ func sizedValue(prop, value string) string {
 	return "a length of its own: take a step of the theme's scales"
 }
 
-// ownLength says a value holds a length other than 0 and 1em, the text's own size; 1px and 2px pass on an edge.
+// ownLength says a value holds a length other than 0 and 1em, the text's own size; 1px and 2px pass on an edge,
+// a width of a border or an outline, not its corners.
 func ownLength(value string, edge bool) bool {
 	for _, l := range length.FindAllStringSubmatch(" "+value, -1) {
 		n, unit := l[1], l[2]

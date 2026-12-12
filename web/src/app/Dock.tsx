@@ -287,7 +287,7 @@ function Gear({ current }: { current: boolean }) {
               const at = (l.project ?? '') === (route.project ?? '') && l.name === route.screen;
               return (
                 <Menu.Item key={(l.project ?? '') + '/' + l.name} component="a" href={href({ project: l.project, screen: l.name })}
-                  leftSection={<NamedIcon name={l.icon} fallback={l.title} size={16} />} aria-current={at ? 'page' : undefined}
+                  leftSection={<NamedIcon name={l.icon} fallback={l.title} size="sm" />} aria-current={at ? 'page' : undefined}
                   data-gear-item={(l.project ? l.project + '/' : '') + l.name}>
                   {l.title}
                 </Menu.Item>

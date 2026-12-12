@@ -93,7 +93,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
         setOpen(!open);
       }}>
         <IconChevronRight size={18} className={s.foldChevron} />
-        <IconTitle order={3} className={s.blockTitle} title={named ?? title} icon={icon} size={18} block />
+        <IconTitle order={3} className={s.blockTitle} title={named ?? title} icon={icon} size="md" block />
         {count !== undefined && data?.state !== 'error' && <Badge variant="light" color="gray" data-fold-count>{count}{data?.more ? '+' : ''}</Badge>}
       </UnstyledButton>
     );
@@ -115,7 +115,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
         {named || !!data?.head?.length ? (
           <Group justify="space-between">
             {named ? (
-              <IconTitle order={3} className={s.blockTitle} title={named} icon={icon} size={18} block />
+              <IconTitle order={3} className={s.blockTitle} title={named} icon={icon} size="md" block />
             ) : <span />}
             <Group gap="xs">
               {!!data?.head?.length && <Actions actions={data.head} quiet={quiet} />}

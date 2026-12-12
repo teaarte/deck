@@ -3,6 +3,7 @@ import { Text } from '@mantine/core';
 import type { Data } from '../../lib/catalog.gen';
 import { Line } from '../list';
 import s from './diagram.module.css';
+import { stroke } from '../../theme/scales';
 
 type Node = NonNullable<Data['items']>[number];
 
@@ -102,7 +103,7 @@ export function Diagram({ items }: { items: Node[] }) {
                 <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
               </marker>
             </defs>
-            {paths.map((d, i) => <path key={i} d={d} fill="none" stroke="currentColor" strokeWidth={1.5} markerEnd="url(#deck-diagram-arrow)" data-link />)}
+            {paths.map((d, i) => <path key={i} d={d} fill="none" stroke="currentColor" style={{ strokeWidth: stroke }} markerEnd="url(#deck-diagram-arrow)" data-link />)}
           </svg>
           {cols.map((col, i) => <div key={i} className={s.col} data-col>{col.map(node)}</div>)}
         </div>

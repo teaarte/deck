@@ -12,7 +12,7 @@ import s from './shell.module.css';
 export function ModuleMark({ entry }: { entry: MenuEntry }) {
   return entry.cover
     ? <Cover cover={{ light: entry.cover, dark: entry.cover_dark, color: entry.cover_color, dark_color: entry.cover_dark_color }} className={s.moduleCover} />
-    : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size={16} /></span>;
+    : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size="sm" /></span>;
 }
 
 // ModuleBack is the arrow back to the desktop by the name of the module; an open record or a folder opened deeper has
@@ -63,7 +63,7 @@ export function ModuleMore({ entry }: { entry: MenuEntry }) {
       <Menu.Dropdown p={4} miw={180} data-module-more-menu>
         {extra.map((x) => (
           <Menu.Item key={x.name} component="a" href={href({ project: entry.project, screen: x.name })}
-            leftSection={<NamedIcon name={x.icon} fallback={x.title} size={16} />}
+            leftSection={<NamedIcon name={x.icon} fallback={x.title} size="sm" />}
             aria-current={x.name === route.screen ? 'page' : undefined} data-module-place={x.name}>
             {x.title}
           </Menu.Item>

@@ -1819,3 +1819,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   as `--size-<part>` (`--size-dock`, `--size-chip`, ...), and a stored CSS that read `var(--dock)` and the like is raised
   to them.
   Modules: nothing.
+- 2026-12-12: a theme no longer sets `radius`: `roundness` is its one corner knob, and deck raised a stored `radius` to
+  the roundness of its old corners (`0` 0, `xs` 0.4, `sm` 0.6, `lg` and `xl` 1.5); a theme's CSS that reads an old
+  variable (`var(--panel-shadow)`, `var(--dock)`, ...) is worn raised with a warning and refused on save, as its old
+  tokens are. A custom block's `--font-weight-*` and `--font-*-line-height` are deck's scales (medium 600, not 500),
+  which a theme's CSS reads as `--weight-regular`, `-medium`, `-bold`, `--line-xs..xl` and `--heading-line-xs..xl`.
+  Modules: a theme that sets `radius` sets `roundness` instead.

@@ -75,7 +75,7 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 		t.Fatalf("what waits wears the device's accent in juce: %s", l.CSS)
 	}
 
-	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "m", "radius": "0"}`}, nil)
+	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "m", "roundness": 0}`}, nil)
 	e.Must("deck.theme_get", map[string]any{"name": "square"}, &l)
 	for _, want := range []string{"--deck-corner-pill: 0;", "--deck-corner-block: 0;", "--deck-corner-panel: 0;"} {
 		if strings.Count(l.CSS, want) != 1 {

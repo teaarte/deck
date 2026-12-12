@@ -124,7 +124,7 @@ func TestRealBrowserMasterChat(t *testing.T) {
 	b.until("the card steps aside once the yes went", `!document.querySelector('[data-chat-ask]')`)
 	e.Until("the call made", func() bool { return len(svc.Requests()) == 1 })
 
-	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "flat", "radius": "0"}`}, nil)
+	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "flat", "roundness": 0}`}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "square"}, nil)
 	b.until("a theme of radius 0 squares the whole chat", `(() => { const p = document.querySelector('[data-chat-panel]'); if (!p || !document.querySelector('[data-bubble]') || !document.querySelector('[data-reply-cut]')) return false;
 		const round = [p, ...p.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().width > 0 && ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].some((c) => parseFloat(getComputedStyle(x)['border' + c + 'Radius']) > 0));
@@ -451,7 +451,7 @@ func TestRealBrowserChatInput(t *testing.T) {
 		return provider.Result{Text: "Put it into groceries."}
 	}))
 
-	e.Must("deck.theme_save", map[string]any{"name": "ringed", "text": `{"version": 1, "title": {"en": "Ringed"}, "mood": "flat", "radius": "md",
+	e.Must("deck.theme_save", map[string]any{"name": "ringed", "text": `{"version": 1, "title": {"en": "Ringed"}, "mood": "flat",
 		"css": ".field:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }"}`}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "ringed"}, nil)
 	b := Open(t)

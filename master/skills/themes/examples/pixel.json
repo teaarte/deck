@@ -3,7 +3,6 @@
   "title": {"en": "Pixel", "ru": "Пиксели"},
   "mood": "8-bit pixel art: chunky square pixels, a small limited palette around the accent color, hard black outlines and hard offset shadows, a retro game screen, no text.",
   "font": {"text": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace", "headings": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace"},
-  "radius": "0",
   "roundness": 0,
   "tokens": {"edge": "0 0 0 2px var(--text)", "shadow-color": "color-mix(in srgb, var(--accent) 85%, #000)", "shadow-offset": "3px 3px",
     "shadow-blur": "0", "shadow-spread": "0"},

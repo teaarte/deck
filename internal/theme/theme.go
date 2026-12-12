@@ -28,8 +28,7 @@ type Theme struct {
 	Schemes []string          `json:"schemes,omitempty"`
 	Accent  string            `json:"accent,omitempty"`
 	Font    Font              `json:"font"`
-	Radius  string            `json:"radius,omitempty"`
-	// Roundness scales every corner of the one table; nil reads it from Radius.
+	// Roundness scales every corner of the one table; nil is 1.
 	Roundness *float64                     `json:"roundness,omitempty"`
 	Density   string                       `json:"density,omitempty"`
 	Tokens    map[string]string            `json:"tokens,omitempty"`
@@ -203,8 +202,7 @@ func Parse(raw []byte) (*Theme, error) {
 }
 
 // surfaceParts are the parts that became surfaces the client draws, each with the tokens of its material.
-var surfaceParts = map[string]string{"card": "block, block-radius, block-shadow", "tile": "tile, tile-radius, tile-shadow",
-	"widget": "widget-card", "dialog": "dialog, dialog-radius, dialog-shadow"}
+var surfaceParts = map[string]string{"card": "block", "tile": "tile", "widget": "widget-card", "dialog": "dialog"}
 
 // Paced are the durations of a theme before the motion tokens, by the token each is now.
 var Paced = map[string]string{"duration-press": "motion-quick", "duration-hover": "motion-quick", "duration-chevron": "motion-base",
@@ -229,6 +227,9 @@ var (
 	uncornered = map[string]string{"tile-radius": "a card takes the corners of a block", "tabs-radius": "the tabs take the corners of controls"}
 )
 
+// radiused is the roundness a theme's radius stood for: the factor the corner table of its blocks and panels had.
+var radiused = map[string]float64{"0": 0, "xs": 0.4, "sm": 0.6, "lg": 1.5, "xl": 1.5}
+
 // Leveled are the variables of a theme's CSS before the levels and corner roles, by what stands for each.
 var Leveled = map[string]string{"shadow": "var(--shadow-2)", "tile-shadow": "var(--shadow-1)", "dialog-shadow": "var(--ring), var(--shadow-3)",
 	"panel-shadow": "var(--ring), var(--shadow-2)", "block-shadow": "var(--ring), var(--shadow-1)", "tabs-shadow": "var(--ring), var(--shadow-2)",
@@ -238,25 +239,36 @@ var Leveled = map[string]string{"shadow": "var(--shadow-2)", "tile-shadow": "var
 var leveledVar = regexp.MustCompile(`var\(\s*--((?:panel|block|tabs|tile|dialog)-(?:shadow|radius)|shadow|[a-z-]+)\s*\)`)
 
 // Relevel is a theme's CSS reading the levels, corner roles and derived sizes where it read the shadows and corners of
-// surfaces and the sizes of parts.
-func Relevel(css string) string {
-	return leveledVar.ReplaceAllStringFunc(css, func(m string) string {
+// surfaces and the sizes of parts, with a line for each variable it replaced.
+func Relevel(css string) (string, []string) {
+	said := map[string]string{}
+	out := leveledVar.ReplaceAllStringFunc(css, func(m string) string {
 		n := leveledVar.FindStringSubmatch(m)[1]
-		if v, ok := Leveled[n]; ok {
-			return v
+		v, ok := Leveled[n]
+		if _, sized := Catalog.Scales.Sizes[n]; !ok && sized {
+			v, ok = "var(--size-"+n+")", true
 		}
-		if _, ok := Catalog.Scales.Sizes[n]; ok {
-			return "var(--size-" + n + ")"
+		if !ok {
+			return m
 		}
-		return m
+		said[n] = v
+		return v
 	})
+	var lines []string
+	for _, n := range slices.Sorted(maps.Keys(said)) {
+		lines = append(lines, fmt.Sprintf("css: var(--%s) is %s now", n, said[n]))
+	}
+	return out, lines
 }
 
 // Elevate raises a theme's tokens by scheme to the shadow recipe and the edge, without corners or sizes of parts;
-// it names each change and gives the roundness the corners stood for, nil for none.
+// it names each change and gives the roundness the corners and the radius stood for, nil for none.
 func Elevate(schemes map[string]map[string]string, radius string) ([]string, *float64) {
 	var ratios []float64
 	var lines []string
+	if radius != "" {
+		lines = append(lines, "radius is the roundness now: one factor scales every corner")
+	}
 	for _, k := range []string{"tokens", "light", "dark"} {
 		m := schemes[k]
 		if m == nil {
@@ -299,6 +311,9 @@ func Elevate(schemes map[string]map[string]string, radius string) ([]string, *fl
 				lines = append(lines, fmt.Sprintf("%s: %s is no token now: deck derives the size from its scales", k, n))
 			}
 		}
+	}
+	if f, ok := radiused[radius]; len(ratios) == 0 && ok {
+		return lines, &f
 	}
 	if len(ratios) == 0 {
 		return lines, nil
@@ -421,8 +436,8 @@ func length(v string) (float64, bool) {
 	return 0, false
 }
 
-// elevated is a theme document raised by Elevate and Relevel, with the lines of what changed; false for none.
-func elevated(doc map[string]json.RawMessage) ([]string, bool) {
+// elevated is a theme document raised by Elevate and Relevel, with the lines of what changed.
+func elevated(doc map[string]json.RawMessage) []string {
 	schemes := map[string]map[string]string{}
 	for _, k := range []string{"tokens", "light", "dark"} {
 		var m map[string]string
@@ -441,15 +456,15 @@ func elevated(doc map[string]json.RawMessage) ([]string, bool) {
 	if round != nil && doc["roundness"] == nil {
 		doc["roundness"], _ = json.Marshal(*round)
 	}
+	delete(doc, "radius")
 	var css string
-	changed := len(lines) > 0
 	if json.Unmarshal(doc["css"], &css) == nil {
-		if c := Relevel(css); c != css {
+		if c, said := Relevel(css); len(said) > 0 {
 			doc["css"], _ = json.Marshal(c)
-			changed = true
+			lines = append(lines, said...)
 		}
 	}
-	return lines, changed
+	return lines
 }
 
 // lift takes out of a theme the tokens deck no longer reads and the parts that are surfaces now, and names each;
@@ -459,7 +474,7 @@ func lift(raw []byte) ([]byte, []string) {
 	if json.Unmarshal(raw, &doc) != nil {
 		return raw, nil
 	}
-	out, changed := elevated(doc)
+	out := elevated(doc)
 	edit := func(key string, f func(map[string]json.RawMessage)) {
 		var m map[string]json.RawMessage
 		if doc[key] == nil || json.Unmarshal(doc[key], &m) != nil {
@@ -510,7 +525,7 @@ func lift(raw []byte) ([]byte, []string) {
 		for _, p := range slices.Sorted(maps.Keys(surfaceParts)) {
 			if _, ok := m[p]; ok {
 				delete(m, p)
-				out = append(out, fmt.Sprintf("parts: %s is a surface the client draws: set its material in tokens (%s)", p, surfaceParts[p]))
+				out = append(out, fmt.Sprintf("parts: %s is a surface the client draws: set its fill in tokens (%s); its corners come from the roundness, its shadow from the recipe", p, surfaceParts[p]))
 			}
 		}
 		var tabs map[string]json.RawMessage
@@ -521,14 +536,14 @@ func lift(raw []byte) ([]byte, []string) {
 		for _, k := range []string{"background", "radius", "shadow"} {
 			if _, ok := tabs[k]; ok {
 				delete(tabs, k)
-				out = append(out, fmt.Sprintf("parts: tabs.%s is the material of the tabs: set it in tokens (tabs, tabs-radius, tabs-shadow)", k))
+				out = append(out, fmt.Sprintf("parts: tabs.%s is the material of the tabs: set the fill in tokens (tabs); the corners come from the roundness, the shadow from the recipe", k))
 			}
 		}
 		if len(out) > n {
 			m["tabs"], _ = json.Marshal(tabs)
 		}
 	})
-	if len(out) == 0 && !changed {
+	if len(out) == 0 {
 		return raw, nil
 	}
 	b, err := json.Marshal(doc)
@@ -570,7 +585,7 @@ func radius(v string) string {
 // Wear is the look of a theme; problems name what deck's checks refuse in it, left out of the look.
 func (t *Theme) Wear(name, lang string) Look {
 	l := Look{Name: name, Title: t.Title["en"], Mood: t.Mood, Schemes: t.Schemes, Accent: t.Accent, Font: t.Font,
-		Radius: cmp.Or(t.Radius, "md"), Density: cmp.Or(t.Density, "default"), Images: map[string]any{}}
+		Radius: "md", Density: cmp.Or(t.Density, "default"), Images: map[string]any{}}
 	if s := t.Title[lang]; s != "" {
 		l.Title = s
 	}
@@ -695,6 +710,11 @@ func (l *Look) resolve(t *Theme, worn map[string]map[string]string) map[string]m
 	}
 	for role := range Catalog.Scales.Corner {
 		vars["corner-"+role] = t.corner(role, false)
+	}
+	for n, v := range Catalog.Vars {
+		if s, ok := Catalog.Scales.scaled(v); ok {
+			vars[n] = s
+		}
 	}
 	accent := cmp.Or(l.Accent, Palette.Accents[0])
 	out := map[string]map[string]string{}

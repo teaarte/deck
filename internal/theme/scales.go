@@ -17,10 +17,29 @@ type scales struct {
 	Control map[string]float64 `json:"control"`
 	Icon    map[string]float64 `json:"icon"`
 	Stroke  float64            `json:"stroke"`
+	Line    map[string]float64 `json:"line"`
+	Heading map[string]float64 `json:"heading-line"`
+	Weight  map[string]float64 `json:"weight"`
 	Corner  map[string]float64 `json:"corner"`
 	Levels  map[string]float64 `json:"levels"`
 	Shadows map[string]string  `json:"shadows"`
 	Sizes   map[string][]any   `json:"sizes"`
+}
+
+var mantineScale = regexp.MustCompile(`^--mantine-(?:font-weight-([a-z]+)|line-height-([a-z]+)|(h\d)-line-height)$`)
+
+// scaled is the value of a scale a variable of Mantine's stands for: a weight, a line height of text or of a heading.
+func (s scales) scaled(v string) (string, bool) {
+	g := mantineScale.FindStringSubmatch(v)
+	if g == nil {
+		return "", false
+	}
+	for i, m := range []map[string]float64{s.Weight, s.Line, s.Heading} {
+		if n, ok := m[g[i+1]]; ok {
+			return num(n), true
+		}
+	}
+	return "", false
 }
 
 // num is a number as CSS writes it.
@@ -59,25 +78,18 @@ func (s scales) size(part string) float64 {
 	return sum
 }
 
-// roundness is the factor of the theme's corners: its own, else 0 for a radius of 0 and 1 for any other.
+// roundness is the factor of the theme's corners: its own, else 1.
 func (t *Theme) roundness() float64 {
 	if t.Roundness != nil {
 		return *t.Roundness
 	}
-	if t.Radius == "0" {
-		return 0
-	}
 	return 1
 }
 
-// corner is a role's radius in a theme; round parts stay round until its roundness is 0, and a theme of a radius
-// and no roundness has that radius for its controls.
+// corner is a role's radius in a theme; round parts stay round until its roundness is 0.
 func (t *Theme) corner(role string, css bool) string {
 	f := t.roundness()
 	v := Catalog.Scales.Corner[role] * f
-	if r, ok := px(Catalog.Radii[t.Radius]); ok && role == "control" && t.Roundness == nil {
-		v = r
-	}
 	switch {
 	case f == 0:
 		return "0"

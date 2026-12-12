@@ -20,7 +20,7 @@ func TestTheClientKeepsToTheThemesScales(t *testing.T) {
 }
 
 // TestTheSizeCheckCatchesItsOwnSizes: each size of its own in a fixture's CSS, size props and inline styles is caught;
-// scale keys, tokens, resets, edges of 1px and 2px, the theme's files and the excepted ones pass.
+// scale keys, tokens, resets, edges of 1px and 2px but no corner, the theme's files and the excepted ones pass.
 func TestTheSizeCheckCatchesItsOwnSizes(t *testing.T) {
 	vs, err := lint.SizedOf("testdata/sized", []string{"web/src/app/kept.module.css", "web/src/app/clean.tsx", "web/src/app/gone.tsx"})
 	if err != nil {
@@ -48,6 +48,7 @@ func TestTheSizeCheckCatchesItsOwnSizes(t *testing.T) {
 		"web/src/app/a.module.css:12: " + length,
 		"web/src/app/a.module.css:13: " + length,
 		"web/src/app/a.module.css:37: " + length,
+		"web/src/app/a.module.css:38: " + length,
 		"web/src/app/b.tsx:1: " + prop,
 		"web/src/app/b.tsx:1: " + prop,
 		"web/src/app/b.tsx:2: " + prop,
@@ -62,6 +63,13 @@ func TestTheSizeCheckCatchesItsOwnSizes(t *testing.T) {
 		"web/src/app/b.tsx:4: a line height of its own: take one of the theme's type scale",
 		"web/src/app/b.tsx:7: " + prop,
 		"web/src/app/b.tsx:7: " + prop,
+		"web/src/app/b.tsx:8: " + prop,
+		"web/src/app/b.tsx:8: " + prop,
+		"web/src/app/b.tsx:8: " + prop,
+		"web/src/app/b.tsx:8: " + prop,
+		"web/src/app/b.tsx:8: " + prop,
+		"web/src/app/b.tsx:8: " + prop,
+		"web/src/app/b.tsx:8: " + length,
 		`web/src/app/clean.tsx:1: an exception of rule "sized" that breaks nothing: take it out of the list`,
 		`web/src/app/gone.tsx:1: an exception of rule "sized" whose symbol is gone: take it out of the list`,
 	}

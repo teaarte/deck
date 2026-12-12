@@ -104,6 +104,21 @@ flows=(
   TestRealBrowserMemoryTab                              # Memory apart from Files, a module picked, its facts
   TestRealBrowserTheModelsTabActsFirst                  # account cards with their marks, used by, one set of buttons
   TestRealBrowserScheduleAndSpendRead                   # Spent's totals of the period first, Schedule's next runs
+  TestRealBrowserACardKeepsItsSizeAcrossWidths          # one cell is 208x184 at every width, grown by the large font
+  TestRealBrowserACardKeepsItsWidgetWhileTheLanguageChanges # a card keeps its widget until its read in the new language
+  TestRealBrowserALongLogDrawsWhatShows                 # 5 000 lines of a log draw only near the view
+  TestRealBrowserAPulseDrawsOnlyItsCount                # a failed run redraws only the menu's pulse
+  TestRealBrowserControlsShareOneHeight                 # a button, an icon button and a field of one size stand one height
+  TestRealBrowserEveryShadowIsALevel                    # every shadow is one of the theme's three levels
+  TestRealBrowserMovesEndWhereTheyStand                 # each move ends where its parts stand; exits on ease-in
+  TestRealBrowserNothingStandsPastItsCard               # at every roundness and a large font a card holds its parts
+  TestRealBrowserPushesTurnOnAndOff                     # this device's pushes turn on and off
+  TestRealBrowserRowTonesWearTheTheme                   # a row's tone wears the theme's colour in both schemes
+  TestRealBrowserTheCardsRefresh                        # the cards refresh while the master runs
+  TestRealBrowserTheChatSuggests                        # a new topic suggests the module's commands
+  TestRealBrowserTheIslandRowHasOneSizePerLevel         # the row of what runs has one size a level
+  TestRealBrowserTheLogAttachesAFile                    # the clip under a log attaches a file
+  TestRealBrowserTheLookOffersDeki                      # the Look's buttons open the chat with their draft
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

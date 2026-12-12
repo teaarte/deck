@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { useLocalStorage } from '@mantine/hooks';
 import { createStore, useStore } from '../lib/store';
 
 export interface ChatScreen {
@@ -40,36 +42,18 @@ export const tookTopic = () => wish.set({ ...wish.get(), topic: undefined });
 export const tookVoice = () => wish.set({ ...wish.get(), voice: false });
 export const tookDraft = () => wish.set({ ...wish.get(), draft: undefined });
 
-const OPEN = 'deck-chat-open';
-const read = () => {
-  try {
-    return JSON.parse(localStorage.getItem(OPEN) ?? 'false') === true;
-  } catch {
-    return false;
-  }
-};
-const open = createStore(read());
-window.addEventListener('storage', (e) => {
-  if (e.key === OPEN) open.set(read());
-});
-
-// setChatOpen opens or closes the chat panel; the device keeps it.
-export function setChatOpen(v: boolean) {
-  localStorage.setItem(OPEN, JSON.stringify(v));
-  open.set(v);
-}
-
-// openTopic shows a topic in the chat panel and opens the panel; a new one waits for the owner's voice, or with a draft
-// in its input for the owner to finish.
+// openTopic shows a topic in the chat panel, which the topic asked opens; a new one waits for the owner's voice, or with a
+// draft in its input for the owner to finish.
 export function openTopic(topic: number | 'new', draft?: string) {
   wish.set({ ...wish.get(), topic, voice: topic === 'new' && !draft, draft: topic === 'new' ? draft : undefined });
-  setChatOpen(true);
 }
 
-// useChatPanel is whether the chat panel is open, and its switch.
+// useChatPanel is whether the chat panel is open, kept on the device, and its switch; a topic asked opens it.
 export function useChatPanel() {
-  const isOpen = useStore(open);
-  return { open: isOpen, setOpen: setChatOpen };
+  const [open, setOpen] = useLocalStorage({ key: 'deck-chat-open', defaultValue: false, getInitialValueInEffect: false });
+  const asked = useStore(wish).topic !== undefined;
+  useEffect(() => { if (asked) setOpen(true); }, [asked]);
+  return { open, setOpen };
 }
 
 // The turn of the topic shown works; the head of the chat panel says so.

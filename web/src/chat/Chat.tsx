@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
+import { useForceUpdate, useTextSelection, useWindowEvent } from '@mantine/hooks';
 import { IconArrowUpRight, IconCornerUpLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { chatData, type ChatData } from './chatData';
@@ -81,33 +82,30 @@ function sourceOf(text: string, picked: string): string | undefined {
   return found?.[0];
 }
 
+// pickedOf is the text selected inside one message of the feed, its message and the point under it; none else.
+function pickedOf(sel: Selection | null) {
+  const text = sel?.toString().trim() ?? '';
+  const of = (n: Node | null | undefined) => (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>('[data-feed] [data-message-id]');
+  const line = of(sel?.anchorNode);
+  if (!sel || !text || !sel.rangeCount || !line || of(sel.focusNode) !== line) return undefined;
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  return { message: Number(line.dataset.messageId), text, x: r.left + r.width / 2, y: r.bottom };
+}
+
 // Picked offers to reply to the text selected inside one message of the feed, by a button under the selection.
 function Picked({ onReply }: { onReply: (message: number, picked: string) => void }) {
   const { t } = useTranslation();
-  const [at, setAt] = useState<{ message: number; text: string; x: number; y: number }>();
-  useEffect(() => {
-    const look = () => {
-      const sel = getSelection();
-      const text = sel?.toString().trim() ?? '';
-      const of = (n: Node | null | undefined) => (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>('[data-feed] [data-message-id]');
-      const line = of(sel?.anchorNode);
-      if (!sel || !text || !sel.rangeCount || !line || of(sel.focusNode) !== line) { setAt(undefined); return; }
-      const r = sel.getRangeAt(0).getBoundingClientRect();
-      setAt({ message: Number(line.dataset.messageId), text, x: r.left + r.width / 2, y: r.bottom });
-    };
-    document.addEventListener('selectionchange', look);
-    document.addEventListener('scroll', look, true);
-    return () => {
-      document.removeEventListener('selectionchange', look);
-      document.removeEventListener('scroll', look, true);
-    };
-  }, []);
+  const selection = useTextSelection();
+  // A scroll moves the selection under the button, which follows it.
+  const moved = useForceUpdate();
+  useWindowEvent('scroll', moved, true);
+  const at = pickedOf(selection);
   if (!at) return null;
   return (
     <Portal>
       <Button size="compact-sm" className={s.picked} style={{ left: at.x, top: at.y + 8 }} leftSection={<IconCornerUpLeft size={14} />}
         onMouseDown={(e) => e.preventDefault()} data-reply-picked
-        onClick={() => { onReply(at.message, at.text); getSelection()?.removeAllRanges(); setAt(undefined); }}>
+        onClick={() => { onReply(at.message, at.text); getSelection()?.removeAllRanges(); }}>
         {t('Answer')}
       </Button>
     </Portal>

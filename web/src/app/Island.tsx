@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Group, Stack, Text } from '@mantine/core';
+import { useClickOutside, useLocalStorage, useMergedRef, useMutationObserver, useWindowEvent } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
 import { openTopic } from '../chat/chatStore';
@@ -37,24 +38,28 @@ const SAID = new Set(['working', 'done', 'error', 'chat']);
 // SHOWN keeps on this device the asks the island grew into, so a move between screens or a reload does not grow it again.
 const SHOWN = 'deck.island.shown';
 
-const readShown = (): number[] => {
+const NONE: number[] = [];
+const idsOf = (raw: string | undefined): number[] => {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(SHOWN) ?? '[]');
-    return Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : [];
+    const v: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : NONE;
   } catch {
-    return [];
+    return NONE;
   }
 };
+const SHOWN_KEPT = { key: SHOWN, defaultValue: NONE, getInitialValueInEffect: false, deserialize: idsOf };
 
-const keepShown = (ids: number[]) => {
-  try { localStorage.setItem(SHOWN, JSON.stringify(ids.slice(-200))); } catch { /* a private window keeps none */ }
-};
+// CONTENT are the changes of the island's content that morph it.
+const CONTENT: MutationObserverInit = { subtree: true, childList: true, characterData: true, attributes: true };
 
 // ISLAND is the input of deck's island widget, which the dock reads too.
 export const ISLAND = { widget: 'island' };
 
 // TODAY is Today's address with no parameters, the one its panel shows away from it.
 const TODAY: Route = { screen: 'cockpit' };
+
+// POINTER is the press that folds the island when it lands outside.
+const POINTER = ['pointerdown'];
 
 // Island floats at the top centre, a black capsule of deck's attention: a press unfolds Today; a new ask, or one the
 // owner's press made, grows it once into a stack of cards; a question opens the chat. spec: SCR-036, DSCR-032
@@ -73,8 +78,7 @@ export function Island() {
   const [pulse, setPulse] = useState(0);
   const pressed = usePressed();
   const [open, setOpen] = useState(false);
-  const layer = useRef<HTMLDivElement>(null);
-  useFollow(layer);
+  const [shown, setShown] = useLocalStorage(SHOWN_KEPT);
   // The asks are the one source of what waits: their rows make the count, the cards and the state ask. spec: SCR-036
   const asks = (parts.asks ?? []).filter((x) => !x.later);
   const waiting = asks.filter((x) => !went.includes(x.id));
@@ -88,12 +92,11 @@ export function Island() {
   const ask = first.map((id) => left.find((x) => x.id === id)).find((x) => !!x) ?? left[0];
   useEffect(() => {
     setWent((w) => w.filter((id) => calls.some((x) => x.id === id)));
-    const shown = readShown();
     const fresh = calls.filter((x) => !shown.includes(x.id)).map((x) => x.id);
     const mine = calls.filter((x) => pressed.includes(x.id)).map((x) => x.id);
     if (mine.length) taken(mine);
     if (!fresh.length && !mine.length) return;
-    keepShown([...shown, ...fresh]);
+    setShown([...shown, ...fresh].slice(-200));
     if (fresh.length) setPulse((n) => n + 1);
     // A new ask takes the front of the folded island; while it shows one, the new waits behind it, counted.
     const front = showing.current ? mine : [...mine, ...fresh.filter((id) => !mine.includes(id))];
@@ -123,20 +126,10 @@ export function Island() {
     if (at) go({ screen: 'apps' });
   };
   // A press outside or Esc folds all the island holds, in every state; folded asks stay as the pill with its count.
-  useEffect(() => {
-    if (!open && !unfolded) return;
-    const out = open ? foldToday : fold;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !(e.target as Element | null)?.closest?.('[data-portal]')) out();
-    };
-    const down = (e: PointerEvent) => {
-      const el = e.target as Element | null;
-      if (el && !layer.current?.contains(el) && !el.closest('[data-portal]')) out();
-    };
-    window.addEventListener('keydown', key);
-    document.addEventListener('pointerdown', down);
-    return () => { window.removeEventListener('keydown', key); document.removeEventListener('pointerdown', down); };
-  }, [open, at, unfolded]);
+  const out = (e: Event) => { if (!(e.target as Element | null)?.closest?.('[data-portal]')) (open ? foldToday : fold)(); };
+  const layer = useClickOutside<HTMLDivElement>(out, POINTER, undefined, open || unfolded);
+  useFollow(layer);
+  useWindowEvent('keydown', (e) => { if (e.key === 'Escape' && (open || unfolded) && !e.defaultPrevented) out(e); });
   // A press opens what waits for the owner: the stack of asks, else the question in words, else the line of Today
   // that needs the owner, else Today.
   const press = () => {
@@ -156,15 +149,15 @@ export function Island() {
   const box = useRef<HTMLDivElement>(null);
   const shape = `${showAsk}|${showNote}|${open}|${ask?.id ?? ''}|${phone}`;
   useLayoutEffect(() => { if (box.current) morph(box.current); }, [shape]);
+  // A change of the content morphs in the microtask after it, before a frame shows it; a change of layout alone, after.
+  const content = useMutationObserver<HTMLDivElement>(useCallback(() => { if (box.current) morph(box.current); }, []), CONTENT);
+  const boxRef = useMergedRef(box, content);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    // A change of the content morphs in the microtask after it, before a frame shows it; a change of layout alone, after.
-    const mo = new MutationObserver(() => morph(el));
     const ro = new ResizeObserver(() => { if (!el.getAnimations().some((x) => x.id === 'morph')) morph(el); });
-    mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
     ro.observe(el);
-    return () => { mo.disconnect(); ro.disconnect(); };
+    return () => ro.disconnect();
   }, []);
   const line = note ? note.title : SAID.has(state) ? parts.line : undefined;
   // Allow all allows once every request the stack holds; those a press may not answer stay. spec: SCR-041
@@ -174,7 +167,7 @@ export function Island() {
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : note ? note.title : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
-      <div ref={box} className={s.island} data-island={state} data-grown={unfolded || undefined} data-today={open || undefined}>
+      <div ref={boxRef} className={s.island} data-island={state} data-grown={unfolded || undefined} data-today={open || undefined}>
         <div className={s.head}>
           <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
             aria-label={label} data-island-pill>

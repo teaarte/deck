@@ -1808,3 +1808,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `-panel`, `-dialog` and `-pill`; the catalog holds the scales of spacing, controls, icons, type and weights. A
   custom block reads `--shadow-lg` too.
   Modules: nothing.
+- 2026-12-12: a theme no longer sets `ring`, `shadow` or the shadows, corners and sizes of single surfaces and parts
+  (`panel-`, `block-`, `tile-`, `dialog-`, `tabs-shadow` and `-radius`, `dock`, `chip`, `stat-icon`, `island-calm`,
+  `island-grown`, `side-width`, `tile-min`, `tile-height`): deck raised the stored themes to `edge`, the shadow recipe
+  and `roundness`, and its CSS to `--shadow-1..3` and `--corner-*`. A theme that still sets one is worn raised with a
+  warning and refused on save. juce and the themes skill's examples are raised alike.
+  Modules: nothing.

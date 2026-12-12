@@ -1,6 +1,7 @@
 package owner
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -37,7 +38,7 @@ func TestAThemeSetsItsShadowsAndRoundnessOnce(t *testing.T) {
 		"--mantine-shadow-md: " + at(2) + " " + at(2) + " 0 0 #000000;",
 		"--mantine-shadow-lg: " + at(4) + " " + at(4) + " 0 0 #000000;", "--mantine-shadow-xl: " + at(4) + " " + at(4) + " 0 0 #000000;",
 		"--deck-ring: 0 0 0 2px var(--mantine-color-text);", "--deck-shadow: var(--mantine-shadow-md);", "--deck-tile-shadow: var(--mantine-shadow-sm);",
-		"--deck-block-radius: 0px;", "--deck-panel-radius: 0px;", "--deck-round-radius: 0px;",
+		"--deck-block-radius: 0;", "--deck-panel-radius: 0;", "--deck-round-radius: 0px;",
 	} {
 		if strings.Count(l.CSS, want) != 2 {
 			t.Fatalf("the hard theme wears %q in both schemes: %s", want, l.CSS)
@@ -78,4 +79,82 @@ func TestAThemeSetsItsShadowsAndRoundnessOnce(t *testing.T) {
 
 	e.Refused("deck.theme_save", map[string]any{"name": "bad", "text": `{"version": 1, "title": {"en": "Bad"}, "mood": "m", "dark": {"shadow-offset": "4px"}}`}, 422, "shadow-offset")
 	e.Refused("deck.theme_save", map[string]any{"name": "bad", "text": `{"version": 1, "title": {"en": "Bad"}, "mood": "m", "css": ".button { box-shadow: var(--edge); }"}`}, 422, "recipe of deck's shadows")
+}
+
+// leveled is a theme as v0.4.2 stored it: a shadow and an edge per scheme, corners of surfaces, sizes of parts.
+const leveled = `{"version": 1, "title": {"en": "Leveled"}, "mood": "m",
+  "tokens": {"ring": "0 0 0 1px rgb(20 40 70 / 0.05)", "shadow": "0 10px 40px -20px rgb(20 40 70 / 0.4)", "panel-radius": "24px",
+    "block-radius": "20px", "tile-radius": "24px", "tabs-shadow": "none", "dock": "64px", "chip": "22px", "tile-min": "240px", "tile-gap": "24px"},
+  "dark": {"shadow": "0 10px 40px -20px rgb(0 0 0 / 0.8)", "tile-shadow": "0 1px 2px #000", "side-width": "260px"},
+  "css": ".button { box-shadow: var(--tile-shadow); border-radius: var(--block-radius); }\n"}`
+
+// TestAStoredThemeTakesTheLevels: a theme stored with the shadows, corners and sizes of surfaces and parts reads after
+// the update as the recipe, the edge and the roundness, is worn alike and saves with no warning (SCR-028, DSCR-024).
+func TestAStoredThemeTakesTheLevels(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithHome(t.TempDir()))
+	// A theme as v0.4.2 stored it.
+	e.PlantRevision("", "themes/leveled.json", leveled)
+	// A base v0.4.2 left.
+	e.Rewind(116)
+	e = e.Restart()
+	var l themeLook
+	e.Must("deck.theme_get", map[string]any{"name": "leveled"}, &l)
+	if len(l.Problems) > 0 {
+		t.Fatalf("the raised theme passes today's checks: %v\n%s", l.Problems, l.Text)
+	}
+	var doc struct {
+		Roundness    float64
+		Tokens, Dark map[string]string
+		CSS          string
+	}
+	if err := json.Unmarshal([]byte(l.Text), &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"edge": "0 0 0 1px rgb(20 40 70 / 0.05)", "shadow-color": "rgb(20 40 70 / 0.4)", "shadow-offset": "0 5px",
+		"shadow-blur": "20px", "shadow-spread": "-10px", "tile-gap": "24px"}
+	if len(doc.Tokens) != len(want) || doc.Roundness != 1.3 || doc.Dark["shadow-color"] != "rgb(0 0 0 / 0.8)" || len(doc.Dark) != 4 {
+		t.Fatalf("the shadow is the recipe at level 1, the ring the edge, the corners one roundness, the sizes gone: %s", l.Text)
+	}
+	for k, v := range want {
+		if doc.Tokens[k] != v {
+			t.Fatalf("%s is %q, not %q: %s", k, doc.Tokens[k], v, l.Text)
+		}
+	}
+	if doc.CSS != ".button { box-shadow: var(--shadow-1); border-radius: var(--corner-block); }\n" {
+		t.Fatalf("the CSS reads the level and the corner role: %q", doc.CSS)
+	}
+	// Level 2 of the recipe is the shadow the theme had: what custom blocks read stays.
+	for scheme, color := range map[string]string{"light": "rgb(20 40 70 / 0.4)", "dark": "rgb(0 0 0 / 0.8)"} {
+		if got := l.Tokens[scheme]["--shadow-md"]; got != "0 10px 40px -20px "+color {
+			t.Fatalf("%s: level 2 is the old shadow, not %q", scheme, got)
+		}
+		if lg, xl := l.Tokens[scheme]["--border-radius-lg"], l.Tokens[scheme]["--border-radius-xl"]; lg != "18.2px" || xl != "26px" {
+			t.Fatalf("%s: the corners of a block and a panel follow the roundness: %s %s", scheme, lg, xl)
+		}
+	}
+	for _, w := range []string{"--deck-block-radius: calc(1.1375rem * var(--mantine-scale));", "--deck-ring: 0 0 0 1px rgb(20 40 70 / 0.05);",
+		"box-shadow: var(--mantine-shadow-sm);", "border-radius: var(--deck-corner-block);"} {
+		if !strings.Contains(l.CSS, w) {
+			t.Fatalf("the raised theme wears %q: %s", w, l.CSS)
+		}
+	}
+	e.Must("deck.theme_save", map[string]any{"name": "leveled", "text": l.Text}, nil)
+
+	// The same theme written with the old names after the update: worn raised, said, and refused on save.
+	e.PlantRevision("", "themes/leveled.json", leveled)
+	l = themeLook{}
+	e.Must("deck.theme_get", map[string]any{"name": "leveled"}, &l)
+	said := strings.Join(l.Problems, " | ")
+	for _, w := range []string{"tokens: ring is the token edge now", "tokens: shadow is the shadow recipe now", "tokens: block-radius is the roundness now",
+		"tokens: tile-radius is no token now", "tokens: tabs-shadow is no token now", "tokens: dock is no token now", "dark: tile-shadow is no token now",
+		"dark: side-width is no token now"} {
+		if !strings.Contains(said, w) {
+			t.Fatalf("an old name is said (%s): %s", w, said)
+		}
+	}
+	if !strings.Contains(l.CSS, "--deck-corner-block: calc(1.1375rem * var(--mantine-scale));") || strings.Contains(l.CSS, "--deck-dock: 64px") {
+		t.Fatalf("a theme with the old names is worn raised: %s", l.CSS)
+	}
+	e.Refused("deck.theme_save", map[string]any{"name": "x", "text": leveled}, 422, "ring is the token edge now")
 }

@@ -70,7 +70,7 @@ func TestRealBrowserTheTilesStandOnTheWayBack(t *testing.T) {
 	}
 }
 
-// TestRealBrowserThemeStylesTheCards: the cards wear a theme of white cards, a meadow and its own grid on a desktop and a
+// TestRealBrowserThemeStylesTheCards: the cards wear a theme of white cards, a meadow, its own gap and roundness on a desktop and a
 // phone: DECK_REAL_BROWSER=1 go test ./tests/scenarios/browser -run TestRealBrowserThemeStylesTheCards -v.
 func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
@@ -84,11 +84,9 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 	b.until("the cards drawn", `document.querySelector('[data-app-tile]')`)
 	b.shot("tiles-juce")
 
-	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
-  "tokens": {"tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
-    "tile-icon": "#faece7", "tile-min": "240px", "tile-height": "200px", "tile-gap": "24px",
-    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)",
-    "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)"}}`
+	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"], "roundness": 2,
+  "tokens": {"tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none", "tile-icon": "#faece7", "tile-gap": "24px",
+    "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)"}}`
 	e.Must("deck.theme_save", map[string]any{"name": "cards", "text": cards}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "cards"}, nil)
 	for _, size := range []struct {
@@ -107,18 +105,18 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 			return [card?.fill, s.color, card?.radius + 'px', Math.min(...gaps) + 'px',
 				getComputedStyle(c.querySelector('[data-app-tile-icon]')).backgroundColor, meadow.includes('radial-gradient')].join(' ') })()`)
 		gap := map[string]string{"desktop": "24px", "phone": "12px"}[size.name]
-		if want := "rgb(255, 255, 255) rgb(14, 17, 22) 24px " + gap + " rgb(250, 236, 231) true"; got != want {
+		if want := "rgb(255, 255, 255) rgb(14, 17, 22) 28px " + gap + " rgb(250, 236, 231) true"; got != want {
 			t.Fatalf("the cards wear their theme on a %s: %s, want %s", size.name, got, want)
 		}
 		if size.name == "desktop" {
-			if h := b.eval(`String(Math.round(document.querySelector('[data-app-tile]').getBoundingClientRect().height))`); h != "200" {
-				t.Fatalf("a card is as high as its theme says: %s", h)
+			if h := b.eval(`String(Math.round(document.querySelector('[data-app-tile]').getBoundingClientRect().height))`); h != "180" {
+				t.Fatalf("a card is as high as deck's scales say: %s", h)
 			}
 		}
 		b.shot("tiles-cards-" + size.name)
 	}
-	if !strings.Contains(b.eval(`document.getElementById('deck-theme')?.textContent ?? ''`), "--deck-tile-min: 240px") {
-		t.Fatal("the grid's least width comes from the theme")
+	if !strings.Contains(b.eval(`document.getElementById('deck-theme')?.textContent ?? ''`), "--deck-corner-block: calc(1.75rem * var(--mantine-scale))") {
+		t.Fatal("the corners of the cards come from the theme's roundness")
 	}
 }
 

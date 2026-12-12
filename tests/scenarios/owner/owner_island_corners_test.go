@@ -39,7 +39,7 @@ func TestAThemeSetsTheIslandsCorners(t *testing.T) {
 
 // cornered is a theme as a deck before the island's one radius stored it: its calm and open corners, CSS reading both.
 const cornered = `{"version": 1, "title": {"en": "Cornered"}, "mood": "m",
-  "tokens": {"island-calm-radius": "12px", "panel-radius": "24px", "island-open": "30px"},
+  "tokens": {"island-calm-radius": "12px", "tile-gap": "24px", "island-open": "30px"},
   "dark": {"island-open": "20px"},
   "css": ".button { border-radius: var(--island-calm-radius); outline-offset: var(--island-open); }\n"}`
 
@@ -65,11 +65,11 @@ func TestAStoredThemeReadsTheIslandsOneRadius(t *testing.T) {
 	if err := json.Unmarshal([]byte(l.Text), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc.Tokens["island-radius"] != "12px" || doc.Tokens["panel-radius"] != "24px" || len(doc.Dark) != 0 ||
+	if doc.Tokens["island-radius"] != "12px" || doc.Tokens["tile-gap"] != "24px" || len(doc.Dark) != 0 ||
 		strings.Contains(l.Text, "island-open") || strings.Contains(l.Text, "island-calm-radius") {
 		t.Fatalf("the calm corners are island-radius and the open ones gone: %s", l.Text)
 	}
-	if strings.Index(l.Text, "island-radius") > strings.Index(l.Text, "panel-radius") {
+	if strings.Index(l.Text, "island-radius") > strings.Index(l.Text, "tile-gap") {
 		t.Fatalf("the token stands in the place of the one it was: %s", l.Text)
 	}
 	if !strings.Contains(doc.CSS, "border-radius: var(--island-radius)") || !strings.Contains(doc.CSS, "calc(var(--island-radius) * 26 / 18)") {

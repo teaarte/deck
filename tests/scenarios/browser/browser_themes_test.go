@@ -38,8 +38,8 @@ func TestRealBrowserThemePictures(t *testing.T) {
 	}
 }
 
-// TestRealBrowserThemeCorners: on the tiles CSS rounds a module's card by juce's block-radius (20px) and the panel
-// of the chat by its panel-radius (24px) (SCR-028).
+// TestRealBrowserThemeCorners: on the tiles CSS rounds a module's card and the panel of the chat by juce's roundness
+// 1.3, a block's 14px to 18.2px and a panel's 20px to 26px (SCR-028).
 func TestRealBrowserThemeCorners(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -53,7 +53,7 @@ func TestRealBrowserThemeCorners(t *testing.T) {
 	b.until("the panel of the chat", `document.querySelector('[data-panel]')`)
 	corners := `(() => { const card = ` + materialOf("[data-app-tile]") + `, panel = ` + materialOf("[data-panel]") + `;
 		return card && panel ? card.radius + ' ' + panel.radius : '' })()`
-	b.until("a card of 20px and a panel of 24px", corners+` === '20 24'`)
+	b.until("a card of 18.2px and a panel of 26px", corners+` === '18.2 26'`)
 	b.shot("corners-juce")
 }
 
@@ -71,7 +71,7 @@ await report();
 </script></body></html>`
 
 // TestRealBrowserACustomBlockWearsTheThemesRadius: a custom block reads the theme through the catalog's one mapping:
-// its corners are juce's block-radius and panel-radius, its text sizes this device's large font (SCR-028, DSCR-024).
+// its corners are juce's of a block and a panel, its text sizes and corners this device's large font (SCR-028, DSCR-024).
 func TestRealBrowserACustomBlockWearsTheThemesRadius(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -88,9 +88,10 @@ func TestRealBrowserACustomBlockWearsTheThemesRadius(t *testing.T) {
 		return b.eval(`getComputedStyle(document.documentElement).getPropertyValue('` + v + `').trim()`)
 	}
 	type corners struct{ Lg, Xl, Full, Success, Text, Heading string }
-	want := corners{"20px", "24px", "9999px", root("--mantine-color-green-8"), root("--mantine-font-size-md"), root("--mantine-h1-font-size")}
-	if !strings.Contains(want.Text, "1.15") {
-		t.Fatalf("the device's large font scales the text: %s", want.Text)
+	want := corners{root("--deck-host-border-radius-lg"), root("--deck-host-border-radius-xl"), "9999px", root("--mantine-color-green-8"),
+		root("--mantine-font-size-md"), root("--mantine-h1-font-size")}
+	if !strings.Contains(want.Text, "1.15") || want.Lg != "calc(1.1375rem * 1.15)" || want.Xl != "calc(1.625rem * 1.15)" {
+		t.Fatalf("the device's large font scales the text and juce's corners of roundness 1.3: %+v", want)
 	}
 	e.Until(fmt.Sprintf("the custom block to report %+v", want), func() bool {
 		for _, x := range e.Procs() {

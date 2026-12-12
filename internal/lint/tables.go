@@ -27,7 +27,7 @@ var Tabled = map[string][]string{
 	"internal/sandbox":         {"allowed", "parts", "rootLink"},
 	"internal/tools":           {"on"},
 	"internal/untrusted":       {"Redact", "Push"},
-	"internal/upgrade":         {"rights16"},
+	"internal/upgrade":         {"rights16", "raiseTheme20"},
 }
 
 const tableFile = "table_test.go"

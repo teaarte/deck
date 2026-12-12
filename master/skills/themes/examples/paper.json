@@ -3,7 +3,8 @@
   "title": {"en": "Paper", "ru": "Бумага"},
   "mood": "A warm sheet of paper with an ink and watercolor sketch, muted sepia and one soft accent, hand drawn lines, calm and handmade, no text.",
   "font": {"text": "ui-serif, \"New York\", Charter, Georgia, serif", "headings": "ui-serif, \"New York\", Charter, Georgia, serif"},
-  "tokens": {"block": "var(--panel)", "shadow": "0 1px 0 rgb(120 96 60 / 0.12)"},
-  "light": {"canvas": "#f3ede2", "dimmed": "#665c4e", "panel": "#fbf8f2", "ring": "0 0 0 1px rgb(120 96 60 / 0.22)"},
-  "dark": {"canvas": "#1d1a16", "panel": "#26221c", "ring": "0 0 0 1px rgb(240 220 190 / 0.14)"}
+  "tokens": {"block": "var(--panel)", "shadow-color": "rgb(120 96 60 / 0.12)", "shadow-offset": "0 0.5px", "shadow-blur": "0",
+    "shadow-spread": "0"},
+  "light": {"canvas": "#f3ede2", "dimmed": "#665c4e", "panel": "#fbf8f2", "edge": "0 0 0 1px rgb(120 96 60 / 0.22)"},
+  "dark": {"canvas": "#1d1a16", "panel": "#26221c", "edge": "0 0 0 1px rgb(240 220 190 / 0.14)"}
 }

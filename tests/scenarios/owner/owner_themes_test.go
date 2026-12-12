@@ -95,7 +95,7 @@ func themes(e *harness.Env) map[string]harness.ThemeRow {
 
 const nightTheme = `{"version": 1, "title": {"en": "Night", "ru": "Ночь"}, "mood": "Deep blue night, stars, soft glow.",
   "schemes": ["dark"], "radius": "lg",
-  "dark": {"canvas": "#05070d", "body": "#0d1220", "text": "#e8ecf8", "dimmed": "#a3acc4", "panel-radius": "18px"},
+  "dark": {"canvas": "#05070d", "body": "#0d1220", "text": "#e8ecf8", "dimmed": "#a3acc4"},
   "parts": {"button": {"transform": "uppercase", "radius": "xl"}},
   "css": ".nav .asks { color: var(--accent-3); }\n.dark .tab[data-active]:hover { color: var(--text); }"}`
 
@@ -128,7 +128,7 @@ func TestThemesAreCheckedDocuments(t *testing.T) {
 		t.Fatalf("the clouds of juce are its pictures, shipped with deck: %+v %d", l.Images, code)
 	}
 	if l.Name != "juce" || l.Accent != "coral" || !strings.Contains(l.CSS, "--deck-canvas: linear-gradient(180deg, #cfe6fa") ||
-		!strings.Contains(l.CSS, "--deck-panel-radius: 24px") || strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
+		!strings.Contains(l.CSS, "--deck-panel-radius: calc(1.625rem * var(--mantine-scale))") || strings.Contains(l.CSS, "[data-dock] [data-asks]") || l.Mood == "" {
 		t.Fatalf("juce as the client wears it: %+v", l)
 	}
 
@@ -228,9 +228,9 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 
 	cards := `{"version": 1, "title": {"en": "Cards"}, "mood": "m", "schemes": ["light"],
   "tokens": {"tile": "#ffffff", "tile-text": "#0e1116", "tile-shade": "none",
-    "tile-icon": "var(--accent-light)", "tile-min": "240px", "tile-height": "200px", "tile-lift": "translateY(-2px)",
+    "tile-icon": "var(--accent-light)", "tile-lift": "translateY(-2px)",
     "meadow": "radial-gradient(70% 100% at 22% 100%, #b7d79a 0%, transparent 75%)",
-    "tile-radius": "24px", "tile-shadow": "var(--ring), var(--shadow)", "dialog-radius": "20px"},
+    "edge": "0 0 0 1px #e7e9ee"},
   "parts": {"notification": {"radius": "14px"}, "tabs": {"weight": "600"}, "bubble": {"radius": "18px"}, "menu": {"radius": "12px"}},
   "css": ".tile[data-cover] .h2 { color: var(--tile-text) }\n.tile:not([data-cover]) .tile-icon { color: var(--accent) }\n.board-card { border-radius: 8px }\n.board-card .button { font-weight: 600 }\n.place[data-active] { font-weight: 700 }\n.widget-row { border-radius: 4px }"}`
 	var c struct {
@@ -244,8 +244,8 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	e.Must("deck.theme_save", map[string]any{"name": "cards", "text": cards}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "cards"}, nil)
 	e.Must("deck.theme_get", map[string]any{}, &l)
-	for _, want := range []string{"--deck-tile: #ffffff", "--deck-tile-min: 240px",
-		"--deck-meadow: radial-gradient", "--deck-tile-radius: 24px;", "--deck-tile-shadow: var(--deck-ring), var(--deck-shadow);", "--deck-dialog-radius: 20px;",
+	for _, want := range []string{"--deck-tile: #ffffff", "--deck-tile-min: 200px",
+		"--deck-meadow: radial-gradient", "--deck-ring: 0 0 0 1px #e7e9ee;", "--deck-tile-shadow: var(--mantine-shadow-sm);",
 		".mantine-Notification-root { border-radius: 14px; }", ":is(.mantine-Tabs-tab, [data-places] > a) { font-weight: 600; }",
 		"[data-app-tile][data-cover] h2", "[data-app-tile]:not([data-cover]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-lane] [data-card] .mantine-Button-root",
 		"[data-widget] [data-item]"} {
@@ -277,8 +277,8 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	}
 }
 
-// TestJuceWearsTheCornersOfItsCardsAndPanels: the corners of juce's blocks and panels are their materials in its
-// tokens, and reach the tokens and the CSS the client wears in both schemes (SCR-028).
+// TestJuceWearsTheCornersOfItsCardsAndPanels: juce's rounder corners are its roundness, which scales the corners of
+// its blocks and panels in the tokens and the CSS the client wears in both schemes (SCR-028).
 func TestJuceWearsTheCornersOfItsCardsAndPanels(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
@@ -287,16 +287,21 @@ func TestJuceWearsTheCornersOfItsCardsAndPanels(t *testing.T) {
 	if !l.Current || len(l.Problems) > 0 || l.Radius != "md" {
 		t.Fatalf("juce is worn whole, controls on the radius md: %+v", l)
 	}
-	var doc struct{ Tokens map[string]string }
-	if err := json.Unmarshal([]byte(l.Text), &doc); err != nil || doc.Tokens["block-radius"] != "20px" || doc.Tokens["panel-radius"] != "24px" {
-		t.Fatalf("juce's corners are the materials of its tokens: %v %v", doc.Tokens, err)
+	var doc struct {
+		Roundness float64
+		Tokens    map[string]string
+	}
+	if err := json.Unmarshal([]byte(l.Text), &doc); err != nil || doc.Roundness != 1.3 || doc.Tokens["block-radius"] != "" {
+		t.Fatalf("juce's corners are its roundness: %s %v", l.Text, err)
 	}
 	for _, scheme := range []string{"light", "dark"} {
-		if lg, xl := l.Tokens[scheme]["--border-radius-lg"], l.Tokens[scheme]["--border-radius-xl"]; lg != "20px" || xl != "24px" {
-			t.Fatalf("%s: a block of juce has 20px corners and a panel 24px: %s %s", scheme, lg, xl)
+		if lg, xl := l.Tokens[scheme]["--border-radius-lg"], l.Tokens[scheme]["--border-radius-xl"]; lg != "18.2px" || xl != "26px" {
+			t.Fatalf("%s: a block of juce has 18.2px corners and a panel 26px: %s %s", scheme, lg, xl)
 		}
 	}
-	if strings.Count(l.CSS, "--deck-block-radius: 20px;") != 2 || strings.Count(l.CSS, "--deck-panel-radius: 24px;") != 2 {
+	if strings.Count(l.CSS, "--deck-block-radius: calc(1.1375rem * var(--mantine-scale));") != 2 ||
+		strings.Count(l.CSS, "--deck-panel-radius: calc(1.625rem * var(--mantine-scale));") != 2 ||
+		!strings.Contains(l.CSS, "--deck-corner-block: calc(1.1375rem * var(--mantine-scale));") {
 		t.Fatalf("the CSS of juce gives the client the corners in both schemes: %s", l.CSS)
 	}
 }
@@ -325,8 +330,8 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 
 	var juce themeLook
 	e.Must("deck.theme_get", map[string]any{"name": "juce"}, &juce)
-	for _, css := range []string{"--mantine-color-text: #0e1116;", "--mantine-color-dimmed: #5b6470;", "--deck-block-radius: 20px;",
-		"--deck-panel-radius: 24px;", "--deck-shadow: 0 10px 40px -20px rgb(0 0 0 / 0.8);"} {
+	for _, css := range []string{"--mantine-color-text: #0e1116;", "--mantine-color-dimmed: #5b6470;", "--deck-block-radius: calc(1.1375rem * var(--mantine-scale));",
+		"--deck-panel-radius: calc(1.625rem * var(--mantine-scale));", "--deck-shadow: var(--mantine-shadow-md);"} {
 		if !strings.Contains(juce.CSS, css) {
 			t.Fatalf("the CSS of juce sets %q: %s", css, juce.CSS)
 		}
@@ -339,9 +344,9 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 		{"dark", "--shadow-md", "0 10px 40px -20px rgb(0 0 0 / 0.8)"},
 		{"light", "--color-ring-primary", pal.Colors["coral"][6]},
 		{"dark", "--color-ring-primary", pal.Colors["coral"][6]},
-		{"light", "--border-radius-md", "8px"},
-		{"light", "--border-radius-lg", "20px"},
-		{"dark", "--border-radius-xl", "24px"},
+		{"light", "--border-radius-md", "10.4px"},
+		{"light", "--border-radius-lg", "18.2px"},
+		{"dark", "--border-radius-xl", "26px"},
 		{"light", "--font-sans", `"Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif`},
 		// juce sets no body: the catalog's default, light and dark.
 		{"light", "--color-background-primary", "#ffffff"},
@@ -403,8 +408,8 @@ func TestAStoredThemeBecomesMaterials(t *testing.T) {
 	if len(l.Problems) > 0 {
 		t.Fatalf("the raised theme passes today's checks: %v\n%s", l.Problems, l.Text)
 	}
-	want := map[string]string{"panel-radius": "18px", "dialog-radius": "16px", "tabs-radius": "16px", "tabs-blur": "20px",
-		"dialog-shadow": "0 0 0 1px rgb(0 0 0 / 0.1)", "tabs-shadow": "0 0 0 1px rgb(0 0 0 / 0.1)"}
+	// The shadows and corners of the surfaces are the recipe and the roundness since the levels.
+	want := map[string]string{"tabs-blur": "20px", "shadow-color": "rgb(0 0 0 / 0.1)", "shadow-spread": "0.25px"}
 	for k, v := range want {
 		if doc.Tokens[k] != v {
 			t.Fatalf("tokens.%s is %q, not %q: %s", k, doc.Tokens[k], v, l.Text)
@@ -422,7 +427,7 @@ func TestAStoredThemeBecomesMaterials(t *testing.T) {
 			t.Fatalf("no %s in the CSS of the raised theme: %s", gone, doc.CSS)
 		}
 	}
-	if !strings.Contains(doc.CSS, ".tab[data-active]") || !strings.Contains(l.CSS, "--deck-tabs-blur: 20px;") || strings.Contains(l.Text, "dialog-blur") || !strings.Contains(l.CSS, "--deck-panel-radius: 18px;") {
+	if !strings.Contains(doc.CSS, ".tab[data-active]") || !strings.Contains(l.CSS, "--deck-tabs-blur: 20px;") || strings.Contains(l.Text, "dialog-blur") || !strings.Contains(l.CSS, "--deck-panel-radius: calc(1.25rem * var(--mantine-scale));") {
 		t.Fatalf("the text of the theme stays and the client gets the materials: %s\n%s", doc.CSS, l.CSS)
 	}
 

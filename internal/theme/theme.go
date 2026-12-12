@@ -10,7 +10,9 @@ import (
 	"maps"
 	"math"
 	"path"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -215,6 +217,232 @@ var Rounded = map[string]string{"island-calm-radius": "island-radius"}
 // Unrounded are the island's corners no theme sets: they follow island-radius.
 var Unrounded = []string{"island-open"}
 
+// Shadowed are the shadows of a theme before the recipe, the first one set read as the recipe at its level.
+var Shadowed = []struct{ Name, Level string }{{"shadow", "2"}, {"tile-shadow", "1"}, {"dialog-shadow", "3"}}
+
+// unshadowed are the shadows of surfaces a theme sets no more, by what the surface wears now.
+var unshadowed = map[string]string{"panel-shadow": "a panel wears the edge and level 2", "block-shadow": "a block wears the edge and level 1",
+	"tabs-shadow": "the tabs wear the edge and level 2"}
+
+// recornered are the corners of surfaces that became the roundness, by their role; uncornered those that go.
+var (
+	recornered = map[string]string{"panel-radius": "panel", "block-radius": "block", "dialog-radius": "dialog"}
+	uncornered = map[string]string{"tile-radius": "a card takes the corners of a block", "tabs-radius": "the tabs take the corners of controls"}
+)
+
+// Leveled are the variables of a theme's CSS before the levels and corner roles, by what stands for each.
+var Leveled = map[string]string{"shadow": "var(--shadow-2)", "tile-shadow": "var(--shadow-1)", "dialog-shadow": "var(--ring), var(--shadow-3)",
+	"panel-shadow": "var(--ring), var(--shadow-2)", "block-shadow": "var(--ring), var(--shadow-1)", "tabs-shadow": "var(--ring), var(--shadow-2)",
+	"panel-radius": "var(--corner-panel)", "block-radius": "var(--corner-block)", "dialog-radius": "var(--corner-dialog)",
+	"tile-radius": "var(--corner-block)", "tabs-radius": "var(--corner-control)"}
+
+var leveledVar = regexp.MustCompile(`var\(\s*--((?:panel|block|tabs|tile|dialog)-(?:shadow|radius)|shadow)\s*\)`)
+
+// Relevel is a theme's CSS reading the levels and corner roles where it read the shadows and corners of surfaces.
+func Relevel(css string) string {
+	return leveledVar.ReplaceAllStringFunc(css, func(m string) string { return Leveled[leveledVar.FindStringSubmatch(m)[1]] })
+}
+
+// Elevate raises a theme's tokens by scheme to the shadow recipe and the edge, without corners or sizes of parts;
+// it names each change and gives the roundness the corners stood for, nil for none.
+func Elevate(schemes map[string]map[string]string, radius string) ([]string, *float64) {
+	var ratios []float64
+	var lines []string
+	for _, k := range []string{"tokens", "light", "dark"} {
+		m := schemes[k]
+		if m == nil {
+			continue
+		}
+		if v, ok := m["ring"]; ok {
+			delete(m, "ring")
+			if _, has := m["edge"]; !has {
+				m["edge"] = v
+			}
+			lines = append(lines, k+": ring is the token edge now")
+		}
+		lines = append(lines, recipeOf(k, m)...)
+		for _, n := range slices.Sorted(maps.Keys(unshadowed)) {
+			if _, ok := m[n]; ok {
+				delete(m, n)
+				lines = append(lines, fmt.Sprintf("%s: %s is no token now: %s of the recipe", k, n, unshadowed[n]))
+			}
+		}
+		for _, n := range slices.Sorted(maps.Keys(recornered)) {
+			v, ok := m[n]
+			if !ok {
+				continue
+			}
+			delete(m, n)
+			if l, ok := length(v); ok {
+				ratios = append(ratios, l/Catalog.Scales.Corner[recornered[n]])
+			}
+			lines = append(lines, fmt.Sprintf("%s: %s is the roundness now: one factor scales every corner", k, n))
+		}
+		for _, n := range slices.Sorted(maps.Keys(uncornered)) {
+			if _, ok := m[n]; ok {
+				delete(m, n)
+				lines = append(lines, fmt.Sprintf("%s: %s is no token now: %s", k, n, uncornered[n]))
+			}
+		}
+		for _, n := range slices.Sorted(maps.Keys(Catalog.Scales.Sizes)) {
+			if _, ok := m[n]; ok {
+				delete(m, n)
+				lines = append(lines, fmt.Sprintf("%s: %s is no token now: deck derives the size from its scales", k, n))
+			}
+		}
+	}
+	if len(ratios) == 0 {
+		return lines, nil
+	}
+	if r, ok := length(radius); ok && radius != "md" {
+		ratios = append(ratios, r/Catalog.Scales.Corner["control"])
+	}
+	var sum float64
+	for _, r := range ratios {
+		sum += r
+	}
+	f := min(max(math.Round(sum/float64(len(ratios))*20)/20, 0), 2)
+	return lines, &f
+}
+
+// recipeOf puts in a scheme's tokens the recipe its first shadow before the recipe stood for, and takes those out.
+func recipeOf(scheme string, m map[string]string) []string {
+	var lines []string
+	set := slices.ContainsFunc([]string{"shadow-color", "shadow-offset", "shadow-blur", "shadow-spread"}, func(n string) bool { _, ok := m[n]; return ok })
+	for _, s := range Shadowed {
+		v, ok := m[s.Name]
+		if !ok {
+			continue
+		}
+		delete(m, s.Name)
+		r, read := recipe(v, Catalog.Scales.Levels[s.Level])
+		switch {
+		case set:
+			lines = append(lines, fmt.Sprintf("%s: %s is no token now: the shadow recipe draws level %s", scheme, s.Name, s.Level))
+		case !read:
+			lines = append(lines, fmt.Sprintf("%s: %s %q reads as no recipe: set shadow-color, shadow-offset, shadow-blur and shadow-spread", scheme, s.Name, v))
+		default:
+			maps.Copy(m, r)
+			set = true
+			lines = append(lines, fmt.Sprintf("%s: %s is the shadow recipe now (shadow-color, shadow-offset, shadow-blur, shadow-spread), drawn as levels 1 to 3", scheme, s.Name))
+		}
+	}
+	return lines
+}
+
+var lengthWord = regexp.MustCompile(`^(-?(?:\d+\.?\d*|\.\d+))([a-z]*)$`)
+
+// recipe is a shadow at a level as the recipe at level 1: its outer layer of the widest blur, each length divided by
+// the level's factor; false for a value with no such layer.
+func recipe(v string, by float64) (map[string]string, bool) {
+	if strings.TrimSpace(v) == "none" {
+		return map[string]string{"shadow-color": "transparent", "shadow-offset": "0 0", "shadow-blur": "0", "shadow-spread": "0"}, true
+	}
+	var best []string
+	var color string
+	widest := -1.0
+	for _, layer := range strings.Split(commas(v), "\x00") {
+		var lens, rest []string
+		for _, w := range fields(strings.TrimSpace(layer)) {
+			if lengthWord.MatchString(w) {
+				lens = append(lens, w)
+			} else {
+				rest = append(rest, w)
+			}
+		}
+		if len(lens) < 2 || len(lens) > 4 || len(rest) > 1 || slices.Contains(rest, "inset") {
+			continue
+		}
+		lens = append(lens, "0", "0")[:4]
+		blur, _ := length(lens[2])
+		if blur >= widest {
+			widest, best, color = blur, lens, cmp.Or(strings.Join(rest, ""), "currentColor")
+		}
+	}
+	if best == nil {
+		return nil, false
+	}
+	at := func(w string) string {
+		g := lengthWord.FindStringSubmatch(w)
+		n, _ := strconv.ParseFloat(g[1], 64)
+		if n == 0 {
+			return "0"
+		}
+		return num(n/by) + g[2]
+	}
+	return map[string]string{"shadow-color": color, "shadow-offset": at(best[0]) + " " + at(best[1]), "shadow-blur": at(best[2]),
+		"shadow-spread": at(best[3])}, true
+}
+
+// commas is a value with its commas outside functions as NUL, the layers of a shadow apart.
+func commas(v string) string {
+	b, depth := []byte(v), 0
+	for i, c := range b {
+		switch {
+		case c == '(':
+			depth++
+		case c == ')':
+			depth--
+		case c == ',' && depth == 0:
+			b[i] = 0
+		}
+	}
+	return string(b)
+}
+
+// length is a corner or a blur in px: a length of px or rem, 0, or a radius of the catalog; false for another value.
+func length(v string) (float64, bool) {
+	v = strings.TrimSpace(v)
+	if r, ok := Catalog.Radii[v]; ok {
+		v = r
+	}
+	g := lengthWord.FindStringSubmatch(v)
+	if g == nil {
+		return 0, false
+	}
+	n, _ := strconv.ParseFloat(g[1], 64)
+	switch g[2] {
+	case "px":
+		return n, true
+	case "rem":
+		return n * 16, true
+	case "":
+		return 0, n == 0
+	}
+	return 0, false
+}
+
+// elevated is a theme document raised by Elevate and Relevel, with the lines of what changed; false for none.
+func elevated(doc map[string]json.RawMessage) ([]string, bool) {
+	schemes := map[string]map[string]string{}
+	for _, k := range []string{"tokens", "light", "dark"} {
+		var m map[string]string
+		if doc[k] != nil && json.Unmarshal(doc[k], &m) == nil {
+			schemes[k] = m
+		}
+	}
+	var radius string
+	_ = json.Unmarshal(doc["radius"], &radius)
+	lines, round := Elevate(schemes, radius)
+	for k, m := range schemes {
+		if len(lines) > 0 {
+			doc[k], _ = json.Marshal(m)
+		}
+	}
+	if round != nil && doc["roundness"] == nil {
+		doc["roundness"], _ = json.Marshal(*round)
+	}
+	var css string
+	changed := len(lines) > 0
+	if json.Unmarshal(doc["css"], &css) == nil {
+		if c := Relevel(css); c != css {
+			doc["css"], _ = json.Marshal(c)
+			changed = true
+		}
+	}
+	return lines, changed
+}
+
 // lift takes out of a theme the tokens deck no longer reads and the parts that are surfaces now, and names each;
 // any other text as it is.
 func lift(raw []byte) ([]byte, []string) {
@@ -222,7 +450,7 @@ func lift(raw []byte) ([]byte, []string) {
 	if json.Unmarshal(raw, &doc) != nil {
 		return raw, nil
 	}
-	var out []string
+	out, changed := elevated(doc)
 	edit := func(key string, f func(map[string]json.RawMessage)) {
 		var m map[string]json.RawMessage
 		if doc[key] == nil || json.Unmarshal(doc[key], &m) != nil {
@@ -291,7 +519,7 @@ func lift(raw []byte) ([]byte, []string) {
 			m["tabs"], _ = json.Marshal(tabs)
 		}
 	})
-	if len(out) == 0 {
+	if len(out) == 0 && !changed {
 		return raw, nil
 	}
 	b, err := json.Marshal(doc)
@@ -395,7 +623,7 @@ func (t *Theme) Wear(name, lang string) Look {
 		}
 		for _, s := range slices.Sorted(maps.Keys(Catalog.Corners)) {
 			if toks[s+"-radius"] == "" {
-				fmt.Fprintf(&b, "  --deck-%s-radius: %s;\n", s, Catalog.Corners[s][l.Radius])
+				fmt.Fprintf(&b, "  --deck-%s-radius: %s;\n", s, t.cornerOf(s, l.Radius, true))
 			}
 		}
 		for _, n := range slices.Sorted(maps.Keys(Catalog.Standard)) {
@@ -435,6 +663,14 @@ func (t *Theme) Wear(name, lang string) Look {
 	return l
 }
 
+// cornerOf is a surface's corners by the table of its radius, or by its role for a theme that sets its roundness.
+func (t *Theme) cornerOf(surface, radius string, css bool) string {
+	if (surface == "block" || surface == "panel") && t.Roundness != nil {
+		return t.corner(surface, css)
+	}
+	return Catalog.Corners[surface][radius]
+}
+
 func (d tokenDef) of(scheme string) string {
 	if scheme == "dark" {
 		return d.Dark
@@ -472,8 +708,8 @@ func (l *Look) resolve(t *Theme, worn map[string]map[string]string) map[string]m
 		for _, lvl := range []string{"1", "2", "3"} {
 			r.cs.tokens["shadow-"+lvl] = level(toks, lvl, false)
 		}
-		for s, corners := range Catalog.Corners {
-			v := cmp.Or(toks[s+"-radius"], corners[l.Radius])
+		for s := range Catalog.Corners {
+			v := cmp.Or(toks[s+"-radius"], t.cornerOf(s, l.Radius, false))
 			if Catalog.Radii[v] != "" {
 				v = scale(v)
 			}

@@ -11,7 +11,7 @@ import (
 // paced is a theme as a deck before the motion tokens stored it: its durations, two of them one token now, and its
 // CSS reading one.
 const paced = `{"version": 1, "title": {"en": "Paced"}, "mood": "m",
-  "tokens": {"duration-press": "100ms", "panel-radius": "24px", "duration-hover": "90ms", "duration-island-grow": "600ms"},
+  "tokens": {"duration-press": "100ms", "tile-gap": "24px", "duration-hover": "90ms", "duration-island-grow": "600ms"},
   "dark": {"duration-travel": "400ms"},
   "css": ".button { transition-duration: var(--duration-travel); }\n"}`
 
@@ -38,10 +38,10 @@ func TestAStoredThemeReadsItsMotionTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 	if doc.Tokens["motion-quick"] != "90ms" || doc.Tokens["motion-spring"] != "600ms" || doc.Dark["motion-move"] != "400ms" ||
-		doc.Tokens["panel-radius"] != "24px" || strings.Contains(l.Text, "duration-") {
+		doc.Tokens["tile-gap"] != "24px" || strings.Contains(l.Text, "duration-") {
 		t.Fatalf("the durations are the motion tokens, the hover's over the press's: %s", l.Text)
 	}
-	if strings.Index(l.Text, "panel-radius") > strings.Index(l.Text, "motion-quick") {
+	if strings.Index(l.Text, "tile-gap") > strings.Index(l.Text, "motion-quick") {
 		t.Fatalf("a token stands in the place of the duration it was: %s", l.Text)
 	}
 	if !strings.Contains(doc.CSS, "var(--motion-move)") {

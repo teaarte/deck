@@ -38,7 +38,7 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	if doc.Tokens["attention-done"] != "#2e9e6b" || doc.Tokens["cockpit"] != "" || doc.Tokens["widget-row-gap"] != "" ||
-		doc.Tokens["panel-radius"] != "24px" || doc.Light["text-2"] != "#374151" {
+		doc.Tokens["panel-radius"] != "" || doc.Light["text-2"] != "#374151" {
 		t.Fatalf("the running dot's colour is the token attention-done, the gone tokens are dropped: %s", l.Text)
 	}
 	for _, gone := range []string{"asks", "running", "today", "data-big", "turn-step", "toast", "coral"} {
@@ -51,9 +51,9 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 	}
 
 	e.Must("deck.theme_save", map[string]any{"name": "big", "text": `{"version": 1, "title": {"en": "Big"}, "mood": "m",
-		"tokens": {"island-calm": "44px", "attention-ask": "#5b62f9", "dock": "64px", "motion-quick": "90ms"}}`}, nil)
+		"tokens": {"attention-ask": "#5b62f9", "motion-quick": "90ms"}}`}, nil)
 	e.Must("deck.theme_get", map[string]any{"name": "big"}, &l)
-	for _, want := range []string{"--deck-island-calm: 44px;", "--deck-attention-ask: #5b62f9;", "--deck-dock: 64px;",
+	for _, want := range []string{"--deck-island-calm: 36px;", "--deck-attention-ask: #5b62f9;", "--deck-dock: 56px;",
 		"--deck-motion-quick: 90ms;", "--deck-chip: 20px;", "--deck-island-grown: 420px;", "--deck-motion-spring: 520ms;",
 		"--deck-attention-error: var(--mantine-color-red-6);", "--deck-round-radius: 32px;", "--deck-block-radius: 14px;",
 		"--deck-panel-radius: 20px;", "--deck-host-border-radius-lg: var(--deck-block-radius);",

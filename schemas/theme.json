@@ -132,7 +132,7 @@
       "--border-width-regular": {"light": "1px", "dark": "1px"},
       "--shadow-hairline": {"light": "var(--ring)", "dark": "var(--ring)"},
       "--shadow-sm": {"light": "var(--shadow-1)", "dark": "var(--shadow-1)"},
-      "--shadow-md": {"light": "var(--shadow)", "dark": "var(--shadow)"},
+      "--shadow-md": {"light": "var(--shadow-2)", "dark": "var(--shadow-2)"},
       "--shadow-lg": {"light": "var(--shadow-3)", "dark": "var(--shadow-3)"}
     },
     "tokens": {

@@ -20,24 +20,27 @@ asks, as a theme of its own name.
    on canvas, body, panel, block, dialog and tabs with every accent: give those tokens as #hex, rgb() or color-mix().
    deck draws every surface by its material in the tokens: the page behind (`canvas`, `meadow`, the
    pictures), a panel of the menu, the screen and the chat (`panel`), a block (`block`), a card of a module (`tile`),
-   a dialog, sheet or menu (`dialog`) and the tabs (`tabs`). A material is its fill (a color or a gradient),
-   `<surface>-radius` (0, xs..xl or a length), `<surface>-shadow` (a box-shadow) and, for a panel and the tabs of a
-   screen, `<surface>-blur` (how much it blurs the page behind it, a length). A dialog, a menu and the tab bar of a
-   phone float over the page and blur nothing: give them a fill that reads on its own.
+   a dialog, sheet or menu (`dialog`) and the tabs (`tabs`). A material is its fill (a color or a gradient) and, for
+   a panel and the tabs of a screen, `<surface>-blur` (how much it blurs the page behind it, a length). A dialog, a
+   menu and the tab bar of a phone float over the page and blur nothing: give them a fill that reads on its own.
+   Shadows and corners are set once for every surface. `edge` is the thin edge of each (a box-shadow, a hairline by
+   default); the one shadow recipe is `shadow-color`, `shadow-offset` (x and y), `shadow-blur` and `shadow-spread`
+   at level 1, and deck draws level 2 at twice its lengths and level 3 at four times: a block and a card wear level
+   1, a panel and the composer 2, a dialog, a menu and the island 3. A blur of 0 is a hard shadow. `roundness` (0 to
+   2, 1 by default) scales every corner at once; 0 squares them all.
 3. `mood` is the style of pictures in this theme in one or two sentences — the covers of modules are drawn by it,
    each kept for its theme (Covers below).
 4. The cards of modules have their own tokens: `tile` (a card without a cover), `tile-shade`, `tile-text`,
    `widget-card` (a card that shows the view of its module without a cover;
    a soft color by the module's name when empty — give each theme its own rather than white; with a cover the view
-   stands on a veil over it), `tile-icon`, `tile-shadow`, `tile-lift`, and of their grid
-   `tile-min`, `tile-height`, `tile-gap` (one cell: a card stands on whole cells); classes `.widget` (the view of a
+   stands on a veil over it), `tile-icon`, `tile-lift`, and the space of their grid `tile-gap`; classes `.widget` (the view of a
    module in its card) and `.placing` (a card while the owner places the tiles); `meadow` is the ground at the foot
    of the page. Text on a card without a cover needs 4.5:1 under the last stop of its shade.
-5. The attention and the sizes are tokens too: `attention-ask` (what waits for the owner: the island's dot, the
+5. The attention is tokens too: `attention-ask` (what waits for the owner: the island's dot, the
    dock's badge; the device's accent by default, and a warn chip or stat wears the accent's light), `attention-error`,
-   `attention-done` (the dot after a work and of a running module, 3:1 on body), the island's `island-calm`,
-   `island-radius` (its corners while calm, a pill by default; the grown island and Today take theirs in proportion)
-   and `island-grown`, `dock`, `chip`, `stat-icon`. The island stays black.
+   `attention-done` (the dot after a work and of a running module, 3:1 on body), and the island's `island-radius`
+   (its corners while calm, a pill by default; the grown island and Today take theirs in proportion). The island
+   stays black. The sizes of parts (the island, the dock, chips, cards, the side panel) are deck's, from its scales.
    Every move of the client is timed by the motion tokens: the durations `motion-quick` (a press, a hover),
    `motion-base` (a fade, a dialog), `motion-move` (a screen or card moving, a block rising), `motion-spring` (the
    island) and `motion-loop` (one beat of a pulse), and the easings `ease-out`, `ease-in-out` and `ease-spring`.
@@ -49,11 +52,12 @@ asks, as a theme of its own name.
    The chat: `.message` (`.bubble` the owner's, `.chat-link` a link of a reply), `.turn` with `.turn-head` and
    `.turn-log`, `.suggest`, `.chat-ask` (a yes it waits for), `.question`, `.cut` (a reply that
    broke off), `.told` (deck's line of how a work from the topic went), `.composer` with `.attached` (a file put
-   in before sending) and `.hearing` (the voice being recorded). The side panel of a module's screen is `.side` (`.side-sheet` on a phone, `side` and
-   `side-width` its tokens); `.empty` the words of a block with nothing, `.pending` what loads, `.sheet` a sheet
+   in before sending) and `.hearing` (the voice being recorded). The side panel of a module's screen is `.side` (`.side-sheet` on a phone, `side` its
+   token); `.empty` the words of a block with nothing, `.pending` what loads, `.sheet` a sheet
    from the edge; parts `empty` and `pending` style them without CSS, and `placing` is the color of the
-   free cells while the owner places the tiles. Radius `0` squares all of them already, the round chips, dots, badges
-   and avatars too: the corners come from the catalog's `corners` by the theme's radius.
+   free cells while the owner places the tiles. Roundness 0 squares all of them already, the round chips, dots,
+   badges and avatars too. CSS reads the shadows as `--shadow-1`..`--shadow-3`, the edge as `--ring` and the corners
+   as `--corner-control`, `--corner-inner`, `--corner-block`, `--corner-panel`, `--corner-dialog` and `--corner-pill`.
 7. `deck.theme_check` with the text names every problem; fix them all, then `deck.theme_save`. Its answer
    gives two preview addresses, light and dark: give them to the owner as links. Look at it before the owner
    does: `screen_capture` with `theme` and `scheme` draws a screen in it (the tiles `#/`, Today `#/deck/cockpit`, a

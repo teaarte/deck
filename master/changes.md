@@ -1802,3 +1802,9 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   by role; a module past its daily budget is refused on free models too, with no ask of money.
   Modules: a `draft` that starts with `=` becomes a plain text; a script that names a connection the owner turned off
   calls its role (`@text`, ...) instead.
+- 2026-12-12: a theme sets its shadows once, as one recipe per scheme (`shadow-color`, `shadow-offset`, `shadow-blur`,
+  `shadow-spread`) and an `edge`, and deck draws levels 1 to 3 from it, read in a theme's CSS as `--shadow-1..3`;
+  one `roundness` (0 to 2, 1 by default) scales every corner, read as `--corner-control`, `-inner`, `-block`,
+  `-panel`, `-dialog` and `-pill`; the catalog holds the scales of spacing, controls, icons, type and weights. A
+  custom block reads `--shadow-lg` too.
+  Modules: nothing.

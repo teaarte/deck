@@ -20,19 +20,21 @@ import (
 
 // Theme is a theme as its document holds it.
 type Theme struct {
-	Version int                          `json:"version"`
-	Title   map[string]string            `json:"title"`
-	Mood    string                       `json:"mood"`
-	Schemes []string                     `json:"schemes,omitempty"`
-	Accent  string                       `json:"accent,omitempty"`
-	Font    Font                         `json:"font"`
-	Radius  string                       `json:"radius,omitempty"`
-	Density string                       `json:"density,omitempty"`
-	Tokens  map[string]string            `json:"tokens,omitempty"`
-	Light   map[string]string            `json:"light,omitempty"`
-	Dark    map[string]string            `json:"dark,omitempty"`
-	Parts   map[string]map[string]string `json:"parts,omitempty"`
-	CSS     string                       `json:"css,omitempty"`
+	Version int               `json:"version"`
+	Title   map[string]string `json:"title"`
+	Mood    string            `json:"mood"`
+	Schemes []string          `json:"schemes,omitempty"`
+	Accent  string            `json:"accent,omitempty"`
+	Font    Font              `json:"font"`
+	Radius  string            `json:"radius,omitempty"`
+	// Roundness scales every corner of the one table; nil reads it from Radius.
+	Roundness *float64                     `json:"roundness,omitempty"`
+	Density   string                       `json:"density,omitempty"`
+	Tokens    map[string]string            `json:"tokens,omitempty"`
+	Light     map[string]string            `json:"light,omitempty"`
+	Dark      map[string]string            `json:"dark,omitempty"`
+	Parts     map[string]map[string]string `json:"parts,omitempty"`
+	CSS       string                       `json:"css,omitempty"`
 	// Retired are the names deck no longer reads that Parse left out of a theme, each with what stands for it now.
 	Retired []string `json:"-"`
 }
@@ -77,6 +79,7 @@ type partDef struct {
 var Catalog struct {
 	Standard map[string]tokenDef          `json:"standard"`
 	Radii    map[string]string            `json:"radii"`
+	Scales   scales                       `json:"scales"`
 	Corners  map[string]map[string]string `json:"corners"`
 	Tokens   map[string]tokenDef          `json:"tokens"`
 	Vars     map[string]string            `json:"vars"`
@@ -350,25 +353,45 @@ func (t *Theme) Wear(name, lang string) Look {
 		}
 		*f = v
 	}
+	if t.roundness() == 0 {
+		l.Radius = "0"
+	}
 	var b strings.Builder
+	t.steps(&b)
 	worn := map[string]map[string]string{}
 	for _, scheme := range t.Schemes {
 		toks := t.tokens(scheme)
+		if len(fields(toks["shadow-offset"])) != 2 {
+			l.Problems = append(l.Problems, fmt.Sprintf("%s: shadow-offset: %q is no offset: two lengths, x and y", scheme, toks["shadow-offset"]))
+			toks["shadow-offset"] = Catalog.Tokens["shadow-offset"].of(scheme)
+		}
 		b.WriteString(roots[scheme] + " {\n")
+		checked := map[string]string{}
 		for _, n := range slices.Sorted(maps.Keys(toks)) {
 			if toks[n] == "" {
 				continue
 			}
+			toks[n] = inline(toks[n], toks)
 			v, err := Value(toks[n])
 			if err != nil {
 				l.Problems = append(l.Problems, fmt.Sprintf("%s: %s: %v", scheme, n, err))
-				toks[n] = Catalog.Tokens[n].of(scheme)
+				toks[n] = inline(Catalog.Tokens[n].of(scheme), toks)
+				if Catalog.Tokens[n].Var == "" {
+					checked[n], _ = Value(toks[n])
+				}
 				continue
 			}
 			if strings.HasSuffix(n, "-radius") {
 				v = radius(v)
 			}
+			if Catalog.Tokens[n].Var == "" {
+				checked[n] = v
+				continue
+			}
 			fmt.Fprintf(&b, "  %s: %s;\n", Catalog.Tokens[n].Var, v)
+		}
+		for _, k := range slices.Sorted(maps.Keys(Catalog.Scales.Shadows)) {
+			fmt.Fprintf(&b, "  --mantine-shadow-%s: %s;\n", k, level(checked, Catalog.Scales.Shadows[k], true))
 		}
 		for _, s := range slices.Sorted(maps.Keys(Catalog.Corners)) {
 			if toks[s+"-radius"] == "" {
@@ -403,7 +426,7 @@ func (t *Theme) Wear(name, lang string) Look {
 			fmt.Fprintf(&b, "%s %s { %s; }\n", Root, def.Selector, strings.Join(rules, "; "))
 		}
 	}
-	l.Tokens = l.resolve(worn)
+	l.Tokens = l.resolve(t, worn)
 	rules, problems := Compile(t.CSS)
 	b.WriteString(rules)
 	l.CSS = b.String()
@@ -424,16 +447,18 @@ func Host(standard string) string { return "--deck-host-" + strings.TrimPrefix(s
 
 // resolve gives the standard tokens of each scheme as values: deck's tokens, the accent, the palette and the radii in
 // them resolved, a color reduced to its hex. A scheme the theme lacks takes the other's.
-func (l *Look) resolve(worn map[string]map[string]string) map[string]map[string]string {
+func (l *Look) resolve(t *Theme, worn map[string]map[string]string) map[string]map[string]string {
+	f := t.roundness()
 	scale := func(k string) string {
-		if l.Radius == "0" {
-			return Catalog.Radii["0"]
-		}
-		return Catalog.Radii[k]
+		r, _ := px(Catalog.Radii[k])
+		return num(r*f) + "px"
 	}
-	vars := map[string]string{"radius": scale(l.Radius), "font-text": l.Font.Text}
+	vars := map[string]string{"radius": t.corner("control", false), "font-text": l.Font.Text}
 	for _, k := range []string{"xs", "sm", "md", "lg", "xl"} {
 		vars["radius-"+k] = scale(k)
+	}
+	for role := range Catalog.Scales.Corner {
+		vars["corner-"+role] = t.corner(role, false)
 	}
 	accent := cmp.Or(l.Accent, Palette.Accents[0])
 	out := map[string]map[string]string{}
@@ -444,6 +469,9 @@ func (l *Look) resolve(worn map[string]map[string]string) map[string]map[string]
 		}
 		r := &resolver{cs: colors{tokens: maps.Clone(toks), accent: accent}}
 		maps.Copy(r.cs.tokens, vars)
+		for _, lvl := range []string{"1", "2", "3"} {
+			r.cs.tokens["shadow-"+lvl] = level(toks, lvl, false)
+		}
 		for s, corners := range Catalog.Corners {
 			v := cmp.Or(toks[s+"-radius"], corners[l.Radius])
 			if Catalog.Radii[v] != "" {

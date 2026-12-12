@@ -38,6 +38,9 @@ var (
 func variable(name string) (string, error) {
 	n := strings.TrimPrefix(name, "--")
 	if t, ok := Catalog.Tokens[n]; ok {
+		if t.Var == "" {
+			return "", fmt.Errorf("%s is the recipe of deck's shadows, no variable: read the shadows as --shadow-1..3 and the edge as --ring", name)
+		}
 		return t.Var, nil
 	}
 	if v, ok := Catalog.Vars[n]; ok {

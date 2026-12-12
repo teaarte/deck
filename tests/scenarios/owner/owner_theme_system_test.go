@@ -1,0 +1,81 @@
+package owner
+
+import (
+	"strings"
+	"testing"
+
+	"deck2/tests/harness"
+)
+
+// hard is a theme of one hard shadow recipe, a pixel's, and no roundness.
+const hard = `{"version": 1, "title": {"en": "Hard"}, "mood": "m", "roundness": 0,
+  "tokens": {"shadow-color": "#000000", "shadow-offset": "4px 4px", "shadow-blur": "0", "shadow-spread": "0", "edge": "0 0 0 2px var(--text)"},
+  "css": ".button { box-shadow: var(--shadow-2); border-radius: var(--corner-block); }\n"}`
+
+// TestAThemeSetsItsShadowsAndRoundnessOnce: a theme sets one shadow recipe and its edge per scheme and deck draws the
+// three levels from it; one roundness factor scales every corner, 0 squares them all (SCR-028).
+func TestAThemeSetsItsShadowsAndRoundnessOnce(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Idle), harness.WithHome(t.TempDir()))
+
+	var check struct {
+		OK       bool
+		Problems []string
+	}
+	e.Must("deck.theme_check", map[string]any{"text": hard}, &check)
+	if !check.OK || len(check.Problems) > 0 {
+		t.Fatalf("a hard recipe and roundness 0 pass the check: %v", check.Problems)
+	}
+	e.Must("deck.theme_save", map[string]any{"name": "hard", "text": hard}, nil)
+	var l themeLook
+	e.Must("deck.theme_get", map[string]any{"name": "hard"}, &l)
+	at := func(n float64) string {
+		return map[float64]string{1: "calc(0.25rem * var(--mantine-scale))", 2: "calc(0.5rem * var(--mantine-scale))", 4: "calc(1rem * var(--mantine-scale))"}[n]
+	}
+	for _, want := range []string{
+		"--mantine-shadow-xs: " + at(1) + " " + at(1) + " 0 0 #000000;", "--mantine-shadow-sm: " + at(1) + " " + at(1) + " 0 0 #000000;",
+		"--mantine-shadow-md: " + at(2) + " " + at(2) + " 0 0 #000000;",
+		"--mantine-shadow-lg: " + at(4) + " " + at(4) + " 0 0 #000000;", "--mantine-shadow-xl: " + at(4) + " " + at(4) + " 0 0 #000000;",
+		"--deck-ring: 0 0 0 2px var(--mantine-color-text);", "--deck-shadow: var(--mantine-shadow-md);", "--deck-tile-shadow: var(--mantine-shadow-sm);",
+		"--deck-block-radius: 0px;", "--deck-panel-radius: 0px;", "--deck-round-radius: 0px;",
+	} {
+		if strings.Count(l.CSS, want) != 2 {
+			t.Fatalf("the hard theme wears %q in both schemes: %s", want, l.CSS)
+		}
+	}
+	for _, want := range []string{"--deck-corner-control: 0;", "--deck-corner-inner: 0;", "--deck-corner-block: 0;", "--deck-corner-panel: 0;",
+		"--deck-corner-dialog: 0;", "--deck-corner-pill: 0;", "--mantine-radius-xs: 0;", "--mantine-radius-xl: 0;",
+		"--mantine-radius-default: var(--deck-corner-control);", "box-shadow: var(--mantine-shadow-md);", "border-radius: var(--deck-corner-block);"} {
+		if !strings.Contains(l.CSS, want) {
+			t.Fatalf("roundness 0 squares every corner (%s): %s", want, l.CSS)
+		}
+	}
+	if l.Radius != "0" || strings.Contains(l.CSS, "--deck-edge") || strings.Contains(l.CSS, "--deck-shadow-color") {
+		t.Fatalf("a square theme tells the client radius 0, and the recipe is no variable: %q %s", l.Radius, l.CSS)
+	}
+	for k, want := range map[string]string{"--shadow-sm": "4px 4px 0 0 #000000", "--shadow-md": "8px 8px 0 0 #000000",
+		"--shadow-lg": "16px 16px 0 0 #000000", "--border-radius-md": "0", "--border-radius-full": "0"} {
+		if got := l.Tokens["dark"][k]; got != want {
+			t.Fatalf("a custom block reads %s as %q, not %q", k, got, want)
+		}
+	}
+
+	// A theme of nothing wears the catalog's recipe, its corners round and the scales on the grid.
+	e.Must("deck.theme_save", map[string]any{"name": "plain", "text": `{"version": 1, "title": {"en": "Plain"}, "mood": "m", "roundness": 0.5}`}, nil)
+	l = themeLook{}
+	e.Must("deck.theme_get", map[string]any{"name": "plain"}, &l)
+	for _, want := range []string{"--mantine-shadow-md: 0 calc(0.25rem * var(--mantine-scale)) calc(0.75rem * var(--mantine-scale)) calc(-0.25rem * var(--mantine-scale)) rgb(16 24 40 / 0.14);",
+		"--deck-corner-panel: calc(0.625rem * var(--mantine-scale));", "--deck-corner-pill: 9999px;", "--mantine-radius-md: calc(0.25rem * var(--mantine-scale));",
+		"--deck-control-sm: calc(2rem * var(--mantine-scale));", "--deck-icon-md: calc(1.25rem * var(--mantine-scale));", "--deck-icon-stroke: 1.75;",
+		"--deck-size-dock: calc(3.5rem * var(--mantine-scale));", "--deck-size-island-calm: calc(2.25rem * var(--mantine-scale));"} {
+		if !strings.Contains(l.CSS, want) {
+			t.Fatalf("a theme of nothing wears %q: %s", want, l.CSS)
+		}
+	}
+	if l.Radius == "0" || l.Tokens["light"]["--border-radius-full"] != "9999px" || l.Tokens["light"]["--border-radius-md"] != "4px" {
+		t.Fatalf("half the roundness halves the corners and keeps round parts round: %q %v", l.Radius, l.Tokens["light"])
+	}
+
+	e.Refused("deck.theme_save", map[string]any{"name": "bad", "text": `{"version": 1, "title": {"en": "Bad"}, "mood": "m", "dark": {"shadow-offset": "4px"}}`}, 422, "shadow-offset")
+	e.Refused("deck.theme_save", map[string]any{"name": "bad", "text": `{"version": 1, "title": {"en": "Bad"}, "mood": "m", "css": ".button { box-shadow: var(--edge); }"}`}, 422, "recipe of deck's shadows")
+}

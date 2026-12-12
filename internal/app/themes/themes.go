@@ -236,7 +236,7 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 
 type themeCheckIn struct {
 	Name string `opt:"" desc:"A saved theme to check"`
-	Text string `type:"text" opt:"" desc:"The JSON text of a theme to check without saving it"`
+	Text string `type:"text" opt:"" desc:"A theme's JSON to check, not saved"`
 }
 
 type checkOut struct {
@@ -286,7 +286,7 @@ func (s *Service) check(ctx context.Context, act registry.Actor, in themeCheckIn
 
 type themeSaveIn struct {
 	Name       string `desc:"The theme: lowercase letters, digits and -; a shipped theme's name puts the owner's over it"`
-	Text       string `type:"text" desc:"The whole JSON text of the theme by deck.theme_format_get"`
+	Text       string `type:"text" desc:"The JSON text of the theme by deck.theme_format_get"`
 	IfRevision int64  `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
 	Reason     string `opt:"" desc:"Why it changed"`
 }

@@ -31,6 +31,7 @@ func TestTheClientCheckCatchesItsOwnWays(t *testing.T) {
 		pick    = "a button picked by its command: the server names it by its role"
 		relabel = "web/src/chat/relabel.tsx"
 		picker  = "web/src/blocks/pick.tsx"
+		formats = "a date or number formatted outside lib/format.ts: format it by a function there"
 	)
 	all := []string{
 		"web/src/blocks/a.tsx:1: " + called,
@@ -41,6 +42,9 @@ func TestTheClientCheckCatchesItsOwnWays(t *testing.T) {
 		"web/src/blocks/namespace.ts:1: " + called,
 		picker + ":1: " + pick,
 		picker + ":2: " + pick,
+		"web/src/blocks/when.tsx:1: " + formats,
+		"web/src/blocks/when.tsx:2: " + formats,
+		"web/src/blocks/when.tsx:3: " + formats,
 		relabel + ":1: " + label,
 		relabel + ":2: " + label,
 		"web/src/lib/rpc.ts:1: " + called,

@@ -4,7 +4,7 @@ import { Badge, Code, Collapse, Group, Spoiler, Stack, Text, UnstyledButton } fr
 import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconChevronDown, IconChevronRight, IconMessage, IconTerminal2, IconTool } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action, Data } from '../lib/catalog.gen';
-import { formatted } from '../lib/format';
+import { dayHour, formatted, hour, moment } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionInput } from '../ui/actions/ActionInput';
@@ -15,7 +15,6 @@ import { scroller } from '../ui/Virtual';
 import { Markdown } from '../ui/Markdown';
 import { plain } from '../protocol/plain';
 import s from './log.module.css';
-import { locale } from '../lib/i18n';
 
 type Line = NonNullable<Data['lines']>[number];
 
@@ -48,9 +47,7 @@ function Raw({ text, mark }: { text: string; mark: string }) {
 function At({ at }: { at: string }) {
   const d = new Date(at);
   const today = d.toDateString() === new Date().toDateString();
-  const text = today ? d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    : d.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return <Text size="xs" c="dimmed" ml="auto" className="deck-fixed" title={d.toLocaleString(locale())}>{text}</Text>;
+  return <Text size="xs" c="dimmed" ml="auto" className="deck-fixed" title={moment(d)}>{today ? hour(d, true) : dayHour(d)}</Text>;
 }
 
 // Live is the head of a log still going: how long it runs and how many steps it made.

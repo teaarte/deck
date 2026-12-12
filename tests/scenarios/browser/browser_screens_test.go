@@ -618,6 +618,15 @@ func TestRealBrowserBoardMovesACardToALane(t *testing.T) {
 		}
 		return false
 	})
+	// A refused move puts the card back in its lane and says why beside it there.
+	b.eval(`(() => { const f = window.unrefused = window.fetch;
+  window.fetch = (u, o) => String(u).endsWith('/work.move') ? Promise.resolve(new Response('the lane is full', { status: 409 })) : f(u, o);
+  const dt = new DataTransfer(); const card = document.querySelector('[data-lane="doing"] [data-card]');
+		card.dispatchEvent(new DragEvent('dragstart', {dataTransfer: dt, bubbles: true}));
+		document.querySelector('[data-lane="todo"]').dispatchEvent(new DragEvent('drop', {dataTransfer: dt, bubbles: true})); return '' })()`)
+	b.until("the refused card back in its lane, why beside it", `document.querySelector('[data-lane="doing"] [data-card]') &&
+		document.querySelector('[data-failed-press]')?.innerText.includes('the lane is full')`)
+	b.eval(`(window.fetch = window.unrefused, '')`)
 	many := ""
 	for i := range 40 {
 		many += fmt.Sprintf(`{"title": "t%d", "status": "todo"}`+"\n", i)

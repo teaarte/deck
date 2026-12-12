@@ -488,6 +488,13 @@ func TestRealBrowserChatInput(t *testing.T) {
 	if !slices.Equal(names, []string{"dropped.txt", "image.png", "list.txt"}) {
 		t.Fatalf("the pasted and dropped files went with the message: %v", names)
 	}
+	// A file of the message is a badge of the smallest control step, as high as an xs control.
+	b.until("the files of the message as badges", `document.querySelectorAll('[data-message="owner"] [data-file-badge]').length === 3`)
+	if got := b.eval(`(() => { const box = document.body.appendChild(document.createElement('div')); box.style.height = 'var(--deck-control-xs)';
+		const xs = box.getBoundingClientRect().height; box.remove();
+		return [...document.querySelectorAll('[data-message="owner"] [data-file-badge]')].map((x) => Math.abs(x.getBoundingClientRect().height - xs) < 0.75 ? 'ok' : x.getBoundingClientRect().height + ' not ' + xs).join() })()`); got != "ok,ok,ok" {
+		t.Fatalf("a file badge stands at the xs control height: %s", got)
+	}
 
 	hover := func(sel string) {
 		b.call("browser_run_code_unsafe", map[string]any{"code": fmt.Sprintf(`async (page) => { await page.locator(%q).last().hover(); }`, sel)})

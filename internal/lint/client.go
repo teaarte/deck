@@ -23,13 +23,15 @@ var (
 	// commandPick is a comparison of a button's command: the client choosing what a button of the server means.
 	commandPick = regexp.MustCompile(`\.command\b\s*[!=]==?|[!=]==?\s*[\w.?]*\.command\b`)
 	// relabel is a button spread with a label of the client's own after it.
-	relabel  = regexp.MustCompile(`\{\s*\.\.\.\s*(?:[\w.]*\.)?(?:act|action|button)s?\b[^{}]*?\blabel\s*:|\bact\s*=\s*\{\s*\{\s*\.\.\.[^{}]*?\blabel\s*:`)
+	relabel = regexp.MustCompile(`\{\s*\.\.\.\s*(?:[\w.]*\.)?(?:act|action|button)s?\b[^{}]*?\blabel\s*:|\bact\s*=\s*\{\s*\{\s*\.\.\.[^{}]*?\blabel\s*:`)
+	// formats is a date or number written by the client itself: format.ts is the one place of them.
+	formats  = regexp.MustCompile(`\.toLocale(?:Date|Time)?String\(|\bnew\s+Intl\.|\bIntl\.\w+\([^)]*\)\s*\.format`)
 	locales  = regexp.MustCompile(`from\s*'[./]*locales/`)
 	keyWords = regexp.MustCompile(`\bt\(\s*['"][a-z_]+\.[a-z_]+['"]`)
 )
 
-// Client finds in the client a command called or named outside the parts that call, a label over a server's button,
-// words of its own beside deck's dictionary and a key of words that is not the English text.
+// Client finds in the client a command called or named outside the parts that call, a label over a server's button, its
+// own words or formats beside deck's dictionary and format.ts, and a key of words that is not the English text.
 func Client(root string) ([]Violation, error) {
 	return ClientOf(root, exceptions["label"], exceptions["pick"])
 }
@@ -68,6 +70,9 @@ func ClientOf(root string, labels, picked []string) ([]Violation, error) {
 		if !slices.Contains(callers, rel) {
 			find(commandCall, "a command called outside the live read, the screen and the press: read it live or press a button of the server")
 			find(commandName, "a command named by the client: its button comes from the server with the block's data")
+		}
+		if rel != "web/src/lib/format.ts" {
+			find(formats, "a date or number formatted outside lib/format.ts: format it by a function there")
 		}
 		find(locales, "words of the client's own: deck's are in internal/words")
 		find(keyWords, "a key of words that is not its English text")

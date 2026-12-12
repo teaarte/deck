@@ -49,6 +49,9 @@ type BoardData = NonNullable<Data['board']>;
 // button whose input is that field with the value of the lane, which on a phone picks the lane itself.
 function Board({ board, items }: { board: BoardData; items: Item[] }) {
   const [moved, setMoved] = useState<Record<string, string>>({});
+  // refused is why the last move of a card was refused, said beside it back in its lane until closed or moved again.
+  const [refused, setRefused] = useState<Record<string, string>>({});
+  const unsaid = (id: string) => setRefused(({ [id]: _, ...rest }) => rest);
   useEffect(() => setMoved({}), [items]);
   const shown = items;
   const mover = (it: Item) => it.actions?.find((a) => a.input === board.field);
@@ -59,12 +62,13 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
     const id = e.dataTransfer.getData('text/deck-item');
     const it = shown.find((x) => show(x.id) === id);
     if (!it || !mover(it) || laneOf(it) === lane) return;
+    unsaid(id);
     setMoved((m) => ({ ...m, [id]: lane }));
   };
-  const back = (id: string) => setMoved((m) => {
-    const { [id]: _, ...rest } = m;
-    return rest;
-  });
+  const back = (id: string, error: string) => {
+    setRefused((r) => ({ ...r, [id]: error }));
+    setMoved(({ [id]: _, ...rest }) => rest);
+  };
   // The one accent of the board is on the first card of the first lane that has one, never on a muted card.
   const lead = board.lanes.flatMap((l) => shown.filter((it) => laneOf(it) === l.value)).find((it) => it.tone !== 'muted');
   return (
@@ -78,7 +82,8 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
               const act = mover(it);
               const line = <Line it={it} quiet={it !== lead} />;
               if (!act) return <div key={show(it.id) || i} className={s.card} data-card={show(it.id)}>{line}</div>;
-              return <Moving key={show(it.id) || i} id={show(it.id)} act={act} field={board.field} to={moved[show(it.id)]} onBack={() => back(show(it.id))}>{line}</Moving>;
+              return <Moving key={show(it.id) || i} id={show(it.id)} act={act} field={board.field} to={moved[show(it.id)]}
+                refused={refused[show(it.id)]} onBack={(e) => back(show(it.id), e)} onSaid={() => unsaid(show(it.id))}>{line}</Moving>;
             })}
           </div>
         );
@@ -88,14 +93,16 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
 }
 
 // Moving is a card of a board that moves: dropped in a lane, to, it presses its button with the lane, busy while that
-// goes and why it failed beside it; a refused move puts it back.
-function Moving({ id, act, field, to, onBack, children }: { id: string; act: Action; field: string; to?: string; onBack: () => void; children: ReactNode }) {
+// goes; a refused move puts it back, why beside it there.
+function Moving({ id, act, field, to, refused, onBack, onSaid, children }: {
+  id: string; act: Action; field: string; to?: string; refused?: string; onBack: (error: string) => void; onSaid: () => void; children: ReactNode;
+}) {
   const { send, busy, error, clear } = usePress(act);
   useEffect(() => {
-    if (to) void send({ [field]: to }).then((r) => { if (r?.error) onBack(); });
+    if (to) void send({ [field]: to }).then((r) => { if (r?.error) onBack(r.error); });
   }, [to]);
   return (
-    <Failed error={error} onClose={clear}>
+    <Failed error={error || refused || ''} onClose={() => { clear(); onSaid(); }}>
       <div className={s.card} draggable data-card={id} aria-busy={busy || undefined}
         onDragStart={(e) => e.dataTransfer.setData('text/deck-item', id)}>{children}</div>
     </Failed>

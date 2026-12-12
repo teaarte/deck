@@ -212,7 +212,7 @@ export const Message = memo(function Message({ m }: { m: ChatMessage }) {
             {pictures.length > 0 && <Group gap={4} mb={6}>{pictures.map((f, i) => (
               <UnstyledButton key={f.id} onClick={() => setOpen(i)} aria-label={f.name} data-attached><Thumb it={f} size={72} /></UnstyledButton>
             ))}</Group>}
-            {files.length > 0 && <Group gap={4} mb={6}>{files.map((f) => <Badge key={f} size="sm" variant="white" leftSection={<IconPaperclip size={11} />}>{f}</Badge>)}</Group>}
+            {files.length > 0 && <Group gap={4} mb={6}>{files.map((f) => <Badge key={f} size="xs" variant="white" data-file-badge leftSection={<IconPaperclip size={11} />}>{f}</Badge>)}</Group>}
             <Text size="sm" className="deck-pre">{m.text}</Text>
           </div>
           <Group gap={4} wrap="nowrap" className={s.lineTools} data-line-tools><ReplyTo onReply={() => onReply(m.id)} /><Meta at={m.created_at} /></Group>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Text } from '@mantine/core';
 import type { Action } from '../../lib/catalog.gen';
+import type { Reply } from '../../screen/press';
 import { ActionInput } from './ActionInput';
 import { ConfirmModal } from './ConfirmModal';
 import { Failed } from './Failed';
@@ -18,11 +19,11 @@ export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon}
 export type Marks = Record<`data-${string}`, string | boolean | undefined>;
 
 // ActionButton is one button of a screen: it asks for its input or a confirmation first when it has one, and shows
-// why a press failed beside it. A primary is filled unless quiet.
-export function ActionButton({ act, params, inMenu, quiet, marks }: {
-  act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean; marks?: Marks;
+// why a press failed beside it. A primary is filled unless quiet; went hears the call's answer, as usePress says.
+export function ActionButton({ act, params, inMenu, quiet, marks, went }: {
+  act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean; marks?: Marks; went?: (r: Reply) => void;
 }) {
-  const { busy, label, send, error, said, clear } = usePress(act);
+  const { busy, label, send, error, said, clear } = usePress(act, went);
   const [typing, setTyping] = useState(false);
   const [asking, setAsking] = useState(false);
   // typed is what the owner typed for a button that also asks first, kept until the yes.

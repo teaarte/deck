@@ -219,3 +219,29 @@ func TestRealBrowserAWidgetWithoutItsSkinShowsTheSameDataAndButtons(t *testing.T
 	b.eval(`([...document.querySelectorAll('[data-widget-view] button')].find((x) => x.innerText === 'Tell').click(), '')`)
 	b.until("the widget's button presses through the port", `JSON.parse(document.querySelector('[data-foreign-heard]').innerText).some((x) => x.press && x.press.command === 'web.tell')`)
 }
+
+// TestRealBrowserACardKeepsItsWidgetWhileTheLanguageChanges: a module's card shows the widget it showed until its read in
+// the new language answers, never a blank card. spec: SCR-035
+func TestRealBrowserACardKeepsItsWidgetWhileTheLanguageChanges(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	e.Project("shelf", harness.WidgetsManifest)
+	e.Must("deck.record_upsert", map[string]any{"project": "shelf", "collection": "items", "records": harness.Jsonl(map[string]any{"name": "first", "n": 1})}, nil)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 900})
+	b.Open(e, "#/")
+	card := `document.querySelector('[data-widget-of="shelf"]')`
+	b.until("the card shows its widget", card+` && !`+card+`.querySelector('[data-widget-unread]') && `+card+`.innerText.includes('first')`)
+	// The card's reads are held back, so what it shows between the change and the new read stays in view.
+	b.eval(`(() => { window.held = []; const f = window.unheld = window.fetch;
+  window.fetch = (u, o) => String(u).endsWith('/deck.widget_get') && JSON.parse(o?.body ?? '{}').project === 'shelf'
+    ? new Promise((r) => window.held.push(() => r(f(u, o)))) : f(u, o); return '' })()`)
+	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
+	b.until("the page in Russian, the card's read in it asked", `document.documentElement.lang === 'ru' && window.held.length > 0`)
+	if got := b.eval(card + `.innerText.includes('first') || !!` + card + `.querySelector('[data-widget-unread]')`); got != "true" {
+		t.Fatalf("the card keeps what it showed, or its unread line, while its new read goes: %q", b.eval(card+`.innerText`))
+	}
+	b.eval(`(window.fetch = window.unheld, window.held.forEach((go) => go()), '')`)
+	b.until("the card read in Russian", card+`.innerText.includes('first') && !`+card+`.querySelector('[data-widget-unread]')`)
+}

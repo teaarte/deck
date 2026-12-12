@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Group, Stack, Text } from '@mantine/core';
+import { Group, Stack, Text } from '@mantine/core';
 import { useClickOutside, useLocalStorage, useMergedRef, useMutationObserver, useWindowEvent } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
+import type { Reply } from '../screen/press';
 import { openTopic } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
 import { useWidget } from '../lib/widget';
-import { run } from '../screen/press';
-import { ActionButton, actionIcon } from '../ui/actions/ActionButton';
+import { ActionButton } from '../ui/actions/ActionButton';
 import { Failed } from '../ui/actions/Failed';
 import { AskCard, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -179,7 +179,8 @@ export function Island() {
         </div>
         <div className={s.body} inert={!unfolded && !open}>
           <div className={s.inner}>
-            {showAsk && allowAll && <AllowAll act={allowAll} count={count} params={{ ask: left[0].id, also: left.slice(1).map((x) => x.id) }} />}
+            {showAsk && allowAll && <AllowAll act={allowAll} count={count} params={{ ask: left[0].id, also: left.slice(1).map((x) => x.id) }}
+              onGone={(got) => setWent((w) => [...w, ...got])} />}
             {showAsk && <AskCard key={ask.id} ask={ask} className={s.card} onGone={() => setWent((l) => [...l, ask.id])} />}
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
@@ -195,13 +196,15 @@ export function Island() {
   );
 }
 
-// AllowAll is the head of the stack of asks: how many wait and the one press that allows each a press may answer.
-function AllowAll({ act, count, params }: { act: Action; count: number; params: Record<string, unknown> }) {
+// AllowAll is the head of the stack of asks: how many wait and the one press that allows each a press may answer; the
+// asks its answer names answered leave the stack at once.
+function AllowAll({ act, count, params, onGone }: { act: Action; count: number; params: Record<string, unknown>; onGone: (ids: number[]) => void }) {
   const { t } = useTranslation();
+  const went = (r: Reply) => onGone((r.result as { answered?: number[] } | undefined)?.answered ?? []);
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" className={s.stackHead} data-allow-all>
       <Text size="xs" fw={700} c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>
-      <div className={s.allowAll}><ActionButton act={act} params={params} /></div>
+      <div className={s.allowAll}><ActionButton act={act} params={params} went={went} /></div>
     </Group>
   );
 }
@@ -222,7 +225,8 @@ function AutoOff({ act, line }: { act: Action; line: string }) {
   );
 }
 
-// NoteCard is a line of Today the island grows into: its words and the server's buttons; a press that went folds it.
+// NoteCard is a line of Today the island grows into: its words and the server's buttons, filled; a press whose call
+// went folds it.
 function NoteCard({ line, className, onDone }: { line: Line; className?: string; onDone: () => void }) {
   return (
     <Stack gap={8} className={className} data-island-note={line.kind} data-tone={line.tone}>
@@ -233,26 +237,7 @@ function NoteCard({ line, className, onDone }: { line: Line; className?: string;
           {line.text && <Text size="sm" c="var(--deck-text-2)" className="deck-wrap">{line.text}</Text>}
         </Stack>
       </Group>
-      <Group gap={6}>{(line.actions ?? []).map((a, i) => <NoteButton key={i} act={a} onDone={onDone} />)}</Group>
+      <Group gap={6}>{(line.actions ?? []).map((a, i) => <ActionButton key={i} act={{ ...a, primary: true }} went={onDone} />)}</Group>
     </Stack>
-  );
-}
-
-// NoteButton presses a button of a line once, without waiting for the run it starts, and says why it failed.
-function NoteButton({ act, onDone }: { act: Action; onDone: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const send = async () => {
-    setBusy(true);
-    setError('');
-    const r = await run(act);
-    setBusy(false);
-    if (r.error) setError(r.error);
-    else onDone();
-  };
-  return (
-    <Failed error={error} onClose={() => setError('')}>
-      <Button size="xs" variant="filled" loading={busy} leftSection={actionIcon(act)} data-verb={act.verb} onClick={() => void send()}>{act.label}</Button>
-    </Failed>
   );
 }

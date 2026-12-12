@@ -40,7 +40,14 @@ func TestRealBrowserANewAskOnlyCountsWhileOneWaits(t *testing.T) {
 
 	post("c")
 	b.until("the stack of two with Allow all", count+` === '2' && `+islandEl+`.querySelector('[data-allow-all] button')?.checkVisibility()`)
+	// The island's reads are held back: the asks Allow all answered leave the stack by its answer alone.
+	b.eval(`(() => { window.held = []; const f = window.unheld = window.fetch;
+  window.fetch = (u, o) => String(u).endsWith('/deck.widget_get') && JSON.parse(o?.body ?? '{}').widget === 'island'
+    ? new Promise((r) => window.held.push(() => r(f(u, o)))) : f(u, o); return '' })()`)
 	b.press(`[data-island] [data-allow-all] button`)
+	b.until("Allow all takes the asks it answered out of the stack before the island reads again", `!`+islandEl+`.querySelector('[data-island-count]') &&
+		!`+islandEl+`.querySelector('[data-ask]') && !`+islandEl+`.querySelector('[data-allow-all]')`)
+	b.eval(`(window.fetch = window.unheld, window.held.forEach((go) => go()), '')`)
 	b.until("Allow all allows both, the island calm", `!`+islandEl+`.querySelector('[data-island-count]') && `+islandEl+`.dataset.island !== 'ask' && `+islandStill)
 	if as := e.Asks(); len(as) != 0 {
 		t.Fatalf("Allow all answers every ask of the stack: %+v", as)

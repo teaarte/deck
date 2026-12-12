@@ -25,6 +25,9 @@ export const day = (d: Date, o: { utc?: boolean; weekday?: boolean } = {}): stri
 export const hour = (d: Date, seconds = false): string =>
   d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) });
 
+// dayHour is a short date with its time of day, such as 12 Dec, 06:14.
+export const dayHour = (d: Date): string => d.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
 // number is a number in the locale of the device with at most digits after the point.
 export const number = (n: number, digits = 2): string => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(n);
 

@@ -23,9 +23,9 @@ async function ended(done: Reply): Promise<{ failed: string; said: string }> {
   return { failed: '', said: end.state === 'done' ? lineOf(end.result) : '' };
 }
 
-// usePress presses a button once at a time: busy while its press and run go, error why either failed, said the line
-// its run's result ended with for SAID ms. A press that holds steps its part of the screen aside once it went.
-export function usePress(act: Action) {
+// usePress presses a button once at a time: busy while its press and run go, error why either failed, said its run's
+// line for SAID ms. A press that holds steps its part aside once it went; went hears the call's answer before its run.
+export function usePress(act: Action, went?: (r: Reply) => void) {
   const ctx = useBlockContext();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -49,6 +49,7 @@ export function usePress(act: Action) {
     try {
       const r = await press(ctx, act, input, key.current.for(input));
       key.current.answered(r.lost);
+      if (!r.error && !r.gone) went?.(r);
       // A press on what is over already tells nothing: its screen reads anew.
       const end = r.gone ? { failed: '', said: '' } : r.error ? { failed: r.error, said: '' } : await ended(r);
       const failed = end.failed;

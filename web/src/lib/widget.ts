@@ -89,7 +89,8 @@ export function useWidget<T>(input: Record<string, unknown>, o: { partial?: bool
   }
   const it = r;
   useEffect(() => {
-    if (o.off) return;
+    // A reading made for a reader that is off goes once no reader uses it.
+    if (o.off) return () => { if (!it.users && reads.get(key) === it) reads.delete(key); };
     reads.set(key, it);
     if (it.users++ === 0) it.start();
     return () => {
@@ -99,12 +100,12 @@ export function useWidget<T>(input: Record<string, unknown>, o: { partial?: bool
     };
   }, [it, key, o.off]);
   const seen = useSyncExternalStore(it.listen, () => it.seen);
-  // A reader shows what it showed last until its new read answers.
-  const shown = useRef<Seen>(undefined);
-  if (seen.read) shown.current = seen;
-  const at = seen.read ? seen : shown.current ?? seen;
+  // A reader shows what it showed last, its store too, until its new read answers.
+  const shown = useRef<{ seen: Seen; store: Store }>(undefined);
+  if (seen.read) shown.current = { seen, store: it.store };
+  const { seen: at, store } = seen.read ? shown.current! : shown.current ?? { seen, store: it.store };
   return {
-    store: it.store,
+    store,
     value: (at.data as { value?: Partial<T> } | undefined)?.value ?? EMPTY,
     actions: at.node?.widget?.actions ?? NONE,
     read: at.read,

@@ -29,7 +29,11 @@ func TestRealBrowserFirstRun(t *testing.T) {
 		!('grown' in document.querySelector('[data-island]').dataset)`)
 	b.press(`[data-island-pill]`)
 	b.until("a press grows it into the setup again", `document.querySelector('[data-island] [data-island-note="setup"] button')`)
+	// The line's button presses through the press path: its call carries the key of the press.
+	b.eval(`(() => { window.setupKeys = []; const f = window.fetch;
+  window.fetch = (u, o) => { if (String(u).endsWith('/deck.chat_send')) window.setupKeys.push(new Headers(o?.headers).get('Deck-Key') ?? ''); return f(u, o); }; return '' })()`)
 	b.press(`[data-island] [data-island-note="setup"] button`)
+	b.until("the setup's call carries the key of its press", `window.setupKeys.length === 1 && window.setupKeys[0].length === 32`)
 	b.until("its button opens the chat with Deki on the first setup", `document.querySelector('[data-chat-input]')?.checkVisibility() &&
 		document.body.innerText.includes('First setup of deck') && !document.querySelector('[data-island-note]')`)
 	b.Open(e, "#/deck/cockpit")

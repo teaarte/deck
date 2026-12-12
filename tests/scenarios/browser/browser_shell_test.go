@@ -207,9 +207,10 @@ func TestRealBrowserShell(t *testing.T) {
 		t.Fatalf("the screen fits the width of a phone: %s", got)
 	}
 	if got := b.eval(`(() => { const d = document.querySelector('[data-dock]').getBoundingClientRect();
-		return [innerHeight - d.bottom >= 14, d.left >= 0 && d.right <= innerWidth, [...document.querySelectorAll('[data-dock] [data-dock-active]')].map((x) => x.dataset.dockActive).join(','),
+		const gap = parseFloat(getComputedStyle(document.querySelector('[data-dock]').parentElement).paddingLeft);
+		return [gap > 0 && Math.abs(innerHeight - d.bottom - gap) < 1, d.left >= 0 && d.right <= innerWidth, [...document.querySelectorAll('[data-dock] [data-dock-active]')].map((x) => x.dataset.dockActive).join(','),
 			!!document.querySelector('[data-dock-active="web"][aria-current=page]'), !document.querySelector('[data-toolbar]'), document.querySelector('[data-phone-title]')?.innerText].join(' ') })()`); got != "true true web true true web" {
-		t.Fatalf("the dock at the foot of a phone, the module the owner is in marked there, the title of the module on top: %s", got)
+		t.Fatalf("the dock at the foot of a phone the shell's gap above it, the module the owner is in marked there, the title of the module on top: %s", got)
 	}
 	b.shot("shell-phone")
 	b.gear()

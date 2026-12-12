@@ -209,14 +209,20 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 			const cdp = await page.context().newCDPSession(page);
 			await cdp.send('Animation.enable');
 			await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
-			await page.evaluate(() => document.querySelector('` + press + `').click());
+			// The pictures start once the change's transition is ready, so a slow first frame does not outrun them.
+			const started = await page.evaluate(() => new Promise((done) => {
+				const d = document, own = d.startViewTransition.bind(d);
+				d.startViewTransition = (f) => { d.startViewTransition = own; const v = own(f); v.ready.then(() => done('ready'), (e) => done(String(e))); return v; };
+				setTimeout(() => { d.startViewTransition = own; done('no transition in 10 s'); }, 10000);
+				d.querySelector('` + press + `').click();
+			}));
 			let changing = 0;
 			for (let i = 0; i < 8; i++) {
 				await page.screenshot({ path: '` + dir + `/' + i + '.png', clip, animations: 'allow' });
 				changing = Math.max(changing, await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition')).length));
 			}
 			await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-			return 'changing=' + changing; }`})
+			return 'changing=' + changing + ' started=' + started; }`})
 		var out []string
 		for i := range 8 {
 			out = append(out, fmt.Sprintf("%s/%d.png", dir, i))
@@ -224,6 +230,9 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 		changing := 0
 		if at := strings.Index(res, "changing="); at >= 0 {
 			fmt.Sscan(res[at+len("changing="):], &changing)
+		}
+		if at := strings.Index(res, "started="); changing == 0 && at >= 0 {
+			t.Logf("pressing %s, the transition: %s", press, strings.TrimSpace(strings.SplitN(res[at+len("started="):], "\n", 2)[0]))
 		}
 		return out, changing
 	}

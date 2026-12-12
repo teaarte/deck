@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActionIcon, Badge, CloseButton, Code, Collapse, Group, Spoiler, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconChevronDown, IconChevronRight, IconMessage, IconPaperclip, IconSend, IconTerminal2, IconTool } from '@tabler/icons-react';
+import { Badge, Code, Collapse, Group, Spoiler, Stack, Text, UnstyledButton } from '@mantine/core';
+import { IconActivity, IconAlertTriangle, IconBan, IconBulb, IconChevronDown, IconChevronRight, IconMessage, IconTerminal2, IconTool } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action, Data } from '../lib/catalog.gen';
 import { formatted } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionButton } from '../ui/actions/ActionButton';
+import { ActionInput } from '../ui/actions/ActionInput';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { CopyText } from '../ui/CopyText';
@@ -13,7 +14,6 @@ import { Markdown } from '../ui/Markdown';
 import { plain } from '../protocol/plain';
 import s from './log.module.css';
 import { locale } from '../lib/i18n';
-import { useAttachments } from '../chat/useAttachments';
 
 type Line = NonNullable<Data['lines']>[number];
 
@@ -68,45 +68,16 @@ function Live({ since, steps }: { since: string; steps: number }) {
 // Say is the line the owner writes to the agent of a process, a message while it goes or a rework once it ended, with
 // files of the project attached when it says which.
 function Say({ act, project }: { act: Action; project?: string }) {
-  const { t } = useTranslation();
-  const [text, setText] = useState('');
   const { busy, send, error, clear } = usePress(act);
-  const files = useAttachments(() => undefined, project);
-  const pick = useRef<HTMLInputElement>(null);
-  const [failed, setFailed] = useState('');
-  // A rework may go with nothing: a process that failed goes on where it stopped.
-  const go = async () => {
-    if (!text.trim() && !files.files.length && act.role !== 'resumes') return;
-    let ids: string[] | undefined;
-    try {
-      ids = await files.ids();
-    } catch (e) {
-      setFailed((e as Error).message);
-      return;
-    }
-    void send({ [act.input ?? 'text']: text, ...(ids?.length ? { files: ids } : {}) }).then((r) => {
-      if (r && !r.error) {
-        setText('');
-        files.clear();
-      }
-    });
-  };
   return (
-    <Failed error={error || failed} onClose={() => { clear(); setFailed(''); }}>
-      <Stack gap={6} data-log-say-box>
-        <TextInput size="sm" value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder={t(act.role === 'resumes' ? 'What to change' : 'Write to the agent')} data-log-say
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void go(); } }}
-          leftSection={project ? <ActionIcon variant="subtle" color="gray" onClick={() => pick.current?.click()} aria-label={t('Attach files')} data-log-attach><IconPaperclip size={15} /></ActionIcon> : undefined}
-          rightSection={<ActionIcon variant="subtle" loading={busy} onClick={() => void go()} aria-label={t('Send')}><IconSend size={15} /></ActionIcon>} />
-        {project && <input ref={pick} type="file" multiple hidden onChange={(e) => { files.attach(Array.from(e.currentTarget.files ?? [])); e.currentTarget.value = ''; }} />}
-        {files.files.length > 0 && (
-          <Group gap={6} data-log-files>
-            {files.files.map((f, i) => (
-              <Badge key={i} variant="light" color="gray" tt="none" rightSection={<CloseButton size="xs" onClick={() => files.remove(i)} aria-label={t('Remove')} />}>{f.name}</Badge>
-            ))}
-          </Group>
-        )}
-      </Stack>
+    <Failed error={error} onClose={clear}>
+      <div data-log-say-box>
+        <ActionInput act={act} busy={busy} attach={project}
+          onSend={async (text, files) => {
+            const r = await send({ [act.input ?? 'text']: text, ...(files ? { files } : {}) });
+            return !!r && !r.error;
+          }} />
+      </div>
     </Failed>
   );
 }

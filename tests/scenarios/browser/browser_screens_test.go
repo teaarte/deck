@@ -523,9 +523,9 @@ func TestRealBrowserRework(t *testing.T) {
 	e.WaitState(job, "done")
 	b := Open(t)
 	b.Open(e, "#/deck/process/"+fmt.Sprint(job))
-	b.until("the remark field under the log", `document.querySelector('input[placeholder="What to change"][data-log-say]')`)
+	b.until("the remark field under the log", `document.querySelector('[data-log-say-box] input[placeholder="What to change"]')`)
 	b.file(`document.querySelector('[data-log-say-box] input[type=file]')`, "notes.txt", "keep it short")
-	b.until("the file attached", `document.querySelector('[data-log-files]')?.innerText.includes('notes.txt')`)
+	b.until("the file attached", `document.querySelector('[data-log-say-box] [data-action-files]')?.innerText.includes('notes.txt')`)
 	b.type_(`document.querySelector('input[placeholder="What to change"]')`, "shorter, please")
 	b.eval(`(document.querySelector('[data-log-say-box] button[aria-label="Send"]').click(), '')`)
 	e.Until("the second turn with the remark and the file", func() bool {

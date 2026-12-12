@@ -8,7 +8,7 @@ import i18n from '../lib/i18n';
 import { onDesktop, usePlace } from '../app/router';
 import { entryOf, screenOf, useMenuData } from '../hooks/useMenu';
 import s from './chat.module.css';
-import type { useAttachments } from './useAttachments';
+import type { useAttachments } from '../hooks/useAttachments';
 import { useVoice } from './useVoice';
 import { Window } from '../ui/Window';
 

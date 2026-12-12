@@ -23,7 +23,7 @@ import { Replying } from './Message';
 import { TopicBar } from './TopicBar';
 import { PaidModels, Turn } from './Turn';
 import { WorkStrip } from './WorkStrip';
-import { useAttachments } from './useAttachments';
+import { useAttachments } from '../hooks/useAttachments';
 import { useInputHistory } from './useInputHistory';
 import { useChatSend } from './useChatSend';
 import { useStickToBottom } from './useStickToBottom';

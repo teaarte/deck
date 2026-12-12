@@ -1,22 +1,26 @@
 import { createElement, useEffect } from 'react';
 import { Box } from '@mantine/core';
 import { loadIcon, useIcon } from '../lib/icons';
+import { icon as step, isStep, stroke, type Step } from '../theme/scales';
 
-// NamedIcon draws a Tabler icon by its name; an unknown name, or none, shows the first letter of the fallback.
-export function NamedIcon({ name, fallback, size = 18, stroke = 1.75 }: { name?: string; fallback: string; size?: number; stroke?: number }) {
+// NamedIcon draws a Tabler icon by its name at a step of the icon scale, in the one stroke; an unknown name, or
+// none, shows the first letter of the fallback. A size in px stays until its callers take a step.
+export function NamedIcon({ name, fallback, size = 'md' }: { name?: string; fallback: string; size?: Step | number }) {
   const icon = useIcon(name);
   useEffect(() => { if (name && icon === undefined) loadIcon(name); }, [name, icon]);
+  const side = isStep(size) ? step(size) : `calc(${size / 16}rem * var(--mantine-scale))`;
   if (!icon) {
     return (
-      <Box component="span" w={size} h={size} fz={size * 0.62} fw={700} data-icon-letter
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, textTransform: 'uppercase' }}>
+      <Box component="span" data-icon-letter
+        style={{ width: side, height: side, fontSize: `calc(${side} * 0.62)`, fontWeight: 'var(--mantine-font-weight-bold)',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, textTransform: 'uppercase' }}>
         {icon === undefined ? '' : fallback.slice(0, 1)}
       </Box>
     );
   }
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" data-icon={name} aria-hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" style={{ width: side, height: side, strokeWidth: stroke }}
+      strokeLinecap="round" strokeLinejoin="round" data-icon={name} aria-hidden>
       {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { key: key ?? i, ...attrs }))}
     </svg>
   );

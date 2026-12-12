@@ -12,7 +12,7 @@ import { site } from '../rowOpen';
 const host = (act: Action) => site(act.url) ? <Text span fz="xs" opacity={0.75} data-site>{site(act.url)}</Text> : undefined;
 
 // actionIcon is the icon a button of the server names, none without one.
-export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon} fallback={act.label ?? ''} size={14} stroke={2} /> : undefined;
+export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon} fallback={act.label ?? ''} size={14} /> : undefined;
 
 // Marks are the data- attributes a part of the client puts on a button for its own CSS and tests.
 export type Marks = Record<`data-${string}`, string | boolean | undefined>;

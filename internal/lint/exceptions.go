@@ -89,7 +89,7 @@ var exceptions = map[string][]string{
 		"web/src/motion/motion.css", "web/src/protocol/containers.tsx", "web/src/settings/Appearance.tsx",
 		"web/src/settings/Pushes.tsx", "web/src/ui/AskCard.tsx", "web/src/ui/CopyText.tsx", "web/src/ui/Deadline.tsx",
 		"web/src/ui/Details.tsx", "web/src/ui/Glyph.tsx", "web/src/ui/IconTitle.module.css", "web/src/ui/Markdown.tsx",
-		"web/src/ui/NamedIcon.tsx", "web/src/ui/OptionLine.tsx", "web/src/ui/Pending.tsx", "web/src/ui/QuestionPicker.tsx",
+		"web/src/ui/OptionLine.tsx", "web/src/ui/Pending.tsx", "web/src/ui/QuestionPicker.tsx",
 		"web/src/ui/Value.tsx", "web/src/ui/Window.module.css", "web/src/ui/actions/ActionButton.tsx",
 		"web/src/ui/actions/ActionIconButton.tsx", "web/src/ui/actions/Actions.tsx", "web/src/ui/actions/ActionsMenu.tsx",
 		"web/src/ui/actions/ConfirmModal.tsx", "web/src/ui/actions/Failed.tsx", "web/src/ui/chip.module.css",

@@ -1,9 +1,11 @@
-import { Avatar, Badge, createTheme, DEFAULT_THEME, Switch, Tabs, type MantineThemeOverride } from '@mantine/core';
+import { ActionIcon, Avatar, Badge, Button, CloseButton, createTheme, Group, Input, Loader, Stack, Switch, Tabs, Text, ThemeIcon,
+  type MantineThemeOverride } from '@mantine/core';
 import { colors, palette } from './palette';
 import type { Worn } from './worn';
 import { createStore, useStore } from '../lib/store';
 import { keepMotion } from '../motion/still';
 import { ease, motion } from '../motion/tokens';
+import { fontSizes, fontWeights, headings, inputVars, lineHeights, spacing, vars } from './scales';
 
 // Look is what this device keeps of the look: the theme itself is the whole deck's, and the color scheme Mantine's.
 export interface Look {
@@ -52,9 +54,6 @@ window.addEventListener('storage', (e) => {
 });
 export const useLook = () => useStore(look);
 
-const scaled = (sizes: Record<string, string>, by: number) =>
-  Object.fromEntries(Object.entries(sizes).map(([k, v]) => [k, by === 1 ? v : `calc(${v} * ${by})`]));
-
 // The faces are of the system, none in the build: text and code.
 const SYSTEM = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
@@ -73,17 +72,28 @@ const paced = (still: boolean) => {
     SegmentedControl: { defaultProps: { transitionDuration: duration, transitionTimingFunction: timingFunction } },
   };
 };
-// SQUARE are the parts Mantine rounds by its own pill radius, squared in a theme of radius 0.
+// sized are Mantine's sized parts on the catalog's scales, one size name one height, and the steps most places take;
+// a square theme squares the round ones too.
+const sized = (square: boolean) => ({
+  Button: Button.extend({ defaultProps: { size: 'sm' }, vars: vars.Button }),
+  ActionIcon: ActionIcon.extend({ defaultProps: { size: 'sm' }, vars: vars.ActionIcon }),
+  CloseButton: CloseButton.extend({ defaultProps: { size: 'sm' }, vars: vars.CloseButton }),
+  Input: Input.extend({ vars: inputVars }),
+  Badge: Badge.extend({ defaultProps: { size: 'xs', ...(square ? { radius: 0 } : {}) }, vars: vars.Badge }),
+  ThemeIcon: ThemeIcon.extend({ defaultProps: { size: 'sm' }, vars: vars.ThemeIcon }),
+  Avatar: Avatar.extend({ defaultProps: { size: 'sm', ...(square ? { radius: 0 } : {}) }, vars: vars.Avatar }),
+  Loader: Loader.extend({ defaultProps: { size: 'xs' }, vars: vars.Loader }),
+  Text: Text.extend({ defaultProps: { size: 'sm' } }),
+  Group: Group.extend({ defaultProps: { gap: 'xs' } }),
+  Stack: Stack.extend({ defaultProps: { gap: 'sm' } }),
+});
 // SURFACES mark the surfaces of Mantine that wear a material: the list of tabs.
 const SURFACES = { Tabs: Tabs.extend({ defaultProps: { attributes: { list: { 'data-surface': 'tabs' } } } }) };
-const SQUARE = {
-  Avatar: Avatar.extend({ defaultProps: { radius: 0 } }),
-  Badge: Badge.extend({ defaultProps: { radius: 0 } }),
-  Switch: Switch.extend({ defaultProps: { radius: 0 } }),
-};
+// SQUARE is the part Mantine rounds by its own pill radius, squared in a theme of radius 0.
+const SQUARE = { Switch: Switch.extend({ defaultProps: { radius: 0 } }) };
 
 // theme is the Mantine theme of the worn theme and this device: the accent is the primary color, the font sets the
-// scale every size in rem follows, the density of the device and the theme's scales the spacing; still holds it still.
+// scale every size in rem follows, the density of the device and the theme's is one variable; still holds it still.
 export function theme(l: Look, w: Worn, still: boolean): MantineThemeOverride {
   const space = SPACE[l.density] * (SPACE[w.density as keyof typeof SPACE] ?? 1);
   return createTheme({
@@ -93,12 +103,16 @@ export function theme(l: Look, w: Worn, still: boolean): MantineThemeOverride {
     autoContrast: true,
     defaultRadius: w.radius === '0' ? 0 : w.radius,
     // A theme of radius 0 squares every radius of deck, the round ones too.
-    components: { ...SURFACES, ...(w.radius === '0' ? SQUARE : {}), ...paced(still) },
+    components: { ...sized(w.radius === '0'), ...SURFACES, ...(w.radius === '0' ? SQUARE : {}), ...paced(still) },
     ...(w.radius === '0' ? { radius: { xs: '0', sm: '0', md: '0', lg: '0', xl: '0' } } : {}),
     scale: { small: 0.9, default: 1, large: 1.15 }[l.font],
-    spacing: scaled(DEFAULT_THEME.spacing, space),
+    spacing,
+    fontSizes,
+    lineHeights,
+    fontWeights,
     fontFamily: w.font.text || SYSTEM,
     fontFamilyMonospace: MONO,
-    headings: { fontFamily: w.font.headings || w.font.text || SYSTEM },
+    headings: { ...headings, fontFamily: w.font.headings || w.font.text || SYSTEM },
+    other: { density: space },
   });
 }

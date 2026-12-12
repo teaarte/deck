@@ -14,9 +14,14 @@ const host = (act: Action) => site(act.url) ? <Text span fz="xs" opacity={0.75} 
 // actionIcon is the icon a button of the server names, none without one.
 export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon} fallback={act.label ?? ''} size={14} stroke={2} /> : undefined;
 
+// Marks are the data- attributes a part of the client puts on a button for its own CSS and tests.
+export type Marks = Record<`data-${string}`, string | boolean | undefined>;
+
 // ActionButton is one button of a screen: it asks for its input or a confirmation first when it has one, and shows
 // why a press failed beside it. A primary is filled unless quiet.
-export function ActionButton({ act, params, inMenu, quiet }: { act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean }) {
+export function ActionButton({ act, params, inMenu, quiet, marks }: {
+  act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean; marks?: Marks;
+}) {
   const { busy, label, send, error, said, clear } = usePress(act);
   const [typing, setTyping] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -38,13 +43,13 @@ export function ActionButton({ act, params, inMenu, quiet }: { act: Action; para
         </Failed>
       );
     }
-    return <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu} leftSection={actionIcon(act)} data-verb={act.verb} title={inMenu ? undefined : label} onClick={() => setTyping(true)}>{label}</Button>;
+    return <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu} leftSection={actionIcon(act)} data-verb={act.verb} title={inMenu ? undefined : label} {...marks} onClick={() => setTyping(true)}>{label}</Button>;
   }
   const button = (
     <Failed error={error} said={said} onClose={clear}>
       <Button size="xs" variant={variant} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu}
         color={inMenu && act.tone === 'danger' ? 'red' : undefined} loading={busy} data-verb={act.verb} leftSection={actionIcon(act)}
-        rightSection={host(act)} title={inMenu ? undefined : label} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
+        rightSection={host(act)} title={inMenu ? undefined : label} {...marks} onClick={() => (act.confirm ? setAsking(true) : void send(params))}>{label}</Button>
     </Failed>
   );
   if (!act.confirm) return button;

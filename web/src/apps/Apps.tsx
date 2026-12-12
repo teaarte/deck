@@ -3,7 +3,7 @@ import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutIt
 import 'react-grid-layout/css/styles.css';
 import { ActionIcon, Button, Menu, Text, TextInput, Title, useComputedColorScheme } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX, IconSparkles } from '@tabler/icons-react';
+import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
 import { dropParam, href, settled, useParam } from '../app/router';
@@ -14,6 +14,8 @@ import type { Action } from '../lib/catalog.gen';
 import { formatted, nameHash } from '../lib/format';
 import type { LayoutGet } from '../lib/frame.gen';
 import { press } from '../screen/press';
+import { ActionButton } from '../ui/actions/ActionButton';
+import { MenuAction } from '../ui/actions/ActionsMenu';
 import { NamedIcon } from '../ui/NamedIcon';
 import { Window } from '../ui/Window';
 import s from './apps.module.css';
@@ -64,7 +66,7 @@ function StateLine({ m }: { m: MenuEntry }) {
 }
 
 // Starters are the modules deck offers on an empty desktop, as cards under one line of what deck is. spec: MOD-025
-function Starters({ list, onAdded }: { list: Starter[]; onAdded: (label?: string) => (r: { error?: string }) => void }) {
+function Starters({ list }: { list: Starter[] }) {
   const { t } = useTranslation();
   return (
     <section className={s.starters} data-starters>
@@ -74,8 +76,8 @@ function Starters({ list, onAdded }: { list: Starter[]; onAdded: (label?: string
           <div key={m.name} className={s.starter} data-surface="card" data-starter={m.name}>
             <span className={s.widgetHead}><NamedIcon name={m.icon || 'box'} fallback={m.title} size={24} /><Title order={3} size="h4">{m.title}</Title></span>
             {m.text && <Text size="sm" c="dimmed" lineClamp={4}>{m.text}</Text>}
-            <Button size="xs" variant="filled" className={s.starterAdd} leftSection={<NamedIcon name={m.add.icon} fallback="" size={14} />}
-              onClick={() => void press(undefined, m.add).then(onAdded(m.add.label))} data-starter-add={m.name}>{m.add.label}</Button>
+            {/* A starter's Add is the one accent of its card. */}
+            <span className={s.starterAdd}><ActionButton act={{ ...m.add, primary: true }} marks={{ 'data-starter-add': m.name }} /></span>
           </div>
         ))}
       </div>
@@ -189,11 +191,10 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
   const ids = [...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
   const [placing, setPlacing] = useState(arrange === '1');
   const [moved, setMoved] = useState<Cell[]>();
-  // failed is why the last press on the cards failed: a save of the tiles, a pin or a skin asked for.
+  // failed is why the last save of the tiles failed; a button's own failure shows beside it.
   const [failed, setFailed] = useState('');
   // refresh makes the look of every card with a widget as one set, a button deck gives while the cards are arranged.
   const refresh = saved.refresh;
-  const fail = (what: string | undefined) => (r: { error?: string }) => setFailed(r.error ? `${what}: ${r.error}` : '');
   // The gear's "Arrange the desktop" opens the placing by the address, on the desktop already too.
   useEffect(() => {
     if (!arrange) return;
@@ -223,7 +224,7 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
       ...Object.entries(into).filter(([id]) => shown.has(id)).map(([id, f]) => ({ id, in: f, x: 0, y: 0, w: 1, h: 1 }))];
     q.queue = q.queue.then(async () => {
       const r = save ? await press(undefined, save, { cards: JSON.stringify(cards) }) : {};
-      fail(t('The tiles could not be placed'))(r);
+      setFailed(r.error ? `${t('The tiles could not be placed')}: ${r.error}` : '');
       // A refused last save draws the layout deck keeps again.
       if (r.error && q.left === 1) { setMoved(undefined); setHeld(undefined); }
     }).finally(() => { q.left--; });
@@ -329,10 +330,10 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
     const asks = p.draw;
     // Deki makes the look of a module's widget, a skin, on the owner's word.
     const ask = placing && asks && (
-      <Button size="compact-xs" variant="default" className={s.draw} leftSection={<IconSparkles size={13} />} data-widget-draw
-        onClick={() => void press(undefined, asks, { screen: JSON.stringify({ screen: 'apps', project: id, size: `${w}x${h}` }) }).then(fail(asks.label))}>
-        {asks.label}
-      </Button>
+      <span className={s.draw}>
+        <ActionButton act={asks} params={{ screen: JSON.stringify({ screen: 'apps', project: id, size: `${w}x${h}` }) }}
+          marks={{ 'data-widget-draw': true }} />
+      </span>
     );
     const extra = <>{ask}{corner}</>;
     // A module whose node is off is dimmed as waiting for it.
@@ -373,14 +374,11 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
       {placing && (
         <div className={s.placingBar}>
           <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its edges and its menu set its size')}</Text>
-          {refresh && (
-            <Button size="xs" variant="default" style={{ flex: 'none' }} leftSection={<NamedIcon name={refresh.icon} fallback="" size={14} />}
-              onClick={() => void press(undefined, refresh).then(fail(refresh.label))} data-cards-refresh>{refresh.label}</Button>
-          )}
+          {refresh && <span style={{ flex: 'none' }}><ActionButton act={refresh} marks={{ 'data-cards-refresh': true }} /></span>}
           <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck size={14} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
       )}
-      {starters.length > 0 && <Starters list={starters} onAdded={fail} />}
+      {starters.length > 0 && <Starters list={starters} />}
       <div ref={containerRef} className={s.room} data-cols={cols}>
         {mounted && (
           <GridLayout width={span * across + cell.gap * (across - 1)} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
@@ -411,7 +409,7 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
               return (
                 <div key={c.i} data-cell={c.i}>
                   {p && draw(c.i, p, c.w, c.h, placing
-                    && <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin} onPinned={fail(p.pin?.label)}
+                    && <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin}
                       opened={menuOf === c.i} onOpened={setMenuOf} folders={folders} onFolder={(f) => into(c.i, f)} onHide={() => into(c.i, OFF)} />)}
                 </div>
               );
@@ -420,7 +418,7 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
         )}
       </div>
       <FolderOpen name={shown} placing={placing} modules={menu.projects.filter((m) => shown && inFolder[named(m)] === shown)}
-        onOut={out} onClose={() => setShown(undefined)} onPinned={fail} />
+        onOut={out} onClose={() => setShown(undefined)} />
     </div>
   );
 });
@@ -435,9 +433,9 @@ const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2
 interface Sized { w: number; h: number; cols: number; onSize: (id: string, w: number, h: number) => void }
 
 // CardMenu is a card's menu while the owner arranges the cards, named by its module or folder: its pin to the dock,
-// whose reply goes to onPinned, its size, its folder, or off the home; of a folder, its name and delete.
-function CardMenu({ id, of, size, pin, onPinned, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
-  id: string; of: string; size?: Sized; pin?: Action; onPinned?: (r: { error?: string }) => void; opened: boolean; onOpened: (id: string | undefined) => void;
+// its size, its folder, or off the home; of a folder, its name and delete.
+function CardMenu({ id, of, size, pin, opened, onOpened, folders, onFolder, onHide, folder, onRename, onDelete }: {
+  id: string; of: string; size?: Sized; pin?: Action; opened: boolean; onOpened: (id: string | undefined) => void;
   folders?: string[]; onFolder?: (folder: string) => void; onHide?: () => void;
   folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
 }) {
@@ -453,10 +451,8 @@ function CardMenu({ id, of, size, pin, onPinned, opened, onOpened, folders, onFo
           onPointerDown={(e) => e.stopPropagation()}><IconDots size={16} /></ActionIcon>
       </Menu.Target>
       <Menu.Dropdown miw={200} data-card-menu-list={id}>
-        {pin && (
-          <Menu.Item leftSection={<NamedIcon name={pin.icon} fallback="" size={15} />} data-card-pin={id} data-pinned={(pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined}
-            onClick={() => void press(undefined, pin).then(onPinned)}>{pin.label}</Menu.Item>
-        )}
+        {pin && <MenuAction act={pin} onDone={() => onOpened(undefined)}
+          marks={{ 'data-card-pin': id, 'data-pinned': (pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined }} />}
         {pin && onSize && <Menu.Divider />}
         {onSize && <Menu.Label>{t('Size')}</Menu.Label>}
         {onSize && (
@@ -521,9 +517,8 @@ function FolderTile({ name, modules, onOpen, extra }: { name: string; modules: M
 
 // FolderOpen is a folder opened over the home, its modules each a link; while the owner arranges the cards each has
 // the menu that pins it to the dock and comes out to the cell it is dragged to past the folder's edge, or by its button.
-function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
+function FolderOpen({ name, modules, placing, onOut, onClose }: {
   name?: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string, at?: { x: number; y: number }) => void; onClose: () => void;
-  onPinned: (label?: string) => (r: { error?: string }) => void;
 }) {
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
@@ -548,7 +543,7 @@ function FolderOpen({ name, modules, placing, onOut, onClose, onPinned }: {
             const id = m.project ?? '';
             const moving = drag?.id === id;
             const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={24} /></span><Text size="sm" fw={600} lineClamp={2} ta="center">{m.title}</Text></>;
-            const pin = m.pin && <CardMenu id={id} of={m.title} pin={m.pin} onPinned={onPinned(m.pin.label)} opened={menuOf === id} onOpened={setMenuOf} />;
+            const pin = m.pin && <CardMenu id={id} of={m.title} pin={m.pin} opened={menuOf === id} onOpened={setMenuOf} />;
             if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
             return (
               <div key={id} className={s.openedItem} data-folder-item={id} data-moving={moving || undefined}

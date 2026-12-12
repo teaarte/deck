@@ -171,7 +171,7 @@ export function Chat({ value, port }: { value: ChatData; port?: BlockPort }) {
       <PaidModels.Provider value={value.paid ?? NOTHING}>
         <Replying.Provider value={reply}>
           <Stack gap="sm" flex={1} h="100%" mih={0} data-chat>
-            <TopicBar value={value} topics={topics} model={model} setModel={setModel} port={port} />
+            <TopicBar value={value} topics={topics} model={model} setModel={setModel} />
             <Feed messages={value.messages} stick={stick} empty={<Empty suggest={value.suggest} put={setText} access={value.access} />}>
               {value.questions.map((q) => (
                 <div key={q.ask} className={s.question} data-question={q.ask}>

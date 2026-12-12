@@ -5,11 +5,10 @@ import { useTranslation } from 'react-i18next';
 import type { ChatData } from './chatData';
 import { ActionsMenu } from '../ui/actions/ActionsMenu';
 import { Failed } from '../ui/actions/Failed';
+import { usePress } from '../ui/actions/usePress';
 import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
 import { PaidSign } from './Turn';
-import { press } from '../screen/press';
-import type { BlockPort } from '../screen/port';
 import { MORE, type useTopics } from './useTopics';
 import type { Topic } from '../lib/catalog.gen';
 import { clock, formatted, relative, when } from '../lib/format';
@@ -56,13 +55,14 @@ function TopicLine({ topic, label, checked, icon }: { topic?: Topic; label: stri
 
 // TopicBar picks the topic of the chat and the model it answers on, shown as its mark, starts a new one, and holds
 // its buttons; it shrinks to the width it has.
-export function TopicBar({ value, topics, model, setModel, port }: {
-  port?: BlockPort; value: ChatData; topics: ReturnType<typeof useTopics>; model: string; setModel: (m: string) => void;
+export function TopicBar({ value, topics, model, setModel }: {
+  value: ChatData; topics: ReturnType<typeof useTopics>; model: string; setModel: (m: string) => void;
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
-  // failed is why the model the owner picked was not taken, under the model's button.
-  const [failed, setFailed] = useState('');
+  // choice takes the model the owner picked for the topic; why it was not taken shows under the model's button.
+  const choice = usePress(value.choose ?? {});
+  const failed = choice.error && `${t('The model was not changed')}: ${choice.error}`;
   const topic = value.topic;
   const own = topic ? topic.model ?? '' : model;
   const picked = topic ? topics.topicOf(String(topic.id)) ?? topic : undefined;
@@ -88,8 +88,7 @@ export function TopicBar({ value, topics, model, setModel, port }: {
   }
   const choose = (m: string) => {
     if (!topic) return setModel(m);
-    setFailed('');
-    if (value.choose) void press(port, value.choose, { model: m }).then((r) => { if (r.error) setFailed(`${t('The model was not changed')}: ${r.error}`); });
+    if (value.choose) void choice.send({ model: m });
   };
   return (
     <Group gap={4} wrap="nowrap" miw={0}>
@@ -118,12 +117,12 @@ export function TopicBar({ value, topics, model, setModel, port }: {
         </Popover>
       )}
       {(value.models?.length ?? 0) > 0 && (
-        <Failed error={failed} onClose={() => setFailed('')}>
+        <Failed error={failed} onClose={choice.clear}>
           <span className={s.modelPick}>
             <Menu position="bottom-end" shadow="md" withinPortal>
               <Tooltip label={`${t('Model of this topic')}: ${named(shown)}`}>
                 <Menu.Target>
-                  <Button size="compact-xs" variant="light" px={6} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
+                  <Button size="compact-xs" variant="light" px={6} loading={choice.busy} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
                     <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu size={13} />}</span>
                   </Button>
                 </Menu.Target>

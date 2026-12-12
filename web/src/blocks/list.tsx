@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconArrowRight, IconCheck, IconChevronRight, IconPointFilled } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import s from './list.module.css';
 import { formatted, relative, show, tagColor, when } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
+import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { Actions } from '../ui/actions/Actions';
 import { Holding } from '../ui/actions/usePress';
@@ -20,7 +21,7 @@ import { Logo } from '../ui/logo/Logo';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import { opener, opens as isOpener, rowOpen, site } from '../ui/rowOpen';
 import type { Action, Data } from '../lib/catalog.gen';
-import { press, useBlockContext } from '../screen/press';
+import { useBlockContext } from '../screen/press';
 import { plain } from '../protocol/plain';
 import { Virtual } from '../ui/Virtual';
 import { locale } from '../lib/i18n';
@@ -48,27 +49,23 @@ type BoardData = NonNullable<Data['board']>;
 // Board lays the items in lanes of their field, each no higher than the screen; dropping one in a lane presses its
 // button whose input is that field with the value of the lane, which on a phone picks the lane itself.
 function Board({ board, items }: { board: BoardData; items: Item[] }) {
-  const ctx = useBlockContext();
   const [moved, setMoved] = useState<Record<string, string>>({});
   useEffect(() => setMoved({}), [items]);
   const shown = items;
-  const mover = (it: Item) => it.actions?.find((a) => a.input === board.field && a.command);
+  const mover = (it: Item) => it.actions?.find((a) => a.input === board.field);
   const laneOf = (it: Item) => moved[show(it.id)] ?? it.lane ?? '';
   const movable = shown.some((it) => mover(it));
   const drop = (lane: string) => (e: DragEvent) => {
     e.preventDefault();
     const id = e.dataTransfer.getData('text/deck-item');
     const it = shown.find((x) => show(x.id) === id);
-    const act = it && mover(it);
-    if (!it || !act || laneOf(it) === lane) return;
+    if (!it || !mover(it) || laneOf(it) === lane) return;
     setMoved((m) => ({ ...m, [id]: lane }));
-    void press(ctx, act, { [board.field]: lane }).then((r) => {
-      if (r.error) setMoved((m) => {
-        const { [id]: _, ...rest } = m;
-        return rest;
-      });
-    });
   };
+  const back = (id: string) => setMoved((m) => {
+    const { [id]: _, ...rest } = m;
+    return rest;
+  });
   // The one accent of the board is on the first card of the first lane that has one, never on a muted card.
   const lead = board.lanes.flatMap((l) => shown.filter((it) => laneOf(it) === l.value)).find((it) => it.tone !== 'muted');
   return (
@@ -78,16 +75,31 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
         return (
           <div key={l.value} className={s.lane} data-lane={l.value} onDragOver={(e) => e.preventDefault()} onDrop={drop(l.value)}>
             <Group justify="space-between" className={s.laneHead}><Text fw={700} size="sm">{l.label}</Text><Text size="xs" c="dimmed">{here.length}</Text></Group>
-            {here.map((it, i) => (
-              <div key={show(it.id) || i} className={s.card} draggable={!!mover(it)} data-card={show(it.id)}
-                onDragStart={(e) => e.dataTransfer.setData('text/deck-item', show(it.id))}>
-                <Line it={it} quiet={it !== lead} />
-              </div>
-            ))}
+            {here.map((it, i) => {
+              const act = mover(it);
+              const line = <Line it={it} quiet={it !== lead} />;
+              if (!act) return <div key={show(it.id) || i} className={s.card} data-card={show(it.id)}>{line}</div>;
+              return <Moving key={show(it.id) || i} id={show(it.id)} act={act} field={board.field} to={moved[show(it.id)]} onBack={() => back(show(it.id))}>{line}</Moving>;
+            })}
           </div>
         );
       })}
     </div>
+  );
+}
+
+// Moving is a card of a board that moves: dropped in a lane, to, it presses its button with the lane, busy while that
+// goes and why it failed beside it; a refused move puts it back.
+function Moving({ id, act, field, to, onBack, children }: { id: string; act: Action; field: string; to?: string; onBack: () => void; children: ReactNode }) {
+  const { send, busy, error, clear } = usePress(act);
+  useEffect(() => {
+    if (to) void send({ [field]: to }).then((r) => { if (r?.error) onBack(); });
+  }, [to]);
+  return (
+    <Failed error={error} onClose={clear}>
+      <div className={s.card} draggable data-card={id} aria-busy={busy || undefined}
+        onDragStart={(e) => e.dataTransfer.setData('text/deck-item', id)}>{children}</div>
+    </Failed>
   );
 }
 
@@ -296,13 +308,15 @@ function Pill({ mark }: { mark: Mark }) {
 
 // Badged is a mark that presses its button, such as the secrets of a module that open their form.
 function Badged({ mark, act }: { mark: Mark; act: Action }) {
-  const { label, send, busy } = usePress(act);
+  const { label, send, busy, error, clear } = usePress(act);
   return (
-    <UnstyledButton className={s.pill} data-pill={mark.text} data-badge={act.icon} aria-label={label} title={label} disabled={busy}
-      onClick={(e) => { e.stopPropagation(); void send(); }}>
-      {mark.icon && <NamedIcon name={mark.icon} fallback={mark.text} size={13} />}
-      <span className={s.pillText}>{mark.text}</span>
-    </UnstyledButton>
+    <Failed error={error} onClose={clear}>
+      <UnstyledButton className={s.pill} data-pill={mark.text} data-badge={act.icon} aria-label={label} title={label} disabled={busy}
+        onClick={(e) => { e.stopPropagation(); void send(); }}>
+        {mark.icon && <NamedIcon name={mark.icon} fallback={mark.text} size={13} />}
+        <span className={s.pillText}>{mark.text}</span>
+      </UnstyledButton>
+    </Failed>
   );
 }
 

@@ -109,7 +109,7 @@ func TestRealBrowserThemeStylesTheCards(t *testing.T) {
 			t.Fatalf("the cards wear their theme on a %s: %s, want %s", size.name, got, want)
 		}
 		if size.name == "desktop" {
-			if h := b.eval(`String(Math.round(document.querySelector('[data-app-tile]').getBoundingClientRect().height))`); h != "180" {
+			if h := b.eval(`String(Math.round(document.querySelector('[data-app-tile]').getBoundingClientRect().height))`); h != "184" {
 				t.Fatalf("a card is as high as deck's scales say: %s", h)
 			}
 		}

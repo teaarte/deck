@@ -244,7 +244,7 @@ func TestThemesStyleTheCardsOfModules(t *testing.T) {
 	e.Must("deck.theme_save", map[string]any{"name": "cards", "text": cards}, nil)
 	e.Must("deck.theme_use", map[string]any{"name": "cards"}, nil)
 	e.Must("deck.theme_get", map[string]any{}, &l)
-	for _, want := range []string{"--deck-tile: #ffffff", "--deck-size-tile-min: calc(12.5rem * var(--mantine-scale));",
+	for _, want := range []string{"--deck-tile: #ffffff", "--deck-size-tile-min: calc(13rem * var(--mantine-scale));",
 		"--deck-meadow: radial-gradient", "--deck-ring: 0 0 0 1px #e7e9ee;", "--mantine-shadow-sm: ",
 		".mantine-Notification-root { border-radius: 14px; }", ":is(.mantine-Tabs-tab, [data-places] > a) { font-weight: 600; }",
 		"[data-app-tile][data-cover] h2", "[data-app-tile]:not([data-cover]) [data-app-tile-icon]", "[data-places] > a[data-active]", "[data-lane] [data-card]", "[data-lane] [data-card] .mantine-Button-root",

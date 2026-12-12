@@ -9,6 +9,7 @@ import s from './apps.module.css';
 import { CardMenu } from './CardMenu';
 import { FOLDER } from './layout';
 import { entryHref, hue } from './Tile';
+import { glyph } from '../theme/scales';
 
 // FolderTile is a folder of modules on the home: its name over the modules it holds; a press opens it.
 export function FolderTile({ name, title, modules, onOpen, extra }: { name: string; title: string; modules: MenuEntry[]; onOpen: () => void; extra?: ReactNode }) {
@@ -16,11 +17,11 @@ export function FolderTile({ name, title, modules, onOpen, extra }: { name: stri
     <div className={s.card} data-card data-surface="card" data-app-tile data-folder={name} style={{ '--hue': hue(FOLDER + name) } as CSSProperties}>
       <button type="button" className={s.open} aria-label={title} onClick={onOpen} data-folder-opens={name} />
       <div className={s.folder}>
-        <span className={s.folderHead}><IconFolder size={16} /><Text size="sm" fw={700} truncate>{title}</Text></span>
+        <span className={s.folderHead}><IconFolder {...glyph('sm')} /><Text size="sm" fw="var(--mantine-font-weight-bold)" truncate>{title}</Text></span>
         <div className={s.folderList}>
           {modules.map((m) => (
             <span key={m.project} className={s.folderRow} data-folder-module={m.project}>
-              <NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={16} /><Text size="sm" truncate>{m.title}</Text>
+              <NamedIcon name={m.icon ?? 'box'} fallback={m.title} size="sm" /><Text size="sm" truncate>{m.title}</Text>
             </span>
           ))}
         </div>
@@ -56,7 +57,7 @@ export function FolderOpen({ name, title, modules, placing, onOut, onClose }: {
           {modules.map((m) => {
             const id = m.project ?? '';
             const moving = drag?.id === id;
-            const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size={24} /></span><Text size="sm" fw={600} lineClamp={2} ta="center">{m.title}</Text></>;
+            const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size="lg" /></span><Text size="sm" fw="var(--mantine-font-weight-medium)" lineClamp={2} ta="center">{m.title}</Text></>;
             const pin = m.pin && <CardMenu id={id} of={m.title} pin={m.pin} opened={menuOf === id} onOpened={setMenuOf} />;
             if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
             return (
@@ -67,7 +68,7 @@ export function FolderOpen({ name, title, modules, placing, onOut, onClose }: {
                 onPointerUp={up} onPointerCancel={() => setDrag(undefined)}>
                 {body}
                 <ActionIcon size="sm" variant="default" className={s.openedOut} onClick={() => onOut(id)} aria-label={t('Out of the folder')} title={t('Out of the folder')}
-                  onPointerDown={(e) => e.stopPropagation()} data-out={id}><IconFolderUp size={14} /></ActionIcon>
+                  onPointerDown={(e) => e.stopPropagation()} data-out={id}><IconFolderUp {...glyph('sm')} /></ActionIcon>
                 {pin}
               </div>
             );

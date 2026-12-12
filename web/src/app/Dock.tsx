@@ -4,6 +4,7 @@ import { IconCalendarStats, IconHome, IconLayoutGrid, IconSettings, IconSparkles
 import { useTranslation } from 'react-i18next';
 import { entryHref } from '../apps/Tile';
 import type { MenuEntry } from '../hooks/useMenu';
+import { usePhone } from '../hooks/usePhone';
 import { useMenuOf } from '../screen/menu';
 import { useWidget } from '../lib/widget';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
@@ -199,8 +200,9 @@ function Item({ label, to, current, running, asks, onClick, children, data }: {
 
 // Dock is deck's navigation at the foot of the screen's column: the desktop, the pinned and the active modules, those
 // past what fits in one "+N", Deki and the gear. spec: SCR-039, DSCR-035
-export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: boolean; hidden?: boolean; onChat: () => void }) {
+export function Dock({ open, hidden, onChat }: { open: boolean; hidden?: boolean; onChat: () => void }) {
   const { t } = useTranslation();
+  const phone = usePhone();
   // The dock follows the modules, the pinned and the master, not the pulse of the menu.
   const projects = useMenuOf((m) => m.projects);
   const dock = useMenuOf((m) => m.dock);

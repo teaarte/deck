@@ -185,7 +185,7 @@ export function Island() {
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
               <div className={s.sheet}>
-                <div data-surface="panel"><TodayPanel route={today ?? TODAY} phone={phone} onFold={foldToday}
+                <div data-surface="panel"><TodayPanel route={today ?? TODAY} onFold={foldToday}
                   asks={parts.asks ?? []} /></div>
               </div>
             )}

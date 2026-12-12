@@ -57,11 +57,11 @@ export function derive(saved: Saved, ids: string[], cols: number): Cell[] {
 export const returned = (grid: Cell[], ids: string[], cols: number) =>
   derive({ columns: cols, own: true, cards: grid.map(({ i, ...c }) => ({ id: i, ...c })) }, [...grid.map((c) => c.i), ...ids], cols);
 
-// cellAt is the cell of the tiles under a point of the screen, the first row for a point above them.
-export function cellAt(x: number, y: number, box: DOMRect, cols: number, cell: { height: number; gap: number }) {
-  const w = (box.width - cell.gap * (cols - 1)) / cols;
+// cellAt is the cell of the grid's box under a point of the screen, by the grid's own cell; the first row for a point
+// above it.
+export function cellAt(x: number, y: number, box: DOMRect, cols: number, cell: { width: number; height: number; gap: number }) {
   return {
-    x: Math.min(cols - 1, Math.max(0, Math.floor((x - box.left) / (w + cell.gap)))),
+    x: Math.min(cols - 1, Math.max(0, Math.floor((x - box.left) / (cell.width + cell.gap)))),
     y: Math.max(0, Math.floor((y - box.top) / (cell.height + cell.gap))),
   };
 }

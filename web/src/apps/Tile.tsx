@@ -44,7 +44,7 @@ export function StateLine({ m }: { m: MenuEntry }) {
   return (
     <span className={s.state} data-card-state>
       <NavStatus m={{ ...m, running: m.doing ? 0 : m.running }} words />
-      {(now || !busy) && <Text size="xs" fw={600} c="inherit" lineClamp={1}>{now || t('Nothing new')}</Text>}
+      {(now || !busy) && <Text size="xs" fw="var(--mantine-font-weight-medium)" c="inherit" lineClamp={1}>{now || t('Nothing new')}</Text>}
     </span>
   );
 }

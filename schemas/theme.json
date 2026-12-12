@@ -58,7 +58,7 @@
       "levels": {"1": 1, "2": 2, "3": 4},
       "shadows": {"xs": "1", "sm": "1", "md": "2", "lg": "3", "xl": "3"},
       "sizes": {"chip": ["control.xs"], "stat-icon": ["control.md"], "island-calm": ["control.sm", "spacing.2xs"],
-        "dock": ["control.lg", "spacing.sm"], "island-grown": [420], "side-width": [240], "tile-min": [200], "tile-height": [180], "column": [256]}
+        "dock": ["control.lg", "spacing.sm"], "island-grown": [420], "side-width": [240], "tile-min": [208], "tile-height": [184], "column": [256]}
     },
     "standard": {
       "--color-background-primary": {"light": "var(--body)", "dark": "var(--body)"},

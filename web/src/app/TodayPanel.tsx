@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { CloseButton, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { openTopic } from '../chat/chatStore';
+import { usePhone } from '../hooks/usePhone';
 import { ScreenLead } from '../screen/lead';
 import { ScreenView } from '../screen/ScreenView';
 import { Holding } from '../ui/actions/usePress';
@@ -34,8 +35,9 @@ export type TodayAsk = Ask & { topic?: number; later?: boolean; questions?: Ques
 
 // TodayPanel is Today, the island unfolded over the desktop, on a phone a sheet whose grip folds it by a swipe up; the
 // ask the address names opens its card over the screen, and Deki stands while nothing waits. spec: SCR-023, DSCR-032
-export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone: boolean; onFold: () => void; asks: TodayAsk[] }) {
+export function TodayPanel({ route, onFold, asks }: { route: Route; onFold: () => void; asks: TodayAsk[] }) {
   const { t } = useTranslation();
+  const phone = usePhone();
   const from = useRef<number | null>(null);
   const mascot = useMascot();
   const focus = Number(route.params?.focus ?? 0);

@@ -1842,3 +1842,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   (`deck:hidden`); a folder named More is an ordinary folder now, and the update moved the More folder of each stored
   layout to `deck:hidden`.
   Modules: nothing.
+- 2026-12-12: a card of one cell on the desktop is 208×184 at every width from 48em, growing with the Look's font, as
+  many columns as fit and the grid centred; below 48em the desktop has two columns. A theme's CSS reads the cell as
+  `--size-tile-min` and `--size-tile-height`, now 208 and 184.
+  Modules: nothing.

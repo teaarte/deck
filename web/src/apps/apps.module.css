@@ -6,8 +6,14 @@
   padding: var(--mantine-spacing-md) 0 var(--mantine-spacing-xs);
 }
 
-/* Out of arranging, a change of the column's width lays the cards out once: they move by transform, never by a width
-   or a height that lays them out at every frame. */
+/* The cards move on the theme's clock. Out of arranging, a change of the column's width lays them out once: they move
+   by transform, never by a width or a height that lays them out at every frame. */
+.apps :global(.react-grid-layout),
+.apps :global(.react-grid-item) {
+  transition-duration: var(--deck-motion-move);
+  transition-timing-function: var(--deck-ease-out);
+}
+
 .apps:not([data-placing]) :global(.react-grid-layout) {
   transition: none;
 }
@@ -39,13 +45,13 @@
 }
 
 .card[data-waits] {
-  opacity: 0.55;
+  opacity: var(--deck-opacity-muted);
   filter: grayscale(1);
 }
 
 .card:has(.open:focus-visible) {
-  outline: 3px solid var(--mantine-primary-color-filled);
-  outline-offset: 3px;
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: var(--mantine-spacing-3xs);
 }
 
 .cover {
@@ -66,7 +72,6 @@
 .open {
   position: absolute;
   inset: 0;
-  z-index: 1;
   outline: none;
   margin: 0;
   padding: 0;
@@ -89,9 +94,11 @@
   background: var(--deck-tile-shade);
 }
 
+/* Over the link of the card by its order; its own layers stay inside it. */
 .body {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -106,8 +113,8 @@
   left: var(--mantine-spacing-md);
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--deck-control-lg);
+  height: var(--deck-control-lg);
   border-radius: var(--mantine-radius-default);
   background: var(--deck-tile-icon);
 }
@@ -127,6 +134,11 @@
 
 .room {
   position: relative;
+}
+
+/* The grid is as wide as its cells; Desk moves it to the middle of the room. */
+.grid {
+  transition: translate var(--deck-motion-move) var(--deck-ease-out);
 }
 
 .probe {
@@ -152,7 +164,6 @@
 
 .card[data-living] .body {
   justify-content: flex-start;
-  z-index: 2;
 }
 
 .living {
@@ -161,7 +172,7 @@
 }
 
 .living :global([data-widget-view]) {
-  padding-top: calc(var(--mantine-spacing-md) + 26px);
+  padding-top: calc(var(--mantine-spacing-md) + var(--deck-control-xs));
 }
 
 .card[data-living] .widgetHead {
@@ -172,7 +183,7 @@
 
 /* Over a skin of too little contrast the head stands on the page's color, as the widget's own text does. */
 .card[data-living]:has([data-widget-view][data-backed]) .widgetHead {
-  padding: 0 4px;
+  padding: 0 var(--mantine-spacing-2xs);
   border-radius: var(--mantine-radius-xs);
   background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);
 }
@@ -184,7 +195,7 @@
 .widgetHead {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
 
@@ -197,7 +208,6 @@
   position: absolute;
   right: var(--card-inset);
   bottom: var(--card-inset);
-  z-index: 3;
   display: flex;
   justify-content: flex-end;
   max-width: calc(100% - 2 * var(--card-inset));
@@ -252,8 +262,11 @@
 }
 
 /* A card grows by any edge or corner, as a window does: strips along its sides, the cursor telling which, no mark. */
+.room {
+  --grip: var(--mantine-spacing-sm);
+}
+
 .room :global(.react-grid-item > .react-resizable-handle) {
-  z-index: 7;
   margin: 0;
   background: none;
   transform: none;
@@ -266,45 +279,41 @@
 
 .room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-n),
 .room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-s) {
-  left: 9px;
-  width: calc(100% - 18px);
-  height: 10px;
+  left: var(--grip);
+  width: calc(100% - 2 * var(--grip));
+  height: var(--grip);
 }
 
 .room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-e),
 .room :global(.react-grid-item > .react-resizable-handle.react-resizable-handle-w) {
-  top: 9px;
-  width: 10px;
-  height: calc(100% - 18px);
+  top: var(--grip);
+  width: var(--grip);
+  height: calc(100% - 2 * var(--grip));
 }
 
 .room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-n, .react-resizable-handle-ne, .react-resizable-handle-nw)) {
-  top: -5px;
+  top: calc(var(--grip) / -2);
 }
 
 .room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-s, .react-resizable-handle-se, .react-resizable-handle-sw)) {
-  bottom: -5px;
+  bottom: calc(var(--grip) / -2);
 }
 
 .room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-e, .react-resizable-handle-ne, .react-resizable-handle-se)) {
-  right: -5px;
+  right: calc(var(--grip) / -2);
 }
 
 .room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-w, .react-resizable-handle-nw, .react-resizable-handle-sw)) {
-  left: -5px;
+  left: calc(var(--grip) / -2);
 }
 
 .room :global(.react-grid-item > .react-resizable-handle:is(.react-resizable-handle-ne, .react-resizable-handle-nw, .react-resizable-handle-se, .react-resizable-handle-sw)) {
-  width: 14px;
-  height: 14px;
+  width: var(--mantine-spacing-md);
+  height: var(--mantine-spacing-md);
 }
 
 .apps:not([data-placing]) .room :global(.react-resizable-handle) {
   display: none;
-}
-
-.card[data-plain] .body {
-  z-index: 2;
 }
 
 .card,
@@ -317,22 +326,21 @@
   position: absolute;
   top: var(--card-inset);
   right: var(--card-inset);
-  z-index: 6;
   box-shadow: var(--mantine-shadow-md);
 }
 
 /* A module's menu in an opened folder stands at its item's other corner from the button that takes it out. */
 .opened .cardMenu {
-  top: 2px;
+  top: var(--mantine-spacing-3xs);
   right: auto;
-  left: 2px;
+  left: var(--mantine-spacing-3xs);
 }
 
 /* A module's state on its card: what fails, waits and runs, now or next, else that nothing is new. */
 .state {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   min-width: 0;
 }
 
@@ -355,8 +363,16 @@
 
 .starterCards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--deck-size-tile-min), 1fr));
+  grid-template-columns: repeat(auto-fill, var(--deck-size-tile-min));
+  justify-content: center;
   gap: var(--deck-tile-gap);
+}
+
+/* A phone's starters take its width. */
+@media (max-width: 48em) {
+  .starterCards {
+    grid-template-columns: 1fr;
+  }
 }
 
 .starter {
@@ -376,12 +392,12 @@
 .sizes {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 8px 6px;
+  gap: var(--mantine-spacing-2xs);
+  padding: 0 var(--mantine-spacing-xs) var(--mantine-spacing-xs);
 }
 
 .newFolder {
-  padding: 4px 8px 6px;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs) var(--mantine-spacing-xs);
 }
 
 .folder {
@@ -389,13 +405,13 @@
   flex-direction: column;
   height: 100%;
   padding: var(--mantine-spacing-md);
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
 }
 
 .folderHead {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 }
 
@@ -405,15 +421,15 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--mantine-spacing-3xs);
 }
 
 .folderRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
-  padding: 4px 8px;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
 }
 
 /* A folder opens by a press while the owner arranges the cards too. */
@@ -423,8 +439,8 @@
 
 /* The card a dragged module would drop into, to make a folder or join one. */
 .room [data-cell][data-drop] .card {
-  outline: 3px solid var(--mantine-primary-color-filled);
-  outline-offset: 3px;
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: var(--mantine-spacing-3xs);
 }
 
 /* The cards behind an opened folder stand still. */
@@ -440,7 +456,7 @@
 
 .openedItems {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--deck-size-tile-min) / 2), 1fr));
   gap: var(--mantine-spacing-md);
 }
 
@@ -449,8 +465,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: var(--mantine-spacing-sm) 6px;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-md);
   color: inherit;
   text-decoration: none;
@@ -465,8 +481,8 @@ a.openedItem:hover {
 .openedIcon {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: calc(var(--deck-control-lg) + var(--mantine-spacing-xs));
+  height: calc(var(--deck-control-lg) + var(--mantine-spacing-xs));
   border-radius: var(--mantine-radius-default);
   background: var(--deck-tile-icon);
 }
@@ -487,13 +503,13 @@ a.openedItem:hover {
 }
 
 .openedItem[data-moving] {
-  z-index: 10;
+  z-index: var(--deck-layer-float);
   cursor: grabbing;
-  opacity: 0.85;
+  opacity: var(--deck-opacity-muted);
 }
 
 .openedOut {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: var(--mantine-spacing-3xs);
+  right: var(--mantine-spacing-3xs);
 }

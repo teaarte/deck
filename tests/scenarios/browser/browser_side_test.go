@@ -269,8 +269,8 @@ func TestRealBrowserTheGridLaysOutOnce(t *testing.T) {
 	in := slide("[data-dock-deki]")
 	out := slide("[data-chat-close]")
 	t.Logf("columns %d, in %+v, out %+v", wide, in, out)
-	if in.Cols > wide-2 || out.Cols != wide {
-		t.Fatalf("the chat narrows the grid by two columns or more and gives them back: %d, in %+v, out %+v", wide, in, out)
+	if in.Cols >= wide || out.Cols != wide {
+		t.Fatalf("the chat narrows the grid and gives its columns back: %d, in %+v, out %+v", wide, in, out)
 	}
 	if in.Changes != 1 || out.Changes != 1 || out.To != in.From {
 		t.Fatalf("the grid lays out once as the chat slides in and once as it slides out, back as it was: in %+v, out %+v", in, out)

@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
+import { usePhone } from '../hooks/usePhone';
 import { useResizable } from '../hooks/useResizable';
 import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
 import { play } from '../motion/animate';
@@ -17,10 +18,11 @@ type Layout = ReturnType<typeof useChatLayout>;
 
 // ChatPanel is the chat with the master, deck's chat widget mounted whole: a panel beside the screen that its left edge
 // resizes, or on a phone a sheet over it.
-export function ChatPanel({ phone, layout, onClose, onDragging }: {
-  phone: boolean; layout: Layout; onClose: () => void; onDragging: (on: boolean) => void;
+export function ChatPanel({ layout, onClose, onDragging }: {
+  layout: Layout; onClose: () => void; onDragging: (on: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const phone = usePhone();
   const aside = useRef<HTMLElement>(null);
   // The panel is no narrower than its CSS, the side's width on the scales.
   const least = () => (aside.current ? parseFloat(getComputedStyle(aside.current).minWidth) : 0) || 0;

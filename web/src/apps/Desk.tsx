@@ -2,11 +2,12 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { Button, Text, Title, useComputedColorScheme } from '@mantine/core';
-import { useLongPress, useMediaQuery } from '@mantine/hooks';
+import { useLongPress } from '@mantine/hooks';
 import { IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { dropParam, useParam } from '../app/router';
 import { useLiveRead } from '../hooks/useLiveRead';
+import { usePhone } from '../hooks/usePhone';
 import type { MenuEntry } from '../hooks/useMenu';
 import { useMenuOf } from '../screen/menu';
 import { press } from '../screen/press';
@@ -19,11 +20,12 @@ import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, settle, type
 import { Starters } from './Starters';
 import { entryHref, fits, StateLine, Tile } from './Tile';
 import { Living } from './Widget';
+import { glyph } from '../theme/scales';
 
-// seen are the cell and the width of the tiles last measured in this tab: the tiles drawn again stand at once.
-const seen = { cell: { min: 200, height: 180, gap: 24 }, width: 0 };
+// seen are the cell and the width of the room last measured in this tab: the tiles drawn again stand at once.
+const seen = { cell: { width: 208, height: 184, gap: 32 }, width: 0 };
 
-// useCell is the size of a cell of the tiles in pixels, from the tokens of the theme: least width, height and gap.
+// useCell is the size of a cell of the tiles in pixels, from the theme's sizes, which grow with the Look's font.
 function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
   const [cell, setCell] = useState(seen.cell);
   useEffect(() => {
@@ -37,9 +39,9 @@ function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
         probe.style.width = `var(${name})`;
         return probe.getBoundingClientRect().width;
       };
-      const next = { min: px('--deck-size-tile-min') || 200, height: px('--deck-size-tile-height') || 180, gap: px('--deck-tile-gap') };
+      const next = { width: px('--deck-size-tile-min') || seen.cell.width, height: px('--deck-size-tile-height') || seen.cell.height, gap: px('--deck-tile-gap') };
       seen.cell = next;
-      setCell((c) => (c.min === next.min && c.height === next.height && c.gap === next.gap ? c : next));
+      setCell((c) => (c.width === next.width && c.height === next.height && c.gap === next.gap ? c : next));
     };
     read();
     const watch = new MutationObserver(read);
@@ -56,7 +58,6 @@ const EMPTY: Saved = { columns: 0, own: false, cards: [] };
 const OVER = getCompactor(null, true);
 // SIDES are the edges and corners a card is resized by, as a window is.
 const SIDES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const;
-const NARROW = '(max-width: 36em)';
 
 // pointOf is where on the screen a press of the mouse or a touch ended.
 const pointOf = (e: Event) => {
@@ -70,18 +71,17 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   const { t } = useTranslation();
   const projects = useMenuOf((m) => m.projects);
   const arrange = useParam('arrange');
-  // Known from the first draw, so the cells do not shift once the query answers.
-  const phone = useMediaQuery(NARROW, matchMedia(NARROW).matches, { getInitialValueInEffect: false });
+  const phone = usePhone();
   const dark = useComputedColorScheme('light') === 'dark';
   const { width: measuredRoom, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
   // Hidden under a module the desktop measures nothing: it keeps the width it had.
   const width = hidden || !measuredRoom ? seen.width || measuredRoom : measuredRoom;
   if (mounted && !hidden && measuredRoom) seen.width = measuredRoom;
   const measured = useCell(containerRef, hidden);
-  // A phone keeps half the gap between its cards.
+  // A phone has two columns across its width and half the gap; a wider screen as many cells of one size as fit.
   const cell = phone ? { ...measured, gap: measured.gap / 2 } : measured;
-  // The narrowest grid still has two columns, as a phone: a card across it is two cells wide, a half one.
-  const cols = Math.max(2, Math.floor((width + cell.gap) / (cell.min + cell.gap)));
+  const cols = phone ? 2 : Math.max(1, Math.floor((width + cell.gap) / (cell.width + cell.gap)));
+  const span = phone ? (width - cell.gap) / 2 : Math.min(cell.width, width);
   const saved = useLiveRead<Saved>('deck.layout_get', { columns: cols }, EMPTY, !mounted);
   // An empty desktop offers the starters in place of the empty grid.
   const starters = saved !== EMPTY && !projects.length ? saved.starters ?? [] : [];
@@ -110,12 +110,14 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   const saving = useRef<{ queue: Promise<unknown>; left: number }>({ queue: Promise.resolve(), left: 0 });
   useEffect(() => { if (!saving.current.left) { setMoved(undefined); setHeld(undefined); } }, [saved, cols]);
   const cells = (moved ?? derive(saved, ids, cols)).filter((c) => ids.includes(c.i));
-  // The grid takes a new layout only in its effect, so it takes the columns and width there too, keeping its cells'
-  // size until then and as many columns as either layout needs: the cards move once.
-  const [grid, setGrid] = useState({ cols, width });
-  useEffect(() => setGrid((g) => (g.cols === cols && g.width === width ? g : { cols, width })), [cols, width]);
-  const across = Math.max(cols, grid.cols);
-  const span = (grid.width - cell.gap * (grid.cols - 1)) / grid.cols;
+  // The grid takes a new layout only in its effect, so it takes the columns and the cell there too, keeping its cells
+  // until then and as many columns as either layout needs: the cards move once.
+  const [laid, setLaid] = useState({ cols, span, width });
+  useEffect(() => setLaid((g) => (g.cols === cols && g.span === span && g.width === width ? g : { cols, span, width })), [cols, span, width]);
+  const across = Math.max(cols, laid.cols);
+  const wide = laid.span * across + cell.gap * (across - 1);
+  // The grid stands in the middle of the room it was laid out for, moving there on the cards' clock.
+  const middle = Math.max(0, (laid.width - laid.span * laid.cols - cell.gap * (laid.cols - 1)) / 2);
   const keep = (layout: Layout | Cell[], into: Record<string, string> = inFolder) => {
     const next = layout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h }));
     setMoved(next);
@@ -161,8 +163,8 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
     const left = Object.values(rest).includes(inFolder[id]);
     const grid = left ? cells : cells.filter((c) => c.i !== FOLDER + inFolder[id]);
     if (!left) setShown(undefined);
-    const box = containerRef.current?.getBoundingClientRect();
-    const spot = at && box && cellAt(at.x, at.y, box, cols, cell);
+    const box = gridRef.current?.getBoundingClientRect();
+    const spot = at && box && cellAt(at.x, at.y, box, cols, { ...cell, width: laid.span });
     keep(spot ? settle([...grid, { i: id, ...spot, w: 1, h: 1 }], id, cols) : returned(grid, [id], cols), rest);
   };
   // rename names a folder anew; a name another folder has is not taken.
@@ -179,6 +181,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   };
   // dragged is when a card last moved by a drag: the press that ends a drag does not open a folder.
   const dragged = useRef(0);
+  const gridRef = useRef<HTMLDivElement>(null);
   const over = useRef<HTMLElement>(undefined);
   // target is the card a dragged module is over, near its middle, that takes it in: a module or a folder.
   const target = (id: string, e: Event) => {
@@ -237,13 +240,13 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
     const extra = <>{ask}{corner}</>;
     // A module whose node is off is dimmed as waiting for it.
     const waits: Record<string, string> = p.waits ? { 'data-waits': p.waits } : {};
-    const waitsLine = p.waits && <Text size="xs" fw={600} data-waits-for={p.waits}>{t('Waits for {{node}}', { node: p.waits })}</Text>;
+    const waitsLine = p.waits && <Text size="xs" fw="var(--mantine-font-weight-medium)" data-waits-for={p.waits}>{t('Waits for {{node}}', { node: p.waits })}</Text>;
     if (p.widgets?.length) {
       // A module with a widget is its living widget: its head over the surface its skin wears.
       return (
         <Tile to={entryHref(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
           <Living project={id} size={fits(p.widgets, w, h)} unread={<StateLine m={p} />} />
-          <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={16} /><Text size="sm" fw={700} lineClamp={1} lh={1.25}>{p.title}</Text></span>
+          <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size="sm" /><Text size="sm" fw="var(--mantine-font-weight-bold)" lineClamp={1} lh="xs">{p.title}</Text></span>
           {waitsLine}
         </Tile>
       );
@@ -251,7 +254,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
     return (
       <Tile to={entryHref(p)} title={p.title} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
         seed={id} data={{ 'data-module': id, ...waits }} extra={extra}>
-        {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size={24} /></span>}
+        {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size="lg" /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
         {waitsLine}
         <StateLine m={p} />
@@ -273,13 +276,14 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
         <div className={s.placingBar}>
           <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its edges and its menu set its size')}</Text>
           {refresh && <span style={{ flex: 'none' }}><ActionButton act={refresh} marks={{ 'data-cards-refresh': true }} /></span>}
-          <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck size={14} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
+          <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck {...glyph('sm')} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
       )}
       {starters.length > 0 && <Starters list={starters} />}
-      <div ref={containerRef} className={s.room} data-cols={cols}>
+      <div ref={containerRef} className={s.room}>
+        <div ref={gridRef} className={s.grid} data-cols={cols} style={{ width: wide, translate: `${middle}px` }}>
         {mounted && (
-          <GridLayout width={span * across + cell.gap * (across - 1)} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
+          <GridLayout width={wide} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}
             gridConfig={{ cols: across, rowHeight: cell.height, margin: [cell.gap, cell.gap], containerPadding: [0, 0] }}
             dragConfig={{ enabled: placing, threshold: 4, cancel: '[data-card-menu], [data-out], [data-widget-draw]' }}
             resizeConfig={{ enabled: placing, handles: SIDES }}
@@ -314,6 +318,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
             })}
           </GridLayout>
         )}
+        </div>
       </div>
       <FolderOpen name={shown} title={shown ? titleOf(shown) : ''} placing={placing} modules={projects.filter((m) => shown && inFolder[named(m)] === shown)}
         onOut={out} onClose={() => setShown(undefined)} />

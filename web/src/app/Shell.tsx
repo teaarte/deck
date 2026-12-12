@@ -71,9 +71,9 @@ export function Shell() {
       <Backdrop />
       <div className={s.shell} data-full={wide || undefined} data-phone={phone || undefined} data-dragging={dragging || undefined}
         style={!phone ? { gridTemplateColumns: [!wide && 'minmax(0, 1fr)', side && (wide ? 'minmax(0, 1fr)' : 'auto')].filter(Boolean).join(' ') } : undefined}>
-        <Main menu={menu} phone={phone} />
-        <Dock phone={phone} open={chat} hidden={(phone && chat) || wide} onChat={toggle} />
-        <ChatPanel phone={phone} layout={layout} onDragging={setDragging}
+        <Main menu={menu} />
+        <Dock open={chat} hidden={(phone && chat) || wide} onChat={toggle} />
+        <ChatPanel layout={layout} onDragging={setDragging}
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
         <Island />
       </div>
@@ -83,8 +83,9 @@ export function Shell() {
 
 // Main is the column of the screen: its head, the tabs of a module and the screen, or the desktop. It draws by the
 // screen of the address, never by the chat beside it; a dialog's or a tab's parameter draws only the screen.
-const Main = memo(function Main({ menu, phone }: { menu: Menu; phone: boolean }) {
+const Main = memo(function Main({ menu }: { menu: Menu }) {
   const { t } = useTranslation();
+  const phone = usePhone();
   const place = usePlace();
   tally('main');
   const apps = onDesktop(place);

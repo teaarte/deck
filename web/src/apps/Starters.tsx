@@ -12,11 +12,11 @@ export function Starters({ list }: { list: Starter[] }) {
   const { t } = useTranslation();
   return (
     <section className={s.starters} data-starters>
-      <Text size="lg" fw={600}>{t('deck is your panel of digital workers: each module here is one. Start with a module:')}</Text>
+      <Text size="lg" fw="var(--mantine-font-weight-medium)">{t('deck is your panel of digital workers: each module here is one. Start with a module:')}</Text>
       <div className={s.starterCards}>
         {list.map((m) => (
           <div key={m.name} className={s.starter} data-surface="card" data-starter={m.name}>
-            <span className={s.widgetHead}><NamedIcon name={m.icon || 'box'} fallback={m.title} size={24} /><Title order={3} size="h4">{m.title}</Title></span>
+            <span className={s.widgetHead}><NamedIcon name={m.icon || 'box'} fallback={m.title} size="lg" /><Title order={3} size="h4">{m.title}</Title></span>
             {m.text && <Text size="sm" c="dimmed" lineClamp={4}>{m.text}</Text>}
             {/* A starter's Add is the one accent of its card. */}
             <span className={s.starterAdd}><ActionButton act={{ ...m.add, primary: true }} marks={{ 'data-starter-add': m.name }} /></span>

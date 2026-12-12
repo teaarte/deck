@@ -6,6 +6,7 @@ import type { Action } from '../lib/catalog.gen';
 import { MenuAction } from '../ui/actions/ActionsMenu';
 import s from './apps.module.css';
 import { least } from './layout';
+import { glyph } from '../theme/scales';
 
 // SIZES are the sizes a card takes from its menu, in cells.
 const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2]];
@@ -28,10 +29,10 @@ export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf
   return (
     <Menu position="bottom-end" withinPortal shadow="md" closeOnItemClick opened={opened} onChange={(o) => onOpened(o ? id : undefined)}>
       <Menu.Target>
-        <ActionIcon className={s.cardMenu} size={32} variant="default" aria-label={t('{{name}} menu', { name: of })} data-card-menu={id}
-          onPointerDown={(e) => e.stopPropagation()}><IconDots size={16} /></ActionIcon>
+        <ActionIcon className={s.cardMenu} size="sm" variant="default" aria-label={t('{{name}} menu', { name: of })} data-card-menu={id}
+          onPointerDown={(e) => e.stopPropagation()}><IconDots {...glyph('sm')} /></ActionIcon>
       </Menu.Target>
-      <Menu.Dropdown miw={200} data-card-menu-list={id}>
+      <Menu.Dropdown miw="var(--deck-size-tile-min)" data-card-menu-list={id}>
         {pin && <MenuAction act={pin} onDone={() => onOpened(undefined)}
           marks={{ 'data-card-pin': id, 'data-pinned': (pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined }} />}
         {pin && onSize && <Menu.Divider />}
@@ -48,15 +49,15 @@ export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf
           <>
             <Menu.Divider />
             <Menu.Label>{t('Into a folder')}</Menu.Label>
-            {(folders ?? []).map((f) => <Menu.Item key={f} leftSection={<IconFolder size={15} />} onClick={() => onFolder(f)} data-into={f}>{titleOf ? titleOf(f) : f}</Menu.Item>)}
+            {(folders ?? []).map((f) => <Menu.Item key={f} leftSection={<IconFolder {...glyph('sm')} />} onClick={() => onFolder(f)} data-into={f}>{titleOf ? titleOf(f) : f}</Menu.Item>)}
             <div className={s.newFolder}>
               <TextInput size="xs" placeholder={t('New folder')} aria-label={t('New folder')} value={name} onChange={(e) => setName(e.currentTarget.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) onFolder(name.trim()); }} data-new-folder
-                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!name.trim()} onClick={() => onFolder(name.trim())} aria-label={t('New folder')}><IconFolderPlus size={14} /></ActionIcon>} />
+                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!name.trim()} onClick={() => onFolder(name.trim())} aria-label={t('New folder')}><IconFolderPlus {...glyph('sm')} /></ActionIcon>} />
             </div>
           </>
         )}
-        {onHide && <><Menu.Divider /><Menu.Item leftSection={<IconEyeOff size={15} />} onClick={onHide} data-hide>{t('Off the home')}</Menu.Item></>}
+        {onHide && <><Menu.Divider /><Menu.Item leftSection={<IconEyeOff {...glyph('sm')} />} onClick={onHide} data-hide>{t('Off the home')}</Menu.Item></>}
         {onRename && (
           <>
             <Menu.Divider />
@@ -64,11 +65,11 @@ export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf
             <div className={s.newFolder}>
               <TextInput size="xs" aria-label={t('Rename')} value={title} onChange={(e) => setTitle(e.currentTarget.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) onRename(title.trim()); }} data-rename-folder={folder}
-                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!title.trim()} onClick={() => onRename(title.trim())} aria-label={t('Rename')}><IconCheck size={14} /></ActionIcon>} />
+                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!title.trim()} onClick={() => onRename(title.trim())} aria-label={t('Rename')}><IconCheck {...glyph('sm')} /></ActionIcon>} />
             </div>
           </>
         )}
-        {onDelete && <><Menu.Divider /><Menu.Item leftSection={<IconFolderX size={15} />} onClick={onDelete} data-delete-folder={folder}>{t('Delete the folder')}</Menu.Item></>}
+        {onDelete && <><Menu.Divider /><Menu.Item leftSection={<IconFolderX {...glyph('sm')} />} onClick={onDelete} data-delete-folder={folder}>{t('Delete the folder')}</Menu.Item></>}
       </Menu.Dropdown>
     </Menu>
   );

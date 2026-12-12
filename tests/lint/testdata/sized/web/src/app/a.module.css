@@ -1,0 +1,38 @@
+.row {
+  gap: 6px;
+  padding: var(--mantine-spacing-xs) 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  z-index: 5;
+  box-shadow: 0 1px 2px var(--deck-edge);
+  opacity: 0.6;
+  width: calc(100% - 0.5rem);
+  margin: var(--mantine-spacing-sm, 8px);
+  border-width: 3px;
+  --local: 12px;
+  filter: drop-shadow(var(--deck-glow));
+}
+.fine {
+  gap: var(--mantine-spacing-xs);
+  padding: 0 calc(var(--mantine-spacing-sm) * 2);
+  width: 100%;
+  height: 1em;
+  line-height: 1;
+  font-weight: inherit;
+  z-index: 0;
+  opacity: 0;
+  box-shadow: var(--mantine-shadow-md), var(--deck-ring);
+  border: 1px solid var(--deck-edge);
+  outline: 2px solid var(--mantine-primary-color-filled);
+  /* a comment of 12px */
+  transition: opacity var(--deck-motion-quick);
+}
+@media (max-width: 48em) {
+  .fine:hover {
+    margin: 0;
+  }
+}
+.edge {
+  margin-top: 1px;
+}

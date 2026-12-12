@@ -83,7 +83,7 @@ export function Columns({ p }: { p: NodeProps }) {
   });
   return (
     <div data-span="full" data-node="columns">
-      {p.title && <Text fw={700} mb="xs">{p.title}</Text>}
+      {p.title && <Text fw="var(--mantine-font-weight-bold)" mb="xs">{p.title}</Text>}
       {p.description && <Text size="sm" c="dimmed" mb="xs">{p.description}</Text>}
       <Inside.Provider value>
         {inside ? <div className={s.stack} data-column>{cells}</div> : <div className={s.cols} data-columns>{cells}</div>}
@@ -108,7 +108,7 @@ export function TabsBody({ p }: { p: NodeProps }) {
   const at = Math.max(0, keys.indexOf(route.params?.[param] ?? ''));
   return (
     <div data-span="full" data-node="tabs">
-      {p.title && <Text fw={700} mb="xs">{p.title}</Text>}
+      {p.title && <Text fw="var(--mantine-font-weight-bold)" mb="xs">{p.title}</Text>}
       {p.description && <Text size="sm" c="dimmed" mb="xs">{p.description}</Text>}
       <Tabs value={String(at)} onChange={(v) => setParam(param, v === '0' ? null : keys[Number(v)])} keepMounted={false}>
         <Tabs.List>{tabs.map((t, i) => {
@@ -159,7 +159,7 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
       {p.button === false ? null : p.compact && p.icon ? (
         <Tooltip label={title}>
           <ActionIcon variant={p.primary ? 'filled' : 'default'} size="lg" aria-label={title} data-dialog-open={name} onClick={press}>
-            <NamedIcon name={p.icon} fallback={title} size={18} />
+            <NamedIcon name={p.icon} fallback={title} size="md" />
           </ActionIcon>
         </Tooltip>
       ) : (
@@ -167,7 +167,7 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
           leftSection={p.icon ? <NamedIcon name={p.icon} fallback={title} size="sm" /> : undefined}>{title}</Button>
       )}
       <Window opened={open} onClose={close} width={holds(p.children) ? 'full' : 'wide'} data-dialog={name}
-        title={<Group gap={8}>{p.icon && <NamedIcon name={p.icon} fallback={title} size="md" />}<Text fw={700} size="lg">{title}</Text></Group>}>
+        title={<Group gap="xs">{p.icon && <NamedIcon name={p.icon} fallback={title} size="md" />}<Text fw="var(--mantine-font-weight-bold)" size="lg">{title}</Text></Group>}>
         <DialogClose.Provider value={close}>
           <Port.Provider value={port}>
             {open && (

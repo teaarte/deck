@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { IconActivity, IconAlertCircleFilled, IconHandFinger } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
+import { glyph } from '../theme/scales';
 
 // NavStatus shows what a project is busy with: failing health, questions to the owner, running processes; each an icon
 // with its word, said beside it with words or in a hint without.
@@ -12,14 +13,14 @@ export function NavStatus({ m, words }: { m: MenuEntry; words?: boolean }) {
   const asks = t('Waiting for you: {{n}}', { n: m.asks });
   const running = t('Running: {{n}}', { n: m.running });
   const said = (icon: ReactNode, label: string) => words
-    ? <Group gap={5} wrap="nowrap">{icon}<Text size="sm" fw={600} c="inherit">{label}</Text></Group>
+    ? <Group gap="2xs" wrap="nowrap">{icon}<Text size="sm" fw="var(--mantine-font-weight-medium)" c="inherit">{label}</Text></Group>
     : <Tooltip label={label}>{icon}</Tooltip>;
   if (!m.errors && !m.asks && !m.running) return null;
   return (
-    <Group gap={words ? 12 : 6} wrap={words ? 'wrap' : 'nowrap'} data-status>
-      {!!m.errors && said(<IconAlertCircleFilled size={16} color="var(--mantine-color-red-6)" role="img" aria-label={errors} data-errors={m.errors} className="deck-fixed" />, errors)}
-      {!!m.asks && said(words ? <IconHandFinger size={16} color="var(--mantine-color-orange-7)" role="img" aria-label={asks} data-asks={m.asks} style={{ flex: 'none' }} /> : <Badge size="sm" circle color="orange" variant="light" aria-label={asks} data-asks={m.asks}>{m.asks}</Badge>, asks)}
-      {!!m.running && said(<IconActivity size={15} color="var(--mantine-color-green-7)" role="img" aria-label={running} data-running={m.running} className="deck-fixed" />, running)}
+    <Group gap={words ? 'sm' : '2xs'} wrap={words ? 'wrap' : 'nowrap'} data-status>
+      {!!m.errors && said(<IconAlertCircleFilled {...glyph('sm')} color="var(--mantine-color-red-6)" role="img" aria-label={errors} data-errors={m.errors} className="deck-fixed" />, errors)}
+      {!!m.asks && said(words ? <IconHandFinger style={{ ...glyph('sm').style, flex: 'none' }} color="var(--mantine-color-orange-7)" role="img" aria-label={asks} data-asks={m.asks} /> : <Badge size="sm" circle color="orange" variant="light" aria-label={asks} data-asks={m.asks}>{m.asks}</Badge>, asks)}
+      {!!m.running && said(<IconActivity {...glyph('sm')} color="var(--mantine-color-green-7)" role="img" aria-label={running} data-running={m.running} className="deck-fixed" />, running)}
     </Group>
   );
 }

@@ -10,6 +10,7 @@
   --deck-island: #000;
   --deck-island-text: #fff;
   --deck-side: var(--deck-fill, var(--mantine-color-default-hover));
+  --deck-layer-back: -1;
   --deck-layer-float: 20;
   --deck-layer-bar: 150;
   --deck-layer-island: 180;

@@ -23,7 +23,7 @@ export function Places({ slot }: { slot?: (el: HTMLElement | null) => void }) {
   const more = route.project && entry ? <ModuleMore entry={entry} /> : null;
   const end = <div ref={slot} className={s.slot} data-side-slot data-alone={(!head && !more) || undefined} />;
   // A module of one screen has no tab: its name is in the head.
-  if (places.length < 2) return head || more ? <div className={s.placesRow}>{head}<Group gap={8} wrap="nowrap" ml="auto">{end}{more}</Group></div> : end;
+  if (places.length < 2) return head || more ? <div className={s.placesRow}>{head}<Group gap="xs" wrap="nowrap" ml="auto">{end}{more}</Group></div> : end;
   return (
     <div className={s.placesRow}>
     {head}

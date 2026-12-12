@@ -82,7 +82,7 @@ export function SignIn({ why }: { why: string }) {
       <>
         <Text size="sm">{t('On a device signed in to deck, point its camera at this QR code, or type the code in Settings, Devices, Sign a device in by its code; then confirm it with your passkey there.')}</Text>
         <Title order={2} ff="monospace" ta="center" data-signin-code>{asked.code}</Title>
-        {asked.qr && <Image src={'data:image/png;base64,' + asked.qr} w={200} h={200} mx="auto" alt="" />}
+        {asked.qr && <Image src={'data:image/png;base64,' + asked.qr} w="calc(var(--deck-control-sm) * 6)" h="calc(var(--deck-control-sm) * 6)" mx="auto" alt="" />}
         <Text size="xs" c="dimmed">{t('This page signs in by itself once you approve the code; the code works for ten minutes.')}</Text>
       </>
     );
@@ -100,7 +100,7 @@ export function SignIn({ why }: { why: string }) {
   }
   return (
     <Center mih="100dvh" p="md">
-      <Paper withBorder p="lg" maw={420} w="100%">
+      <Paper withBorder p="lg" maw="calc(var(--deck-control-sm) * 13)" w="100%">
         <Stack gap="sm" data-signin-page>
           <Title order={3}>deck</Title>
           {body}

@@ -2,13 +2,13 @@
 @keyframes deck-rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--mantine-spacing-xs));
   }
 }
 
 @keyframes deck-pulse {
   50% {
-    opacity: 0.35;
+    opacity: var(--deck-opacity-disabled);
   }
 }
 
@@ -61,28 +61,28 @@
 @keyframes deck-come-start {
   from {
     opacity: 0;
-    transform: translateX(-32px);
+    transform: translateX(calc(var(--mantine-spacing-xl) * -1));
   }
 }
 
 @keyframes deck-come-end {
   from {
     opacity: 0;
-    transform: translateX(32px);
+    transform: translateX(var(--mantine-spacing-xl));
   }
 }
 
 @keyframes deck-leave-start {
   to {
     opacity: 0;
-    transform: translateX(-32px);
+    transform: translateX(calc(var(--mantine-spacing-xl) * -1));
   }
 }
 
 @keyframes deck-leave-end {
   to {
     opacity: 0;
-    transform: translateX(32px);
+    transform: translateX(var(--mantine-spacing-xl));
   }
 }
 
@@ -109,7 +109,7 @@
 @keyframes deck-deki-arrive {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.97);
+    transform: translateY(var(--mantine-spacing-2xs)) scale(0.97);
   }
 }
 
@@ -121,7 +121,7 @@
 
 @keyframes deck-deki-type {
   30% {
-    transform: translateY(-2px);
+    transform: translateY(calc(var(--mantine-spacing-3xs) * -1));
   }
 
   60% {
@@ -145,12 +145,12 @@
 
 @keyframes deck-deki-ponder {
   50% {
-    transform: rotate(1.5deg) translateY(-2px);
+    transform: rotate(1.5deg) translateY(calc(var(--mantine-spacing-3xs) * -1));
   }
 }
 
 @keyframes deck-deki-float {
   50% {
-    transform: translateY(-8px);
+    transform: translateY(calc(var(--mantine-spacing-xs) * -1));
   }
 }

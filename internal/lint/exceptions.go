@@ -69,9 +69,7 @@ var exceptions = map[string][]string{
 	},
 	// The files of the client not yet on the theme's scales; each box that moves one takes it out.
 	"sized": {
-		"web/src/app/Backdrop.module.css",
-		"web/src/app/NavStatus.tsx", "web/src/app/Places.tsx", "web/src/app/SignIn.tsx", "web/src/apps/Apps.tsx", "web/src/apps/apps.module.css",
-		"web/src/motion/motion.css", "web/src/protocol/containers.tsx", "web/src/settings/Appearance.tsx", "web/src/settings/Pushes.tsx",
+		"web/src/apps/Apps.tsx", "web/src/apps/apps.module.css", "web/src/settings/Appearance.tsx", "web/src/settings/Pushes.tsx",
 	},
 }
 

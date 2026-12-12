@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: var(--deck-layer-back);
   background: var(--deck-canvas);
   pointer-events: none;
 }
@@ -15,14 +15,14 @@
 
 .pattern {
   background-position: 0 0;
-  background-size: var(--deck-pattern-size, 320px) auto;
+  background-size: var(--deck-pattern-size) auto;
   background-repeat: repeat;
 }
 
 .meadow {
   position: absolute;
   inset: auto 0 0;
-  height: 300px;
+  height: calc(var(--deck-control-sm) * 9);
   background: var(--deck-meadow, none);
 }
 

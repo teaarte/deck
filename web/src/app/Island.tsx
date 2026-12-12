@@ -6,11 +6,12 @@ import { openTopic } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
 import { useDeckWidget } from '../lib/widget';
 import { run } from '../screen/press';
-import { actionIcon } from '../ui/actions/ActionButton';
+import { ActionButton, actionIcon } from '../ui/actions/ActionButton';
 import { Failed } from '../ui/actions/Failed';
 import { AskCard, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
 import { taken, usePressed } from '../ui/actions/pressStore';
+import { usePress } from '../ui/actions/usePress';
 import { tally } from '../lib/tally';
 import s from './island.module.css';
 import { go, onMove, onToday, parse, type Route, useToday } from './router';
@@ -164,16 +165,9 @@ export function Island() {
   }, []);
   const line = note ? note.title : SAID.has(state) ? parts.line : undefined;
   // Allow all allows once every request the stack holds; those a press may not answer stay. spec: SCR-041
-  const all = actions.find((x) => x.command === 'deck.ask_answer');
+  const all = actions.find((x) => x.role === 'all');
   const allowAll = left.filter((x) => x.kind === 'call' && !x.expired).length > 1 ? all : undefined;
-  const allowed = async () => {
-    const r = await run({ ...allowAll!, params: { ...allowAll!.params, ask: left[0].id, also: left.slice(1).map((x) => x.id) } });
-    if (r.error) return r.error;
-    const got = (r.result as { answered?: number[] } | undefined)?.answered ?? [];
-    setWent((w) => [...w, ...got]);
-    return '';
-  };
-  const off = parts.auto ? actions.find((x) => x.command === 'deck.auto_mode_set') : undefined;
+  const off = parts.auto ? actions.find((x) => x.role === 'manual') : undefined;
   const label = [ask ? ask.headline || ask.what : words ? words.headline || words.what : note ? note.title : t('Today'), count > 1 && t('Waiting for you: {{n}}', { n: count })].filter(Boolean).join(' · ');
   return (
     <div ref={layer} className={s.place} data-phone={phone || undefined} data-island-layer>
@@ -189,7 +183,7 @@ export function Island() {
         </div>
         <div className={s.body} inert={!unfolded && !open}>
           <div className={s.inner}>
-            {showAsk && allowAll && <AllowAll act={allowAll} count={count} onPress={allowed} />}
+            {showAsk && allowAll && <AllowAll act={allowAll} count={count} params={{ ask: left[0].id, also: left.slice(1).map((x) => x.id) }} />}
             {showAsk && <AskCard key={ask.id} ask={ask} className={s.card} onGone={() => setWent((l) => [...l, ask.id])} />}
             {showNote && <NoteCard key={note.kind} line={note} className={s.card} onDone={fold} />}
             {open && (
@@ -206,39 +200,23 @@ export function Island() {
 }
 
 // AllowAll is the head of the stack of asks: how many wait and the one press that allows each a press may answer.
-function AllowAll({ act, count, onPress }: { act: Action; count: number; onPress: () => Promise<string> }) {
+function AllowAll({ act, count, params }: { act: Action; count: number; params: Record<string, unknown> }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const send = async () => {
-    setBusy(true);
-    setError(await onPress());
-    setBusy(false);
-  };
   return (
-    <Failed error={error} onClose={() => setError('')}>
-      <Group justify="space-between" gap="xs" wrap="nowrap" className={s.stackHead} data-allow-all>
-        <Text size="xs" fw={700} c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>
-        <Button size="sm" variant="filled" className={s.allowAll} loading={busy} leftSection={actionIcon(act)} onClick={() => void send()}>{act.label}</Button>
-      </Group>
-    </Failed>
+    <Group justify="space-between" gap="xs" wrap="nowrap" className={s.stackHead} data-allow-all>
+      <Text size="xs" fw={700} c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>
+      <div className={s.allowAll}><ActionButton act={act} params={params} /></div>
+    </Group>
   );
 }
 
 // AutoOff says beside the calm island that auto mode is on; one press turns it off, after which every request asks.
 function AutoOff({ act, line }: { act: Action; line: string }) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const send = async () => {
-    setBusy(true);
-    const r = await run(act);
-    setBusy(false);
-    setError(r.error ?? '');
-  };
+  const { busy, label, send, error, clear } = usePress(act);
   return (
-    <Failed error={error} onClose={() => setError('')}>
-      <button type="button" className={s.auto} title={line} aria-label={`${line} · ${act.label}`} disabled={busy} onClick={() => void send()}
+    <Failed error={error} onClose={clear}>
+      <button type="button" className={s.auto} title={line} aria-label={`${line} · ${label}`} disabled={busy} onClick={() => void send()}
         data-island-auto>
         <NamedIcon name="bolt" fallback="A" size={14} />
         <span>{t('Auto mode')}</span>

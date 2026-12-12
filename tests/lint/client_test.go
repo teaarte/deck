@@ -20,15 +20,17 @@ func TestTheClientHasOneTruth(t *testing.T) {
 	}
 }
 
-// TestTheClientCheckCatchesItsOwnWays: each case file of testdata/client gives its lines, the callers and the
-// harmless ones none, and an exception of labels covers its file or is reported when it covers nothing.
+// TestTheClientCheckCatchesItsOwnWays: each case file of testdata/client gives its lines, the callers, the press and the
+// harmless ones none, and an exception of labels or picks covers its file or is reported when it covers nothing.
 func TestTheClientCheckCatchesItsOwnWays(t *testing.T) {
 	const (
 		called  = "a command called outside the live read, the screen and the press: read it live or press a button of the server"
 		named   = "a command named by the client: its button comes from the server with the block's data"
 		label   = "a label over a button of the server: its label comes from the server"
 		spare   = `an exception of rule "label" that breaks nothing: take it out of the list`
+		pick    = "a button picked by its command: the server names it by its role"
 		relabel = "web/src/chat/relabel.tsx"
+		picker  = "web/src/blocks/pick.tsx"
 	)
 	all := []string{
 		"web/src/blocks/a.tsx:1: " + called,
@@ -37,21 +39,26 @@ func TestTheClientCheckCatchesItsOwnWays(t *testing.T) {
 		"web/src/blocks/button.tsx:1: " + named,
 		"web/src/blocks/multi.tsx:1: " + called,
 		"web/src/blocks/namespace.ts:1: " + called,
+		picker + ":1: " + pick,
+		picker + ":2: " + pick,
 		relabel + ":1: " + label,
 		relabel + ":2: " + label,
 		"web/src/lib/rpc.ts:1: " + called,
 		"web/src/lib/rpc.ts:2: " + called,
 	}
 	for _, c := range []struct {
-		name   string
-		labels []string
-		want   []string
+		name           string
+		labels, picked []string
+		want           []string
 	}{
-		{"no exceptions", nil, all},
-		{"the relabels excepted", []string{relabel}, slices.DeleteFunc(slices.Clone(all), func(s string) bool { return strings.HasPrefix(s, relabel) })},
-		{"an exception that covers nothing", []string{"web/src/blocks/fine.tsx"}, slices.Insert(slices.Clone(all), 4, "web/src/blocks/fine.tsx:1: "+spare)},
+		{"no exceptions", nil, nil, all},
+		{"the relabels excepted", []string{relabel}, nil, slices.DeleteFunc(slices.Clone(all), func(s string) bool { return strings.HasPrefix(s, relabel) })},
+		{"an exception that covers nothing", []string{"web/src/blocks/fine.tsx"}, nil, slices.Insert(slices.Clone(all), 4, "web/src/blocks/fine.tsx:1: "+spare)},
+		{"the picks excepted", nil, []string{picker}, slices.DeleteFunc(slices.Clone(all), func(s string) bool { return strings.HasPrefix(s, picker) })},
+		{"a pick excepted that picks nothing", nil, []string{"web/src/blocks/fine.tsx"},
+			slices.Insert(slices.Clone(all), 4, "web/src/blocks/fine.tsx:1: "+`an exception of rule "pick" that breaks nothing: take it out of the list`)},
 	} {
-		vs, err := lint.ClientOf("testdata/client", c.labels)
+		vs, err := lint.ClientOf("testdata/client", c.labels, c.picked)
 		if err != nil {
 			t.Fatal(err)
 		}

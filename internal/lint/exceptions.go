@@ -30,6 +30,8 @@ var exceptions = map[string][]string{
 	},
 	// The asset name of a release names the OS of the build.
 	"goos": {"internal/release/release.go#Variant"},
+	// The Look picks its buttons by command until it is deck's screen.
+	"pick": {"web/src/settings/Appearance.tsx"},
 	"env": {
 		"internal/provider/codex/config.go#codexHome", "internal/sandbox/env.go#environ",
 		"internal/sandbox/refused.go#hidden",

@@ -3,8 +3,8 @@
   "name": "island",
   "sizes": ["4x1"],
   "actions": [
-    {"label": "Allow all", "icon": "checks", "command": "deck.ask_answer", "params": {"answer": "allow", "all": "true"}},
-    {"label": "Turn off", "icon": "bolt-off", "command": "deck.auto_mode_set", "params": {"on": "false"}}
+    {"verb": "allow_all", "primary": true, "command": "deck.ask_answer", "params": {"answer": "allow", "all": "true"}},
+    {"verb": "auto_off", "command": "deck.auto_mode_set", "params": {"on": "false"}}
   ],
   "out": [
     {"name": "state", "type": "string", "source": {"from": "deck.attention_get", "rows": "items"}, "value": "len(rows) == 0 ? 'idle' : rows[0].state == 'paused' ? 'idle' : rows[0].state"},

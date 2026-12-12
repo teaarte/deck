@@ -95,9 +95,9 @@ export interface Action {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -575,9 +575,9 @@ export interface Action1 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -672,9 +672,9 @@ export interface Action2 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -850,9 +850,9 @@ export interface Action3 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -947,9 +947,9 @@ export interface Action4 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1077,9 +1077,9 @@ export interface Action5 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1174,9 +1174,9 @@ export interface Action6 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1617,9 +1617,9 @@ export interface Action7 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1714,9 +1714,9 @@ export interface Action8 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};
@@ -1811,9 +1811,9 @@ export interface Action9 {
    */
   tone?: "danger";
   /**
-   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started.
+   * What the client does with the button, from its verb: opens is the row's opener, always the yes for good beside an ask's yes and no, resumes a message whose text may be empty, aside sets an ask aside where it is shown, with no call, follows opens the run its call started, all the yes to every ask at the head of a stack of them, manual turns auto mode off from its mark.
    */
-  role?: "opens" | "always" | "resumes" | "aside" | "follows";
+  role?: "opens" | "always" | "resumes" | "aside" | "follows" | "all" | "manual";
   primary?: boolean;
   command?: string;
   params?: {};

@@ -1,6 +1,6 @@
 import { authed } from './api';
 import { signedOut } from './signin';
-import { createStore, useStore } from './store';
+import { createStore } from './store';
 
 // LiveEvent says a topic changed, in a project when it names one.
 export interface LiveEvent { topic: string; project?: string }
@@ -16,7 +16,6 @@ const setLost = (v: boolean) => {
   lost.set(v);
   document.documentElement.toggleAttribute('data-stale', v);
 };
-export const useLive = () => !useStore(lost);
 
 // resume tells the listeners once that the page may have missed events: it was hidden long, or the channel was down;
 // the frame's reads go first, the late ones (the widgets) a moment after.

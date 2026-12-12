@@ -7,13 +7,16 @@ import type { Action } from '../lib/catalog.gen';
 export interface Reply { error?: string; result?: unknown; effect?: Effect; gone?: boolean; lost?: boolean }
 
 // Read is why a block asks the screen for its data again: a filter picked, the next page, a dialog opened, a tab
-// shown, a collapsed block opened, a widget's in given as it declares, or a pick at the top the blocks after it read.
-export type Read = 'filter' | 'more' | 'dialog' | 'tab' | 'unfold' | 'in' | 'pick';
+// shown, a collapsed block opened, or a pick at the top the blocks after it read.
+export type Read = 'filter' | 'more' | 'dialog' | 'tab' | 'unfold' | 'pick';
+
+// PortRead adds the chat's in, a topic picked, which only the chat widget's own port answers; a screen drops it.
+export type PortRead = Read | 'in';
 
 // BlockPort is all a block does through its screen: press a button with the key of the press, read its data again.
 export interface BlockPort {
   press(action: Action, input: Record<string, unknown> | undefined, key: string): Promise<Reply>;
-  read(kind: Read, context?: Record<string, unknown>): void;
+  read(kind: PortRead, context?: Record<string, unknown>): void;
 }
 
 // ScreenHost is what a drawn screen does for its blocks: act on a press and answer it, read a block by its id.
@@ -33,6 +36,6 @@ export function usePort(id: string): BlockPort | undefined {
   const host = useContext(Host);
   return useMemo(() => host && {
     press: (a, input, key) => host.press(input ? { ...a, params: { ...a.params, ...input } } : a, key),
-    read: (kind, context = {}) => host.read(id, kind, context),
+    read: (kind, context = {}) => { if (kind !== 'in') host.read(id, kind, context); },
   }, [host, id]);
 }

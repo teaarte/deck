@@ -1,5 +1,5 @@
 import type { McpUiHostContext, McpUiStyles } from '@modelcontextprotocol/ext-apps/app-bridge';
-import i18n, { locale } from '../../lib/i18n';
+import { locale } from '../../lib/i18n';
 import themeSchema from '../../../../schemas/theme.json';
 
 // STANDARD are the MCP Apps style variables of the theme's catalog; the worn theme puts each on the page as --deck-host-*.

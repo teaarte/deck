@@ -1851,3 +1851,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   stays the easing of what comes or moves, now `cubic-bezier(0.32, 0.72, 0, 1)` by default. A stored theme that sets
   neither wears the defaults.
   Modules: nothing.
+- 2026-12-12: a theme of roundness 0 writes its corners (`--corner-*`, `--deck-corner-*`) as `0px`, a length, not a
+  bare `0`, so a theme's CSS can put them in `calc()`.
+  Modules: nothing.

@@ -20,33 +20,34 @@ import { cellAt, derive, FOLDER, foldersOf, fresh, least, returned, settle, type
 import { Starters } from './Starters';
 import { entryHref, fits, StateLine, Tile } from './Tile';
 import { Living } from './Widget';
-import { glyph } from '../theme/scales';
+import { cell as catalogCell, glyph } from '../theme/scales';
 
 // seen are the cell and the width of the room last measured in this tab: the tiles drawn again stand at once.
-const seen = { cell: { width: 208, height: 184, gap: 32 }, width: 0 };
+const seen = { cell: catalogCell, width: 0 };
 
-// useCell is the size of a cell of the tiles in pixels, from the theme's sizes, which grow with the Look's font.
+// useCell is the size of a cell of the tiles in pixels, from the theme's sizes, which grow with the Look's font: a probe
+// as wide as each size tells its change, of the theme, the density or the font alike.
 function useCell(ref: React.RefObject<HTMLDivElement | null>, hidden: boolean) {
   const [cell, setCell] = useState(seen.cell);
   useEffect(() => {
     const el = ref.current;
     if (!el || hidden) return;
-    const probe = document.createElement('div');
-    probe.className = s.probe;
-    el.appendChild(probe);
+    const probes = ['--deck-size-tile-min', '--deck-size-tile-height', '--deck-tile-gap'].map((name) => {
+      const probe = el.appendChild(document.createElement('div'));
+      probe.className = s.probe;
+      probe.style.width = `var(${name})`;
+      return probe;
+    });
     const read = () => {
-      const px = (name: string) => {
-        probe.style.width = `var(${name})`;
-        return probe.getBoundingClientRect().width;
-      };
-      const next = { width: px('--deck-size-tile-min') || seen.cell.width, height: px('--deck-size-tile-height') || seen.cell.height, gap: px('--deck-tile-gap') };
+      const [w, h, g] = probes.map((p) => p.getBoundingClientRect().width);
+      const next = { width: w || seen.cell.width, height: h || seen.cell.height, gap: g };
       seen.cell = next;
       setCell((c) => (c.width === next.width && c.height === next.height && c.gap === next.gap ? c : next));
     };
     read();
-    const watch = new MutationObserver(read);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-deck-theme', 'data-deck-density'] });
-    return () => { watch.disconnect(); probe.remove(); };
+    const watch = new ResizeObserver(read);
+    probes.forEach((p) => watch.observe(p));
+    return () => { watch.disconnect(); probes.forEach((p) => p.remove()); };
   }, [ref, hidden]);
   return cell;
 }

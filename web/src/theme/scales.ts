@@ -26,6 +26,8 @@ export const glyph = (k: Step) => ({ style: { width: icon(k), height: icon(k), s
 // scales it with the font itself.
 const lines = (n: number) => n * s.font.sm * s.line.sm;
 export const fold = { few: lines(3), some: lines(5), many: lines(6) };
+// cell is a desktop cell in pixels at the default font: the tiles' sizes and their gap, spacing xl.
+export const cell = { width: s.sizes['tile-min'][0], height: s.sizes['tile-height'][0], gap: s.spacing.xl };
 
 const each = <K extends string, V>(o: Record<K, V>, f: (v: V, k: K) => string) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as V, k as K)])) as Record<K, string>;

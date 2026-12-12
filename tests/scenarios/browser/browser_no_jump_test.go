@@ -12,12 +12,13 @@ import (
 	"deck2/tests/harness"
 )
 
-// moveFrame is one frame of a move: its time after the press, whether a part of the move animated in it, and the box
-// of each part ([left, top, width, height], or [left] alone), nil while the part is not drawn.
+// moveFrame is one frame of a move: its time after the press, whether a part of the move animated in it, the box of
+// each part ([left, top, width, height], or [left] alone), nil while the part is not drawn, and the exit's easings.
 type moveFrame struct {
 	T float64
 	M bool
 	P map[string][]float64
+	E []string
 }
 
 // partGap is how a part of a move ended: the gap between its box on the move's last animated frame and its settled box,
@@ -28,9 +29,17 @@ type partGap struct {
 	Frames, Animated        int
 }
 
-// sampleMove presses by act and records each frame the boxes parts gives and whether moving holds, until the move has
-// been still for 700 ms; parts and moving may use box, vt, cardOf and running.
-func sampleMove(t *testing.T, b *playwright, act, parts, moving string) []moveFrame {
+// easeOfJS is easeOf, an easing as the page computes it, so a token and an animation's easing compare as written.
+const easeOfJS = `const easeOf = (v) => { const p = document.body.appendChild(document.createElement('i'));
+	p.style.transitionTimingFunction = v; const c = getComputedStyle(p).transitionTimingFunction; p.remove(); return c; };`
+
+// sampleMove presses by act and records each frame the boxes parts gives, whether moving holds and the easings exit's
+// element runs on, until the move has been still for 700 ms; parts and moving may use box, vt, cardOf and running.
+func sampleMove(t *testing.T, b *playwright, act, parts, moving, exit string) []moveFrame {
+	curves := "[]"
+	if exit != "" {
+		curves = "curves(" + exit + ")"
+	}
 	t.Helper()
 	out := b.eval(`(async () => {
 		const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -40,6 +49,9 @@ func sampleMove(t *testing.T, b *playwright, act, parts, moving string) []moveFr
 			if (!w || !h) return null; const m = new DOMMatrix(s.transform === 'none' ? undefined : s.transform); return [m.e, m.f, w, h].map(round); };
 		const cardOf = (p) => document.querySelector('[data-app-tile] > a[data-app="' + p + '"]')?.parentElement;
 		const running = (as) => as.some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+		` + easeOfJS + `
+		const curves = (el) => el ? el.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
+			.map((a) => easeOf(a instanceof CSSTransition ? getComputedStyle(a.effect.target).transitionTimingFunction : a.effect.getTiming().easing)) : [];
 		const transiting = () => document.getAnimations().some((a) => a.effect?.pseudoElement?.startsWith('::view-transition'));
 		const frames = [], t0 = performance.now();
 		let seen = false, last = 0;
@@ -47,7 +59,7 @@ func sampleMove(t *testing.T, b *playwright, act, parts, moving string) []moveFr
 		while (performance.now() - t0 < 6000) {
 			await frame();
 			const at = performance.now() - t0, m = !!(` + moving + `);
-			frames.push({ t: round(at), m, p: ` + parts + ` });
+			frames.push({ t: round(at), m, p: ` + parts + `, e: ` + curves + ` });
 			if (m) { seen = true; last = at; } else if (seen ? at - last > 700 : at > 3000) break;
 		}
 		return JSON.stringify(frames);
@@ -115,8 +127,8 @@ func endGaps(t *testing.T, what string, fs []moveFrame) []partGap {
 	return gaps
 }
 
-// TestRealBrowserMovesEndWhereTheyStand (QUA-018): each move of a module, the chat, the island and a dialog ends where
-// its parts stand settled, no part's end gap over its last step by more than 1 px. spec: DQUA-018, DWEB-013
+// TestRealBrowserMovesEndWhereTheyStand (QUA-018): each move ends within 1 px of where its parts stand settled; an exit
+// runs on ease-in and ends within 1 px past its last step, never stepping more after it. spec: DQUA-018, DWEB-013
 func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -162,7 +174,9 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 	type step struct{ what, act, ready string }
 	moves := []struct {
 		what, act, parts, moving, ready string
-		before, after                   []step
+		// exit is the element of a move that leaves on ease-in, speeding up toward its end.
+		exit          string
+		before, after []step
 	}{
 		{what: "a module's open", act: `document.querySelector('[data-app="notes"]').click()`,
 			parts: `({ module: transiting() ? vt('module') : box(` + module + `) })`, moving: `transiting()`,
@@ -175,7 +189,7 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 			ready: `document.querySelector('[data-chat-panel] [data-composer]')`},
 		{what: "the chat's close", act: `document.querySelector('[data-chat-close]').click()`,
 			parts: `({ panel: ` + panel + `, main: box(document.querySelector('[data-main]')), dock: box(document.querySelector('[data-dock]')), ` + cells + ` })`, moving: chat,
-			ready: `!document.querySelector('[data-chat-panel]')`},
+			ready: `!document.querySelector('[data-chat-panel]')`, exit: `document.querySelector('aside[data-panel]')`},
 		// The desktop hidden under a module measures its width once it shows; the chat opened there narrowed it.
 		{what: "a module's close beside the chat", act: `document.querySelector('[data-dock-home]').click()`,
 			parts: `({ module: transiting() ? vt('module') : box(cardOf('notes')), ` + cells + ` })`, moving: `transiting()`,
@@ -188,14 +202,19 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 			ready: `'today' in ` + island + `.dataset && ` + island + `.querySelector('[data-today-panel] [data-block]')`},
 		{what: "the island's fold", act: `document.querySelector('[data-island-pill]').click()`,
 			parts: `({ island: box(` + island + `) })`, moving: grows,
-			ready: `!('today' in ` + island + `.dataset)`},
+			ready: `!('today' in ` + island + `.dataset)`, exit: island},
 		{what: "a dialog's open", act: `document.querySelector('[data-dialog-open="rows"]').click()`,
 			parts: `({ dialog: box(` + dialog + `) })`, moving: `running(document.getAnimations().filter((a) => a.effect?.target?.closest?.('.mantine-Modal-root')))`,
 			ready:  `document.querySelectorAll('[data-dialog="rows"] tbody tr').length >= 20`,
 			before: []step{{"the screen with its dialog's button", `location.hash = '#/p/notes/main'`, `document.querySelector('[data-dialog-open="rows"]') && document.querySelectorAll('[data-item]').length >= 20`}},
-			after: []step{{"the dialog closed", `key:Escape`, `!location.hash.includes('dialog=') && !` + dialog},
-				{"back on the desktop", `document.querySelector('[data-dock-home]').click()`, `!location.hash.includes('/p/') && document.querySelector('[data-app="notes"]')`}}},
+		},
+		// The dialog leaves the page as it closes: only its easing is read.
+		{what: "a dialog's close", act: `document.querySelector('[data-dialog="rows"] .mantine-Modal-close').click()`,
+			parts: `({})`, moving: `running(document.getAnimations().filter((a) => a.effect?.target?.closest?.('.mantine-Modal-root')))`,
+			ready: `!location.hash.includes('dialog=') && !` + dialog, exit: dialog,
+			after: []step{{"back on the desktop", `document.querySelector('[data-dock-home]').click()`, `!location.hash.includes('/p/') && document.querySelector('[data-app="notes"]')`}}},
 	}
+	easeIn := b.eval(`(() => { ` + easeOfJS + ` return easeOf('var(--deck-ease-in)'); })()`)
 	steps := func(ss []step) {
 		for _, x := range ss {
 			if key, ok := strings.CutPrefix(x.act, "key:"); ok {
@@ -210,18 +229,36 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 	for round := range 2 {
 		for _, m := range moves {
 			steps(m.before)
-			fs := sampleMove(t, b, m.act, m.parts, m.moving)
+			fs := sampleMove(t, b, m.act, m.parts, m.moving, m.exit)
 			b.until(m.what+": its end", m.ready+` && `+idle)
-			// A jump is the end gap beyond the move's own last step: an exit on ease-in still moves fast in its last frame.
+			if m.exit != "" {
+				var seen []string
+				for _, f := range fs {
+					seen = append(seen, f.E...)
+				}
+				if len(seen) == 0 || slices.ContainsFunc(seen, func(e string) bool { return e != easeIn }) {
+					t.Errorf("round %d, %s: the exit runs on %q, not on the theme's ease-in %q", round+1, m.what, slices.Compact(seen), easeIn)
+				}
+			}
+			// A jump is the end gap; an exit on ease-in still moves fast in its last frame, so its jump is past that step.
 			worst, jump := partGap{}, -1.0
 			for _, g := range endGaps(t, m.what, fs) {
 				t.Logf("round %d, %s, %s: end gap %.1f px, tail %.1f px, late step %.1f px, travel %.1f px (%d of %d frames animated)",
 					round+1, m.what, g.Part, g.Gap, g.Tail, g.Late, g.Travel, g.Animated, g.Frames)
-				if j := math.Max(0, g.Gap-g.Tail); j > jump {
+				j := g.Gap
+				if m.exit != "" {
+					j = math.Max(0, g.Gap-g.Tail)
+					if g.Late > math.Max(g.Tail, 1) {
+						t.Errorf("round %d, %s: %s steps %.1f px after its move ended, more than its last step of %.1f px", round+1, m.what, g.Part, g.Late, g.Tail)
+					}
+				}
+				if j > jump {
 					worst, jump = g, j
 				}
 			}
-			t.Logf("round %d, %s: jump %.1f px (%s: end gap %.1f, tail %.1f)", round+1, m.what, jump, worst.Part, worst.Gap, worst.Tail)
+			if jump >= 0 {
+				t.Logf("round %d, %s: jump %.1f px (%s: end gap %.1f, tail %.1f)", round+1, m.what, jump, worst.Part, worst.Gap, worst.Tail)
+			}
 			if jump > 1 {
 				t.Errorf("round %d, %s: %s ends %.1f px from where it stands past its last step of %.1f px, a jump over 1 px",
 					round+1, m.what, worst.Part, worst.Gap, worst.Tail)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strconv"
 	"testing"
 
 	"deck2/tests/harness"
@@ -16,8 +17,8 @@ const gridOf = `(() => { const grid = document.querySelector('[data-apps] [data-
 	return JSON.stringify({ cols: Number(grid.dataset.cols), w: a.width, h: a.height, gap: b.left - a.right, room: room.width,
 		left: g.left - room.left, right: room.right - g.right, edge: b.right - room.right }) })()`
 
-// TestRealBrowserACardKeepsItsSizeAcrossWidths: a card of one cell is 208×184 at every width, centred columns as many as
-// fit, two on a phone; the chat lays the cards out once and sizes none anew. spec: SCR-026, DSCR-022, WEB-002
+// TestRealBrowserACardKeepsItsSizeAcrossWidths: a card of one cell is 208×184 at every width, grown by the large font,
+// centred columns as many as fit, two on a phone; the chat lays the cards out once. spec: SCR-026, DSCR-022, WEB-002
 func TestRealBrowserACardKeepsItsSizeAcrossWidths(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -58,6 +59,22 @@ func TestRealBrowserACardKeepsItsSizeAcrossWidths(t *testing.T) {
 			t.Errorf("%s: the grid's margins are %.1f and %.1f", at, g.Left, g.Right)
 		}
 	}
+
+	// The Look's large font grows the cell by the scale it gives every size.
+	b.call("browser_resize", map[string]any{"width": 1280, "height": 1000})
+	b.Open(e, "#/")
+	b.keepLook(e, "font", "large")
+	b.until("the large font: the cards", `document.querySelector('[data-cell="gamma"]')`)
+	scale, _ := strconv.ParseFloat(b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--mantine-scale').trim()`), 64)
+	large := `Math.abs(document.querySelector('[data-cell="alpha"]').getBoundingClientRect().width - ` + fmt.Sprint(208*scale) + `) <= 1`
+	if scale <= 1 {
+		t.Fatalf("the large font scales the sizes up: %v", scale)
+	}
+	b.until("the large font: a cell grown with it", large)
+	if g := read("the large font"); math.Abs(g.W-208*scale) > 1 || math.Abs(g.H-184*scale) > 1 {
+		t.Errorf("the large font: a card of one cell is %.1f×%.1f, not %.1f×%.1f", g.W, g.H, 208*scale, 184*scale)
+	}
+	b.keepLook(e, "font", "default")
 
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.Open(e, "#/")

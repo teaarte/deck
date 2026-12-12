@@ -13,6 +13,11 @@
   box-shadow: var(--surface-shadow, none);
 }
 
+/* Level 1 in one home: a block, a card and a widget wear it, and a living card for the widget it clips. */
+:root :is([data-surface], [data-card]) {
+  --surface-level-1: var(--deck-ring), var(--mantine-shadow-sm);
+}
+
 /* Only what floats or stands apart blurs the page behind it: a block or a card of a long list never does. */
 :root :is([data-surface='panel'], [data-surface='tabs']) {
   -webkit-backdrop-filter: blur(var(--surface-glass, 0px));
@@ -29,12 +34,12 @@
 [data-surface='block'] {
   --surface-fill: var(--deck-block-bg, var(--mantine-color-body));
   --surface-radius: var(--deck-corner-block);
-  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm);
+  --surface-shadow: var(--surface-level-1);
   transition: box-shadow var(--deck-motion-quick) var(--deck-ease-out);
 }
 
 [data-surface='block'][data-opens]:hover {
-  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm), 0 0 0 2px var(--mantine-primary-color-light);
+  --surface-shadow: var(--surface-level-1), 0 0 0 2px var(--mantine-primary-color-light);
 }
 
 /* The tabs wear the edge and level 2 only where the theme gives them a fill: deck writes --deck-tabs-shadow then. */
@@ -48,7 +53,7 @@
 [data-surface='card'] {
   --surface-fill: var(--deck-tile, var(--deck-tile-auto));
   --surface-radius: var(--deck-corner-block);
-  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm);
+  --surface-shadow: var(--surface-level-1);
 }
 
 [data-surface='card'][data-cover] {
@@ -91,5 +96,5 @@
 [data-surface='widget'] {
   --surface-fill: var(--deck-widget-card, var(--deck-block-bg, var(--mantine-color-body)));
   --surface-radius: var(--deck-corner-block);
-  --surface-shadow: var(--deck-ring), var(--mantine-shadow-sm);
+  --surface-shadow: var(--surface-level-1);
 }

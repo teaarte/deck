@@ -86,11 +86,14 @@ func (t *Theme) roundness() float64 {
 	return 1
 }
 
-// corner is a role's radius in a theme; round parts stay round until its roundness is 0.
+// corner is a role's radius in a theme; round parts stay round until its roundness is 0. In CSS it is a length, which
+// calc takes at 0 too.
 func (t *Theme) corner(role string, css bool) string {
 	f := t.roundness()
 	v := Catalog.Scales.Corner[role] * f
 	switch {
+	case f == 0 && css:
+		return "0px"
 	case f == 0:
 		return "0"
 	case role == "pill":

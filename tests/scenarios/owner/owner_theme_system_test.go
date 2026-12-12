@@ -43,8 +43,8 @@ func TestAThemeSetsItsShadowsAndRoundnessOnce(t *testing.T) {
 			t.Fatalf("the hard theme wears %q in both schemes: %s", want, l.CSS)
 		}
 	}
-	for _, want := range []string{"--deck-corner-control: 0;", "--deck-corner-inner: 0;", "--deck-corner-block: 0;", "--deck-corner-panel: 0;",
-		"--deck-corner-dialog: 0;", "--deck-corner-pill: 0;", "--mantine-radius-xs: 0;", "--mantine-radius-xl: 0;",
+	for _, want := range []string{"--deck-corner-control: 0px;", "--deck-corner-inner: 0px;", "--deck-corner-block: 0px;", "--deck-corner-panel: 0px;",
+		"--deck-corner-dialog: 0px;", "--deck-corner-pill: 0px;", "--mantine-radius-xs: 0;", "--mantine-radius-xl: 0;",
 		"--mantine-radius-default: var(--deck-corner-control);", "box-shadow: var(--mantine-shadow-md);", "border-radius: var(--deck-corner-block);"} {
 		if !strings.Contains(l.CSS, want) {
 			t.Fatalf("roundness 0 squares every corner (%s): %s", want, l.CSS)

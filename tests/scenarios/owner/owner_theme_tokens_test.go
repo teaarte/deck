@@ -77,7 +77,7 @@ func TestEveryAttentionColourSizeAndDurationIsAThemeToken(t *testing.T) {
 
 	e.Must("deck.theme_save", map[string]any{"name": "square", "text": `{"version": 1, "title": {"en": "Square"}, "mood": "m", "roundness": 0}`}, nil)
 	e.Must("deck.theme_get", map[string]any{"name": "square"}, &l)
-	for _, want := range []string{"--deck-corner-pill: 0;", "--deck-corner-block: 0;", "--deck-corner-panel: 0;"} {
+	for _, want := range []string{"--deck-corner-pill: 0px;", "--deck-corner-block: 0px;", "--deck-corner-panel: 0px;"} {
 		if strings.Count(l.CSS, want) != 1 {
 			t.Fatalf("a radius of 0 squares round parts, blocks and panels in both schemes (%s): %s", want, l.CSS)
 		}

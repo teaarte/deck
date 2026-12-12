@@ -1,6 +1,6 @@
 .ownerBubble {
   max-width: 85%;
-  padding: 9px 14px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-xl) var(--mantine-radius-xl) var(--mantine-radius-xs) var(--mantine-radius-xl);
   background: var(--mantine-primary-color-light);
   color: var(--mantine-color-text);
@@ -8,25 +8,25 @@
 
 .masterLine {
   position: relative;
-  padding: 0 2px;
+  padding: 0 var(--mantine-spacing-3xs);
   font-size: var(--mantine-font-size-sm);
-  line-height: 1.6;
+  line-height: var(--mantine-line-height-lg);
 
   & :global(a[href^='#/']) {
     display: inline-flex;
     align-items: center;
-    margin: 4px 2px;
-    padding: 5px 14px;
+    margin: var(--mantine-spacing-2xs) var(--mantine-spacing-3xs);
+    padding: var(--mantine-spacing-2xs) var(--mantine-spacing-sm);
     border-radius: var(--mantine-radius-xl);
     color: var(--mantine-primary-color-light-color);
     background: var(--mantine-primary-color-light);
-    font-weight: 600;
+    font-weight: var(--mantine-font-weight-medium);
     text-decoration: none;
   }
 }
 
 .masterLine[data-avatar] {
-  padding-left: 38px;
+  padding-left: calc(var(--deck-control-sm) + var(--mantine-spacing-xs));
 }
 
 .avatar {
@@ -40,9 +40,9 @@
 .lineTools {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 22px;
-  margin-top: 2px;
+  gap: var(--mantine-spacing-2xs);
+  min-height: var(--deck-control-sm);
+  margin-top: var(--mantine-spacing-3xs);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--deck-motion-quick) var(--deck-ease-out);
@@ -68,17 +68,17 @@
 
 .empty {
   margin: auto;
-  max-width: 340px;
+  max-width: calc(var(--deck-control-md) * 8);
   padding: var(--mantine-spacing-md) 0;
 }
 
 .suggest {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--mantine-spacing-xs);
   width: 100%;
-  min-height: calc(44px);
-  padding: 8px 14px;
+  min-height: var(--deck-control-lg);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--deck-corner-block);
   background: var(--mantine-color-body);
@@ -108,7 +108,7 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   min-width: 0;
   max-height: 40%;
   overflow-y: auto;
@@ -120,8 +120,8 @@
   align-items: center;
   gap: var(--mantine-spacing-xs);
   min-width: 0;
-  min-height: calc(44px);
-  padding: 4px var(--mantine-spacing-xs) 4px 6px;
+  min-height: var(--deck-control-lg);
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs) var(--mantine-spacing-2xs) var(--mantine-spacing-2xs);
   border-radius: var(--deck-corner-panel);
   background: var(--deck-fill, var(--mantine-color-default-hover));
 }
@@ -130,7 +130,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
   color: inherit;
   border-radius: var(--mantine-radius-xl);
@@ -150,8 +150,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--deck-control-xs);
+  height: var(--deck-control-xs);
   color: var(--mantine-primary-color-filled);
 }
 
@@ -164,7 +164,7 @@
   display: inline-flex;
   flex: 0 1 auto;
   align-items: center;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   min-width: 0;
   max-width: 34%;
 }
@@ -178,9 +178,9 @@
 .turnBody {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 var(--mantine-spacing-2xs);
 }
 
 .callDoing {
@@ -192,7 +192,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 2px;
+  gap: var(--mantine-spacing-3xs);
 }
 
 .paid {
@@ -209,11 +209,11 @@
 }
 
 .logLines {
-  padding: 6px 10px;
-  padding-right: 40px;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
+  padding-right: var(--deck-control-md);
   font-family: var(--mantine-font-family-monospace);
-  font-size: 11.5px;
-  line-height: 1.55;
+  font-size: var(--mantine-font-size-xs);
+  line-height: var(--mantine-line-height-md);
   color: var(--mantine-color-dimmed);
   cursor: pointer;
   border-radius: inherit;
@@ -244,10 +244,10 @@
 
 .logButtons {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  right: var(--mantine-spacing-2xs);
+  bottom: var(--mantine-spacing-2xs);
   display: flex;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
 }
 
 /* The field looks the same in focus, whatever the theme: its caret marks it; the buttons keep their ring. */
@@ -266,8 +266,8 @@
   display: inline-flex;
 
   & img {
-    width: 56px;
-    height: 56px;
+    width: calc(var(--deck-control-sm) * 2);
+    height: calc(var(--deck-control-sm) * 2);
     object-fit: cover;
     border-radius: var(--deck-corner-block);
     background: var(--mantine-color-default-hover);
@@ -276,34 +276,37 @@
 
 .unattach {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  top: calc(var(--mantine-spacing-2xs) * -1);
+  right: calc(var(--mantine-spacing-2xs) * -1);
   border-radius: var(--mantine-radius-xl);
   background: var(--mantine-color-body);
-  box-shadow: 0 0 0 1px var(--mantine-color-default-border);
+  outline: 1px solid var(--mantine-color-default-border);
 }
 
 /* One inset on every side and one gap between the rows: the chip, the text and the buttons share a left line. */
 .composer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   padding: var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-panel);
   background: var(--mantine-color-body);
-  box-shadow: inset 0 0 0 1px var(--mantine-color-default-border), var(--mantine-shadow-md);
-  transition: box-shadow var(--deck-motion-quick) var(--deck-ease-out);
+  border: 1px solid var(--mantine-color-default-border);
+  box-shadow: var(--mantine-shadow-md);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color var(--deck-motion-quick) var(--deck-ease-out);
 
   &[data-drop] {
-    box-shadow: inset 0 0 0 2px var(--mantine-primary-color-filled);
+    outline-color: var(--mantine-primary-color-filled);
   }
 }
 
 .hearing {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 38px;
+  gap: var(--mantine-spacing-xs);
+  min-height: var(--deck-control-md);
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-text);
 }
@@ -313,8 +316,8 @@
 }
 
 .cut {
-  max-width: min(100%, 520px);
-  padding: 10px 12px;
+  max-width: min(100%, calc(var(--deck-control-md) * 13));
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-block);
   border: 1px solid color-mix(in srgb, var(--mantine-color-red-6) 30%, transparent);
   background: color-mix(in srgb, var(--mantine-color-red-6) 6%, transparent);
@@ -327,8 +330,8 @@
 
 /* A work that failed: why, what it left and its go-on. */
 .told {
-  max-width: min(100%, 560px);
-  padding: 10px 12px;
+  max-width: min(100%, calc(var(--deck-control-md) * 14));
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-block);
   border: 1px solid color-mix(in srgb, var(--mantine-color-red-6) 30%, transparent);
   background: color-mix(in srgb, var(--mantine-color-red-6) 6%, transparent);
@@ -336,7 +339,7 @@
 
 /* A work that waits or runs: one quiet line. */
 .toldLine {
-  padding: 0 2px;
+  padding: 0 var(--mantine-spacing-3xs);
   min-width: 0;
 }
 
@@ -348,13 +351,13 @@
 }
 
 .left {
-  padding: 6px 6px 6px 10px;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-2xs) var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-default);
   background: var(--mantine-color-body);
 }
 
 .decision {
-  padding: 12px 14px;
+  padding: var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-block);
   border: 1px solid color-mix(in srgb, var(--mantine-primary-color-filled) 30%, transparent);
   background: var(--mantine-color-body);
@@ -368,12 +371,11 @@
 }
 
 .made {
-  margin-top: 6px;
-  max-width: 520px;
+  margin-top: var(--mantine-spacing-xs);
+  max-width: calc(var(--deck-control-md) * 13);
 }
 
 .ownerLine .lineTools {
-  min-height: 16px;
   margin-top: 0;
 }
 
@@ -383,8 +385,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--deck-control-sm);
+  height: var(--deck-control-sm);
   border-radius: var(--mantine-radius-md);
   background: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
@@ -392,13 +394,13 @@
 
 /* The one block a message of the master shows, under its text. */
 .shown {
-  margin-top: 8px;
-  max-width: min(100%, 560px);
-  padding: 10px 12px;
+  margin-top: var(--mantine-spacing-xs);
+  max-width: min(100%, calc(var(--deck-control-md) * 14));
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-block);
   border: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-body);
-  line-height: 1.45;
+  line-height: var(--mantine-line-height-sm);
 }
 
 .shown[data-answered] {
@@ -408,9 +410,9 @@
 .shownFold {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   width: 100%;
-  min-height: 28px;
+  min-height: var(--deck-control-sm);
 }
 
 .shownDone {
@@ -419,15 +421,15 @@
 }
 
 .shownBody {
-  margin-top: 8px;
+  margin-top: var(--mantine-spacing-xs);
 }
 
 /* A dot that pulses green while work goes on, amber while something waits for the owner. */
 .busyDot {
   display: inline-block;
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: var(--mantine-spacing-xs);
+  height: var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-xl);
   background: var(--mantine-color-green-6);
   animation: global(deck-pulse) var(--deck-motion-loop) var(--deck-ease-in-out) infinite;
@@ -444,8 +446,8 @@
 
 .topicIcon .busyDot {
   position: absolute;
-  top: -2px;
-  right: -2px;
+  top: calc(var(--mantine-spacing-3xs) * -1);
+  right: calc(var(--mantine-spacing-3xs) * -1);
   outline: 2px solid var(--mantine-color-body);
 }
 
@@ -457,26 +459,26 @@
 .workStrip {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--mantine-spacing-xs);
   align-items: center;
 }
 
 .workCount {
   display: inline-flex;
   flex: none;
-  gap: 6px;
+  gap: var(--mantine-spacing-2xs);
   align-items: center;
-  min-height: 28px;
-  padding-inline: 2px;
+  min-height: var(--deck-control-sm);
+  padding-inline: var(--mantine-spacing-3xs);
 }
 
 .pill {
   display: inline-flex;
   flex: none;
-  gap: 6px;
+  gap: var(--mantine-spacing-2xs);
   align-items: center;
   max-width: 100%;
-  padding: 0 2px 0 8px;
+  padding: 0 var(--mantine-spacing-3xs) 0 var(--mantine-spacing-xs);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-xl);
   background: var(--mantine-color-default);
@@ -489,7 +491,7 @@
 }
 
 .pill[data-ended] {
-  opacity: 0.75;
+  opacity: var(--deck-opacity-muted);
 }
 
 .pillName {
@@ -506,10 +508,10 @@
 .workRecent {
   display: inline-flex;
   flex: none;
-  gap: 2px;
+  gap: var(--mantine-spacing-3xs);
   align-items: center;
-  min-height: 28px;
-  padding-inline: 4px;
+  min-height: var(--deck-control-sm);
+  padding-inline: var(--mantine-spacing-2xs);
 }
 
 @container (max-width: 380px) {
@@ -532,10 +534,8 @@
 
 .pickedIcon .busyDot {
   position: absolute;
-  top: -3px;
-  right: -4px;
-  width: 7px;
-  height: 7px;
+  top: calc(var(--mantine-spacing-2xs) * -1);
+  right: calc(var(--mantine-spacing-2xs) * -1);
 }
 
 .modelLine {
@@ -543,21 +543,21 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  column-gap: 16px;
+  column-gap: var(--mantine-spacing-md);
 }
 
 .opens {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  max-width: 160px;
-  min-height: 28px;
-  padding: 0 8px;
+  gap: var(--mantine-spacing-2xs);
+  max-width: calc(var(--deck-control-md) * 4);
+  min-height: var(--deck-control-sm);
+  padding: 0 var(--mantine-spacing-xs);
   border: 0;
   border-radius: var(--mantine-radius-xl);
   font: inherit;
   font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--mantine-font-weight-medium);
   color: var(--deck-text-2);
   background: var(--mantine-color-default-hover);
   cursor: pointer;
@@ -574,9 +574,9 @@
 .quote {
   display: block;
   max-width: 100%;
-  margin-bottom: 6px;
-  padding: 4px 10px;
-  border-left: 3px solid var(--mantine-primary-color-filled);
+  margin-bottom: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
+  border-left: 2px solid var(--mantine-primary-color-filled);
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-default-hover);
   color: var(--mantine-color-text);
@@ -584,8 +584,8 @@
 
 /* The quote of the message being written, above the field. */
 .quoting {
-  padding: 4px 4px 4px 10px;
-  border-left: 3px solid var(--mantine-primary-color-filled);
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-2xs) var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
+  border-left: 2px solid var(--mantine-primary-color-filled);
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-primary-color-light);
 }
@@ -598,7 +598,7 @@
 /* The reply to a text selected in the feed, under the selection. */
 .picked {
   position: fixed;
-  z-index: 300;
+  z-index: var(--mantine-z-index-popover);
   transform: translateX(-50%);
   box-shadow: var(--mantine-shadow-md);
 }

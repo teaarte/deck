@@ -14,8 +14,9 @@ import type { Topic } from '../lib/catalog.gen';
 import { clock, formatted, relative, when } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import s from './chat.module.css';
+import { glyph, icon } from '../theme/scales';
 
-const check = (on: boolean) => (on ? <IconCheck size={14} /> : <span style={{ width: 14 }} />);
+const check = (on: boolean) => (on ? <IconCheck {...glyph('sm')} /> : <span style={{ width: icon('sm') }} />);
 
 // BusyDot marks a topic whose work goes on, amber when something waits for the owner.
 function BusyDot({ topic }: { topic?: Topic }) {
@@ -34,21 +35,21 @@ function TopicLine({ topic, label, checked, icon }: { topic?: Topic; label: stri
   const now = useClock(1000, busy);
   const since = topic?.since ? Date.parse(topic.since) : NaN;
   return (
-    <Group gap={10} wrap="nowrap" w="100%" data-topic-line={topic?.id}>
-      <span className={s.topicIcon}>{icon ? <NamedIcon name={icon} fallback={topic?.project ?? ''} size={16} /> : <IconMessage size={16} />}<BusyDot topic={topic} /></span>
+    <Group gap="sm" wrap="nowrap" w="100%" data-topic-line={topic?.id}>
+      <span className={s.topicIcon}>{icon ? <NamedIcon name={icon} fallback={topic?.project ?? ''} size="sm" /> : <IconMessage {...glyph('sm')} />}<BusyDot topic={topic} /></span>
       <Stack gap={0} miw={0} className="deck-grow">
-        <Text size="sm" fw={checked ? 650 : 500} truncate data-topic-title>{label}</Text>
+        <Text size="sm" fw={checked ? 'var(--mantine-font-weight-bold)' : 'var(--mantine-font-weight-medium)'} truncate data-topic-title>{label}</Text>
         {topic && (
-          <Group gap={6} wrap="nowrap" c="dimmed" fz="xs">
+          <Group gap="xs" wrap="nowrap" c="dimmed" fz="xs">
             {at && <span>{relative(at, Date.now())}</span>}
-            {topic.logo && <><span>·</span><span title={topic.replied_on ?? topic.model} aria-label={topic.replied_on ?? topic.model} role="img" data-topic-model-mark><Logo names={topic.logo} size={12} /></span></>}
+            {topic.logo && <><span>·</span><span title={topic.replied_on ?? topic.model} aria-label={topic.replied_on ?? topic.model} role="img" data-topic-model-mark><Logo names={topic.logo} size="xs" /></span></>}
             {busy && <><span>·</span><Text span fz="xs" c={topic.waits ? 'orange' : 'green'} data-topic-working>{topic.waits ? t('waits for you')
               : Number.isNaN(since) ? t('Running') : t('running {{time}}', { time: clock((now - since) / 1000) })}</Text></>}
             {!busy && (topic.tokens ?? 0) > 0 && <><span>·</span><span data-topic-tokens={topic.tokens}>{t("{{n}} tokens", { count: (topic.tokens ?? 0) >= 1000 ? 5 : topic.tokens, n: formatted(topic.tokens, { format: "compact" }) })}</span></>}
           </Group>
         )}
       </Stack>
-      {checked && <IconCheck size={14} />}
+      {checked && <IconCheck {...glyph('sm')} />}
     </Group>
   );
 }
@@ -79,7 +80,7 @@ export function TopicBar({ value, topics, model, setModel }: {
     </span>
   );
   const mark = (m?: string, via = false) => (m ? <>
-    <Logo names={value.logos?.[m] ?? m} via={via ? value.groups?.[m] : undefined} size={14} />{value.paid?.[m] && <PaidSign />}</> : undefined);
+    <Logo names={value.logos?.[m] ?? m} via={via ? value.groups?.[m] : undefined} size="sm" />{value.paid?.[m] && <PaidSign />}</> : undefined);
   // groups are the models of the menu under their providers, each group where its first model stands.
   const groups = new Map<string, string[]>();
   for (const m of (value.models ?? []).filter((x) => x !== value.model || own === x)) {
@@ -91,15 +92,15 @@ export function TopicBar({ value, topics, model, setModel }: {
     if (value.choose) void choice.send({ model: m });
   };
   return (
-    <Group gap={4} wrap="nowrap" miw={0}>
-      <Select size="xs" className="deck-fill" placeholder={t('New topic')} data={topics.options} value={topic ? String(topic.id) : null}
+    <Group gap="2xs" wrap="nowrap" miw={0}>
+      <Select size="sm" className="deck-fill" placeholder={t('New topic')} data={topics.options} value={topic ? String(topic.id) : null}
         onChange={(v) => { topics.pick(v ?? 'new'); if (v === MORE) setTimeout(() => setOpened(true)); }} data-topics
         dropdownOpened={opened} onDropdownOpen={() => setOpened(true)} onDropdownClose={() => setOpened(false)}
-        leftSection={topic?.project || picked?.busy ? <span className={s.pickedIcon}>{topic?.project ? <NamedIcon name={topics.iconOf(topic.project)} fallback={topic.project} size={14} /> : <IconMessage size={14} />}<BusyDot topic={picked} /></span> : undefined}
-        rightSection={others.length ? <Group gap={4} wrap="nowrap"><span className={s.busyDot} data-waits={others.some((x) => x.waits) || undefined} role="img" aria-label={t('Another topic is working')} title={t('Another topic is working')} data-topics-busy /><Combobox.Chevron size="xs" /></Group> : undefined}
-        rightSectionWidth={others.length ? 40 : undefined} rightSectionPointerEvents="none"
+        leftSection={topic?.project || picked?.busy ? <span className={s.pickedIcon}>{topic?.project ? <NamedIcon name={topics.iconOf(topic.project)} fallback={topic.project} size="sm" /> : <IconMessage {...glyph('sm')} />}<BusyDot topic={picked} /></span> : undefined}
+        rightSection={others.length ? <Group gap="2xs" wrap="nowrap"><span className={s.busyDot} data-waits={others.some((x) => x.waits) || undefined} role="img" aria-label={t('Another topic is working')} title={t('Another topic is working')} data-topics-busy /><Combobox.Chevron size="xs" /></Group> : undefined}
+        rightSectionWidth={others.length ? 'var(--deck-control-md)' : undefined} rightSectionPointerEvents="none"
         renderOption={({ option, checked }) => option.value === MORE
-          ? <Text size="sm" c="var(--mantine-primary-color-filled)" fw={600} data-topics-more>{option.label}</Text>
+          ? <Text size="sm" c="var(--mantine-primary-color-filled)" fw="var(--mantine-font-weight-medium)" data-topics-more>{option.label}</Text>
           : <TopicLine topic={topics.topicOf(option.value)} label={option.label} checked={!!checked} icon={topics.iconOf(topics.topicOf(option.value)?.project)} />}
         searchable nothingFoundMessage={t('No topics')} maxDropdownHeight={420}
         comboboxProps={{ width: 340, position: 'bottom-start', styles: { dropdown: { maxWidth: 'calc(100vw - 16px)' } } }} />
@@ -107,11 +108,11 @@ export function TopicBar({ value, topics, model, setModel }: {
       {picked?.read && (
         <Popover position="bottom" withArrow shadow="md" withinPortal>
           <Popover.Target>
-            <ActionIcon variant="subtle" color="orange" size={28} aria-label={t('Its replies read text from outside: {{from}}', { from: picked.read })} data-topic-read>
-              <IconWorldExclamation size={15} />
+            <ActionIcon variant="subtle" color="orange" size="sm" aria-label={t('Its replies read text from outside: {{from}}', { from: picked.read })} data-topic-read>
+              <IconWorldExclamation {...glyph('sm')} />
             </ActionIcon>
           </Popover.Target>
-          <Popover.Dropdown maw={320} data-topic-read-why>
+          <Popover.Dropdown maw="calc(var(--deck-control-md) * 8)" data-topic-read-why>
             <Text size="sm">{t('Its replies read text from outside: {{from}}', { from: picked.read })}</Text>
           </Popover.Dropdown>
         </Popover>
@@ -122,21 +123,21 @@ export function TopicBar({ value, topics, model, setModel }: {
             <Menu position="bottom-end" shadow="md" withinPortal>
               <Tooltip label={`${t('Model of this topic')}: ${named(shown)}`}>
                 <Menu.Target>
-                  <Button size="compact-xs" variant="light" px={6} loading={choice.busy} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
-                    <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu size={13} />}</span>
+                  <Button size="sm" variant="light" px="xs" loading={choice.busy} aria-label={`${t('Model of this topic')}: ${shown}`} data-topic-model={shown} data-own={own ? true : undefined}>
+                    <span className={s.modelMark}>{shown ? mark(shown, true) : <IconCpu {...glyph('xs')} />}</span>
                   </Button>
                 </Menu.Target>
               </Tooltip>
-              <Menu.Dropdown data-topic-models maw="calc(100vw - 16px)">
+              <Menu.Dropdown data-topic-models maw="calc(100vw - var(--mantine-spacing-md))">
                 <Menu.Label>{t('Model of this topic')}</Menu.Label>
-                <Menu.Item leftSection={<Group gap={6} wrap="nowrap">{check(!own)}{mark(value.model, true)}</Group>} onClick={() => choose('')} data-model="">
+                <Menu.Item leftSection={<Group gap="xs" wrap="nowrap">{check(!own)}{mark(value.model, true)}</Group>} onClick={() => choose('')} data-model="">
                   {line(value.model ?? '', t("The master's own ({{model}})", { model: named(value.model ?? '') }))}
                 </Menu.Item>
                 {[...groups].map(([g, ms]) => (
                   <div key={g} data-model-group={g}>
-                    {g && <Menu.Label><Group gap={6} wrap="nowrap"><Logo names={g} size={12} letter={false} />{g}</Group></Menu.Label>}
+                    {g && <Menu.Label><Group gap="xs" wrap="nowrap"><Logo names={g} size="xs" letter={false} />{g}</Group></Menu.Label>}
                     {ms.map((m) => (
-                      <Menu.Item key={m} leftSection={<Group gap={6} wrap="nowrap">{check(own === m)}{mark(m)}</Group>} onClick={() => choose(m)} title={m} data-model={m}>
+                      <Menu.Item key={m} leftSection={<Group gap="xs" wrap="nowrap">{check(own === m)}{mark(m)}</Group>} onClick={() => choose(m)} title={m} data-model={m}>
                         {line(m, named(m))}
                       </Menu.Item>
                     ))}
@@ -148,7 +149,7 @@ export function TopicBar({ value, topics, model, setModel }: {
         </Failed>
       )}
       <Tooltip label={t('New topic')}>
-        <ActionIcon variant="subtle" color="gray" size={28} onClick={() => topics.pick('new')} aria-label={t('New topic')} data-new-topic><IconPlus size={16} /></ActionIcon>
+        <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => topics.pick('new')} aria-label={t('New topic')} data-new-topic><IconPlus {...glyph('sm')} /></ActionIcon>
       </Tooltip>
       {topic && <ActionsMenu actions={[value.archive!, value.delete!].filter(Boolean)} />}
     </Group>
@@ -165,11 +166,11 @@ function Opens({ opens }: { opens: NonNullable<Topic['opens']> }) {
     <Popover position="bottom" withArrow shadow="md" withinPortal>
       <Popover.Target>
         <button type="button" className={s.opens} aria-label={text} data-topic-opens={opens.login || hosts[0]}>
-          {opens.login ? <Logo names={opens.login} size={14} /> : <IconWorld size={14} />}
+          {opens.login ? <Logo names={opens.login} size="sm" /> : <IconWorld {...glyph('sm')} />}
           {!opens.login && <span className={s.opensHost}>{hosts[0]}{hosts.length > 1 ? ` +${hosts.length - 1}` : ''}</span>}
         </button>
       </Popover.Target>
-      <Popover.Dropdown maw={320} data-topic-opens-why><Text size="sm">{text}</Text></Popover.Dropdown>
+      <Popover.Dropdown maw="calc(var(--deck-control-md) * 8)" data-topic-opens-why><Text size="sm">{text}</Text></Popover.Dropdown>
     </Popover>
   );
 }

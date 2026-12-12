@@ -10,7 +10,7 @@ export function Feed({ messages, stick, empty, children }: {
   messages: ChatData['messages']; stick: ReturnType<typeof useStickToBottom>; empty: ReactNode; children?: ReactNode;
 }) {
   return (
-    <ScrollArea style={{ flex: 1, minHeight: 80 }} viewportRef={stick.viewport} data-feed
+    <ScrollArea style={{ flex: 1, minHeight: 'calc(var(--deck-control-md) * 2)' }} viewportRef={stick.viewport} data-feed
       onWheel={stick.hand} onTouchMove={stick.hand} onKeyDown={stick.hand} onPointerDown={stick.hand} onScrollPositionChange={stick.onScroll}>
       <Stack gap="md" pr="xs" py="xs" mih="100%" ref={stick.content}>
         {!messages.length && empty}

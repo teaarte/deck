@@ -11,6 +11,7 @@ import { play } from '../motion/animate';
 import { still } from '../motion/still';
 import s from './shell.module.css';
 import { widened, type useChatLayout } from './useChatLayout';
+import { glyph, px } from '../theme/scales';
 
 type Layout = ReturnType<typeof useChatLayout>;
 
@@ -58,18 +59,18 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
       move.cancel();
     }, () => undefined);
   }, [layout.chat, phone]);
-  const mark = mascot ? <DekiHead size={30} square /> : <span className={s.mark}><IconSparkles size={15} stroke={2} /></span>;
+  const mark = mascot ? <DekiHead size={px.control.sm} square /> : <span className={s.mark}><IconSparkles {...glyph('sm')} /></span>;
   const title = (
-    <Group gap={8} wrap="nowrap" miw={0} fw={700}>
+    <Group gap="xs" wrap="nowrap" miw={0} fw="var(--mantine-font-weight-bold)">
       {mark}<span className={s.asideTitle}>{name}</span>
-      {live && <Group gap={3} wrap="nowrap" c="var(--mantine-color-green-text)" data-chat-live><IconActivity size={14} /><Text size="xs" fw={600} c="inherit">{t('working')}</Text></Group>}
+      {live && <Group gap="3xs" wrap="nowrap" c="var(--mantine-color-green-text)" data-chat-live><IconActivity {...glyph('sm')} /><Text size="xs" fw="var(--mantine-font-weight-medium)" c="inherit">{t('working')}</Text></Group>}
     </Group>
   );
   if (phone) {
     return (
       <Drawer opened={layout.chat} onClose={() => layout.setChat(false)} size="100%" position="right" withCloseButton={false} padding="xs" data-chat-phone keepMounted
         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column' } }}>
-        <Group justify="space-between" wrap="nowrap" px={6}>{title}<ActionIcon variant="subtle" color="gray" onClick={() => layout.setChat(false)} aria-label={t('Close the chat')} data-chat-close><IconX size={18} /></ActionIcon></Group>
+        <Group justify="space-between" wrap="nowrap" px="xs">{title}<ActionIcon variant="subtle" color="gray" onClick={() => layout.setChat(false)} aria-label={t('Close the chat')} data-chat-close><IconX {...glyph('md')} /></ActionIcon></Group>
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{panel}</div>
       </Drawer>
     );
@@ -87,13 +88,13 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
         {title}
         <Group gap={0} wrap="nowrap">
           <Tooltip label={full ? t('Back to the screen') : t('Full screen')}>
-            <ActionIcon variant="subtle" color="gray" size={28} onClick={() => layout.setFull(!full)} aria-label={full ? t('Back to the screen') : t('Full screen')} data-chat-full>
-              {full ? <IconArrowsMinimize size={15} /> : <IconArrowsMaximize size={15} />}
+            <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => layout.setFull(!full)} aria-label={full ? t('Back to the screen') : t('Full screen')} data-chat-full>
+              {full ? <IconArrowsMinimize {...glyph('sm')} /> : <IconArrowsMaximize {...glyph('sm')} />}
             </ActionIcon>
           </Tooltip>
           <Tooltip label={t('Close the chat')}>
-            <ActionIcon variant="subtle" color="gray" size={28} onClick={onClose} aria-label={t('Close the chat')} data-chat-close>
-              <IconX size={16} />
+            <ActionIcon variant="subtle" color="gray" size="sm" onClick={onClose} aria-label={t('Close the chat')} data-chat-close>
+              <IconX {...glyph('sm')} />
             </ActionIcon>
           </Tooltip>
         </Group>

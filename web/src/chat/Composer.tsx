@@ -12,6 +12,7 @@ import s from './chat.module.css';
 import type { useAttachments } from '../hooks/useAttachments';
 import { useVoice } from './useVoice';
 import { Window } from '../ui/Window';
+import { glyph } from '../theme/scales';
 
 // screenWord is a screen that is no place of the menu in the owner's words, such as Process for process.
 const screenWord = (screen?: string) => (screen ? i18n.t(screen.charAt(0).toUpperCase() + screen.slice(1).replace(/-/g, ' ')) : '');
@@ -67,13 +68,13 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
       onDragOver={(e) => { e.preventDefault(); files.setDropping(true); }} onDragLeave={() => files.setDropping(false)}
       onDrop={(e) => { e.preventDefault(); files.setDropping(false); files.attach(e.dataTransfer.files); }}>
       {(route.project || route.screen) && (
-        <Group gap={6}>
+        <Group gap="xs">
           {detached ? (
-            <Badge size="sm" variant="outline" color="gray" tt="none" maw="100%" className="deck-pointer" onClick={() => setDetached(false)} data-context-off>
+            <Badge size="xs" variant="outline" color="gray" tt="none" maw="100%" className="deck-pointer" onClick={() => setDetached(false)} data-context-off>
               {t('Not about this screen')}
             </Badge>
           ) : (
-            <Badge size="sm" variant="light" tt="none" maw="100%" leftSection={<IconMapPin size={11} />} data-context
+            <Badge size="xs" variant="light" tt="none" maw="100%" leftSection={<IconMapPin {...glyph('xs')} />} data-context
               rightSection={<CloseButton size="xs" onClick={() => setDetached(true)} aria-label={t('Send without the screen')} />}>
               {place}
             </Badge>
@@ -81,36 +82,36 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
         </Group>
       )}
       {quote && (
-        <Group gap={6} wrap="nowrap" className={s.quoting} data-quoting={quote.message}>
-          <IconCornerUpLeft size={14} className={s.quotingIcon} />
+        <Group gap="xs" wrap="nowrap" className={s.quoting} data-quoting={quote.message}>
+          <IconCornerUpLeft {...glyph('sm')} className={s.quotingIcon} />
           <Text size="xs" lineClamp={2} className="deck-grow deck-wrap" data-quoting-text>{quote.text}</Text>
           <CloseButton size="xs" onClick={onUnquote} aria-label={t('Drop the quote')} data-unquote />
         </Group>
       )}
       {files.files.length > 0 && (
-        <Group gap={6} data-attached>
+        <Group gap="xs" data-attached>
           {files.files.map((f, i) => f.type.startsWith('image/') ? (
             <span key={i} className={s.attachedPicture} data-attached-picture>
               <Picture file={f} />
               <CloseButton size="xs" className={s.unattach} onClick={() => files.remove(i)} aria-label={t('Take the file away')} />
             </span>
           ) : (
-            <Badge key={i} size="lg" variant="light" maw="100%" leftSection={<IconPaperclip size={12} />} data-attached-file
+            <Badge key={i} size="sm" variant="light" maw="100%" leftSection={<IconPaperclip {...glyph('xs')} />} data-attached-file
               rightSection={<CloseButton size="xs" onClick={() => files.remove(i)} aria-label={t('Take the file away')} />}>{f.name}</Badge>
           ))}
         </Group>
       )}
       {(failed || voice.error) && <Text size="xs" c="red" className="deck-wrap" data-send-failed>{failed || voice.error}</Text>}
       {voice.failed && !voice.hearing && (
-        <Group gap={6} wrap="nowrap" data-voice-failed>
+        <Group gap="xs" wrap="nowrap" data-voice-failed>
           <Text size="xs" c="red" className="deck-grow" lineClamp={2}>{t('The recording is kept, not turned into text: {{error}}', { error: voice.failed })}</Text>
-          <Button size="compact-xs" variant="light" onClick={voice.again} data-voice-again>{t('Recognize again')}</Button>
-          <Button size="compact-xs" variant="subtle" color="gray" onClick={voice.discard} data-voice-discard>{t('Discard')}</Button>
+          <Button size="xs" variant="light" onClick={voice.again} data-voice-again>{t('Recognize again')}</Button>
+          <Button size="xs" variant="subtle" color="gray" onClick={voice.discard} data-voice-discard>{t('Discard')}</Button>
         </Group>
       )}
       {voice.recording ? (
         <div className={s.hearing} data-hearing>
-          <IconMicrophoneFilled size={18} color="var(--mantine-color-red-filled)" />
+          <IconMicrophoneFilled {...glyph('md')} color="var(--mantine-color-red-filled)" />
           <span>{t('Speak — the recording becomes text')}</span>
         </div>
       ) : <Textarea variant="unstyled" autosize minRows={1} maxRows={10} placeholder={t('Message to the master')} value={text} data-chat-input ref={input}
@@ -129,15 +130,15 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
             if (v !== undefined) { e.preventDefault(); onEdit(v); }
           }
         }} />}
-      <Group justify="space-between" gap={6}>
+      <Group justify="space-between" gap="xs">
         <Menu position="top-start" shadow="md">
           <Menu.Target>
-            <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('Add')} data-composer-add><IconPlus size={20} /></ActionIcon>
+            <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t('Add')} data-composer-add><IconPlus {...glyph('md')} /></ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Item leftSection={<IconPaperclip size={16} />} onClick={() => picker.current?.click()} data-attach>{t('Attach files')}</Menu.Item>
-            <Menu.Item leftSection={<IconFileMusic size={16} />} onClick={() => recording.current?.click()} data-voice-file>{t('Voice from a file')}</Menu.Item>
-            <Menu.Item leftSection={<IconMessagePlus size={16} />} onClick={onNewTopic}>{t('New topic')}</Menu.Item>
+            <Menu.Item leftSection={<IconPaperclip {...glyph('sm')} />} onClick={() => picker.current?.click()} data-attach>{t('Attach files')}</Menu.Item>
+            <Menu.Item leftSection={<IconFileMusic {...glyph('sm')} />} onClick={() => recording.current?.click()} data-voice-file>{t('Voice from a file')}</Menu.Item>
+            <Menu.Item leftSection={<IconMessagePlus {...glyph('sm')} />} onClick={onNewTopic}>{t('New topic')}</Menu.Item>
           </Menu.Dropdown>
         </Menu>
         <input ref={picker} type="file" multiple hidden onChange={(e) => { files.attach(e.currentTarget.files); e.currentTarget.value = ''; }} data-attach-input />
@@ -145,7 +146,7 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
           onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void voice.take(f); }} />
         <Window opened={!!voice.noMic} onClose={voice.closeNoMic} width="narrow" title={t('No microphone')} data-no-mic foot={<>
           <Button variant="default" onClick={voice.closeNoMic}>{t('Cancel')}</Button>
-          <Button leftSection={<IconFileMusic size={16} />} onClick={() => recording.current?.click()}>{t('Voice from a file')}</Button>
+          <Button leftSection={<IconFileMusic {...glyph('sm')} />} onClick={() => recording.current?.click()}>{t('Voice from a file')}</Button>
         </>}>
           <Stack gap="sm">
             <Text size="sm">{t('A browser gives a microphone only to a page on https or on the same machine, and deck is open on http over the network.')}</Text>
@@ -154,16 +155,16 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
               : <Text size="sm" c="dimmed">{t("Put https before deck (DECK_DOMAIN in .env of deck's compose, or tailscale serve), start it with -public and that address and open it, or upload a recording as a file.")}</Text>}
           </Stack>
         </Window>
-        <Group gap={6}>
+        <Group gap="xs">
           {voice.recording ? (
-            <Button size="xs" color="red" leftSection={<IconPlayerStopFilled size={12} />} onClick={voice.hear} data-mic-stop>{t('Stop · {{s}} s', { s: voice.recording - 1 })}</Button>
+            <Button size="xs" color="red" leftSection={<IconPlayerStopFilled {...glyph('xs')} />} onClick={voice.hear} data-mic-stop>{t('Stop · {{s}} s', { s: voice.recording - 1 })}</Button>
           ) : (
             <Tooltip label={t('Speak')}>
-              <ActionIcon variant="subtle" color="gray" size="lg" loading={voice.hearing} onClick={() => void voice.listen()} aria-label={t('Speak')} data-mic ref={mic}><IconMicrophone size={19} /></ActionIcon>
+              <ActionIcon variant="subtle" color="gray" size="lg" loading={voice.hearing} onClick={() => void voice.listen()} aria-label={t('Speak')} data-mic ref={mic}><IconMicrophone {...glyph('md')} /></ActionIcon>
             </Tooltip>
           )}
           <ActionIcon size="lg" variant="filled" loading={busy} disabled={!text.trim()} onClick={send} aria-label={t('Send')} data-chat-send>
-            <IconArrowUp size={18} stroke={2.4} />
+            <IconArrowUp {...glyph('md')} />
           </ActionIcon>
         </Group>
       </Group>

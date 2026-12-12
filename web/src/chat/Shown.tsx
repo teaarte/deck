@@ -11,6 +11,7 @@ import { renderers, Unknown } from '../protocol/registry';
 import { Port } from '../screen/port';
 import { ActionButton } from '../ui/actions/ActionButton';
 import s from './chat.module.css';
+import { glyph } from '../theme/scales';
 
 type Block = NonNullable<ChatData['messages'][number]['block']>;
 type Option = { label: string; description?: string; action?: Action };
@@ -19,11 +20,11 @@ type Option = { label: string; description?: string; action?: Action };
 function Choice({ data, picked }: { data: Data; picked?: string }) {
   const options = ((data.value as { options?: Option[] } | undefined)?.options ?? []);
   return (
-    <Group gap={6} data-shown-options>
+    <Group gap="xs" data-shown-options>
       {options.map((o) => o.action
         ? <span key={o.label} title={o.description}><ActionButton act={o.action} /></span>
         : <Button key={o.label} size="xs" variant={o.label === picked ? 'filled' : 'default'} disabled={o.label !== picked} title={o.description}
-          leftSection={o.label === picked ? <IconCheck size={14} /> : undefined} data-picked={o.label === picked || undefined}>{o.label}</Button>)}
+          leftSection={o.label === picked ? <IconCheck {...glyph('sm')} /> : undefined} data-picked={o.label === picked || undefined}>{o.label}</Button>)}
     </Group>
   );
 }
@@ -53,17 +54,17 @@ export function Shown({ b }: { b: Block }) {
     return (
       <div className={s.shown} data-shown={b.type} data-answered>
         <UnstyledButton className={s.shownFold} onClick={() => setOpen(!open)} aria-expanded={open} data-shown-fold>
-          <IconCheck size={15} className={s.shownDone} />
-          <Text size="sm" fw={600} truncate className="deck-grow">{[b.title || t('Answered'), sentAt(b.answered!.at)].filter(Boolean).join(' · ')}</Text>
-          {open ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+          <IconCheck {...glyph('sm')} className={s.shownDone} />
+          <Text size="sm" fw="var(--mantine-font-weight-medium)" truncate className="deck-grow">{[b.title || t('Answered'), sentAt(b.answered!.at)].filter(Boolean).join(' · ')}</Text>
+          {open ? <IconChevronDown {...glyph('sm')} /> : <IconChevronRight {...glyph('sm')} />}
         </UnstyledButton>
         {open && <div className={s.shownBody}><Around.Provider value={b.title}><Body b={b} /></Around.Provider></div>}
       </div>
     );
   }
   return (
-    <Stack gap={8} className={s.shown} data-shown={b.type} data-answered={b.answered ? true : undefined}>
-      {b.type === 'choice' && b.title && <Text size="sm" fw={650}>{b.title}</Text>}
+    <Stack gap="xs" className={s.shown} data-shown={b.type} data-answered={b.answered ? true : undefined}>
+      {b.type === 'choice' && b.title && <Text size="sm" fw="var(--mantine-font-weight-medium)">{b.title}</Text>}
       <Body b={b} />
     </Stack>
   );

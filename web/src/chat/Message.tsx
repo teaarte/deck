@@ -17,6 +17,7 @@ import { ModelMark } from './Turn';
 import { Shown } from './Shown';
 
 import { Thumb } from '../blocks/media/Thumb';
+import { glyph, px } from '../theme/scales';
 
 const Media = lazy(() => import('../blocks/media/Media').then((m) => ({ default: m.Media })));
 const Lightbox = lazy(() => import('../blocks/media/Lightbox').then((m) => ({ default: m.Lightbox })));
@@ -35,8 +36,8 @@ function Meta({ w, at }: { w?: WorkValue; at: string }) {
     t('worked {{time}}', { time: formatted(w.seconds, { format: 'duration' }) }), w.steps > 0 ? t('Steps: {{count}}', { count: w.steps }) : ''] : [];
   const name = w ? w.provider || w.model || '' : '';
   return (
-    <Group gap={6} wrap="nowrap" miw={0} data-work-meta>
-      {name && <ModelMark name={name} logo={w?.logo} size={12} />}
+    <Group gap="xs" wrap="nowrap" miw={0} data-work-meta>
+      {name && <ModelMark name={name} logo={w?.logo} size="xs" />}
       <Text size="xs" c="dimmed" truncate>{[...parts, sentAt(at)].filter(Boolean).join(' · ')}</Text>
     </Group>
   );
@@ -54,9 +55,9 @@ function Told({ m, told }: { m: ChatMessage; told: Told }) {
   if (told.state === 'done' && m.text) {
     return (
       <div className={`${s.masterLine} ${s.toldDone}`} data-message="deck" data-message-id={m.id} data-told={told.state} data-tone={told.tone} data-avatar={mascot || undefined}>
-        {mascot && <span className={s.avatar}><DekiHead size={28} /></span>}
+        {mascot && <span className={s.avatar}><DekiHead size={px.control.sm} /></span>}
         <div data-told-result><Markdown text={m.text} /></div>
-        <Group gap={4} mt={2} data-told-tools>
+        <Group gap="2xs" mt="3xs" data-told-tools>
           {open}
           <CopyText text={m.text} />
           <ReplyTo onReply={() => onReply(m.id)} />
@@ -65,28 +66,28 @@ function Told({ m, told }: { m: ChatMessage; told: Told }) {
     );
   }
   const head = (
-    <Text size={told.tone === 'error' ? 'sm' : 'xs'} fw={told.tone === 'error' ? 650 : undefined} c={told.tone === 'error' ? undefined : 'dimmed'} truncate data-told-head>
+    <Text size={told.tone === 'error' ? 'sm' : 'xs'} fw={told.tone === 'error' ? 'var(--mantine-font-weight-medium)' : undefined} c={told.tone === 'error' ? undefined : 'dimmed'} truncate data-told-head>
       {t('Work {{work}}:', { work: `${told.project}.${told.command}` })} <Text span c={toneColor(told.tone) ?? 'dimmed'} inherit>{told.word}</Text>
     </Text>
   );
   if (told.tone !== 'error') {
     return (
-      <Group gap={6} wrap="nowrap" justify="space-between" className={s.toldLine} data-message="deck" data-told={told.state} data-tone={told.tone}>
+      <Group gap="xs" wrap="nowrap" justify="space-between" className={s.toldLine} data-message="deck" data-told={told.state} data-tone={told.tone}>
         {head}
         {open}
       </Group>
     );
   }
   return (
-    <Stack gap={6} className={s.told} data-message="deck" data-told={told.state} data-tone={told.tone}>
-      <Group gap={6} wrap="nowrap" justify="space-between">
+    <Stack gap="xs" className={s.told} data-message="deck" data-told={told.state} data-tone={told.tone}>
+      <Group gap="xs" wrap="nowrap" justify="space-between">
         {head}
         {open}
       </Group>
       {told.reason && <Text size="sm">{told.reason}</Text>}
       {told.error && <Details text={told.error} />}
       {!!told.left?.length && <Left undo={told.left} />}
-      {told.go && <Group gap={6}><ActionButton act={told.go} /></Group>}
+      {told.go && <Group gap="xs"><ActionButton act={told.go} /></Group>}
     </Stack>
   );
 }
@@ -95,10 +96,10 @@ function Told({ m, told }: { m: ChatMessage; told: Told }) {
 function Left({ undo }: { undo: { text: string; action: Action }[] }) {
   const { t } = useTranslation();
   return (
-    <Stack gap={4} data-left>
-      <Text size="xs" fw={600}>{t('What it left')}</Text>
+    <Stack gap="2xs" data-left>
+      <Text size="xs" fw="var(--mantine-font-weight-medium)">{t('What it left')}</Text>
       {undo.map((u, i) => (
-        <Group key={i} gap={6} wrap="nowrap" justify="space-between" className={s.left}>
+        <Group key={i} gap="xs" wrap="nowrap" justify="space-between" className={s.left}>
           <Text size="xs" lineClamp={2}>{u.text}</Text>
           <ActionButton act={u.action} />
         </Group>
@@ -125,7 +126,7 @@ function Quoted({ q }: { q: Quote }) {
   const master = useMasterName();
   return (
     <UnstyledButton className={s.quote} onClick={() => markOriginal(q.message)} data-quote={q.message}>
-      <Text size="xs" fw={650} truncate>{q.role === 'owner' ? t('You') : q.role === 'master' ? master : 'deck'}</Text>
+      <Text size="xs" fw="var(--mantine-font-weight-medium)" truncate>{q.role === 'owner' ? t('You') : q.role === 'master' ? master : 'deck'}</Text>
       <Text size="xs" lineClamp={3} className="deck-wrap">{q.text}</Text>
     </UnstyledButton>
   );
@@ -136,7 +137,7 @@ function ReplyTo({ onReply }: { onReply: () => void }) {
   const { t } = useTranslation();
   return (
     <Tooltip label={t('Answer')}>
-      <ActionIcon variant="subtle" color="gray" size="sm" onClick={onReply} aria-label={t('Answer')} data-reply-to><IconCornerUpLeft size={14} /></ActionIcon>
+      <ActionIcon variant="subtle" color="gray" size="sm" onClick={onReply} aria-label={t('Answer')} data-reply-to><IconCornerUpLeft {...glyph('sm')} /></ActionIcon>
     </Tooltip>
   );
 }
@@ -153,9 +154,9 @@ function Broken({ cut, reply }: { cut: Cut; reply: Reply }) {
   const { t } = useTranslation();
   const head = cut.stopped ? t('Stopped by your button') : t('The reply on {{provider}} broke off', { provider: reply.provider || '?' }) + (cut.reason ? ': ' + cut.reason : '');
   return (
-    <Stack gap={8} className={s.cut} data-reply-cut data-stopped={cut.stopped || undefined}>
-      <Stack gap={2}>
-        <Text size="sm" fw={650}>{head}</Text>
+    <Stack gap="xs" className={s.cut} data-reply-cut data-stopped={cut.stopped || undefined}>
+      <Stack gap="3xs">
+        <Text size="sm" fw="var(--mantine-font-weight-medium)">{head}</Text>
         <Text size="xs" c="dimmed" data-cut-steps>
           {cut.steps > 0 ? t('Steps it made: {{count}}.', { count: cut.steps }) : t('It did nothing yet.')}{cut.said ? ' ' + t('Last: “{{said}}”', { said: cut.said }) : ''}
         </Text>
@@ -166,7 +167,7 @@ function Broken({ cut, reply }: { cut: Cut; reply: Reply }) {
       )}
       {cut.undo.length > 0 && <Left undo={cut.undo} />}
       {cut.retry.length > 0 && (
-        <Group gap={6}>
+        <Group gap="xs">
           {cut.retry.map((r) => <ActionButton key={r.label ?? r.verb} act={r} />)}
         </Group>
       )}
@@ -178,7 +179,7 @@ function Broken({ cut, reply }: { cut: Cut; reply: Reply }) {
 function ReplyState({ reply }: { reply: Reply }) {
   if (reply.cut) return <Broken cut={reply.cut} reply={reply} />;
   return (
-    <Group gap={4} justify="flex-end">
+    <Group gap="2xs" justify="flex-end">
       <Badge size="xs" color={reply.tone === 'error' ? 'red' : 'gray'} variant="light" data-reply-state={reply.state}>{reply.word}</Badge>
       {reply.error && <Text size="xs" c="dimmed" lineClamp={2}>{reply.error}</Text>}
     </Group>
@@ -206,21 +207,21 @@ export const Message = memo(function Message({ m }: { m: ChatMessage }) {
     // The viewer is beside the line, so a press inside it does not reach the line's own.
     return (
       <>
-        <Stack gap={2} align="flex-end" className={s.ownerLine} data-message="owner" data-message-id={m.id} data-shown={shown || undefined} onClick={show}>
+        <Stack gap="3xs" align="flex-end" className={s.ownerLine} data-message="owner" data-message-id={m.id} data-shown={shown || undefined} onClick={show}>
           <div className={s.ownerBubble} data-bubble>
             {m.quote && <Quoted q={m.quote} />}
-            {pictures.length > 0 && <Group gap={4} mb={6}>{pictures.map((f, i) => (
-              <UnstyledButton key={f.id} onClick={() => setOpen(i)} aria-label={f.name} data-attached><Thumb it={f} size={72} /></UnstyledButton>
+            {pictures.length > 0 && <Group gap="2xs" mb="xs">{pictures.map((f, i) => (
+              <UnstyledButton key={f.id} onClick={() => setOpen(i)} aria-label={f.name} data-attached><Thumb it={f} size="calc(var(--deck-control-sm) * 2)" /></UnstyledButton>
             ))}</Group>}
-            {files.length > 0 && <Group gap={4} mb={6}>{files.map((f) => <Badge key={f} size="xs" variant="white" data-file-badge leftSection={<IconPaperclip size={11} />}>{f}</Badge>)}</Group>}
+            {files.length > 0 && <Group gap="2xs" mb="xs">{files.map((f) => <Badge key={f} size="xs" variant="white" data-file-badge leftSection={<IconPaperclip {...glyph('xs')} />}>{f}</Badge>)}</Group>}
             <Text size="sm" className="deck-pre">{m.text}</Text>
           </div>
-          <Group gap={4} wrap="nowrap" className={s.lineTools} data-line-tools><ReplyTo onReply={() => onReply(m.id)} /><Meta at={m.created_at} /></Group>
+          <Group gap="2xs" wrap="nowrap" className={s.lineTools} data-line-tools><ReplyTo onReply={() => onReply(m.id)} /><Meta at={m.created_at} /></Group>
           {(m.reply?.tone === 'error' || m.reply?.tone === 'muted') && <ReplyState reply={m.reply} />}
           {m.delete && (
-            <Group gap={2} data-not-taken>
+            <Group gap="3xs" data-not-taken>
               <Text size="xs" c="dimmed">{t('not taken yet')}</Text>
-              <ActionIconButton act={m.delete} icon={<IconTrash size={14} />} />
+              <ActionIconButton act={m.delete} icon={<IconTrash {...glyph('sm')} />} />
             </Group>
           )}
         </Stack>
@@ -230,11 +231,11 @@ export const Message = memo(function Message({ m }: { m: ChatMessage }) {
   }
   return (
     <div className={s.masterLine} data-message="master" data-message-id={m.id} data-avatar={mascot || undefined} data-shown={shown || undefined} tabIndex={-1} onClick={show}>
-      {mascot && <span className={s.avatar}><DekiHead size={28} /></span>}
+      {mascot && <span className={s.avatar}><DekiHead size={px.control.sm} /></span>}
       {m.text && <Markdown text={m.text} />}
       {m.block && <Shown b={m.block} />}
       {!!m.files?.length && <div className={s.made} data-message-files><Suspense><Media items={m.files} /></Suspense></div>}
-      <Group gap={4} className={s.lineTools} data-line-tools>
+      <Group gap="2xs" className={s.lineTools} data-line-tools>
         <CopyText text={m.text} />
         <ReplyTo onReply={() => onReply(m.id)} />
         <Meta w={m.work} at={m.created_at} />

@@ -29,8 +29,12 @@ import { useChatSend } from './useChatSend';
 import { useStickToBottom } from './useStickToBottom';
 import { useTopics } from './useTopics';
 import { useVoiceState } from './voiceStore';
+import { glyph } from '../theme/scales';
 
 const NOTHING: Record<string, boolean> = {};
+
+// ART is the height of Deki's picture over an empty chat in px: art, not a part on the scales.
+const ART = 190;
 
 // Empty is a topic without messages: Deki at rest, what to do, and what the module of the screen can be asked; while
 // no model can answer, that and the way to add an account instead.
@@ -42,8 +46,8 @@ function Empty({ suggest, put, access }: { suggest: ChatData['suggest']; put: (t
   if (access) {
     return (
       <Stack align="center" gap="sm" className={s.empty} data-chat-empty data-chat-access>
-        {mascot && <Deki pose="idle" size={190} still />}
-        <Text fz={19} fw={700} ta="center">{access.title}</Text>
+        {mascot && <Deki pose="idle" size={ART} still />}
+        <Text fz="xl" fw="var(--mantine-font-weight-bold)" ta="center">{access.title}</Text>
         {access.text && <Text size="sm" c="dimmed" ta="center">{access.text}</Text>}
         {(access.actions ?? []).map((a, i) => <ActionButton key={i} act={{ ...a, primary: true }} />)}
       </Stack>
@@ -51,16 +55,16 @@ function Empty({ suggest, put, access }: { suggest: ChatData['suggest']; put: (t
   }
   return (
     <Stack align="center" gap="sm" className={s.empty} data-chat-empty>
-      {mascot && <Deki pose="idle" size={190} still={voice.seconds === 0} />}
-      <Text fz={19} fw={700} ta="center">{t('What to do?')}</Text>
+      {mascot && <Deki pose="idle" size={ART} still={voice.seconds === 0} />}
+      <Text fz="xl" fw="var(--mantine-font-weight-bold)" ta="center">{t('What to do?')}</Text>
       <Text size="sm" c="dimmed" ta="center">{t('A task, a question or something to put into a module. {{name}} sees the screen you are on.', { name })}</Text>
       {suggest.length > 0 && (
-        <Stack gap={8} w="100%" mt={4}>
+        <Stack gap="xs" w="100%" mt="2xs">
           {suggest.map((x) => (
             <UnstyledButton key={x.text} className={s.suggest} onClick={() => put(x.text)} data-suggest>
-              <span className={s.suggestIcon}><NamedIcon name={x.icon} fallback={x.text} size={17} /></span>
+              <span className={s.suggestIcon}><NamedIcon name={x.icon} fallback={x.text} size="sm" /></span>
               <span className="deck-grow">{x.text}</span>
-              <IconArrowUpRight size={14} opacity={0.5} />
+              <IconArrowUpRight {...glyph('sm')} color="var(--mantine-color-dimmed)" />
             </UnstyledButton>
           ))}
         </Stack>
@@ -103,7 +107,7 @@ function Picked({ onReply }: { onReply: (message: number, picked: string) => voi
   if (!at) return null;
   return (
     <Portal>
-      <Button size="compact-sm" className={s.picked} style={{ left: at.x, top: at.y + 8 }} leftSection={<IconCornerUpLeft size={14} />}
+      <Button size="sm" className={s.picked} style={{ left: at.x, top: `calc(${at.y}px + var(--mantine-spacing-xs))` }} leftSection={<IconCornerUpLeft {...glyph('sm')} />}
         onMouseDown={(e) => e.preventDefault()} data-reply-picked
         onClick={() => { onReply(at.message, at.text); getSelection()?.removeAllRanges(); }}>
         {t('Answer')}

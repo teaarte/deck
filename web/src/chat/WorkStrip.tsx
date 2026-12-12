@@ -9,6 +9,7 @@ import { ActionIconButton } from '../ui/actions/ActionIconButton';
 import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
 import s from './chat.module.css';
+import { glyph } from '../theme/scales';
 
 // Pill is a work of the topic: its module's icon, command and model mark, how long it runs or what it waits for,
 // or how it ended, and the button that opens it.
@@ -17,11 +18,11 @@ function Pill({ p, now, icon, ended }: { p: Running; now: number; icon?: string;
   const fact = ended || p.waits || Number.isNaN(started) ? p.word : clock((now - started) / 1000);
   return (
     <span className={s.pill} data-chat-work-pill={p.id} data-waits={p.waits || undefined} data-ended={ended || undefined}>
-      {icon && <NamedIcon name={icon} fallback={p.project} size={13} />}
+      {icon && <NamedIcon name={icon} fallback={p.project} size="xs" />}
       <Text span size="xs" ff="monospace" className={s.pillName}>{p.project}.{p.command}</Text>
-      {p.logo && <span title={p.model} aria-label={p.model} role="img"><Logo names={p.logo} size={12} /></span>}
+      {p.logo && <span title={p.model} aria-label={p.model} role="img"><Logo names={p.logo} size="xs" /></span>}
       <Text span size="xs" c={ended ? toneColor(p.tone) ?? 'dimmed' : p.waits ? undefined : 'dimmed'} className={s.pillFact} data-chat-work-fact>{fact}</Text>
-      <ActionIconButton act={p.open} variant="subtle" icon={<IconArrowUpRight size={13} />} />
+      <ActionIconButton act={p.open} variant="subtle" icon={<IconArrowUpRight {...glyph('xs')} />} />
     </span>
   );
 }
@@ -40,16 +41,16 @@ export function WorkStrip({ running, recent, iconOf }: { running: Running[]; rec
       <div className={s.workStrip} role="status" aria-label={t('Running')} data-chat-work={running.length}>
         <UnstyledButton className={s.workCount} onClick={() => setShown(!shown)} aria-expanded={shown} data-chat-work-fold>
           <span className={s.busyDot} data-waits={waits || undefined} aria-hidden />
-          <Text span size="xs" fw={600} className={s.workLabel}>{t('Running')}</Text>
-          <Text span size="xs" fw={700}>{running.length}</Text>
-          {shown ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
+          <Text span size="xs" fw="var(--mantine-font-weight-medium)" className={s.workLabel}>{t('Running')}</Text>
+          <Text span size="xs" fw="var(--mantine-font-weight-bold)">{running.length}</Text>
+          {shown ? <IconChevronUp {...glyph('xs')} /> : <IconChevronDown {...glyph('xs')} />}
         </UnstyledButton>
         {shown && running.map((p) => <Pill key={p.id} p={p} now={now} icon={iconOf(p.project)} />)}
         {shown && open && recent.map((p) => <Pill key={p.id} p={p} now={now} icon={iconOf(p.project)} ended />)}
         {shown && recent.length > 0 && (
           <UnstyledButton className={s.workRecent} onClick={() => setOpen(!open)} aria-expanded={open} data-chat-work-recent={recent.length}>
             <Text span size="xs" c="dimmed">{t('Recent')}</Text>
-            {open ? <IconChevronUp size={13} /> : <IconChevronDown size={13} />}
+            {open ? <IconChevronUp {...glyph('xs')} /> : <IconChevronDown {...glyph('xs')} />}
           </UnstyledButton>
         )}
       </div>

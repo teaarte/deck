@@ -22,6 +22,8 @@ export const icon = (k: Step) => worn(`icon-${k}`, s.icon[k]);
 export const stroke = `var(--deck-icon-stroke, ${s.stroke})`;
 // glyph sizes a Tabler icon at a step of the icon scale, in the one stroke.
 export const glyph = (k: Step) => ({ style: { width: icon(k), height: icon(k), strokeWidth: stroke } });
+// px are the control and icon steps in px, for a part that takes a number.
+export const px = { control: s.control, icon: s.icon };
 
 const each = <K extends string, V>(o: Record<K, V>, f: (v: V, k: K) => string) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as V, k as K)])) as Record<K, string>;

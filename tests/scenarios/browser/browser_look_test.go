@@ -85,6 +85,14 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 		}
 	}
 	b.shot("look-large")
+	b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)
+	head := `document.querySelector('[data-chat-panel] [data-deki="head"]')`
+	b.until("Deki's face in the head of the chat", head)
+	if w := floats(t, b.eval(`String(`+head+`.getBoundingClientRect().width)`)); w[0] < 32*1.1 {
+		t.Fatalf("Deki's face grows with the font, a control's step: %.2f", w[0])
+	}
+	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
+	b.until("the chat closed", `!document.querySelector('[data-chat-panel]')`)
 
 	b.keepLook(e, "font", "small")
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const s = await page.context().newCDPSession(page);

@@ -27,8 +27,10 @@ export function Themed() {
   const preview = usePreview();
   const still = useStill();
   const themed = useMemo(() => theme(look, worn, still), [look.accent, look.density, look.font, worn, still]);
+  const force = forced(worn, preview);
+  const manager = useMemo(schemes, [force]);
   return (
-    <MantineProvider theme={themed} defaultColorScheme="auto" colorSchemeManager={schemes} cssVariablesResolver={resolver} forceColorScheme={forced(worn, preview)}>
+    <MantineProvider theme={themed} defaultColorScheme="auto" colorSchemeManager={manager} cssVariablesResolver={resolver} forceColorScheme={force}>
       {signed && <PreviewBar />}
       {signed ? <Shell /> : <SignIn why={why} />}
       {signed && <TouchKey />}

@@ -9,8 +9,8 @@ import { keepScheme } from './look';
 import { endPreview, shot, usePreview, useWorn } from './worn';
 import s from './preview.module.css';
 
-// PreviewBar says the page wears a theme of a link, not the one in use: Use puts it on this deck and its scheme on this
-// device, by deck's button; Leave ends it, as does a move to another screen; why Use failed shows under it.
+// PreviewBar says the page wears a theme of a link, not the one in use: Use, once deck gives it, puts it on this deck and
+// its scheme on this device; Leave ends it, as does a move to another screen; why Use failed shows under it.
 export function PreviewBar() {
   const { t } = useTranslation();
   const preview = usePreview();
@@ -25,18 +25,20 @@ export function PreviewBar() {
   }, [route.project, route.screen, route.record]);
   if ((!preview.theme && !preview.scheme) || shot) return null;
   const use = async () => {
-    const r = worn.use ? await send() : {};
+    const r = await send();
     if (!r || r.error) return;
-    if (preview.scheme && worn.use) keepScheme(preview.scheme);
+    if (preview.scheme) keepScheme(preview.scheme);
     endPreview();
   };
   return (
     <Group className={s.bar} gap="sm" justify="center" wrap="wrap" role="status" data-preview-bar>
       <IconPalette size={16} />
       <Text size="sm" fw={600}>{t('Preview of the theme “{{theme}}”', { theme: worn.title || preview.theme })}</Text>
-      <Failed error={error} onClose={clear}>
-        <Button size="compact-sm" loading={busy} onClick={() => void use()} data-preview="use">{worn.use?.label ?? t('Use')}</Button>
-      </Failed>
+      {worn.use && (
+        <Failed error={error} onClose={clear}>
+          <Button size="compact-sm" loading={busy} onClick={() => void use()} data-preview="use">{worn.use.label ?? t('Use')}</Button>
+        </Failed>
+      )}
       <Button size="compact-sm" variant="default" onClick={endPreview} data-preview="leave">{t('Leave')}</Button>
     </Group>
   );

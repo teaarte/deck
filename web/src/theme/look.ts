@@ -81,16 +81,21 @@ export function useKeptLook(on: boolean) {
   }) : undefined, [on]);
 }
 
-// schemes hands Mantine the color scheme of the look; deck keeps it (the Look's table, a preview's Use), so Mantine's
-// own set keeps nothing.
-let unfollow: (() => void) | undefined;
-export const schemes: MantineColorSchemeManager = {
-  get: () => look.get().scheme,
-  set: () => undefined,
-  subscribe: (onUpdate) => { unfollow = look.subscribe(() => onUpdate(look.get().scheme)); },
-  unsubscribe: () => unfollow?.(),
-  clear: () => undefined,
-};
+// schemes hands Mantine the color scheme of the look, which deck keeps, so Mantine's own set keeps nothing. Mantine's
+// subscription keeps the setter of its time, deaf while a scheme is forced: a forced scheme takes a manager anew.
+export function schemes(): MantineColorSchemeManager {
+  let unfollow: (() => void) | undefined;
+  return {
+    get: () => look.get().scheme,
+    set: () => undefined,
+    subscribe: (onUpdate) => {
+      unfollow = look.subscribe(() => onUpdate(look.get().scheme));
+      onUpdate(look.get().scheme);
+    },
+    unsubscribe: () => unfollow?.(),
+    clear: () => undefined,
+  };
+}
 
 // The faces are of the system, none in the build: text and code.
 const SYSTEM = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';

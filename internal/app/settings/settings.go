@@ -9,6 +9,7 @@ import (
 
 	"deck2/internal/events"
 	"deck2/internal/home"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
@@ -148,9 +149,23 @@ func (s *Service) lookSet(ctx context.Context, act registry.Actor, in lookSetIn)
 	return s.lookList(ctx, act, struct{}{})
 }
 
+// lookPart is a part of the look; Keep, on a part the device has not set, keeps a value the device brings on deck.
+type lookPart struct {
+	settings.LookView
+	Keep *manifest.Press `json:"keep,omitempty"`
+}
+
 // lookList is the language of the workspace and the look of the device the call came from. spec: SCR-028
-func (s *Service) lookList(ctx context.Context, act registry.Actor, _ struct{}) ([]settings.LookView, error) {
-	return settings.Look(ctx, s.St.Q, act.Workspace, act.Device, registry.Lang(ctx)), nil
+func (s *Service) lookList(ctx context.Context, act registry.Actor, _ struct{}) ([]lookPart, error) {
+	var out []lookPart
+	for _, v := range settings.Look(ctx, s.St.Q, act.Workspace, act.Device, registry.Lang(ctx)) {
+		p := lookPart{LookView: v}
+		if !v.Own && v.Name != "language" {
+			p.Keep = manifest.Answer("save", registry.Deck("look_set"), "value", map[string]any{"name": v.Name})
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 // Commands are the commands of settings.

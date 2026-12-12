@@ -6,6 +6,7 @@ import { usePlace } from '../app/router';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { keepScheme } from './look';
+import { glyph } from './scales';
 import { endPreview, shot, usePreview, useWorn } from './worn';
 import s from './preview.module.css';
 
@@ -32,8 +33,8 @@ export function PreviewBar() {
   };
   return (
     <Group className={s.bar} gap="sm" justify="center" wrap="wrap" role="status" data-preview-bar>
-      <IconPalette size={16} />
-      <Text size="sm" fw={600}>{t('Preview of the theme “{{theme}}”', { theme: worn.title || preview.theme })}</Text>
+      <IconPalette {...glyph('sm')} />
+      <Text size="sm" fw="var(--mantine-font-weight-medium)">{t('Preview of the theme “{{theme}}”', { theme: worn.title || preview.theme })}</Text>
       {worn.use && (
         <Failed error={error} onClose={clear}>
           <Button size="compact-sm" loading={busy} onClick={() => void use()} data-preview="use">{worn.use.label ?? t('Use')}</Button>

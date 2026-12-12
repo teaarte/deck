@@ -14,3 +14,5 @@ const ART = 64;
 const MARKS = 6;
 export const L = () => <Box h={ROW} style={{ height: ROW, width: ART }} c={MARKS > 2 ? 'red' : 'blue'} />;
 export const M = () => <Image w={ART} h={MARKS ? 'auto' : undefined} />;
+export const N = () => <IconSend style={{ width: '70%', height: '70%' }} />;
+export const O = () => <IconPaperclip size="80%" /><Box style={{ width: '100%' }} /><IconSend {...glyph('sm')} />;

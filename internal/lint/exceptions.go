@@ -65,8 +65,7 @@ var exceptions = map[string][]string{
 		"internal/files/light.go#Thumb", "internal/modelproxy/hops.go#queued",
 		"internal/node/hub.go#Hub.Probe",
 	},
-	// The files of the client not yet on the theme's scales, each box that moves one takes it out; and the named
-	// sizes of art (Deki's pictures, a diagram's arrowhead), which stay off the scales.
+	// The named sizes of art (Deki's pictures, a diagram's arrowhead), which stay off the scales.
 	"sized": {
 		"web/src/app/TodayPanel.tsx#ART", "web/src/blocks/diagram/Diagram.tsx#ARROW", "web/src/blocks/list.tsx#ART",
 		"web/src/chat/Chat.tsx#ART",

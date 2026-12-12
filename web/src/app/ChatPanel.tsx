@@ -13,6 +13,7 @@ import { still } from '../motion/still';
 import s from './shell.module.css';
 import { widened, type useChatLayout } from './useChatLayout';
 import { control, glyph } from '../theme/scales';
+import { useSheet } from '../theme/look';
 
 type Layout = ReturnType<typeof useChatLayout>;
 
@@ -23,6 +24,7 @@ export function ChatPanel({ layout, onClose, onDragging }: {
 }) {
   const { t } = useTranslation();
   const phone = usePhone();
+  const sheet = useSheet('right');
   const aside = useRef<HTMLElement>(null);
   // The panel is no narrower than its CSS, the side's width on the scales.
   const least = () => (aside.current ? parseFloat(getComputedStyle(aside.current).minWidth) : 0) || 0;
@@ -73,6 +75,7 @@ export function ChatPanel({ layout, onClose, onDragging }: {
   if (phone) {
     return (
       <Drawer opened={layout.chat} onClose={() => layout.setChat(false)} size="100%" position="right" withCloseButton={false} padding="xs" data-chat-phone keepMounted
+        transitionProps={sheet}
         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column' } }}>
         <Group justify="space-between" wrap="nowrap" px="xs">{title}<ActionIcon variant="subtle" color="gray" onClick={() => layout.setChat(false)} aria-label={t('Close the chat')} data-chat-close><IconX {...glyph('md')} /></ActionIcon></Group>
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>{panel}</div>

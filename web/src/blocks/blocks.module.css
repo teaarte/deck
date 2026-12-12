@@ -27,7 +27,7 @@
 }
 
 .grid > .cell {
-  flex: 1 1 var(--deck-cell);
+  flex: 1 1 var(--deck-size-cell);
 }
 
 /* A block out of sight leaves no room. */
@@ -37,11 +37,11 @@
 }
 
 .grid > .cell:has(> [data-stat-block]) {
-  flex: 1 1 calc(var(--deck-cell) * 0.7);
+  flex: 1 1 calc(var(--deck-size-cell) * 0.7);
 }
 
 .grid > .cell:has(> [data-span='2']) {
-  flex: 2 1 calc(var(--deck-cell) * 2);
+  flex: 2 1 calc(var(--deck-size-cell) * 2);
 }
 
 .grid > .cell:has(> [data-span='full']) {
@@ -55,12 +55,12 @@
 }
 
 .cols > .cell {
-  flex: 1 1 calc(var(--deck-cell) * 1.25);
+  flex: 1 1 calc(var(--deck-size-cell) * 1.25);
   min-width: 0;
 }
 
 .cols > .cell:has(> [data-span='2']) {
-  flex: 1.4 1 calc(var(--deck-cell) * 1.6);
+  flex: 1.4 1 calc(var(--deck-size-cell) * 1.6);
 }
 
 /* Numbers side by side stand two a line on a phone, the last odd one across, smaller and without their icon. */
@@ -154,11 +154,11 @@
 }
 
 .grid > .cell[data-span='1'] {
-  flex: 1 1 var(--deck-cell);
+  flex: 1 1 var(--deck-size-cell);
 }
 
 .grid > .cell[data-span='2'] {
-  flex: 2 1 calc(var(--deck-cell) * 2);
+  flex: 2 1 calc(var(--deck-size-cell) * 2);
 }
 
 .bare {

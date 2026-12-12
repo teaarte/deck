@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// themeDir holds the client's one home of sizes: the scales, the layers and the opacities.
+// themeDir holds the client's one home of sizes: the scales, the layers and the opacities; its components are checked.
 const themeDir = "web/src/theme/"
 
 var (
@@ -32,6 +32,8 @@ var (
 	arithmetic = regexp.MustCompile(`^\{?[\w$\s+\-*/().]*\}?$`)
 	// templated is the expression in a template literal, not a size of its own.
 	templated = regexp.MustCompile(`\$\{[^}]*\}`)
+	// iconShare is a Tabler icon sized by a share of its box, by its size or its style's width or height.
+	iconShare = regexp.MustCompile(`<Icon[A-Z]\w*\b[^<>]*?(?:\bsize=["'{][^"'{}]*%|style=\{\{[^{}]*\b(?:width|height)\s*:\s*['"][^'"]*%)`)
 )
 
 // shadowFn takes the call of a filter's shadow off its arguments.
@@ -53,8 +55,8 @@ func sizedKey(prop string) bool {
 	return edge || slices.ContainsFunc(sizedKeys, func(s string) bool { return strings.HasPrefix(prop, s) })
 }
 
-// Sized finds in web/src outside web/src/theme a length, font size, line height, weight, z-index, shadow or opacity
-// of its own; files of the exceptions pass. spec: SCR-028, DSCR-024
+// Sized finds in web/src, but the stylesheets and scripts of web/src/theme, a length, font size, line height, weight,
+// z-index, shadow, opacity or icon share of its own; files of the exceptions pass. spec: SCR-028, DSCR-024
 func Sized(root string) ([]Violation, error) {
 	return SizedOf(root, exceptions["sized"])
 }
@@ -72,7 +74,7 @@ func SizedOf(root string, excepted []string) ([]Violation, error) {
 		css := strings.HasSuffix(rel, ".css")
 		tsx := strings.HasSuffix(rel, ".tsx")
 		ts := strings.HasSuffix(rel, ".ts") && !strings.HasSuffix(rel, ".gen.ts")
-		if (!css && !tsx && !ts) || strings.HasPrefix(rel, themeDir) {
+		if (!css && !tsx && !ts) || !tsx && strings.HasPrefix(rel, themeDir) {
 			return nil
 		}
 		b, err := os.ReadFile(path)
@@ -219,6 +221,9 @@ func resolved(value string, named map[string]string) (string, string) {
 // standing for its number; a size by a name carries the name, so an exception of art may name it.
 func sizedJS(text string, tsx bool, named map[string]string, add func(int, string, string)) {
 	if tsx {
+		for _, m := range iconShare.FindAllStringIndex(text, -1) {
+			add(m[0], "", "an icon sized by a share of its box: take glyph(step) of the theme's scales")
+		}
 		for _, m := range jsxSize.FindAllStringSubmatchIndex(text, -1) {
 			value, symbol := resolved(text[m[4]:m[5]], named)
 			own := nonZero(blank(value, strLiteral)) || ownLength(value, false)

@@ -17,8 +17,10 @@ type scales struct {
 	Control map[string]float64 `json:"control"`
 	Icon    map[string]float64 `json:"icon"`
 	Stroke  float64            `json:"stroke"`
+	Font    map[string]float64 `json:"font"`
 	Line    map[string]float64 `json:"line"`
-	Heading map[string]float64 `json:"heading-line"`
+	Heading map[string]float64 `json:"heading"`
+	HLine   map[string]float64 `json:"heading-line"`
 	Weight  map[string]float64 `json:"weight"`
 	Corner  map[string]float64 `json:"corner"`
 	Levels  map[string]float64 `json:"levels"`
@@ -26,17 +28,22 @@ type scales struct {
 	Sizes   map[string][]any   `json:"sizes"`
 }
 
-var mantineScale = regexp.MustCompile(`^--mantine-(?:font-weight-([a-z]+)|line-height-([a-z]+)|(h\d)-line-height)$`)
+var mantineScale = regexp.MustCompile(`^--mantine-(?:font-weight-([a-z]+)|line-height-([a-z]+)|(h\d)-line-height|font-size-([a-z]+)|(h\d)-font-size)$`)
 
-// scaled is the value of a scale a variable of Mantine's stands for: a weight, a line height of text or of a heading.
+// scaled is the value of a scale a variable of Mantine's stands for: a weight, a line height or a size of text or of
+// a heading, the sizes in rem.
 func (s scales) scaled(v string) (string, bool) {
 	g := mantineScale.FindStringSubmatch(v)
 	if g == nil {
 		return "", false
 	}
-	for i, m := range []map[string]float64{s.Weight, s.Line, s.Heading} {
-		if n, ok := m[g[i+1]]; ok {
+	for i, m := range []map[string]float64{s.Weight, s.Line, s.HLine, s.Font, s.Heading} {
+		n, ok := m[g[i+1]]
+		switch {
+		case ok && i < 3:
 			return num(n), true
+		case ok:
+			return num(n/16) + "rem", true
 		}
 	}
 	return "", false
@@ -51,16 +58,6 @@ func rem(px float64) string {
 		return "0"
 	}
 	return "calc(" + num(px/16) + "rem * var(--mantine-scale))"
-}
-
-// px is the number of a length in px, false for any other value.
-func px(v string) (float64, bool) {
-	n, ok := strings.CutSuffix(strings.TrimSpace(v), "px")
-	if !ok {
-		return 0, false
-	}
-	f, err := strconv.ParseFloat(n, 64)
-	return f, err == nil
 }
 
 // size is a part's size: the sum of the steps and lengths its catalog entry names.
@@ -124,15 +121,15 @@ func (t *Theme) steps(b *strings.Builder) {
 		fmt.Fprintf(b, "  --deck-corner-%s: %s;\n", role, t.corner(role, true))
 	}
 	for _, k := range []string{"xs", "sm", "md", "lg", "xl"} {
-		r, _ := px(Catalog.Radii[k])
+		r, _ := length(k)
 		fmt.Fprintf(b, "  --mantine-radius-%s: %s;\n", k, rem(r*f))
 	}
 	b.WriteString("  --mantine-radius-default: var(--deck-corner-control);\n}\n")
 }
 
-// times is a length of the recipe at a level: a length in px scaled on the grid, any other in calc.
+// times is a length of the recipe at a level: a length in px or rem scaled on the grid, any other in calc.
 func times(v string, m float64, css bool) string {
-	n, ok := px(v)
+	n, ok := length(v)
 	switch {
 	case v == "0":
 		return "0"

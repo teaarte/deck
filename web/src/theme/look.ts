@@ -1,9 +1,11 @@
-import { ActionIcon, MANTINE_TRANSITIONS, Avatar, Badge, Button, CloseButton, createTheme, Group, Input, Loader, Stack, Switch, Tabs, Text, ThemeIcon,
+import { ActionIcon, MANTINE_TRANSITIONS, useMantineTheme, Avatar, Badge, Button, CloseButton, createTheme, Group, Input, Loader, Stack, Switch, Tabs, Text, ThemeIcon,
   type MantineColorScheme, type MantineColorSchemeManager, type MantineThemeOverride } from '@mantine/core';
 import { useEffect } from 'react';
 import { colors, palette } from './palette';
 import type { Worn } from './worn';
+import type { Action } from '../lib/catalog.gen';
 import { liveRead } from '../lib/live';
+import { press } from '../screen/press';
 import { createStore, useStore } from '../lib/store';
 import { keepMotion } from '../motion/still';
 import { ease, motion } from '../motion/tokens';
@@ -59,8 +61,30 @@ window.addEventListener('storage', (e) => {
 });
 export const useLook = () => useStore(look);
 
-// Part is a part of the look deck.look_list gives: its value, the default where the device set none.
-interface Part { name: string; value: string }
+// Part is a part of the look deck.look_list gives: its value, the default where the device set none; keep, on a part
+// the device has not set, keeps a value on deck.
+interface Part { name: string; value: string; own?: boolean; keep?: Action }
+
+// LEGACY is where Mantine kept the scheme of a device before deck kept its look.
+const LEGACY = 'mantine-color-scheme-value';
+let carried = false;
+
+// carry keeps on deck, once, the look this device cached before deck kept it, when deck keeps none of it yet: each
+// part that differs from deck's default, worn at once. The scheme Mantine kept goes with it, then its key goes.
+function carry(parts: Part[], got: Record<string, unknown>) {
+  if (carried || parts.some((p) => p.own)) return;
+  carried = true;
+  const legacy = localStorage.getItem(LEGACY) as MantineColorScheme | null;
+  const cached: Look = { ...read(), ...(legacy && SCHEMES.includes(legacy) ? { scheme: legacy } : {}) };
+  for (const p of parts) {
+    const v = cached[p.name as keyof Look];
+    const value = typeof v === 'boolean' ? (v ? 'on' : 'off') : v;
+    if (!p.keep || value === undefined || value === p.value) continue;
+    got[p.name] = v;
+    void press(undefined, p.keep, { value });
+  }
+  localStorage.removeItem(LEGACY);
+}
 
 // keep wears a look deck keeps for this device and caches it for the next load.
 function keep(l: Look) {
@@ -72,11 +96,12 @@ function keep(l: Look) {
 export const keepScheme = (scheme: 'light' | 'dark') => keep({ ...look.get(), scheme });
 
 // useKeptLook follows the look deck keeps for this device while on: every part as deck gives it, the cache only
-// standing in before the first read. spec: SCR-028
+// standing in before the first read and carried to deck once. spec: SCR-028
 export function useKeptLook(on: boolean) {
   useEffect(() => on ? liveRead<Part[]>('deck.look_list', {}, (parts) => {
     const got: Record<string, unknown> = {};
     for (const p of parts) got[p.name] = p.name === 'mascot' || p.name === 'motion' ? p.value === 'on' : p.value;
+    carry(parts, got);
     keep(sane(got as Partial<Look>));
   }) : undefined, [on]);
 }
@@ -105,11 +130,8 @@ const SPACE = { compact: 0.75, default: 1, comfortable: 1.25 };
 // Mantine does not read itself.
 const paced = (still: boolean) => {
   const duration = still ? 0 : motion('base'), timingFunction = ease('out');
-  // A dialog comes on ease-out and goes on ease-in, speeding up toward its end.
-  const { in: shown, out: gone, ...fade } = MANTINE_TRANSITIONS['fade-down'];
-  const dialog = { ...fade, in: { ...shown, transitionTimingFunction: timingFunction }, out: { ...gone, transitionTimingFunction: 'var(--deck-ease-in)' } };
   return {
-    Modal: { defaultProps: { transitionProps: { transition: dialog, duration, timingFunction } } },
+    Modal: { defaultProps: { transitionProps: { transition: leaving('fade-down'), duration, timingFunction } } },
     Drawer: { defaultProps: { transitionProps: { duration, timingFunction } } },
     Popover: { defaultProps: { transitionProps: { transition: 'fade', duration, timingFunction } } },
     Tooltip: { defaultProps: { transitionProps: { transition: 'fade', duration, timingFunction } } },
@@ -118,6 +140,16 @@ const paced = (still: boolean) => {
     SegmentedControl: { defaultProps: { transitionDuration: duration, transitionTimingFunction: timingFunction } },
   };
 };
+// leaving is a transition of Mantine's that comes on ease-out and goes on ease-in, speeding up toward its end.
+const leaving = (name: 'fade-down' | 'slide-left' | 'slide-up') => {
+  const { in: shown, out: gone, ...rest } = MANTINE_TRANSITIONS[name];
+  return { ...rest, in: { ...shown, transitionTimingFunction: ease('out') }, out: { ...gone, transitionTimingFunction: 'var(--deck-ease-in)' } };
+};
+// useSheet is the pace of a Drawer at its side, which Mantine's defaults cannot name: it leaves as a dialog does.
+export function useSheet(side: 'right' | 'bottom') {
+  const pace = useMantineTheme().components.Drawer?.defaultProps?.transitionProps as object | undefined;
+  return { ...pace, transition: leaving(side === 'right' ? 'slide-left' : 'slide-up') };
+}
 // sized are Mantine's sized parts on the catalog's scales, one size name one height, and the steps most places take;
 // a square theme squares the round ones too.
 const sized = (square: boolean) => ({
@@ -147,10 +179,8 @@ export function theme(l: Look, w: Worn, still: boolean): MantineThemeOverride {
     colors,
     primaryShade: { light: 6, dark: 6 },
     autoContrast: true,
-    defaultRadius: w.radius === '0' ? 0 : w.radius,
-    // A theme of radius 0 squares every radius of deck, the round ones too.
+    // The radii are the worn theme's CSS; a theme of radius 0 squares the round parts too.
     components: { ...sized(w.radius === '0'), ...SURFACES, ...(w.radius === '0' ? SQUARE : {}), ...paced(still) },
-    ...(w.radius === '0' ? { radius: { xs: '0', sm: '0', md: '0', lg: '0', xl: '0' } } : {}),
     scale: { small: 0.9, default: 1, large: 1.15 }[l.font],
     spacing,
     fontSizes,

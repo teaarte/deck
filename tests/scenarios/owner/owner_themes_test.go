@@ -305,8 +305,8 @@ func TestJuceWearsTheCornersOfItsCardsAndPanels(t *testing.T) {
 	}
 }
 
-// TestAThemeGivesItsTokensAsValues: theme_get gives a theme's tokens by scheme under MCP Apps' names, the accent, the
-// radii and the colors resolved to the values its CSS sets; a token the theme does not set has the catalog's default.
+// TestAThemeGivesItsTokensAsValues: theme_get gives a theme's tokens by scheme under MCP Apps' names, the accent, radii,
+// colors and type scale resolved to the values its CSS sets; a token the theme does not set has the catalog's default.
 func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
@@ -347,6 +347,11 @@ func TestAThemeGivesItsTokensAsValues(t *testing.T) {
 		{"light", "--border-radius-lg", "18.2px"},
 		{"dark", "--border-radius-xl", "26px"},
 		{"light", "--font-sans", `"Helvetica Neue", Helvetica, Arial, system-ui, -apple-system, sans-serif`},
+		// The sizes of text and headings are the catalog's scales.
+		{"light", "--font-text-sm-size", "0.875rem"},
+		{"light", "--font-heading-md-size", "1.25rem"},
+		{"dark", "--font-heading-lg-size", "1.5rem"},
+		{"light", "--font-heading-xl-size", "2rem"},
 		// juce sets no body: the catalog's default, light and dark.
 		{"light", "--color-background-primary", "#ffffff"},
 		{"dark", "--color-background-primary", pal.Colors["dark"][7]},

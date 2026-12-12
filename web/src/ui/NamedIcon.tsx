@@ -4,11 +4,11 @@ import { loadIcon, useIcon } from '../lib/icons';
 import { icon as step, isStep, stroke, type Step } from '../theme/scales';
 
 // NamedIcon draws a Tabler icon by its name at a step of the icon scale, or a picture's at a CSS length, in the one
-// stroke; an unknown name, or none, shows the fallback's first letter. A px size stays until its callers take a step.
-export function NamedIcon({ name, fallback, size = 'md' }: { name?: string; fallback: string; size?: Step | number | string }) {
+// stroke; an unknown name, or none, shows the fallback's first letter.
+export function NamedIcon({ name, fallback, size = 'md' }: { name?: string; fallback: string; size?: Step | string }) {
   const icon = useIcon(name);
   useEffect(() => { if (name && icon === undefined) loadIcon(name); }, [name, icon]);
-  const side = isStep(size) ? step(size) : typeof size === 'number' ? `calc(${size / 16}rem * var(--mantine-scale))` : size;
+  const side = isStep(size) ? step(size) : size;
   if (!icon) {
     return (
       <Box component="span" data-icon-letter data-size={isStep(size) ? size : undefined}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Action } from '../../lib/catalog.gen';
 import { Mark, OptionLine, grouped, type Facts } from '../OptionLine';
 import { useAttachments } from '../../hooks/useAttachments';
+import { glyph } from '../../theme/scales';
 import { Failed } from './Failed';
 
 // choices are the options of a button for a select: each value with its label in the owner's language.
@@ -67,8 +68,8 @@ export function ActionInput({ act, busy, onSend, onCancel, attach }: {
           {/* A box a press opens takes the focus; one standing under a log does not. */}
           <TextInput size="xs" flex={1} autoFocus={!!onCancel} placeholder={hint} value={text} onChange={(e) => setText(e.currentTarget.value)} data-action-text
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void go(); } }}
-            leftSection={attach ? <ActionIcon variant="subtle" color="gray" onClick={() => pick.current?.click()} aria-label={t('Attach files')} data-action-attach><IconPaperclip style={{ width: '70%', height: '70%' }} /></ActionIcon> : undefined}
-            rightSection={<ActionIcon variant="subtle" loading={busy} onClick={() => void go()} aria-label={t('Send')}><IconSend style={{ width: '70%', height: '70%' }} /></ActionIcon>} />
+            leftSection={attach ? <ActionIcon variant="subtle" color="gray" onClick={() => pick.current?.click()} aria-label={t('Attach files')} data-action-attach><IconPaperclip {...glyph('sm')} /></ActionIcon> : undefined}
+            rightSection={<ActionIcon variant="subtle" loading={busy} onClick={() => void go()} aria-label={t('Send')}><IconSend {...glyph('sm')} /></ActionIcon>} />
           {onCancel && <Button size="xs" variant="subtle" onClick={onCancel}>{t('Cancel')}</Button>}
         </Group>
         {attach && <input ref={pick} type="file" multiple hidden onChange={(e) => { files.attach(e.currentTarget.files); e.currentTarget.value = ''; }} />}

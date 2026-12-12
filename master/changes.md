@@ -1854,3 +1854,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-12: a theme of roundness 0 writes its corners (`--corner-*`, `--deck-corner-*`) as `0px`, a length, not a
   bare `0`, so a theme's CSS can put them in `calc()`.
   Modules: nothing.
+- 2026-12-12: the tones `tone-ok`, `tone-warn` and `tone-error` of a theme colour every toned part, not only a list's
+  rows and chips: a tag, a stat's icon and change, a deadline chip and the tone of a turn or a work in the chat. A
+  theme's CSS reads the cell of a `columns` node as `--size-cell` (240). `deck.theme_get` gives the sizes of text and
+  headings from deck's type scale (`--font-heading-md-size` 1.25rem, `lg` 1.5rem, `xl` 2rem) and refuses a `scheme`
+  other than light or dark. Each part of `deck.look_list` a device has not set has a button `keep` that keeps a
+  value on that device; a device that cached its look before deck kept it gives it to deck once.
+  Modules: nothing.

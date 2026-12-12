@@ -32,8 +32,8 @@ const lookSizes = `(() => { const px = (sel, prop) => { const el = document.quer
 
 const lookReady = `document.querySelector('[data-chip]') && document.querySelector('[data-dock]') && document.querySelector('[data-stat]')`
 
-// TestRealBrowserLargeTextScalesEveryPart: the look is deck's; large text grows chips, the dock and stats; icons load
-// alone; a narrow table wraps; warn has no triangle; a preview's Use keeps its scheme; icon buttons are 44px on touch.
+// TestRealBrowserLargeTextScalesEveryPart: the look is deck's, an old cached one carried to it once; large text grows chips,
+// the dock and stats; icons load alone; a narrow table wraps; warn has no triangle; Use keeps its scheme; touch is 44px.
 func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -47,8 +47,19 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/p/look/main")
 	b.until("the stat, the chips and the dock", lookReady)
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), accent: 'teal' })), location.reload(), '')`)
-	b.until("a part the device never set worn as deck gives it, not as the cache had it", lookReady+` && `+lookWorn("accent", "coral"))
+	// A device that cached its look before deck kept it keeps it: deck keeps it once, Mantine's old key of the scheme too.
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), accent: 'teal', density: 'compact' })),
+		localStorage.setItem('mantine-color-scheme-value', 'dark'), location.reload(), '')`)
+	b.until("the look the device cached carried to deck", lookReady+` && `+lookWorn("accent", "teal")+` && `+lookWorn("scheme", "dark")+
+		` && document.documentElement.dataset.mantineColorScheme === 'dark' && !localStorage.getItem('mantine-color-scheme-value')`)
+	b.until("deck keeps the carried parts as the device's own", `fetch('/api/commands/deck.look_list', { method: 'POST', body: '{}' }).then((r) => r.json()).then((ps) =>
+		['accent:teal', 'density:compact', 'scheme:dark'].every((w) => ps.some((p) => p.name + ':' + p.value === w && p.own)) && ps.some((p) => p.name === 'font' && !p.own))`)
+	// Once deck keeps a look, a cache that says otherwise yields to it.
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), accent: 'grape' })), location.reload(), '')`)
+	b.until("a cache of a device deck keeps a look for worn as deck gives it", lookReady+` && `+lookWorn("accent", "teal"))
+	b.keepLook(e, "accent", "coral")
+	b.keepLook(e, "density", "default")
+	b.keepLook(e, "scheme", "auto")
 	b.until("the block's icon loaded alone", `document.querySelector('[data-block-icon] [data-icon="notes"]')`)
 	if got := b.eval(`performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('tabler-nodes')).join(' ')`); got != "" {
 		t.Fatalf("the whole icon set loads: %s", got)

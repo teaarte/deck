@@ -12,13 +12,13 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 
-  &[data-tone='warn'] {
-    color: var(--mantine-primary-color-light-color);
-    background: var(--mantine-primary-color-light);
+  /* A tone is a color role of the theme, on a soft tint of it. */
+  &:is([data-tone='ok'], [data-tone='warn'], [data-tone='error']) {
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
   }
 
-  &[data-tone='error'] {
-    color: var(--mantine-color-red-light-color);
-    background: var(--mantine-color-red-light);
-  }
+  &[data-tone='ok'] { --tone: var(--deck-tone-ok); }
+  &[data-tone='warn'] { --tone: var(--deck-tone-warn); }
+  &[data-tone='error'] { --tone: var(--deck-tone-error); }
 }

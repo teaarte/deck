@@ -1,6 +1,5 @@
 :root {
-  --deck-gap: 12px;
-  --deck-cell: 240px;
+  --deck-gap: var(--mantine-spacing-sm);
   --deck-tile-gap: var(--mantine-spacing-xl);
   --deck-tile-text: #fff;
   --deck-tile-text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);

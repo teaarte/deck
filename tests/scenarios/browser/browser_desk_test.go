@@ -10,8 +10,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserTheDesk: a long press opens the placing, a card moves and grows by its corner and stays so after a
-// reload; the open chat narrows the grid unsaved; a card of a widget offers Deki's look; the phone fits its own.
+// TestRealBrowserTheDesk: a long press opens the placing, a card moves and grows by its corner and stays after a reload;
+// the open chat narrows the grid unsaved; a widget's card offers Deki's look; the phone fits its own, its chat goes ease-in.
 func TestRealBrowserTheDesk(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -98,7 +98,15 @@ func TestRealBrowserTheDesk(t *testing.T) {
 	b.eval(`(document.querySelector('[data-dock-deki]').click(), '')`)
 	b.until("the chat open on the phone", `Math.abs(document.querySelector('[data-chat-phone] [data-chat-close]')?.closest('.mantine-Drawer-content')?.getBoundingClientRect().left ?? 99) < 1`)
 	b.shot("desk-chat-390")
-	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
+	// The easings the sheet of the chat wears while it goes, each change of its style seen.
+	sheet := `document.querySelector('[data-chat-phone] .mantine-Drawer-content')`
+	if got := b.eval(sheet + `.style.transitionTimingFunction`); strings.Contains(got, "ease-in") {
+		t.Fatalf("the phone's chat comes on ease-out: %s", got)
+	}
+	b.eval(`(() => { const c = ` + sheet + `; window.eased = [];
+		new MutationObserver(() => window.eased.push(c.style.transitionTimingFunction)).observe(c, { attributes: true, attributeFilter: ['style'] });
+		document.querySelector('[data-chat-close]').click(); return '' })()`)
+	b.until("the phone's chat goes on ease-in, as a dialog", `window.eased.some((v) => v.includes('--deck-ease-in'))`)
 	b.until("the dock back on the phone once the chat closes", `document.querySelector('[data-dock] [data-dock-deki]')?.getClientRects().length > 0`)
 }
 

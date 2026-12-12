@@ -19,8 +19,8 @@ func TestTheClientKeepsToTheThemesScales(t *testing.T) {
 	}
 }
 
-// TestTheSizeCheckCatchesItsOwnSizes: a size of its own in CSS, a size prop of any name, a style, a template or a named
-// number is caught; scale keys, tokens, resets, edges of 1px and 2px, the theme and the excepted (art) pass.
+// TestTheSizeCheckCatchesItsOwnSizes: an own size in CSS, a prop, a style, a template, a named number, an icon's share or
+// a theme's component is caught; scale keys, tokens, resets, 1px/2px edges, theme stylesheets and art pass.
 func TestTheSizeCheckCatchesItsOwnSizes(t *testing.T) {
 	vs, err := lint.SizedOf("testdata/sized", []string{"web/src/app/kept.module.css", "web/src/app/clean.tsx", "web/src/app/gone.tsx",
 		"web/src/app/b.tsx#ART", "web/src/app/b.tsx#GONE"})
@@ -34,6 +34,7 @@ func TestTheSizeCheckCatchesItsOwnSizes(t *testing.T) {
 	const (
 		length = "a length of its own: take a step of the theme's scales"
 		prop   = "a size prop of its own: take a key of the theme's scale"
+		icon   = "an icon sized by a share of its box: take glyph(step) of the theme's scales"
 	)
 	want := []string{
 		"web/src/app/a.module.css:2: " + length,
@@ -78,8 +79,11 @@ func TestTheSizeCheckCatchesItsOwnSizes(t *testing.T) {
 		"web/src/app/b.tsx:11: " + length,
 		"web/src/app/b.tsx:15: " + prop,
 		"web/src/app/b.tsx:15: " + length,
+		"web/src/app/b.tsx:17: " + icon,
+		"web/src/app/b.tsx:18: " + icon,
 		`web/src/app/clean.tsx:1: an exception of rule "sized" that breaks nothing: take it out of the list`,
 		`web/src/app/gone.tsx:1: an exception of rule "sized" whose symbol is gone: take it out of the list`,
+		"web/src/theme/p.tsx:1: " + prop,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

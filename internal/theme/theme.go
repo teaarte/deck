@@ -365,7 +365,7 @@ func recipe(v string, by float64) (map[string]string, bool) {
 	var best []string
 	var color string
 	widest := -1.0
-	for _, layer := range strings.Split(commas(v), "\x00") {
+	for _, layer := range args(v) {
 		var lens, rest []string
 		for _, w := range fields(strings.TrimSpace(layer)) {
 			if lengthWord.MatchString(w) {
@@ -398,23 +398,8 @@ func recipe(v string, by float64) (map[string]string, bool) {
 		"shadow-spread": at(best[3])}, true
 }
 
-// commas is a value with its commas outside functions as NUL, the layers of a shadow apart.
-func commas(v string) string {
-	b, depth := []byte(v), 0
-	for i, c := range b {
-		switch {
-		case c == '(':
-			depth++
-		case c == ')':
-			depth--
-		case c == ',' && depth == 0:
-			b[i] = 0
-		}
-	}
-	return string(b)
-}
-
-// length is a corner or a blur in px: a length of px or rem, 0, or a radius of the catalog; false for another value.
+// length is a corner, a blur or a step in px: a length of px or rem, 0, or a radius of the catalog; false for another
+// value.
 func length(v string) (float64, bool) {
 	v = strings.TrimSpace(v)
 	if r, ok := Catalog.Radii[v]; ok {
@@ -701,7 +686,7 @@ func Host(standard string) string { return "--deck-host-" + strings.TrimPrefix(s
 func (l *Look) resolve(t *Theme, worn map[string]map[string]string) map[string]map[string]string {
 	f := t.roundness()
 	scale := func(k string) string {
-		r, _ := px(Catalog.Radii[k])
+		r, _ := length(k)
 		return num(r*f) + "px"
 	}
 	vars := map[string]string{"radius": t.corner("control", false), "font-text": l.Font.Text}

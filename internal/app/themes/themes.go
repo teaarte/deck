@@ -138,7 +138,7 @@ type themeGetIn struct {
 	Name string `opt:"" desc:"The theme; the one in use without it"`
 	Lang string `opt:"" desc:"Language of the title, such as ru"`
 	// Scheme is the scheme a link previews the theme in, which its button Use keeps on the device.
-	Scheme string `opt:"" desc:"Previewed scheme"`
+	Scheme string `enum:"light|dark" opt:"" desc:"Previewed scheme"`
 }
 
 type lookView struct {

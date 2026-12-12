@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Box } from '@mantine/core';
 import { createStore, useStore } from '../../lib/store';
-import { icon, isStep, type Step } from '../../theme/scales';
+import { icon, type Step } from '../../theme/scales';
 import s from './Logo.module.css';
 
 // The marks load once, in a chunk of their own, when a line first shows a logo; null while the last load failed.
@@ -27,13 +27,13 @@ export function markOf(names: string, rules: [string, string][]): [string, strin
 
 // Logo is the mark of a model, its maker or provider by words that name them, else the first letter (none without
 // letter), at a step of the icon scale; via names the provider it goes through, whose mark stands small in its corner.
-export function Logo({ names, via, size = 'md', letter = true }: { names: string; via?: string; size?: Step | number; letter?: boolean }) {
+export function Logo({ names, via, size = 'md', letter = true }: { names: string; via?: string; size?: Step; letter?: boolean }) {
   const rules = useStore(marks);
   useEffect(() => { if (rules === undefined) load(); }, [rules]);
   const [key, svg] = (rules && markOf(names, rules)) || [];
   const [byKey, by] = (rules && via && markOf(via, rules)) || [];
   if (!svg && !letter) return null;
-  const side = isStep(size) ? icon(size) : `calc(${size / 16}rem * var(--mantine-scale))`;
+  const side = icon(size);
   const mark = svg
     ? <span className={s.mark} style={{ width: side, height: side, fontSize: side }} data-logo={key} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
     : (

@@ -163,8 +163,8 @@ export function clock(secs: number): string {
   return n < 3600 ? `${Math.floor(n / 60)}:${ss}` : `${Math.floor(n / 3600)}:${String(Math.floor(n / 60) % 60).padStart(2, '0')}:${ss}`;
 }
 
-// TONES are the colors of the tones a value takes.
-const TONES: Record<string, string> = { ok: 'green', warn: 'orange', error: 'red', muted: 'dimmed' };
+// TONES are the colors of the tones a value takes: the theme's roles, muted dimmed.
+const TONES: Record<string, string> = { ok: 'var(--deck-tone-ok)', warn: 'var(--deck-tone-warn)', error: 'var(--deck-tone-error)', muted: 'dimmed' };
 export const toneColor = (tone?: string | null) => (tone ? TONES[tone] : undefined);
 
 // HUES are the colors a tag without a tone takes, none of them a tone's.

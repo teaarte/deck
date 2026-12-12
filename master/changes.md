@@ -1846,3 +1846,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   many columns as fit and the grid centred; below 48em the desktop has two columns. A theme's CSS reads the cell as
   `--size-tile-min` and `--size-tile-height`, now 208 and 184.
   Modules: nothing.
+- 2026-12-12: a theme times an exit by the new easing token `ease-in` (`--deck-ease-in`, speeding up toward its end,
+  `cubic-bezier(0.3, 0, 0.8, 0.15)` by default): the chat's close, the island's fold and a dialog's close; `ease-out`
+  stays the easing of what comes or moves, now `cubic-bezier(0.32, 0.72, 0, 1)` by default. A stored theme that sets
+  neither wears the defaults.
+  Modules: nothing.

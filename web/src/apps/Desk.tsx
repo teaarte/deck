@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import GridLayout, { getCompactor, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { Button, Text, Title, useComputedColorScheme } from '@mantine/core';
-import { useLongPress } from '@mantine/hooks';
+import { useLongPress, useMergedRef } from '@mantine/hooks';
 import { IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { dropParam, useParam } from '../app/router';
@@ -74,9 +74,10 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   const phone = usePhone();
   const dark = useComputedColorScheme('light') === 'dark';
   const { width: measuredRoom, containerRef, mounted } = useContainerWidth(seen.width ? { initialWidth: seen.width } : undefined);
-  // Hidden under a module the desktop measures nothing: it keeps the width it had.
-  const width = hidden || !measuredRoom ? seen.width || measuredRoom : measuredRoom;
-  if (mounted && !hidden && measuredRoom) seen.width = measuredRoom;
+  // The room is measured on the root, laid out while its cards are hidden under a module, so they stand right on return.
+  const rooted = useMergedRef(root, containerRef);
+  const width = measuredRoom || seen.width;
+  if (mounted && measuredRoom) seen.width = measuredRoom;
   const measured = useCell(containerRef, hidden);
   // A phone has two columns across its width and half the gap; a wider screen as many cells of one size as fit.
   const cell = phone ? { ...measured, gap: measured.gap / 2 } : measured;
@@ -262,7 +263,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
     );
   };
   return (
-    <div ref={root} className={s.apps} data-apps={hidden ? undefined : true} data-apps-hidden={hidden || undefined} style={hidden ? HIDDEN : undefined} data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} {...holding}
+    <div ref={rooted} className={s.apps} data-apps={hidden ? undefined : true} data-apps-hidden={hidden || undefined} style={hidden ? HIDDEN : undefined} data-placing={placing || undefined} data-folder-shown={shown ? true : undefined} onPointerDown={down} {...holding}
       onContextMenu={(e) => {
         // A long touch is the menu of a link on a phone: here it opens the placing instead.
         if (!(e.target as HTMLElement).closest('[data-cell], [data-folder-item]')) return;
@@ -280,7 +281,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
         </div>
       )}
       {starters.length > 0 && <Starters list={starters} />}
-      <div ref={containerRef} className={s.room}>
+      <div className={s.room}>
         <div ref={gridRef} className={s.grid} data-cols={cols} style={{ width: wide, translate: `${middle}px` }}>
         {mounted && (
           <GridLayout width={wide} layout={cells.map((c) => ({ ...c, minW: least.w, minH: 1, maxW: cols }))} compactor={OVER}

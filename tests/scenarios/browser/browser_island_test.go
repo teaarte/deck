@@ -444,18 +444,20 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	}
 	for _, sz := range sizes {
 		look(sz.w, sz.h, "light", "calm")
-		morph := func(what string, act func(), done string) {
+		// The island grows on the spring and folds on the theme's ease-in, speeding up toward its end.
+		folding := b.eval(`getComputedStyle(document.documentElement).getPropertyValue('--deck-ease-in').trim()`)
+		morph := func(what string, act func(), done string, fold bool) {
 			t.Helper()
 			bad, _, ease := b.morphs(act)
 			b.until("the island "+what, done)
-			if bad != "ok" || !strings.HasPrefix(ease, "linear(") {
-				t.Fatalf("at %d the island %s by a spring morph of one node: %s (easing %q)", sz.w, what, bad, ease)
+			if bad != "ok" || fold && ease != folding || !fold && !strings.HasPrefix(ease, "linear(") {
+				t.Fatalf("at %d the island %s by a morph of one node on its easing: %s (easing %q)", sz.w, what, bad, ease)
 			}
 		}
-		morph("opens Today", func() { b.press(`[data-island-pill]`) }, `'today' in `+islandEl+`.dataset && `+islandStill)
-		morph("folds Today", escape, `!('today' in `+islandEl+`.dataset) && `+islandStill)
-		morph("grows for an ask", func() { post(fmt.Sprintf("m%d", sz.w)) }, grown)
-		morph("folds the ask", func() { b.press(`[data-island-pill]`) }, `!('grown' in `+islandEl+`.dataset) && `+islandStill)
+		morph("opens Today", func() { b.press(`[data-island-pill]`) }, `'today' in `+islandEl+`.dataset && `+islandStill, false)
+		morph("folds Today", escape, `!('today' in `+islandEl+`.dataset) && `+islandStill, true)
+		morph("grows for an ask", func() { post(fmt.Sprintf("m%d", sz.w)) }, grown, false)
+		morph("folds the ask", func() { b.press(`[data-island-pill]`) }, `!('grown' in `+islandEl+`.dataset) && `+islandStill, true)
 		b.press(`[data-island-pill]`)
 		b.until("the ask open again", grown)
 		answer()

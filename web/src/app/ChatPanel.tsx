@@ -43,7 +43,7 @@ export function ChatPanel({ layout, onClose, onDragging }: {
     const r = el.getBoundingClientRect();
     const off = { transform: `translateX(${el.parentElement!.getBoundingClientRect().right - r.left}px)` };
     if (!layout.full) widened.set((open ? -1 : 1) * (r.width + parseFloat(getComputedStyle(el).marginLeft)));
-    return play(el, open ? [off, { transform: 'none' }] : [{ transform: 'none' }, off], 'move', !open);
+    return play(el, open ? [off, { transform: 'none' }] : [{ transform: 'none' }, off], 'move', !open, open ? 'out' : 'in');
   };
   // The press's draw has the panel drawn and, closing, leaving: its slide starts before that frame is painted, and
   // leaving holds the panel until the slide ends.

@@ -49,7 +49,7 @@ func TestAStoredThemeReadsItsMotionTokens(t *testing.T) {
 	}
 	for _, want := range []string{"--deck-motion-quick: 90ms;", "--deck-motion-spring: 600ms;", "--deck-motion-move: 400ms;",
 		"--deck-motion-move: 320ms;", "--deck-motion-base: 220ms;", "--deck-motion-loop: 1600ms;",
-		"--deck-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);", "--deck-ease-in-out: ease-in-out;", "--deck-ease-spring: linear(0, ",
+		"--deck-ease-out: cubic-bezier(0.32, 0.72, 0, 1);", "--deck-ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);", "--deck-ease-in-out: ease-in-out;", "--deck-ease-spring: linear(0, ",
 		"transition-duration: var(--deck-motion-move)"} {
 		if !strings.Contains(l.CSS, want) {
 			t.Fatalf("the client wears %s: %s", want, l.CSS)

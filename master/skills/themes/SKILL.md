@@ -43,7 +43,8 @@ asks, as a theme of its own name.
    stays black. The sizes of parts (the island, the dock, chips, cards, the side panel) are deck's, from its scales.
    Every move of the client is timed by the motion tokens: the durations `motion-quick` (a press, a hover),
    `motion-base` (a fade, a dialog), `motion-move` (a screen or card moving, a block rising), `motion-spring` (the
-   island) and `motion-loop` (one beat of a pulse), and the easings `ease-out`, `ease-in-out` and `ease-spring`.
+   island) and `motion-loop` (one beat of a pulse), and the easings `ease-out` (what comes or moves), `ease-in` (an exit: the chat's close, the island's fold, a dialog's
+   close), `ease-in-out` and `ease-spring`.
 6. CSS only when tokens and parts are not enough, only for text and controls, and only by the classes of the
    catalog: no url(), no @import, no selectors of the page, no gradient and no blur, and no background,
    backdrop-filter, box-shadow or border-radius on a surface (`catalog.surfaces`): that is its material. A card of a module is `.tile` (`[data-cover]` one with a

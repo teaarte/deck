@@ -1,5 +1,5 @@
 import { still } from './still';
-import { ease, motion, type Pace } from './tokens';
+import { ease, motion, type Curve, type Pace } from './tokens';
 
 // The one animator of the client: a part comes, goes or moves by transform and opacity on the theme's motion tokens,
 // and stands still while motion/still.ts holds. spec: QUA-018
@@ -8,12 +8,13 @@ import { ease, motion, type Pace } from './tokens';
 const away: Keyframe = { opacity: 0, transform: 'scale(0.96)' };
 const here: Keyframe = { opacity: 1, transform: 'none' };
 
-const run = (el: Element, frames: Keyframe[], pace: Pace, fill?: FillMode) =>
-  el.animate(frames, { duration: motion(pace), easing: ease('out'), fill });
+const run = (el: Element, frames: Keyframe[], pace: Pace, fill?: FillMode, curve: Curve = 'out') =>
+  el.animate(frames, { duration: motion(pace), easing: ease(curve), fill });
 
 // play moves the element through frames of transform, opacity or clip-path; held keeps the last frame until cancelled.
-export function play(el: Element, frames: Keyframe[], pace: Pace = 'move', held = false): Animation | undefined {
-  return still() ? undefined : run(el, frames, pace, held ? 'forwards' : undefined);
+// An exit plays on ease-in, speeding up toward its end.
+export function play(el: Element, frames: Keyframe[], pace: Pace = 'move', held = false, curve: Curve = 'out'): Animation | undefined {
+  return still() ? undefined : run(el, frames, pace, held ? 'forwards' : undefined, curve);
 }
 
 // enter shows the element coming in; undefined when held still.
@@ -68,14 +69,21 @@ export function morph(el: Element): void {
   // The same aim keeps its move as it runs; a new one turns it from where it stands, on the clock anew.
   if (effect && kept && aim && near(aim, to)) return void effect.setKeyframes(kept);
   if (near(from, to)) return void run?.cancel();
+  // A fold, to a smaller box, speeds up toward its end; a growth springs into its box.
+  const curve = to.w * to.h < from.w * from.h ? 'in' : 'spring';
   if (run && effect) {
     effect.setKeyframes([frame(from), frame(to)]);
+    try {
+      effect.updateTiming({ easing: ease(curve) });
+    } catch {
+      // A browser without linear() keeps the easing it had.
+    }
     run.currentTime = 0;
     return;
   }
   let m: Animation;
   try {
-    m = el.animate([frame(from), frame(to)], { id: 'morph', duration: motion('spring'), easing: ease('spring') });
+    m = el.animate([frame(from), frame(to)], { id: 'morph', duration: motion('spring'), easing: ease(curve) });
   } catch {
     m = el.animate([frame(from), frame(to)], { id: 'morph', duration: motion('spring'), easing: ease('out') });
   }

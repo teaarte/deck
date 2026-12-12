@@ -1,4 +1,4 @@
-import { ActionIcon, Avatar, Badge, Button, CloseButton, createTheme, Group, Input, Loader, Stack, Switch, Tabs, Text, ThemeIcon,
+import { ActionIcon, MANTINE_TRANSITIONS, Avatar, Badge, Button, CloseButton, createTheme, Group, Input, Loader, Stack, Switch, Tabs, Text, ThemeIcon,
   type MantineColorScheme, type MantineColorSchemeManager, type MantineThemeOverride } from '@mantine/core';
 import { useEffect } from 'react';
 import { colors, palette } from './palette';
@@ -105,8 +105,11 @@ const SPACE = { compact: 0.75, default: 1, comfortable: 1.25 };
 // Mantine does not read itself.
 const paced = (still: boolean) => {
   const duration = still ? 0 : motion('base'), timingFunction = ease('out');
+  // A dialog comes on ease-out and goes on ease-in, speeding up toward its end.
+  const { in: shown, out: gone, ...fade } = MANTINE_TRANSITIONS['fade-down'];
+  const dialog = { ...fade, in: { ...shown, transitionTimingFunction: timingFunction }, out: { ...gone, transitionTimingFunction: 'var(--deck-ease-in)' } };
   return {
-    Modal: { defaultProps: { transitionProps: { transition: 'fade-down', duration, timingFunction } } },
+    Modal: { defaultProps: { transitionProps: { transition: dialog, duration, timingFunction } } },
     Drawer: { defaultProps: { transitionProps: { duration, timingFunction } } },
     Popover: { defaultProps: { transitionProps: { transition: 'fade', duration, timingFunction } } },
     Tooltip: { defaultProps: { transitionProps: { transition: 'fade', duration, timingFunction } } },

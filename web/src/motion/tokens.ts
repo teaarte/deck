@@ -3,7 +3,7 @@ import themeSchema from '../../../schemas/theme.json';
 // The motion tokens of the worn theme: how long a kind of move takes and its easing; the catalog's default until the
 // theme's CSS is on the page. spec: SCR-028, QUA-018
 export type Pace = 'quick' | 'base' | 'move' | 'spring' | 'loop';
-export type Curve = 'out' | 'in-out' | 'spring';
+export type Curve = 'out' | 'in' | 'in-out' | 'spring';
 
 type Name = keyof typeof themeSchema.catalog.tokens;
 

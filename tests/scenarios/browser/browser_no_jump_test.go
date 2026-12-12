@@ -115,8 +115,8 @@ func endGaps(t *testing.T, what string, fs []moveFrame) []partGap {
 	return gaps
 }
 
-// TestRealBrowserMovesEndWhereTheyStand (QUA-018): it logs each move's end gap, a part's box on the last animated frame
-// against its settled box, for the moves of a module, the chat, the island and a dialog. spec: DQUA-018, DWEB-013
+// TestRealBrowserMovesEndWhereTheyStand (QUA-018): each move of a module, the chat, the island and a dialog ends where
+// its parts stand settled, no part's end gap over its last step by more than 1 px. spec: DQUA-018, DWEB-013
 func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -212,15 +212,20 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 			steps(m.before)
 			fs := sampleMove(t, b, m.act, m.parts, m.moving)
 			b.until(m.what+": its end", m.ready+` && `+idle)
-			worst := partGap{}
+			// A jump is the end gap beyond the move's own last step: an exit on ease-in still moves fast in its last frame.
+			worst, jump := partGap{}, -1.0
 			for _, g := range endGaps(t, m.what, fs) {
 				t.Logf("round %d, %s, %s: end gap %.1f px, tail %.1f px, late step %.1f px, travel %.1f px (%d of %d frames animated)",
 					round+1, m.what, g.Part, g.Gap, g.Tail, g.Late, g.Travel, g.Animated, g.Frames)
-				if g.Gap >= worst.Gap {
-					worst = g
+				if j := math.Max(0, g.Gap-g.Tail); j > jump {
+					worst, jump = g, j
 				}
 			}
-			t.Logf("round %d, %s: end gap %.1f px (%s)", round+1, m.what, worst.Gap, worst.Part)
+			t.Logf("round %d, %s: jump %.1f px (%s: end gap %.1f, tail %.1f)", round+1, m.what, jump, worst.Part, worst.Gap, worst.Tail)
+			if jump > 1 {
+				t.Errorf("round %d, %s: %s ends %.1f px from where it stands past its last step of %.1f px, a jump over 1 px",
+					round+1, m.what, worst.Part, worst.Gap, worst.Tail)
+			}
 			steps(m.after)
 			time.Sleep(500 * time.Millisecond)
 		}

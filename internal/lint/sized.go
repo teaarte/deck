@@ -216,7 +216,7 @@ func sizedJS(text string, tsx bool, add func(int, string)) {
 			prop := kebab(key)
 			switch {
 			case strings.HasPrefix(value, "'") || strings.HasPrefix(value, `"`):
-				value = strings.Trim(value, `'"`)
+				value = blank(strings.Trim(value, `'"`), plainVar)
 			case !sizedKey(prop):
 				continue
 			case !slices.Contains(unitless, prop):

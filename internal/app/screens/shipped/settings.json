@@ -355,7 +355,7 @@
           ]},
         {"type": "list", "title": "Theme", "icon": "palette", "source": {"from": "deck.themes_list"},
           "description": "The theme is the whole deck's: its colors, corners and shadows on every device.",
-          "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : mood",
+          "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : nil",
             "meta": "current ? 'In use' : nil", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil",
             "tone": "len(problems ?? []) > 0 ? 'warn' : current ? 'ok' : nil"},
           "actions": [

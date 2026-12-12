@@ -495,6 +495,12 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 		project, command, _ := strings.Cut(c.Name, ".")
 		names[project], names[command] = true, true
 	}
+	var themes []struct{ Title string }
+	e.Must("deck.themes_list", nil, &themes)
+	// A theme is named by its title, as a module is.
+	for _, th := range themes {
+		names[th.Title] = true
+	}
 	var devices []struct{ Name string }
 	e.Must("deck.devices_list", map[string]any{}, &devices)
 	for _, d := range devices {
@@ -576,7 +582,43 @@ func viewTexts(v *harness.View) []any {
 			out = append(out, map[string]any{"title": t.Title})
 		}
 	}
-	return append(out, v.Data)
+	return append(out, unpicked(v))
+}
+
+// unpicked is the data of a view with the cells of its pickers left out: a picker shows the label of its value, which
+// its button's labels give.
+func unpicked(v *harness.View) map[string]harness.Data {
+	out := maps.Clone(v.Data)
+	for _, b := range v.All() {
+		cols, _ := b.Fields["columns"].([]any)
+		var picks []int
+		for j, c := range cols {
+			if m, _ := c.(map[string]any); m["pick"] != nil {
+				picks = append(picks, j)
+			}
+		}
+		d, ok := out[b.ID]
+		if len(picks) == 0 || !ok {
+			continue
+		}
+		var rows []map[string]any
+		if json.Unmarshal(d["rows"], &rows) != nil {
+			continue
+		}
+		for _, r := range rows {
+			cells, _ := r["cells"].([]any)
+			for _, j := range picks {
+				if j < len(cells) {
+					cells[j] = ""
+				}
+			}
+		}
+		raw, _ := json.Marshal(rows)
+		d = maps.Clone(d)
+		d["rows"] = raw
+		out[b.ID] = d
+	}
+	return out
 }
 
 // withoutForms is the texts of a screen without the values of its forms.

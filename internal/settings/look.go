@@ -30,11 +30,25 @@ var onOff = []string{"on", "off"}
 // lookDefs are the parts of a device's look; spec: SCR-028
 var lookDefs = []lookDef{
 	{name: "scheme", title: "Color scheme", of: "auto", options: []string{"auto", "light", "dark"}, labels: []string{"As the system", "Light", "Dark"}},
-	{name: "accent", title: "Accent", of: "coral", options: theme.Palette.Accents},
+	{name: "accent", title: "Accent", of: "coral", options: theme.Palette.Accents, labels: named(theme.Palette.Accents, accentNames)},
 	{name: "density", title: "Density", of: "default", options: []string{"compact", "default", "comfortable"}, labels: []string{"Compact", "Normal", "Comfortable"}},
 	{name: "font", title: "Font size", of: "default", options: []string{"small", "default", "large"}, labels: []string{"Small", "Normal", "Large"}},
 	{name: "mascot", title: "Mascot {{name}}", of: "on", options: onOff, labels: onOff},
 	{name: "motion", title: "Animations", of: "on", options: onOff, labels: onOff},
+}
+
+// accentNames are the names the owner reads of the accents of the palette.
+var accentNames = map[string]string{"coral": "Coral", "blue": "Blue", "indigo": "Indigo", "violet": "Violet", "grape": "Grape",
+	"pink": "Pink", "red": "Red", "orange": "Orange", "yellow": "Yellow", "lime": "Lime", "green": "Green", "teal": "Teal",
+	"cyan": "Cyan", "gray": "Gray"}
+
+// named are the names of values by names, the value itself where it has none.
+func named(values []string, names map[string]string) []string {
+	out := make([]string, len(values))
+	for i, v := range values {
+		out[i] = cmp.Or(names[v], v)
+	}
+	return out
 }
 
 // lookKey is where a device keeps a part of its look.
@@ -86,7 +100,13 @@ func Look(ctx context.Context, q *db.Queries, workspace, device int64, lang stri
 	for _, o := range defs[slices.IndexFunc(defs, func(d def) bool { return d.name == "language" })].options {
 		label := cmp.Or(ws["As the system"], "As the system")
 		if o != "auto" {
-			label = display.Self.Name(language.Make(o))
+			// A language is named in the owner's language, as every word of the screen.
+			namer := display.Tags(language.Make(cmp.Or(lang, "en")))
+			if namer == nil {
+				namer = display.English.Tags()
+			}
+			name := []rune(cmp.Or(namer.Name(language.Make(o)), o))
+			label = strings.ToUpper(string(name[:1])) + string(name[1:])
 		}
 		tongue.Options = append(tongue.Options, Option{Value: o, Label: label})
 	}

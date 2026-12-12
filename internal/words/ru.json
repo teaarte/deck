@@ -1707,5 +1707,19 @@
   "The language is the whole workspace's; the rest of the look stays on this device.": "Язык — общий для всего пространства; остальной вид хранится для этого устройства.",
   "The theme is the whole deck's: its colors, corners and shadows on every device.": "Тема — общая для всего deck: её цвета, углы и тени на каждом устройстве.",
   "Wallpaper": "Обои",
-  "With Deki": "С Деки"
+  "With Deki": "С Деки",
+  "Coral": "Коралловый",
+  "Blue": "Синий",
+  "Indigo": "Индиго",
+  "Violet": "Фиолетовый",
+  "Grape": "Виноградный",
+  "Pink": "Розовый",
+  "Red": "Красный",
+  "Orange": "Оранжевый",
+  "Yellow": "Жёлтый",
+  "Lime": "Лаймовый",
+  "Green": "Зелёный",
+  "Teal": "Бирюзовый",
+  "Cyan": "Голубой",
+  "Gray": "Серый"
 }

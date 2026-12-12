@@ -81,12 +81,11 @@ type Option struct {
 	Label string `json:"label"`
 }
 
-// LookView is a part of a device's look: its value, its default when the device set none, and Own when it did.
+// LookView is a part of a device's look: its value, deck's default when the device set none, and Own when it did.
 type LookView struct {
 	Name    string   `json:"name"`
 	Title   string   `json:"title"`
 	Value   string   `json:"value"`
-	Default string   `json:"default"`
 	Own     bool     `json:"own"`
 	Options []Option `json:"options"`
 }
@@ -96,7 +95,7 @@ func Look(ctx context.Context, q *db.Queries, workspace, device int64, lang stri
 	ws := words.In(lang)
 	out := make([]LookView, 0, len(lookDefs)+1)
 	used := Language(ctx, q, workspace)
-	tongue := LookView{Name: "language", Title: cmp.Or(ws[languageTitle], languageTitle), Value: used, Default: "auto", Own: used != "auto"}
+	tongue := LookView{Name: "language", Title: cmp.Or(ws[languageTitle], languageTitle), Value: used, Own: used != "auto"}
 	for _, o := range defs[slices.IndexFunc(defs, func(d def) bool { return d.name == "language" })].options {
 		label := cmp.Or(ws["As the system"], "As the system")
 		if o != "auto" {
@@ -112,7 +111,7 @@ func Look(ctx context.Context, q *db.Queries, workspace, device int64, lang stri
 	}
 	out = append(out, tongue)
 	for _, d := range lookDefs {
-		v := LookView{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: d.of, Default: d.of}
+		v := LookView{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: d.of}
 		if d.name == "mascot" {
 			v.Title = strings.ReplaceAll(v.Title, "{{name}}", MascotName(ctx, q, workspace, lang))
 		}

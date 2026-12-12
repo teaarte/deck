@@ -12,7 +12,6 @@ import (
 // scales are the steps of every size of the client on one grid, the one table of corners and how the one shadow
 // recipe of a theme becomes its levels. spec: SCR-028, DSCR-024
 type scales struct {
-	Unit    float64            `json:"unit"`
 	Spacing map[string]float64 `json:"spacing"`
 	Control map[string]float64 `json:"control"`
 	Icon    map[string]float64 `json:"icon"`

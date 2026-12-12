@@ -44,7 +44,6 @@
   "catalog": {
     "radii": {"0": "0px", "xs": "2px", "sm": "4px", "md": "8px", "lg": "16px", "xl": "32px"},
     "scales": {
-      "unit": 4,
       "spacing": {"3xs": 2, "2xs": 4, "xs": 8, "sm": 12, "md": 16, "lg": 24, "xl": 32},
       "control": {"xs": 24, "sm": 32, "md": 40, "lg": 44},
       "icon": {"xs": 12, "sm": 16, "md": 20, "lg": 24},

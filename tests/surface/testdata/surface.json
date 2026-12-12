@@ -10941,9 +10941,6 @@
       "result": {
         "items": {
           "properties": {
-            "default": {
-              "type": "string"
-            },
             "keep": {
               "properties": {
                 "browser": {
@@ -11093,7 +11090,6 @@
             }
           },
           "required": [
-            "default",
             "name",
             "options",
             "own",
@@ -20647,7 +20643,7 @@
             "type": "string"
           },
           "text": {
-            "description": "The JSON text of a theme to check without saving it",
+            "description": "A theme's JSON to check, not saved",
             "format": "text",
             "type": "string"
           }
@@ -21049,7 +21045,7 @@
             "type": "string"
           },
           "text": {
-            "description": "The whole JSON text of the theme by deck.theme_format_get",
+            "description": "The JSON text of the theme by deck.theme_format_get",
             "format": "text",
             "type": "string"
           },

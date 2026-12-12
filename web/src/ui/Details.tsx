@@ -3,6 +3,7 @@ import { Code, Collapse, Stack, UnstyledButton } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './details.module.css';
+import { glyph } from '../theme/scales';
 
 
 const TEXTS = { call: ['Details', 'Hide the details'], text: ['Show in full', 'Hide'] };
@@ -12,9 +13,9 @@ export function Details({ text, of = 'call', open: start }: { text: string; of?:
   const { t } = useTranslation();
   const [open, setOpen] = useState(!!start);
   return (
-    <Stack gap={6} align="flex-start" w="100%">
+    <Stack gap="2xs" align="flex-start" w="100%">
       <UnstyledButton className={s.toggle} onClick={() => setOpen(!open)} aria-expanded={open} data-details>
-        {t(TEXTS[of][open ? 1 : 0])}<IconChevronDown size={14} className={s.chevron} data-open={open || undefined} />
+        {t(TEXTS[of][open ? 1 : 0])}<IconChevronDown {...glyph('sm')} className={s.chevron} data-open={open || undefined} />
       </UnstyledButton>
       <Collapse expanded={open} w="100%"><Code block className={s.text}>{text}</Code></Collapse>
     </Stack>

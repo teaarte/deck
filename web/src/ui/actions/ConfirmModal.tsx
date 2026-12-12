@@ -26,7 +26,7 @@ function Parts({ from, label, params, onReady }: { from: string; label: string; 
   if (got?.error) return <Alert color="red" p="xs">{got.error}</Alert>;
   if (!got?.parts) return <Loader size="xs" />;
   return (
-    <Stack gap={4} data-confirm-parts>
+    <Stack gap="2xs" data-confirm-parts>
       <Text size="sm" data-confirm-parts-head>{t('{{action}}:', { action: label })}</Text>
       <List size="sm" spacing={2}>
         {got.parts.map((p, i) => <List.Item key={i}>{t(PARTS[p.kind] ?? p.kind)}: {p.name}</List.Item>)}

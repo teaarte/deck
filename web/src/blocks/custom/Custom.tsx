@@ -6,6 +6,7 @@ import type { CustomValue } from '../../lib/catalog.gen';
 import { useBlockContext } from '../../screen/press';
 import { useAppBridge, type Ask } from './useAppBridge';
 import { Window } from '../../ui/Window';
+import { glyph } from '../../theme/scales';
 
 // Custom hosts an MCP App written by a model: its HTML runs in a frame of the second origin without network,
 // gets the data of its source as a tool result and may call only the commands of its buttons.
@@ -40,7 +41,7 @@ export function Custom({ value, id }: { value: CustomValue; id: string }) {
           : { width: '100%', height, border: 0, display: 'block' }} />
       {full && (
         <ActionIcon variant="default" size="lg" onClick={inline} aria-label={t('Back into the screen')} data-custom-inline
-          style={{ position: 'fixed', top: 12, right: 12, zIndex: 'var(--deck-layer-full-close)' }}><IconX size={18} /></ActionIcon>
+          style={{ position: 'fixed', top: 'var(--mantine-spacing-sm)', right: 'var(--mantine-spacing-sm)', zIndex: 'var(--deck-layer-full-close)' }}><IconX {...glyph('md')} /></ActionIcon>
       )}
       <Window opened={!!asking} onClose={() => answer(false)} width="narrow" title={t('A custom block wants to run a command that goes outside deck')} foot={<>
         <Button variant="default" onClick={() => answer(false)}>{t('Deny')}</Button>

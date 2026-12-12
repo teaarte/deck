@@ -4,7 +4,7 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   height: 100%;
   min-height: 0;
   padding: var(--mantine-spacing-sm);
@@ -18,7 +18,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-2xs);
   min-height: 0;
   overflow: visible clip;
 }
@@ -36,7 +36,7 @@
 
 .slot[data-kind='chart'] {
   flex: 1 1 auto;
-  min-height: 72px;
+  min-height: calc(var(--deck-control-sm) * 2);
 }
 
 .slot[data-kind='chart'] > *,
@@ -75,5 +75,5 @@
   background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);
   color: var(--mantine-color-text);
   border-radius: var(--mantine-radius-xs);
-  padding: 0 4px;
+  padding: 0 var(--mantine-spacing-2xs);
 }

@@ -69,7 +69,7 @@ export function WidgetView({ id, title, widget, blocks, port }: { id: string; ti
         data-skin={look ? 'own' : 'plain'} data-backed={shader.at === 'drawing' || !!layer || undefined}
         data-layer={layer}
         data-shader={shader.at} data-shader-why={shader.why} data-shader-ms={shader.ms}>
-        {title && <Text className={s.text} fw={600} size="sm" truncate data-widget-title>{title}</Text>}
+        {title && <Text className={s.text} fw="var(--mantine-font-weight-medium)" size="sm" truncate data-widget-title>{title}</Text>}
         <div ref={box} className={s.blocks} data-widget-blocks={shown}>
           {blocks.map((b, i) => (
             <div key={b} className={s.slot} hidden={i >= shown} data-kind={nodes[b]?.kind}><Drawn id={b} /></div>

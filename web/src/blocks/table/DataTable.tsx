@@ -17,6 +17,7 @@ import { useBlockContext } from '../../screen/press';
 import { Cell } from './Cell';
 import { Pick } from './Pick';
 import { useTableView, type Row } from './useTableView';
+import { glyph } from '../../theme/scales';
 
 type Column = Shown & { label: string; pick?: string };
 
@@ -57,14 +58,14 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
     const value = <Value v={r.cells[j]} s={columns[j] ?? {}} tone={r.tones?.[j]} hint={columns[j]?.format === 'tag' ? r.details?.[j] : undefined} />;
     const icon = r.icons?.[j];
     const logo = r.logos?.[j];
-    if (logo) return <span className={s.iconCell} data-logo-of={logo}><Logo names={logo} size={16} />{value}</span>;
+    if (logo) return <span className={s.iconCell} data-logo-of={logo}><Logo names={logo} size="sm" />{value}</span>;
     return icon ? <span className={s.iconCell}><NamedIcon name={icon} fallback={text(r.cells[j])} size="sm" />{value}</span> : value;
   };
   return (
     <div data-table ref={ref} data-narrow={narrow || undefined} data-steady={over || undefined}
       onPointerEnter={(e) => setOver(e.pointerType === 'mouse')} onPointerLeave={() => setOver(false)}>
       {rows.length > 10 && !searched && (
-        <TextInput size="xs" mb="sm" maw={280} leftSection={<IconSearch size={14} />} placeholder={t('Search')}
+        <TextInput size="xs" mb="sm" maw="calc(var(--deck-control-sm) * 9)" leftSection={<IconSearch {...glyph('sm')} />} placeholder={t('Search')}
           value={v.query} onChange={(e) => v.search(e.currentTarget.value)} data-table-search />
       )}
       <Table.ScrollContainer minWidth={narrow ? 0 : Math.min(NARROW, 150 * main.length + (acts ? (phone ? 56 : 140) : 0))}
@@ -77,7 +78,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
                 <Table.Th key={j} aria-sort={v.sort?.col === j ? (v.sort.desc ? 'descending' : 'ascending') : undefined}>
                   <UnstyledButton onClick={() => v.flip(j)} className={s.sort} data-sort={j}>
                     {columns[j].label}
-                    {v.sort?.col === j ? (v.sort.desc ? <IconArrowDown size={12} /> : <IconArrowUp size={12} />) : <IconSelector size={12} className={s.sortHint} />}
+                    {v.sort?.col === j ? (v.sort.desc ? <IconArrowDown {...glyph('xs')} /> : <IconArrowUp {...glyph('xs')} />) : <IconSelector {...glyph('xs')} className={s.sortHint} />}
                   </UnstyledButton>
                 </Table.Th>
               ))}
@@ -103,7 +104,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
                       <Table.Td className={s.toggleCol}>
                         {more(r) && (
                           <ActionIcon variant="subtle" color="gray" size="sm" onClick={flip} aria-expanded={open} aria-label={t(open ? 'Show less' : 'Show details')} data-row-toggle>
-                            <IconChevronRight size={14} className={s.chevron} data-open={open || undefined} />
+                            <IconChevronRight {...glyph('sm')} className={s.chevron} data-open={open || undefined} />
                           </ActionIcon>
                         )}
                       </Table.Td>
@@ -141,7 +142,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
         <Group justify="space-between" mt="sm" data-table-pages>
           <Text size="xs" c="dimmed">{t('{{from}}–{{to}} of {{of}}', { from: (v.at - 1) * v.per + 1, to: Math.min(v.at * v.per, v.shown.length), of: v.shown.length })}</Text>
           <Group gap="xs">
-            <Select size="xs" w={76} data={SIZES} value={v.size} onChange={(x) => v.resize(x ?? '25')} aria-label={t('Rows on a page')} allowDeselect={false} />
+            <Select size="xs" w="calc(var(--deck-control-sm) * 2.5)" data={SIZES} value={v.size} onChange={(x) => v.resize(x ?? '25')} aria-label={t('Rows on a page')} allowDeselect={false} />
             <Pagination size="sm" total={v.pages} value={v.at} onChange={v.setPage} />
           </Group>
         </Group>

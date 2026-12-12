@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Action } from '../../lib/catalog.gen';
 import { ActionButton } from './ActionButton';
 import { actionKeys, useVisibleActions } from './useVisibleActions';
+import { glyph } from '../../theme/scales';
 
 // Actions are the buttons of an item, the primary first; past max the rest wait in a menu, past the first with lead.
 // quiet, for every item of a block but its first, keeps a primary light: one accent on a screen.
@@ -18,15 +19,15 @@ export function Actions({ actions, max = 3, quiet, lead }: { actions?: Action[];
   const rest = sorted.slice(cut);
   const keys = actionKeys(sorted);
   return (
-    <Group gap={6} wrap="wrap" data-actions>
+    <Group gap="2xs" wrap="wrap" data-actions>
       {sorted.slice(0, cut).map((a, i) => <ActionButton key={keys[i]} act={a} quiet={quiet} />)}
       {rest.length > 0 && (
         <Menu position="bottom-end" keepMounted closeOnItemClick={false} withinPortal shadow="md">
           <Menu.Target>
-            <ActionIcon variant="default" size={30} aria-label={t('More')} data-more={more}><IconDots size={16} /></ActionIcon>
+            <ActionIcon variant="default" size="sm" aria-label={t('More')} data-more={more}><IconDots {...glyph('sm')} /></ActionIcon>
           </Menu.Target>
-          <Menu.Dropdown p={4} miw={180} data-more-menu={more}>
-            <Stack gap={2}>
+          <Menu.Dropdown p="2xs" miw="calc(var(--deck-control-sm) * 6)" data-more-menu={more}>
+            <Stack gap="3xs">
               {rest.map((a, i) => <ActionButton key={keys[cut + i]} act={a} inMenu />)}
             </Stack>
           </Menu.Dropdown>

@@ -3,24 +3,24 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 18px 56px;
+  gap: var(--mantine-spacing-md) calc(var(--mantine-spacing-xl) * 2);
 }
 
 .col {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: var(--mantine-spacing-sm);
 }
 
 .alone {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--deck-control-sm) * 7), 1fr));
+  gap: var(--mantine-spacing-sm);
 }
 
 .map + .alone {
-  margin-top: 18px;
+  margin-top: var(--mantine-spacing-md);
 }
 
 .lines {
@@ -34,9 +34,9 @@
 }
 
 .node {
+  /* Positioned after the lines, a node is drawn over them. */
   position: relative;
-  z-index: 1;
-  padding: 2px 14px;
+  padding: var(--mantine-spacing-3xs) var(--mantine-spacing-sm);
   border: 1px solid var(--deck-line, var(--mantine-color-default-border));
   border-radius: var(--deck-corner-block);
   /* Opaque: a link behind a node never shows through it. */
@@ -46,7 +46,7 @@
 
 .leads {
   display: none;
-  padding-bottom: 10px;
+  padding-bottom: var(--mantine-spacing-xs);
 }
 
 @media (max-width: 560px) {

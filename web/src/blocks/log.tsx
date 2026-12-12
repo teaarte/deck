@@ -15,6 +15,7 @@ import { scroller } from '../ui/Virtual';
 import { Markdown } from '../ui/Markdown';
 import { plain } from '../protocol/plain';
 import s from './log.module.css';
+import { glyph } from '../theme/scales';
 
 type Line = NonNullable<Data['lines']>[number];
 
@@ -56,7 +57,7 @@ function Live({ since, steps }: { since: string; steps: number }) {
   const now = useClock(1000);
   return (
     <Group gap="xs" className={s.live} data-log-live>
-      <IconActivity size={15} color="var(--mantine-color-green-7)" aria-hidden />
+      <IconActivity {...glyph('sm')} color="var(--mantine-color-green-7)" aria-hidden />
       <Text size="xs" c="dimmed">
         {t('going')} · {formatted(Math.max(0, (now - Date.parse(since)) / 1000), { format: 'duration' })}{steps > 0 ? ' · ' + t('Steps: {{count}}', { count: steps }) : ''}
       </Text>
@@ -91,9 +92,9 @@ const KINDS: Record<string, string> = { message: 'Agent', thought: 'Thinking', t
 function Owner({ l }: { l: Line }) {
   const { t } = useTranslation();
   return (
-    <Stack gap={4} align="flex-end" data-line="owner" data-status={l.status}>
+    <Stack gap="2xs" align="flex-end" data-line="owner" data-status={l.status}>
       <div className={s.owner}><Text size="sm" className="deck-pre">{l.text}</Text></div>
-      <Group gap={6}>
+      <Group gap="2xs">
         <Text size="xs" c="dimmed">{t(STATUS[l.status ?? 'taken'] ?? l.status ?? '')}</Text>
         <At at={l.at} />
         {l.text && <CopyText text={l.text} data-log-copy />}
@@ -110,18 +111,18 @@ function Call({ l, end }: { l: Line; end?: Line }) {
   const failed = end?.status === 'failed';
   const Chevron = open ? IconChevronDown : IconChevronRight;
   return (
-    <Stack gap={4} miw={0} data-line="tool" data-open={open || undefined} data-failed={failed || undefined}>
+    <Stack gap="2xs" miw={0} data-line="tool" data-open={open || undefined} data-failed={failed || undefined}>
       <UnstyledButton className={s.call} onClick={() => setOpen(!open)} aria-expanded={open} data-log-call>
-        <Group gap={6} wrap="nowrap" miw={0}>
-          <Chevron size={14} aria-hidden />
-          <IconTool size={15} color={failed ? 'var(--mantine-color-red-7)' : undefined} aria-label={t('Tool')} />
+        <Group gap="2xs" wrap="nowrap" miw={0}>
+          <Chevron {...glyph('sm')} aria-hidden />
+          <IconTool {...glyph('sm')} color={failed ? 'var(--mantine-color-red-7)' : undefined} aria-label={t('Tool')} />
           <Text size="sm" ff="monospace" truncate>{l.title || t('Tool')}</Text>
           {failed && <Badge size="xs" variant="light" color="red" className="deck-fixed">{t('failed')}</Badge>}
           <At at={l.at} />
         </Group>
       </UnstyledButton>
       <Collapse expanded={open} w="100%">
-        <Stack gap={4} miw={0}>
+        <Stack gap="2xs" miw={0}>
           {l.text && <Raw text={l.text} mark="data-tool-input" />}
           {end?.text && <Raw text={end.text} mark="data-tool-result" />}
         </Stack>
@@ -214,10 +215,10 @@ function OneLine({ l, end, k }: { l: Line; end?: Line; k: string }) {
   if (l.kind === 'tool' && l.id) return <div data-key={k}><Call l={l} end={end} /></div>;
   const Mark = MARKS[l.kind];
   return (
-    <Stack data-key={k} gap={4} miw={0} data-line={l.kind}>
+    <Stack data-key={k} gap="2xs" miw={0} data-line={l.kind}>
       <Group gap="xs" wrap="nowrap" miw={0}>
         <Badge size="xs" variant="light" color={l.kind === 'denied' ? 'red' : 'gray'} className="deck-fixed"
-          leftSection={Mark ? <Mark size={11} stroke={2} /> : undefined}>{t(KINDS[l.kind] ?? l.kind)}</Badge>
+          leftSection={Mark ? <Mark {...glyph('xs')} /> : undefined}>{t(KINDS[l.kind] ?? l.kind)}</Badge>
         {l.title && <Text size="xs" ff="monospace" truncate>{l.title}</Text>}
         <At at={l.at} />
         {l.text && (l.kind === 'message' || l.kind === 'deck') && <CopyText text={l.text} data-log-copy />}

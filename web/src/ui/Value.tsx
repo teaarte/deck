@@ -6,6 +6,7 @@ import { formatted, show, tagColor, toneColor, type Shown } from '../lib/format'
 import { useClock } from '../hooks/useClock';
 import s_ from './value.module.css';
 import { Logo } from './logo/Logo';
+import { glyph } from '../theme/scales';
 
 // Copied is a text with a button that copies it, shown on hover or a tap.
 function Copied({ text }: { text: string }) {
@@ -17,7 +18,7 @@ function Copied({ text }: { text: string }) {
         <Tooltip label={copied ? t('Copied') : t('Copy')}>
           <ActionIcon className={s_.copyButton} variant="subtle" color="gray" size="xs" aria-label={t('Copy')}
             onClick={(e) => { e.stopPropagation(); copy(); }}>
-            {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
+            {copied ? <IconCheck {...glyph('xs')} /> : <IconCopy {...glyph('xs')} />}
           </ActionIcon>
         </Tooltip>
       )}</CopyButton>
@@ -42,12 +43,12 @@ export function Value({ v, s, tone, hint }: { v: unknown; s: Shown; tone?: strin
   if (s.format === 'tag' && v !== null && v !== undefined && v !== '') {
     const Mark = tone ? TONED[tone] : undefined;
     const badge = <Badge variant="light" color={color === 'dimmed' ? 'gray' : color ?? tagColor(v)} data-format="tag" data-tone={tone ?? undefined} miw="max-content" data-hint={hint ? true : undefined}
-      leftSection={Mark ? <Mark size={12} stroke={2} /> : undefined}>{show(v)}</Badge>;
+      leftSection={Mark ? <Mark {...glyph('xs')} /> : undefined}>{show(v)}</Badge>;
     if (!hint) return badge;
-    return <Tooltip label={hint.length > 280 ? hint.slice(0, 280) + '…' : hint} multiline maw={360} withArrow events={{ hover: true, focus: true, touch: true }}>{badge}</Tooltip>;
+    return <Tooltip label={hint.length > 280 ? hint.slice(0, 280) + '…' : hint} multiline maw="calc(var(--deck-control-sm) * 11)" withArrow events={{ hover: true, focus: true, touch: true }}>{badge}</Tooltip>;
   }
   const text = formatted(v, s);
-  if (s.format === 'logo' && text !== '') return <span className={s_.logo} data-format="logo"><Logo names={text} size={16} />{text}</span>;
+  if (s.format === 'logo' && text !== '') return <span className={s_.logo} data-format="logo"><Logo names={text} size="sm" />{text}</span>;
   if (s.format === 'copy' && text !== '') return <Copied text={text} />;
   if (!s.format && !color) return text;
   return (

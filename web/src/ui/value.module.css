@@ -1,7 +1,7 @@
 .copy {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   outline: none;
 }
 
@@ -19,5 +19,5 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--mantine-spacing-2xs);
 }

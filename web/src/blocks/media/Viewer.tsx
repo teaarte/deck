@@ -35,7 +35,7 @@ function Texty({ it, framed }: { it: Item; framed: boolean }) {
   if (got?.error) return <Alert color="red" p="xs">{got.error}</Alert>;
   if (!got) return <Loader size="xs" />;
   return (
-    <Stack gap={4}>
+    <Stack gap="2xs">
       {framed
         ? <iframe sandbox="" srcDoc={got.text} title={it.title || it.name} style={{ width: '100%', height: '70vh', border: 0, background: 'var(--mantine-color-white)' }} data-media="frame" />
         : <Code block style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '70vh', overflow: 'auto' }} data-media="text">{got.text}</Code>}

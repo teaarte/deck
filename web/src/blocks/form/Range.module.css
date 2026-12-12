@@ -1,21 +1,21 @@
 .range {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--mantine-spacing-2xs);
 }
 
 .exact {
-  width: 120px;
+  width: calc(var(--deck-control-sm) * 4);
   flex: none;
 }
 
 .slider {
-  margin: 6px 4px 4px;
+  margin: var(--mantine-spacing-2xs) var(--mantine-spacing-2xs) var(--mantine-spacing-2xs);
 }
 
 /* The names of the marks stand under the track. */
 .slider[data-named] {
-  margin-bottom: 26px;
+  margin-bottom: var(--mantine-spacing-lg);
 }
 
 /* A finger takes the thumb by more than it shows. */
@@ -23,11 +23,11 @@
   .slider :global(.mantine-Slider-thumb)::after {
     content: '';
     position: absolute;
-    inset: -11px;
+    inset: calc((100% - var(--deck-control-lg)) / 2);
   }
 }
 
 /* A value not given yet: the thumb waits at the start, faint. */
 .slider[data-empty] :global(.mantine-Slider-thumb) {
-  opacity: 0.45;
+  opacity: var(--deck-opacity-muted);
 }

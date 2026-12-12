@@ -1,14 +1,19 @@
-.grid {
-  display: grid;
-  gap: 10px;
+.files {
+  --file-tile: calc(var(--deck-control-sm) * 4);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-3xs);
 }
 
 .tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px;
+  gap: var(--mantine-spacing-2xs);
+  padding: var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-md);
 
   &:hover {
@@ -19,8 +24,9 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px;
+  --file-tile: var(--deck-control-sm);
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-sm);
 
   &:hover {
@@ -56,13 +62,9 @@ audio.media {
 }
 
 .placeCover {
-  width: var(--place-size, 120px);
-  height: var(--place-size, 120px);
+  width: var(--file-tile);
+  height: var(--file-tile);
   flex-shrink: 0;
-}
-
-.row .placeCover {
-  --place-size: 32px;
 }
 
 .placeName {

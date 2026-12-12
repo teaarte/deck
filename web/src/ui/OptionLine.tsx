@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { Group, Text } from '@mantine/core';
 import { Logo } from './logo/Logo';
 import { NamedIcon } from './NamedIcon';
+import type { Step } from '../theme/scales';
 
 // Facts are what an option of a picker shows beside its label: the mark of its model or provider, or its icon, and a
 // short note such as price and speed; via the provider it is reached through, whose mark stands small in the corner.
 export type Facts = { logo?: string; icon?: string; note?: string; via?: string };
 
 // Mark is the mark of an option: of its model or provider by logo, else its icon; nothing without either.
-export function Mark({ facts, size = 16 }: { facts?: Facts; size?: number }) {
+export function Mark({ facts, size = 'sm' }: { facts?: Facts; size?: Step }) {
   if (facts?.logo) return <Logo names={facts.logo} via={facts.via} size={size} />;
   if (facts?.icon) return <NamedIcon name={facts.icon} fallback="" size={size} />;
   return null;
@@ -18,7 +19,7 @@ export function Mark({ facts, size = 16 }: { facts?: Facts; size?: number }) {
 // of its group says its provider.
 export function OptionLine({ label, facts, lead }: { label: string; facts?: Facts; lead?: ReactNode }) {
   return (
-    <Group gap={8} wrap="nowrap" w="100%" data-option={label}>
+    <Group gap="xs" wrap="nowrap" w="100%" data-option={label}>
       {lead}
       <Mark facts={facts && { ...facts, via: undefined }} />
       <Text size="sm" className="deck-grow" truncate>{label}</Text>

@@ -16,7 +16,7 @@ function Choice({ o, several }: { o: Option; several?: boolean }) {
       <Group wrap="nowrap" align="flex-start" gap="sm">
         {several ? <Checkbox.Indicator size="sm" /> : <Radio.Indicator size="sm" />}
         <div className={s.words}>
-          <Text size="sm" fw={500}>{o.label}</Text>
+          <Text size="sm" fw="var(--mantine-font-weight-medium)">{o.label}</Text>
           {o.description && <Text size="xs" c="dimmed" data-option-description>{o.description}</Text>}
         </div>
       </Group>
@@ -37,7 +37,7 @@ export function QuestionPicker({ questions, act, quiet }: { questions: Question[
   if (form) {
     return (
       <Stack gap="xs" data-question-form>
-        <Text size="sm" fw={500} className={s.text} data-question-text>{questions[0].question}</Text>
+        <Text size="sm" fw="var(--mantine-font-weight-medium)" className={s.text} data-question-text>{questions[0].question}</Text>
         <Form value={{ ...form, send: act }} />
       </Stack>
     );
@@ -57,16 +57,16 @@ export function QuestionPicker({ questions, act, quiet }: { questions: Question[
   const label = act.label || t('Answer');
   return (
     <Stack gap="xs" data-question-at={i + 1}>
-      {head && <Text size="xs" c="dimmed" fw={600} data-question-head>{head}</Text>}
+      {head && <Text size="xs" c="dimmed" fw="var(--mantine-font-weight-medium)" data-question-head>{head}</Text>}
       <div className={s.body} data-question-body>
-        <Text size="sm" fw={500} className={s.text} data-question-text>{q.question}</Text>
+        <Text size="sm" fw="var(--mantine-font-weight-medium)" className={s.text} data-question-text>{q.question}</Text>
         {q.multiSelect ? (
           <Checkbox.Group value={picked[q.question] ?? []} onChange={pick}>
-            <Stack gap={6}>{(q.options ?? []).map((o) => <Choice key={o.label} o={o} several />)}</Stack>
+            <Stack gap="2xs">{(q.options ?? []).map((o) => <Choice key={o.label} o={o} several />)}</Stack>
           </Checkbox.Group>
         ) : (
           <Radio.Group value={picked[q.question]?.[0] ?? null} onChange={(v) => pick([v])}>
-            <Stack gap={6}>{(q.options ?? []).map((o) => <Choice key={o.label} o={o} />)}</Stack>
+            <Stack gap="2xs">{(q.options ?? []).map((o) => <Choice key={o.label} o={o} />)}</Stack>
           </Radio.Group>
         )}
       </div>

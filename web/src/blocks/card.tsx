@@ -29,7 +29,7 @@ export function Card({ d }: { d: Data }) {
       {inline.length > 0 && (
         <Group gap="md" data-card-short>
           {inline.map((f) => (
-            <Group key={f.label} gap={6} wrap="nowrap">
+            <Group key={f.label} gap="2xs" wrap="nowrap">
               <Text size="xs" c="dimmed">{f.label}</Text>
               <Text size="sm" component="div"><Value v={f.value} s={f} tone={f.tone} /></Text>
             </Group>
@@ -38,13 +38,13 @@ export function Card({ d }: { d: Data }) {
       )}
       {fields.filter((f) => !short(f)).map((f) => (
         f.markdown && typeof f.value === 'string' ? (
-          <Stack key={f.label} gap={2}>
+          <Stack key={f.label} gap="3xs">
             <Text size="sm" c="dimmed">{f.label}</Text>
             <Markdown text={f.value} />
           </Stack>
         ) : (
           <Group key={f.label} gap="sm" wrap="nowrap" align="flex-start">
-            <Text size="sm" c="dimmed" w={120}>{f.label}</Text>
+            <Text size="sm" c="dimmed" w="calc(var(--deck-control-sm) * 4)">{f.label}</Text>
             {long(f.value)
               ? <Spoiler maxHeight={96} showLabel={t('Show more')} hideLabel={t('Show less')} miw={0} style={{ flex: 1 }} data-card-long>
                 <Text size="sm" component="div" className="deck-pre"><Value v={f.value} s={f} tone={f.tone} /></Text>

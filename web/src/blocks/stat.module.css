@@ -2,8 +2,8 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-block);
 }
 
@@ -12,7 +12,7 @@
   transition: transform var(--deck-motion-quick) var(--deck-ease-out);
 
   &:hover {
-    transform: translateY(-1px);
+    transform: translateY(calc(-1 * var(--mantine-spacing-3xs)));
   }
 
   &:focus-visible {
@@ -53,27 +53,27 @@
 }
 
 .value {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.15;
+  font-size: var(--mantine-h2-font-size);
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: var(--mantine-h2-line-height);
   font-variant-numeric: tabular-nums;
 }
 
 .title {
-  font-size: 13px;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
 .change {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--mantine-spacing-2xs);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
 .period {
-  font-weight: 400;
+  font-weight: var(--mantine-font-weight-regular);
   color: var(--mantine-color-dimmed);
 }

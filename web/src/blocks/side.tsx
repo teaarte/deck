@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { usePhone } from '../hooks/usePhone';
 import { Small } from './around';
 import s from './blocks.module.css';
+import { glyph } from '../theme/scales';
 
 // Side is the side panel of a screen: beside its blocks on a computer, in a sheet a button in the row of the tabs
 // opens on a phone, the button in the head of the screen when the frame has no row.
@@ -23,7 +24,7 @@ export function Side({ blocks, slot, children }: { blocks: ReactNode; slot?: HTM
     );
   }
   const button = (
-    <Button size="compact-sm" variant="default" leftSection={<IconLayoutSidebarLeftExpand size={15} />} onClick={() => setOpen(true)} data-side-open
+    <Button size="compact-sm" variant="default" leftSection={<IconLayoutSidebarLeftExpand {...glyph('sm')} />} onClick={() => setOpen(true)} data-side-open
       aria-label={t('The panel of the screen')}>
       {t('Panel')}
     </Button>

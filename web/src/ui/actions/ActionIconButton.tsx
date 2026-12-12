@@ -15,7 +15,7 @@ export function ActionIconButton({ act, icon, color = 'gray', variant = 'subtle'
     <>
       <Failed error={error} onClose={clear}>
         <Tooltip label={[label, site(act.url)].filter(Boolean).join(' · ')}>
-          <ActionIcon size={28} color={color} variant={variant} loading={busy} aria-label={label} data-verb={act.verb}
+          <ActionIcon size="sm" color={color} variant={variant} loading={busy} aria-label={label} data-verb={act.verb}
             onClick={(e) => { e.stopPropagation(); if (act.confirm) setAsking(true); else void send(); }}>
             {icon}
           </ActionIcon>

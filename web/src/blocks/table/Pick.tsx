@@ -22,10 +22,10 @@ export function Pick({ act, value, logo }: { act: Action; value: unknown; logo?:
     <Failed error={error} onClose={clear}>
       <div onClick={(e) => e.stopPropagation()}>
         <Select size="xs" variant="filled" data={data} value={now || null} aria-label={label} disabled={busy} allowDeselect={false}
-          rightSection={busy ? <Loader size={14} /> : undefined} data-busy={busy || undefined}
-          leftSection={facts.get(now)?.logo ? <Mark facts={facts.get(now)} /> : logo && now ? <Logo names={now} size={16} /> : undefined}
+          rightSection={busy ? <Loader size="var(--deck-icon-sm)" /> : undefined} data-busy={busy || undefined}
+          leftSection={facts.get(now)?.logo ? <Mark facts={facts.get(now)} /> : logo && now ? <Logo names={now} size="sm" /> : undefined}
           renderOption={({ option }) => <OptionLine label={option.label} facts={facts.get(option.value) ?? (logo ? { logo: option.value } : undefined)} />}
-          comboboxProps={{ withinPortal: true, width: 'max-content' }} miw={140} maw={280} data-pick={act.pick}
+          comboboxProps={{ withinPortal: true, width: 'max-content' }} miw="calc(var(--deck-control-sm) * 4)" maw="calc(var(--deck-control-sm) * 9)" data-pick={act.pick}
           onChange={(v) => { if (v && v !== now) { setPicked(v); void send({ [act.input!]: v }); } }} />
       </div>
     </Failed>

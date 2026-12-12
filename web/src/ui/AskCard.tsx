@@ -11,6 +11,7 @@ import { Holding, usePress } from './actions/usePress';
 import { actionKeys, useVisibleActions } from './actions/useVisibleActions';
 import { Deadline } from './Deadline';
 import { Details } from './Details';
+import { glyph } from '../theme/scales';
 
 // Ask is what waits for the owner in deck's one shape of it, as deck.asks_list, deck.process_asks_list and the chat give
 // it: heading names its kind, count how many asks of one subject it answers.
@@ -33,32 +34,32 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
   const rest = more.filter((a) => a !== detail);
   const details = [ask.change, ask.details].filter(Boolean).join('\n');
   return (
-    <Stack gap={8} className={className} data-ask={ask.id} data-kind={ask.kind} {...attrs}>
+    <Stack gap="xs" className={className} data-ask={ask.id} data-kind={ask.kind} {...attrs}>
       <Group justify="space-between" gap="xs" wrap="nowrap">
-        <Group gap={6} wrap="nowrap" style={{ color: 'var(--mantine-primary-color-light-color)' }}>
-          <IconHandStop size={15} />
-          <Text size="xs" fw={700} data-heading>{ask.expired ? t('Expired') : ask.heading || t('Your yes is needed')}</Text>
-          {(ask.count ?? 0) > 1 && <Text size="xs" fw={700} c="dimmed" data-ask-count>×{ask.count}</Text>}
+        <Group gap="2xs" wrap="nowrap" style={{ color: 'var(--mantine-primary-color-light-color)' }}>
+          <IconHandStop {...glyph('sm')} />
+          <Text size="xs" fw="var(--mantine-font-weight-bold)" data-heading>{ask.expired ? t('Expired') : ask.heading || t('Your yes is needed')}</Text>
+          {(ask.count ?? 0) > 1 && <Text size="xs" fw="var(--mantine-font-weight-bold)" c="dimmed" data-ask-count>×{ask.count}</Text>}
         </Group>
         {ask.expires_at && !ask.expired && <Expires until={ask.expires_at} />}
       </Group>
-      <Stack gap={2}>
-        <Text size="sm" fw={650} data-headline>{ask.headline || ask.what}</Text>
+      <Stack gap="3xs">
+        <Text size="sm" fw="var(--mantine-font-weight-medium)" data-headline>{ask.headline || ask.what}</Text>
         {ask.why && <Text size="sm" c="var(--deck-text-2)" className="deck-wrap" data-why>{ask.why}</Text>}
         {ask.waits && <Text size="sm" c="var(--deck-text-2)" className="deck-wrap" data-waits>{ask.waits}</Text>}
       </Stack>
       {details && <Details text={details} />}
       <Holding.Provider value={go}>
-        <Group gap={6} data-ask-buttons>
+        <Group gap="2xs" data-ask-buttons>
           {acts.slice(0, shown).map((a, i) => <ActionButton key={keys[i]} act={a} />)}
           {detail && <ActionButton key={keys[acts.indexOf(detail)]} act={detail} />}
           {(rest.length > 0 || later) && (
             <Menu position="bottom-end" keepMounted closeOnItemClick={false} withinPortal shadow="md">
               <Menu.Target>
-                <ActionIcon variant="default" size={30} aria-label={t('More')} data-ask-more><IconDots size={16} /></ActionIcon>
+                <ActionIcon variant="default" size="sm" aria-label={t('More')} data-ask-more><IconDots {...glyph('sm')} /></ActionIcon>
               </Menu.Target>
-              <Menu.Dropdown p={4} miw={200} data-ask-menu={ask.id}>
-                <Stack gap={2}>
+              <Menu.Dropdown p="2xs" miw="calc(var(--deck-control-sm) * 6)" data-ask-menu={ask.id}>
+                <Stack gap="3xs">
                   {rest.map((a) => <ActionButton key={keys[acts.indexOf(a)]} act={a} inMenu />)}
                   {later && <Later act={later} />}
                 </Stack>
@@ -76,10 +77,10 @@ function Later({ act }: { act: Action }) {
   const { send, error, clear } = usePress(act);
   return (
     <Failed error={error} onClose={clear}>
-      <Stack gap={2}>
+      <Stack gap="3xs">
         <Menu.Label data-verb={act.verb}>{act.label}</Menu.Label>
         {choices(act).map((c, i, all) => (
-          <Menu.Item key={c.value} leftSection={<IconClock size={14} />} data-later={c.value} data-default={i === all.length - 1 || undefined}
+          <Menu.Item key={c.value} leftSection={<IconClock {...glyph('sm')} />} data-later={c.value} data-default={i === all.length - 1 || undefined}
             onClick={() => void send({ [act.input!]: c.value })}>{c.label}</Menu.Item>
         ))}
       </Stack>
@@ -93,7 +94,7 @@ function Expires({ until }: { until: string }) {
   const now = useClock(60000);
   const days = Math.floor((Date.parse(until) - now) / 86400000);
   return (
-    <Group gap={4} wrap="nowrap" data-expires>
+    <Group gap="2xs" wrap="nowrap" data-expires>
       {days >= 1 ? <Text size="xs" c="dimmed">{t('Expires in {{n}} d', { n: days })}</Text>
         : <><Text size="xs" c="dimmed">{t('Expires in')}</Text><Deadline until={until} /></>}
     </Group>

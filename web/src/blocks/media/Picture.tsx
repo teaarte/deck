@@ -17,7 +17,7 @@ export function Picture({ it, wide }: { it: Item; wide?: boolean }) {
   return (
     <>
       <UnstyledButton onClick={() => setAt(0)} data-media="image">
-        <Image src={shown} alt={it.title || it.name} h={wide ? 'auto' : 160} mah={wide ? '70vh' : undefined} fit={wide ? 'contain' : 'cover'}
+        <Image src={shown} alt={it.title || it.name} h={wide ? 'auto' : 'calc(var(--deck-control-sm) * 5)'} mah={wide ? '70vh' : undefined} fit={wide ? 'contain' : 'cover'}
           style={{ aspectRatio: wide ? ratio : undefined, background: it.color, borderRadius: 'var(--mantine-radius-sm)' }} />
       </UnstyledButton>
       <Lightbox items={[it]} at={at} onAt={setAt} />

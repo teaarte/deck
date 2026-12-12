@@ -13,11 +13,9 @@ import { Place } from './Place';
 import { Thumb } from './Thumb';
 import { Virtual } from '../../ui/Virtual';
 import s from './files.module.css';
+import { glyph } from '../../theme/scales';
 
 type View = { mode: 'grid' | 'list' };
-
-// TILE is the side of the picture of a tile.
-const TILE = 120;
 
 // Browser shows many files as tiles or as a list, kept per device, and opens each in a lightbox; a line that is no
 // file, such as a folder, opens by its button; crumbs are the steps of the folder it shows.
@@ -27,29 +25,29 @@ export function Browser({ items, crumbs, empty }: { items: Item[]; crumbs?: Crum
   const [at, setAt] = useState<number | null>(null);
   const files = items.filter((it) => !it.icon);
   const open = (it: Item) => setAt(files.indexOf(it));
-  // A line under the names makes the tiles taller.
-  const tile = TILE + (items.some((it) => it.meta) ? 66 : 48);
+  // A tile's height in px is an estimate the list measures; a line under the names makes it taller.
+  const tile = items.some((it) => it.meta) ? 190 : 170;
   return (
-    <Stack gap="sm" data-files={view.mode}>
+    <Stack gap="sm" className={s.files} data-files={view.mode}>
       <Group gap="xs" justify="flex-end" wrap="nowrap">
         {crumbs && <Crumbs crumbs={crumbs} />}
         <SegmentedControl size="xs" value={view.mode} onChange={(v) => setView({ mode: v as View['mode'] })} data-files-mode
-          data={[{ value: 'grid', label: <IconLayoutGrid size={14} aria-label={t('Tiles')} /> }, { value: 'list', label: <IconList size={14} aria-label={t('List')} /> }]} />
+          data={[{ value: 'grid', label: <IconLayoutGrid {...glyph('sm')} aria-label={t('Tiles')} /> }, { value: 'list', label: <IconList {...glyph('sm')} aria-label={t('List')} /> }]} />
       </Group>
       {!items.length && <Text size="sm" c="dimmed" data-empty>{empty || t('Nothing here')}</Text>}
       {view.mode === 'grid' ? (
-        <Virtual items={items} row={tile} width={TILE + 16} className={s.grid} render={(it, i) => it.icon ? <Place key={String(it.id) + i} it={it} size={TILE} /> : (
+        <Virtual items={items} row={tile} width="calc(var(--file-tile) + var(--mantine-spacing-xs) * 2)" gap="xs" render={(it, i) => it.icon ? <Place key={String(it.id) + i} it={it} /> : (
           <UnstyledButton key={String(it.id) + i} className={s.tile} onClick={() => open(it)} data-item data-tile>
-            <Thumb it={it} size={TILE} />
+            <Thumb it={it} />
             <Text size="xs" lineClamp={2} ta="center" className="deck-wrap">{it.title || it.name}</Text>
             {it.error && <Text size="xs" c="red" lineClamp={2} ta="center" data-media="error">{it.error}</Text>}
           </UnstyledButton>
         )} />
       ) : (
-        <Virtual items={items} row={40} gap={2} style={{ display: 'flex', flexDirection: 'column', gap: 2 }} render={(it, i) => (
-            <Group key={String(it.id) + i} gap={6} wrap="nowrap" data-item data-row>
-              {it.icon ? <Place it={it} size={32} row /> : <UnstyledButton className={s.row} style={{ flex: 1, minWidth: 0 }} onClick={() => open(it)}>
-                <Thumb it={it} size={32} />
+        <Virtual items={items} row={40} gap="3xs" className={s.lines} render={(it, i) => (
+            <Group key={String(it.id) + i} gap="2xs" wrap="nowrap" data-item data-row>
+              {it.icon ? <Place it={it} row /> : <UnstyledButton className={s.row} style={{ flex: 1, minWidth: 0 }} onClick={() => open(it)}>
+                <Thumb it={it} />
                 <Text size="sm" truncate className="deck-grow">{it.title || it.name}</Text>
                 {it.error ? <Text size="xs" c="red" truncate maw="40%" data-media="error">{it.error}</Text>
                   : <Text size="xs" c="dimmed">{formatted(it.size, { format: 'bytes' })}</Text>}

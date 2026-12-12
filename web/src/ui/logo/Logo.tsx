@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Box } from '@mantine/core';
 import { createStore, useStore } from '../../lib/store';
+import { icon, isStep, type Step } from '../../theme/scales';
 import s from './Logo.module.css';
 
 // The marks load once, in a chunk of their own, when a line first shows a logo; null while the last load failed.
@@ -25,22 +26,23 @@ export function markOf(names: string, rules: [string, string][]): [string, strin
 }
 
 // Logo is the mark of a model, its maker or provider by words that name them, else the first letter (none without
-// letter); via names the provider it goes through, whose own mark stands small in its corner.
-export function Logo({ names, via, size = 18, letter = true }: { names: string; via?: string; size?: number; letter?: boolean }) {
+// letter), at a step of the icon scale; via names the provider it goes through, whose mark stands small in its corner.
+export function Logo({ names, via, size = 'md', letter = true }: { names: string; via?: string; size?: Step | number; letter?: boolean }) {
   const rules = useStore(marks);
   useEffect(() => { if (rules === undefined) load(); }, [rules]);
   const [key, svg] = (rules && markOf(names, rules)) || [];
   const [byKey, by] = (rules && via && markOf(via, rules)) || [];
   if (!svg && !letter) return null;
+  const side = isStep(size) ? icon(size) : `calc(${size / 16}rem * var(--mantine-scale))`;
   const mark = svg
-    ? <span className={s.mark} style={{ width: size, height: size, fontSize: size }} data-logo={key} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
+    ? <span className={s.mark} style={{ width: side, height: side, fontSize: side }} data-logo={key} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
     : (
-      <Box component="span" className={s.letter} w={size} h={size} fz={size * 0.6} data-logo-letter aria-hidden>
+      <Box component="span" className={s.letter} w={side} h={side} fz={`calc(${side} * 0.6)`} data-logo-letter aria-hidden>
         {rules === undefined ? '' : names.trim().slice(0, 1)}
       </Box>
     );
   if (!by || by === svg) return mark;
-  const small = Math.max(8, Math.round(size * 0.6));
+  const small = `calc(${side} * 0.6)`;
   return (
     <span className={s.pair} data-logo-pair>
       {mark}

@@ -10,7 +10,7 @@ const none: Action = {};
 
 // Place is a line that is no file, such as a folder or a document: its cover or icon and a line under its name, as a
 // tile or a row, presses the primary button of the line.
-export function Place({ it, size, row }: { it: Item; size: number; row?: boolean }) {
+export function Place({ it, row }: { it: Item; row?: boolean }) {
   const act = it.actions?.find((a) => a.primary);
   const { send, busy } = usePress(act ?? none);
   const name = it.title || it.name || '';
@@ -19,8 +19,8 @@ export function Place({ it, size, row }: { it: Item; size: number; row?: boolean
       onClick={() => void send()} data-item={row ? undefined : true} data-tile={row ? undefined : true} data-place={it.icon}>
       {it.cover ? <Cover cover={it.cover} className={s.placeCover} />
         : (
-          <ThemeIcon variant="light" size={size} aria-hidden>
-            <NamedIcon name={it.icon} fallback={name} size={Math.round(size * 0.55)} />
+          <ThemeIcon variant="light" size="var(--file-tile)" aria-hidden>
+            <NamedIcon name={it.icon} fallback={name} size={row ? 'sm' : 'calc(var(--file-tile) * 0.55)'} />
           </ThemeIcon>
         )}
       <span className={row ? s.placeText : s.placeName}>

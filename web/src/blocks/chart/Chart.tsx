@@ -102,9 +102,9 @@ function Details({ payload, series, format, title }: { label?: unknown; payload?
   if (!row) return null;
   return (
     <Paper p="xs" shadow="md" withBorder data-chart-details>
-      <Text size="xs" fw={700}>{title}</Text>
+      <Text size="xs" fw="var(--mantine-font-weight-bold)">{title}</Text>
       {series.map((sr) => typeof row[sr.name] === 'number' && <Text key={sr.name} size="xs">{sr.label}: {format(row[sr.name] as number)}</Text>)}
-      {typeof row.details === 'string' && row.details && <Text size="xs" c="dimmed" className="deck-pre" mt={4}>{row.details}</Text>}
+      {typeof row.details === 'string' && row.details && <Text size="xs" c="dimmed" className="deck-pre" mt="2xs">{row.details}</Text>}
     </Paper>
   );
 }

@@ -19,7 +19,7 @@
   border-radius: var(--mantine-radius-xl);
   background: var(--deck-surface-2, var(--mantine-color-default-hover));
   color: var(--deck-text-2, inherit);
-  font-weight: 700;
+  font-weight: var(--mantine-font-weight-bold);
   line-height: 1;
   text-transform: uppercase;
 }
@@ -32,10 +32,10 @@
 
 .via {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  right: calc(-1 * var(--mantine-spacing-2xs));
+  bottom: calc(-1 * var(--mantine-spacing-2xs));
   display: inline-flex;
-  padding: 1px;
+  padding: calc(var(--mantine-spacing-3xs) / 2);
   border-radius: var(--mantine-radius-xl);
   background: var(--mantine-color-body);
   line-height: 1;

@@ -9,6 +9,7 @@ import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { moment } from '../lib/format';
 import { usePhone } from '../hooks/usePhone';
+import { glyph } from '../theme/scales';
 
 const none: Action = {};
 
@@ -58,14 +59,14 @@ function Document({ value }: { value: DocumentValue }) {
   return (
     <Stack gap="sm" data-document={value.name}>
       <Group justify="space-between" wrap="nowrap" gap="xs" data-document-head>
-        <Group gap={6} wrap="nowrap" miw={0}>
-          <IconFileText size={16} stroke={1.75} style={{ flex: 'none' }} />
-          <Text fw={500} truncate title={value.name} data-document-name>{file}</Text>
+        <Group gap="2xs" wrap="nowrap" miw={0}>
+          <IconFileText style={{ ...glyph('sm').style, flex: 'none' }} />
+          <Text fw="var(--mantine-font-weight-medium)" truncate title={value.name} data-document-name>{file}</Text>
           {!md && <Badge variant="light" size="sm" style={{ flex: 'none' }}>{value.kind}</Badge>}
         </Group>
         {value.save && !editing && (phone
-          ? <ActionIcon variant="default" size={30} aria-label={t('Edit')} onClick={edit} data-edit><IconPencil size={16} /></ActionIcon>
-          : <Button size="xs" variant="default" leftSection={<IconPencil size={14} />} onClick={edit} data-edit>{t('Edit')}</Button>)}
+          ? <ActionIcon variant="default" size="sm" aria-label={t('Edit')} onClick={edit} data-edit><IconPencil {...glyph('sm')} /></ActionIcon>
+          : <Button size="xs" variant="default" leftSection={<IconPencil {...glyph('sm')} />} onClick={edit} data-edit>{t('Edit')}</Button>)}
       </Group>
       {editing ? (
         <Stack gap="xs">
@@ -87,12 +88,12 @@ function Document({ value }: { value: DocumentValue }) {
         <Code block data-source>{value.text}</Code>
       )}
       {value.revisions.length > 1 && (
-        <Stack gap={4} align="flex-start">
+        <Stack gap="2xs" align="flex-start">
           <Anchor component="button" size="xs" onClick={() => setHistory(!history)} data-history>
             {t('Revisions: {{count}}', { count: value.revisions.length })} · {t('revision {{n}}', { n: value.revision })}
           </Anchor>
           <Collapse expanded={history} w="100%">
-            <Stack gap={4}>
+            <Stack gap="2xs">
               {value.revisions.map((r) => (
                 <Group key={r.revision} gap="xs" justify="space-between" wrap="nowrap" data-revision={r.revision}>
                   <Text size="xs" className="deck-wrap">

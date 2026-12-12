@@ -9,7 +9,7 @@
 .call {
   display: block;
   max-width: 100%;
-  padding: 2px 4px;
+  padding: var(--mantine-spacing-3xs) var(--mantine-spacing-2xs);
   border-radius: var(--mantine-radius-sm);
 }
 
@@ -18,8 +18,8 @@
 }
 
 .owner {
-  max-width: min(100%, 560px);
-  padding: 6px 10px;
+  max-width: min(100%, calc(var(--deck-control-sm) * 18));
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-md);
   background: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, transparent);
 }

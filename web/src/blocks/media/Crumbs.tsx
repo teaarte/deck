@@ -3,6 +3,7 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action, Data } from '../../lib/catalog.gen';
 import { usePress } from '../../ui/actions/usePress';
+import { glyph } from '../../theme/scales';
 
 export type Crumb = NonNullable<Data['crumbs']>[number];
 
@@ -10,7 +11,7 @@ const none: Action = {};
 
 function Step({ c }: { c: Crumb }) {
   const { send, busy } = usePress(c.action ?? none);
-  if (!c.action) return <Text size="sm" fw={500} truncate data-crumb="here">{c.label}</Text>;
+  if (!c.action) return <Text size="sm" fw="var(--mantine-font-weight-medium)" truncate data-crumb="here">{c.label}</Text>;
   return <Anchor component="button" size="sm" disabled={busy} onClick={() => void send()} truncate data-crumb>{c.label}</Anchor>;
 }
 
@@ -18,8 +19,8 @@ function Up({ c }: { c: Crumb }) {
   const { t } = useTranslation();
   const { send, busy } = usePress(c.action ?? none);
   return (
-    <ActionIcon variant="default" size={30} disabled={busy} onClick={() => void send()} aria-label={t('Up a level')} data-crumb-up>
-      <IconArrowLeft size={16} />
+    <ActionIcon variant="default" size="sm" disabled={busy} onClick={() => void send()} aria-label={t('Up a level')} data-crumb-up>
+      <IconArrowLeft {...glyph('sm')} />
     </ActionIcon>
   );
 }

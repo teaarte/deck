@@ -7,6 +7,7 @@ import { Window } from '../../ui/Window';
 import { Download } from './Download';
 import type { Item } from './kinds';
 import { Viewer } from './Viewer';
+import { glyph } from '../../theme/scales';
 
 // Lightbox opens one file of a set over the screen, with the one before and after it by button or arrow key, and a
 // way back to the screen it covers. spec: SCR-014
@@ -26,16 +27,16 @@ export function Lightbox({ items, at, onAt }: { items: Item[]; at: number | null
   return (
     <Window opened={!!it} onClose={() => onAt(null)} width="full" data-lightbox
       title={it && <Group gap="xs" wrap="nowrap">
-        <ActionIcon variant="subtle" color="gray" onClick={() => onAt(null)} aria-label={t('Back')} data-back><IconArrowLeft size={18} /></ActionIcon>
-        <Text size="sm" fw={600} truncate>{it.title || it.name}</Text>
+        <ActionIcon variant="subtle" color="gray" onClick={() => onAt(null)} aria-label={t('Back')} data-back><IconArrowLeft {...glyph('md')} /></ActionIcon>
+        <Text size="sm" fw="var(--mantine-font-weight-medium)" truncate>{it.title || it.name}</Text>
         {items.length > 1 && <Text size="xs" c="dimmed">{(at ?? 0) + 1} / {items.length}</Text>}</Group>}
       foot={it && (
         <Group justify="space-between" w="100%">
-          <Group gap={4}>
-            <ActionIcon variant="default" onClick={() => step(-1)} disabled={items.length < 2} aria-label={t('Previous')} data-lightbox-prev><IconChevronLeft size={16} /></ActionIcon>
-            <ActionIcon variant="default" onClick={() => step(1)} disabled={items.length < 2} aria-label={t('Next')} data-lightbox-next><IconChevronRight size={16} /></ActionIcon>
+          <Group gap="2xs">
+            <ActionIcon variant="default" onClick={() => step(-1)} disabled={items.length < 2} aria-label={t('Previous')} data-lightbox-prev><IconChevronLeft {...glyph('sm')} /></ActionIcon>
+            <ActionIcon variant="default" onClick={() => step(1)} disabled={items.length < 2} aria-label={t('Next')} data-lightbox-next><IconChevronRight {...glyph('sm')} /></ActionIcon>
           </Group>
-          <Group gap={4}>{!it.error && <Download it={it} />}<Actions actions={it.actions} max={2} /></Group>
+          <Group gap="2xs">{!it.error && <Download it={it} />}<Actions actions={it.actions} max={2} /></Group>
         </Group>
       )}>
       {it && <Viewer key={String(it.id) + at} it={it} />}

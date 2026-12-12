@@ -1,13 +1,13 @@
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
+  gap: var(--mantine-spacing-2xs);
+  padding: var(--mantine-spacing-3xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-xl);
   color: var(--mantine-color-dimmed);
   background: var(--deck-fill, var(--mantine-color-default-hover));
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-medium);
 
   &:hover {
     color: var(--mantine-color-text);
@@ -24,11 +24,11 @@
 }
 
 .text {
-  padding: 12px 14px;
+  padding: var(--mantine-spacing-sm);
   border-radius: var(--deck-corner-block);
   background: var(--deck-fill, var(--mantine-color-default-hover));
   border: 1px solid var(--mantine-color-default-border);
-  font-size: 12px;
+  font-size: var(--mantine-font-size-xs);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

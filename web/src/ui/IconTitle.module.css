@@ -1,6 +1,6 @@
 .titleIcon {
   display: inline-flex;
-  vertical-align: -0.12em;
-  margin-right: 0.4em;
+  vertical-align: middle;
+  margin-right: var(--mantine-spacing-xs);
   color: var(--mantine-primary-color-filled);
 }

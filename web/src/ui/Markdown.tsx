@@ -5,6 +5,7 @@ import { ActionIcon, CopyButton, Tooltip, Typography } from '@mantine/core';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './markdown.module.css';
+import { glyph } from '../theme/scales';
 
 // CopyCode copies the code of the block it sits in.
 function CopyCode({ host }: { host: HTMLElement }) {
@@ -14,7 +15,7 @@ function CopyCode({ host }: { host: HTMLElement }) {
     <CopyButton value={code}>{({ copied, copy }) => (
       <Tooltip label={copied ? t('Copied') : t('Copy')}>
         <ActionIcon variant="default" size="sm" onClick={copy} aria-label={t('Copy')} data-copy-code>
-          {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+          {copied ? <IconCheck {...glyph('sm')} /> : <IconCopy {...glyph('sm')} />}
         </ActionIcon>
       </Tooltip>
     )}</CopyButton>

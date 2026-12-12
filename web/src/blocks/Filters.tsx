@@ -7,6 +7,7 @@ import { setParam, useRoute } from '../app/router';
 import { keepParam } from '../screen/place';
 import type { Data } from '../lib/catalog.gen';
 import type { BlockPort } from '../screen/port';
+import { glyph } from '../theme/scales';
 
 type Picked = NonNullable<Data['filters']>[number];
 
@@ -22,9 +23,9 @@ export function Filter({ f, label, value, onPick, attrs }: { f: Picked; label?: 
   const now = mine ?? read;
   const data = [{ value: ALL, label: t('All') }, ...f.options.map((o, i) => ({ value: o, label: f.labels?.[i] ?? o }))];
   return (
-    <Group gap={6} wrap="nowrap">
-      {label && <Text size="xs" c="dimmed" fw={600}>{label}</Text>}
-      <Select size="xs" w={150} data={data} value={now || ALL} allowDeselect={false} comboboxProps={{ withinPortal: true }} {...attrs} data-value={now}
+    <Group gap="2xs" wrap="nowrap">
+      {label && <Text size="xs" c="dimmed" fw="var(--mantine-font-weight-medium)">{label}</Text>}
+      <Select size="xs" w="calc(var(--deck-control-sm) * 5)" data={data} value={now || ALL} allowDeselect={false} comboboxProps={{ withinPortal: true }} {...attrs} data-value={now}
         onChange={(v) => {
           const picked = !v || v === ALL ? '' : v;
           setMine(picked);
@@ -59,7 +60,7 @@ function Search({ value, onSearch, placeholder }: { value: string; onSearch: (v:
   const [text, setText] = useState(value);
   const send = useDebouncedCallback(onSearch, 300);
   return (
-    <TextInput size="xs" w={220} value={text} placeholder={placeholder} leftSection={<IconSearch size={14} />} data-search
+    <TextInput size="xs" w="calc(var(--deck-control-sm) * 7)" value={text} placeholder={placeholder} leftSection={<IconSearch {...glyph('sm')} />} data-search
       onChange={(e) => { setText(e.currentTarget.value); send(e.currentTarget.value.trim()); }} />
   );
 }

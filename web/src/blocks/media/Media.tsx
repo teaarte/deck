@@ -17,9 +17,9 @@ export function Media({ items, crumbs, empty, browse }: { items: Item[]; crumbs?
       {items.map((it, i) => {
         const picture = !it.error && kindOf(it) === 'image' && (it.size ?? 0) <= PREVIEW;
         return (
-          <Stack key={String(it.id) + i} gap={4} data-item>
+          <Stack key={String(it.id) + i} gap="2xs" data-item>
             {!picture && !it.error && (
-              <Group justify="space-between"><Text size="sm" fw={500}>{it.title || it.name}</Text><Download it={it} /></Group>
+              <Group justify="space-between"><Text size="sm" fw="var(--mantine-font-weight-medium)">{it.title || it.name}</Text><Download it={it} /></Group>
             )}
             {picture ? <Picture it={it} wide /> : <Viewer it={it} />}
           </Stack>

@@ -10,8 +10,8 @@ export function Fallback({ it }: { it: Item }) {
   const { t } = useTranslation();
   return (
     <Stack align="center" gap="xs" py="lg" data-media="fallback">
-      <TypeIcon it={it} size={72} />
-      <Text size="sm" fw={500} ta="center" className="deck-wrap">{it.name}</Text>
+      <TypeIcon it={it} size="calc(var(--deck-control-md) * 2)" />
+      <Text size="sm" fw="var(--mantine-font-weight-medium)" ta="center" className="deck-wrap">{it.name}</Text>
       <Text size="xs" c="dimmed">{[formatted(it.size, { format: 'bytes' }), t('no preview')].join(' · ')}</Text>
       <Download it={it} />
     </Stack>

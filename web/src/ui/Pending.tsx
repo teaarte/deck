@@ -18,9 +18,10 @@ export function Pending({ text, lines = 3, after }: { text?: string; lines?: num
   }, [wait]);
   // What waits less than a glance shows nothing yet, but says it waits, so deck's own shot waits for it too.
   if (!shown) return <span hidden data-awaits />;
+  const last = lines - 1;
   return (
-    <Stack gap={10} aria-busy aria-label={text} data-pending>
-      {Array.from({ length: lines }, (_, i) => <Skeleton key={i} height={12} width={i === lines - 1 ? '60%' : '100%'} />)}
+    <Stack gap="xs" aria-busy aria-label={text} data-pending>
+      {Array.from({ length: lines }, (_, i) => <Skeleton key={i} height="var(--mantine-spacing-sm)" width={i === last ? '60%' : '100%'} />)}
     </Stack>
   );
 }

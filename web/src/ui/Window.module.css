@@ -1,8 +1,8 @@
 /* A window's three widths; Mantine reads the size given as --modal-size-<size>. */
 .root {
-  --modal-size-narrow: 480px;
-  --modal-size-wide: 760px;
-  --modal-size-full: min(1200px, calc(100vw - 2 * var(--modal-x-offset)));
+  --modal-size-narrow: calc(var(--deck-control-sm) * 15);
+  --modal-size-wide: calc(var(--deck-control-sm) * 24);
+  --modal-size-full: min(calc(var(--deck-control-sm) * 38), calc(100vw - 2 * var(--modal-x-offset)));
 }
 
 /* The window never scrolls: its head and foot keep their height, the region between takes the rest. Under .root, to
@@ -69,7 +69,7 @@
 
 .scroll :global([data-table-scroll]) {
   flex: 1 1 auto;
-  min-height: 10rem;
+  min-height: calc(var(--deck-control-sm) * 5);
   overflow: auto;
 }
 

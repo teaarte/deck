@@ -344,7 +344,12 @@ func plainData(t *testing.T, raw json.RawMessage) map[string]any {
 		delete(value, "project")
 		cmds, _ := value["commands"].([]any)
 		for _, c := range cmds {
-			for _, k := range []string{"name", "project", "description", "result"} {
+			// The action of a form's command presses that command, whose name differs in the chat.
+			cmd := c.(map[string]any)
+			if act, _ := cmd["action"].(map[string]any); act["command"] != cmd["name"] {
+				t.Fatalf("a form's command comes with the action that presses it: %v", cmd)
+			}
+			for _, k := range []string{"name", "action", "project", "description", "result"} {
 				delete(c.(map[string]any), k)
 			}
 		}

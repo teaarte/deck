@@ -27,7 +27,7 @@
     "css": {"type": "string", "maxLength": 20000, "web_only": true, "description": "Only the web client wears the CSS. More CSS, of text and controls only: no gradient and no blur, and a surface (the classes of catalog.surfaces) takes no background, backdrop-filter, box-shadow or border-radius, which are its material in the tokens. A selector is made of the classes of the catalog alone (.button, .nav .asks, .tab[data-active], .h2:hover), states [data-variant=…], [data-active], [data-disabled], [data-checked], [data-expanded] and [data-cover] of a card, :hover, :active, :focus, :focus-visible, :focus-within, :disabled, :first-child, :last-child, :not(…), ::before, ::after, ::placeholder, and the combinators space, >, +, ~. .root, .light and .dark are the page in both schemes, the light and the dark one, and only start a selector. At-rules: @media of prefers-*, forced-colors, hover, pointer, min-width, max-width; @supports. Custom properties: the tokens, the accent and the radii by their names above, and --theme-<name>."}
   },
   "$defs": {
-    "tokenNames": {"enum": ["canvas", "body", "panel", "panel-blur", "block", "text", "text-2", "dimmed", "line", "divider", "hover", "fill", "fill-hover", "pattern-size", "sky", "meadow", "tile", "tile-shade", "tile-text", "tile-icon", "tile-lift", "tile-gap", "widget-card", "side", "placing", "dialog", "tabs", "tabs-blur", "edge", "shadow-color", "shadow-offset", "shadow-blur", "shadow-spread", "attention-ask", "attention-error", "attention-done", "island-radius", "motion-quick", "motion-base", "motion-move", "motion-spring", "motion-loop", "ease-out", "ease-in-out", "ease-spring"]},
+    "tokenNames": {"enum": ["canvas", "body", "panel", "panel-blur", "block", "text", "text-2", "dimmed", "line", "divider", "hover", "fill", "fill-hover", "pattern-size", "sky", "meadow", "tile", "tile-shade", "tile-text", "tile-icon", "tile-lift", "tile-gap", "widget-card", "side", "placing", "dialog", "tabs", "tabs-blur", "edge", "shadow-color", "shadow-offset", "shadow-blur", "shadow-spread", "attention-ask", "attention-error", "attention-done", "tone-ok", "tone-warn", "tone-error", "island-radius", "motion-quick", "motion-base", "motion-move", "motion-spring", "motion-loop", "ease-out", "ease-in-out", "ease-spring"]},
     "tokens": {"type": "object", "additionalProperties": false, "propertyNames": {"$ref": "#/$defs/tokenNames"},
       "patternProperties": {"": {"type": "string", "minLength": 1, "maxLength": 400}}},
     "part": {"type": "object", "additionalProperties": false,
@@ -58,7 +58,7 @@
       "levels": {"1": 1, "2": 2, "3": 4},
       "shadows": {"xs": "1", "sm": "1", "md": "2", "lg": "3", "xl": "3"},
       "sizes": {"chip": ["control.xs"], "stat-icon": ["control.md"], "island-calm": ["control.sm", "spacing.2xs"],
-        "dock": ["control.lg", "spacing.sm"], "island-grown": [420], "side-width": [240], "tile-min": [200], "tile-height": [180]}
+        "dock": ["control.lg", "spacing.sm"], "island-grown": [420], "side-width": [240], "tile-min": [200], "tile-height": [180], "column": [256]}
     },
     "standard": {
       "--color-background-primary": {"light": "var(--body)", "dark": "var(--body)"},
@@ -171,6 +171,9 @@
       "attention-ask": {"var": "--deck-attention-ask", "desc": "What waits for the owner: the island's dot, the dock's badge and count; a warn chip and stat wear the accent's light", "light": "var(--accent)", "dark": "var(--accent)"},
       "attention-error": {"var": "--deck-attention-error", "desc": "The island's dot when a work broke", "light": "var(--color-red-6)", "dark": "var(--color-red-6)"},
       "attention-done": {"var": "--deck-attention-done", "desc": "The island's dot after a work finished and the dock's dot of a running module; it reads 3:1 on body", "light": "var(--color-green-8)", "dark": "var(--color-green-6)"},
+      "tone-ok": {"var": "--deck-tone-ok", "desc": "The tone of a row or a chip that went well: its icon, and a soft tint of it under the icon", "light": "var(--color-green-7)", "dark": "var(--color-green-6)"},
+      "tone-warn": {"var": "--deck-tone-warn", "desc": "The tone of a row or a chip that needs a look: its icon, and a soft tint of it under the icon", "light": "var(--color-coral-7)", "dark": "var(--color-coral-3)"},
+      "tone-error": {"var": "--deck-tone-error", "desc": "The tone of a row or a chip that failed: its icon, and a soft tint of it under the icon", "light": "var(--color-red-6)", "dark": "var(--color-red-4)"},
       "island-radius": {"var": "--deck-island-radius", "desc": "The corners of the calm island: 0, xs..xl or a length; half its height, a pill, by default; the grown island and Today take theirs in proportion", "light": "calc(var(--size-island-calm) / 2)", "dark": "calc(var(--size-island-calm) / 2)"},
       "motion-quick": {"var": "--deck-motion-quick", "desc": "A press or a hover: a button shrinking, colors, fills, shadows and a card's lift", "light": "150ms", "dark": "150ms"},
       "motion-base": {"var": "--deck-motion-base", "desc": "A fade, a chevron turning, a cover, a part or a dialog coming and going", "light": "220ms", "dark": "220ms"},

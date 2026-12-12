@@ -1825,3 +1825,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   tokens are. A custom block's `--font-weight-*` and `--font-*-line-height` are deck's scales (medium 600, not 500),
   which a theme's CSS reads as `--weight-regular`, `-medium`, `-bold`, `--line-xs..xl` and `--heading-line-xs..xl`.
   Modules: a theme that sets `radius` sets `roundness` instead.
+- 2026-12-12: a theme colours the tones of rows and chips by scheme with the tokens `tone-ok`, `tone-warn` and
+  `tone-error` (deck's green, coral and red by default); a list's icon of a tone wears it on a soft tint of it. A
+  theme's CSS reads the narrowest column of a list's cards and of a board's lanes as `--size-column`.
+  Modules: nothing.

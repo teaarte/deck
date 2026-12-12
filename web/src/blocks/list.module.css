@@ -5,13 +5,13 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--deck-size-column), 1fr));
+  gap: var(--mantine-spacing-sm);
 
   & > .item,
   & > .item:first-child,
   & > .item:last-child {
-    padding: 14px;
+    padding: var(--mantine-spacing-md);
     border: 1px solid var(--deck-line, var(--mantine-color-default-border));
     border-radius: var(--deck-corner-block);
     background: var(--deck-fill, var(--mantine-color-default-hover));
@@ -34,30 +34,35 @@
 .item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 0;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-sm) 0;
 
   & + & {
     border-top: 1px solid var(--deck-line, var(--mantine-color-default-border));
   }
 
   &:first-child {
-    padding-top: 2px;
+    padding-top: var(--mantine-spacing-3xs);
   }
 
   &:last-child {
-    padding-bottom: 2px;
+    padding-bottom: var(--mantine-spacing-3xs);
   }
 
   &[data-tone='muted'] {
-    opacity: 0.6;
+    opacity: var(--deck-opacity-muted);
   }
 }
+
+/* A tone is a color role of the theme: its icon in the tone, on a soft tint of it. */
+.item[data-tone='ok'], .chip[data-tone='ok'] { --tone: var(--deck-tone-ok); }
+.item[data-tone='warn'], .chip[data-tone='warn'] { --tone: var(--deck-tone-warn); }
+.item[data-tone='error'], .chip[data-tone='error'] { --tone: var(--deck-tone-error); }
 
 .under {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
 
   &:empty {
@@ -66,7 +71,7 @@
 }
 
 .item[data-marked] > .under {
-  padding-left: 44px;
+  padding-left: calc(var(--deck-control-sm) + var(--mantine-spacing-xs));
 }
 
 .itemIcon {
@@ -74,26 +79,16 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--mantine-radius-xl);
+  width: var(--deck-control-sm);
+  height: var(--deck-control-sm);
+  border-radius: var(--deck-corner-pill);
   color: var(--mantine-primary-color-light-color);
   background: var(--mantine-primary-color-light);
 }
 
-.item[data-tone='warn'] .itemIcon {
-  color: var(--deck-attention-ask);
-  background: var(--mantine-primary-color-light);
-}
-
-.item[data-tone='error'] .itemIcon {
-  color: var(--mantine-color-red-6);
-  background: var(--mantine-color-red-0);
-}
-
-.item[data-tone='ok'] .itemIcon {
-  color: var(--mantine-color-green-7);
-  background: var(--mantine-color-green-0);
+.item:is([data-tone='ok'], [data-tone='warn'], [data-tone='error']) .itemIcon:not([data-logo-of]) {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
 }
 
 /* A logo keeps its own colors on a plain disc; the tone of its line is a dot on its edge. */
@@ -108,88 +103,71 @@
   background: none;
 }
 
-.item[data-tone] .itemIcon[data-logo-of]::after {
+.item:is([data-tone='ok'], [data-tone='warn'], [data-tone='error']) .itemIcon[data-logo-of]::after {
   content: '';
   position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--mantine-radius-xl);
-  box-shadow: 0 0 0 2px var(--mantine-color-body);
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  width: var(--deck-icon-xs);
+  height: var(--deck-icon-xs);
+  border: 2px solid var(--mantine-color-body);
+  border-radius: var(--deck-corner-pill);
+  background: var(--tone);
 }
 
-.item[data-tone='ok'] .itemIcon[data-logo-of]::after { background: var(--mantine-color-green-6); }
-.item[data-tone='warn'] .itemIcon[data-logo-of]::after { background: var(--mantine-color-coral-6); }
-.item[data-tone='error'] .itemIcon[data-logo-of]::after { background: var(--mantine-color-red-6); }
-.item[data-tone='muted'] .itemIcon[data-logo-of] { opacity: 0.55; }
-
+/* A row's title is the size of the text of buttons and rows, so a row is one line of one control's height. */
 .itemTitle {
-  font-size: 15px;
-  letter-spacing: -0.005em;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: var(--mantine-font-weight-medium);
+  line-height: var(--mantine-line-height-sm);
 }
 
 .item[data-big] .itemTitle {
-  font-size: 24px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: var(--mantine-h2-font-size);
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: var(--mantine-h2-line-height);
 }
 
 .meta {
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
 }
 
 .logos {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-:global(:root[data-mantine-color-scheme='dark']) .item[data-tone='ok'] .itemIcon {
-  background: color-mix(in srgb, var(--mantine-color-green-7) 18%, transparent);
-}
-
-:global(:root[data-mantine-color-scheme='dark']) .item[data-tone='warn'] .itemIcon {
-  color: var(--mantine-color-coral-3);
-  background: color-mix(in srgb, var(--mantine-color-coral-6) 18%, transparent);
-}
-
-:global(:root[data-mantine-color-scheme='dark']) .item[data-tone='error'] .itemIcon {
-  color: var(--mantine-color-red-4);
-  background: color-mix(in srgb, var(--mantine-color-red-6) 16%, transparent);
+  gap: var(--mantine-spacing-2xs);
+  margin-top: var(--mantine-spacing-2xs);
 }
 
 .board {
   display: flex;
-  gap: 12px;
+  gap: var(--mantine-spacing-sm);
   overflow-x: auto;
   align-items: flex-start;
-  padding-bottom: 4px;
+  padding-bottom: var(--mantine-spacing-2xs);
 }
 
 .lane {
-  flex: 1 0 240px;
-  min-width: 240px;
-  min-height: 80px;
-  max-height: calc(100dvh - 140px);
+  flex: 1 0 var(--deck-size-column);
+  min-width: var(--deck-size-column);
+  min-height: calc(2 * var(--deck-control-md));
+  max-height: calc(100dvh - 4 * var(--mantine-spacing-xl));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 10px 10px;
+  padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-sm);
   border-radius: var(--mantine-radius-md);
   background: var(--deck-line, var(--mantine-color-default-border));
 }
 
 .laneHead {
-  padding: 10px 0 6px;
+  padding: var(--mantine-spacing-sm) 0 var(--mantine-spacing-xs);
 }
 
 .card {
-  padding: 0 10px;
-  margin-bottom: 8px;
+  padding: 0 var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-md);
   background: var(--mantine-color-body);
 
@@ -200,16 +178,15 @@
 
 .stack {
   position: relative;
-  padding-bottom: 18px;
+  padding-bottom: var(--mantine-spacing-md);
 }
 
 .focusCard {
   position: relative;
-  z-index: 2;
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
   border-radius: var(--deck-corner-block);
   background: var(--mantine-color-body);
-  box-shadow: var(--deck-ring, 0 0 0 1px var(--mantine-color-default-border)), var(--mantine-shadow-md);
+  box-shadow: var(--deck-ring), var(--mantine-shadow-md);
 }
 
 .focusHead {
@@ -220,36 +197,34 @@
   color: var(--mantine-primary-color-light-color);
 }
 
+/* The next two items stand as edges behind the one in focus, the farther one fainter; the card comes after them. */
 .edge {
   position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 9px;
-  z-index: 1;
-  height: 40px;
+  left: var(--mantine-spacing-md);
+  right: var(--mantine-spacing-md);
+  bottom: var(--mantine-spacing-xs);
+  height: var(--deck-control-md);
   border-radius: var(--deck-corner-block);
   background: var(--mantine-color-body);
-  box-shadow: var(--deck-ring, 0 0 0 1px var(--mantine-color-default-border));
-  opacity: 0.85;
+  box-shadow: var(--deck-ring);
 }
 
 .edge[data-edge='2'] {
-  left: 36px;
-  right: 36px;
+  left: var(--mantine-spacing-xl);
+  right: var(--mantine-spacing-xl);
   bottom: 0;
-  z-index: 0;
-  opacity: 0.7;
+  opacity: var(--deck-opacity-muted);
 }
 
 .later {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: var(--mantine-spacing-2xs);
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-default);
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--mantine-font-weight-medium);
 }
 
 .later:hover {
@@ -270,11 +245,11 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   max-width: 100%;
-  height: 36px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--mantine-radius-xl);
+  height: var(--deck-control-md);
+  padding: 0 var(--mantine-spacing-2xs) 0 var(--mantine-spacing-sm);
+  border-radius: var(--deck-corner-pill);
   background: var(--mantine-color-body);
   border: 1px solid var(--mantine-color-default-border);
 }
@@ -282,31 +257,28 @@
 .chipIcon {
   display: inline-flex;
   flex: none;
-  color: var(--mantine-color-green-7);
-}
-
-.chip[data-tone='warn'] .chipIcon {
-  color: var(--mantine-color-coral-7);
-}
-
-.chip[data-tone='error'] .chipIcon {
-  color: var(--mantine-color-red-6);
+  color: var(--tone, var(--deck-tone-ok));
 }
 
 .cover {
   width: 100%;
   aspect-ratio: 16 / 9;
-  margin-bottom: 10px;
+  margin-bottom: var(--mantine-spacing-xs);
 }
 
 .groupHead {
-  padding: 0 0 8px;
+  padding: 0 0 var(--mantine-spacing-xs);
 }
 
 /* A line a click opens ends in a quiet chevron. */
 .opensMark {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   align-self: center;
+  width: var(--deck-control-sm);
+  height: var(--deck-control-sm);
   color: var(--mantine-color-dimmed);
 }
 
@@ -317,13 +289,14 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   max-width: 100%;
-  padding: 1px 8px;
-  border-radius: var(--mantine-radius-xl);
+  height: var(--deck-control-xs);
+  padding: 0 var(--mantine-spacing-xs);
+  border-radius: var(--deck-corner-pill);
   font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: var(--mantine-font-weight-medium);
+  line-height: var(--mantine-line-height-xs);
   color: var(--deck-text-2);
   background: var(--mantine-color-default-hover);
 }
@@ -348,19 +321,19 @@ button.pill:hover {
 .thumb {
   display: inline-flex;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--deck-control-sm);
+  height: var(--deck-control-sm);
 }
 
 .thumbCover {
-  width: 32px;
-  height: 32px;
+  width: var(--deck-control-sm);
+  height: var(--deck-control-sm);
   border-radius: var(--mantine-radius-md);
   overflow: hidden;
 }
 
 .thumbCover.letter {
-  font-size: 16px;
+  font-size: var(--mantine-font-size-md);
 }
 
 .letter::before {
@@ -372,8 +345,8 @@ button.pill:hover {
   align-items: center;
   justify-content: center;
   border-radius: var(--deck-corner-block);
-  font-size: 56px;
-  font-weight: 750;
+  font-size: calc(2 * var(--mantine-h1-font-size));
+  font-weight: var(--mantine-font-weight-bold);
   line-height: 1;
 }
 
@@ -382,4 +355,68 @@ button.pill:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A compact line, as in Today, is one line, its buttons at its end; under 480px they show as icons named by labels. */
+.item[data-compact]:not(.cards > *) {
+  container-type: inline-size;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-3xs) var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-2xs) 0;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  & > .head {
+    flex: 1 1 0;
+    min-width: 0;
+    align-items: center;
+  }
+
+  & > .under {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    max-width: 100%;
+    padding-left: 0;
+  }
+
+  & .body > .titleRow {
+    flex-wrap: nowrap;
+  }
+
+  & .body p {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@container (max-width: 480px) {
+  .item[data-compact] :is([data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) :global(.mantine-Button-label), .pill:has(svg) > .pillText) {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .item[data-compact] [data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) {
+    padding-inline: var(--mantine-spacing-xs);
+  }
+
+  .item[data-compact] [data-actions] :global(.mantine-Button-section) {
+    margin-inline: 0;
+  }
 }

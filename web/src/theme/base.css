@@ -16,6 +16,8 @@
   --deck-layer-full: 190;
   --deck-layer-full-close: 191;
   --deck-layer-preview: 300;
+  --deck-opacity-muted: 0.6;
+  --deck-opacity-disabled: 0.45;
 }
 
 /* What floats over the page wears the material of a dialog, with no blur: the dialog's corners, the edge and level 3. */

@@ -24,6 +24,7 @@ import type { Action, Data } from '../lib/catalog.gen';
 import { useBlockContext } from '../screen/press';
 import { plain } from '../protocol/plain';
 import { Virtual } from '../ui/Virtual';
+import { glyph } from '../theme/scales';
 import { useRoute } from '../app/router';
 
 export type Item = NonNullable<Data['items']>[number];
@@ -77,7 +78,7 @@ function Board({ board, items }: { board: BoardData; items: Item[] }) {
         const here = shown.filter((it) => laneOf(it) === l.value);
         return (
           <div key={l.value} className={s.lane} data-lane={l.value} onDragOver={(e) => e.preventDefault()} onDrop={drop(l.value)}>
-            <Group justify="space-between" className={s.laneHead}><Text fw={700} size="sm">{l.label}</Text><Text size="xs" c="dimmed">{here.length}</Text></Group>
+            <Group justify="space-between" className={s.laneHead}><Text fw="var(--mantine-font-weight-bold)" size="sm">{l.label}</Text><Text size="xs" c="dimmed">{here.length}</Text></Group>
             {here.map((it, i) => {
               const act = mover(it);
               const line = <Line it={it} quiet={it !== lead} />;
@@ -130,7 +131,7 @@ function Groups({ items, cards, line }: { items: Item[]; cards?: boolean; line: 
     <Stack gap="md" data-groups>
       {groups.map((g, gi) => (
         <section key={g.name || gi} data-group={g.name}>
-          {g.name && <Text size="sm" fw={700} className={s.groupHead} data-group-head>{g.name}</Text>}
+          {g.name && <Text size="sm" fw="var(--mantine-font-weight-bold)" className={s.groupHead} data-group-head>{g.name}</Text>}
           <div className={cards ? s.cards : s.items} data-cards={cards || undefined}>{g.items.map(line)}</div>
         </section>
       ))}
@@ -140,7 +141,7 @@ function Groups({ items, cards, line }: { items: Item[]; cards?: boolean; line: 
 
 const key = (it: Item) => show(it.id);
 
-// Focus shows the items one at a time, the next two edges behind it: the one the address names first, Later puts the
+// Focus shows the items one at a time over the edges of the next two: the one the address names first, Later puts the
 // one shown last on this device, and one whose press that holds went through steps aside.
 function Focus({ items, empty }: { items: Item[]; empty?: string }) {
   const { t } = useTranslation();
@@ -157,20 +158,23 @@ function Focus({ items, empty }: { items: Item[]; empty?: string }) {
   const next = order.length > 1 ? () => setLater([...later.filter((k) => k !== key(it)), key(it)]) : undefined;
   return (
     <div className={s.stack} data-focus data-left={order.length}>
+      {order.length > 2 && <div className={s.edge} data-edge="2" />}
+      {order.length > 1 && <div className={s.edge} data-edge="1" />}
       <div className={s.focusCard} key={key(it)} data-focus-card={key(it)}>
         <Group justify="space-between" gap="xs" className={s.focusHead}>
-          <Text size="xs" fw={700} className={s.kind} data-kind>{it.kind}</Text>
-          <Text size="xs" fw={600} c="dimmed" data-of>{t('{{n}} of {{of}}', { n: 1, of: order.length })}</Text>
+          <Text size="xs" fw="var(--mantine-font-weight-bold)" className={s.kind} data-kind>{it.kind}</Text>
+          <Text size="xs" fw="var(--mantine-font-weight-medium)" c="dimmed" data-of>{t('{{n}} of {{of}}', { n: 1, of: order.length })}</Text>
         </Group>
         <Holding.Provider value={hold(key(it))}>
           <Line it={it} big max={5} later={next} />
         </Holding.Provider>
       </div>
-      {order.length > 1 && <div className={s.edge} data-edge="1" />}
-      {order.length > 2 && <div className={s.edge} data-edge="2" />}
     </div>
   );
 }
+
+// ART is Deki's height in a focus list with nothing left, a size of art, not of the scales.
+const ART = 150;
 
 // Done is a focus list with nothing left: Deki at rest and its empty text.
 function Done({ text }: { text?: string }) {
@@ -178,8 +182,8 @@ function Done({ text }: { text?: string }) {
   const mascot = useMascot();
   return (
     <Stack align="center" gap="xs" className={s.done} data-focus-done>
-      {mascot && <Deki pose="done" size={150} />}
-      <Text fz={20} fw={700} ta="center">{text || t('Nothing here')}</Text>
+      {mascot && <Deki pose="done" size={ART} />}
+      <Text size="xl" fw="var(--mantine-font-weight-bold)" ta="center">{text || t('Nothing here')}</Text>
     </Stack>
   );
 }
@@ -197,8 +201,8 @@ function Chip({ it }: { it: Item }) {
   const [act] = useVisibleActions((it.actions ?? []).filter((a) => !isOpener(it.actions)(a)));
   return (
     <div className={s.chip} data-chip data-tone={it.tone} title={it.details} {...rowOpen(it.actions, ctx)}>
-      {it.icon && <span className={s.chipIcon}><NamedIcon name={it.icon} fallback={it.title} size={15} /></span>}
-      <Text size="sm" fw={600} truncate>{it.title}</Text>
+      {it.icon && <span className={s.chipIcon}><NamedIcon name={it.icon} fallback={it.title} size="sm" /></span>}
+      <Text size="sm" fw="var(--mantine-font-weight-medium)" truncate>{it.title}</Text>
       {site(opener(it.actions)?.url) && <Text size="xs" c="dimmed" truncate data-site>{site(opener(it.actions)?.url)}</Text>}
       {it.marks?.map((m, i) => <Pill key={i} mark={m} />)}
       {it.since && <Since at={it.since} />}
@@ -213,9 +217,9 @@ const TONES: Record<string, typeof IconCheck> = { ok: IconCheck, warn: IconPoint
 // mark is the icon of a line: its own, else that of its tone, so a tone is not color alone.
 function mark(it: Item) {
   const Tone = it.tone ? TONES[it.tone] : undefined;
-  if (it.logo) return <span className={s.itemIcon} data-logo-of={it.logo}><Logo names={it.logo} size={18} /></span>;
-  return it.icon ? <span className={s.itemIcon}><NamedIcon name={it.icon} fallback={it.title} size={17} /></span>
-    : Tone ? <span className={s.itemIcon} data-tone-icon><Tone size={17} /></span> : null;
+  if (it.logo) return <span className={s.itemIcon} data-logo-of={it.logo}><Logo names={it.logo} size="sm" /></span>;
+  return it.icon ? <span className={s.itemIcon}><NamedIcon name={it.icon} fallback={it.title} size="sm" /></span>
+    : Tone ? <span className={s.itemIcon} data-tone-icon><Tone {...glyph('sm')} /></span> : null;
 }
 
 // Line is one item of a list; later is the way to put it last, in a focus list.
@@ -244,19 +248,19 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
     <div className={s.item} data-item data-tone={it.tone} data-big={big || undefined} data-marked={marked ? true : undefined}
       title={since && moment(since)} {...opens}>
       {!small && (it.cover ? <Cover cover={it.cover} className={s.cover} /> : lettered && <Letter title={it.title} className={s.cover} />)}
-      <Group gap={12} wrap="nowrap" align="flex-start">
+      <Group gap="xs" wrap="nowrap" align="flex-start" className={s.head}>
         {marked}
-        <Stack gap={2} miw={0} className="deck-grow">
-          <Group gap={6} wrap="wrap" className={s.titleRow}>
-            <Text fw={600} lh={1.35} className={s.itemTitle}>{it.title}</Text>
+        <Stack gap="3xs" miw={0} className={`deck-grow ${s.body}`}>
+          <Group gap="xs" wrap="wrap" className={s.titleRow}>
+            <Text className={s.itemTitle}>{it.title}</Text>
             {it.marks?.map((m, i) => {
               const act = badge(m);
               return act ? <Badged key={i} mark={m} act={act} /> : <Pill key={i} mark={m} />;
             })}
           </Group>
-          {it.text && <Text size="sm" c="var(--deck-text-2)" lh={1.45} className="deck-pre">{it.text}</Text>}
+          {it.text && <Text size="sm" c="var(--deck-text-2)" className="deck-pre">{it.text}</Text>}
           {(meta || it.since || until) && (
-            <Group gap={8} wrap="wrap" mt={2}>
+            <Group gap="xs" wrap="wrap">
               {until && <Deadline until={until} />}
               {it.since && <Since at={it.since} />}
               {meta && <Text size="xs" c="dimmed" className={s.meta}>{meta}</Text>}
@@ -264,15 +268,15 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
           )}
           {!!it.logos?.length && <Logos names={it.logos} />}
         </Stack>
-        {'onClick' in opens && <IconChevronRight size={18} className={s.opensMark} aria-hidden />}
+        {'onClick' in opens && <span className={s.opensMark} aria-hidden><IconChevronRight {...glyph('sm')} /></span>}
       </Group>
       <div className={s.under}>
         {it.details && <Details text={it.details} />}
         {it.questions && <QuestionPicker questions={it.questions} act={answer} quiet={quiet} />}
         {later ? (
-          <Group gap={6} wrap="wrap">
+          <Group gap="xs" wrap="wrap">
             <Actions actions={rest} max={max ?? 4} quiet={quiet} />
-            <UnstyledButton className={s.later} onClick={later} data-later>{t('Later')}<IconArrowRight size={14} /></UnstyledButton>
+            <UnstyledButton className={s.later} onClick={later} data-later>{t('Later')}<IconArrowRight {...glyph('sm')} /></UnstyledButton>
           </Group>
         ) : <Actions actions={rest} max={max ?? (big ? 4 : 3)} quiet={quiet} />}
       </div>
@@ -293,7 +297,7 @@ function Since({ at, inline }: { at: string; inline?: boolean }) {
 function Logos({ names }: { names: string[] }) {
   return (
     <div className={s.logos} data-logos title={names.join(', ')}>
-      {names.map((n) => <Logo key={n} names={n} size={16} letter={false} />)}
+      {names.map((n) => <Logo key={n} names={n} size="sm" letter={false} />)}
     </div>
   );
 }
@@ -307,7 +311,7 @@ function Pill({ mark }: { mark: Mark }) {
   return (
     <span className={s.pill} data-pill={mark.text} data-used={mark.used} data-full={(mark.used ?? 0) >= 90 || undefined} style={bar}
       role={bar ? 'meter' : undefined} aria-valuenow={mark.used} aria-valuemin={bar ? 0 : undefined} aria-valuemax={bar ? 100 : undefined}>
-      {mark.logo ? <Logo names={mark.logo} size={13} /> : mark.icon ? <NamedIcon name={mark.icon} fallback={mark.text} size={13} /> : null}
+      {mark.logo ? <Logo names={mark.logo} size="xs" /> : mark.icon ? <NamedIcon name={mark.icon} fallback={mark.text} size="xs" /> : null}
       <span className={s.pillText}>{mark.text}</span>
     </span>
   );
@@ -320,7 +324,7 @@ function Badged({ mark, act }: { mark: Mark; act: Action }) {
     <Failed error={error} onClose={clear}>
       <UnstyledButton className={s.pill} data-pill={mark.text} data-badge={act.icon} aria-label={label} title={label} disabled={busy}
         onClick={(e) => { e.stopPropagation(); void send(); }}>
-        {mark.icon && <NamedIcon name={mark.icon} fallback={mark.text} size={13} />}
+        {mark.icon && <NamedIcon name={mark.icon} fallback={mark.text} size="xs" />}
         <span className={s.pillText}>{mark.text}</span>
       </UnstyledButton>
     </Failed>

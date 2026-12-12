@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { ActionIcon, Button, Menu, TextInput } from '@mantine/core';
+import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderX } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+import type { Action } from '../lib/catalog.gen';
+import { MenuAction } from '../ui/actions/ActionsMenu';
+import s from './apps.module.css';
+import { least } from './layout';
+
+// SIZES are the sizes a card takes from its menu, in cells.
+const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2]];
+
+// Sized is a card's size in cells and how its menu sets another, while the owner arranges the cards.
+export interface Sized { w: number; h: number; cols: number; onSize: (id: string, w: number, h: number) => void }
+
+// CardMenu is a card's menu while the owner arranges the cards, named by its module or folder: its pin to the dock,
+// its size, its folder, or off the home; of a folder, its name and delete. titleOf names a folder in the owner's words.
+export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf, onFolder, onHide, folder, onRename, onDelete }: {
+  id: string; of: string; size?: Sized; pin?: Action; opened: boolean; onOpened: (id: string | undefined) => void;
+  folders?: string[]; titleOf?: (folder: string) => string; onFolder?: (folder: string) => void; onHide?: () => void;
+  folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState(folder ?? '');
+  const sizes = size ? SIZES.filter(([sw, sh]) => sw <= size.cols && sw >= least.w && sh >= least.h) : [];
+  const onSize = size?.onSize;
+  return (
+    <Menu position="bottom-end" withinPortal shadow="md" closeOnItemClick opened={opened} onChange={(o) => onOpened(o ? id : undefined)}>
+      <Menu.Target>
+        <ActionIcon className={s.cardMenu} size={32} variant="default" aria-label={t('{{name}} menu', { name: of })} data-card-menu={id}
+          onPointerDown={(e) => e.stopPropagation()}><IconDots size={16} /></ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown miw={200} data-card-menu-list={id}>
+        {pin && <MenuAction act={pin} onDone={() => onOpened(undefined)}
+          marks={{ 'data-card-pin': id, 'data-pinned': (pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined }} />}
+        {pin && onSize && <Menu.Divider />}
+        {onSize && <Menu.Label>{t('Size')}</Menu.Label>}
+        {onSize && (
+          <div className={s.sizes}>
+            {sizes.map(([sw, sh]) => (
+              <Button key={`${sw}x${sh}`} size="compact-xs" variant={sw === size?.w && sh === size?.h ? 'filled' : 'default'} onClick={() => onSize(id, sw, sh)} data-size={`${sw}x${sh}`}
+                aria-pressed={sw === size?.w && sh === size?.h} aria-label={t('{{w}} by {{h}} cells', { w: sw, h: sh })}>{sw}×{sh}</Button>
+            ))}
+          </div>
+        )}
+        {onFolder && (
+          <>
+            <Menu.Divider />
+            <Menu.Label>{t('Into a folder')}</Menu.Label>
+            {(folders ?? []).map((f) => <Menu.Item key={f} leftSection={<IconFolder size={15} />} onClick={() => onFolder(f)} data-into={f}>{titleOf ? titleOf(f) : f}</Menu.Item>)}
+            <div className={s.newFolder}>
+              <TextInput size="xs" placeholder={t('New folder')} aria-label={t('New folder')} value={name} onChange={(e) => setName(e.currentTarget.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) onFolder(name.trim()); }} data-new-folder
+                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!name.trim()} onClick={() => onFolder(name.trim())} aria-label={t('New folder')}><IconFolderPlus size={14} /></ActionIcon>} />
+            </div>
+          </>
+        )}
+        {onHide && <><Menu.Divider /><Menu.Item leftSection={<IconEyeOff size={15} />} onClick={onHide} data-hide>{t('Off the home')}</Menu.Item></>}
+        {onRename && (
+          <>
+            <Menu.Divider />
+            <Menu.Label>{t('Rename')}</Menu.Label>
+            <div className={s.newFolder}>
+              <TextInput size="xs" aria-label={t('Rename')} value={title} onChange={(e) => setTitle(e.currentTarget.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) onRename(title.trim()); }} data-rename-folder={folder}
+                rightSection={<ActionIcon size="sm" variant="subtle" disabled={!title.trim()} onClick={() => onRename(title.trim())} aria-label={t('Rename')}><IconCheck size={14} /></ActionIcon>} />
+            </div>
+          </>
+        )}
+        {onDelete && <><Menu.Divider /><Menu.Item leftSection={<IconFolderX size={15} />} onClick={onDelete} data-delete-folder={folder}>{t('Delete the folder')}</Menu.Item></>}
+      </Menu.Dropdown>
+    </Menu>
+  );
+}

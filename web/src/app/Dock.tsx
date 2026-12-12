@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCalendarStats, IconHome, IconLayoutGrid, IconSettings, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { entryHref } from '../apps/Apps';
+import { entryHref } from '../apps/Tile';
 import type { MenuEntry } from '../hooks/useMenu';
 import { useMenuOf } from '../screen/menu';
 import { useWidget } from '../lib/widget';

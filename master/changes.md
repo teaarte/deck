@@ -1838,3 +1838,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   scheme, and gives the device the theme's accent only when the theme was not already in use; `deck.theme_get` takes
   the `scheme` a link previews a theme in, and then gives its button Use with it, on the theme in use too.
   Modules: nothing.
+- 2026-12-12: `deck.layout_get` gives `hidden`, the name of the folder of the modules taken off the home
+  (`deck:hidden`); a folder named More is an ordinary folder now, and the update moved the More folder of each stored
+  layout to `deck:hidden`.
+  Modules: nothing.

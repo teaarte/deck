@@ -2,8 +2,8 @@ import type { LayoutGet } from '../lib/frame.gen';
 // Cell is where a card stands on the tiles, in cells: a module by its name or a folder.
 export type Cell = { i: string; x: number; y: number; w: number; h: number };
 
-// Saved is the layout deck.layout_get gives a device, of its columns or 0 for the order alone; no save before the read.
-export type Saved = Omit<LayoutGet, 'save'> & Partial<Pick<LayoutGet, 'save'>>;
+// Saved is the layout deck.layout_get gives a device, of its columns or 0 for the order alone; no save or hidden before the read.
+export type Saved = Omit<LayoutGet, 'save' | 'hidden'> & Partial<Pick<LayoutGet, 'save' | 'hidden'>>;
 
 // FOLDER starts the id of a card that is a folder of modules, folder:<name>.
 export const FOLDER = 'folder:';
@@ -71,4 +71,22 @@ export function fresh(word: string, taken: string[]) {
   let name = word;
   for (let n = 2; taken.includes(name); n++) name = `${word} ${n}`;
   return name;
+}
+
+// settle keeps the card of id where it is and moves each card it covers to the first free cells from where it stood.
+export function settle(cells: Cell[], id: string, cols: number): Cell[] {
+  const fixed = cells.find((c) => c.i === id);
+  if (!fixed) return cells;
+  const placed: Cell[] = [fixed];
+  const hits = (a: Cell, b: Cell) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const one of [...cells].filter((c) => c.i !== id).sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const c = { ...one, w: Math.min(one.w, cols) };
+    let at = c;
+    for (let y = c.y; placed.some((p) => hits(p, at)) && y < c.y + 1000; y++) {
+      const x = Array.from({ length: cols - c.w + 1 }, (_, k) => k).find((k) => !placed.some((p) => hits(p, { ...c, x: k, y })));
+      if (x !== undefined) at = { ...c, x, y };
+    }
+    placed.push(at);
+  }
+  return placed;
 }

@@ -483,6 +483,9 @@
         "columns": {
           "type": "integer"
         },
+        "hidden": {
+          "type": "string"
+        },
         "own": {
           "type": "boolean"
         },
@@ -866,6 +869,7 @@
       "required": [
         "cards",
         "columns",
+        "hidden",
         "own",
         "save"
       ],

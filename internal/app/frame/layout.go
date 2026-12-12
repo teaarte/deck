@@ -41,6 +41,9 @@ func folderOf(id string) string {
 
 const folderPrefix = "folder:"
 
+// hiddenFolder is the name of the folder of the modules the owner took off the home, shown in the client's words.
+const hiddenFolder = "deck:hidden"
+
 // storedCard is a card as the base keeps it: a project id, or a folder by its name with the projects
 // whose cards stand in it.
 type storedCard struct {
@@ -77,6 +80,8 @@ type layoutView struct {
 	Refresh *manifest.Press `json:"refresh,omitempty"`
 	// Starters are the modules deck offers while the owner has none, which an empty desktop shows as cards.
 	Starters []starterCard `json:"starters,omitempty"`
+	// Hidden is the name of the folder of the modules taken off the home, which the client shows in its own words.
+	Hidden string `json:"hidden"`
 }
 
 // starterCard is a starter module on an empty desktop: its words and the press that adds it as a draft.
@@ -114,7 +119,7 @@ func (s *Service) layout(ctx context.Context, act registry.Actor, in layoutGetIn
 	me := deviceOf(act)
 	out := layoutView{Cards: []card{}, Save: &manifest.Press{Label: "Arrange the tiles", Command: registry.Deck("layout_set"),
 		Params: map[string]any{"columns": in.Columns}, Input: "cards"}, Starters: s.starters(ctx, act),
-		Refresh: s.refreshOf(ctx, act.Workspace, words.In(registry.Lang(ctx)))}
+		Refresh: s.refreshOf(ctx, act.Workspace, words.In(registry.Lang(ctx))), Hidden: hiddenFolder}
 	ls, err := s.St.Q.ListLayouts(ctx, act.Workspace)
 	if err != nil {
 		return out, err

@@ -87,6 +87,7 @@ export interface LayoutGet {
     y: number;
   }[];
   columns: number;
+  hidden: string;
   own: boolean;
   refresh?: Action;
   save: Action;

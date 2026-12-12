@@ -16,12 +16,23 @@
   transition-property: transform;
 }
 
+/* A card's corner as a length: a theme of roundness 0 writes its corners as a bare 0, which calc cannot scale. */
+@property --card-corner {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .card {
+  /* The one inset of a card's buttons from its corner: a part there stays inside the corner's arc at any roundness. */
+  --card-corner: var(--deck-corner-block);
+  --card-inset: max(var(--mantine-spacing-xs), calc(var(--card-corner) * 0.3));
+
   position: relative;
   display: block;
   height: 100%;
   border-radius: var(--deck-corner-block);
-  overflow: hidden;
+  overflow: clip;
   color: var(--deck-tile-text);
   text-decoration: none;
   transition: transform var(--deck-motion-quick) var(--deck-ease-out);
@@ -102,8 +113,12 @@
 }
 
 .title {
+  display: -webkit-box;
+  overflow: hidden;
   color: inherit;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .card[data-cover] .title {
@@ -124,11 +139,15 @@
   color: var(--mantine-color-text);
 }
 
-/* A module's living widget fills its card; the module's head stands over its top, the widget's text under it. The
-   card clips nothing, so the widget's shadow and glow show. */
+/* A module's living widget fills its card; the module's head stands over its top, the widget's text under it. The card
+   clips it all and wears the widget's level itself, so the shadow shows outside the clip. */
 .card[data-living] {
-  overflow: visible;
   color: var(--mantine-color-text);
+  box-shadow: var(--deck-ring), var(--mantine-shadow-sm);
+}
+
+.card[data-living] [data-surface='widget'] {
+  --surface-shadow: none;
 }
 
 .card[data-living] .body {
@@ -173,11 +192,30 @@
   pointer-events: auto;
 }
 
+/* Deki's look stands in the bottom right corner; a label longer than the card ends in an ellipsis. */
 .draw {
   position: absolute;
-  right: var(--mantine-spacing-sm);
-  bottom: var(--mantine-spacing-sm);
+  right: var(--card-inset);
+  bottom: var(--card-inset);
   z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  max-width: calc(100% - 2 * var(--card-inset));
+}
+
+.draw :global(.mantine-Button-root) {
+  max-width: 100%;
+}
+
+.draw :global(.mantine-Button-inner) {
+  min-width: 0;
+}
+
+.draw :global(.mantine-Button-label) {
+  display: block;
+  align-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .placingBar {
@@ -277,8 +315,8 @@
 
 .cardMenu {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: var(--card-inset);
+  right: var(--card-inset);
   z-index: 6;
   box-shadow: var(--mantine-shadow-md);
 }

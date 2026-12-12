@@ -5,6 +5,7 @@ import type { MenuEntry } from '../hooks/useMenu';
 import { formatted } from '../lib/format';
 import { NavStatus } from './NavStatus';
 import s from './shell.module.css';
+import { glyph } from '../theme/scales';
 
 // ModuleLead is the line of a module's screen: what it does now, how its runs fail and what runs next by its schedule,
 // what waits and fails; a new task goes to Deki by its button, which knows the screen. spec: SCR-025
@@ -14,23 +15,23 @@ export function ModuleLead({ entry }: { entry: MenuEntry }) {
   return (
     <Group gap="md" wrap="wrap" miw={0} c="dimmed" className={s.lead} data-module-lead>
         {entry.doing && (
-          <Group gap={6} wrap="nowrap" data-doing>
-            <IconActivity size={15} className={s.leadIcon} data-tone="ok" aria-hidden />
+          <Group gap="xs" wrap="nowrap" data-doing>
+            <IconActivity {...glyph('sm')} className={s.leadIcon} data-tone="ok" aria-hidden />
             <Text size="sm" c="inherit">{t('Now: {{what}}', { what: entry.doing })}</Text>
           </Group>
         )}
         <NavStatus m={state} words />
         {entry.fails && (
-          <Group gap={6} wrap="nowrap" c="red.7" data-fails={entry.fails.times}>
-            <IconAlertTriangle size={15} aria-hidden />
-            <Text size="sm" fw={600} c="inherit">{entry.fails.times > 1
+          <Group gap="xs" wrap="nowrap" c="red.7" data-fails={entry.fails.times}>
+            <IconAlertTriangle {...glyph('sm')} aria-hidden />
+            <Text size="sm" fw="var(--mantine-font-weight-medium)" c="inherit">{entry.fails.times > 1
               ? t('{{what}} failed {{n}} times', { what: entry.fails.title, n: entry.fails.times })
               : t('{{what}} failed', { what: entry.fails.title })}</Text>
           </Group>
         )}
         {entry.next && (
-          <Group gap={6} wrap="nowrap" data-next>
-            <IconClockHour4 size={15} aria-hidden />
+          <Group gap="xs" wrap="nowrap" data-next>
+            <IconClockHour4 {...glyph('sm')} aria-hidden />
             <Text size="sm" c="inherit">{t('Next: {{what}} {{when}}', { what: entry.next.title, when: formatted(entry.next.at, { format: 'relative' }) })}</Text>
           </Group>
         )}

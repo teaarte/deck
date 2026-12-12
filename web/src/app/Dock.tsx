@@ -14,13 +14,8 @@ import { href, onDesktop, usePlace } from './router';
 import { enter, flip, leave, play } from '../motion/animate';
 import { still } from '../motion/still';
 import { useFollow } from './useChatLayout';
+import { control, glyph } from '../theme/scales';
 import s from './dock.module.css';
-
-// ITEM is the width an icon of the dock takes with the gap after it; LINE a divider's; PAD the dock's own padding.
-const ITEM = 48;
-const LINE = 9;
-const PAD = 12;
-
 
 // waitsFirst orders the modules that wait for the owner before those that only run.
 const waitsFirst = (a: MenuEntry, b: MenuEntry) => Number(!!b.asks) - Number(!!a.asks);
@@ -38,14 +33,35 @@ function useKeyboard(on: boolean) {
   return on && up;
 }
 
-// useRoom is how wide the screen's column the dock stands in is.
+// Room is how wide the screen's column the dock stands in is, and the widths its parts take as laid out on the scales:
+// an icon and a divider each with the gap after it, the gap and the dock's own padding.
+interface Room { width: number; item: number; line: number; gap: number; pad: number }
+
+// widths reads what the parts of the dock take, from the dock's own icon of the desktop and its last divider.
+function widths(dock: HTMLElement, width: number): Room | undefined {
+  const item = dock.querySelector<HTMLElement>('[data-dock-home]');
+  const line = dock.querySelector<HTMLElement>(':scope > [data-dock-line]');
+  if (!item || !line || !width) return undefined;
+  const px = (el: Element, k: string) => parseFloat(getComputedStyle(el).getPropertyValue(k)) || 0;
+  const gap = px(dock, 'column-gap');
+  return { width, item: item.offsetWidth + gap, line: line.offsetWidth + px(line, 'margin-left') + px(line, 'margin-right') + gap,
+    gap, pad: px(dock, 'padding-left') + px(dock, 'padding-right') };
+}
+
+// useRoom follows the column and the dock's icon, whose size follows the Look's font.
 function useRoom(at: RefObject<HTMLElement | null>) {
-  const [room, setRoom] = useState(0);
+  const [room, setRoom] = useState<Room>();
   useEffect(() => {
-    const column = at.current?.parentElement?.querySelector<HTMLElement>(':scope > [data-main]');
-    if (!column) return;
-    const o = new ResizeObserver(() => setRoom(column.clientWidth));
+    const dock = at.current;
+    const column = dock?.parentElement?.querySelector<HTMLElement>(':scope > [data-main]');
+    const home = dock?.querySelector('[data-dock-home]');
+    if (!dock || !column || !home) return;
+    const o = new ResizeObserver(() => setRoom((was) => {
+      const now = widths(dock, column.clientWidth);
+      return now && was && Object.keys(now).every((k) => now[k as keyof Room] === was[k as keyof Room]) ? was : now;
+    }));
     o.observe(column);
+    o.observe(home);
     return () => o.disconnect();
   }, [at]);
   return room;
@@ -205,7 +221,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const here = route.project && route.project !== master ? route.project : undefined;
   const active = projects.filter((p) => !dock.includes(p.project ?? '') && (p.running || p.asks || p.project === here));
   const fixed = 3 + pinned.length;
-  const slots = room ? Math.max(0, Math.floor((room - PAD - LINE * 2 + 4) / ITEM) - fixed) : active.length;
+  const slots = room ? Math.max(0, Math.floor((room.width - room.pad - room.line * 2 + room.gap) / room.item) - fixed) : active.length;
   const fits = active.length <= slots;
   const kept = fits ? active : active.filter((p) => p.project === here).concat(active.filter((p) => p.project !== here)).slice(0, Math.max(0, slots - 1));
   const shown = active.filter((p) => kept.includes(p));
@@ -223,7 +239,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
     <nav ref={at} className={s.dock} aria-label={t('Dock')} data-dock data-phone={phone || undefined} data-surface="panel"
       hidden={hidden || keyboard || undefined}>
       <Item label={t('Desktop')} to={href({ screen: 'apps' })} current={desktop} data={{ 'data-dock-home': true }}>
-        <span className={s.glyph}><IconHome size={20} /></span>
+        <span className={s.glyph}><IconHome {...glyph('md')} /></span>
       </Item>
       {pinned.map((p) => mark(p, { 'data-dock-pinned': p.project ?? '' }))}
       {lines.map((l) => <Line key={l.key} leaving={l.leaving} onGone={l.gone} />)}
@@ -240,7 +256,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
               {folded.some((p) => p.asks) && <span className={s.badge} data-asks aria-hidden>{folded.reduce((n, p) => n + (p.asks ?? 0), 0)}</span>}
             </UnstyledButton>
           </Menu.Target>
-          <Menu.Dropdown p={4} miw={200} data-dock-more-menu>
+          <Menu.Dropdown p="2xs" data-dock-more-menu>
             {folded.map((p) => (
               <Menu.Item key={p.project} component="a" href={entryHref(p)} leftSection={<ModuleMark entry={p} />} data-dock-folded={p.project}
                 rightSection={p.asks ? <span className={s.count}>{p.asks}</span> : p.running ? <span className={s.dotInline} aria-hidden /> : undefined}>
@@ -253,7 +269,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
       <span className={s.line} data-dock-line aria-hidden />
       <span onPointerEnter={(e) => { if (e.pointerType === 'mouse') setWake((n) => n + 1); }} className={s.slot}>
         <Item label={t('Talk to {{name}}', { name })} onClick={onChat} data={{ 'data-dock-deki': true, 'data-chat-toggle': true, 'aria-expanded': String(open) }}>
-          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention)} size={36} wake={wake} /> : <IconSparkles size={20} />}</span>
+          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention)} size={control('sm')} wake={wake} /> : <IconSparkles {...glyph('md')} />}</span>
         </Item>
       </span>
       <Gear current={(!route.project && !desktop) || (!!route.project && route.project === master)} />
@@ -272,11 +288,11 @@ function Gear({ current }: { current: boolean }) {
       <Menu.Target>
         <UnstyledButton className={s.item} aria-label={said} title={said} aria-current={current ? 'page' : undefined}
           data-active={current || undefined} data-dock-item data-dock-gear>
-          <span className={s.glyph}><IconSettings size={20} /></span>
+          <span className={s.glyph}><IconSettings {...glyph('md')} /></span>
         </UnstyledButton>
       </Menu.Target>
-      <Menu.Dropdown p={4} miw={220} data-gear-menu>
-        <Menu.Item component="a" href={href({ screen: 'cockpit' })} leftSection={<IconCalendarStats size={16} />} data-gear-item="today">
+      <Menu.Dropdown p="2xs" data-gear-menu>
+        <Menu.Item component="a" href={href({ screen: 'cockpit' })} leftSection={<IconCalendarStats {...glyph('sm')} />} data-gear-item="today">
           {t('Today')}
         </Menu.Item>
         {system.map((g) => (
@@ -296,7 +312,7 @@ function Gear({ current }: { current: boolean }) {
           </div>
         ))}
         <Menu.Divider />
-        <Menu.Item component="a" href={href({ screen: 'apps', params: { arrange: '1' } })} leftSection={<IconLayoutGrid size={16} />} data-gear-item="arrange">
+        <Menu.Item component="a" href={href({ screen: 'apps', params: { arrange: '1' } })} leftSection={<IconLayoutGrid {...glyph('sm')} />} data-gear-item="arrange">
           {t('Arrange the desktop')}
         </Menu.Item>
       </Menu.Dropdown>

@@ -7,6 +7,7 @@ import { NamedIcon } from '../ui/NamedIcon';
 import { href, usePlace } from './router';
 import { useFolder } from './Toolbar';
 import s from './shell.module.css';
+import { glyph } from '../theme/scales';
 
 // ModuleMark is the mark of a module: its cover, else its icon.
 export function ModuleMark({ entry }: { entry: MenuEntry }) {
@@ -21,9 +22,9 @@ export function ModuleBack() {
   const { t } = useTranslation();
   return (
     <Tooltip label={t('Back')}>
-      <ActionIcon component="a" href={href({ screen: 'apps' })} variant="subtle" color="gray" size={34} mt={-2} mb={12} style={{ flex: 'none' }}
+      <ActionIcon component="a" href={href({ screen: 'apps' })} variant="subtle" color="gray" size="sm" className={s.headButton}
         aria-label={t('Back')} data-module-back>
-        <IconArrowLeft size={18} />
+        <IconArrowLeft {...glyph('sm')} />
       </ActionIcon>
     </Tooltip>
   );
@@ -40,7 +41,7 @@ export function ModuleHead({ entry }: { entry: MenuEntry }) {
       {!route.record && !path && <ModuleBack />}
       <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
         <ModuleMark entry={entry} />
-        <Text fw={700} size="sm" truncate>{entry.title}</Text>
+        <Text fw="var(--mantine-font-weight-bold)" size="sm" truncate>{entry.title}</Text>
       </a>
     </>
   );
@@ -55,12 +56,12 @@ export function ModuleMore({ entry }: { entry: MenuEntry }) {
   return (
     <Menu position="bottom-end" withinPortal shadow="md">
       <Menu.Target>
-        <ActionIcon variant={extra.some((x) => x.name === route.screen) ? 'default' : 'subtle'} color="gray" size={34}
-          mt={-2} mb={12} style={{ flex: 'none' }} aria-label={t('More')} data-module-more>
-          <IconDots size={18} />
+        <ActionIcon variant={extra.some((x) => x.name === route.screen) ? 'default' : 'subtle'} color="gray" size="sm"
+          className={s.headButton} aria-label={t('More')} data-module-more>
+          <IconDots {...glyph('sm')} />
         </ActionIcon>
       </Menu.Target>
-      <Menu.Dropdown p={4} miw={180} data-module-more-menu>
+      <Menu.Dropdown p="2xs" data-module-more-menu>
         {extra.map((x) => (
           <Menu.Item key={x.name} component="a" href={href({ project: entry.project, screen: x.name })}
             leftSection={<NamedIcon name={x.icon} fallback={x.title} size="sm" />}

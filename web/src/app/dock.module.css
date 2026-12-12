@@ -1,6 +1,8 @@
 /* The dock floats at the foot of the screen's column, centred, and wears the panel's material. Laid in the shell's
    first column outside the scroller, as the island, it stands where the layout puts it, never by a scroll's offset. */
 .dock {
+  /* The room round an item, so an item stands as high as a large control. */
+  --dock-pad: calc((var(--deck-size-dock) - var(--deck-control-lg)) / 2);
   position: absolute;
   grid-area: 1 / 1 / 2 / 2;
   right: 0;
@@ -10,12 +12,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   width: fit-content;
   max-width: 100%;
   height: var(--deck-size-dock);
   margin: 0 auto;
-  padding: 0 6px;
+  padding: 0 var(--dock-pad);
   overflow: clip;
   /* The dock stands apart from the fade between screens, so it never shows twice in two sizes. */
   view-transition-name: deck-dock;
@@ -33,7 +35,7 @@
 
 /* A card growing into its screen passes under the dock, as the screen does after. */
 ::view-transition-group(deck-dock) {
-  z-index: 1;
+  z-index: var(--deck-layer-float);
 }
 
 .dock[hidden] {
@@ -45,10 +47,10 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: calc(var(--deck-size-dock) - 12px * var(--mantine-scale));
-  height: calc(var(--deck-size-dock) - 12px * var(--mantine-scale));
+  width: var(--deck-control-lg);
+  height: var(--deck-control-lg);
   border: 1px solid transparent;
-  border-radius: calc(var(--deck-corner-panel) - 6px);
+  border-radius: max(var(--deck-corner-inner), calc(var(--deck-corner-panel) - var(--dock-pad)));
   color: var(--mantine-color-dimmed);
   text-decoration: none;
 }
@@ -82,33 +84,34 @@
 .glyph {
   display: inline-grid;
   place-items: center;
-  width: calc(var(--deck-size-dock) - 20px * var(--mantine-scale));
-  height: calc(var(--deck-size-dock) - 20px * var(--mantine-scale));
+  width: var(--deck-control-sm);
+  height: var(--deck-control-sm);
   font-size: var(--mantine-font-size-sm);
-  font-weight: 700;
+  font-weight: var(--mantine-font-weight-bold);
   line-height: 1;
 }
 
 .line {
   flex: none;
-  width: 1px;
-  height: 28px;
-  margin: 0 2px;
-  background: var(--deck-line, var(--mantine-color-default-border));
+  height: var(--deck-control-sm);
+  margin: 0 var(--mantine-spacing-3xs);
+  border-left: 1px solid var(--deck-line, var(--mantine-color-default-border));
 }
 
 .dot,
 .dotInline {
-  width: 6px;
-  height: 6px;
+  width: calc(var(--deck-icon-xs) / 2);
+  height: calc(var(--deck-icon-xs) / 2);
   border-radius: var(--deck-corner-pill);
   background: var(--deck-attention-done);
 }
 
 .dot {
   position: absolute;
-  bottom: 1px;
-  left: calc(50% - 3px);
+  right: 0;
+  bottom: var(--mantine-spacing-3xs);
+  left: 0;
+  margin: 0 auto;
 }
 
 .dotInline {
@@ -120,20 +123,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: var(--deck-icon-md);
+  height: var(--deck-icon-md);
+  padding: 0 var(--mantine-spacing-2xs);
   border-radius: var(--deck-corner-pill);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-primary-color-contrast);
   background: var(--deck-attention-ask);
 }
 
 .badge {
   position: absolute;
-  top: -2px;
-  right: -2px;
+  top: calc(var(--mantine-spacing-3xs) * -1);
+  right: calc(var(--mantine-spacing-3xs) * -1);
 }
 
 /* On a phone the dock stands over the safe area at the foot of the window. */
@@ -141,9 +144,9 @@
   position: fixed;
   right: auto;
   left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(var(--deck-gap) + env(safe-area-inset-bottom));
   margin: 0;
   z-index: var(--deck-layer-bar);
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - var(--deck-gap) * 2);
   transform: translateX(-50%);
 }

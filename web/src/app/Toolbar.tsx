@@ -3,6 +3,7 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './shell.module.css';
 import { back, go, useCanGoBack, useParam, usePlace } from './router';
+import { glyph } from '../theme/scales';
 
 // useFolder is the folder opened deeper in Files, deck's or a module's; a param path of another screen is none.
 export function useFolder(): string {
@@ -23,10 +24,10 @@ export function BackButton() {
   const up = path ? path.split('/').slice(0, -1).join('/') : '';
   return (
     <Tooltip label={t('Back')}>
-      <ActionIcon variant="default" size="lg"
+      <ActionIcon variant="default" size="md"
         onClick={() => (trail ? back() : go({ project: route.project, screen: route.screen, params: up ? { path: up } : undefined }))}
         aria-label={t('Back')} data-back>
-        <IconArrowLeft size={18} />
+        <IconArrowLeft {...glyph('md')} />
       </ActionIcon>
     </Tooltip>
   );

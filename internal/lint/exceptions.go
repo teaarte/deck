@@ -69,10 +69,10 @@ var exceptions = map[string][]string{
 	},
 	// The files of the client not yet on the theme's scales; each box that moves one takes it out.
 	"sized": {
-		"web/src/app/Backdrop.module.css", "web/src/app/ChatPanel.tsx", "web/src/app/Dock.tsx", "web/src/app/Island.tsx",
-		"web/src/app/ModuleHead.tsx", "web/src/app/ModuleLead.tsx", "web/src/app/NavStatus.tsx", "web/src/app/Places.tsx",
-		"web/src/app/SignIn.tsx", "web/src/app/TodayPanel.tsx", "web/src/app/Toolbar.tsx", "web/src/app/dock.module.css",
-		"web/src/app/island.module.css", "web/src/app/shell.module.css", "web/src/apps/Apps.tsx",
+		"web/src/app/Backdrop.module.css", "web/src/app/ChatPanel.tsx", "web/src/app/Island.tsx",
+		"web/src/app/NavStatus.tsx", "web/src/app/Places.tsx",
+		"web/src/app/SignIn.tsx", "web/src/app/TodayPanel.tsx",
+		"web/src/app/island.module.css", "web/src/apps/Apps.tsx",
 		"web/src/apps/apps.module.css", "web/src/blocks/Block.tsx", "web/src/blocks/Filters.tsx",
 		"web/src/blocks/blocks.module.css", "web/src/blocks/card.tsx", "web/src/blocks/chart/Chart.tsx",
 		"web/src/blocks/custom/Custom.tsx", "web/src/blocks/diagram/diagram.module.css", "web/src/blocks/document.tsx",

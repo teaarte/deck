@@ -65,7 +65,7 @@ export function useMasterName() {
 
 // Picture is one pose drawn, moving the way it moves unless still; one leaving fades out under the next. Its motion
 // plays again at each wake and each new pose, without the picture coming in again.
-function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; src: string; size: number; still?: boolean; leaving?: boolean; wake?: number }) {
+function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; src: string; size: number | string; still?: boolean; leaving?: boolean; wake?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -82,14 +82,14 @@ function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; sr
   return (
     <span ref={ref} className={s.pose} data-still={still || undefined}
       data-leaving={leaving || undefined} data-pose={pose} data-deki={leaving ? undefined : pose}>
-      <img src={src} alt="" height={size} style={{ height: size }} />
+      <img src={src} alt="" height={typeof size === 'number' ? size : undefined} style={{ height: size }} />
     </span>
   );
 }
 
-// Deki is the mascot in a state, by the frames of its setting or today's Deki's, size pixels high. A new picture comes
-// in over the one before as it fades; its motion plays a few times and rests, again at each wake.
-export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number; still?: boolean; wake?: number }) {
+// Deki is the mascot in a state, by the frames of its setting or today's Deki's, size high (px or a length). A new
+// picture comes in over the one before as it fades; its motion plays a few times and rests, again at each wake.
+export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number | string; still?: boolean; wake?: number }) {
   const mascot = useMascot();
   const frames = useSetting()?.frames ?? DEKI;
   const held = useStill();

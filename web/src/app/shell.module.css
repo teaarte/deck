@@ -1,4 +1,6 @@
 .shell {
+  /* A screen's places, the module's head and its buttons stand on one line, the screen below it. */
+  --head-margin: calc(var(--mantine-spacing-3xs) * -1) 0 var(--mantine-spacing-sm);
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -24,8 +26,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--deck-control-xs);
+  height: var(--deck-control-xs);
   border-radius: var(--mantine-radius-default);
   color: var(--mantine-primary-color-light-color);
   background: var(--mantine-primary-color-light);
@@ -44,7 +46,7 @@
   overscroll-behavior: contain;
   margin: calc(var(--deck-gap) * -1) 0;
   /* The dock floats over the foot of every screen; its room and the shell's gap under it stay free. */
-  padding: var(--deck-gap) 6px calc(56px + var(--deck-gap));
+  padding: var(--deck-gap) var(--mantine-spacing-xs) calc(var(--deck-size-dock) + var(--deck-gap));
 }
 
 /* The toolbar keeps the band at the top the island floats over. */
@@ -53,13 +55,13 @@
   flex: none;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 40px;
-  margin-bottom: 8px;
+  gap: var(--mantine-spacing-xs);
+  min-height: var(--deck-control-md);
+  margin-bottom: var(--mantine-spacing-xs);
 }
 
 .aside {
-  min-width: 280px;
+  min-width: var(--deck-size-side-width);
   margin-left: var(--deck-gap);
 }
 
@@ -67,10 +69,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
-  padding: 10px 8px 2px 14px;
-  font-weight: 700;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-xs) var(--mantine-spacing-3xs) var(--mantine-spacing-sm);
+  font-weight: var(--mantine-font-weight-bold);
 }
 
 .asideTitle {
@@ -84,7 +86,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 4px 12px 12px;
+  padding: var(--mantine-spacing-2xs) var(--mantine-spacing-sm) var(--mantine-spacing-sm);
 }
 
 .grip {
@@ -92,19 +94,18 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 10px;
-  z-index: 2;
+  width: var(--mantine-spacing-sm);
+  z-index: var(--deck-layer-float);
   cursor: col-resize;
   touch-action: none;
 
   &::after {
     content: '';
     position: absolute;
-    top: 50%;
-    left: 3px;
-    width: 4px;
-    height: 44px;
-    margin-top: -22px;
+    inset: 0;
+    width: var(--mantine-spacing-2xs);
+    height: var(--deck-control-lg);
+    margin: auto;
     border-radius: var(--mantine-radius-default);
     background: var(--mantine-color-default-border);
     opacity: 0;
@@ -128,7 +129,7 @@
 
 /* At full width the chat's head leaves the island a band of its own: the gap above it again below it. */
 .shell[data-full] .asideHead {
-  padding-top: 12px;
+  padding-top: var(--mantine-spacing-sm);
 }
 
 .shell[data-full] .grip {
@@ -153,7 +154,7 @@
     overflow: visible;
     margin: 0;
     /* The island floats over the band at the top, the dock over the foot. */
-    padding: 48px 0 calc(56px + 14px + env(safe-area-inset-bottom) + var(--deck-gap) * 2);
+    padding: calc(var(--deck-size-island-calm) + var(--deck-gap)) 0 calc(var(--deck-size-dock) + env(safe-area-inset-bottom) + var(--deck-gap) * 3);
   }
 
   .main[data-main-apps] {
@@ -163,8 +164,8 @@
 
 .places {
   display: flex;
-  gap: 4px;
-  margin: -2px 0 12px;
+  gap: var(--mantine-spacing-2xs);
+  margin: var(--head-margin);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -173,14 +174,14 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
+  gap: var(--mantine-spacing-xs);
+  height: var(--deck-control-sm);
+  padding: 0 var(--mantine-spacing-sm);
   border: 1px solid transparent;
   border-radius: var(--mantine-radius-xl);
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--mantine-font-weight-medium);
   text-decoration: none;
 }
 
@@ -207,20 +208,20 @@
   display: flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
-  min-height: 40px;
+  min-height: var(--deck-control-md);
   margin-bottom: var(--mantine-spacing-xs);
 }
 
 .phoneTitle {
-  font-size: 24px;
-  font-weight: 750;
-  line-height: 1.2;
+  font-size: var(--mantine-h2-font-size);
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: var(--mantine-h2-line-height);
   overflow-wrap: anywhere;
 }
 
 .placesRow {
   display: flex;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   align-items: flex-start;
 
   & > .places {
@@ -233,8 +234,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 34px;
-  margin: -2px 0 12px auto;
+  height: var(--deck-control-sm);
+  margin: var(--head-margin);
+  margin-left: auto;
 
   &:empty {
     display: none;
@@ -250,11 +252,12 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  max-width: 260px;
-  height: 34px;
-  padding-right: 12px;
-  margin: -2px 4px 12px 0;
+  gap: var(--mantine-spacing-xs);
+  max-width: var(--deck-size-side-width);
+  height: var(--deck-control-sm);
+  padding-right: var(--mantine-spacing-sm);
+  margin: var(--head-margin);
+  margin-right: var(--mantine-spacing-2xs);
   border-right: 1px solid var(--deck-line, var(--mantine-color-default-border));
   color: var(--mantine-color-text);
   text-decoration: none;
@@ -266,8 +269,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--deck-control-xs);
+  height: var(--deck-control-xs);
   border-radius: var(--mantine-radius-md);
   overflow: hidden;
   color: var(--mantine-primary-color-light-color);
@@ -276,4 +279,10 @@
 
 .moduleCover {
   object-fit: cover;
+}
+
+/* A button of the module's head stands on the line of its places. */
+.headButton {
+  flex: none;
+  margin: var(--head-margin);
 }

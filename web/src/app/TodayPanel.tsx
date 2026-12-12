@@ -8,6 +8,7 @@ import { Holding } from '../ui/actions/usePress';
 import { AskCard, type Ask } from '../ui/AskCard';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import { Deki, useMascot } from '../ui/deki/Deki';
+import { Compact } from '../blocks/Block';
 import type { Question } from '../lib/catalog.gen';
 import { go, type Route } from './router';
 import s from './island.module.css';
@@ -20,6 +21,9 @@ const UNTITLED = { untitled: true };
 
 // UNDER_CARD is Today under the card of an ask, which holds the one accent.
 const UNDER_CARD = { untitled: true, quiet: true };
+
+// ART is Deki's height while nothing waits, a size of art, not of the scales.
+const ART = 150;
 
 // questions are the questions a module's ask puts to the owner, answered by picking.
 const questions = (a: TodayAsk) => (a.questions?.length ? a.questions : undefined);
@@ -54,8 +58,8 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
           <div className={s.todayAsk} data-surface="block" data-today-ask={ask.id}>
             <CloseButton size="sm" className={s.todayBack} aria-label={t('Back')} onClick={back} data-today-back />
             {questions(ask) ? (
-              <Stack gap={8} data-ask={ask.id} data-kind={ask.kind}>
-                <Text size="sm" fw={650} data-headline>{ask.headline || ask.what}</Text>
+              <Stack gap="xs" data-ask={ask.id} data-kind={ask.kind}>
+                <Text size="sm" fw="var(--mantine-font-weight-medium)" data-headline>{ask.headline || ask.what}</Text>
                 <Holding.Provider value={back}>
                   <QuestionPicker questions={questions(ask)!} act={ask.actions.find((a) => a.input)} />
                 </Holding.Provider>
@@ -63,8 +67,10 @@ export function TodayPanel({ route, phone, onFold, asks }: { route: Route; phone
             ) : <AskCard key={ask.id} ask={ask} onGone={back} />}
           </div>
         )}
-        <ScreenLead.Provider value={carded ? UNDER_CARD : UNTITLED}><ScreenView route={route} /></ScreenLead.Provider>
-        {mascot && !asks.some((a) => !a.later) && <div className={s.todayDeki} data-today-deki><Deki pose="done" size={150} /></div>}
+        <ScreenLead.Provider value={carded ? UNDER_CARD : UNTITLED}>
+          <Compact.Provider value><ScreenView route={route} /></Compact.Provider>
+        </ScreenLead.Provider>
+        {mascot && !asks.some((a) => !a.later) && <div className={s.todayDeki} data-today-deki><Deki pose="done" size={ART} /></div>}
       </div>
       {phone && (
         <div className={s.grip} role="button" tabIndex={0} aria-label={t('Fold Today')} data-today-grip

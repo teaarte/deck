@@ -34,7 +34,7 @@
   border-radius: var(--deck-island-radius);
   color: var(--deck-island-text);
   background: var(--deck-island);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--deck-island) 28%, transparent);
+  box-shadow: var(--mantine-shadow-lg);
 }
 
 /* The open corners are the calm ones in proportion, 26 to 18 px, at most a third of the width; the sheet's concentric. */
@@ -48,7 +48,7 @@
 }
 
 .island[data-today] {
-  --island-width: min(calc(var(--deck-size-island-grown) + 10px), calc(100vw - var(--deck-gap) * 2));
+  --island-width: min(calc(var(--deck-size-island-grown) + var(--mantine-spacing-xs)), calc(100vw - var(--deck-gap) * 2));
 }
 
 .place[data-phone] .island[data-today] {
@@ -68,7 +68,7 @@
 }
 
 .place[data-phone] :is(.card, .stackHead) :is(button, [data-details]) {
-  min-height: calc(44px);
+  min-height: var(--deck-control-lg);
 }
 
 /* Text and buttons on the black are light, whatever the theme's scheme. */
@@ -95,16 +95,16 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   min-width: 0;
   min-height: var(--deck-size-island-calm);
-  padding: 0 14px;
+  padding: 0 var(--mantine-spacing-sm);
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--mantine-font-weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
@@ -123,15 +123,15 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   height: var(--deck-size-chip);
-  margin-right: 10px;
-  padding: 0 8px;
+  margin-right: var(--mantine-spacing-xs);
+  padding: 0 var(--mantine-spacing-xs);
   border: 0;
   border-radius: var(--deck-corner-pill);
   font: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
   white-space: nowrap;
   color: var(--mantine-primary-color-contrast);
   background: var(--mantine-primary-color-filled);
@@ -141,7 +141,7 @@
 /* The head of a stack of asks: how many wait and Allow all, which keeps its whole label in the primary accent; the
    count beside it gives way first. spec: SCR-041 */
 .stackHead {
-  padding: 0 16px;
+  padding: 0 var(--mantine-spacing-md);
 }
 
 .allowAll {
@@ -155,8 +155,8 @@
 
 .dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: var(--mantine-spacing-xs);
+  height: var(--mantine-spacing-xs);
   border-radius: var(--deck-corner-pill);
   background: color-mix(in srgb, var(--deck-island-text) 45%, transparent);
 }
@@ -185,10 +185,10 @@
 }
 
 .line {
-  max-width: 220px;
+  max-width: calc(var(--deck-size-island-grown) / 2);
   min-width: 0;
   overflow: hidden;
-  font-weight: 400;
+  font-weight: var(--mantine-font-weight-regular);
   text-overflow: ellipsis;
   color: var(--mantine-color-dimmed);
 }
@@ -200,10 +200,10 @@
   flex: none;
   min-width: var(--deck-size-chip);
   height: var(--deck-size-chip);
-  padding: 0 6px;
+  padding: 0 var(--mantine-spacing-2xs);
   border-radius: var(--deck-corner-pill);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: var(--mantine-font-weight-bold);
   color: var(--mantine-primary-color-contrast);
   background: var(--deck-attention-ask);
 }
@@ -232,15 +232,15 @@
 }
 
 .card {
-  padding: 0 16px;
+  padding: 0 var(--mantine-spacing-md);
 }
 
 /* The buttons of an ask stay in view while its details scroll. */
 .card > :last-child {
   position: sticky;
   bottom: 0;
-  z-index: 1;
-  padding: 8px 0 16px;
+  z-index: var(--deck-layer-float);
+  padding: var(--mantine-spacing-xs) 0 var(--mantine-spacing-md);
   background: var(--deck-island);
 }
 
@@ -252,8 +252,8 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  margin: 0 6px 6px;
-  border-radius: max(0px, calc(var(--island-open) - 6px));
+  margin: 0 var(--mantine-spacing-xs) var(--mantine-spacing-xs);
+  border-radius: max(0px, calc(var(--island-open) - var(--mantine-spacing-xs)));
   color: var(--mantine-color-text);
   background-color: var(--mantine-color-body);
 }
@@ -270,15 +270,15 @@
 .today {
   flex: 1;
   min-height: 0;
-  padding: 14px;
+  padding: var(--mantine-spacing-sm);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .todayAsk {
   position: relative;
-  margin-bottom: 14px;
-  padding: 14px 40px 14px 16px;
+  margin-bottom: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--deck-control-md) var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
 
 .todayDeki {
@@ -288,123 +288,24 @@
 
 .todayBack {
   position: absolute;
-  top: 8px;
-  right: 8px;
-}
-
-/* Today stands compact, its blocks and rows at one small spacing; other screens keep theirs. spec: SCR-023 */
-.today [data-screen] {
-  position: relative;
-  gap: var(--mantine-spacing-xs);
-}
-
-.today [data-grid] {
-  gap: var(--mantine-spacing-xs);
-}
-
-.today [data-block][data-surface] {
-  --card-padding: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-sm);
-}
-
-.today [data-block] > :global(.mantine-Stack-root) {
-  gap: var(--mantine-spacing-xs);
-}
-
-/* The screen's head, the button of Done without you, stands on the first block's title line. */
-.today [data-screen-head] {
-  position: absolute;
-  top: calc(var(--mantine-spacing-sm) - 4px);
-  right: var(--mantine-spacing-sm);
-  z-index: 1;
-}
-
-.today [data-grid] > :not(:empty) :is([data-fold], [data-block] > :global(.mantine-Stack-root) > :global(.mantine-Group-root):first-child) {
-  padding-right: 40px;
-}
-
-.today [data-grid] > :not(:empty) ~ * :is([data-fold], [data-block] > :global(.mantine-Stack-root) > :global(.mantine-Group-root):first-child) {
-  padding-right: 0;
-}
-
-/* A row is one line, its buttons at its end; a row narrower than 480px shows them as icons named by their labels. */
-.today [data-block] [data-item]:not([data-cards] > *) {
-  container-type: inline-size;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px var(--mantine-spacing-xs);
-  padding: 6px 0;
-}
-
-.today [data-block] [data-item]:not([data-cards] > *):first-child {
-  padding-top: 0;
-}
-
-.today [data-block] [data-item]:not([data-cards] > *):last-child {
-  padding-bottom: 0;
-}
-
-.today [data-block] [data-item]:not([data-cards] > *) > :global(.mantine-Group-root) {
-  flex: 1 1 0;
-  min-width: 0;
-  align-items: center;
-}
-
-.today [data-block] [data-item]:not([data-cards] > *) > :last-child:not(:global(.mantine-Group-root)) {
-  flex: none;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  max-width: 100%;
-  padding-left: 0;
-}
-
-.today [data-block] [data-item]:not([data-cards] > *) :global(.deck-grow) > :global(.mantine-Group-root) {
-  flex-wrap: nowrap;
-}
-
-.today [data-block] [data-item]:not([data-cards] > *) :global(.deck-grow) p {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@container (max-width: 480px) {
-  .today [data-block] [data-item]:not([data-cards] > *) :is([data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) :global(.mantine-Button-label), [data-pill]:has(svg) > :last-child) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .today [data-block] [data-item]:not([data-cards] > *) [data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) {
-    padding-inline: 8px;
-  }
-
-  .today [data-block] [data-item]:not([data-cards] > *) [data-actions] :global(.mantine-Button-section) {
-    margin-inline: 0;
-  }
+  top: var(--mantine-spacing-xs);
+  right: var(--mantine-spacing-xs);
 }
 
 .grip {
   flex: none;
-  height: 24px;
+  height: var(--deck-control-xs);
   margin: 0 auto;
-  width: 60px;
+  width: calc(var(--deck-control-md) * 1.5);
   cursor: grab;
   touch-action: none;
 
   &::after {
     content: '';
     display: block;
-    width: 40px;
-    height: 5px;
-    margin: 12px auto 0;
+    width: var(--deck-control-md);
+    height: var(--mantine-spacing-2xs);
+    margin: var(--mantine-spacing-sm) auto 0;
     border-radius: var(--deck-corner-pill);
     background: var(--mantine-color-default-border);
   }

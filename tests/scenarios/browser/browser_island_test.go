@@ -233,10 +233,10 @@ const openFrames = `(window.of = [], window.ms = new Set(), window.pressedAt = 0
 const answeredAt = `(() => { const a = of[0], x = of.find((y) => y[4] >= pressedAt && (Math.abs(y[0] - a[0]) >= 1 || Math.abs(y[3] - a[3]) >= 1));
   return String(x && pressedAt ? Math.round(x[4] - pressedAt) : -1) })()`
 
-// openedOnce is "ok" when the sampled opening grew in one morph, height and corners back only by the spring's settle
-// (5% of the way), the corners moving through values between, to the island's box and the corners the calm derive.
+// openedOnce is "ok" when the opening grew in one morph, back only by the spring's settle (5%), corners passing values
+// between, to the island's box and derived corners; the sheet's concentric, less its inset.
 const openedOnce = `(() => { const el = ` + islandEl + `, r = el.getBoundingClientRect(), a = of[0], z = of[of.length - 1], bad = [];
-  const want = Math.min(a[1] * 26 / 18, r.width / 3), sheet = parseFloat(getComputedStyle(el.querySelector('[data-today-panel]').closest('[data-surface]').parentElement).borderTopLeftRadius);
+  const want = Math.min(a[1] * 26 / 18, r.width / 3), ss = getComputedStyle(el.querySelector('[data-today-panel]').closest('[data-surface]').parentElement), sheet = parseFloat(ss.borderTopLeftRadius), inset = parseFloat(ss.marginLeft);
   if (z[2] !== 1) bad.push(z[2] + ' morphs');
   for (const [i, side] of [[0, 'height'], [1, 'corners']]) {
     const span = Math.abs(z[i] - a[i]); let top = -Infinity;
@@ -245,7 +245,7 @@ const openedOnce = `(() => { const el = ` + islandEl + `, r = el.getBoundingClie
   if (new Set(of.map((x) => x[1].toFixed(1)).filter((v) => v !== a[1].toFixed(1) && v !== z[1].toFixed(1))).size < 3) bad.push('corners jump: ' + of.map((y) => y[1].toFixed(1)).join(' '));
   if (Math.abs(z[0] - r.height) >= 1) bad.push('ended at ' + z[0] + ', the box is ' + r.height);
   if (Math.abs(z[1] - want) > 0.5) bad.push('corners ' + z[1] + ', derived ' + want);
-  if (Math.abs(sheet - (want - 6)) > 0.5) bad.push('sheet corners ' + sheet + ', derived ' + (want - 6));
+  if (Math.abs(sheet - (want - inset)) > 0.5) bad.push('sheet corners ' + sheet + ', derived ' + (want - inset));
   return bad.join(', ') || 'ok' })()`
 
 // corners are the island's and its sheet's corners, in px.
@@ -280,8 +280,8 @@ func TestRealBrowserTheIslandOpensOnce(t *testing.T) {
 	b.until("the calm island of the theme", islandEl+`?.dataset.island === 'idle' && getComputedStyle(`+islandEl+`).borderTopLeftRadius === '9px' && `+islandStill)
 	b.press(`[data-island-pill]`)
 	b.until("Today unfolded", opened)
-	if got := b.eval(corners); got != "13.00 7.00" {
-		t.Fatalf("island-radius 9px gives the open island 9 x 26/18 and its sheet 6 px less: %s", got)
+	if got := b.eval(corners); got != "13.00 5.00" {
+		t.Fatalf("island-radius 9px gives the open island 9 x 26/18 and its sheet 8 px less, its inset: %s", got)
 	}
 }
 

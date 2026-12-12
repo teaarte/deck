@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Anchor, Badge, Card, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle, IconChevronRight, IconInbox } from '@tabler/icons-react';
@@ -13,8 +13,13 @@ import { Actions } from '../ui/actions/Actions';
 import { Around, Small } from './around';
 import { Filters } from './Filters';
 import { ScreenLead } from '../screen/lead';
+import { glyph } from '../theme/scales';
 
 export type Span = 1 | 2 | 'full';
+
+// Compact is set where blocks stand close, as in Today: a block's padding and gaps a step smaller. spec: SCR-023
+export const Compact = createContext(false);
+
 
 // Bare is a block without its frame: in a row after its title, or plain with its title for screen readers alone.
 export type Bare = 'row' | 'plain' | undefined;
@@ -33,6 +38,9 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   const named = title !== useContext(Around) ? title : undefined;
   const small = useContext(Small);
   const { quiet } = useContext(ScreenLead);
+  const compact = useContext(Compact);
+  const pad = compact ? 'sm' : 'lg';
+  const gap = compact ? 'xs' : 'sm';
   tally('block');
   let body: ReactNode;
   // The mark of old data shows while the page's root says the live connection is down, so no block follows it.
@@ -46,10 +54,10 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   else if (data.state === 'error') {
     // A broken block says what broke and what to do in plain words; the error itself stays folded.
     body = (
-      <Stack gap={6} align="flex-start" data-broken>
-        <Group gap={8} wrap="nowrap" align="flex-start">
-          <IconAlertTriangle size={18} stroke={1.5} color="var(--mantine-color-red-filled)" />
-          <Text size="sm" lh={1.5} data-broken-hint>{data.hint || t('This block is broken')}</Text>
+      <Stack gap="xs" align="flex-start" data-broken>
+        <Group gap="xs" wrap="nowrap" align="flex-start">
+          <IconAlertTriangle {...glyph('sm')} color="var(--mantine-color-red-filled)" />
+          <Text size="sm" data-broken-hint>{data.hint || t('This block is broken')}</Text>
         </Group>
         {data.error && <Details text={data.error} />}
       </Stack>
@@ -58,8 +66,8 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   else if (own) body = own;
   else if (data.state === 'empty') {
     body = data.empty && (
-      <Group gap={8} c="dimmed" wrap="nowrap">
-        <IconInbox size={18} stroke={1.5} />
+      <Group gap="xs" c="dimmed" wrap="nowrap">
+        <IconInbox {...glyph('sm')} />
         <Text size="sm" c="dimmed" data-empty>{data.empty}</Text>
       </Group>
     );
@@ -68,7 +76,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   if (small) {
     return (
       <section className={s.small} aria-label={title} data-block data-small data-span={String(span ?? 1)}>
-        {named && <Text size="xs" fw={700} c="dimmed" className={s.bareTitle}>{named}</Text>}
+        {named && <Text size="xs" fw="var(--mantine-font-weight-bold)" c="dimmed" className={s.bareTitle}>{named}</Text>}
         {body}
       </section>
     );
@@ -77,7 +85,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
   if (bare === 'row') {
     return (
       <section className={s.bareRow} aria-label={title} data-block data-bare="row" data-span={String(span ?? 1)}>
-        {named && <Text size="sm" fw={700} c="dimmed" className={s.bareTitle}>{named}</Text>}
+        {named && <Text size="sm" fw="var(--mantine-font-weight-bold)" c="dimmed" className={s.bareTitle}>{named}</Text>}
         {body}
       </section>
     );
@@ -92,17 +100,17 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
         }
         setOpen(!open);
       }}>
-        <IconChevronRight size={18} className={s.foldChevron} />
+        <IconChevronRight {...glyph('sm')} className={s.foldChevron} />
         <IconTitle order={3} className={s.blockTitle} title={named ?? title} icon={icon} size="md" block />
         {count !== undefined && data?.state !== 'error' && <Badge variant="light" color="gray" data-fold-count>{count}{data?.more ? '+' : ''}</Badge>}
       </UnstyledButton>
     );
-    if (!open) return <Card padding="lg" className={s.block} data-block data-surface="block" data-collapsed data-span={String(span ?? 1)}>{head}</Card>;
+    if (!open) return <Card padding={pad} className={s.block} data-block data-surface="block" data-collapsed data-compact={compact || undefined} data-span={String(span ?? 1)}>{head}</Card>;
     return (
-      <Card padding="lg" className={s.block} data-block data-surface="block" data-collapsed="open" data-span={String(span ?? 1)}>
-        <Stack gap="sm">
+      <Card padding={pad} className={s.block} data-block data-surface="block" data-collapsed="open" data-compact={compact || undefined} data-span={String(span ?? 1)}>
+        <Stack gap={gap}>
           {head}
-          {description && <Text size="sm" c="dimmed" lh={1.5} data-description>{description}</Text>}
+          {description && <Text size="sm" c="dimmed" data-description>{description}</Text>}
           <Filters filters={data?.filters} port={port} />
           {body}
         </Stack>
@@ -110,10 +118,10 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
     );
   }
   return (
-    <Card padding="lg" className={s.block} data-block data-surface="block" data-span={String(span ?? 1)}>
-      <Stack gap="sm">
+    <Card padding={pad} className={s.block} data-block data-surface="block" data-compact={compact || undefined} data-span={String(span ?? 1)}>
+      <Stack gap={gap}>
         {named || !!data?.head?.length ? (
-          <Group justify="space-between">
+          <Group justify="space-between" data-block-head>
             {named ? (
               <IconTitle order={3} className={s.blockTitle} title={named} icon={icon} size="md" block />
             ) : <span />}
@@ -123,7 +131,7 @@ export function Block({ title, icon, span, description, collapsed, data, port, e
             </Group>
           </Group>
         ) : stale}
-        {description && <Text size="sm" c="dimmed" mt={title ? -6 : 0} lh={1.5} data-description>{description}</Text>}
+        {description && <Text size="sm" c="dimmed" className={title ? s.under : undefined} data-description>{description}</Text>}
         <Filters filters={data?.filters} port={port} />
         {body}
         {!!data?.more && data.state === 'ready' && (port

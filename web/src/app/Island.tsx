@@ -203,7 +203,7 @@ function AllowAll({ act, count, params, onGone }: { act: Action; count: number; 
   const went = (r: Reply) => onGone((r.result as { answered?: number[] } | undefined)?.answered ?? []);
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" className={s.stackHead} data-allow-all>
-      <Text size="xs" fw={700} c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>
+      <Text size="xs" fw="var(--mantine-font-weight-bold)" c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>
       <div className={s.allowAll}><ActionButton act={act} params={params} went={went} /></div>
     </Group>
   );
@@ -217,9 +217,9 @@ function AutoOff({ act, line }: { act: Action; line: string }) {
     <Failed error={error} onClose={clear}>
       <button type="button" className={s.auto} title={line} aria-label={`${line} · ${label}`} disabled={busy} onClick={() => void send()}
         data-island-auto>
-        <NamedIcon name="bolt" fallback="A" size={14} />
+        <NamedIcon name="bolt" fallback="A" size="xs" />
         <span>{t('Auto mode')}</span>
-        <NamedIcon name="x" fallback="x" size={12} />
+        <NamedIcon name="x" fallback="x" size="xs" />
       </button>
     </Failed>
   );
@@ -229,15 +229,15 @@ function AutoOff({ act, line }: { act: Action; line: string }) {
 // went folds it.
 function NoteCard({ line, className, onDone }: { line: Line; className?: string; onDone: () => void }) {
   return (
-    <Stack gap={8} className={className} data-island-note={line.kind} data-tone={line.tone}>
-      <Group gap={6} wrap="nowrap" align="flex-start">
-        <NamedIcon name={line.icon} fallback={line.title} size={16} />
-        <Stack gap={2}>
-          <Text size="sm" fw={650}>{line.title}</Text>
+    <Stack gap="xs" className={className} data-island-note={line.kind} data-tone={line.tone}>
+      <Group gap="xs" wrap="nowrap" align="flex-start">
+        <NamedIcon name={line.icon} fallback={line.title} size="sm" />
+        <Stack gap="3xs">
+          <Text size="sm" fw="var(--mantine-font-weight-medium)">{line.title}</Text>
           {line.text && <Text size="sm" c="var(--deck-text-2)" className="deck-wrap">{line.text}</Text>}
         </Stack>
       </Group>
-      <Group gap={6}>{(line.actions ?? []).map((a, i) => <ActionButton key={i} act={{ ...a, primary: true }} went={onDone} />)}</Group>
+      <Group gap="xs">{(line.actions ?? []).map((a, i) => <ActionButton key={i} act={{ ...a, primary: true }} went={onDone} />)}</Group>
     </Stack>
   );
 }

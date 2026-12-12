@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconArrowRight, IconCheck, IconChevronRight, IconPointFilled } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './list.module.css';
+import { Compact } from './Block';
 import { formatted, moment, relative, show, tagColor, when } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
@@ -226,6 +227,7 @@ function mark(it: Item) {
 export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item; big?: boolean; quiet?: boolean; max?: number; later?: () => void; lettered?: boolean; small?: boolean }) {
   const { t } = useTranslation();
   const ctx = useBlockContext();
+  const compact = useContext(Compact);
   const answer = it.questions ? it.actions?.find((a) => a.input) : undefined;
   const own = isOpener(it.actions);
   // The button that opens goes: a click on the line opens it, the chevron at its end says so.
@@ -245,7 +247,7 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
   ) : mark(it);
   const since = it.since ? when(it.since) : undefined;
   return (
-    <div className={s.item} data-item data-tone={it.tone} data-big={big || undefined} data-marked={marked ? true : undefined}
+    <div className={s.item} data-item data-tone={it.tone} data-compact={compact || undefined} data-big={big || undefined} data-marked={marked ? true : undefined}
       title={since && moment(since)} {...opens}>
       {!small && (it.cover ? <Cover cover={it.cover} className={s.cover} /> : lettered && <Letter title={it.title} className={s.cover} />)}
       <Group gap="xs" wrap="nowrap" align="flex-start" className={s.head}>

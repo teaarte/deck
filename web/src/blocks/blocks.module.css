@@ -8,17 +8,15 @@
 }
 
 .screenTitle {
-  font-size: calc(var(--mantine-font-size-xl) * 1.45);
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  font-size: var(--mantine-h2-font-size);
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: var(--mantine-h2-line-height);
 }
 
 .blockTitle {
-  font-size: calc(var(--mantine-font-size-md) * 1.08);
-  font-weight: 700;
-  letter-spacing: -0.012em;
-  line-height: 1.3;
+  font-size: var(--mantine-h4-font-size);
+  font-weight: var(--mantine-font-weight-bold);
+  line-height: var(--mantine-h4-line-height);
 }
 
 .grid {
@@ -39,7 +37,7 @@
 }
 
 .grid > .cell:has(> [data-stat-block]) {
-  flex: 1 1 170px;
+  flex: 1 1 calc(var(--deck-cell) * 0.7);
 }
 
 .grid > .cell:has(> [data-span='2']) {
@@ -57,12 +55,12 @@
 }
 
 .cols > .cell {
-  flex: 1 1 300px;
+  flex: 1 1 calc(var(--deck-cell) * 1.25);
   min-width: 0;
 }
 
 .cols > .cell:has(> [data-span='2']) {
-  flex: 1.4 1 380px;
+  flex: 1.4 1 calc(var(--deck-cell) * 1.6);
 }
 
 /* Numbers side by side stand two a line on a phone, the last odd one across, smaller and without their icon. */
@@ -76,14 +74,14 @@
   }
 
   .cols > .cell > [data-stat-block] {
-    padding: 10px 12px;
+    padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
 
     & > span:first-child {
       display: none;
     }
 
     & [data-stat] {
-      font-size: 20px;
+      font-size: var(--mantine-font-size-xl);
     }
 
     & [data-stat-description] {
@@ -151,7 +149,7 @@
 
 @media (prefers-contrast: more) {
   .block {
-    box-shadow: 0 0 0 1px var(--mantine-color-text);
+    border: 1px solid var(--mantine-color-text);
   }
 }
 
@@ -182,7 +180,7 @@
 .small {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--mantine-spacing-2xs);
   min-width: 0;
 }
 
@@ -221,7 +219,7 @@
 .fold {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mantine-spacing-xs);
   width: 100%;
   border-radius: var(--mantine-radius-sm);
 }
@@ -238,4 +236,35 @@
 
 .fold[data-fold='open'] .foldChevron {
   transform: rotate(90deg);
+}
+
+/* A description stands close under its block's title. */
+.under {
+  margin-top: calc(var(--mantine-spacing-2xs) * -1);
+}
+
+/* A screen of compact blocks, as Today: the screen and its grid at one small gap, the screen's head on the first
+   block's title line, which leaves it room. spec: SCR-023 */
+:global([data-screen]):has(> .grid > .cell > [data-compact]) {
+  position: relative;
+  gap: var(--mantine-spacing-xs);
+}
+
+.grid:has(> .cell > [data-compact]) {
+  gap: var(--mantine-spacing-xs);
+}
+
+:global([data-screen]):has(> .grid > .cell > [data-compact]) > :global([data-screen-head]) {
+  position: absolute;
+  top: var(--mantine-spacing-xs);
+  right: var(--mantine-spacing-sm);
+  z-index: var(--deck-layer-float);
+}
+
+.grid > .cell:not(:empty) > [data-compact] :is(.fold, :global([data-block-head])) {
+  padding-right: var(--deck-control-md);
+}
+
+.grid > .cell:not(:empty) ~ .cell > [data-compact] :is(.fold, :global([data-block-head])) {
+  padding-right: 0;
 }

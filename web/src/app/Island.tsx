@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
 import { openTopic } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
-import { useDeckWidget } from '../lib/widget';
+import { useWidget } from '../lib/widget';
 import { run } from '../screen/press';
 import { ActionButton, actionIcon } from '../ui/actions/ActionButton';
 import { Failed } from '../ui/actions/Failed';
@@ -50,6 +50,9 @@ const keepShown = (ids: number[]) => {
   try { localStorage.setItem(SHOWN, JSON.stringify(ids.slice(-200))); } catch { /* a private window keeps none */ }
 };
 
+// ISLAND is the input of deck's island widget, which the dock reads too.
+export const ISLAND = { widget: 'island' };
+
 // TODAY is Today's address with no parameters, the one its panel shows away from it.
 const TODAY: Route = { screen: 'cockpit' };
 
@@ -60,7 +63,7 @@ export function Island() {
   const phone = usePhone();
   const today = useToday();
   tally('island');
-  const { parts, actions } = useDeckWidget<Parts>('island');
+  const { value: parts, actions } = useWidget<Parts>(ISLAND);
   // grown is the stack of asks unfolded; went are the asks answered or set aside until asks_list reads them gone.
   const [grown, setGrown] = useState(false);
   const [went, setWent] = useState<number[]>([]);

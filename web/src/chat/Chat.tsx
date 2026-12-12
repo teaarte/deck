@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
-import { IconArrowUpRight, IconCornerUpLeft, IconPlayerPlay, IconSparkles } from '@tabler/icons-react';
+import { Button, Portal, Stack, Text, UnstyledButton } from '@mantine/core';
+import { IconArrowUpRight, IconCornerUpLeft } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { chatData, type ChatData } from './chatData';
 import type { ChatValue } from '../lib/catalog.gen';
-import { liveRead } from '../lib/live';
-import type { Message } from '../lib/protocol.gen';
-import { widgetParts, widgetTopics } from '../lib/widget';
+import { useWidget } from '../lib/widget';
 import { Port, type BlockPort } from '../screen/port';
 import { run } from '../screen/press';
+import { Unread } from '../screen/ScreenView';
 import { Pending } from '../ui/Pending';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { AskCard } from '../ui/AskCard';
@@ -31,8 +30,6 @@ import { useTopics } from './useTopics';
 import { useVoiceState } from './voiceStore';
 
 const NOTHING: Record<string, boolean> = {};
-
-const ICONS: Record<string, typeof IconSparkles> = { sparkles: IconSparkles, 'player-play': IconPlayerPlay };
 
 // Empty is a topic without messages: Deki at rest, what to do, and what the module of the screen can be asked; while
 // no model can answer, that and the way to add an account instead.
@@ -58,16 +55,13 @@ function Empty({ suggest, put, access }: { suggest: ChatData['suggest']; put: (t
       <Text size="sm" c="dimmed" ta="center">{t('A task, a question or something to put into a module. {{name}} sees the screen you are on.', { name })}</Text>
       {suggest.length > 0 && (
         <Stack gap={8} w="100%" mt={4}>
-          {suggest.map((x) => {
-            const Icon = ICONS[x.icon];
-            return (
-              <UnstyledButton key={x.text} className={s.suggest} onClick={() => put(x.text)} data-suggest>
-                <span className={s.suggestIcon}>{Icon ? <Icon size={17} /> : <NamedIcon name={x.icon} fallback={x.text} size={17} />}</span>
-                <span className="deck-grow">{x.text}</span>
-                <IconArrowUpRight size={14} opacity={0.5} />
-              </UnstyledButton>
-            );
-          })}
+          {suggest.map((x) => (
+            <UnstyledButton key={x.text} className={s.suggest} onClick={() => put(x.text)} data-suggest>
+              <span className={s.suggestIcon}><NamedIcon name={x.icon} fallback={x.text} size={17} /></span>
+              <span className="deck-grow">{x.text}</span>
+              <IconArrowUpRight size={14} opacity={0.5} />
+            </UnstyledButton>
+          ))}
         </Stack>
       )}
     </Stack>
@@ -200,39 +194,30 @@ type Parts = { chat?: ChatValue; topics?: ChatValue; turn?: ChatValue };
 // ChatWidget is deck's chat widget, read while visible by its in: the topic picked, else the one the shell asks for,
 // else the newest; while the topic is empty, the module of the owner's screen, whose commands it suggests.
 export function ChatWidget({ visible = true }: { visible?: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const wish = useChatWish();
   // topic is the in picked: 0 a new topic, none the newest until it shows one.
   const [topic, setTopic] = useState<number>();
-  const [parts, setParts] = useState<Parts>();
-  const [error, setError] = useState('');
-  const [again, setAgain] = useState(0);
+  // input is the in last asked; it follows topic and project a render later, as they come of the read.
+  const inOf = (project?: string) => JSON.stringify({ ...(topic !== undefined ? { topic } : {}), ...(project ? { project } : {}) });
+  const [input, setInput] = useState(() => inOf(wish.screen.project));
   useEffect(() => {
     if (wish.topic === undefined) return;
     setTopic(wish.topic === 'new' ? 0 : wish.topic);
     tookTopic();
   }, [wish.topic]);
-  const shown = parts?.chat?.topic?.id;
+  const { value: parts, read, error, retry } = useWidget<Parts>({ widget: 'chat', in: input }, { partial: true, off: !visible });
+  const shown = parts.chat?.topic?.id;
   // The newest topic once shown stays, so a topic started elsewhere does not take its place.
   useEffect(() => { if (topic === undefined && shown) setTopic(shown); }, [shown]);
-  const empty = !parts?.chat?.messages?.length;
+  const empty = !parts.chat?.messages?.length;
   const project = empty ? wish.screen.project : undefined;
-  const input = JSON.stringify({ ...(topic !== undefined ? { topic } : {}), ...(project ? { project } : {}) });
-  useEffect(() => {
-    if (!visible) return;
-    return liveRead<Message>('deck.widget_get', { widget: 'chat', in: input }, (m) => {
-      setError('');
-      setParts((was) => ({ ...was, ...widgetParts<Parts>(m) }));
-    }, (e) => setError((e as Error).message), widgetTopics, true);
-  }, [visible, input, i18n.language, again]);
+  const now = inOf(project);
+  useEffect(() => setInput(now), [now]);
   const port = useMemo<BlockPort>(() => ({
     press: (a, given, key) => run(given ? { ...a, params: { ...a.params, ...given } } : a, key),
     read: (kind, c = {}) => { if (kind === 'in' && typeof c.topic === 'number') setTopic(c.topic); },
   }), []);
-  if (!parts) {
-    return error
-      ? <Alert color="red" title={t('The screen could not be shown')} data-screen-error>{error}<div><Button size="xs" variant="light" mt="xs" onClick={() => setAgain((n) => n + 1)}>{t('Retry')}</Button></div></Alert>
-      : <Pending text={t('Loading…')} lines={6} />;
-  }
+  if (!read) return error ? <Unread error={error} retry={retry} /> : <Pending text={t('Loading…')} lines={6} />;
   return <Chat value={chatData(parts.topics, parts.turn, parts.chat)} port={port} />;
 }

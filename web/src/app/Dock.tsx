@@ -3,10 +3,11 @@ import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCalendarStats, IconHome, IconLayoutGrid, IconSettings, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { entryHref } from '../apps/Apps';
-import { useLiveRead } from '../hooks/useLiveRead';
 import { useMenuData, type MenuEntry } from '../hooks/useMenu';
+import { useWidget } from '../lib/widget';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
+import { ISLAND } from './Island';
 import { ModuleMark } from './ModuleHead';
 import { href, onDesktop, usePlace } from './router';
 import { enter, flip, leave, play } from '../motion/animate';
@@ -19,9 +20,6 @@ const ITEM = 48;
 const LINE = 9;
 const PAD = 12;
 
-
-// Attention is what the dock reads of deck's one attention: its state, for Deki's pose.
-interface Attention { state: string; count: number }
 
 // waitsFirst orders the modules that wait for the owner before those that only run.
 const waitsFirst = (a: MenuEntry, b: MenuEntry) => Number(!!b.asks) - Number(!!a.asks);
@@ -190,7 +188,8 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const route = usePlace();
   const name = useMasterName();
   const mascot = useMascot();
-  const attention = useLiveRead<Attention>('deck.attention_get', {}, { state: 'idle', count: 0 });
+  // Deki's pose is the state of deck's one attention, which the island's widget reads.
+  const attention = useWidget<{ state: string }>(ISLAND).value.state ?? 'idle';
   const at = useRef<HTMLElement>(null);
   const room = useRoom(at);
   useFollow(at);
@@ -250,7 +249,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
       <span className={s.line} data-dock-line aria-hidden />
       <span onPointerEnter={(e) => { if (e.pointerType === 'mouse') setWake((n) => n + 1); }} className={s.slot}>
         <Item label={t('Talk to {{name}}', { name })} onClick={onChat} data={{ 'data-dock-deki': true, 'data-chat-toggle': true, 'aria-expanded': String(open) }}>
-          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention.state)} size={36} wake={wake} /> : <IconSparkles size={20} />}</span>
+          <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention)} size={36} wake={wake} /> : <IconSparkles size={20} />}</span>
         </Item>
       </span>
       <Gear current={(!route.project && !desktop) || (!!route.project && route.project === menu.master?.project)} />

@@ -12,6 +12,16 @@ import { useScreen } from './useScreen';
 
 type Shown = { store: Store; key: string; host?: ScreenHost };
 
+// Unread says a screen or a widget could not be shown, why, and reads it again on a press.
+export function Unread({ error, retry, stale }: { error: string; retry: () => void; stale?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <Alert color="red" title={t('The screen could not be shown')} mb={stale ? 'sm' : undefined} data-screen-error={stale ? undefined : true} data-screen-stale={stale || undefined}>
+      {error}<div><Button size="xs" variant="light" mt="xs" onClick={retry} data-screen-retry>{t('Retry')}</Button></div>
+    </Alert>
+  );
+}
+
 // ScreenView draws a screen of deck as the server describes it. While the next screen loads the one before stays,
 // so a move does not blink; a first screen shows the frame's lead and its skeleton, at once when a card grows into it.
 export const ScreenView = memo(function ScreenView({ route, visible = true }: { route: Route; visible?: boolean }) {
@@ -21,7 +31,7 @@ export const ScreenView = memo(function ScreenView({ route, visible = true }: { 
   tally('screen');
   const last = useRef<Shown>(undefined);
   const again = <Button size="xs" variant="light" mt="xs" onClick={retry} data-screen-retry>{t('Retry')}</Button>;
-  if (error) return <Alert color="red" title={t('The screen could not be shown')} data-screen-error>{error}<div>{again}</div></Alert>;
+  if (error) return <Unread error={error} retry={retry} />;
   if (store) last.current = { store, key, host };
   const shown = last.current;
   // A screen deck is slow to give says so, over the skeleton or the screen before.
@@ -34,8 +44,7 @@ export const ScreenView = memo(function ScreenView({ route, visible = true }: { 
     </div>
   );
   // A screen drawn whose read failed later stays, under why it may be out of date.
-  const old = stale && store && (
-    <Alert color="red" title={t('The screen could not be shown')} mb="sm" data-screen-stale>{stale}<div>{again}</div></Alert>);
+  const old = stale && store && <Unread error={stale} retry={retry} stale />;
   return (
     <div aria-busy={!store || undefined} data-screen-view>
       {late}

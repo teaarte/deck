@@ -20,6 +20,8 @@ export const isStep = (k: unknown): k is Step => typeof k === 'string' && k in s
 export const control = (k: Step) => worn(`control-${k}`, s.control[k]);
 export const icon = (k: Step) => worn(`icon-${k}`, s.icon[k]);
 export const stroke = `var(--deck-icon-stroke, ${s.stroke})`;
+// glyph sizes a Tabler icon at a step of the icon scale, in the one stroke.
+export const glyph = (k: Step) => ({ style: { width: icon(k), height: icon(k), strokeWidth: stroke } });
 
 const each = <K extends string, V>(o: Record<K, V>, f: (v: V, k: K) => string) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as V, k as K)])) as Record<K, string>;

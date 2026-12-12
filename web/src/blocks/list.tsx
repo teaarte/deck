@@ -3,7 +3,7 @@ import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconAlertCircle, IconArrowRight, IconCheck, IconChevronRight, IconPointFilled } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import s from './list.module.css';
-import { formatted, relative, show, tagColor, when } from '../lib/format';
+import { formatted, moment, relative, show, tagColor, when } from '../lib/format';
 import { useClock } from '../hooks/useClock';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
 import { Failed } from '../ui/actions/Failed';
@@ -24,7 +24,6 @@ import type { Action, Data } from '../lib/catalog.gen';
 import { useBlockContext } from '../screen/press';
 import { plain } from '../protocol/plain';
 import { Virtual } from '../ui/Virtual';
-import { locale } from '../lib/i18n';
 import { useRoute } from '../app/router';
 
 export type Item = NonNullable<Data['items']>[number];
@@ -233,9 +232,10 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
       {it.cover ? <Cover cover={it.cover} className={s.thumbCover} /> : <Letter title={it.title} className={s.thumbCover} />}
     </span>
   ) : mark(it);
+  const since = it.since ? when(it.since) : undefined;
   return (
     <div className={s.item} data-item data-tone={it.tone} data-big={big || undefined} data-marked={marked ? true : undefined}
-      title={it.since ? when(it.since)?.toLocaleString(locale()) : undefined} {...opens}>
+      title={since && moment(since)} {...opens}>
       {!small && (it.cover ? <Cover cover={it.cover} className={s.cover} /> : lettered && <Letter title={it.title} className={s.cover} />)}
       <Group gap={12} wrap="nowrap" align="flex-start">
         {marked}

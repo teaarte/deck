@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChatData } from './chatData';
 import type { Topic } from '../lib/catalog.gen';
-import { useMenuData } from '../hooks/useMenu';
+import { useMenuData } from '../screen/menu';
 import type { BlockPort } from '../screen/port';
 
 // MORE is the option that shows every topic; LAST how many the history shows before it.

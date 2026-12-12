@@ -6,7 +6,8 @@ import { IconArrowUp, IconCornerUpLeft, IconFileMusic, IconMapPin, IconMessagePl
 import { useTranslation } from 'react-i18next';
 import i18n from '../lib/i18n';
 import { onDesktop, usePlace } from '../app/router';
-import { entryOf, screenOf, useMenuData } from '../hooks/useMenu';
+import { entryOf, screenOf } from '../hooks/useMenu';
+import { useMenuData } from '../screen/menu';
 import s from './chat.module.css';
 import type { useAttachments } from '../hooks/useAttachments';
 import { useVoice } from './useVoice';

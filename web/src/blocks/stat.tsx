@@ -1,8 +1,7 @@
 import { Card, Text } from '@mantine/core';
 import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { toneColor, type Shown } from '../lib/format';
-import { locale } from '../lib/i18n';
+import { change as signed, toneColor, type Shown } from '../lib/format';
 import type { Data } from '../lib/catalog.gen';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
@@ -21,7 +20,7 @@ type Stated = Shown & { period?: string };
 // Change is the move of the value from the previous period, such as +12% for the week, in the tone of the stat.
 function Change({ change, period, tone }: { change: number; period?: string; tone?: string | null }) {
   const Trend = change < 0 ? IconTrendingDown : IconTrendingUp;
-  const pct = new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(change);
+  const pct = signed(change);
   return (
     <Text component="div" className={s.change} c={toneColor(tone) ?? 'dimmed'} data-stat-change={change}>
       {change !== 0 && <Trend size={14} aria-hidden />}<span>{pct}</span>{period && <span className={s.period}>{period}</span>}

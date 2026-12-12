@@ -5,7 +5,9 @@ import { Around } from '../blocks/around';
 import { Side } from '../blocks/side';
 import { dropParam, setParam, useParam, useRoute } from '../app/router';
 import { drawDialog } from '../screen/place';
-import { useMenuData, type Pulse } from '../hooks/useMenu';
+import type { Pulse } from '../hooks/useMenu';
+import { useMenuOf } from '../screen/menu';
+import { tally } from '../lib/tally';
 import type { ScreenProps } from '../lib/catalog.gen';
 import { DialogClose } from '../screen/dialogContext';
 import { ScreenLead, sideSlot } from '../screen/lead';
@@ -98,7 +100,9 @@ export function TabsBody({ p }: { p: NodeProps }) {
   const param = useContext(InTab) ? 'sub' : 'tab';
   const nodes = useNodes();
   const tabs = p.children.map((id) => ({ id, title: nodes[id]?.title ?? '', ...(nodes[id]?.props as { key?: string; icon?: string; count?: string } | undefined) }));
-  const { pulse } = useMenuData();
+  // Only the counts its tabs show draw it again, not a change of the rest of the menu.
+  const counts = useMenuOf((m) => tabs.map((t) => (t.count && COUNTS[t.count] ? COUNTS[t.count](m.pulse) : 0)).join(' ')).split(' ').map(Number);
+  tally('tabs');
   const keys = tabs.map((t) => t.key ?? t.title);
   const route = useRoute();
   const at = Math.max(0, keys.indexOf(route.params?.[param] ?? ''));
@@ -108,7 +112,7 @@ export function TabsBody({ p }: { p: NodeProps }) {
       {p.description && <Text size="sm" c="dimmed" mb="xs">{p.description}</Text>}
       <Tabs value={String(at)} onChange={(v) => setParam(param, v === '0' ? null : keys[Number(v)])} keepMounted={false}>
         <Tabs.List>{tabs.map((t, i) => {
-          const n = t.count && COUNTS[t.count] ? COUNTS[t.count](pulse) : 0;
+          const n = counts[i];
           return (
             <Tabs.Tab key={t.id} value={String(i)} data-tab={keys[i]} leftSection={t.icon ? <NamedIcon name={t.icon} fallback={t.title} size={16} /> : undefined}
               rightSection={n > 0 ? <Badge size="sm" circle color="red" data-tab-count={t.count}>{n}</Badge> : undefined}>{t.title}</Tabs.Tab>

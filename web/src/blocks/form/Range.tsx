@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
 import { Group, Input, NumberInput, Slider } from '@mantine/core';
 import { useElementSize } from '@mantine/hooks';
-import { locale } from '../../lib/i18n';
+import { number } from '../../lib/format';
 import type { Schema } from './schema';
 import s from './Range.module.css';
 
@@ -47,14 +47,13 @@ export function Range({ name, schema, label, value, readOnly, required, at, onVa
   const onGrid = (x: number) => !grid || Math.abs(round(x / step, 9) - Math.round(x / step)) < 1e-6;
   const marks = [...new Set(Array.isArray(schema.examples) ? schema.examples : [])]
     .filter((x): x is number => typeof x === 'number' && x >= lo && x <= hi && onGrid(x)).sort((a, b) => a - b);
-  const fmt = new Intl.NumberFormat(locale(), { maximumFractionDigits: digits });
   // A few marks are named, from the last back, each with room for its name beside the one named after it.
   const names = new Set<number>();
   if (marks.length <= MARKS && width > 0) {
     let after: number | undefined;
     for (const m of [...marks].reverse()) {
       const room = after === undefined ? Infinity : ((after - m) / (hi - lo)) * width;
-      if (after === undefined || room >= ((fmt.format(m).length + fmt.format(after).length) / 2) * CHAR + GAP) {
+      if (after === undefined || room >= ((number(m, digits).length + number(after, digits).length) / 2) * CHAR + GAP) {
         names.add(m);
         after = m;
       }
@@ -85,7 +84,7 @@ export function Range({ name, schema, label, value, readOnly, required, at, onVa
       {schema.description && <Input.Description>{schema.description}</Input.Description>}
       <Slider className={s.slider} data-named={names.size > 0 || undefined} data-empty={now === undefined || undefined}
         min={lo} max={hi} step={step} precision={digits} disabled={readOnly} value={now ?? lo} thumbSize={22} size="md"
-        label={(v) => fmt.format(v)} marks={marks.map((m) => ({ value: m, label: names.has(m) ? fmt.format(m) : undefined }))}
+        label={(v) => number(v, digits)} marks={marks.map((m) => ({ value: m, label: names.has(m) ? number(m, digits) : undefined }))}
         thumbLabel={label} onChange={(v) => onValue(pull(v))} onPointerDown={grab} data-range-slider />
     </div>
   );

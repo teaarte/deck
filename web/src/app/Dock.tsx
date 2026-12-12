@@ -3,7 +3,8 @@ import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconCalendarStats, IconHome, IconLayoutGrid, IconSettings, IconSparkles } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { entryHref } from '../apps/Apps';
-import { useMenuData, type MenuEntry } from '../hooks/useMenu';
+import type { MenuEntry } from '../hooks/useMenu';
+import { useMenuOf } from '../screen/menu';
 import { useWidget } from '../lib/widget';
 import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -184,7 +185,10 @@ function Item({ label, to, current, running, asks, onClick, children, data }: {
 // past what fits in one "+N", Deki and the gear. spec: SCR-039, DSCR-035
 export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: boolean; hidden?: boolean; onChat: () => void }) {
   const { t } = useTranslation();
-  const menu = useMenuData();
+  // The dock follows the modules, the pinned and the master, not the pulse of the menu.
+  const projects = useMenuOf((m) => m.projects);
+  const dock = useMenuOf((m) => m.dock);
+  const master = useMenuOf((m) => m.master?.project);
   const route = usePlace();
   const name = useMasterName();
   const mascot = useMascot();
@@ -196,10 +200,10 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
   const keyboard = useKeyboard(!!phone);
   // wake plays the mascot's motion again as the pointer comes.
   const [wake, setWake] = useState(0);
-  const byName = new Map(menu.projects.map((p) => [p.project ?? '', p]));
-  const pinned = menu.dock.map((n) => byName.get(n)).filter((p): p is MenuEntry => !!p);
-  const here = route.project && route.project !== menu.master?.project ? route.project : undefined;
-  const active = menu.projects.filter((p) => !menu.dock.includes(p.project ?? '') && (p.running || p.asks || p.project === here));
+  const byName = new Map(projects.map((p) => [p.project ?? '', p]));
+  const pinned = dock.map((n) => byName.get(n)).filter((p): p is MenuEntry => !!p);
+  const here = route.project && route.project !== master ? route.project : undefined;
+  const active = projects.filter((p) => !dock.includes(p.project ?? '') && (p.running || p.asks || p.project === here));
   const fixed = 3 + pinned.length;
   const slots = room ? Math.max(0, Math.floor((room - PAD - LINE * 2 + 4) / ITEM) - fixed) : active.length;
   const fits = active.length <= slots;
@@ -252,7 +256,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
           <span className={s.glyph}>{mascot ? <Deki pose={poseOf(attention)} size={36} wake={wake} /> : <IconSparkles size={20} />}</span>
         </Item>
       </span>
-      <Gear current={(!route.project && !desktop) || (!!route.project && route.project === menu.master?.project)} />
+      <Gear current={(!route.project && !desktop) || (!!route.project && route.project === master)} />
     </nav>
   );
 }
@@ -260,7 +264,7 @@ export function Dock({ phone, open, hidden, onChat }: { phone?: boolean; open: b
 // Gear is the menu of deck's screens: Today, menu_get's system groups and the arranging of the desktop. spec: SCR-040, DSCR-036
 function Gear({ current }: { current: boolean }) {
   const { t } = useTranslation();
-  const menu = useMenuData();
+  const system = useMenuOf((m) => m.system);
   const route = usePlace();
   const said = t('Menu');
   return (
@@ -275,7 +279,7 @@ function Gear({ current }: { current: boolean }) {
         <Menu.Item component="a" href={href({ screen: 'cockpit' })} leftSection={<IconCalendarStats size={16} />} data-gear-item="today">
           {t('Today')}
         </Menu.Item>
-        {menu.system.map((g) => (
+        {system.map((g) => (
           <div key={g.key} data-gear-group={g.key}>
             <Menu.Divider />
             {g.title && <Menu.Label>{g.title}</Menu.Label>}

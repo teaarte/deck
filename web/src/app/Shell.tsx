@@ -1,10 +1,11 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useState } from 'react';
 import { Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { tally } from '../lib/tally';
 import { openTopic, setChatScreen } from '../chat/chatStore';
 import { useFocusHandoff } from '../hooks/useFocusHandoff';
-import { entryOf, type Menu, MenuContext, screenOf, useMenu } from '../hooks/useMenu';
+import { entryOf, type Menu, screenOf, useMenu } from '../hooks/useMenu';
+import { setMenu } from '../screen/menu';
 import { usePhone } from '../hooks/usePhone';
 import { setLanguage } from '../lib/i18n';
 import { Apps } from '../apps/Apps';
@@ -38,6 +39,10 @@ export function Shell() {
   useEffect(() => titleCount(menu.pulse.notes ?? 0), [menu.pulse.notes]);
   useEffect(() => { if (menu.language) setLanguage(menu.language); }, [menu.language]);
   useEffect(() => preload(menu), [menu]);
+  // The parts of the screen follow the menu from its store, each by the part it reads: the first before they draw,
+  // a change before the page paints.
+  useState(() => setMenu(menu));
+  useLayoutEffect(() => setMenu(menu), [menu]);
   const phone = usePhone();
   const layout = useChatLayout(phone);
   const { chat, setChat, full } = layout;
@@ -62,7 +67,7 @@ export function Shell() {
   // A chat on the whole width leaves it at once: the screen shows under its slide.
   const wide = !phone && chat && full;
   return (
-    <MenuContext.Provider value={menu}>
+    <>
       <Backdrop />
       <div className={s.shell} data-full={wide || undefined} data-phone={phone || undefined} data-dragging={dragging || undefined}
         style={!phone ? { gridTemplateColumns: [!wide && 'minmax(0, 1fr)', side && (wide ? 'minmax(0, 1fr)' : 'auto')].filter(Boolean).join(' ') } : undefined}>
@@ -72,7 +77,7 @@ export function Shell() {
           onClose={() => { moveFocus('[data-chat-toggle]'); setChat(false); }} />
         <Island />
       </div>
-    </MenuContext.Provider>
+    </>
   );
 }
 

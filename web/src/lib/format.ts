@@ -14,8 +14,26 @@ const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/;
 // text is a value as plain text: an object as JSON, nothing as empty.
 export const text = (v: unknown): string => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
+// moment is a date with its time, in the locale and time zone of the device.
+export const moment = (d: Date): string => d.toLocaleString(locale());
+
+// day is the date of a time, in UTC for a day of the calendar; weekday says it short with its weekday and month.
+export const day = (d: Date, o: { utc?: boolean; weekday?: boolean } = {}): string =>
+  d.toLocaleDateString(locale(), { ...(o.utc ? { timeZone: 'UTC' } : {}), ...(o.weekday ? { weekday: 'short', day: 'numeric', month: 'short' } : {}) });
+
+// hour is the time of day of a time: hours and minutes, and seconds when asked.
+export const hour = (d: Date, seconds = false): string =>
+  d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) });
+
+// number is a number in the locale of the device with at most digits after the point.
+export const number = (n: number, digits = 2): string => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(n);
+
+// change is a move from a previous value as a signed percent, such as +12%.
+export const change = (n: number): string =>
+  new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(n);
+
 // show is a value as the owner reads it: a moment in the time of the device, the rest as text.
-export const show = (v: unknown): string => (typeof v === 'string' && MOMENT.test(v) ? new Date(v).toLocaleString(locale()) : text(v));
+export const show = (v: unknown): string => (typeof v === 'string' && MOMENT.test(v) ? moment(new Date(v)) : text(v));
 
 const ISO = /^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/;
 
@@ -37,7 +55,7 @@ export function relative(d: Date, now: number): string {
     if (Math.abs(n) < size) return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(Math.round(n), unit);
     n /= size;
   }
-  return d.toLocaleString(locale());
+  return moment(d);
 }
 
 function duration(s: number): string {
@@ -67,7 +85,7 @@ export function formatted(v: unknown, s: Shown, now = Date.now()): string {
   try {
     switch (s.format) {
       case 'number':
-        if (n !== undefined) return new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(n);
+        if (n !== undefined) return number(n);
         break;
       case 'compact':
         if (n !== undefined) return new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
@@ -88,12 +106,12 @@ export function formatted(v: unknown, s: Shown, now = Date.now()): string {
         break;
       case 'date': {
         const d = when(v);
-        if (d) return /^\d{4}-\d\d-\d\d$/.test(v as string) ? d.toLocaleDateString(locale(), { timeZone: 'UTC' }) : d.toLocaleDateString(locale());
+        if (d) return day(d, { utc: /^\d{4}-\d\d-\d\d$/.test(v as string) });
         break;
       }
       case 'datetime': {
         const d = when(v);
-        if (d) return d.toLocaleString(locale());
+        if (d) return moment(d);
         break;
       }
       case 'relative': {
@@ -111,6 +129,20 @@ export function formatted(v: unknown, s: Shown, now = Date.now()): string {
     // A currency the device does not know shows the value as it is.
   }
   return show(v);
+}
+
+// axis is a number on a chart's axis, compact, as $80K or 42%; cents stay on an axis of small sums.
+export function axis(v: number, s: Shown): string {
+  if (s.format === 'money' && s.currency) {
+    const small = Math.abs(v) > 0 && Math.abs(v) < 10;
+    try {
+      return new Intl.NumberFormat(locale(), { style: 'currency', currency: s.currency, notation: 'compact', maximumFractionDigits: small ? 2 : 1 }).format(v);
+    } catch {
+      // A currency the device does not know falls back to the number.
+    }
+  }
+  if (s.format === 'percent' || s.format === 'bytes' || s.format === 'duration') return formatted(v, s);
+  return formatted(v, { format: 'compact' });
 }
 
 // sentAt is when something was written or answered, in the time zone and locale of the device: the time alone today.

@@ -1,5 +1,4 @@
 import type { MenuGet } from '../lib/frame.gen';
-import { createContext, useContext } from 'react';
 import { useLiveRead } from './useLiveRead';
 
 // Menu is what deck.menu_get gives: the pulse, deck's screens, the projects of the side, the master and the foot.
@@ -10,7 +9,7 @@ export type Pulse = Menu['pulse'];
 export type MenuGroup = Menu['system'][number];
 export type ScreenLink = MenuEntry['screens'][number];
 
-const EMPTY: Menu = { pulse: { asks: 0, errors: 0, failed: 0, notes: 0 }, deck: { title: 'deck', screens: [] }, projects: [], system: [], language: '', dock: [] };
+export const EMPTY: Menu = { pulse: { asks: 0, errors: 0, failed: 0, notes: 0 }, deck: { title: 'deck', screens: [] }, projects: [], system: [], language: '', dock: [] };
 
 // entryOf is the entry of a project in the menu, deck's own without one.
 export const entryOf = (m: Menu, project?: string) =>
@@ -21,10 +20,6 @@ export const screenOf = (m: Menu, project: string | undefined, screen: string) =
   const e = entryOf(m, project);
   return [...(e?.screens ?? []), ...(e?.extra ?? [])].find((x) => x.name === screen);
 };
-
-// MenuContext is the menu the shell read, for the parts of a screen that count what it shows.
-export const MenuContext = createContext<Menu>(EMPTY);
-export const useMenuData = () => useContext(MenuContext);
 
 // useMenu is the menu of deck, kept fresh.
 export const useMenu = () => useLiveRead<Menu>('deck.menu_get', {}, EMPTY);

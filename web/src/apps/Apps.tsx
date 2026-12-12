@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { NavStatus } from '../app/NavStatus';
 import { dropParam, href, settled, useParam } from '../app/router';
 import { useLiveRead } from '../hooks/useLiveRead';
-import { useMenuData, type MenuEntry } from '../hooks/useMenu';
+import type { MenuEntry } from '../hooks/useMenu';
+import { useMenuOf } from '../screen/menu';
 import { useCover } from '../lib/covers';
 import type { Action } from '../lib/catalog.gen';
 import { formatted, nameHash } from '../lib/format';
@@ -166,7 +167,7 @@ export const Apps = memo(function Apps({ hidden = false }: { hidden?: boolean })
 // opens the placing, where a card moves to any cell, grows or shrinks, or goes onto another to make a folder.
 const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React.RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation();
-  const menu = useMenuData();
+  const projects = useMenuOf((m) => m.projects);
   const arrange = useParam('arrange');
   // Known from the first draw, so the cells do not shift once the query answers.
   const phone = useMediaQuery(NARROW, matchMedia(NARROW).matches, { getInitialValueInEffect: false });
@@ -182,13 +183,13 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
   const cols = Math.max(2, Math.floor((width + cell.gap) / (cell.min + cell.gap)));
   const saved = useLiveRead<Saved>('deck.layout_get', { columns: cols }, EMPTY, !mounted);
   // An empty desktop offers the starters in place of the empty grid.
-  const starters = saved !== EMPTY && !menu.projects.length ? saved.starters ?? [] : [];
+  const starters = saved !== EMPTY && !projects.length ? saved.starters ?? [] : [];
   // held are the folders of the modules as the owner moved them, kept until deck gives the layout of the last save.
   const [held, setHeld] = useState<Record<string, string>>();
   const inFolder = held ?? foldersOf(saved);
   const named = (p: MenuEntry) => p.project ?? '';
-  const folders = [...new Set(menu.projects.map(named).filter((id) => inFolder[id]).map((id) => inFolder[id]))];
-  const ids = [...folders.map((f) => FOLDER + f), ...menu.projects.map(named).filter((id) => !inFolder[id])];
+  const folders = [...new Set(projects.map(named).filter((id) => inFolder[id]).map((id) => inFolder[id]))];
+  const ids = [...folders.map((f) => FOLDER + f), ...projects.map(named).filter((id) => !inFolder[id])];
   const [placing, setPlacing] = useState(arrange === '1');
   const [moved, setMoved] = useState<Cell[]>();
   // failed is why the last save of the tiles failed; a button's own failure shows beside it.
@@ -219,7 +220,7 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
     q.left++;
     const save = saved.save;
     // The modules of folders the menu shows go with the save; deck keeps those of paused modules itself.
-    const shown = new Set(menu.projects.map(named));
+    const shown = new Set(projects.map(named));
     const cards = [...next.map(({ i, ...c }) => ({ id: i, ...c })),
       ...Object.entries(into).filter(([id]) => shown.has(id)).map(([id, f]) => ({ id, in: f, x: 0, y: 0, w: 1, h: 1 }))];
     q.queue = q.queue.then(async () => {
@@ -268,7 +269,7 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
   };
   // unfold deletes a folder: its modules go back to the first free cells, none lost.
   const unfold = (name: string) => {
-    const freed = menu.projects.map(named).filter((id) => inFolder[id] === name);
+    const freed = projects.map(named).filter((id) => inFolder[id] === name);
     keep(returned(cells.filter((c) => c.i !== FOLDER + name), freed, cols),
       Object.fromEntries(Object.entries(inFolder).filter(([, f]) => f !== name)));
   };
@@ -394,12 +395,12 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
             }}
             onResizeStop={(layout, _, item) => place(layout, item)}>
             {cells.map((c) => {
-              const p = menu.projects.find((x) => x.project === c.i);
+              const p = projects.find((x) => x.project === c.i);
               if (c.i.startsWith(FOLDER)) {
                 const name = c.i.slice(FOLDER.length);
                 return (
                   <div key={c.i} data-cell={c.i}>
-                    <FolderTile name={name} modules={menu.projects.filter((m) => inFolder[named(m)] === name)}
+                    <FolderTile name={name} modules={projects.filter((m) => inFolder[named(m)] === name)}
                       onOpen={() => { if (Date.now() - dragged.current > 400) setShown(name); }}
                       extra={placing && <CardMenu id={c.i} of={name === OFF ? t(OFF) : name} size={{ w: c.w, h: c.h, cols, onSize: resize }} opened={menuOf === c.i} onOpened={setMenuOf}
                         folder={name} onRename={(to) => rename(name, to)} onDelete={() => unfold(name)} />} />
@@ -417,7 +418,7 @@ const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root: React
           </GridLayout>
         )}
       </div>
-      <FolderOpen name={shown} placing={placing} modules={menu.projects.filter((m) => shown && inFolder[named(m)] === shown)}
+      <FolderOpen name={shown} placing={placing} modules={projects.filter((m) => shown && inFolder[named(m)] === shown)}
         onOut={out} onClose={() => setShown(undefined)} />
     </div>
   );

@@ -1,6 +1,7 @@
 import { Group } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { entryOf, isPlace, placesOf, useMenuData } from '../hooks/useMenu';
+import { entryOf, isPlace, placesOf } from '../hooks/useMenu';
+import { useMenuData } from '../screen/menu';
 import { usePhone } from '../hooks/usePhone';
 import { ModuleHead, ModuleMore } from './ModuleHead';
 import { NamedIcon } from '../ui/NamedIcon';

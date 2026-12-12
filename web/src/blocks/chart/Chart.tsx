@@ -2,9 +2,8 @@ import { BarChart, LineChart } from '@mantine/charts';
 import { Paper, Text } from '@mantine/core';
 import '@mantine/charts/styles.css';
 import { useLook } from '../../theme/look';
-import { formatted, show, when, type Shown } from '../../lib/format';
+import { axis, day, formatted, hour, moment, show, when, type Shown } from '../../lib/format';
 import type { ChartValue } from '../../lib/catalog.gen';
-import { locale } from '../../lib/i18n';
 
 // SERIES are the colors of the series after the first, which takes the accent of the device.
 const SERIES = ['orange', 'teal', 'grape', 'yellow', 'cyan', 'pink', 'lime', 'indigo'];
@@ -13,22 +12,6 @@ const SERIES = ['orange', 'teal', 'grape', 'yellow', 'cyan', 'pink', 'lime', 'in
 function times(xs: unknown[]): number[] | undefined {
   const ds = xs.map(when);
   return xs.length && ds.every(Boolean) ? ds.map((d) => d!.getTime()) : undefined;
-}
-
-// short is a value on the y axis: compact, as $80K or 42%.
-function short(v: number, s: Shown): string {
-  try {
-    if (s.format === 'percent') return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1 }).format(v);
-    if (s.format === 'money' && s.currency) {
-      // Cents stay on an axis of small sums, which would all read $0 rounded.
-      const small = Math.abs(v) > 0 && Math.abs(v) < 10;
-      return new Intl.NumberFormat(locale(), { style: 'currency', currency: s.currency, notation: 'compact', maximumFractionDigits: small ? 2 : 1 }).format(v);
-    }
-    if (s.format === 'bytes' || s.format === 'duration') return formatted(v, s);
-  } catch {
-    // A currency the device does not know falls back to the number.
-  }
-  return new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 }
 
 const DAY = 86400000;
@@ -66,7 +49,7 @@ function wide(values: number[], s: Shown): number {
   ruler.font = `14px ${getComputedStyle(document.body).fontFamily}`;
   const lo = Math.min(...values), hi = Math.max(...values);
   const span = hi - lo || Math.abs(hi) || 1;
-  const labels = [lo - span * 0.1, lo, (lo + hi) / 2, hi, hi + span * 0.1].map((v) => short(v, s));
+  const labels = [lo - span * 0.1, lo, (lo + hi) / 2, hi, hi + span * 0.1].map((v) => axis(v, s));
   return Math.ceil(Math.max(...labels.map((l) => ruler!.measureText(l).width))) + 12;
 }
 
@@ -77,11 +60,9 @@ export function Chart({ value, kind, s, h = 260 }: { value: ChartValue; kind?: s
   const span = ms && ms.length > 1 ? Math.max(...ms) - Math.min(...ms) : 0;
   // A date without a time is a day of the calendar, not midnight of Greenwich: it is shown in UTC.
   const days = value.x.every((x) => typeof x === 'string' && x.length === 10);
-  const zone = days ? { timeZone: 'UTC' } : {};
-  const tick = (v: number) => {
-    const d = new Date(v);
-    return span < 2 * 86400000 && !days ? d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(locale(), zone);
-  };
+  const tick = (v: number) => (span < 2 * DAY && !days ? hour(new Date(v)) : day(new Date(v), { utc: days }));
+  // at is the time of a point in its tooltip: a day of the calendar, or a moment.
+  const at = (v: number) => (days ? day(new Date(v), { utc: true }) : moment(new Date(v)));
   const data = value.x.map((x, i) => {
     const row: Record<string, unknown> = { x: ms && kind !== 'bar' ? ms[i] : ms ? tick(ms[i]) : show(x), details: value.details?.[i] };
     value.series.forEach((sr, j) => { row['s' + j] = sr.values[i] ?? null; });
@@ -95,18 +76,18 @@ export function Chart({ value, kind, s, h = 260 }: { value: ChartValue; kind?: s
   const common = {
     h, data, dataKey: 'x', series, withLegend: series.length > 1,
     valueFormatter: (v: number) => formatted(v, s),
-    yAxisProps: { domain: kind === 'bar' ? undefined : ['auto', 'auto'], tickFormatter: (v: number) => short(v, s), width: wide(values, s) },
+    yAxisProps: { domain: kind === 'bar' ? undefined : ['auto', 'auto'], tickFormatter: (v: number) => axis(v, s), width: wide(values, s) },
     xAxisProps: ms && kind !== 'bar'
       ? { type: 'number' as const, scale: 'time' as const, domain: ['dataMin', 'dataMax'], tickFormatter: tick, ticks, minTickGap: 16 }
       : undefined,
     tooltipProps: {
       ...(ms && kind !== 'bar'
-        ? { labelFormatter: (v: unknown) => (days ? new Date(v as number).toLocaleDateString(locale(), zone) : new Date(v as number).toLocaleString(locale())) }
+        ? { labelFormatter: (v: unknown) => at(v as number) }
         : {}),
       // A point with details says them under its values, such as what each model spent that day.
       ...(value.details ? { content: ({ label, payload }: { label?: unknown; payload?: readonly { payload?: Record<string, unknown> }[] }) => (
         <Details label={label} payload={payload} series={series} format={(v: number) => formatted(v, s)}
-          title={ms && kind !== 'bar' && typeof label === 'number' ? (days ? new Date(label).toLocaleDateString(locale(), zone) : new Date(label).toLocaleString(locale())) : show(label)} />
+          title={ms && kind !== 'bar' && typeof label === 'number' ? at(label) : show(label)} />
       ) } : {}),
     },
   };

@@ -7,7 +7,7 @@ import { Markdown } from '../ui/Markdown';
 import { plain } from '../protocol/plain';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
-import { locale } from '../lib/i18n';
+import { moment } from '../lib/format';
 import { usePhone } from '../hooks/usePhone';
 
 const none: Action = {};
@@ -96,7 +96,7 @@ function Document({ value }: { value: DocumentValue }) {
               {value.revisions.map((r) => (
                 <Group key={r.revision} gap="xs" justify="space-between" wrap="nowrap" data-revision={r.revision}>
                   <Text size="xs" className="deck-wrap">
-                    #{r.revision} · {r.author} · {new Date(r.created_at).toLocaleString(locale())}{r.reason ? ' · ' + r.reason : ''}
+                    #{r.revision} · {r.author} · {moment(new Date(r.created_at))}{r.reason ? ' · ' + r.reason : ''}
                   </Text>
                   {r.revert && <Revert act={r.revert} revision={r.revision} />}
                 </Group>

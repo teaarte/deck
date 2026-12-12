@@ -75,13 +75,17 @@ func TestRealBrowserAModuleIsPinnedFromItsCard(t *testing.T) {
 	b.eval(`(document.querySelector('[data-placing-done]').click(), '')`)
 	b.until("no menu left after Done", `!document.querySelector('[data-apps][data-placing]') && !document.querySelector('[data-card-menu], [data-card-pin]')`)
 
-	// A touch held on a card opens the placing with the card's menu, its pin first.
-	b.eval(`(() => { const r = document.querySelector('[data-cell="beta"] [data-app]').getBoundingClientRect();
-		document.querySelector('[data-cell="beta"] [data-app]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+	// A touch held on a card opens the placing with the card's menu, its pin first; a touch fires its pointer and touch events.
+	b.eval(`(() => { const el = document.querySelector('[data-cell="beta"] [data-app]'), r = el.getBoundingClientRect();
+		const at = { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+		el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true, ...at }));
+		const touch = new Touch({ identifier: 1, target: el, ...at });
+		el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [touch], targetTouches: [touch], changedTouches: [touch] }));
 		return '' })()`)
 	b.until("a long touch opens the card's menu", `document.querySelector('[data-apps][data-placing]') && document.querySelector('[data-card-menu-list="beta"] [data-card-pin="beta"]')?.innerText.trim() === '`+ru["Pin to dock"]+`'
 		&& document.querySelector('[data-card-menu-list="beta"] [data-size]')`)
-	b.eval(`(document.querySelector('[data-apps]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' })), '')`)
+	b.eval(`(document.querySelector('[data-apps]').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' })),
+		document.querySelector('[data-apps]').dispatchEvent(new TouchEvent('touchend', { bubbles: true })), '')`)
 	b.shot("pins-touch")
 	b.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), '')`)
 	b.until("the menu closed", `!document.querySelector('[data-card-menu-list]')`)

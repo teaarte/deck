@@ -51,7 +51,7 @@ export function openTopic(topic: number | 'new', draft?: string) {
 // useChatPanel is whether the chat panel is open, kept on the device, and its switch; a topic asked opens it.
 export function useChatPanel() {
   const [open, setOpen] = useLocalStorage({ key: 'deck-chat-open', defaultValue: false, getInitialValueInEffect: false });
-  const asked = useStore(wish).topic !== undefined;
+  const asked = useStore(wish, (w) => w.topic !== undefined);
   useEffect(() => { if (asked) setOpen(true); }, [asked]);
   return { open, setOpen };
 }

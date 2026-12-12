@@ -915,7 +915,8 @@ func TestRealBrowserChatRepliesWithAQuote(t *testing.T) {
 	b.until("the mark gone once its animation ends", fmt.Sprintf(`!document.querySelector('[data-message-id="%d"]').hasAttribute('data-marked')`, original.ID))
 
 	// With the look's motion off the press scrolls the feed at once, no glide. spec: QUA-018
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), location.reload(), '')`)
+	b.keepLook(e, "motion", "off")
+	b.eval(`(location.reload(), '')`)
 	b.until("the cockpit held still", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-chat-toggle]')`)
 	if b.eval(`String(!!document.querySelector('[data-feed]'))`) != "true" {
 		b.eval(`(document.querySelector('[data-chat-toggle]').click(), '')`)

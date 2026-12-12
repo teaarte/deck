@@ -17,7 +17,7 @@ import { ModelMark } from './Turn';
 import { Shown } from './Shown';
 
 import { Thumb } from '../blocks/media/Thumb';
-import { glyph, px } from '../theme/scales';
+import { control, glyph } from '../theme/scales';
 
 const Media = lazy(() => import('../blocks/media/Media').then((m) => ({ default: m.Media })));
 const Lightbox = lazy(() => import('../blocks/media/Lightbox').then((m) => ({ default: m.Lightbox })));
@@ -55,7 +55,7 @@ function Told({ m, told }: { m: ChatMessage; told: Told }) {
   if (told.state === 'done' && m.text) {
     return (
       <div className={`${s.masterLine} ${s.toldDone}`} data-message="deck" data-message-id={m.id} data-told={told.state} data-tone={told.tone} data-avatar={mascot || undefined}>
-        {mascot && <span className={s.avatar}><DekiHead size={px.control.sm} /></span>}
+        {mascot && <span className={s.avatar}><DekiHead size={control('sm')} /></span>}
         <div data-told-result><Markdown text={m.text} /></div>
         <Group gap="2xs" mt="3xs" data-told-tools>
           {open}
@@ -231,7 +231,7 @@ export const Message = memo(function Message({ m }: { m: ChatMessage }) {
   }
   return (
     <div className={s.masterLine} data-message="master" data-message-id={m.id} data-avatar={mascot || undefined} data-shown={shown || undefined} tabIndex={-1} onClick={show}>
-      {mascot && <span className={s.avatar}><DekiHead size={px.control.sm} /></span>}
+      {mascot && <span className={s.avatar}><DekiHead size={control('sm')} /></span>}
       {m.text && <Markdown text={m.text} />}
       {m.block && <Shown b={m.block} />}
       {!!m.files?.length && <div className={s.made} data-message-files><Suspense><Media items={m.files} /></Suspense></div>}

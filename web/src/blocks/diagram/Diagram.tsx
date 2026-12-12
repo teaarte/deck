@@ -8,6 +8,8 @@ import { stroke } from '../../theme/scales';
 type Node = NonNullable<Data['items']>[number];
 
 const key = (v: unknown) => String(v);
+// ARROW is the size of a link's arrowhead in the units of the lines' drawing: art, not a size of the scales.
+const ARROW = 7;
 
 // layers puts a node that leads to others left of them, a source one column before its nearest target; a node with
 // no link stands apart.
@@ -99,7 +101,7 @@ export function Diagram({ items }: { items: Node[] }) {
         <div ref={map} className={s.map} data-links={paths.length}>
           <svg className={s.lines} aria-hidden>
             <defs>
-              <marker id="deck-diagram-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <marker id="deck-diagram-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth={ARROW} markerHeight={ARROW} orient="auto-start-reverse">
                 <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
               </marker>
             </defs>

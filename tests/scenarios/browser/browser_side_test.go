@@ -213,7 +213,7 @@ func TestRealBrowserTheChatSlidesIn(t *testing.T) {
 	b.until("reduced motion", `matchMedia('(prefers-reduced-motion: reduce)').matches`)
 	cut("with reduced motion")
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); }`})
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), '')`)
+	b.keepLook(e, "motion", "off")
 	b.open(b.base + "/?still=1#/")
 	b.until("the motion off", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-dock-deki]') && !matchMedia('(prefers-reduced-motion: reduce)').matches`)
 	cut("with the motion off")

@@ -151,11 +151,7 @@ func (b *playwright) eval(js string) string {
 // button Use of its item, any other part by the picker of its row; it waits until the page wears it.
 func (b *playwright) look(name, value string) {
 	b.t.Helper()
-	want := `'` + value + `'`
-	if name == "mascot" || name == "motion" {
-		want = fmt.Sprint(value == "on")
-	}
-	worn := `JSON.parse(localStorage.getItem('deck-look') ?? '{}').` + name + ` === ` + want
+	worn := lookWorn(name, value)
 	at := `page.locator('[data-table] tr', { hasText: '` + lookTitles[name] + `' }).locator('[data-pick]')`
 	pick := `await at.click(); await page.locator('[role=option][value="` + value + `"]:visible').click();`
 	if name == "theme" {
@@ -186,6 +182,23 @@ func (b *playwright) look(name, value string) {
 		if (!(await at.isVisible())) { await page.evaluate(() => { location.hash = '#/deck/settings?tab=Look' }); await at.waitFor(); }
 		` + pick + ` }`})
 	b.until(name+" "+value, worn)
+}
+
+// lookWorn is true once the page wears a part of the look and keeps it in its cache.
+func lookWorn(name, value string) string {
+	want := `'` + value + `'`
+	if name == "mascot" || name == "motion" {
+		want = fmt.Sprint(value == "on")
+	}
+	return `JSON.parse(localStorage.getItem('deck-look') ?? '{}').` + name + ` === ` + want
+}
+
+// keepLook puts a part of the look on this browser's device by deck.look_set, as the Look's table does, and waits until
+// the open page wears it.
+func (b *playwright) keepLook(e *harness.Env, name, value string) {
+	b.t.Helper()
+	e.Must("deck.look_set", map[string]any{"name": name, "value": value}, nil)
+	b.until(name+" "+value+" kept", lookWorn(name, value))
 }
 
 // lookShown is the table of the look drawn on the tab Look.

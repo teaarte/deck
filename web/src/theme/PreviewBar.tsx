@@ -1,22 +1,22 @@
 import { useEffect, useRef } from 'react';
-import { Button, Group, Text, useMantineColorScheme } from '@mantine/core';
+import { Button, Group, Text } from '@mantine/core';
 import { IconPalette } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { usePlace } from '../app/router';
 import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
+import { keepScheme } from './look';
 import { endPreview, shot, usePreview, useWorn } from './worn';
 import s from './preview.module.css';
 
-// PreviewBar says the page wears a theme of a link, not the one in use: Use puts it on this deck, Leave ends it, as
-// does a move to another screen; why Use failed shows under it.
+// PreviewBar says the page wears a theme of a link, not the one in use: Use puts it on this deck and its scheme on this
+// device, by deck's button; Leave ends it, as does a move to another screen; why Use failed shows under it.
 export function PreviewBar() {
   const { t } = useTranslation();
   const preview = usePreview();
   const worn = useWorn();
   const { busy, send, error, clear } = usePress(worn.use ?? {});
   const route = usePlace();
-  const { setColorScheme } = useMantineColorScheme();
   const at = useRef(`${route.project}/${route.screen}/${route.record}`);
   useEffect(() => {
     const now = `${route.project}/${route.screen}/${route.record}`;
@@ -25,9 +25,9 @@ export function PreviewBar() {
   }, [route.project, route.screen, route.record]);
   if ((!preview.theme && !preview.scheme) || shot) return null;
   const use = async () => {
-    const r = preview.theme && worn.use ? await send() : {};
+    const r = worn.use ? await send() : {};
     if (!r || r.error) return;
-    if (preview.scheme) setColorScheme(preview.scheme);
+    if (preview.scheme && worn.use) keepScheme(preview.scheme);
     endPreview();
   };
   return (

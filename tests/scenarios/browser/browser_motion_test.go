@@ -73,7 +73,8 @@ func TestRealBrowserReducedMotionIsOneSwitch(t *testing.T) {
 
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); }`})
 	b.until("motion again with the system's", `document.documentElement.dataset.deckMotion === 'on'`)
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), location.reload(), '')`)
+	b.keepLook(e, "motion", "off")
+	b.eval(`(location.reload(), '')`)
 	still("with the look's motion off", "b")
 }
 

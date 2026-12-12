@@ -11,7 +11,7 @@ import { play } from '../motion/animate';
 import { still } from '../motion/still';
 import s from './shell.module.css';
 import { widened, type useChatLayout } from './useChatLayout';
-import { glyph, px } from '../theme/scales';
+import { control, glyph } from '../theme/scales';
 
 type Layout = ReturnType<typeof useChatLayout>;
 
@@ -21,7 +21,10 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   phone: boolean; layout: Layout; onClose: () => void; onDragging: (on: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const grip = useResizable({ min: 280, maxRatio: 0.7, value: layout.width, onCommit: layout.setWidth, onDragging });
+  const aside = useRef<HTMLElement>(null);
+  // The panel is no narrower than its CSS, the side's width on the scales.
+  const least = () => (aside.current ? parseFloat(getComputedStyle(aside.current).minWidth) : 0) || 0;
+  const grip = useResizable({ min: least, maxRatio: 0.7, value: layout.width, onCommit: layout.setWidth, onDragging });
   const mascot = useMascot();
   const name = useMasterName();
   const live = useTurnLive();
@@ -30,7 +33,6 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   useEffect(() => { if (layout.chat) setOpened(true); }, [layout.chat]);
   const drawn = opened || layout.chat;
   const panel = drawn ? <ChatWidget visible={layout.chat} /> : null;
-  const aside = useRef<HTMLElement>(null);
   const was = useRef(layout.chat);
   const turn = useRef(0);
   const { leaving, setLeaving } = layout;
@@ -59,7 +61,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
       move.cancel();
     }, () => undefined);
   }, [layout.chat, phone]);
-  const mark = mascot ? <DekiHead size={px.control.sm} square /> : <span className={s.mark}><IconSparkles {...glyph('sm')} /></span>;
+  const mark = mascot ? <DekiHead size={control('sm')} square /> : <span className={s.mark}><IconSparkles {...glyph('sm')} /></span>;
   const title = (
     <Group gap="xs" wrap="nowrap" miw={0} fw="var(--mantine-font-weight-bold)">
       {mark}<span className={s.asideTitle}>{name}</span>
@@ -81,7 +83,7 @@ export function ChatPanel({ phone, layout, onClose, onDragging }: {
   const edge = (side: string) => `max(var(--deck-gap), env(safe-area-inset-${side}))`;
   const out = leaving ? { position: 'absolute', top: 'var(--deck-gap)', bottom: 'var(--deck-gap)', right: edge('right'), ...(full ? { left: edge('left'), width: 'auto' } : {}) } as const : {};
   return (
-    <aside ref={aside} className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - 440px))`, display: layout.chat || leaving ? undefined : 'none', ...out }}
+    <aside ref={aside} className={`${s.panel} ${s.aside}`} style={{ width: `min(${grip.width}px, calc(100vw - var(--deck-control-lg) * 10))`, display: layout.chat || leaving ? undefined : 'none', ...out }}
       data-chat-panel={layout.chat || undefined} data-panel data-surface="panel">
       <div className={s.grip} {...grip.props} data-dragging={grip.dragging || undefined} role="separator" aria-orientation="vertical" aria-label={t('Width of the chat')} />
       <div className={s.asideHead}>

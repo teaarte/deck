@@ -12,7 +12,7 @@ import { Glyph } from '../ui/Glyph';
 import { Logo } from '../ui/logo/Logo';
 import { usePress } from '../ui/actions/usePress';
 import s from './chat.module.css';
-import { glyph, px, type Step } from '../theme/scales';
+import { control, glyph, type Step } from '../theme/scales';
 
 type TurnValue = NonNullable<ChatData['turn']>;
 
@@ -72,8 +72,8 @@ export function Turn({ turn }: { turn: TurnValue }) {
       <div className={s.turnHead} data-turn-head data-live={running || undefined} data-open={open || undefined}>
         <UnstyledButton className={s.turnFold} disabled={!more} onClick={() => setOpen(!open)} aria-expanded={more ? open : undefined} data-turn-fold={more || undefined}>
           <span className={s.turnMark}>
-            {!mascot ? <Glyph busy={running} /> : running || turn.waits ? <Deki pose={actPose(turn.now.act)} size={px.control.xs} />
-              : <DekiHead size={px.control.xs} />}
+            {!mascot ? <Glyph busy={running} /> : running || turn.waits ? <Deki pose={actPose(turn.now.act)} size={control('xs')} />
+              : <DekiHead size={control('xs')} />}
           </span>
           <Text size="sm" fw="var(--mantine-font-weight-medium)" truncate className="deck-grow" c={running && !turn.waits ? undefined : toneColor(turn.tone)} data-turn-now data-act={turn.now.act}>{turn.now.text}</Text>
           {running && !Number.isNaN(started) && <Text size="xs" c="dimmed" className={s.turnFact} data-turn-timer>{clock(Math.max(0, (tick - started) / 1000))}</Text>}

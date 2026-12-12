@@ -102,7 +102,7 @@ export function TopicBar({ value, topics, model, setModel }: {
         renderOption={({ option, checked }) => option.value === MORE
           ? <Text size="sm" c="var(--mantine-primary-color-filled)" fw="var(--mantine-font-weight-medium)" data-topics-more>{option.label}</Text>
           : <TopicLine topic={topics.topicOf(option.value)} label={option.label} checked={!!checked} icon={topics.iconOf(topics.topicOf(option.value)?.project)} />}
-        searchable nothingFoundMessage={t('No topics')} maxDropdownHeight={420}
+        searchable nothingFoundMessage={t('No topics')} maxDropdownHeight="calc(var(--deck-control-sm) * 13)"
         comboboxProps={{ width: 340, position: 'bottom-start', styles: { dropdown: { maxWidth: 'calc(100vw - 16px)' } } }} />
       {picked?.opens && <Opens opens={picked.opens} />}
       {picked?.read && (

@@ -42,9 +42,7 @@ function sane(got: Partial<Look>): Look {
 // read is the look cached on this device.
 function read(): Look {
   try {
-    // A device of before kept its scheme in Mantine's key.
-    const scheme = localStorage.getItem('mantine-color-scheme-value') ?? undefined;
-    return sane({ scheme, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Partial<Look>);
+    return sane(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Look>);
   } catch {
     return DEFAULT;
   }
@@ -61,22 +59,30 @@ window.addEventListener('storage', (e) => {
 });
 export const useLook = () => useStore(look);
 
-// Part is a part of the look deck.look_list gives; own marks one this device set.
-interface Part { name: string; value: string; own: boolean }
+// Part is a part of the look deck.look_list gives: its value, the default where the device set none.
+interface Part { name: string; value: string }
 
-// useKeptLook follows the look deck keeps for this device while on and caches it; a part the device never set
-// keeps its cached value.
+// keep wears a look deck keeps for this device and caches it for the next load.
+function keep(l: Look) {
+  localStorage.setItem(KEY, JSON.stringify(l));
+  if (JSON.stringify(l) !== JSON.stringify(look.get())) show(l);
+}
+
+// keepScheme wears the color scheme a press just kept on this device before deck's read of it comes.
+export const keepScheme = (scheme: 'light' | 'dark') => keep({ ...look.get(), scheme });
+
+// useKeptLook follows the look deck keeps for this device while on: every part as deck gives it, the cache only
+// standing in before the first read. spec: SCR-028
 export function useKeptLook(on: boolean) {
   useEffect(() => on ? liveRead<Part[]>('deck.look_list', {}, (parts) => {
-    const got: Record<string, unknown> = { ...look.get() };
-    for (const p of parts) if (p.own && p.name in got) got[p.name] = p.name === 'mascot' || p.name === 'motion' ? p.value === 'on' : p.value;
-    const l = sane(got as Partial<Look>);
-    localStorage.setItem(KEY, JSON.stringify(l));
-    if (JSON.stringify(l) !== JSON.stringify(look.get())) show(l);
+    const got: Record<string, unknown> = {};
+    for (const p of parts) got[p.name] = p.name === 'mascot' || p.name === 'motion' ? p.value === 'on' : p.value;
+    keep(sane(got as Partial<Look>));
   }) : undefined, [on]);
 }
 
-// schemes hands Mantine the color scheme of the look; the Look's table sets it, so Mantine's own set keeps nothing.
+// schemes hands Mantine the color scheme of the look; deck keeps it (the Look's table, a preview's Use), so Mantine's
+// own set keeps nothing.
 let unfollow: (() => void) | undefined;
 export const schemes: MantineColorSchemeManager = {
   get: () => look.get().scheme,

@@ -118,13 +118,13 @@ export function Deki({ pose, size, still, wake = 0 }: { pose: Pose; size: number
   );
 }
 
-// DekiHead is the face of the mascot in a round or rounded square, size pixels across: today's Deki's face, else the
-// frame of idle.
-export function DekiHead({ size, square }: { size: number; square?: boolean }) {
+// DekiHead is the face of the mascot in a round or rounded square, size across (a length of the scales): today's
+// Deki's face, else the frame of idle.
+export function DekiHead({ size, square }: { size: string; square?: boolean }) {
   const own = useSetting()?.frames?.idle;
   if (!useMascot()) return null;
   return (
-    <span className={s.head} style={{ width: size, height: size, borderRadius: `min(${square ? Math.round(size / 3) + 'px' : '50%'}, calc(var(--mantine-radius-default) * 100))` }}
+    <span className={s.head} style={{ width: size, height: size, borderRadius: `min(${square ? `calc(${size} / 3)` : '50%'}, calc(var(--mantine-radius-default) * 100))` }}
       data-deki="head" data-own={own ? true : undefined}>
       <img src={own ?? FACE} alt="" />
     </span>

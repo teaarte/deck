@@ -22,8 +22,10 @@ export const icon = (k: Step) => worn(`icon-${k}`, s.icon[k]);
 export const stroke = `var(--deck-icon-stroke, ${s.stroke})`;
 // glyph sizes a Tabler icon at a step of the icon scale, in the one stroke.
 export const glyph = (k: Step) => ({ style: { width: icon(k), height: icon(k), strokeWidth: stroke } });
-// px are the control and icon steps in px, for a part that takes a number.
-export const px = { control: s.control, icon: s.icon };
+// fold is the height a long text folds to under Show more, in lines of the text's size: a Spoiler takes a number and
+// scales it with the font itself.
+const lines = (n: number) => n * s.font.sm * s.line.sm;
+export const fold = { few: lines(3), some: lines(5), many: lines(6) };
 
 const each = <K extends string, V>(o: Record<K, V>, f: (v: V, k: K) => string) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v as V, k as K)])) as Record<K, string>;

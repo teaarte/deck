@@ -137,6 +137,8 @@ func (s *Service) images(ctx context.Context, ws int64, name string) map[string]
 type themeGetIn struct {
 	Name string `opt:"" desc:"The theme; the one in use without it"`
 	Lang string `opt:"" desc:"Language of the title, such as ru"`
+	// Scheme is the scheme a link previews the theme in, which its button Use keeps on the device.
+	Scheme string `opt:"" desc:"Previewed scheme"`
 }
 
 type lookView struct {
@@ -146,13 +148,17 @@ type lookView struct {
 	Revision int64 `json:"revision,omitempty"`
 	// Text is the JSON of the theme to start a change from.
 	Text string `json:"text"`
-	// Use is the button that puts it on the whole deck, on a theme not in use.
+	// Use is the button that puts it on the whole deck, on a theme not in use or previewed in a scheme.
 	Use *manifest.Press `json:"use,omitempty"`
 }
 
-// useButton puts a theme on the whole deck.
-func useButton(name string) *manifest.Press {
-	return manifest.Call("use", registry.Deck("theme_use"), map[string]any{"name": name})
+// useButton puts a theme on the whole deck and, given one, a color scheme on the device.
+func useButton(name, scheme string) *manifest.Press {
+	in := map[string]any{"name": name}
+	if scheme != "" {
+		in["scheme"] = scheme
+	}
+	return manifest.Call("use", registry.Deck("theme_use"), in)
 }
 
 func (s *Service) theme(ctx context.Context, act registry.Actor, in themeGetIn) (lookView, error) {
@@ -171,8 +177,8 @@ func (s *Service) theme(ctx context.Context, act registry.Actor, in themeGetIn) 
 	}
 	raw, _, _ := s.text(ctx, s.St.Q, act.Workspace, name)
 	v := lookView{Look: l, Current: name == cur, Revision: s.revision(ctx, act.Workspace, name), Text: string(raw)}
-	if !v.Current {
-		v.Use = useButton(name)
+	if !v.Current || in.Scheme != "" {
+		v.Use = useButton(name, in.Scheme)
 	}
 	return v, err
 }
@@ -216,7 +222,7 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 		if err != nil {
 			return nil, err
 		}
-		row := themeView{Name: n, Title: n, Current: n == cur, Builtin: theme.Builtin(n) != nil, Own: own, Use: useButton(n)}
+		row := themeView{Name: n, Title: n, Current: n == cur, Builtin: theme.Builtin(n) != nil, Own: own, Use: useButton(n, "")}
 		if t, err := theme.Parse(raw); err != nil {
 			row.Problems = []string{err.Error()}
 		} else {
@@ -351,7 +357,13 @@ func (s *Service) remove(ctx context.Context, act registry.Actor, in themeNameIn
 	return out, nil
 }
 
-func (s *Service) use(ctx context.Context, act registry.Actor, in themeNameIn) (any, error) {
+type themeUseIn struct {
+	Name   string `desc:"Theme"`
+	Scheme string `enum:"light|dark" opt:"" desc:"Scheme kept on this device"`
+}
+
+// use puts a theme on the whole deck: a theme new to it gives the device its accent; a scheme given is the device's.
+func (s *Service) use(ctx context.Context, act registry.Actor, in themeUseIn) (any, error) {
 	raw, _, err := s.text(ctx, s.St.Q, act.Workspace, in.Name)
 	if err != nil {
 		return nil, err
@@ -363,9 +375,18 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeNameIn) (
 	if err != nil {
 		return nil, registry.Invalid("%v", err)
 	}
+	if in.Scheme != "" && act.Device == 0 {
+		return nil, registry.Refuse("the color scheme is kept for each device, and this call comes from none")
+	}
+	fresh := in.Name != s.Current(ctx, act.Workspace)
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		if act.Device != 0 && slices.Contains(theme.Palette.Accents, t.Accent) {
+		if act.Device != 0 && fresh && slices.Contains(theme.Palette.Accents, t.Accent) {
 			if err := settings.SetLook(ctx, q, act.Workspace, act.Device, "accent", t.Accent); err != nil {
+				return err
+			}
+		}
+		if in.Scheme != "" {
+			if err := settings.SetLook(ctx, q, act.Workspace, act.Device, "scheme", in.Scheme); err != nil {
 				return err
 			}
 		}
@@ -431,7 +452,7 @@ func (s *Service) themeCommands() []*registry.Command {
 			"Lists the themes of deck: the shipped ones and the owner's, which one is in use and what a check refuses in each.",
 			registry.Everyone, s.list).Brief("name", "title", "current").On(events.Documents, events.Settings),
 		registry.Read("theme_get", "Theme",
-			"Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.",
+			"Returns a theme as worn: CSS, fonts, density, mood, pictures and tokens by scheme (MCP Apps' style variables); the one in use without a name.",
 			registry.Everyone, s.theme).On(events.Documents, events.Settings, events.Files),
 		registry.Read("theme_format_get", "Theme format",
 			"Returns the JSON Schema of a theme with the catalog of its tokens, variables and classes.",
@@ -449,7 +470,7 @@ func (s *Service) themeCommands() []*registry.Command {
 			"Deletes the owner's theme; over a shipped one, the shipped one comes back.",
 			registry.OwnerSide, s.remove).Brings(registry.FromDeck).Stays(),
 		registry.Def("theme_use", "Use theme",
-			"Puts a theme on the whole deck.",
+			"Puts a theme on the whole deck; a scheme given stays on the calling device.",
 			registry.OwnerOnly, s.use).Stays(),
 	}
 }

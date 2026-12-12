@@ -148,13 +148,20 @@ func TestRealBrowserPushesTurnOnAndOff(t *testing.T) {
 		return `[...document.querySelectorAll('[data-block] button')].find((x) => x.offsetParent && x.innerText.trim() === '` + label + `')`
 	}
 	b.until("this device's button of pushes from deck", button("Get pushes here"))
-	// Chromium's push service is out of a test's reach: the browser's subscription stands in for it.
+	// Chromium's push service is out of a test's reach: a stand-in subscribes only by deck's key, as the service would.
+	var key struct{ Key string }
+	if e.Must("deck.push_key_get", nil, &key); key.Key == "" {
+		t.Fatal("deck gives the key of its pushes")
+	}
 	b.eval(`(() => { window.pushSub = null;
 		const make = () => ({ endpoint: 'https://push.example.com/send/test', getKey: (n) => new TextEncoder().encode(n).buffer,
 			unsubscribe: async () => { window.pushSub = null; return true } });
 		Notification.requestPermission = async () => 'granted';
 		PushManager.prototype.getSubscription = async () => window.pushSub;
-		PushManager.prototype.subscribe = async () => (window.pushSub = make());
+		PushManager.prototype.subscribe = async (o) => {
+			const k = btoa(String.fromCharCode(...new Uint8Array(o.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+			if (k !== '` + key.Key + `') throw new DOMException('not the key of deck: ' + k, 'InvalidAccessError');
+			return (window.pushSub = make()) };
 		return '' })()`)
 	pushed := func() []string {
 		var ds []struct {

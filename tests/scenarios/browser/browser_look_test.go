@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -31,8 +32,8 @@ const lookSizes = `(() => { const px = (sel, prop) => { const el = document.quer
 
 const lookReady = `document.querySelector('[data-chip]') && document.querySelector('[data-dock]') && document.querySelector('[data-stat]')`
 
-// TestRealBrowserLargeTextScalesEveryPart: large text grows chips, the dock and stats; icons load alone; a narrow table
-// wraps; warn has no triangle; one theme is not picked; icon buttons are 44px on touch: DECK_REAL_BROWSER=1.
+// TestRealBrowserLargeTextScalesEveryPart: the look is deck's; large text grows chips, the dock and stats; icons load
+// alone; a narrow table wraps; warn has no triangle; a preview's Use keeps its scheme; icon buttons are 44px on touch.
 func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -46,6 +47,8 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/p/look/main")
 	b.until("the stat, the chips and the dock", lookReady)
+	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), accent: 'teal' })), location.reload(), '')`)
+	b.until("a part the device never set worn as deck gives it, not as the cache had it", lookReady+` && `+lookWorn("accent", "coral"))
 	b.until("the block's icon loaded alone", `document.querySelector('[data-block-icon] [data-icon="notes"]')`)
 	if got := b.eval(`performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('tabler-nodes')).join(' ')`); got != "" {
 		t.Fatalf("the whole icon set loads: %s", got)
@@ -72,7 +75,8 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 	b.shot("look-default")
 
 	base := floats(t, b.eval(lookSizes))
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), font: 'large' })), location.reload(), '')`)
+	b.keepLook(e, "font", "large")
+	b.eval(`(location.reload(), '')`)
 	b.until("the screen in large text", lookReady+` && getComputedStyle(document.documentElement).getPropertyValue('--mantine-scale').trim() === '1.15'`)
 	large := floats(t, b.eval(lookSizes))
 	for i, part := range []string{"a chip's padding", "the dock", "a stat's value"} {
@@ -82,7 +86,7 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 	}
 	b.shot("look-large")
 
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), font: 'small' })), '')`)
+	b.keepLook(e, "font", "small")
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const s = await page.context().newCDPSession(page);
 		await s.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await page.reload(); }`})
 	b.until("a touch screen in small text", lookReady+` && matchMedia('(pointer: coarse)').matches && getComputedStyle(document.documentElement).getPropertyValue('--mantine-scale').trim() === '0.9'`)
@@ -94,6 +98,19 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 		t.Fatal("the screen shows no icon button to measure")
 	}
 	b.shot("look-touch")
+
+	b.open(b.base + "/?scheme=dark#/p/look/main")
+	b.until("the preview of the dark scheme", `document.documentElement.dataset.mantineColorScheme === 'dark' && document.querySelector('[data-preview="use"]')`)
+	b.eval(`(document.querySelector('[data-preview="use"]').click(), '')`)
+	b.until("Use keeps the link's scheme on this device", `!document.querySelector('[data-preview-bar]') && document.documentElement.dataset.mantineColorScheme === 'dark' && `+lookWorn("scheme", "dark"))
+	type part struct {
+		Name, Value string
+		Own         bool
+	}
+	var parts []part
+	if e.Must("deck.look_list", nil, &parts); !slices.Contains(parts, part{"scheme", "dark", true}) {
+		t.Fatalf("deck keeps the scheme Use put on: %+v", parts)
+	}
 
 	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the one theme named", `[...document.querySelectorAll('[data-item]')].some((x) => x.innerText.includes('Juce'))`)

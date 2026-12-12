@@ -81,7 +81,7 @@ func TestRealBrowserACustomBlockWearsTheThemesRadius(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/p/web/main")
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ font: 'large' })), '')`)
+	b.keepLook(e, "font", "large")
 	b.open(b.base + "/#/p/web/main")
 	b.until("the custom block", `document.querySelector('[data-custom]')`)
 	root := func(v string) string {

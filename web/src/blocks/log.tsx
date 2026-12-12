@@ -15,7 +15,7 @@ import { scroller } from '../ui/Virtual';
 import { Markdown } from '../ui/Markdown';
 import { plain } from '../protocol/plain';
 import s from './log.module.css';
-import { glyph } from '../theme/scales';
+import { fold, glyph } from '../theme/scales';
 
 type Line = NonNullable<Data['lines']>[number];
 
@@ -38,7 +38,7 @@ function Raw({ text, mark }: { text: string; mark: string }) {
   const { t } = useTranslation();
   const v = laidOut(text);
   return (
-    <Spoiler maxHeight={132} showLabel={t('Show more')} hideLabel={t('Show less')}>
+    <Spoiler maxHeight={fold.many} showLabel={t('Show more')} hideLabel={t('Show less')}>
       <Code block {...{ [mark]: '' }} data-json={v.json || undefined} className="deck-pre">{v.text}</Code>
     </Spoiler>
   );
@@ -224,7 +224,7 @@ function OneLine({ l, end, k }: { l: Line; end?: Line; k: string }) {
         {l.text && (l.kind === 'message' || l.kind === 'deck') && <CopyText text={l.text} data-log-copy />}
       </Group>
       {l.text && (l.kind === 'message' ? <Markdown text={l.text} />
-        : l.kind === 'thought' ? <Spoiler maxHeight={72} showLabel={t('Show more')} hideLabel={t('Show less')}><Text size="sm" c="dimmed" fs="italic" className="deck-pre">{l.text}</Text></Spoiler>
+        : l.kind === 'thought' ? <Spoiler maxHeight={fold.few} showLabel={t('Show more')} hideLabel={t('Show less')}><Text size="sm" c="dimmed" fs="italic" className="deck-pre">{l.text}</Text></Spoiler>
         : <Raw text={l.text} mark="data-tool-input" />)}
     </Stack>
   );

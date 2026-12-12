@@ -1834,3 +1834,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   changes one part of it, and `deck.theme_use` from a device gives that device the theme's accent. Settings → Look and
   the pushes of Settings → Devices are deck's blocks; the block `appearance` is gone.
   Modules: nothing.
+- 2026-12-12: `deck.theme_use` takes an optional `scheme` (light or dark) that it keeps as the calling device's color
+  scheme, and gives the device the theme's accent only when the theme was not already in use; `deck.theme_get` takes
+  the `scheme` a link previews a theme in, and then gives its button Use with it, on the theme in use too.
+  Modules: nothing.

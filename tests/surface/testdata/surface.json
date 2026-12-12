@@ -20610,8 +20610,8 @@
     {
       "name": "deck.theme_get",
       "title": "Theme",
-      "description": "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.",
-      "tool": "Returns a theme as the client applies it: its CSS, fonts, radius, density, mood and pictures, and its tokens by scheme as values, named by MCP Apps' style variables; the one in use without a name.",
+      "description": "Returns a theme as worn: CSS, fonts, density, mood, pictures and tokens by scheme (MCP Apps' style variables); the one in use without a name.",
+      "tool": "Returns a theme as worn: CSS, fonts, density, mood, pictures and tokens by scheme (MCP Apps' style variables); the one in use without a name.",
       "callers": [
         "owner",
         "master",
@@ -20626,6 +20626,10 @@
           },
           "lang": {
             "description": "Language of the title, such as ru",
+            "type": "string"
+          },
+          "scheme": {
+            "description": "Previewed scheme",
             "type": "string"
           },
           "fields": {
@@ -20840,7 +20844,7 @@
         "files"
       ],
       "traits": [
-        "fields:fields,lang,name",
+        "fields:fields,lang,name,scheme",
         "read",
         "stays"
       ],
@@ -20950,8 +20954,8 @@
     {
       "name": "deck.theme_use",
       "title": "Use theme",
-      "description": "Puts a theme on the whole deck.",
-      "tool": "Puts a theme on the whole deck.",
+      "description": "Puts a theme on the whole deck; a scheme given stays on the calling device.",
+      "tool": "Puts a theme on the whole deck; a scheme given stays on the calling device.",
       "callers": [
         "owner"
       ],
@@ -20961,6 +20965,14 @@
           "name": {
             "description": "Theme",
             "type": "string"
+          },
+          "scheme": {
+            "description": "Scheme kept on this device",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -20969,7 +20981,7 @@
         "type": "object"
       },
       "traits": [
-        "fields:name",
+        "fields:name,scheme",
         "stays"
       ],
       "gate": {}

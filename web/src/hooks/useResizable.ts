@@ -1,14 +1,14 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
 // useResizable resizes a panel by a drag of its left edge: the width is local while the drag goes and is kept on
-// release; arrow keys step it. It stays between min and maxRatio of the window.
-export function useResizable({ min, maxRatio, value, onCommit, onDragging }: {
-  min: number; maxRatio: number; value: number; onCommit: (w: number) => void; onDragging?: (on: boolean) => void;
+// release; arrow keys step it. It stays between min, read as it goes, and maxRatio of the window.
+export function useResizable({ min: least, maxRatio, value, onCommit, onDragging }: {
+  min: () => number; maxRatio: number; value: number; onCommit: (w: number) => void; onDragging?: (on: boolean) => void;
 }) {
   const [live, setLive] = useState<number>();
   const from = useRef({ x: 0, w: 0 });
   const width = live ?? value;
-  const clamp = (w: number) => Math.round(Math.min(Math.max(min, window.innerWidth * maxRatio), Math.max(min, w)));
+  const clamp = (w: number, min = least()) => Math.round(Math.min(Math.max(min, window.innerWidth * maxRatio), Math.max(min, w)));
   const down = (e: PointerEvent) => {
     from.current = { x: e.clientX, w: width };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -34,6 +34,6 @@ export function useResizable({ min, maxRatio, value, onCommit, onDragging }: {
   return {
     width,
     dragging: live !== undefined,
-    props: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onKeyDown: key, tabIndex: 0, 'aria-valuenow': width, 'aria-valuemin': min },
+    props: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onKeyDown: key, tabIndex: 0, 'aria-valuenow': width, 'aria-valuemin': Math.round(least()) },
   };
 }

@@ -1,6 +1,7 @@
 package lint
 
 import (
+	"cmp"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -21,9 +22,16 @@ var (
 	plainVar = regexp.MustCompile(`var\(\s*--[\w-]+\s*\)`)
 	length   = regexp.MustCompile(`(?:^|[^\w.#-])-?(\d*\.?\d+)(px|rem|em|pt)\b`)
 	number   = regexp.MustCompile(`(?:^|[^\w.#-])-?(\d*\.?\d+)\b`)
-	jsxSize  = regexp.MustCompile(`(?:^|\s)(size|stroke|strokeWidth|radius|bdrs|offset|width|height|gap|rowGap|columnGap|p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|w|h|miw|mih|maw|mah|fz|fw|lh|zIndex)=(\{\{[^{}]*\}\}|\{[^{}]*\}|"[^"]*"|'[^']*')`)
+	jsxSize  = regexp.MustCompile(`(?:^|\s)(size|stroke|strokeWidth|radius|bdrs|offset|width|height|gap|rowGap|columnGap|p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|w|h|miw|mih|maw|mah|fz|fw|lh|zIndex|[a-z]\w*(?:Size|Width|Height))=(\{\{[^{}]*\}\}|\{[^{}]*\}|"[^"]*"|'[^']*')`)
 	jsxStyle = regexp.MustCompile(`\bstyles?=\{\{`)
-	jsKey    = regexp.MustCompile(`\b([a-zA-Z]+)\s*:\s*(-?\d*\.?\d+\b|'[^']*'|"[^"]*")`)
+	jsKey    = regexp.MustCompile(`\b([a-zA-Z]+)\s*:\s*(-?\d*\.?\d+\b|'[^']*'|"[^"]*"|` + "`[^`]*`" + `|[A-Za-z_$][\w$]*\b)`)
+	// numConst is a named number of a file, which a size prop or a style may stand for; art names its own.
+	numConst = regexp.MustCompile(`(?m)^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(-?\d*\.?\d+)\s*;`)
+	ident    = regexp.MustCompile(`[A-Za-z_$][\w$]*`)
+	// arithmetic is a value of names, numbers and operators alone, braced or not.
+	arithmetic = regexp.MustCompile(`^\{?[\w$\s+\-*/().]*\}?$`)
+	// templated is the expression in a template literal, not a size of its own.
+	templated = regexp.MustCompile(`\$\{[^}]*\}`)
 )
 
 // shadowFn takes the call of a filter's shadow off its arguments.
@@ -71,15 +79,21 @@ func SizedOf(root string, excepted []string) ([]Violation, error) {
 		if err != nil {
 			return err
 		}
-		files[rel] = nil
 		text := string(b)
-		add := func(at int, why string) {
-			found = append(found, place{file: rel, line: 1 + strings.Count(text[:at], "\n"), text: why})
+		files[rel] = nil
+		line := func(at int) int { return 1 + strings.Count(text[:at], "\n") }
+		named := map[string]string{}
+		for _, m := range numConst.FindAllStringSubmatchIndex(text, -1) {
+			named[text[m[2]:m[3]]] = text[m[4]:m[5]]
+			files[rel] = append(files[rel], span{name: text[m[2]:m[3]], from: line(m[0]), upto: line(m[1])})
+		}
+		add := func(at int, symbol, why string) {
+			found = append(found, place{file: rel, symbol: symbol, line: line(at), text: why})
 		}
 		if css {
-			sizedCSS(text, add)
+			sizedCSS(text, func(at int, why string) { add(at, "", why) })
 		} else {
-			sizedJS(text, tsx, add)
+			sizedJS(text, tsx, named, add)
 		}
 		return nil
 	})
@@ -184,18 +198,36 @@ func nonZero(value string) bool {
 
 func zero(n string) bool { return strings.Trim(n, "0.") == "" }
 
-// sizedJS adds the numeric size props of a component and the sizes of its inline style.
-func sizedJS(text string, tsx bool, add func(int, string)) {
+// resolved is a sum of names and numbers with the named numbers of its file put for their names, and the first name
+// it put; another value stays as it is.
+func resolved(value string, named map[string]string) (string, string) {
+	first := ""
+	if !arithmetic.MatchString(value) {
+		return value, ""
+	}
+	return ident.ReplaceAllStringFunc(value, func(id string) string {
+		n, ok := named[id]
+		if !ok {
+			return id
+		}
+		first = cmp.Or(first, id)
+		return n
+	}), first
+}
+
+// sizedJS adds the numeric size props of a component and the sizes of its inline style, a named number of the file
+// standing for its number; a size by a name carries the name, so an exception of art may name it.
+func sizedJS(text string, tsx bool, named map[string]string, add func(int, string, string)) {
 	if tsx {
 		for _, m := range jsxSize.FindAllStringSubmatchIndex(text, -1) {
-			value := text[m[4]:m[5]]
+			value, symbol := resolved(text[m[4]:m[5]], named)
 			own := nonZero(blank(value, strLiteral)) || ownLength(value, false)
 			if !strings.HasPrefix(value, "{") {
 				s := strings.Trim(value, `"'`)
 				own = ownLength(s, false) || strings.Trim(s, "0123456789.") == "" && !zero(s)
 			}
 			if own {
-				add(m[2], "a size prop of its own: take a key of the theme's scale")
+				add(m[2], symbol, "a size prop of its own: take a key of the theme's scale")
 			}
 		}
 	}
@@ -214,17 +246,22 @@ func sizedJS(text string, tsx bool, add func(int, string)) {
 		}
 		for _, k := range jsKey.FindAllStringSubmatchIndex(text[from:end], -1) {
 			key, value := text[from+k[2]:from+k[3]], text[from+k[4]:from+k[5]]
-			prop := kebab(key)
+			prop, symbol := kebab(key), ""
+			if ident.MatchString(value[:1]) {
+				if value, symbol = resolved(value, named); symbol == "" {
+					continue
+				}
+			}
 			switch {
-			case strings.HasPrefix(value, "'") || strings.HasPrefix(value, `"`):
-				value = blank(strings.Trim(value, `'"`), plainVar)
+			case strings.ContainsAny(value[:1], "'\"`"):
+				value = blank(blank(strings.Trim(value, "'\"`"), templated), plainVar)
 			case !sizedKey(prop):
 				continue
 			case !slices.Contains(unitless, prop):
 				value += "px"
 			}
 			if why := sizedValue(prop, value); why != "" {
-				add(from+k[0], why)
+				add(from+k[0], symbol, why)
 			}
 		}
 	}

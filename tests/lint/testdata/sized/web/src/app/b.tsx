@@ -7,3 +7,10 @@ export const F = () => <Box style={{ width: '100%', opacity: 1, flex: 1, zIndex:
 export const G = () => <Stack gap={{ base: 'xs', md: 8 }} mih={'2rem'} />;
 export const H = () => <Paper radius={12} bdrs={8} offset={6} width={24} height="32" strokeWidth={1.5} style={{ borderRadius: 12 }} />;
 export const I = () => <Paper radius="md" bdrs="sm" offset={0} width="100%" style={{ borderRadius: 'var(--deck-corner-block)' }} />;
+export const J = () => <Spoiler maxHeight={96} miw={0}><Table.ScrollContainer minWidth={300} thumbSize={22} /></Spoiler>;
+export const K = () => <Box style={{ width: `min(${w}px, calc(100vw - 440px))`, height: `${h}px`, flex }} />;
+const ROW = 36;
+const ART = 64;
+const MARKS = 6;
+export const L = () => <Box h={ROW} style={{ height: ROW, width: ART }} c={MARKS > 2 ? 'red' : 'blue'} />;
+export const M = () => <Image w={ART} h={MARKS ? 'auto' : undefined} />;

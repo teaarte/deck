@@ -120,10 +120,10 @@ func TestRealBrowserTheDock(t *testing.T) {
 	b.until("the dock back beside the chat", `!(`+dockGone+`)`)
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), mascot: false })), '')`)
+	b.keepLook(e, "mascot", "off")
 	b.open(b.base + "/?still=1#/")
 	b.until("Deki's icon without the mascot once its switch is off", `document.querySelector('[data-dock-deki] svg') && !document.querySelector('[data-dock] [data-deki]')`)
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look')), mascot: true })), '')`)
+	b.keepLook(e, "mascot", "on")
 
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.open(b.base + "/?phone=1#/")
@@ -334,7 +334,7 @@ func TestRealBrowserTheDockStaysStill(t *testing.T) {
 			t.Fatalf("in %s the dock's height and icons' boxes are the same on the desktop and a module's screen:\n%s\n%s", theme, desk, mod)
 		}
 	}
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), '')`)
+	b.keepLook(e, "motion", "off")
 	b.open(b.base + "/?still=1#/")
 	b.until("the desktop with the motion off", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-cell="tall"]') && `+settled)
 	if between, moving, _, from, to := smooth(sample("tall")); between != 0 || moving != 0 || to-from < 40 {

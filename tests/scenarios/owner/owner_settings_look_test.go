@@ -155,6 +155,21 @@ func TestTheLookIsDecksScreen(t *testing.T) {
 	if a, b := part(phone, "accent"), part(owner, "accent"); a.Value != "grape" || b.Value != "teal" {
 		t.Fatalf("a theme put on from the phone gives the phone its accent, not the browser: %+v %+v", a, b)
 	}
+	var got struct {
+		Name string
+		Use  *struct {
+			Command string
+			Params  map[string]any
+		}
+	}
+	owner.Must("deck.theme_get", map[string]any{"scheme": "dark"}, &got)
+	if got.Name != "paper" || got.Use == nil || got.Use.Command != "deck.theme_use" || got.Use.Params["scheme"] != "dark" {
+		t.Fatalf("a theme previewed in a scheme has its button Use with that scheme, the theme in use too: %+v %+v", got, got.Use)
+	}
+	owner.Must("deck.theme_use", map[string]any{"name": "paper", "scheme": "dark"}, nil)
+	if sc, a, p := part(owner, "scheme"), part(owner, "accent"), part(phone, "scheme"); sc.Value != "dark" || !sc.Own || a.Value != "teal" || p.Own {
+		t.Fatalf("Use with a scheme keeps it on the calling device alone, a theme already in use leaves its accent: %+v %+v %+v", sc, a, p)
+	}
 	owner.Refused("deck.look_set", map[string]any{"name": "font", "value": "huge"}, 422, "font is one of small, default, large")
 }
 

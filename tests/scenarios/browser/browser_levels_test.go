@@ -50,8 +50,8 @@ func (b *playwright) wears(what string, ws ...worn) {
 const hardLevels = `{"version": 1, "title": {"en": "Hard"}, "mood": "m", "roundness": 0,
   "tokens": {"shadow-color": "#000000", "shadow-offset": "4px 4px", "shadow-blur": "0", "shadow-spread": "0", "edge": "0 0 0 2px #000000"}}`
 
-// TestRealBrowserEveryShadowIsALevel: the dock, the chat, a card, a block, a dialog and a menu wear the edge, their kind's
-// level and corners; a hard recipe changes them all alike, roundness 0 squares them (SCR-028, DSCR-024).
+// TestRealBrowserEveryShadowIsALevel: the dock, the chat, a card, a block, a dialog, a menu and a filled button's hover
+// wear their kind's level, edge and corners; a hard recipe changes them all alike, roundness 0 squares them (SCR-028).
 func TestRealBrowserEveryShadowIsALevel(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -84,6 +84,9 @@ func TestRealBrowserEveryShadowIsALevel(t *testing.T) {
 	}
 
 	walk("juce")
+	if got := b.eval(`[...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => /^\.mantine-Button-root\[data-variant=.?filled.?\]:not\(:disabled\):hover$/.test(r.selectorText ?? '')).map((r) => r.style.boxShadow).join(' | ')`); got != "var(--mantine-shadow-md)" {
+		t.Fatalf("a filled button's hover lifts it to level 2, a shadow of the levels: %q", got)
+	}
 	if sm, md, lg := b.eval(levelOf("sm", "block")), b.eval(levelOf("md", "panel")), b.eval(levelOf("lg", "dialog")); sm == md || md == lg ||
 		strings.HasSuffix(sm, " 0px") || strings.HasSuffix(md, " 0px") {
 		t.Fatalf("juce's levels grow and its corners are round: %q %q %q", sm, md, lg)

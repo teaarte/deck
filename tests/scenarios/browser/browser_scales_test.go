@@ -110,7 +110,8 @@ func TestRealBrowserControlsShareOneHeight(t *testing.T) {
 	base := measure("default")
 	b.shot("scales-default")
 
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), font: 'large' })), location.reload(), '')`)
+	b.keepLook(e, "font", "large")
+	b.eval(`(location.reload(), '')`)
 	b.until("the screen in large text", `getComputedStyle(document.documentElement).getPropertyValue('--mantine-scale').trim() === '1.15'`)
 	open("the screen in large text")
 	large := measure("large")

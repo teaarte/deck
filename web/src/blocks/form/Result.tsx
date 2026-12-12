@@ -17,7 +17,7 @@ export function Result({ value, schema }: { value: unknown; schema?: Schema }) {
     const cols = schema?.items?.properties ? Object.keys(schema.items.properties)
       : [...new Set(value.flatMap((v) => Object.keys(v as object)))];
     return (
-      <Table.ScrollContainer minWidth={300}>
+      <Table.ScrollContainer minWidth="calc(var(--deck-control-sm) * 9)">
         <Table striped data-result="table">
           <Table.Thead><Table.Tr>{cols.map((c) => <Table.Th key={c}>{schema?.items?.properties?.[c]?.title || c}</Table.Th>)}</Table.Tr></Table.Thead>
           <Table.Tbody>

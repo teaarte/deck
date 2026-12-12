@@ -409,7 +409,8 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	look := func(w, h int, scheme, state string) {
 		t.Helper()
 		b.call("browser_resize", map[string]any{"width": w, "height": h})
-		b.eval(`(localStorage.setItem('mantine-color-scheme-value', '` + scheme + `'), location.hash = '#/', location.reload(), '')`)
+		b.keepLook(e, "scheme", scheme)
+		b.eval(`(location.hash = '#/', location.reload(), '')`)
 		b.until("the island "+state+" in "+scheme, `document.documentElement.dataset.mantineColorScheme === '`+scheme+`' && `+islandEl+
 			`?.dataset.island === '`+map[bool]string{true: "ask", false: "idle"}[state == "open"]+`' && `+islandStill)
 	}
@@ -504,7 +505,8 @@ func TestRealBrowserTheIslandIsACapsule(t *testing.T) {
 	}
 	cut("with reduced motion", "b")
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); }`})
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ ...JSON.parse(localStorage.getItem('deck-look') ?? '{}'), motion: false })), location.reload(), '')`)
+	b.keepLook(e, "motion", "off")
+	b.eval(`(location.reload(), '')`)
 	b.until("the motion off", `document.documentElement.dataset.deckMotion === 'off' && `+islandEl+`?.dataset.island === 'idle'`)
 	cut("with the motion off", "c")
 

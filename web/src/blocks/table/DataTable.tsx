@@ -68,7 +68,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
         <TextInput size="xs" mb="sm" maw="calc(var(--deck-control-sm) * 9)" leftSection={<IconSearch {...glyph('sm')} />} placeholder={t('Search')}
           value={v.query} onChange={(e) => v.search(e.currentTarget.value)} data-table-search />
       )}
-      <Table.ScrollContainer minWidth={narrow ? 0 : Math.min(NARROW, 150 * main.length + (acts ? (phone ? 56 : 140) : 0))}
+      <Table.ScrollContainer minWidth={narrow ? 0 : `calc(var(--deck-control-sm) * ${Math.min(22, 5 * main.length + (acts ? (phone ? 2 : 4) : 0))})`}
         type={windowed ? 'native' : undefined} data-table-scroll>
         <Table highlightOnHover verticalSpacing="sm" className={s.table} stickyHeader={windowed}>
           <Table.Thead>

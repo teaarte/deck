@@ -1,17 +1,19 @@
 import { useId, useRef } from 'react';
 import { Group, Input, NumberInput, Slider } from '@mantine/core';
-import { useElementSize } from '@mantine/hooks';
+import { useElementSize, useMergedRef } from '@mantine/hooks';
 import { number } from '../../lib/format';
 import type { Schema } from './schema';
+import { control } from '../../theme/scales';
 import s from './Range.module.css';
 
 // MARKS is how many marks a slider may name; past that they stand as dots.
 const MARKS = 6;
 // PULL is the part of the track near a mark within which a dragged thumb takes the mark.
 const PULL = 0.03;
-// CHAR is about the width of a character of the name of a mark, in pixels, and GAP the least room between two names.
-const CHAR = 7;
-const GAP = 10;
+// CHAR is about the width of a character of the name of a mark, and GAP the least room between two names, in ems of
+// the text, so they grow with the Look's font.
+const CHAR = 0.5;
+const GAP = 0.75;
 
 // Span is where a slider goes: its ends on the step grid inside the bounds, its step, and the digits its values keep.
 export type Span = { lo: number; hi: number; step: number; digits: number; grid: boolean };
@@ -42,18 +44,21 @@ export function Range({ name, schema, label, value, readOnly, required, at, onVa
   onValue: (v: number | undefined) => void;
 }) {
   const id = useId();
-  const { ref, width } = useElementSize();
+  const { ref: sized, width } = useElementSize();
+  const box = useRef<HTMLDivElement>(null);
+  const ref = useMergedRef(sized, box);
   const { lo, hi, step, digits, grid } = at;
   const onGrid = (x: number) => !grid || Math.abs(round(x / step, 9) - Math.round(x / step)) < 1e-6;
   const marks = [...new Set(Array.isArray(schema.examples) ? schema.examples : [])]
     .filter((x): x is number => typeof x === 'number' && x >= lo && x <= hi && onGrid(x)).sort((a, b) => a - b);
   // A few marks are named, from the last back, each with room for its name beside the one named after it.
   const names = new Set<number>();
-  if (marks.length <= MARKS && width > 0) {
+  if (marks.length <= MARKS && width > 0 && box.current) {
+    const em = parseFloat(getComputedStyle(box.current).fontSize);
     let after: number | undefined;
     for (const m of [...marks].reverse()) {
       const room = after === undefined ? Infinity : ((after - m) / (hi - lo)) * width;
-      if (after === undefined || room >= ((number(m, digits).length + number(after, digits).length) / 2) * CHAR + GAP) {
+      if (after === undefined || room >= ((number(m, digits).length + number(after, digits).length) / 2) * CHAR * em + GAP * em) {
         names.add(m);
         after = m;
       }
@@ -83,7 +88,7 @@ export function Range({ name, schema, label, value, readOnly, required, at, onVa
       </Group>
       {schema.description && <Input.Description>{schema.description}</Input.Description>}
       <Slider className={s.slider} data-named={names.size > 0 || undefined} data-empty={now === undefined || undefined}
-        min={lo} max={hi} step={step} precision={digits} disabled={readOnly} value={now ?? lo} thumbSize={22} size="md"
+        min={lo} max={hi} step={step} precision={digits} disabled={readOnly} value={now ?? lo} thumbSize={control('xs')} size="md"
         label={(v) => number(v, digits)} marks={marks.map((m) => ({ value: m, label: names.has(m) ? number(m, digits) : undefined }))}
         thumbLabel={label} onChange={(v) => onValue(pull(v))} onPointerDown={grab} data-range-slider />
     </div>

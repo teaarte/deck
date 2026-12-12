@@ -52,8 +52,9 @@ body {
   transform: scale(0.96);
 }
 
+/* A filled button's hover lifts it to level 2, as a card's hover. */
 .mantine-Button-root[data-variant='filled']:not(:disabled):hover {
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--button-bg, var(--mantine-primary-color-filled)) 70%, transparent);
+  box-shadow: var(--mantine-shadow-md);
   filter: saturate(1.1);
 }
 

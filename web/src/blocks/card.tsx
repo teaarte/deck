@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { CardValue, Data } from '../lib/catalog.gen';
 import { Actions } from '../ui/actions/Actions';
 import { Markdown } from '../ui/Markdown';
+import { fold } from '../theme/scales';
 import { Value } from '../ui/Value';
 import { plain } from '../protocol/plain';
 
@@ -46,7 +47,7 @@ export function Card({ d }: { d: Data }) {
           <Group key={f.label} gap="sm" wrap="nowrap" align="flex-start">
             <Text size="sm" c="dimmed" w="calc(var(--deck-control-sm) * 4)">{f.label}</Text>
             {long(f.value)
-              ? <Spoiler maxHeight={96} showLabel={t('Show more')} hideLabel={t('Show less')} miw={0} style={{ flex: 1 }} data-card-long>
+              ? <Spoiler maxHeight={fold.some} showLabel={t('Show more')} hideLabel={t('Show less')} miw={0} style={{ flex: 1 }} data-card-long>
                 <Text size="sm" component="div" className="deck-pre"><Value v={f.value} s={f} tone={f.tone} /></Text>
               </Spoiler>
               : <Text size="sm" component="div"><Value v={f.value} s={f} tone={f.tone} /></Text>}

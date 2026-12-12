@@ -58,17 +58,17 @@ put(worn.get());
 // useWear follows the theme in use, or the previewed one, and keeps the last one for the next load.
 export function useWear(on: boolean) {
   const lang = useTranslation().i18n.language;
-  const { theme } = usePreview();
+  const { theme, scheme } = usePreview();
   useEffect(() => {
     if (!on) return;
-    const input = { name: theme || undefined };
+    const input = { name: theme || undefined, scheme: scheme || undefined };
     return liveRead<Worn>('deck.theme_get', input, (w) => {
       if (!w) return;
-      if (!theme) localStorage.setItem(KEY, JSON.stringify(w));
+      if (!theme && !scheme) localStorage.setItem(KEY, JSON.stringify(w));
       put(w);
       worn.set(w);
     });
-  }, [on, lang, theme]);
+  }, [on, lang, theme, scheme]);
 }
 
 export const useWorn = () => useStore(worn);

@@ -57,7 +57,7 @@ func TestRealBrowserDekiAndMotion(t *testing.T) {
 		t.Fatalf("the card grows into the screen of its module and back: %q", got)
 	}
 
-	b.eval(`(localStorage.setItem('deck-look', JSON.stringify({ motion: false })), '')`)
+	b.keepLook(e, "motion", "off")
 	b.open(b.base + "/?still=1#/")
 	b.until("the tiles without motion", `document.documentElement.dataset.deckMotion === 'off' && document.querySelector('[data-app=picker]')`)
 	b.eval(`(() => { window.moves = []; const go = document.startViewTransition.bind(document);

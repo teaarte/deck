@@ -16,8 +16,8 @@ import (
 	"deck2/master"
 )
 
-// form gives a form the commands it can call with their schemas; on a record page the edit of the record
-// takes the schema of its collection, its values and the fields that do not change.
+// form gives a form the commands it can call with their schemas and the action of each; on a record page the edit
+// of the record takes the schema of its collection, its values and the fields that do not change.
 func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
 	v := &protocol.Form{Project: r.req.Project.Name}
 	cmds := []map[string]any{}
@@ -74,6 +74,8 @@ func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
 	}
 	for _, c := range cmds {
 		r.trCommand(c)
+		// The form presses its command by this action, its fields as the input.
+		c["action"] = &manifest.Press{Command: fmt.Sprint(c["name"])}
 	}
 	v.Commands = cmds
 	if len(cmds) == 1 && len(b.Values) > 0 {

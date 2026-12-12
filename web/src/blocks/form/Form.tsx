@@ -103,7 +103,7 @@ export function Form({ value }: { value: FormValue }) {
       const k = key.current.for(data);
       const sent = value.send?.input
         ? await press(ctx, value.send, { [value.send.input]: JSON.stringify(data) }, k)
-        : await press(ctx, { command: cmd.name }, data, k);
+        : await press(ctx, cmd.action, data, k);
       key.current.answered(sent.lost);
       if (sent.error) {
         const at = atFields(sent.error, fields);

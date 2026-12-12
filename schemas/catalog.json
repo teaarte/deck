@@ -225,7 +225,7 @@
         "span": {"enum": [1, 2, "full"], "default": "full"},
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
-        "data": {"$ref": "#/$defs/blockData", "description": "value: {commands: [{name, title, project, input, result}], values, fixed, readonly, record}"}
+        "data": {"$ref": "#/$defs/blockData", "description": "value: {commands: [{name, title, project, input, result, action}], values, fixed, readonly, record}"}
       }
     },
     "appearance": {
@@ -367,9 +367,10 @@
           "label": {"type": "string"}, "values": {"type": "array", "items": {"type": ["number", "null"]}}}}}}},
       "form": {"type": "object", "additionalProperties": false, "required": ["project", "commands"], "properties": {
         "project": {"type": "string"},
-        "commands": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "title", "input", "order"], "properties": {
+        "commands": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "title", "input", "order", "action"], "properties": {
           "name": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"}, "project": {"type": "string"},
-          "input": {"type": "object"}, "order": {"type": ["array", "null"], "items": {"type": "string"}}, "result": {}}}},
+          "input": {"type": "object"}, "order": {"type": ["array", "null"], "items": {"type": "string"}}, "result": {},
+          "action": {"$ref": "#/$defs/action", "description": "The button the form presses with its fields as the input"}}}},
         "values": {"type": "object"}, "fixed": {"type": "object", "description": "Values of fields the form does not show and sends as they are"}, "readonly": {"type": "array", "items": {"type": "string"}}, "record": {"type": "integer"}, "keep_open": {"deck_only": true, "type": "boolean"},
         "send": {"$ref": "#/$defs/action", "description": "How the form calls its command when not with its fields as the input: its params with the fields as the JSON of its input field"},
         "choices": {"type": "object", "description": "Values offered by field", "additionalProperties": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["value", "label"], "properties": {"value": {}, "label": {"type": "string"}, "note": {"type": "string", "description": "a short note of the value"}, "logo": {"type": "string", "description": "words naming its model or provider, whose mark the client draws"}, "icon": {"type": "string", "description": "the name of a Tabler icon of the value"}, "group": {"type": "string", "description": "the heading the value stands under"}}}}}}},

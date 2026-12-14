@@ -909,8 +909,8 @@
     {
       "name": "deck.assignment_set",
       "title": "Assign models",
-      "description": "Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or the master proposes an assignment this way, of any project, and the owner applies it with one button.",
-      "tool": "Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or the master proposes an assignment this way, of any project, and the owner applies it with one button.",
+      "description": "Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or Deki proposes an assignment this way, of any project, and the owner applies it with one button.",
+      "tool": "Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or Deki proposes an assignment this way, of any project, and the owner applies it with one button.",
       "callers": [
         "owner",
         "master",
@@ -920,7 +920,7 @@
         "additionalProperties": false,
         "properties": {
           "assignments": {
-            "description": "Several assignments at once instead of the fields above, as a JSON list of {role, project, command, models or model}: a module or the master waits for one yes of the owner for all of them",
+            "description": "Several assignments at once instead of the fields above, as a JSON list of {role, project, command, models or model}: a module or Deki waits for one yes of the owner for all of them",
             "format": "json",
             "type": "string"
           },
@@ -4545,7 +4545,7 @@
     },
     {
       "name": "deck.chat_send",
-      "title": "Tell the master",
+      "title": "Tell Deki",
       "description": "Sends the owner's message to the master in a chat topic, a new one when none is given; the master's reply comes into the same topic.",
       "tool": "Sends the owner's message to the master in a chat topic, a new one when none is given; the master's reply comes into the same topic.",
       "callers": [
@@ -11566,7 +11566,7 @@
             "type": "string"
           },
           "idle": {
-            "description": "The frame of idle: an upload, a stored file of the master, or results/\u003cname\u003e of the calling process",
+            "description": "The frame of idle: an upload, a stored file of Deki, or results/\u003cname\u003e of the calling process",
             "format": "file",
             "type": "string"
           },
@@ -13798,8 +13798,8 @@
     {
       "name": "deck.model_set",
       "title": "Set model",
-      "description": "Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
-      "tool": "Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
+      "description": "Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or Deki proposes a model this way; the owner adds it with one button.",
+      "tool": "Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or Deki proposes a model this way; the owner adds it with one button.",
       "callers": [
         "owner",
         "master",
@@ -17182,7 +17182,7 @@
             "type": "string"
           },
           "file": {
-            "description": "The picture: an upload, a stored file of the project or the master, or results/\u003cname\u003e of the calling process",
+            "description": "The picture: an upload, a stored file of the project or of Deki, or results/\u003cname\u003e of the calling process",
             "format": "file",
             "type": "string"
           },
@@ -19206,8 +19206,8 @@
     {
       "name": "deck.right_revoke",
       "title": "Revoke unused rights",
-      "description": "Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
-      "tool": "Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+      "description": "Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; Deki's rights stay, deck grants them.",
+      "tool": "Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; Deki's rights stay, deck grants them.",
       "callers": [
         "owner"
       ],
@@ -21037,7 +21037,7 @@
             "type": "string"
           },
           "file": {
-            "description": "The picture: an upload, a stored file of the master, or results/\u003cname\u003e of the calling process",
+            "description": "The picture: an upload, a stored file of Deki, or results/\u003cname\u003e of the calling process",
             "format": "file",
             "type": "string"
           },
@@ -21803,14 +21803,14 @@
             "type": "array"
           },
           "data": {
-            "description": "Modules whose data it reads through the commands of deck; * every module but the master",
+            "description": "Modules whose data it reads through the commands of deck; * every module but Deki",
             "items": {
               "type": "string"
             },
             "type": "array"
           },
           "modules": {
-            "description": "Modules whose commands it calls and where the commands of deck act for it, or one command of a module, as notes.add; * every module but the master",
+            "description": "Modules whose commands it calls and where the commands of deck act for it, or one command of a module, as notes.add; * every module but Deki",
             "items": {
               "type": "string"
             },
@@ -22602,7 +22602,7 @@
             "type": "string"
           },
           "file": {
-            "description": "The picture, with no text: an upload, a stored file of the project or the master, or results/\u003cname\u003e of the calling process",
+            "description": "The picture, with no text: an upload, a stored file of the project or of Deki, or results/\u003cname\u003e of the calling process",
             "format": "file",
             "type": "string"
           }

@@ -23,7 +23,7 @@ import (
 
 type projectCoverSetIn struct {
 	Project string `type:"project" desc:"Project name"`
-	File    string `type:"file" opt:"" desc:"The picture: an upload, a stored file of the project or the master, or results/<name> of the calling process"`
+	File    string `type:"file" opt:"" desc:"The picture: an upload, a stored file of the project or of Deki, or results/<name> of the calling process"`
 	Scheme  string `opt:"" enum:"light|dark" desc:"The color scheme the picture is for: light by default; a card shows the one of its scheme, or the other"`
 	Theme   string `opt:"" desc:"The theme the picture is drawn for, by name; for every theme without one. A card shows the cover of the theme in use, else one for every theme, else any"`
 	Remove  bool   `opt:"" desc:"Take the cover of the theme and scheme off instead; without a scheme both of the theme"`
@@ -124,7 +124,7 @@ func (s *Service) putPicture(ctx context.Context, act registry.Actor, p db.Proje
 type themeImageSetIn struct {
 	Theme  string `opt:"" desc:"Theme; else the worn one"`
 	Slot   string `enum:"backdrop|pattern" desc:"backdrop: the page behind everything, wide; pattern: a seamless tile repeated behind"`
-	File   string `type:"file" opt:"" desc:"The picture: an upload, a stored file of the master, or results/<name> of the calling process"`
+	File   string `type:"file" opt:"" desc:"The picture: an upload, a stored file of Deki, or results/<name> of the calling process"`
 	Scheme string `opt:"" enum:"light|dark" desc:"The color scheme the picture is for: light by default; a scheme without its own shows the other"`
 	Remove bool   `opt:"" desc:"Take the picture of the slot off instead; without a scheme both"`
 }
@@ -171,7 +171,7 @@ type widgetLayerSetIn struct {
 	Widget  string `opt:"" desc:"Widget name; the module's one widget without one"`
 	Size    string `desc:"A size of the widget, such as 2x2"`
 	Theme   string `opt:"" desc:"Theme; else the worn one"`
-	File    string `type:"file" desc:"The picture, with no text: an upload, a stored file of the project or the master, or results/<name> of the calling process"`
+	File    string `type:"file" desc:"The picture, with no text: an upload, a stored file of the project or of Deki, or results/<name> of the calling process"`
 }
 
 // layerSlot is the slot of the picture layer of a widget's card of a size.

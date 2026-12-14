@@ -8,7 +8,7 @@
       {"title": "Files", "icon": "files", "blocks": [
         {"type": "media", "title": "Modules", "icon": "folders", "span": "full", "path": "param.path ?? ''",
           "source": {"from": "deck.files_folder_list", "input": {"path": "=param.path ?? ''"}, "rows": "entries", "sort": "-dir"},
-          "description": "The folders of the modules: what each made and took, what it works by and what it keeps on disk; master is Deki's.",
+          "description": "The folders of the modules: what each made and took, what it works by and what it keeps on disk; the folder master/ is Deki's.",
           "empty": "The folder is empty",
           "item": {"file": "file ?? ''", "title": "name", "meta": "meta ?? ''", "cover": "cover", "icon": "icon ?? 'folder'"},
           "actions": [
@@ -26,8 +26,8 @@
             {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}}
           ]}
       ]},
-      {"title": "Master's documents", "icon": "file-text", "blocks": [
-        {"type": "media", "title": "Master's documents", "icon": "file-text", "span": "full",
+      {"title": "Deki's documents", "icon": "file-text", "blocks": [
+        {"type": "media", "title": "Deki's documents", "icon": "file-text", "span": "full",
           "source": {"from": "deck.files_folder_list", "input": {"path": "master/documents"}, "rows": "entries"},
           "description": "What it works by: its prompts, skills and scripts",
           "search": ["name"],

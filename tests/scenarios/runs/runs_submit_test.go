@@ -162,7 +162,7 @@ func TestDeckHandsTheMasterTheIncidentsAroundAProcess(t *testing.T) {
 }
 
 // TestAnIncidentTheMasterDoesNotTakeReachesTheOwner: with the master paused, an incident around a process is a note
-// of deck in the owner's feed, once, saying why the master did not take it.
+// of deck in the owner's feed, once, saying why Deki did not take it.
 func TestAnIncidentTheMasterDoesNotTakeReachesTheOwner(t *testing.T) {
 	t.Parallel()
 	fake := &harness.Fake{Submits: true, Script: func(ctx context.Context, c *harness.Call) provider.Result {
@@ -178,14 +178,14 @@ func TestAnIncidentTheMasterDoesNotTakeReachesTheOwner(t *testing.T) {
 	e.SaveScript("clips", "scripts/render.py", harness.ClipsRender)
 	failed := e.Start("clips", "revise", map[string]any{"record": e.Clip("b"), "note": "the sky"})
 	e.WaitState(failed, "error")
-	n := e.WaitNote("the master did not take it: it is paused")
+	n := e.WaitNote("Deki did not take it: it is paused")
 	if !strings.Contains(n.Text, fmt.Sprintf("process #%d of revise handed in its result, then closed as error", failed)) {
 		t.Fatalf("the note says what deck noticed: %+v", n)
 	}
 	e.Settle()
 	count := 0
 	for _, f := range e.Notes() {
-		if strings.Contains(f.Text, "the master did not take it") {
+		if strings.Contains(f.Text, "Deki did not take it") {
 			count++
 		}
 	}

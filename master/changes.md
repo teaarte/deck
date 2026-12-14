@@ -1879,3 +1879,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   paid>`. The work of the master names its module Deki (`project_title`, `places`, `serves`). `deck.spend_days_list`
   by provider gives the model as the owner reads it in `title`, and its `models` lines name models so.
   Modules: nothing.
+- 2026-12-15: deck's texts call the master Deki: `deck.chat_send` is titled "Tell Deki", the descriptions of
+  `deck.assignment_set`, `deck.model_set`, `deck.right_revoke` and the fields of pictures and tokens say Deki, and the
+  note of an incident the master does not take says "Deki did not take it".
+  Modules: nothing.

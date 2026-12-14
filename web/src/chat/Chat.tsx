@@ -12,7 +12,7 @@ import { Unread } from '../screen/ScreenView';
 import { Pending } from '../ui/Pending';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { AskCard } from '../ui/AskCard';
-import { Deki, useMascot, useMasterName } from '../ui/deki/Deki';
+import { Deki, useMascot, useMascotName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { QuestionPicker } from '../ui/QuestionPicker';
 import s from './chat.module.css';
@@ -41,7 +41,7 @@ const ART = 190;
 function Empty({ suggest, put, access }: { suggest: ChatData['suggest']; put: (text: string) => void; access?: ChatValue['access'] }) {
   const { t } = useTranslation();
   const mascot = useMascot();
-  const name = useMasterName();
+  const name = useMascotName();
   const voice = useVoiceState();
   if (access) {
     return (

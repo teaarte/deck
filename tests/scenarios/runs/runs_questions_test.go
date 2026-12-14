@@ -114,7 +114,7 @@ func TestAnAnswerAfterTheProcessFinishedGoesToTheMaster(t *testing.T) {
 	e.SQL(`INSERT INTO ask (workspace_id, project_id, process_id, kind, text) VALUES (1, ?, ?, 'question', 'Which voice?')`, p, id)
 	a := e.WaitAsk()
 	e.Answer(a.ID, `{"Which voice?":"the calm one"}`)
-	if n := e.WaitNote("the calm one"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) || !strings.Contains(n.Text, "the master did not take it") {
+	if n := e.WaitNote("the calm one"); !strings.Contains(n.Text, fmt.Sprintf("#%d", id)) || !strings.Contains(n.Text, "Deki did not take it") {
 		t.Fatalf("the owner hears of the answer no process took, as the master is paused: %+v", n)
 	}
 	var feed []struct{ Kind string }

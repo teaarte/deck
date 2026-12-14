@@ -44,9 +44,9 @@ func TestAnIncidentOfAProcessHeardTwiceReachesTheOwnerOnce(t *testing.T) {
 	e.SaveScript("clips", "scripts/render.py", harness.ClipsRender)
 	failed := e.Start("clips", "revise", map[string]any{"record": e.Clip("b"), "note": "the sky"})
 	e.WaitState(failed, "error")
-	e.WaitNote("the master did not take it: it is paused")
+	e.WaitNote("Deki did not take it: it is paused")
 	e.HearAgain(failed)
-	if n := e.Warnings("the master did not take it"); n != 1 {
+	if n := e.Warnings("Deki did not take it"); n != 1 {
 		t.Fatalf("an incident heard twice is one note: %d", n)
 	}
 }

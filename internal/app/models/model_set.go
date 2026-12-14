@@ -49,7 +49,7 @@ type modelSetIn struct {
 // and model_delete.
 func (s *Service) modelCommands() []*registry.Command {
 	c := registry.Def("model_set", "Set model",
-		"Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or the master proposes a model this way; the owner adds it with one button.",
+		"Adds or changes a model of a connection. A field left out keeps the model's own, or for a new model comes from the catalog of the connection. A module or Deki proposes a model this way; the owner adds it with one button.",
 		registry.Everyone, s.modelSet).Brings(registry.FromDeck).Enum("kind", modelproxy.Kinds...)
 	// A model sets prices and what is free: money, which only the owner's answer to its request changes.
 	c.Gate.Needs = gateway.Itself(c.Name, true)

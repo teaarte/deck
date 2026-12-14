@@ -13,7 +13,7 @@ import type { useAttachments } from '../hooks/useAttachments';
 import { useVoice } from './useVoice';
 import { Window } from '../ui/Window';
 import { glyph } from '../theme/scales';
-import { useMasterName } from '../ui/deki/Deki';
+import { useMascotName } from '../ui/deki/Deki';
 
 // screenWord is a screen that is no place of the menu in the owner's words, such as Process for process.
 const screenWord = (screen?: string) => (screen ? i18n.t(screen.charAt(0).toUpperCase() + screen.slice(1).replace(/-/g, ' ')) : '');
@@ -41,7 +41,7 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
   onWalk: (dir: 1 | -1, text: string) => string | undefined;
 }) {
   const { t } = useTranslation();
-  const name = useMasterName();
+  const name = useMascotName();
   const route = usePlace();
   const menu = useMenuData();
   // The screen the message goes with, by the titles the owner sees.

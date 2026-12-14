@@ -684,14 +684,14 @@ func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
 	for _, tab := range e.Read("", "files", nil).Tabs() {
 		tabs = append(tabs, tab.Key)
 	}
-	if fmt.Sprint(tabs) != "[Files Master's documents Snapshots]" {
+	if fmt.Sprint(tabs) != "[Files Deki's documents Snapshots]" {
 		t.Fatalf("Files has three tabs, the master's documents one of them: %v", tabs)
 	}
 	type doc struct {
 		Title   string
 		Actions []map[string]any
 	}
-	docs := harness.BlockData[[]doc](t, e.ScreenBlock("", "files", "Master's documents", nil)["files"])
+	docs := harness.BlockData[[]doc](t, e.ScreenBlock("", "files", "Deki's documents", nil)["files"])
 	if len(docs) == 0 || !slices.ContainsFunc(docs, func(d doc) bool { return strings.HasPrefix(d.Title, "skills/") }) ||
 		slices.ContainsFunc(docs, func(d doc) bool {
 			return !slices.ContainsFunc(d.Actions, func(a map[string]any) bool { return a["screen"] == "document" && a["project"] == "master" })

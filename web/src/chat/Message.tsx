@@ -7,7 +7,7 @@ import { formatted, sentAt, toneColor } from '../lib/format';
 import type { ChatData } from './chatData';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { ActionIconButton } from '../ui/actions/ActionIconButton';
-import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
+import { DekiHead, useMascot, useMascotName } from '../ui/deki/Deki';
 import { CopyText } from '../ui/CopyText';
 import { Details } from '../ui/Details';
 import { Markdown } from '../ui/Markdown';
@@ -123,7 +123,7 @@ function markOriginal(message: number) {
 // Quoted is the message, or the part of it, a message of the owner replies to; a press shows the original.
 function Quoted({ q }: { q: Quote }) {
   const { t } = useTranslation();
-  const master = useMasterName();
+  const master = useMascotName();
   return (
     <UnstyledButton className={s.quote} onClick={() => markOriginal(q.message)} data-quote={q.message}>
       <Text size="xs" fw="var(--mantine-font-weight-medium)" truncate>{q.role === 'owner' ? t('You') : q.role === 'master' ? master : 'deck'}</Text>
@@ -191,7 +191,7 @@ type AnsweredValue = NonNullable<ChatMessage['answered']>[number];
 // Answered is a question the reply asked and the owner's answer to it, one folded line that a press opens in full.
 function Answered({ a }: { a: AnsweredValue }) {
   const { t } = useTranslation();
-  const name = useMasterName();
+  const name = useMascotName();
   const [open, setOpen] = useState(false);
   return (
     <UnstyledButton className={s.answered} onClick={() => setOpen(!open)} aria-expanded={open} title={t('Question from {{name}}', { name })} data-asked>

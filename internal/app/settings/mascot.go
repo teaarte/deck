@@ -86,7 +86,7 @@ func (s *Service) mascotGet(ctx context.Context, act registry.Actor, _ mascotGet
 
 type mascotSetIn struct {
 	Name     string `opt:"" desc:"The name the mascot and the master are shown by; as it was without one"`
-	Idle     string `type:"file" opt:"" desc:"The frame of idle: an upload, a stored file of the master, or results/<name> of the calling process"`
+	Idle     string `type:"file" opt:"" desc:"The frame of idle: an upload, a stored file of Deki, or results/<name> of the calling process"`
 	Thinking string `type:"file" opt:"" desc:"The frame of thinking, as idle"`
 	Working  string `type:"file" opt:"" desc:"The frame of working, as idle"`
 	Waiting  string `type:"file" opt:"" desc:"The frame of waiting for the owner, as idle"`

@@ -7,7 +7,7 @@ import { ChatWidget } from '../chat/Chat';
 import { useTurnLive } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
 import { useResizable } from '../hooks/useResizable';
-import { DekiHead, useMascot, useMasterName } from '../ui/deki/Deki';
+import { DekiHead, useMascot, useMascotName } from '../ui/deki/Deki';
 import { play } from '../motion/animate';
 import { still } from '../motion/still';
 import s from './shell.module.css';
@@ -30,7 +30,7 @@ export function ChatPanel({ layout, onClose, onDragging }: {
   const least = () => (aside.current ? parseFloat(getComputedStyle(aside.current).minWidth) : 0) || 0;
   const grip = useResizable({ min: least, maxRatio: 0.7, value: layout.width, onCommit: layout.setWidth, onDragging });
   const mascot = useMascot();
-  const name = useMasterName();
+  const name = useMascotName();
   const live = useTurnLive();
   // Once opened the chat stays drawn while closed, so it opens again as it was; closed, it reads what changed on opening.
   const [opened, setOpened] = useState(layout.chat);

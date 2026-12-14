@@ -8,6 +8,7 @@ import { Failed } from '../ui/actions/Failed';
 import { usePress } from '../ui/actions/usePress';
 import { Logo } from '../ui/logo/Logo';
 import { NamedIcon } from '../ui/NamedIcon';
+import { useMascotName } from '../ui/deki/Deki';
 import { PaidSign } from './Turn';
 import { MORE, type useTopics } from './useTopics';
 import type { Topic } from '../lib/catalog.gen';
@@ -60,6 +61,7 @@ export function TopicBar({ value, topics, model, setModel }: {
   value: ChatData; topics: ReturnType<typeof useTopics>; model: string; setModel: (m: string) => void;
 }) {
   const { t } = useTranslation();
+  const deki = useMascotName();
   const [opened, setOpened] = useState(false);
   // choice takes the model the owner picked for the topic; why it was not taken shows under the model's button.
   const choice = usePress(value.choose ?? {});
@@ -131,7 +133,7 @@ export function TopicBar({ value, topics, model, setModel }: {
               <Menu.Dropdown data-topic-models maw="calc(100vw - var(--mantine-spacing-md))">
                 <Menu.Label>{t('Model of this topic')}</Menu.Label>
                 <Menu.Item leftSection={<Group gap="xs" wrap="nowrap">{check(!own)}{mark(value.model, true)}</Group>} onClick={() => choose('')} data-model="">
-                  {line(value.model ?? '', t("The master's own ({{model}})", { model: named(value.model ?? '') }))}
+                  {line(value.model ?? '', t("{{name}}'s own ({{model}})", { name: deki, model: named(value.model ?? '') }))}
                 </Menu.Item>
                 {[...groups].map(([g, ms]) => (
                   <div key={g} data-model-group={g}>

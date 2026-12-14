@@ -105,7 +105,7 @@ func rightsOf(raw string) []manifest.Declared {
 }
 
 // reach is what a token's rights reach among ps: the commands it calls, deck's beside its modules', and the projects it
-// reads and acts in; a module whole gives both, one of its commands that command alone, * every module but the master.
+// reads and acts in; a module whole gives both, one of its commands that command alone, * every module but Deki.
 func reach(rights []manifest.Declared, ps []db.Project, deck []string) ([]string, registry.Scope) {
 	calls := slices.Clone(deck)
 	var acts, reads []int64
@@ -135,8 +135,8 @@ func reach(rights []manifest.Declared, ps []db.Project, deck []string) ([]string
 type tokenCreateIn struct {
 	Name     string   `desc:"What the token is for"`
 	Commands []string `opt:"" desc:"Commands of deck it may call, as deck.records_list; deck.* every one"`
-	Data     []string `opt:"" desc:"Modules whose data it reads through the commands of deck; * every module but the master"`
-	Modules  []string `opt:"" desc:"Modules whose commands it calls and where the commands of deck act for it, or one command of a module, as notes.add; * every module but the master"`
+	Data     []string `opt:"" desc:"Modules whose data it reads through the commands of deck; * every module but Deki"`
+	Modules  []string `opt:"" desc:"Modules whose commands it calls and where the commands of deck act for it, or one command of a module, as notes.add; * every module but Deki"`
 }
 
 func (s *Service) tokenCreate(ctx context.Context, act registry.Actor, in tokenCreateIn) (any, error) {
@@ -232,7 +232,7 @@ func reachText(ws map[string]string, r tokenView) string {
 	tr := func(p string) string { return manifest.Tr(ws, p) }
 	every := func(names []string) string {
 		if slices.Contains(names, "*") {
-			return tr("every module but the master")
+			return tr("every module but Deki")
 		}
 		return strings.Join(names, ", ")
 	}

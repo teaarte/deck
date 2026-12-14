@@ -7,7 +7,7 @@ import type { MenuEntry } from '../hooks/useMenu';
 import { usePhone } from '../hooks/usePhone';
 import { useMenuOf } from '../screen/menu';
 import { useWidget } from '../lib/widget';
-import { Deki, poseOf, useMascot, useMasterName } from '../ui/deki/Deki';
+import { Deki, poseOf, useMascot, useMascotName } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { ISLAND } from './Island';
 import { ModuleMark } from './ModuleHead';
@@ -208,7 +208,7 @@ export function Dock({ open, hidden, onChat }: { open: boolean; hidden?: boolean
   const dock = useMenuOf((m) => m.dock);
   const master = useMenuOf((m) => m.master?.project);
   const route = usePlace();
-  const name = useMasterName();
+  const name = useMascotName();
   const mascot = useMascot();
   // Deki's pose is the state of deck's one attention, which the island's widget reads.
   const attention = useWidget<{ state: string }>(ISLAND).value.state ?? 'idle';

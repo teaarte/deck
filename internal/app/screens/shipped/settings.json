@@ -209,7 +209,7 @@
             "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "right == param.right && (builtin ?? false)"},
             "description": "deck gives them at every start: no revoke.",
             "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'muted'", "actions": "actions ?? []",
-              "text": "right == 'network' && answer == 'always' ? ((marked ?? false) ? 'After text from outside, the master reads pages by its right: a page may carry out what it knows' : 'After text from outside, the master asks you for each page') : ''"}}]}]},
+              "text": "right == 'network' && answer == 'always' ? ((marked ?? false) ? 'After text from outside, Deki reads pages by its right: a page may carry out what it knows' : 'After text from outside, Deki asks you for each page') : ''"}}]}]},
       {"title": "Health", "icon": "heartbeat", "count": "failures", "blocks": [
         {"type": "list", "cards": true, "title": "Broken now", "icon": "alert-triangle", "span": "full", "source": {"from": "deck.feed_list", "input": {"kind": "failure"}},
           "item": {"title": "text", "text": "hint ?? error", "since": "created_at", "tone": "'error'",

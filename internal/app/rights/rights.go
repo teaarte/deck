@@ -653,7 +653,7 @@ func (s *Service) rightsCommands() []*registry.Command {
 			"Keeps the owner's answer to a right of a module on one subject, or the hosts of a row: always, so it uses it without asking; no, so it does not and does not ask; or revoke, so it asks again when it next needs it.",
 			registry.OwnerOnly, s.rightSet).Stays().Fresh(s.always).Enum("right", manifest.Names()...),
 		registry.Def("right_revoke", "Revoke unused rights",
-			"Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; the master's rights stay, deck grants them.",
+			"Forgets every answer of always of a module, or of every module, of one right or of all, that was not used for 14 days or more, so each asks again when it next needs it; Deki's rights stay, deck grants them.",
 			registry.OwnerOnly, s.rightRevoke).Stays().Enum("right", append(manifest.Names(), "")...),
 		registry.Def("project_trust", "Trust the data of a module",
 			"Takes off a module the mark that its data holds text from outside deck, once the owner checked it: turns that read its data are no longer marked for it. A turn marked already stays marked.",

@@ -432,7 +432,7 @@ func TestTheMastersOwnFailuresReachItButNotItsHandler(t *testing.T) {
 		t.Fatalf("the master gets its own failed work: %v", in)
 	}
 	e.WaitState(onError.ID, "error")
-	if n := e.WaitNote("The master's command on_error failed"); !strings.Contains(n.Text, "the model is overloaded") {
+	if n := e.WaitNote("Deki's command on_error failed"); !strings.Contains(n.Text, "the model is overloaded") {
 		t.Fatalf("a failed on_error is a note of deck: %+v", n)
 	}
 	e.App.Runner.Wait()

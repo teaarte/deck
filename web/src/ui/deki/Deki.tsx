@@ -56,13 +56,6 @@ export function useMascotName() {
   return useSetting()?.name || t('Deki');
 }
 
-// useMasterName is what the master is called: the mascot's name while the mascot is on.
-export function useMasterName() {
-  const { t } = useTranslation();
-  const name = useMascotName();
-  return useMascot() ? name : t('Master');
-}
-
 // Picture is one pose drawn, moving the way it moves unless still; one leaving fades out under the next. Its motion
 // plays again at each wake and each new pose, without the picture coming in again.
 function Picture({ pose, src, size, still, leaving, wake = 0 }: { pose: Pose; src: string; size: number | string; still?: boolean; leaving?: boolean; wake?: number }) {

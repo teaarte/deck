@@ -263,11 +263,11 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 		if note == "" {
 			return nil
 		}
-		return noted(fmt.Sprintf("%s; the master did not take it: %s", note, why))
+		return noted(fmt.Sprintf("%s; Deki did not take it: %s", note, why))
 	}
 	mp, err := access.Master(ctx, s.St.Q, proj.WorkspaceID)
 	if fault.Refusal(err) != nil {
-		return untaken("there is no master")
+		return untaken("Deki is not there")
 	} else if err != nil {
 		return err
 	}
@@ -279,7 +279,7 @@ func (s *Service) handOver(ctx context.Context, proj db.Project, f process.Failu
 	if proj.ID == mp.ID && f.Command == command {
 		// The command that handles failures never handles its own.
 		if f.Kind == process.FailureFailed {
-			note = fmt.Sprintf("The master's command %s failed: %s", f.Command, f.Text)
+			note = fmt.Sprintf("Deki's command %s failed: %s", f.Command, f.Text)
 		}
 		return noted(note)
 	}

@@ -497,7 +497,7 @@ func (s *Service) Commands() []*registry.Command {
 
 func (s *Service) chatCommands() []*registry.Command {
 	return []*registry.Command{
-		registry.Def("chat_send", "Tell the master",
+		registry.Def("chat_send", "Tell Deki",
 			"Sends the owner's message to the master in a chat topic, a new one when none is given; the master's reply comes into the same topic.",
 			registry.OwnerOnly, s.chatSend).Stays(),
 		registry.Def("chat_topic_archive", "Archive topic",

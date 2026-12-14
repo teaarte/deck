@@ -106,7 +106,7 @@ type assignmentSetIn struct {
 	Models  []string `opt:"" desc:"Names of models or built-in providers in order: the first, then the fallbacks; empty removes the assignment"`
 	Model   string   `opt:"" desc:"One model to go first instead of models: the ones in force here before stay after it as fallbacks"`
 	// Assignments are several at once, one confirmation of the owner for all of them.
-	Assignments string `type:"json" opt:"" desc:"Several assignments at once instead of the fields above, as a JSON list of {role, project, command, models or model}: a module or the master waits for one yes of the owner for all of them"`
+	Assignments string `type:"json" opt:"" desc:"Several assignments at once instead of the fields above, as a JSON list of {role, project, command, models or model}: a module or Deki waits for one yes of the owner for all of them"`
 }
 
 // batch is the assignments of a call: its own fields, or the list of assignments; each names its role, and no place
@@ -289,7 +289,7 @@ func picked(model string, before []string) []string {
 // for the owner's yes, which applies it only while the models in force there are still those the owner saw.
 func (s *Service) assignmentCommands() []*registry.Command {
 	c := registry.Def("assignment_set", "Assign models",
-		"Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or the master proposes an assignment this way, of any project, and the owner applies it with one button.",
+		"Sets the models that do a kind of work in the workspace, a project or a command: the first, then the fallbacks a new turn or call takes when it is down. A module or Deki proposes an assignment this way, of any project, and the owner applies it with one button.",
 		registry.Everyone, s.assignmentSet).Brings(registry.FromDeck).Enum("role", modelproxy.Roles...)
 	proposed := gateway.Itself(c.Name, false)
 	c.Gate.Needs = func(ctx context.Context, act registry.Actor, sub registry.Subject, input json.RawMessage) ([]registry.Need, error) {
@@ -588,6 +588,6 @@ func (s *Service) inForce(ctx context.Context, workspace int64, input json.RawMe
 }
 
 // noSearch is what the owner does when no search is assigned; searchGone, when a search does not answer.
-const noSearch = "no search is set up, so agents without their own web only read pages; deck from compose.yaml searches through the SearXNG beside it, anywhere else the master sets SearXNG up by its models skill"
+const noSearch = "no search is set up, so agents without their own web only read pages; deck from compose.yaml searches through the SearXNG beside it, anywhere else Deki sets SearXNG up by its models skill"
 
-const searchGone = "%s; deck from compose.yaml of this release runs SearXNG beside it (docker compose up -d), anywhere else the master sets SearXNG up by its models skill"
+const searchGone = "%s; deck from compose.yaml of this release runs SearXNG beside it (docker compose up -d), anywhere else Deki sets SearXNG up by its models skill"

@@ -15968,6 +15968,9 @@
           "project": {
             "type": "string"
           },
+          "project_title": {
+            "type": "string"
+          },
           "provider": {
             "type": "string"
           },
@@ -16853,6 +16856,9 @@
               "type": "integer"
             },
             "project": {
+              "type": "string"
+            },
+            "project_title": {
               "type": "string"
             },
             "provider": {

@@ -16,6 +16,7 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/ask"
+	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/fault"
 	"deck2/internal/gateway"
@@ -60,9 +61,11 @@ func (s *Service) Commands() []*registry.Command {
 type processView struct {
 	ID      int64  `json:"id"`
 	Project string `json:"project"`
-	Command string `json:"command"`
-	Kind    string `json:"kind" enum:"agent|script|tool|model"`
-	State   string `json:"state" enum:"running|waiting|done|error|interrupted|stopped"`
+	// ProjectTitle is its module as the owner reads it: the module's title, Deki for deck's own. spec: SCR-034
+	ProjectTitle string `json:"project_title,omitempty"`
+	Command      string `json:"command"`
+	Kind         string `json:"kind" enum:"agent|script|tool|model"`
+	State        string `json:"state" enum:"running|waiting|done|error|interrupted|stopped"`
 	// Wait is why a waiting process waits, on what, until when and what its silence comes to.
 	Wait   *waitView       `json:"wait,omitempty"`
 	Result json.RawMessage `json:"result,omitempty"`
@@ -276,12 +279,13 @@ func (s *Service) processesList(ctx context.Context, act registry.Actor, in proc
 		p db.Process
 		v processView
 	}
-	rows := make([]row, 0, len(ps))
+	rows, titled := make([]row, 0, len(ps)), docs.Titles(ctx, s.St.Q, act.Workspace)
 	for _, p := range ps {
 		if in.Open && (in.State != "" && p.State != in.State || in.Command != "" && p.Command != in.Command) {
 			continue
 		}
 		v := procView(p, names[p.ProjectID])
+		v.ProjectTitle = titled(p.ProjectID)
 		if err := s.spent(ctx, p.ID, &v); err != nil {
 			return nil, err
 		}
@@ -396,7 +400,7 @@ func (s *Service) listed(ctx context.Context, act registry.Actor, name string) (
 func (s *Service) runOf(ctx context.Context, p db.Process, v processView, lang string) processView {
 	ws := words.In(lang)
 	line, _, _ := strings.Cut(deckError(ws, p, v.Error), "\n")
-	r := processView{ID: v.ID, Project: v.Project, Command: v.Command, Kind: v.Kind, State: v.State, Trial: v.Trial, Error: line, Marked: v.Marked,
+	r := processView{ID: v.ID, Project: v.Project, ProjectTitle: v.ProjectTitle, Command: v.Command, Kind: v.Kind, State: v.State, Trial: v.Trial, Error: line, Marked: v.Marked,
 		ErrorType: v.ErrorType, Whose: v.Whose, StartedAt: v.StartedAt, FinishedAt: v.FinishedAt, Provider: v.Provider,
 		Model: v.Model, CostUSD: v.CostUSD, SubscriptionUSD: v.SubscriptionUSD}
 	if calls, err := s.St.Q.ListProcessModelCalls(ctx, store.ID(p.ID)); err == nil {
@@ -494,6 +498,7 @@ func (s *Service) processGet(ctx context.Context, act registry.Actor, in process
 	}
 	project, _ := s.St.Q.GetProject(ctx, p.ProjectID)
 	v := procView(p, project.Name)
+	v.ProjectTitle = docs.Titles(ctx, s.St.Q, act.Workspace)(p.ProjectID)
 	if p.Input != "" && json.Valid([]byte(p.Input)) {
 		v.Input = json.RawMessage(p.Input)
 	}

@@ -297,6 +297,7 @@ export interface ProcessGet {
   };
   parent?: number;
   project: string;
+  project_title?: string;
   provider?: string;
   question?: string;
   read?: string;

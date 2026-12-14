@@ -450,7 +450,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	}
 
 	e.Must("deck.project_pause", map[string]any{"project": "alpha", "paused": true}, nil)
-	if word, _, _ := state("alpha"); word != "module paused" || !find("alpha").Paused || !strings.Contains(find("alpha").Meta, "module paused") || button(find("alpha"), "Resume project") == nil {
+	if word, _, _ := state("alpha"); word != "module paused" || !find("alpha").Paused || !strings.Contains(find("alpha").Meta, "module paused") || button(find("alpha"), "resume")["command"] != "deck.project_pause" {
 		t.Fatalf("a paused project's triggers say why: %s %+v", word, find("alpha"))
 	}
 	e.Clock.Add(26 * time.Hour)
@@ -477,7 +477,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 
 	history := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": `{"project": "alpha"}`})
 	hrows := harness.BlockData[[]harness.ScreenRow](t, history["rows"])
-	if len(hrows) != 1 || hrows[0].Cells[6] != "alpha" {
+	if len(hrows) != 1 || hrows[0].Cells[1] != "alpha" {
 		t.Fatalf("the history filters by project: %+v", hrows)
 	}
 	if states := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": `{"state": "error"}`})["rows"]); len(states) != 0 {

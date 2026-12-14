@@ -133,7 +133,7 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 	work := s.Works(ctx, act.Workspace, registry.Lang(ctx))
 	ws := words.In(registry.Lang(ctx))
 	tr := func(phrase string) string { return manifest.Tr(ws, phrase) }
-	zone := settings.Zone(ctx, s.St.Q, act.Workspace)
+	zone, titled := settings.Zone(ctx, s.St.Q, act.Workspace), docs.Titles(ctx, s.St.Q, act.Workspace)
 	// until words a pause by its end in the owner's zone, or plainly when it holds until resumed.
 	until := func(plain, timed, at string) string {
 		if t, err := store.ParseTime(at); err == nil {
@@ -163,10 +163,9 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 		} else if v.OwnPaused {
 			v.PausedUntil = t.PausedUntil
 		}
-		v.Title, v.ProjectTitle = t.Command, p.Name
+		v.Title, v.ProjectTitle = t.Command, titled(p.ID)
 		if m != nil {
 			mws := manifest.Words(ws, m, registry.Lang(ctx))
-			v.ProjectTitle, _, _ = manifest.Nav(p.Name, m, mws)
 			if c := m.Command(t.Command); c != nil {
 				v.Description = manifest.Tr(mws, c.Description)
 				v.Title = cmp.Or(manifest.Tr(mws, c.Title), v.Description, t.Command)

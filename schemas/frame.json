@@ -2264,6 +2264,9 @@
         "project": {
           "type": "string"
         },
+        "project_title": {
+          "type": "string"
+        },
         "provider": {
           "type": "string"
         },

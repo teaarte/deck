@@ -1867,3 +1867,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-14: a block's `when` reads `project` as a tab's does (`project.name`, `project.builtin`) on a screen that
   shows no record.
   Modules: nothing.
+- 2026-12-14: `deck.processes_list` and `deck.process_get` give `project_title`, the module as the owner reads it (its
+  title, Deki for deck's own), and `deck.triggers_list` names deck's own `project_title` Deki too. A `filter` block
+  takes `label`, a field of the items of its source whose value names an option, such as `project_title` beside
+  `field: project`: the owner picks a module by its title and the param still takes its name.
+  Modules: a screen whose filter offers ids may add `label` with the field of their titles.

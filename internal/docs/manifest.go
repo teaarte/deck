@@ -16,10 +16,37 @@ import (
 
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/words"
 	"deck2/schemas"
 )
+
+// Titles give a project's module by its id as the owner reads it in the language of ctx: its title, else its name,
+// Deki for deck's own; "" for no such project, each read once. spec: SCR-034
+func Titles(ctx context.Context, q *db.Queries, workspace int64) func(id int64) string {
+	lang := registry.Lang(ctx)
+	ws, named, seen := words.In(lang), settings.Named(ctx, q, workspace), map[int64]string{}
+	return func(id int64) string {
+		if t, ok := seen[id]; ok {
+			return t
+		}
+		p, err := q.GetProject(ctx, id)
+		t := p.Name
+		switch {
+		case err != nil:
+		case p.Builtin == 1:
+			t = named(ws, manifest.Tr(ws, "Deki"))
+		default:
+			if m, _ := Manifest(ctx, q, p); m != nil {
+				t, _, _ = manifest.Nav(p.Name, m, manifest.Words(ws, m, lang))
+			}
+		}
+		seen[id] = t
+		return t
+	}
+}
 
 // Manifest parses the current manifest of a project.
 func Manifest(ctx context.Context, q *db.Queries, p db.Project) (*manifest.Manifest, error) {

@@ -312,22 +312,16 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 	return out, nil
 }
 
-// titles gives the title of a project's module in the language of the read, its name when it has none, Deki by its
-// name for deck's own, each read once.
+// titles gives the title of a project's module by its name, Deki for deck's own, each read once.
 func (s *Service) titles(workspace int64) func(ctx context.Context, project string) string {
 	seen := map[string]string{}
 	return func(ctx context.Context, project string) string {
 		if t, ok := seen[project]; ok || project == "" {
 			return t
 		}
-		t, lang := project, registry.Lang(ctx)
-		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil && p.Builtin == 1 {
-			ws := words.In(lang)
-			t = settings.Named(ctx, s.St.Q, workspace)(ws, manifest.Tr(ws, "Deki"))
-		} else if err == nil {
-			if m, _ := docs.Manifest(ctx, s.St.Q, p); m != nil {
-				t, _, _ = manifest.Nav(project, m, manifest.Words(words.In(lang), m, lang))
-			}
+		t := project
+		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil {
+			t = docs.Titles(ctx, s.St.Q, workspace)(p.ID)
 		}
 		seen[project] = t
 		return t

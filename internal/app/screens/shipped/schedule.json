@@ -6,7 +6,7 @@
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
-        {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.triggers_list"}, "field": "project"},
+        {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.triggers_list"}, "field": "project", "label": "project_title"},
         {"type": "list", "title": "Did not pass", "icon": "clock-x", "span": "full", "cards": true, "when": "len(rows) > 0",
           "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "where": "(failure ?? '') != ''", "sort": "-last_at"},
           "item": {"title": "title", "text": "failure", "meta": "join(filter([project_title, (failures ?? 0) > 1 ? '×' + string(failures) : ''], # != ''), ' · ')", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
@@ -40,7 +40,7 @@
           "item": {"title": "join(concat([title], then ?? []), ' → ')", "text": "project_title", "meta": "word", "cron": "kind == 'cron' ? spec : nil", "tone": "'muted'", "icon": "draft ? 'pencil' : 'player-pause'", "details": "command"},
           "actions": [
             {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
-            {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused"}
+            {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused && !own_paused"}
           ]},
         {"type": "diagram", "title": "What starts what", "icon": "route", "span": "full", "collapsed": true, "when": "len(filter(rows, .kind == 'after')) > 0",
           "description": "Each schedule and the commands that run after it, with how each last ended.",
@@ -55,7 +55,7 @@
         {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
         {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
         {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]},
-        {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "project"},
+        {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "project", "label": "project_title"},
         {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command"},
         {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "model"},
         {"type": "filter", "title": "State", "icon": "circle-check", "param": "state", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "state"},
@@ -67,18 +67,18 @@
             "sort": "={'Oldest': 'started', 'Model': 'model', 'Module': 'project', 'What': 'command', 'Most paid': '-cost'}[param.sort ?? ''] ?? '-started'"}},
           "description": "Every run, by schedule, by a button or in the chat; a run shows its log and the calls it made.",
           "columns": [
-            {"label": "What", "bind": "(title ?? '') != '' ? title : project"},
+            {"label": "What", "bind": "(title ?? '') != '' ? title : project_title ?? project"},
+            {"label": "Module", "bind": "project_title ?? project", "format": "tag"},
             {"label": "Started", "bind": "started_at", "format": "relative"},
-            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : (topic ?? '') != '' ? 'in the chat' : project == 'master' ? 'by the master' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
             {"label": "State", "bind": "word", "format": "tag", "tone": "tone ?? ''"},
+            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : (topic ?? '') != '' ? 'in the chat' : project == 'master' ? 'Deki' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
             {"label": "Model", "bind": "kind == 'script' || kind == 'tool' ? '' : model ?? provider ?? ''", "format": "logo"},
             {"label": "Paid", "bind": "cost_usd ?? ((model ?? '') != '' && subscription_usd == nil ? 'unknown' : nil)", "format": "money", "currency": "USD"},
-            {"label": "Module", "bind": "project", "format": "tag"},
             {"label": "Subscription", "bind": "subscription_usd", "format": "money", "currency": "USD"}
           ],
           "actions": [
             {"verb": "open", "screen": "process", "record": "=id"},
-            {"label": "='Stop' + ' ' + ((title ?? '') != '' ? title : project)", "icon": "player-stop", "confirm": true, "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
+            {"label": "='Stop' + ' ' + ((title ?? '') != '' ? title : project_title ?? project)", "icon": "player-stop", "confirm": true, "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
           ]},
         {"type": "table", "title": "Calls of the gateway", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"limit": 100, "project": "=param.project ?? ''", "outcome": "=param.outcome ?? ''"}},
           "description": "The tools and commands the runs called through deck, and how each ended.",

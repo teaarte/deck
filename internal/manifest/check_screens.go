@@ -132,9 +132,15 @@ func (c *screenCheck) filter(where string, b Block) {
 	case len(b.Options) == 0 && (b.Source == nil || b.Field == ""):
 		c.fail("%s: a filter needs options, or source and field whose values it offers", where)
 	case b.Source != nil:
-		if fields, ok := c.source(where, b.Type, *b.Source); ok && fields != nil && !slices.Contains(fields, b.Field) {
-			c.fail("%s field: %q is no field of its source", where, b.Field)
+		fields, ok := c.source(where, b.Type, *b.Source)
+		for _, f := range []string{b.Field, b.Label} {
+			if ok && fields != nil && f != "" && !slices.Contains(fields, f) {
+				c.fail("%s field: %q is no field of its source", where, f)
+			}
 		}
+	}
+	if b.Label != "" && b.Source == nil {
+		c.fail("%s label: a filter names its options by a field of its source; options are shown as they are", where)
 	}
 }
 

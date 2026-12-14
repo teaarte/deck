@@ -1,6 +1,7 @@
 package screen
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -12,7 +13,7 @@ import (
 // filter is a pick of a param of the screen in the form of a filter of a block: the values of its field in its
 // source, or its options, in the owner's words, and the param now.
 func (r *renderer) filter(b manifest.Block) (protocol.Data, error) {
-	options, known := b.Options, func(string) bool { return true }
+	options, known, names := b.Options, func(string) bool { return true }, map[string]string{}
 	if b.Source != nil {
 		src := *b.Source
 		src.Limit = 0
@@ -24,6 +25,9 @@ func (r *renderer) filter(b manifest.Block) (protocol.Data, error) {
 		for _, it := range items {
 			for _, v := range values(it[b.Field]) {
 				seen[v] = true
+				if l := text(it[b.Label]); b.Label != "" && l != "" {
+					names[v] = l
+				}
 			}
 		}
 		options, known = slices.Sorted(maps.Keys(seen)), r.worded(&src, b.Field, []string{b.Field})
@@ -35,7 +39,7 @@ func (r *renderer) filter(b manifest.Block) (protocol.Data, error) {
 	fl := protocol.Filter{Field: b.Param, Label: b.Title, Value: value, Options: append([]string{}, options...)}
 	labels, named := make([]string, len(options)), false
 	for i, o := range options {
-		labels[i] = fmt.Sprint(r.word(known, o))
+		labels[i] = cmp.Or(names[o], fmt.Sprint(r.word(known, o)))
 		named = named || labels[i] != o
 	}
 	if named {

@@ -370,8 +370,10 @@ type Block struct {
 	// Path is the folder a media block that is a file manager shows, an expression over the params of the screen.
 	Path string `json:"path,omitempty"`
 	// Param is the param of the screen a filter sets; its options are the values of Field in its source, or Options.
+	// Label is the field of the source whose value names an option, such as a title for a name.
 	Param   string   `json:"param,omitempty"`
 	Field   string   `json:"field,omitempty"`
+	Label   string   `json:"label,omitempty"`
 	Options []string `json:"options,omitempty"`
 }
 

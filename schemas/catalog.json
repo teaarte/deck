@@ -168,7 +168,7 @@
     },
     "filter": {
       "description": "A pick of the owner, a drop-down at the top of a screen or a tab, that sets a param of the screen, param.<name> in the address; the blocks after it read it in their where, such as param.coin == nil || coin == param.coin, so the pick narrows them at once and stays in a link.",
-      "block": {"description": "Only first among the blocks of a screen or a tab, the filters there in one row; never in side. Needs param, declared in params of the screen, and its options: the values of field in the items of source, or options as they are; title is its label. A value of a module's i18n shows translated.", "required": ["param"], "properties": {"param": {"$ref": "#/$defs/name"}, "source": {"$ref": "#/$defs/source"}, "field": {"type": "string", "minLength": 1}, "options": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}},
+      "block": {"description": "Only first among the blocks of a screen or a tab, the filters there in one row; never in side. Needs param, declared in params of the screen, and its options: the values of field in the items of source, or options as they are; title is its label. A value of a module's i18n shows translated.", "required": ["param"], "properties": {"param": {"$ref": "#/$defs/name"}, "source": {"$ref": "#/$defs/source"}, "field": {"type": "string", "minLength": 1}, "label": {"type": "string", "minLength": 1, "description": "A field of the items of source whose value names an option, such as the title of a module whose name the param takes."}, "options": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}},
       "type": "object",
       "additionalProperties": false,
       "required": ["param", "data"],

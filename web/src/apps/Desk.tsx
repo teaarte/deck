@@ -247,7 +247,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
       // A module with a widget is its living widget: its head over the surface its skin wears.
       return (
         <Tile to={entryHref(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
-          <Living project={id} size={fits(p.widgets, w, h)} unread={<StateLine m={p} />} />
+          <Living project={id} size={fits(p.widgets, w, h)} state={<StateLine m={p} />} />
           <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size="sm" /><Text size="sm" fw="var(--mantine-font-weight-bold)" lineClamp={1} lh="xs">{p.title}</Text></span>
           {waitsLine}
         </Tile>

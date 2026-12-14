@@ -13,7 +13,8 @@ import { plain, type BlockProps } from '../protocol/plain';
 import s from './stat.module.css';
 import { glyph } from '../theme/scales';
 
-// stat is one number with its icon in the color of its tone and its title under it; a click opens what it counts.
+// stat is one number, with the icon it names in the color of its tone, and its title under it; a click opens what it
+// counts.
 export const statPlain = plain<Stated>('stat', (p, d) => <Stat p={p} d={d} />, { own: true });
 
 type Stated = Shown & { period?: string };
@@ -46,7 +47,7 @@ function Stat({ p, d }: { p: BlockProps & Stated; d?: Data }) {
       <Card className={`${b.block} ${s.stat}`} data-block data-surface="block" data-stat-block data-title={p.title} data-span={String(p.span ?? 1)} data-tone={d?.tone}
         data-opens={opens ? true : undefined} role={opens ? 'link' : undefined} tabIndex={opens ? 0 : undefined} onClick={open}
         onKeyDown={(e) => { if (opens && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}>
-        <span className={s.icon}><NamedIcon name={p.icon} fallback={p.title ?? ''} size="md" /></span>
+        {p.icon && <span className={s.icon}><NamedIcon name={p.icon} fallback={p.title ?? ''} size="md" /></span>}
         <div className={s.body}>
           <Text component="div" className={s.value} data-stat>{value}</Text>
           {d?.state === 'ready' && typeof d.change === 'number' && <Change change={d.change} period={p.period} tone={d.tone} />}

@@ -167,6 +167,10 @@
   padding-top: calc(var(--mantine-spacing-md) + var(--deck-control-xs));
 }
 
+.living[data-widget-empty] :global([data-widget-blocks]) {
+  visibility: hidden;
+}
+
 .card[data-living] .widgetHead {
   position: relative;
   width: fit-content;
@@ -336,7 +340,7 @@
   min-width: 0;
 }
 
-/* A widget not read yet: the module's state under its head, so the card is never an empty frame. */
+/* A widget not read yet, or with no data: the module's state under its head, so the card is never an empty frame. */
 .unread {
   position: absolute;
   inset: 0;

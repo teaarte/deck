@@ -23,6 +23,14 @@ func Widget(ctx context.Context, src Sources, req Request, w *manifest.Widget) (
 	root := d.Screen.Nodes[rootID]
 	root.Kind, root.Widget = "widget", &protocol.Widget{Sizes: w.Sizes}
 	d.Screen.Nodes[rootID] = root
+	// A widget whose every block is empty is empty at its root: its card shows the module's state. spec: SCR-026
+	d.Data[rootID] = protocol.Ready()
+	if len(root.Children) > 0 && !slices.ContainsFunc(root.Children, func(id string) bool {
+		data, ok := d.Data[id]
+		return !ok || data["state"] != protocol.StateEmpty
+	}) {
+		d.Data[rootID]["state"] = protocol.StateEmpty
+	}
 	return d, nil
 }
 

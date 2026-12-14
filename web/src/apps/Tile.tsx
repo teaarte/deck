@@ -34,16 +34,21 @@ export function Tile({ to, title, cover, color, seed, plain, living, extra, chil
   );
 }
 
-// StateLine is the line of a module's state on its card: what fails, waits and runs, what it does now or runs next,
-// else that nothing is new. spec: SCR-026
+// StateLine is the line of a module's state on its card: what fails, waits and runs, how its runs fail, what it does
+// now or runs next, else that nothing is new. spec: SCR-026
 export function StateLine({ m }: { m: MenuEntry }) {
   const { t } = useTranslation();
   const now = m.doing ? t('Now: {{what}}', { what: m.doing })
     : m.next ? t('Next: {{what}} {{when}}', { what: m.next.title, when: formatted(m.next.at, { format: 'relative' }) }) : '';
-  const busy = !!(m.errors || m.asks || (m.running && !m.doing));
+  const busy = !!(m.errors || m.asks || m.fails || (m.running && !m.doing));
   return (
     <span className={s.state} data-card-state>
       <NavStatus m={{ ...m, running: m.doing ? 0 : m.running }} words />
+      {m.fails && (
+        <Text size="xs" fw="var(--mantine-font-weight-medium)" c="red.7" lineClamp={2} data-card-fails={m.fails.times}>{m.fails.times > 1
+          ? t('{{what}} failed {{n}} times', { what: m.fails.title, n: m.fails.times })
+          : t('{{what}} failed', { what: m.fails.title })}</Text>
+      )}
       {(now || !busy) && <Text size="xs" fw="var(--mantine-font-weight-medium)" c="inherit" lineClamp={1}>{now || t('Nothing new')}</Text>}
     </span>
   );

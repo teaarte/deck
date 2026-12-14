@@ -244,7 +244,7 @@
 }
 
 /* A screen of compact blocks, as Today: the screen and its grid at one small gap, the screen's head on the first
-   block's title line, which leaves it room. spec: SCR-023 */
+   block's title line, which leaves it room; on a phone the head is the first line alone. spec: SCR-023 */
 :global([data-screen]):has(> .grid > .cell > [data-compact]) {
   position: relative;
   gap: var(--mantine-spacing-xs);
@@ -261,10 +261,21 @@
   z-index: var(--deck-layer-float);
 }
 
+/* --deck-screen-head is the head's width, measured by the host of the screen (TodayPanel). */
 .grid > .cell:not(:empty) > [data-compact] :is(.fold, :global([data-block-head])) {
-  padding-right: var(--deck-control-md);
+  padding-right: calc(var(--deck-screen-head, var(--deck-control-md)) + var(--mantine-spacing-xs));
 }
 
 .grid > .cell:not(:empty) ~ .cell > [data-compact] :is(.fold, :global([data-block-head])) {
   padding-right: 0;
+}
+
+@media (max-width: 48em) {
+  :global([data-screen]):has(> .grid > .cell > [data-compact]) > :global([data-screen-head]) {
+    position: static;
+  }
+
+  .grid > .cell:not(:empty) > [data-compact] :is(.fold, :global([data-block-head])) {
+    padding-right: 0;
+  }
 }

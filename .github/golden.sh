@@ -72,8 +72,8 @@ flows=(
   TestRealBrowserLargeTextScalesEveryPart               # large text grows chips, the dock and stats; icon buttons 44 px
   TestRealBrowserACustomBlockWearsTheThemesRadius       # a custom block wears the theme's radius and the large font
   TestRealBrowserScheduleInThePickedLook                # Schedule: next runs, a period pick, error links land on failed runs
-  TestRealBrowserDoneWithoutYouIsAnIconAndTwoTabs       # Done without you is an icon opening a window of two tabs
-  TestRealBrowserTodayIsCompact                         # Today on a phone: one line a row, buttons at its end
+  TestRealBrowserDoneWithoutYouIsLabelledWithTwoTabs    # Done without you, labelled, opens a window of two tabs
+  TestRealBrowserTodayIsCompact                         # Today on a phone: labelled buttons at a row's end, text wraps
   TestRealBrowserEveryCardWearsOneShell                 # every card wears the theme's one shell, whatever its skin
   TestRealBrowserPickingAModelOnMemoryStaysOnMemory     # a model picked on Memory saves and stays on Memory
   TestRealBrowserACardShowsTheFieldsThatFitItsHeight    # a taller card shows more blocks, none past its edge

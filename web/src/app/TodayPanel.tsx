@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { CloseButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { openTopic } from '../chat/chatStore';
@@ -51,6 +51,7 @@ export function TodayPanel({ route, onFold, asks }: { route: Route; onFold: () =
   // The card opens at the top of the panel, in view.
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => { if (ask) panel.current?.scrollTo({ top: 0 }); }, [ask?.id]);
+  useHeadRoom(panel);
   return (
     <>
       <div ref={panel} className={s.today} data-today-panel role="region" aria-label={t('Today')}>
@@ -73,4 +74,29 @@ export function TodayPanel({ route, onFold, asks }: { route: Route; onFold: () =
       )}
     </>
   );
+}
+
+// useHeadRoom keeps the width of the buttons of the screen's head, laid on the first block's title line, as --deck-screen-head on
+// the panel, so that line leaves the labelled button its room. spec: SCR-023
+function useHeadRoom(panel: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const p = panel.current;
+    if (!p) return;
+    let head: Element | null = null;
+    const size = new ResizeObserver(() => {
+      if (head) p.style.setProperty('--deck-screen-head', `${Math.ceil(head.getBoundingClientRect().width)}px`);
+    });
+    const find = () => {
+      const h = p.querySelector('[data-screen-head] > :last-child');
+      if (h === head) return;
+      if (head) size.unobserve(head);
+      head = h;
+      if (h) size.observe(h);
+      else p.style.removeProperty('--deck-screen-head');
+    };
+    const seen = new MutationObserver(find);
+    seen.observe(p, { childList: true, subtree: true });
+    find();
+    return () => { seen.disconnect(); size.disconnect(); };
+  }, [panel]);
 }

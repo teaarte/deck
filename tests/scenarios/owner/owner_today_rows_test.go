@@ -166,7 +166,7 @@ func TestAnOutwardCallByAnAlwaysAnswerIsDoneWithoutYou(t *testing.T) {
 	if !authors["agent"] || !authors["script"] || !authors["trigger"] {
 		t.Fatalf("each call in the owner's name by always is a line of Done without you: %+v", feed)
 	}
-	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "cockpit", "Done without you", map[string]any{"dialog": "changes"})["rows"])
+	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "cockpit", "Changes", map[string]any{"dialog": "changes"})["rows"])
 	if len(rows) != len(feed) || !slices.ContainsFunc(rows, func(r harness.ScreenRow) bool { return slices.Contains(r.Cells, any("Posts")) }) {
 		t.Fatalf("Done without you lists them by the module's title: %+v", rows)
 	}

@@ -357,7 +357,7 @@ button.pill:hover {
   white-space: nowrap;
 }
 
-/* A compact line, as in Today, is one line, its buttons at its end; under 480px they show as icons named by labels. */
+/* A compact line, as in Today: its labelled buttons at its end, its text wrapped rather than cut. spec: SCR-023 */
 .item[data-compact]:not(.cards > *) {
   container-type: inline-size;
   flex-direction: row;
@@ -390,33 +390,20 @@ button.pill:hover {
     padding-left: 0;
   }
 
-  & .body > .titleRow {
-    flex-wrap: nowrap;
-  }
-
-  & .body p {
+  & .body :is(.itemTitle, p) {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 }
 
+/* Under 480px a mark with an icon shows the icon alone, named by its label. */
 @container (max-width: 480px) {
-  .item[data-compact] :is([data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) :global(.mantine-Button-label), .pill:has(svg) > .pillText) {
+  .item[data-compact] .pill:has(svg) > .pillText {
     position: absolute;
     width: 0;
     height: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .item[data-compact] [data-actions] :global(.mantine-Button-root):has(:global(.mantine-Button-section)) {
-    padding-inline: var(--mantine-spacing-xs);
-  }
-
-  .item[data-compact] [data-actions] :global(.mantine-Button-section) {
-    margin-inline: 0;
   }
 }

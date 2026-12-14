@@ -995,6 +995,7 @@
   "Retry": "Повторить",
   "Count as done": "Считать сделанным",
   "Read all": "Прочитать всё",
+  "Notes and changes read: %d; failures closed: %d": "Прочитано заметок и изменений: %d; закрыто сбоев: %d",
   "Mark": "Отметить",
   "New session": "Новая сессия",
   "Continue": "Продолжить",

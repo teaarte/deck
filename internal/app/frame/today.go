@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
@@ -288,4 +289,25 @@ func holding(runs []openRun, tr func(string, ...any) string) (title, text string
 		return "", ""
 	}
 	return tr("Now with the network: %d · with a login: %d", len(network), len(login)), strings.Join(append(network, login...), "\n")
+}
+
+// titles give a project's title in the owner's words by its id, Deki by its name for deck's own, each read once.
+func (s *Service) titles(ctx context.Context, act registry.Actor) func(id int64, name string) string {
+	lang := registry.Lang(ctx)
+	ws, named, seen := words.In(lang), settings.Named(ctx, s.St.Q, act.Workspace), map[int64]string{}
+	return func(id int64, name string) string {
+		if t, ok := seen[id]; ok {
+			return t
+		}
+		t := name
+		if p, err := s.St.Q.GetProject(ctx, id); err == nil && p.Builtin == 1 {
+			t = named(ws, manifest.Tr(ws, "Deki"))
+		} else if err == nil {
+			if m, _ := docs.Manifest(ctx, s.St.Q, p); m != nil {
+				t, _, _ = manifest.Nav(name, m, manifest.Words(ws, m, lang))
+			}
+		}
+		seen[id] = t
+		return t
+	}
 }

@@ -95,12 +95,12 @@ func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
 	if code, out := e.Press(gotIt); code != 200 {
 		t.Fatalf("Got it: %d %s", code, out)
 	}
-	if shows(e.Call, "notes paused until") || shows(phone.Call, "notes paused until") {
+	if shows(e.Call, "Notes paused until") || shows(phone.Call, "Notes paused until") {
 		t.Fatal("Got it hides the paused module on every device")
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true}, nil)
-	if !shows(phone.Call, "notes paused until") {
+	if !shows(phone.Call, "Notes paused until") {
 		t.Fatal("paused again after a resume, the module shows again")
 	}
 	if code, out := e.Press(gotIt); code != 200 {
@@ -108,7 +108,7 @@ func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
 	}
 	until := e.Clock.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true, "until": until}, nil)
-	if !shows(phone.Call, "notes paused until") {
+	if !shows(phone.Call, "Notes paused until") {
 		t.Fatal("a change of its pause shows the module again")
 	}
 	var pauses []struct{ Project, Seen string }
@@ -120,12 +120,12 @@ func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
 	if code, out := e.Press(e.Button("", "cockpit", nil, "deck.setting_set", map[string]any{"name": "seen_pauses", "value": pauses[i].Seen})); code != 200 {
 		t.Fatalf("Got it to a pause with a term: %d %s", code, out)
 	}
-	if shows(phone.Call, "notes paused until") {
+	if shows(phone.Call, "Notes paused until") {
 		t.Fatal("Got it hides a pause with a term")
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true, "until": until}, nil)
-	if !shows(phone.Call, "notes paused until") {
+	if !shows(phone.Call, "Notes paused until") {
 		t.Fatal("a resume forgets the Got it to a pause with a term: paused again to the same end, the module shows")
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": false}, nil)

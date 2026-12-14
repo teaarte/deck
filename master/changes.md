@@ -1861,3 +1861,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   other than light or dark. Each part of `deck.look_list` a device has not set has a button `keep` that keeps a
   value on that device; a device that cached its look before deck kept it gives it to deck once.
   Modules: nothing.
+- 2026-12-14: `deck.feed_list` names a module by its title in `module` (Deki for the master), in `modules` beside
+  `projects` and in each of `parts`; `deck.feed_mark_read` with `all` answers a `line` of what it read and closed.
+  Modules: nothing.

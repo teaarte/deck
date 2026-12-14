@@ -133,10 +133,11 @@ type feedView struct {
 	// Repeats is how many times deck told the same unread note, or how many open failures of its command a failure is.
 	Repeats int64 `json:"repeats"`
 	// Cause is what the note is about; Parts are the notes of that cause of the day, its own first, and Projects
-	// the projects they came from, each once.
+	// the projects they came from, each once, Modules their titles.
 	Cause    string     `json:"cause,omitempty"`
 	Parts    []notePart `json:"parts,omitempty"`
 	Projects []string   `json:"projects,omitempty"`
+	Modules  []string   `json:"modules,omitempty"`
 	// Open is the button that opens the screen of a note, MarkRead the one that marks it read.
 	Open     *manifest.Press `json:"open,omitempty"`
 	MarkRead *manifest.Press `json:"mark_read,omitempty"`
@@ -179,28 +180,30 @@ func deckText(named func(map[string]string, string) string, ws map[string]string
 	return text
 }
 
-// notePart is a note of a cause another one of the day took in: its project, who wrote it and what.
+// notePart is a note of a cause another one of the day took in: its project with its module's title, who wrote it and what.
 type notePart struct {
 	Project string `json:"project"`
+	Module  string `json:"module"`
 	Author  string `json:"author"`
 	Text    string `json:"text"`
 }
 
-// parts fills in the notes of the cause of f, its own first, and their projects.
-func (r *feedView) parts(f db.Feed, names map[int64]string, ws map[string]string, named func(map[string]string, string) string) {
+// parts fills in the notes of the cause of f, its own first, and their projects with their titles.
+func (r *feedView) parts(f db.Feed, names map[int64]string, ws map[string]string, named func(map[string]string, string) string, titled func(string) string) {
 	var more []struct {
 		ProjectID int64  `json:"project_id"`
 		Author    string `json:"author"`
 		Text      string `json:"text"`
 	}
 	_ = json.Unmarshal([]byte(f.Parts), &more)
-	r.Parts = []notePart{{Project: r.Project, Author: r.Author, Text: r.Text}}
+	r.Parts = []notePart{{Project: r.Project, Module: r.Module, Author: r.Author, Text: r.Text}}
 	for _, m := range more {
-		r.Parts = append(r.Parts, notePart{Project: names[m.ProjectID], Author: m.Author, Text: deckText(named, ws, store.FeedNote, m.Author, m.Text)})
+		r.Parts = append(r.Parts, notePart{Project: names[m.ProjectID], Module: titled(names[m.ProjectID]), Author: m.Author,
+			Text: deckText(named, ws, store.FeedNote, m.Author, m.Text)})
 	}
 	for _, p := range r.Parts {
 		if !slices.Contains(r.Projects, p.Project) {
-			r.Projects = append(r.Projects, p.Project)
+			r.Projects, r.Modules = append(r.Projects, p.Project), append(r.Modules, p.Module)
 		}
 	}
 }
@@ -247,7 +250,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 		r.Module = titled(ctx, r.Project)
 		if f.Cause != "" {
 			r.Cause = f.Cause
-			r.parts(f, names, ws, named)
+			r.parts(f, names, ws, named, func(p string) string { return titled(ctx, p) })
 		}
 		if f.Kind == store.FeedChange && f.Repeats > 1 {
 			parts, undo, err := process.ChangeLine(ctx, s.St.Q, f)
@@ -309,17 +312,20 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 	return out, nil
 }
 
-// titles gives the title of a project's module in the language of the read, its name when it has none, each read once.
+// titles gives the title of a project's module in the language of the read, its name when it has none, Deki by its
+// name for deck's own, each read once.
 func (s *Service) titles(workspace int64) func(ctx context.Context, project string) string {
 	seen := map[string]string{}
 	return func(ctx context.Context, project string) string {
 		if t, ok := seen[project]; ok || project == "" {
 			return t
 		}
-		t := project
-		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil {
+		t, lang := project, registry.Lang(ctx)
+		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil && p.Builtin == 1 {
+			ws := words.In(lang)
+			t = settings.Named(ctx, s.St.Q, workspace)(ws, manifest.Tr(ws, "Deki"))
+		} else if err == nil {
 			if m, _ := docs.Manifest(ctx, s.St.Q, p); m != nil {
-				lang := registry.Lang(ctx)
 				t, _, _ = manifest.Nav(project, m, manifest.Words(words.In(lang), m, lang))
 			}
 		}
@@ -616,6 +622,7 @@ func (s *Service) feedRead(ctx context.Context, act registry.Actor, in feedMarkR
 	}
 	out["closed"] = closed
 	// spec: SCR-023
+	out["line"] = fmt.Sprintf(manifest.TrText(words.In(registry.Lang(ctx)), "Notes and changes read: %d; failures closed: %d"), n, closed)
 	return registry.Result{Data: out, Line: &registry.Line{Params: fmt.Sprintf(`{"all": true, "read": %d, "closed": %d}`, n, closed)}}, nil
 }
 

@@ -172,7 +172,7 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 	return a, nil
 }
 
-// paused are the modules the owner paused, each "<module> paused until <time>" with Resume, and those that spent
+// paused are the modules the owner paused, each "<its title> paused until <time>" with Resume, and those that spent
 // their daily budget, with Add for today; a deck with no budget reads none. spec: CMD-021, MDL-051
 func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionItem, error) {
 	ps, err := s.St.Q.ListProjectHolds(ctx, db.ListProjectHoldsParams{WorkspaceID: act.Workspace,
@@ -180,23 +180,23 @@ func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionIt
 	if err != nil {
 		return nil, err
 	}
-	ws, zone := words.In(registry.Lang(ctx)), settings.Zone(ctx, s.St.Q, act.Workspace)
+	ws, zone, title := words.In(registry.Lang(ctx)), settings.Zone(ctx, s.St.Q, act.Workspace), s.titles(ctx, act)
 	out := []attentionItem{}
 	for _, p := range ps {
 		if p.Budgeted != 0 {
 			if day, err := process.Budgeted(ctx, s.St.Q, act.Workspace, p.ID, s.St.Now()); err == nil && day.Over {
 				until := day.Until.In(zone).Format("2006-01-02 15:04")
 				out = append(out, attentionItem{Project: p.Name, State: statePaused, Count: 1, pause: settings.PauseSeen(p.Name, "budget-"+store.Time(day.Until)),
-					Line: fmt.Sprintf(manifest.TrText(ws, "%s spent its daily budget; its model calls wait until %s"), p.Name, until),
+					Line: fmt.Sprintf(manifest.TrText(ws, "%s spent its daily budget; its model calls wait until %s"), title(p.ID, p.Name), until),
 					Open: manifest.Call("add_today", registry.Deck("budget_add"), map[string]any{"project": p.Name})})
 			}
 		}
 		if p.Paused == 0 {
 			continue
 		}
-		line := fmt.Sprintf(manifest.TrText(ws, "%s paused until you resume it"), p.Name)
+		line := fmt.Sprintf(manifest.TrText(ws, "%s paused until you resume it"), title(p.ID, p.Name))
 		if t, err := store.ParseTime(p.PausedUntil); err == nil {
-			line = fmt.Sprintf(manifest.TrText(ws, "%s paused until %s"), p.Name, t.In(zone).Format("2006-01-02 15:04"))
+			line = fmt.Sprintf(manifest.TrText(ws, "%s paused until %s"), title(p.ID, p.Name), t.In(zone).Format("2006-01-02 15:04"))
 		}
 		out = append(out, attentionItem{Project: p.Name, State: statePaused, Line: line, Count: 1, pause: settings.PauseSeen(p.Name, p.PausedUntil),
 			Open: manifest.Call("resume", registry.Deck("project_pause"), map[string]any{"project": p.Name, "paused": false})})

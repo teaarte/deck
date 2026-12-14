@@ -9140,6 +9140,12 @@
             "module": {
               "type": "string"
             },
+            "modules": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "on_it": {
               "type": "boolean"
             },
@@ -9266,6 +9272,9 @@
                   "author": {
                     "type": "string"
                   },
+                  "module": {
+                    "type": "string"
+                  },
                   "project": {
                     "type": "string"
                   },
@@ -9275,6 +9284,7 @@
                 },
                 "required": [
                   "author",
+                  "module",
                   "project",
                   "text"
                 ],

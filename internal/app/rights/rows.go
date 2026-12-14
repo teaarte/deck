@@ -34,7 +34,7 @@ type RightRow struct {
 	Exit bool `json:"exit"`
 	// Key says the owner's always to it takes a fresh passkey, so enabling the module does not give it in advance.
 	Key bool `json:"key"`
-	// State is the answer in the owner's words with the day it was given, and that a right given was never used; Icon
+	// State is the answer in the owner's words with its day, given or refused, and that a right given was never used; Icon
 	// the icon of the right.
 	State string `json:"state"`
 	Icon  string `json:"icon"`
@@ -115,7 +115,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 	return out
 }
 
-// state puts in v its answer in the owner's words with the day it was given, and that a right given was never used.
+// state puts in v its answer in the owner's words with its day, given or refused, and that a right given was never used.
 func (v *RightRow) state(p db.Project, tr func(string) string) {
 	state := map[string]string{manifest.Always: "always", manifest.No: "you said no"}[v.Answer]
 	switch {
@@ -132,7 +132,12 @@ func (v *RightRow) state(p db.Project, tr func(string) string) {
 	}
 	v.State, v.Builtin = tr(state), p.Builtin == 1
 	if v.At != "" && p.Builtin != 1 {
-		v.State += " · " + fmt.Sprintf(tr("given %s"), v.At[:min(10, len(v.At))])
+		day := v.At[:min(10, len(v.At))]
+		if v.Answer == manifest.No {
+			v.State = fmt.Sprintf(tr("refused %s"), day)
+		} else {
+			v.State += " · " + fmt.Sprintf(tr("given %s"), day)
+		}
 	}
 	if v.Used == "" && (v.Answer == manifest.Always || p.Builtin == 1) {
 		v.State += " · " + tr("never used")

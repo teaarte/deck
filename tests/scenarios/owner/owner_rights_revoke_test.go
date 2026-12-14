@@ -85,7 +85,7 @@ func TestRightsReadByModule(t *testing.T) {
 	}
 	for _, r := range rows {
 		ok := r.Right == "" && r.Title == r.Project && r.Icon != "" && map[string][2]int{"reach": {2, 2}, "fresh": {1, 0}}[r.Project] == [2]int{r.Given, r.Unused}
-		if !ok || r.Text != fmt.Sprintf("given: %d · unused 14 days or more: %d", r.Given, r.Unused) {
+		if !ok || r.Text != map[string]string{"reach": "given: 2 · unused 14 days or more: 2", "fresh": "given: 1"}[r.Project] {
 			t.Fatalf("a module's row counts what it was given and what went unused: %+v", rows)
 		}
 	}

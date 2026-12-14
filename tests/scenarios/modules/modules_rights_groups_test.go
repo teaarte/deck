@@ -116,9 +116,9 @@ func TestRightsShowByGroupsWithTheirCounts(t *testing.T) {
 
 	mine := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("shelf", "settings", "Rights", nil)["items"])
 	i = slices.IndexFunc(mine, func(it harness.ListItem) bool { return it.Group == "Sending in your name" })
-	if i < 0 || mine[i].Title != "it acts in your name: Work, Remove model" || mine[i].Details != "work\ndeck.model_delete" ||
-		!labelled(mine[i].Actions, "Allow always") || !labelled(mine[i].Actions, "Say no") {
-		t.Fatalf("a module's rights say its commands by their titles, the names under details, its answers from deck: %+v", mine)
+	if i < 0 || mine[i].Title != "it acts in your name: Work, Remove model" || mine[i].Details != "" ||
+		!labelled(mine[i].Actions, "Allow always") || !labelled(mine[i].Actions, "Say no") || !labelled(mine[i].Actions, "Details") {
+		t.Fatalf("a module's rights say its commands by their titles, the names in its one Details, its answers from deck: %+v", mine)
 	}
 }
 

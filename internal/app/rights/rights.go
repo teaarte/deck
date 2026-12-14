@@ -564,7 +564,7 @@ func (s *Service) tell(ctx context.Context, workspace int64, mark string) {
 }
 
 // group is a right of the catalog, or a module, over the modules of a workspace: how many subjects the owner gave and
-// how many of those went unused for unusedDays, in the owner's words.
+// how many of those went unused for unusedDays, in the owner's words without a count of zero.
 type group struct {
 	Right   manifest.RightName `json:"right,omitempty"`
 	Project string             `json:"project,omitempty"`
@@ -633,7 +633,14 @@ func (s *Service) rightGroups(ctx context.Context, act registry.Actor, in rightG
 		}
 	}
 	for i, g := range out {
-		out[i].Text = fmt.Sprintf(tr("given: %d · unused 14 days or more: %d"), g.Given, g.Unused)
+		var said []string
+		if g.Given > 0 {
+			said = append(said, fmt.Sprintf(tr("given: %d"), g.Given))
+		}
+		if g.Unused > 0 {
+			said = append(said, fmt.Sprintf(tr("unused 14 days or more: %d"), g.Unused))
+		}
+		out[i].Text = strings.Join(said, " · ")
 	}
 	return out, nil
 }

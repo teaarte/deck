@@ -1059,7 +1059,7 @@ func TestRightsByModuleOpenTheWindowOfAModule(t *testing.T) {
 		opens[module], texts[module] = params, it.Text
 	}
 	if len(opens) != 2 || opens["reach"]["dialog"] != "module-rights" || texts["reach"] != "given: 2 · unused 14 days or more: 2" ||
-		texts["fresh"] != "given: 1 · unused 14 days or more: 0" {
+		texts["fresh"] != "given: 1" {
 		t.Fatalf("a card a module counts what it holds and opens its window: %+v %+v", opens, texts)
 	}
 

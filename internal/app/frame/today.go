@@ -20,6 +20,7 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
+	"deck2/master"
 )
 
 type todayGetIn struct {
@@ -293,6 +294,12 @@ func holding(runs []openRun, tr func(string, ...any) string) (title, text string
 
 // titles give a project's title in the owner's words by its id, Deki for deck's own, its name when unknown.
 func (s *Service) titles(ctx context.Context, act registry.Actor) func(id int64, name string) string {
-	titled := docs.Titles(ctx, s.St.Q, act.Workspace)
-	return func(id int64, name string) string { return cmp.Or(titled(id), name) }
+	titled, ws, named := docs.Titles(ctx, s.St.Q, act.Workspace), words.In(registry.Lang(ctx)), settings.Named(ctx, s.St.Q, act.Workspace)
+	return func(id int64, name string) string {
+		// The master is known by its name, so a paused master costs Today no read of its project.
+		if name == master.Name {
+			return named(ws, manifest.Tr(ws, "Deki"))
+		}
+		return cmp.Or(titled(id), name)
+	}
 }

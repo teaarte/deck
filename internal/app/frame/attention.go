@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"deck2/internal/events"
 	"deck2/internal/fault"
@@ -211,12 +213,14 @@ func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionIt
 	if err != nil {
 		return nil, err
 	}
-	ws, zone, title := words.In(registry.Lang(ctx)), settings.Zone(ctx, s.St.Q, act.Workspace), s.titles(ctx, act)
+	ws, title := words.In(registry.Lang(ctx)), s.titles(ctx, act)
+	// The zone is read only for a pause with a term.
+	zone := sync.OnceValue(func() *time.Location { return settings.Zone(ctx, s.St.Q, act.Workspace) })
 	out := []attentionItem{}
 	for _, p := range ps {
 		if p.Budgeted != 0 {
 			if day, err := process.Budgeted(ctx, s.St.Q, act.Workspace, p.ID, s.St.Now()); err == nil && day.Over {
-				until := day.Until.In(zone).Format("2006-01-02 15:04")
+				until := day.Until.In(zone()).Format("2006-01-02 15:04")
 				out = append(out, attentionItem{Project: p.Name, State: statePaused, Count: 1, pause: settings.PauseSeen(p.Name, "budget-"+store.Time(day.Until)),
 					Line: fmt.Sprintf(manifest.TrText(ws, "%s spent its daily budget; its model calls wait until %s"), title(p.ID, p.Name), until),
 					Open: manifest.Call("add_today", registry.Deck("budget_add"), map[string]any{"project": p.Name})})
@@ -227,7 +231,7 @@ func (s *Service) paused(ctx context.Context, act registry.Actor) ([]attentionIt
 		}
 		line := fmt.Sprintf(manifest.TrText(ws, "%s paused until you resume it"), title(p.ID, p.Name))
 		if t, err := store.ParseTime(p.PausedUntil); err == nil {
-			line = fmt.Sprintf(manifest.TrText(ws, "%s paused until %s"), title(p.ID, p.Name), t.In(zone).Format("2006-01-02 15:04"))
+			line = fmt.Sprintf(manifest.TrText(ws, "%s paused until %s"), title(p.ID, p.Name), t.In(zone()).Format("2006-01-02 15:04"))
 		}
 		out = append(out, attentionItem{Project: p.Name, State: statePaused, Line: line, Count: 1, pause: settings.PauseSeen(p.Name, p.PausedUntil),
 			Open: manifest.Call("resume", registry.Deck("project_pause"), map[string]any{"project": p.Name, "paused": false})})

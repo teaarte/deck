@@ -1864,3 +1864,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-14: `deck.feed_list` names a module by its title in `module` (Deki for the master), in `modules` beside
   `projects` and in each of `parts`; `deck.feed_mark_read` with `all` answers a `line` of what it read and closed.
   Modules: nothing.
+- 2026-12-14: a block's `when` reads `project` as a tab's does (`project.name`, `project.builtin`) on a screen that
+  shows no record.
+  Modules: nothing.

@@ -107,11 +107,12 @@ func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 		t.Fatalf("the head of a chain says what runs after it: %s", b)
 	}
 
-	memory := tabOf(t, v, "Memory")
+	m := e.View("digest", "settings", map[string]any{"tab": "Memory"})
+	memory := tabOf(t, m, "Memory")
 	if len(memory.Blocks) == 0 || memory.Blocks[0].Title != "Memory" {
 		t.Fatalf("the Memory tab lists the module's memory: %+v", memory.Blocks)
 	}
-	items := v.Block("Memory").Items()
+	items := m.Block("Memory").Items()
 	if !slices.ContainsFunc(items, func(it harness.ListItem) bool { return it.Title == "site-waits" }) {
 		t.Fatalf("the Memory tab lists the lesson the module's agent wrote: %+v", items)
 	}

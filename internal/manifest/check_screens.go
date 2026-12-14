@@ -410,7 +410,7 @@ func (c *screenCheck) format(where, format, currency string) {
 
 // when checks the condition of a block: it reads the fields of the record of the page and rows of its source.
 func (c *screenCheck) when(where string, b Block) {
-	env := []string{}
+	env := []string{"project"}
 	if c.screen.Record != "" {
 		env = c.recordFields()
 	}

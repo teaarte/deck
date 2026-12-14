@@ -79,7 +79,17 @@
             ]}
       ]},
       {"title": "Memory", "icon": "brain", "blocks": [
-          {"type": "list", "title": "Memory", "icon": "brain", "source": {"from": "deck.documents_list", "input": {"kind": "memory"}, "sort": "name"},
+          {"type": "list", "title": "Memory", "icon": "brain", "when": "project.builtin", "source": {"from": "deck.documents_list", "input": {"kind": "memory"}, "sort": "name"},
+            "description": "What Deki remembers between talks: the facts and lessons it wrote and the index of them; open one to read or edit it, delete what is wrong.",
+            "empty": "Deki remembers nothing yet",
+            "item": {"title": "name == 'memory/MEMORY.md' ? 'The index of its memory' : trimPrefix(trimSuffix(name, '.md'), 'memory/')",
+              "icon": "name == 'memory/MEMORY.md' ? 'list' : 'bulb'", "meta": "(reads ?? 0) > 0 ? 'Read by agents' + ': ' + string(reads) : ''", "since": "last_read_at ?? nil",
+              "details": "warning ?? nil", "tone": "(warning ?? '') != '' ? 'warn' : ''"},
+            "actions": [
+              {"verb": "open", "primary": true, "screen": "document", "record": "=id"},
+              {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=id"}, "when": "name != 'memory/MEMORY.md'"}
+            ]},
+          {"type": "list", "title": "Memory", "icon": "brain", "when": "!project.builtin", "source": {"from": "deck.documents_list", "input": {"kind": "memory"}, "sort": "name"},
             "description": "What its agents remember between runs: the facts and lessons they wrote and the index of them; open one to read or edit it, delete what is wrong.",
             "empty": "Its agents remember nothing yet",
             "item": {"title": "name == 'memory/MEMORY.md' ? 'The index of its memory' : trimPrefix(trimSuffix(name, '.md'), 'memory/')",
@@ -118,7 +128,7 @@
             "item": {"title": "join(concat([title], then ?? []), ' → ')", "meta": "word", "cron": "kind == 'cron' ? spec : nil", "tone": "'muted'", "icon": "draft ? 'pencil' : 'player-pause'", "details": "command"},
             "actions": [
               {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
-              {"label": "Resume project", "icon": "player-play", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused"}
+              {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused && !own_paused"}
             ]},
           {"type": "dialog", "name": "pause-trigger", "title": "Pause trigger", "icon": "player-pause", "button": false, "blocks": [
             {"type": "form", "command": "deck.trigger_pause", "values": {"trigger": "=param.trigger", "paused": "=true"}, "fixed": ["trigger", "paused"],
@@ -205,7 +215,7 @@
           ]}
       ]},
       {"title": "Health", "icon": "heartbeat", "blocks": [
-          {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "None of its runs failed", "source": {"from": "deck.processes_list", "input": {"failed": true}},
+          {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "None of its runs failed", "source": {"from": "deck.processes_list", "input": {"state": "error"}, "where": "!(trial ?? false)"},
             "description": "What of the module failed, by its work; open a run to see why.",
             "item": {"title": "title ?? ''", "text": "error", "since": "finished_at ?? ''", "tone": "'error'", "icon": "'alert-triangle'"},
             "actions": [

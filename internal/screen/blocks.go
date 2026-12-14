@@ -44,8 +44,13 @@ func (r *renderer) tabHolds(t manifest.Tab) bool {
 	if t.When == "" {
 		return true
 	}
-	ok, err := manifest.Where(t.When, r.withParam(map[string]any{"project": map[string]any{"name": r.req.Project.Name, "builtin": r.req.Project.Builtin == 1}}))
+	ok, err := manifest.Where(t.When, r.withParam(map[string]any{"project": r.project()}))
 	return ok || err != nil
+}
+
+// project is the screen's project as a when reads it.
+func (r *renderer) project() map[string]any {
+	return map[string]any{"name": r.req.Project.Name, "builtin": r.req.Project.Builtin == 1}
 }
 
 // holds reports whether the block is on the screen by its when; a when that fails shows the block with its error.
@@ -59,6 +64,9 @@ func (r *renderer) holds(id string, b manifest.Block) (bool, error) {
 		return true, nil
 	}
 	env := map[string]any{}
+	if r.record == nil {
+		env["project"] = r.project()
+	}
 	maps.Copy(env, r.record)
 	if b.Source != nil && b.Source.From != manifest.LogSource {
 		items, _, _, err := r.rows(id, b, nil)

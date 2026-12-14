@@ -159,6 +159,10 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 	}
 	v.Asks, v.Errors, v.Chat, v.Done, v.Working = a.count(stateAsk), a.count(stateError), a.count(stateChat), a.count(stateDone),
 		a.count(stateWorking)
+	said := s.said(ctx, act)
+	for i := range v.Items {
+		v.Items[i].Line = cmp.Or(said(v.Items[i]), v.Items[i].Line)
+	}
 	v.State = stateIdle
 	if len(v.Items) > 0 {
 		v.State, v.Line = v.Items[0].State, v.Items[0].Line
@@ -170,6 +174,33 @@ func (s *Service) attention(ctx context.Context, act registry.Actor) (*attention
 	}
 	v.Items = append(v.Items, paused...)
 	return a, nil
+}
+
+// saying are the lines of the states that name a module and its state, the island's calm line. spec: SCR-036
+var saying = map[string]string{stateError: "%s failed", stateChat: "%s is replying", stateDone: "%s is done", stateWorking: "%s is working"}
+
+// said gives an item's line of its module's title and its state, Deki for the master's; none for the other states.
+func (s *Service) said(ctx context.Context, act registry.Actor) func(attentionItem) string {
+	ws, titled := words.In(registry.Lang(ctx)), s.titles(ctx, act)
+	var ids map[string]int64
+	return func(it attentionItem) string {
+		form, ok := saying[it.State]
+		if !ok {
+			return ""
+		}
+		if ids == nil {
+			ids = map[string]int64{}
+			ps, _ := s.St.Q.ListWorkspaceProjects(ctx, act.Workspace)
+			for _, p := range ps {
+				ids[p.Name] = p.ID
+			}
+		}
+		t := cmp.Or(it.Project, "deck")
+		if id, ok := ids[it.Project]; ok {
+			t = titled(id, it.Project)
+		}
+		return fmt.Sprintf(manifest.TrText(ws, form), t)
+	}
 }
 
 // paused are the modules the owner paused, each "<its title> paused until <time>" with Resume, and those that spent

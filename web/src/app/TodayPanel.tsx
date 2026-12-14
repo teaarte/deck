@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { CloseButton, Stack, Text } from '@mantine/core';
+import { CloseButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { openTopic } from '../chat/chatStore';
 import { usePhone } from '../hooks/usePhone';
 import { ScreenLead } from '../screen/lead';
 import { ScreenView } from '../screen/ScreenView';
-import { Holding } from '../ui/actions/usePress';
 import { AskCard, type Ask } from '../ui/AskCard';
-import { QuestionPicker } from '../ui/QuestionPicker';
 import { Deki, useMascot } from '../ui/deki/Deki';
 import { Compact } from '../blocks/Block';
 import type { Question } from '../lib/catalog.gen';
@@ -59,14 +57,7 @@ export function TodayPanel({ route, onFold, asks }: { route: Route; onFold: () =
         {carded && (
           <div className={s.todayAsk} data-surface="block" data-today-ask={ask.id}>
             <CloseButton size="sm" className={s.todayBack} aria-label={t('Back')} onClick={back} data-today-back />
-            {questions(ask) ? (
-              <Stack gap="xs" data-ask={ask.id} data-kind={ask.kind}>
-                <Text size="sm" fw="var(--mantine-font-weight-medium)" data-headline>{ask.headline || ask.what}</Text>
-                <Holding.Provider value={back}>
-                  <QuestionPicker questions={questions(ask)!} act={ask.actions.find((a) => a.input)} />
-                </Holding.Provider>
-              </Stack>
-            ) : <AskCard key={ask.id} ask={ask} onGone={back} />}
+            <AskCard key={ask.id} ask={ask} onGone={back} />
           </div>
         )}
         <ScreenLead.Provider value={carded ? UNDER_CARD : UNTITLED}>

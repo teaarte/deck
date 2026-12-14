@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Group, Stack, Text } from '@mantine/core';
+import { IconCheck } from '@tabler/icons-react';
 import { useClickOutside, useLocalStorage, useMergedRef, useMutationObserver, useWindowEvent } from '@mantine/hooks';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
@@ -9,7 +10,7 @@ import { usePhone } from '../hooks/usePhone';
 import { useWidget } from '../lib/widget';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { Failed } from '../ui/actions/Failed';
-import { AskCard, type Ask } from '../ui/AskCard';
+import { AskCard, said, useAnswered, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
 import { taken, usePressed } from '../ui/actions/pressStore';
 import { usePress } from '../ui/actions/usePress';
@@ -19,6 +20,7 @@ import { go, onMove, onToday, parse, type Route, useToday } from './router';
 import { morph } from '../motion/animate';
 import { readEarly } from '../screen/useScreen';
 import { TodayDate } from './TodayDate';
+import { glyph } from '../theme/scales';
 import { TodayPanel } from './TodayPanel';
 import { useFollow } from './useChatLayout';
 
@@ -37,6 +39,9 @@ const SAID = new Set(['working', 'done', 'error', 'chat']);
 
 // SHOWN keeps on this device the asks the island grew into, so a move between screens or a reload does not grow it again.
 const SHOWN = 'deck.island.shown';
+
+// SIGN is how long the island says an ask was answered, in milliseconds.
+const SIGN = 2500;
 
 const NONE: number[] = [];
 const idsOf = (raw: string | undefined): number[] => {
@@ -159,6 +164,15 @@ export function Island() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // An answer the owner's press gave leaves a short sign on the pill. spec: SCR-041
+  const answers = useAnswered();
+  const [sign, setSign] = useState(false);
+  useEffect(() => {
+    if (!answers) return;
+    setSign(true);
+    const t = setTimeout(() => setSign(false), SIGN);
+    return () => clearTimeout(t);
+  }, [answers]);
   const line = note ? note.title : SAID.has(state) ? parts.line : undefined;
   // Allow all allows once every request the stack holds; those a press may not answer stay. spec: SCR-041
   const all = actions.find((x) => x.role === 'all');
@@ -172,7 +186,8 @@ export function Island() {
           <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
             aria-label={label} data-island-pill>
             {!unfolded && <span className={s.dot} data-state={state} aria-hidden />}
-            {!unfolded && line && <span className={s.line} data-island-line>{line}</span>}
+            {sign ? <span className={s.line} data-island-answered><IconCheck {...glyph('xs')} aria-hidden /> {t('Answered')}</span>
+              : !unfolded && line && <span className={s.line} data-island-line>{line}</span>}
             {count > 0 ? <span key={pulse} className={s.count} data-island-count data-pulse={pulse || undefined}>{count}</span> : <TodayDate />}
           </button>
           {off && !unfolded && !open && <AutoOff act={off} line={parts.auto!} />}
@@ -200,7 +215,10 @@ export function Island() {
 // asks its answer names answered leave the stack at once.
 function AllowAll({ act, count, params, onGone }: { act: Action; count: number; params: Record<string, unknown>; onGone: (ids: number[]) => void }) {
   const { t } = useTranslation();
-  const went = (r: Reply) => onGone((r.result as { answered?: number[] } | undefined)?.answered ?? []);
+  const went = (r: Reply) => {
+    said();
+    onGone((r.result as { answered?: number[] } | undefined)?.answered ?? []);
+  };
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" className={s.stackHead} data-allow-all>
       <Text size="xs" fw="var(--mantine-font-weight-bold)" c="dimmed" truncate>{t('Waiting for you: {{n}}', { n: count })}</Text>

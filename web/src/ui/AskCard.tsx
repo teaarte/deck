@@ -3,7 +3,8 @@ import { ActionIcon, Group, Menu, Stack, Text } from '@mantine/core';
 import { IconClock, IconDots, IconHandStop } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useClock } from '../hooks/useClock';
-import type { Action, ChatValue } from '../lib/catalog.gen';
+import type { Action, ChatValue, Question } from '../lib/catalog.gen';
+import { createStore, useStore } from '../lib/store';
 import { ActionButton } from './actions/ActionButton';
 import { choices } from './actions/ActionInput';
 import { Failed } from './actions/Failed';
@@ -11,21 +12,29 @@ import { Holding, usePress } from './actions/usePress';
 import { actionKeys, useVisibleActions } from './actions/useVisibleActions';
 import { Deadline } from './Deadline';
 import { Details } from './Details';
+import { QuestionPicker } from './QuestionPicker';
 import { glyph } from '../theme/scales';
 
 // Ask is what waits for the owner in deck's one shape of it, as deck.asks_list, deck.process_asks_list and the chat give
-// it: heading names its kind, count how many asks of one subject it answers.
-export type Ask = NonNullable<ChatValue['asks']>[number] & { heading?: string; count?: number; in_view?: number };
+// it: heading names its kind, count how many asks of one subject it answers, questions those a module's question picks from.
+export type Ask = NonNullable<ChatValue['asks']>[number] & { heading?: string; count?: number; in_view?: number; questions?: Question[] | null };
 
-// AskCard is the one card of an ask in the island and the chat: heading, headline, why, mechanics under details, its
-// in_view buttons and Details in view, the rest and Later in its menu; onGone tells it went. spec: SCR-041
+// answered counts the asks the owner's presses answered on this page, for the island's short sign. spec: SCR-041
+const answered = createStore(0);
+export const said = () => answered.set(answered.get() + 1);
+export const useAnswered = () => useStore(answered);
+
+// AskCard is the one card of an ask in the island, Today and the chat: heading, headline, why, mechanics under details,
+// a question's choices, its in_view buttons and Details in view, the rest and Later in its menu. spec: SCR-041
 export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone?: () => void; className?: string }
   & HTMLAttributes<HTMLDivElement>) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
-  const acts = useVisibleActions(ask.actions);
+  const asked = ask.questions?.length ? ask.questions : undefined;
+  const answer = asked ? ask.actions.find((a) => a.input) : undefined;
+  const acts = useVisibleActions(ask.actions.filter((a) => a !== answer));
   if (gone) return null;
-  const go = () => { setGone(true); onGone?.(); };
+  const go = () => { setGone(true); said(); onGone?.(); };
   const later = ask.actions.find((a) => a.role === 'aside');
   const keys = actionKeys(acts);
   const shown = ask.in_view ?? 2;
@@ -50,6 +59,7 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
       </Stack>
       {details && <Details text={details} />}
       <Holding.Provider value={go}>
+        {asked && <QuestionPicker questions={asked} act={answer} />}
         <Group gap="2xs" data-ask-buttons>
           {acts.slice(0, shown).map((a, i) => <ActionButton key={keys[i]} act={a} />)}
           {detail && <ActionButton key={keys[acts.indexOf(detail)]} act={detail} />}

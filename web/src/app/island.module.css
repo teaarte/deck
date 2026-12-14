@@ -235,6 +235,11 @@
   padding: 0 var(--mantine-spacing-md);
 }
 
+/* A question's choices stand on the black as its other controls do. */
+.card [data-option] {
+  background: var(--mantine-color-default);
+}
+
 /* The buttons of an ask stay in view while its details scroll. */
 .card > :last-child {
   position: sticky;

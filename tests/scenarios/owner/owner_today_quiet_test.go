@@ -150,7 +150,7 @@ func TestGotItHidesAPausedModuleUntilItsPauseChanges(t *testing.T) {
 }
 
 // TestEveryRunTheIslandNamesIsInTodayWithStop (SCR-023, SCR-036): a run whose ask is set aside is named by the pill
-// and stands in Running with what it waits for, its opener and Stop; Stop ends it and the pill leaves it.
+// by its module and stands in Running with what it waits for, its opener and Stop; Stop ends it and the pill leaves it.
 func TestEveryRunTheIslandNamesIsInTodayWithStop(t *testing.T) {
 	t.Parallel()
 	e, run := askingEnv(t)
@@ -164,12 +164,12 @@ func TestEveryRunTheIslandNamesIsInTodayWithStop(t *testing.T) {
 		Working     int64
 	}
 	e.Must("deck.attention_get", nil, &pill)
-	if pill.State != "working" || pill.Line == "" {
-		t.Fatalf("the pill names the run: %+v", pill)
+	if pill.State != "working" || pill.Line != "Notes is working" {
+		t.Fatalf("the pill names the run's module and its state: %+v", pill)
 	}
 	rows := e.CockpitRunning()
 	i := slices.IndexFunc(rows, func(r harness.ListItem) bool { return fmt.Sprint(r.ID) == fmt.Sprint(run) })
-	if i < 0 || rows[i].Title != pill.Line || rows[i].Text == "" {
+	if i < 0 || rows[i].Text == "" {
 		t.Fatalf("the run the pill names is in Running with what it waits for: %q %+v", pill.Line, rows)
 	}
 	var open, stop map[string]any

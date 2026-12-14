@@ -28,7 +28,9 @@ func TestRealBrowserStoppedRunsLeaveTheIsland(t *testing.T) {
 	a, r := e.Start("clips", "cut", nil), e.Start("reels", "cut", nil)
 	e.WaitState(a, "running")
 	e.WaitState(r, "running")
-	b.until("the island says a run works", islandEl+`?.dataset.island === 'working' && `+islandEl+`.querySelector('[data-island-line]')?.innerText === 'Cut'`)
+	// The line names the run's module and its state, not the command.
+	b.until("the island says a run works", islandEl+`?.dataset.island === 'working' && ['clips is working', 'reels is working'].includes(`+
+		islandEl+`.querySelector('[data-island-line]')?.innerText)`)
 	e.Must("deck.process_stop", map[string]any{"process": a}, nil)
 	e.Must("deck.process_stop", map[string]any{"process": r}, nil)
 	e.WaitState(a, "stopped")

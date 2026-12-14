@@ -62,7 +62,7 @@ func TestRealBrowserScheduleInThePickedLook(t *testing.T) {
 		b.until(size.name+": the Module drop-down on top", module)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("schedule-agenda-" + size.name)
-		b.pick(`[data-top-filter="project"]`, "news")
+		b.pick(`[data-top-filter="project"]`, "Morning news")
 		b.until(size.name+": a module picked leaves its rows", rows+`.length === 1 && !`+rows+`.some((x) => x.innerText.includes('watch'))`)
 		b.pick(`[data-top-filter="project"]`, "All")
 		b.until(size.name+": all again", rows+`.some((x) => x.innerText.includes('watch'))`)

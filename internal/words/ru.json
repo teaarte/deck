@@ -1544,6 +1544,7 @@
   "Connect %s": "Подключить %s",
   "Add the account": "Добавить аккаунт в deck",
   "Give it work": "Дать работу",
+  "Give {{name}} a task": "Поручить {{name}}",
   "Accounts": "Аккаунты",
   "No accounts yet: Add an account": "Аккаунтов пока нет: добавьте аккаунт",
   "A subscription: sign in with its account": "Подписка: войдите в её аккаунт",

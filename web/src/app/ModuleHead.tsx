@@ -1,10 +1,11 @@
+import type { MouseEvent } from 'react';
 import { ActionIcon, Menu, Text, Tooltip } from '@mantine/core';
 import { IconArrowLeft, IconDots } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { Cover } from '../ui/Cover';
 import { NamedIcon } from '../ui/NamedIcon';
-import { href, usePlace } from './router';
+import { backOut, href, opens, useOpened, usePlace } from './router';
 import { useFolder } from './Toolbar';
 import s from './shell.module.css';
 import { glyph } from '../theme/scales';
@@ -16,13 +17,19 @@ export function ModuleMark({ entry }: { entry: MenuEntry }) {
     : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size="sm" /></span>;
 }
 
-// ModuleBack is the arrow back to the desktop by the name of the module; an open record or a folder opened deeper has
-// its own way back.
-export function ModuleBack() {
+// ModuleBack is the arrow back by the name of the module: from its screen opened from another or from its Files and
+// Settings back to where the owner came from, else from its Files and Settings to its screen, else to the desktop.
+export function ModuleBack({ entry }: { entry: MenuEntry }) {
   const { t } = useTranslation();
+  const route = usePlace();
+  const opened = useOpened();
+  const extra = (entry.extra ?? []).some((x) => x.name === route.screen);
+  const first = entry.screens[0]?.name ?? entry.open?.name;
+  const to = extra && first ? href({ project: entry.project, screen: first }) : href({ screen: 'apps' });
   return (
     <Tooltip label={t('Back')}>
-      <ActionIcon component="a" href={href({ screen: 'apps' })} variant="subtle" color="gray" size="sm" className={s.headButton}
+      <ActionIcon component="a" href={to} variant="subtle" color="gray" size="sm" className={s.headButton}
+        onClick={(e: MouseEvent) => { if (opened) { e.preventDefault(); backOut(); } }}
         aria-label={t('Back')} data-module-back>
         <IconArrowLeft {...glyph('sm')} />
       </ActionIcon>
@@ -38,7 +45,7 @@ export function ModuleHead({ entry }: { entry: MenuEntry }) {
   const first = entry.screens[0]?.name ?? entry.open?.name;
   return (
     <>
-      {!route.record && !path && <ModuleBack />}
+      {!route.record && !path && <ModuleBack entry={entry} />}
       <a className={s.moduleHead} href={first ? href({ project: entry.project, screen: first }) : undefined} data-module-head>
         <ModuleMark entry={entry} />
         <Text fw="var(--mantine-font-weight-bold)" size="sm" truncate>{entry.title}</Text>
@@ -64,6 +71,7 @@ export function ModuleMore({ entry }: { entry: MenuEntry }) {
       <Menu.Dropdown p="2xs" data-module-more-menu>
         {extra.map((x) => (
           <Menu.Item key={x.name} component="a" href={href({ project: entry.project, screen: x.name })}
+            onClick={() => opens({ project: entry.project, screen: x.name })}
             leftSection={<NamedIcon name={x.icon} fallback={x.title} size="sm" />}
             aria-current={x.name === route.screen ? 'page' : undefined} data-module-place={x.name}>
             {x.title}

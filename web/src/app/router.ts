@@ -35,6 +35,11 @@ export function href(r: Route): string {
 // The trail holds the addresses visited in this tab, so the back button shows only where there is a way back.
 let trail: string[] = [location.hash || '#/'];
 const route = createStore(parse(location.hash));
+// openers are, by the trail, where in it the screen of each address was opened from by a button or a menu. spec: SCR-014
+let openers: (number | undefined)[] = [undefined];
+// opening marks the next address as opened from the one shown; leaving is where a step back to the opener lands.
+let opening = false;
+let leaving: number | undefined;
 
 // moving is the move shown now, a number of show; undefined when none is.
 let moving: number | undefined;
@@ -127,10 +132,21 @@ function show(r: Route, back: boolean) {
 
 window.addEventListener('hashchange', () => {
   const now = location.hash || '#/';
-  const back = trail.length > 1 && trail[trail.length - 2] === now;
-  if (back) trail = trail.slice(0, -1);
-  else if (trail[trail.length - 1] !== now) trail = [...trail, now];
   const r = parse(now);
+  const top = trail.length - 1;
+  const at = leaving !== undefined && trail[leaving] === now ? leaving : top > 0 && trail[top - 1] === now ? top - 1 : -1;
+  const back = at >= 0;
+  if (back) {
+    trail = trail.slice(0, at + 1);
+    openers = openers.slice(0, at + 1);
+  } else if (trail[top] !== now) {
+    // Another state of one screen keeps the way back of the screen.
+    const same = placeOf(parse(trail[top])) === placeOf(r);
+    openers = [...openers, opening && !same ? top : same ? openers[top] : undefined];
+    trail = [...trail, now];
+  }
+  opening = false;
+  leaving = undefined;
   shown(r);
   show(r, back);
 });
@@ -166,6 +182,13 @@ export const followPlace = (f: (r: Route) => void) => follow((r) => placeOf(r) +
 // useParam is one parameter of the address, drawn again only when it changes.
 export const useParam = (name: string) => useStore(route, (r) => r.params?.[name]);
 export const useCanGoBack = () => useStore(route, () => trail.length) > 1;
+// useOpened says the screen shown was opened from another in this tab, which a step back returns to.
+export const useOpened = () => useStore(route, () => openers[openers.length - 1] !== undefined);
+
+// opens marks the move to r as opened from the screen shown, so its way back returns here.
+export function opens(r: Route) {
+  if (href(r) !== location.hash) opening = true;
+}
 
 // movers hear the owner pick a screen by a button or a link, the screen shown too, so what covers it steps aside.
 const movers = new Set<() => void>();
@@ -175,6 +198,7 @@ document.addEventListener('click', (e) => { if ((e.target as Element | null)?.cl
 
 export function go(r: Route) {
   holdFor(r, route.get());
+  opens(r);
   location.hash = href(r);
   moved();
 }
@@ -191,6 +215,14 @@ export function followShows(): () => void {
 
 export function back() {
   history.back();
+}
+
+// backOut returns to the screen the one shown was opened from, over the states of the screen between.
+export function backOut() {
+  const at = openers[openers.length - 1];
+  if (at === undefined) return back();
+  leaving = at;
+  history.go(at - (trail.length - 1));
 }
 
 const withParam = (name: string, value: string | null): Route => {

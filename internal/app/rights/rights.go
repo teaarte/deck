@@ -16,6 +16,7 @@ import (
 	"deck2/internal/files"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/tools"
@@ -124,6 +125,10 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 		if p.Untrusted != "" {
 			rows = append(rows, trustRow(p, m, tr))
 		}
+		title := s.title(ctx, p, m)
+		for i := range rows {
+			rows[i].Module = title
+		}
 		out = append(out, rows...)
 	}
 	return out, nil
@@ -196,6 +201,16 @@ func (s *Service) description(ctx context.Context, p db.Project, m *manifest.Man
 	return d
 }
 
+// title names a module by its title in the owner's words, its name when it has none; deck's own is Deki. spec: SCR-034
+func (s *Service) title(ctx context.Context, p db.Project, m *manifest.Manifest) string {
+	lang := registry.Lang(ctx)
+	if p.Builtin == 1 {
+		return settings.MascotName(ctx, s.St.Q, p.WorkspaceID, lang)
+	}
+	t, _, _ := manifest.Nav(p.Name, m, manifest.Words(words.In(lang), m, lang))
+	return t
+}
+
 // dataName is a subject of data by the module and the collection, document or records it names, not the pattern.
 func (s *Service) dataName(ctx context.Context, workspace int64, tr func(string) string, subject string) string {
 	name, rest, of := subject, "", ""
@@ -207,8 +222,7 @@ func (s *Service) dataName(ctx context.Context, workspace int64, tr func(string)
 		title = name
 		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
 			if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil {
-				lang := registry.Lang(ctx)
-				title, _, _ = manifest.Nav(name, m, manifest.Words(words.In(lang), m, lang))
+				title = s.title(ctx, p, m)
 			}
 		}
 	}

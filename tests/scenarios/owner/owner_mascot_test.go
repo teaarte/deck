@@ -89,8 +89,11 @@ func TestTheMascotIsASettingOfItsOwn(t *testing.T) {
 	if menu.Master.Title != "Bat" || menu.Master.Project != "master" {
 		t.Fatalf("the rename names the master in the menu, its project as it was: %+v", menu.Master)
 	}
-	if _, rightsAfter := e.Call("deck.rights_list", map[string]any{"project": "master"}); !bytes.Equal(rightsBefore, rightsAfter) {
-		t.Fatalf("the master's rights stay as they were:\n%s\n%s", rightsBefore, rightsAfter)
+	// The rights stay; only the name they stand under follows the mascot's.
+	_, rightsAfter := e.Call("deck.rights_list", map[string]any{"project": "master"})
+	if !bytes.Contains(rightsAfter, []byte(`"module":"Bat"`)) ||
+		!bytes.Equal(bytes.ReplaceAll(rightsBefore, []byte(`"module":"Deki"`), []byte(`"module":"Bat"`)), rightsAfter) {
+		t.Fatalf("the master's rights stay as they were, under its new name:\n%s\n%s", rightsBefore, rightsAfter)
 	}
 
 	e.Refused("deck.mascot_set", map[string]any{"reset": true, "name": "Owl"}, 422, "reset goes alone")

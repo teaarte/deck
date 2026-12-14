@@ -11,6 +11,7 @@ import (
 
 	"deck2/internal/access"
 	"deck2/internal/ask"
+	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/gateway"
 	"deck2/internal/manifest"
@@ -19,6 +20,7 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
+	"deck2/internal/words"
 )
 
 type asksListIn struct {
@@ -57,6 +59,8 @@ type askView struct {
 	subject string
 	frozen  *gateway.Frozen
 	account string
+	// moduleTitle and projectTitle name Module and Project to the owner by their titles.
+	moduleTitle, projectTitle string
 	// Read is where the text the turn read from outside came from in one line, with no chain of processes; Waits says
 	// plainly why it asks.
 	Read string `json:"read,omitempty"`
@@ -138,6 +142,7 @@ func (s *Service) rows(ctx context.Context, act registry.Actor, lang string, wai
 	slices.SortFunc(all, func(x, y db.Ask) int { return cmp.Compare(x.ID, y.ID) })
 	out := make([]askView, 0, len(all))
 	langs := map[int64]string{}
+	titled := s.titles(act.Workspace)
 	for _, q := range all {
 		if !keep(q) {
 			continue
@@ -147,7 +152,7 @@ func (s *Service) rows(ctx context.Context, act registry.Actor, lang string, wai
 			in = s.langOf(ctx, act.Workspace, q.ProcessID.Int64, lang)
 			langs[q.ProcessID.Int64] = in
 		}
-		r, err := s.askRow(ctx, q, names, in)
+		r, err := s.askRow(ctx, q, names, in, titled)
 		if err != nil {
 			return nil, err
 		}
@@ -193,9 +198,32 @@ func (s *Service) Waiting(ctx context.Context, act registry.Actor) (map[string]i
 	return out, err
 }
 
-func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, lang string) (askView, error) {
+// titles name a module by its title in a language, its name when it has none, deck's own Deki; each read once.
+// spec: SCR-034
+func (s *Service) titles(workspace int64) func(ctx context.Context, name, lang string) string {
+	seen := map[[2]string]string{}
+	return func(ctx context.Context, name, lang string) string {
+		if t, ok := seen[[2]string{name, lang}]; ok || name == "" {
+			return t
+		}
+		t := name
+		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
+			if p.Builtin == 1 {
+				t = settings.MascotName(ctx, s.St.Q, workspace, lang)
+			} else if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil {
+				t, _, _ = manifest.Nav(name, m, manifest.Words(words.In(lang), m, lang))
+			}
+		}
+		seen[[2]string{name, lang}] = t
+		return t
+	}
+}
+
+func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, lang string,
+	titled func(ctx context.Context, name, lang string) string) (askView, error) {
 	r := askView{ID: q.ID, Kind: q.Kind, Project: names[q.ProjectID.Int64], Process: q.ProcessID.Int64, Text: q.Text, What: firstLine(q.Text),
 		Payload: json.RawMessage(cmp.Or(q.Payload, "null")), CreatedAt: q.CreatedAt, ExpiresAt: q.ExpiresAt.String, Expired: q.State == ask.StateExpired, Link: ask.Link(q.ID)}
+	r.projectTitle = titled(ctx, r.Project, lang)
 	if aside(q, s.St.Now()) {
 		r.Later, r.LaterUntil = true, q.LaterUntil.String
 	}
@@ -230,6 +258,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 			}
 		}
 		r.Module = cmp.Or(r.Module, r.Project)
+		r.moduleTitle = titled(ctx, r.Module, lang)
 		r.Diff = strings.Join(f.Diff, "\n")
 		var lines []string
 		if n := f.Need; n != nil && q.Kind == ask.KindCall && !(registry.IsBuiltin(f.Call.Command) && n.Subject == f.Call.Command) {
@@ -252,7 +281,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 			// Whom a call of a module or of the turn reaches is in its fields, a line each, those that say it first.
 			lines = append(lines, slices.DeleteFunc([]string{r.Where, confirmFields(in)}, func(l string) bool { return l == "" })...)
 		case r.Project != "":
-			lines = append(lines, fmt.Sprintf("Runs %s of %s", r.What, r.Project))
+			lines = append(lines, fmt.Sprintf("Runs %s of %s", r.What, r.projectTitle))
 		}
 		r.Where = cmp.Or(r.Where, firstLine(confirmFields(in)))
 		for _, id := range f.Replaces {
@@ -267,7 +296,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		if slices.Contains(f.Offers, manifest.Always) && f.Need != nil && r.Project != "" {
 			says := gateway.NeedsSay(f.Needs(), f.Shown)
 			for i, l := range says {
-				says[i] = fmt.Sprintf("Always let %s: %s", r.Project, l)
+				says[i] = fmt.Sprintf("Always let %s: %s", r.projectTitle, l)
 			}
 			r.Always = strings.Join(says, "\n")
 		}

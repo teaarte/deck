@@ -116,7 +116,7 @@ func headline(tr func(string) string, r askView) string {
 		}
 	}
 	if r.Module != "" {
-		line = r.Module + ": " + lowerFirst(line)
+		line = cmp.Or(r.moduleTitle, r.Module) + ": " + lowerFirst(line)
 	}
 	return untrusted.Short(line, headMax)
 }
@@ -260,7 +260,7 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	case ask.KindQuestion:
 		r.Headline = r.What
 	case ask.KindEnable:
-		r.Headline = fmt.Sprintf(tr("Enable %s"), r.Project)
+		r.Headline = fmt.Sprintf(tr("Enable %s"), cmp.Or(r.projectTitle, r.Project))
 	case ask.KindSignIn:
 		r.Headline = cmp.Or(r.Where, r.account)
 		if r.Headline != "" {

@@ -124,11 +124,11 @@ func (s *Service) asksOf(ctx context.Context, act registry.Actor, id, project in
 	if err != nil {
 		return nil, false, err
 	}
-	out := []askView{}
+	out, titled := []askView{}, s.titles(act.Workspace)
 	for _, q := range open {
 		if q.Kind == ask.KindCall && q.ProjectID.Int64 == project && (q.ProcessID.Int64 == id || slices.Contains(named, q.ID)) {
 			lang := s.langOf(ctx, act.Workspace, q.ProcessID.Int64, lang)
-			r, err := s.askRow(ctx, q, names, lang)
+			r, err := s.askRow(ctx, q, names, lang, titled)
 			if err != nil {
 				return nil, false, err
 			}

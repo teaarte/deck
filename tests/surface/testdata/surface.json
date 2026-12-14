@@ -10329,7 +10329,8 @@
         "models",
         "assignments",
         "triggers",
-        "documents"
+        "documents",
+        "processes"
       ],
       "traits": [
         "brief:kind,subject,status",

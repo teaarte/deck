@@ -1872,3 +1872,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   takes `label`, a field of the items of its source whose value names an option, such as `project_title` beside
   `field: project`: the owner picks a module by its title and the param still takes its name.
   Modules: a screen whose filter offers ids may add `label` with the field of their titles.
+- 2026-12-14: an account reads by one name everywhere: the CLI's own login is "Claude Code" or "Codex" and a service
+  deck reaches by its own API is named by what it does ("Search the web", "Speech to text") until the owner renames
+  it, in `deck.models_list` (`title`, `label`, `account`, `provider`) and the refusals. A model's `provider` is its
+  account, no longer "subscriptions", and each of a work's `choice_groups` is `<account> · <free, subscription or
+  paid>`. The work of the master names its module Deki (`project_title`, `places`, `serves`). `deck.spend_days_list`
+  by provider gives the model as the owner reads it in `title`, and its `models` lines name models so.
+  Modules: nothing.

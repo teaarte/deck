@@ -48,3 +48,13 @@ SELECT * FROM health WHERE coalesce(workspace_id, 0) = CAST(sqlc.arg(workspace) 
 
 -- name: ClearHealth :exec
 DELETE FROM health WHERE coalesce(workspace_id, 0) = CAST(sqlc.arg(workspace) AS INTEGER) AND subject = sqlc.arg(subject);
+
+
+-- name: ListLastRunsFailed :many
+-- The projects of a workspace whose last finished run, not a trial, failed, with that run.
+SELECT j.name AS project, j.id AS project_id, p.id, p.command, p.error, CAST(coalesce(p.finished_at, '') AS TEXT) AS finished_at
+FROM project j JOIN process p ON p.id = (SELECT q.id FROM process q WHERE q.project_id = j.id AND q.finished_at IS NOT NULL
+    AND q.trial = 0 ORDER BY q.id DESC LIMIT 1)
+WHERE j.workspace_id = sqlc.arg(workspace_id)
+  AND (p.state IN ('error', 'interrupted') OR (p.state = 'done' AND p.not_by_schema = 1)) AND p.error_type != 'deck.tools'
+ORDER BY j.name;

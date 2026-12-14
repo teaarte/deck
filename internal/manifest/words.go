@@ -191,8 +191,8 @@ func (m *Manifest) literals() []string {
 	return out
 }
 
-// quoted is a text an expression writes.
-var quoted = regexp.MustCompile(`'([^'\\]*)'`)
+// quoted is a text an expression writes, an escape such as \n kept within it.
+var quoted = regexp.MustCompile(`'((?:[^'\\]|\\.)*)'`)
 
 // Literals are the texts an expression writes in single quotes.
 func Literals(expr string) []string {

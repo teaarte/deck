@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"deck2/internal/access"
+	"deck2/internal/docs"
 	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/modelproxy"
@@ -505,7 +506,7 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 	if err != nil {
 		return nil, err
 	}
-	ws := words.In(lang)
+	ws, titles := words.In(lang), docs.Titles(ctx, s.St.Q, act.Workspace)
 	for _, p := range projects {
 		if pid != 0 && p.ID != pid {
 			continue
@@ -520,7 +521,7 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 		}
 		m := po.m
 		mws := manifest.Words(ws, m, lang)
-		title, _, _ := manifest.Nav(p.Name, m, mws)
+		title := titles(p.ID)
 		own := func(command, role string) bool {
 			return slices.ContainsFunc(out.Assignments, func(a assignmentView) bool {
 				return a.Project == p.Name && string(a.Role) == role && (a.Command == command || a.Command == "") && len(a.Models) > 0

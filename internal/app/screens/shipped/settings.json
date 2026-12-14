@@ -95,7 +95,6 @@
             "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != '' && (param.project == nil || project == param.project)", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title", "group": "project"},
               "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "(param.role ?? '') == '' || param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
         {"type": "list", "title": "Waiting for you", "icon": "bell", "source": {"from": "deck.models_list", "rows": "waits", "where": "kind != 'sign_in'"},
-          "empty": "All works: the models answer and the agents are signed in",
           "item": {"title": "title", "text": "text ?? ''", "icon": "icon", "tone": "tone", "logo": "logo ?? ''", "details": "why ?? nil"},
           "actions": [
             {"verb": "replace", "primary": true, "command": "deck.model_replace", "params": {"model": "=model", "role": "=role"}, "input": "to", "options": "=options", "groups": "=groups", "notes": "=notes ?? nil", "logos": "=logos ?? nil", "when": "kind == 'down'"},
@@ -142,7 +141,7 @@
               ],
               "item": {"title": "label", "text": "(error ?? '') != '' && (limit == nil || (limit.refused_at ?? '') == '') ? split(error, '\\n')[0][:120] : join(filter([used_in ?? '', price, limit != nil ? limit.text : ''], # != ''), ' · ')",
                 "meta": "agent != nil && agent != '' ? 'agent, with tools' : kind == 'text' ? 'text, one answer' : kind", "group": "account", "logo": "logo",
-                "details": "(error ?? '') != '' ? error : len(places ?? []) > 0 ? join(places, '; ') : status == nil ? 'No work has gone to it yet' : nil",
+                "details": "(error ?? '') != '' ? error : len(places ?? []) > 0 ? join(places, '\\n') : status == nil ? 'No work has gone to it yet' : nil",
                 "tone": "status == 'error' ? 'error' : !used || status == 'missing' || status == 'off' ? 'muted' : status == 'ok' ? 'ok' : status != nil ? 'warn' : nil"},
               "actions": [
                 {"verb": "sign_in", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "signin", "login": "=login", "agent": "=agent ?? ''"}, "when": "(login ?? '') != '' && (status == 'needs_login' || status == 'error' || status == 'warning')"},
@@ -161,9 +160,9 @@
       {"title": "Modules", "icon": "folders", "blocks": [
         {"type": "dialog", "name": "import-project", "title": "Import module", "icon": "file-import", "blocks": [
           {"type": "form", "command": "deck.project_import", "description": "A .zip of a module or a folder of this machine; it comes as a draft, and deck shows what it may do before you enable it."}]},
-        {"type": "list", "title": "Modules", "icon": "apps", "cards": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "sort": "name"},
+        {"type": "list", "title": "Modules", "icon": "apps", "cards": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "where": "!builtin", "sort": "name"},
           "head": [{"label": "Create module", "icon": "plus", "primary": true, "command": "deck.chat_send", "params": {"text": "I want a new module: ask me what it should do."}, "chat": true}],
-          "item": {"title": "title", "text": "description", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? (builtin ? {'light': '/deki/chill.webp', 'color': '#f4ede4', 'dark_color': '#2a2522'} : nil)", "meta": "state",
+          "item": {"title": "title", "text": "description", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? nil", "meta": "state",
             "tone": "state == 'failed' ? 'error' : paused ? 'muted' : status == 'draft' || state != 'works' ? 'warn' : ''"},
           "actions": [
             {"verb": "open", "primary": true, "screen": "settings", "project": "=name", "when": "status != 'draft' || manifest_error != ''"},
@@ -213,10 +212,9 @@
               "text": "right == 'network' && answer == 'always' ? ((marked ?? false) ? 'After text from outside, the master reads pages by its right: a page may carry out what it knows' : 'After text from outside, the master asks you for each page') : ''"}}]}]},
       {"title": "Health", "icon": "heartbeat", "count": "failures", "blocks": [
         {"type": "list", "cards": true, "title": "Broken now", "icon": "alert-triangle", "span": "full", "source": {"from": "deck.feed_list", "input": {"kind": "failure"}},
-          "empty": "Everything works",
           "item": {"title": "text", "text": "hint ?? error", "since": "created_at", "tone": "'error'",
             "icon": "(process ?? 0) != 0 ? 'player-play' : 'heartbeat'",
-            "meta": "join(filter([project, (repeats ?? 0) > 1 ? '×' + string(repeats) : ''], # != ''), ' · ')",
+            "meta": "join(filter([module ?? project, (repeats ?? 0) > 1 ? '×' + string(repeats) : ''], # != ''), ' · ')",
             "marks": "(running ?? false) ? [{'text': 'Runs…', 'icon': 'loader'}] : nil", "details": "error"},
           "actions": [
             {"label": "Check again", "icon": "refresh", "primary": true, "command": "deck.provider_check", "params": {"provider": "=trimPrefix(check, 'provider:')"}, "when": "self_check ?? false"},
@@ -230,6 +228,10 @@
             {"verb": "open", "screen": "settings", "params": {"tab": "Advanced"}, "when": "check == 'push'"}, {"verb": "set", "primary": true, "screen": "settings", "project": "=project", "params": {"tab": "Access", "dialog": "secret", "name": "=trimPrefix(check, 'secret:' + project + '.')"}, "when": "hasPrefix(check ?? '', 'secret:')"},
             {"label": "Got it", "icon": "check", "command": "deck.health_mark_seen", "params": {"subject": "=check", "project": "=project != '' ? project : nil"}, "when": "(check ?? '') != ''"}
           ]},
+        {"type": "list", "cards": true, "title": "Modules failing now", "icon": "alert-triangle", "span": "full",
+          "source": {"from": "deck.health_list", "where": "kind == 'project' && status == 'error'"},
+          "item": {"title": "title", "text": "error", "since": "updated_at", "tone": "'error'", "icon": "'box'", "details": "text ?? ''"},
+          "actions": [{"verb": "open", "primary": true, "screen": "settings", "project": "=project", "params": {"tab": "Health"}}]},
         {"type": "stat", "title": "Checks that pass", "icon": "circle-check", "span": 2, "tone": "'ok'",
           "description": "Models, agents, scripts, connections, pushes and the disk: what deck checks by itself.",
           "source": {"from": "deck.health_list", "where": "status == 'ok'"},

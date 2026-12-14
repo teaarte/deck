@@ -183,13 +183,14 @@ func (b *Book) add(v modelView) {
 	slices.SortStableFunc(b.order, func(x, y string) int { return byProvider(b.models[x], b.models[y]) })
 }
 
-// providerOf is the group a model stands in where models are listed: the subscriptions, else its connection, else
-// the provider deck was started with, by the name the owner reads it by.
+// providerOf is the group a model stands in where models are listed: its account by the name the owner reads it by,
+// its connection or the provider deck was started with, and the node of one on a node. spec: MDL-045
 func providerOf(v modelView, tr, name func(string) string) string {
-	if v.Subscription {
-		return tr("subscriptions")
+	base, node, at := provider.AtNode(cmp.Or(v.Connection, v.Name))
+	if !at {
+		return name(cmp.Or(v.Connection, v.Name))
 	}
-	return name(cmp.Or(v.Connection, v.Name))
+	return fmt.Sprintf(tr("%s · on %s"), name(base), node)
 }
 
 // byProvider orders models by their group, the subscriptions first, then the built-in providers and the connections.
@@ -237,11 +238,7 @@ func (b *Book) Grouped(w provider.Work) provider.Work {
 	for i, c := range w.Choices {
 		w.ChoiceNotes[i], w.ChoiceLogos[i] = Note(b.models[c], b.tr), LogoOf(b.models[c])
 		w.ChoiceOptions[i] = provider.Option{Value: c, Label: b.Label(c)}
-		w.ChoiceGroups[i] = b.models[c].Provider
-		// The subscriptions say what they are by their group already.
-		if r := costRank(b.models[c]); r != 1 {
-			w.ChoiceGroups[i] += " · " + b.tr(costWord[r])
-		}
+		w.ChoiceGroups[i] = b.models[c].Provider + " · " + b.tr(costWord[costRank(b.models[c])])
 	}
 	return w
 }

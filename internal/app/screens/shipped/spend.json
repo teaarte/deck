@@ -140,7 +140,7 @@
       "description": "Each account with the line of its limits, and what each of its models spent.",
       "empty": "No model calls",
       "item": {
-        "title": "provider",
+        "title": "title ?? provider",
         "logo": "provider",
         "text": "models",
         "meta": "share > 0 ? string(round(share * 100)) + '%' : nil",

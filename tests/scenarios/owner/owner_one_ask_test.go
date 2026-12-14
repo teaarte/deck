@@ -132,7 +132,7 @@ func TestAMissingLoginAsksOnlyToSignIn(t *testing.T) {
 	}
 	a := as[0]
 	sign := a.button("sign_in")
-	if a.Kind != "sign_in" || a.Headline != "Sign in to claude-code" || a.Heading != "Sign-in" || a.Count != 2 ||
+	if a.Kind != "sign_in" || a.Headline != "Sign in to Claude Code" || a.Heading != "Sign-in" || a.Count != 2 ||
 		strings.Join(a.verbs(), ",") != "sign_in,later" || sign == nil || sign["command"] != "deck.agent_login" ||
 		fmt.Sprint(sign["params"]) != "map[provider:claude-code]" || a.Why != "" || a.Waits != "" {
 		t.Fatalf("the ask is only the sign-in of the account, its one action that sign-in: %+v", a)

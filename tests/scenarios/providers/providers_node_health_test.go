@@ -78,7 +78,7 @@ func TestWorkWhoseNodeIsAwaySaysSo(t *testing.T) {
 		}
 		return why != ""
 	})
-	if why != "codex · на Mac: его узел Mac не в сети" {
+	if why != "Codex · на Mac: его узел Mac не в сети" {
 		t.Fatalf("the work says its node is away: %q", why)
 	}
 	if code, out := e.Call("deck.provider_check", map[string]any{"provider": "codex@Mac"}); code == 200 || !strings.Contains(string(out), "is away") {
@@ -141,7 +141,7 @@ func TestATurnAndACallAgreeOnAModelThatIsDown(t *testing.T) {
 	}
 	call("node away")
 	turn, text := assigned("paint", "agent"), assigned("", "text")
-	if turn.Why != "codex · on Mac: its node Mac is offline" || text.Using != "second" || text.Why != "small: its node Mac is offline" {
+	if turn.Why != "Codex · on Mac: its node Mac is offline" || text.Using != "second" || text.Why != "small: its node Mac is offline" {
 		t.Fatalf("a turn and a call say alike that a node is away: %+v %+v", turn, text)
 	}
 	e.Must("deck.assignment_set", map[string]any{"role": "text", "models": []string{"first", "second"}}, nil)

@@ -19,6 +19,9 @@ func cardsIn(e *harness.Env, block string, params map[string]any) map[string]har
 	out := map[string]harness.ListItem{}
 	for _, it := range harness.BlockData[[]harness.ListItem](e.T, e.Read("", "settings", q).Data[id]["items"]) {
 		out[it.Title] = it
+		if _, ok := out[fmt.Sprint(it.ID)]; !ok {
+			out[fmt.Sprint(it.ID)] = it
+		}
 	}
 	return out
 }
@@ -136,7 +139,7 @@ func TestGiveItWorkOffersWorksByTheirTitles(t *testing.T) {
 			at = i
 		}
 	}
-	if at < 0 || len(values) != len(labels) || len(groups) != len(labels) || notes[at] != "now: claude-code" {
+	if at < 0 || len(values) != len(labels) || len(groups) != len(labels) || notes[at] != "now: Claude Code" {
 		t.Fatalf("the work offered by its title under its module, with the model it has now: %v %v %v %v", values, labels, groups, notes)
 	}
 	var one []map[string]string
@@ -226,7 +229,7 @@ func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 			t.Fatalf("the login %s is one account under Claude Code: %+v", login, m.Accounts)
 		}
 	}
-	if title["claude-code@Mac"] != "claude-code · on Mac" {
+	if title["claude-code@Mac"] != "Claude Code · on Mac" {
 		t.Fatalf("a node's login reads by its account and node: %+v", m.Accounts)
 	}
 	if group["speech"] != "service" || group["openrouter"] != "api" || group["mine"] != "agent" || seen["mine"] != 1 {

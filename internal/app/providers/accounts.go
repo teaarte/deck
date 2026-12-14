@@ -23,13 +23,57 @@ import (
 )
 
 // Name is the one name of an account of a workspace the owner reads wherever it shows: the title the owner gave it,
-// else its own name. spec: MDL-045
+// else the name the owner knows a CLI's own login or a service by, else its own name. spec: MDL-045
 func (s *Service) Name(ctx context.Context, workspace int64, account string) string {
-	return cmp.Or(settings.Title(ctx, s.St.Q, workspace, account), account)
+	if t := settings.Title(ctx, s.St.Q, workspace, account); t != "" {
+		return t
+	}
+	if t, ok := cliTitles[account]; ok {
+		return t
+	}
+	return cmp.Or(s.serviceTitle(ctx, workspace, account), account)
 }
 
 // cliTitles are the names the owner knows the CLIs deck signs in to by.
 var cliTitles = map[string]string{"claude-code": "Claude Code", "codex": "Codex"}
+
+// serviceTitles say what a service does by the kind of its models.
+var serviceTitles = map[string]string{modelproxy.KindSearch: "Search the web", modelproxy.KindSTT: "Speech to text",
+	modelproxy.KindTTS: "Read text aloud", modelproxy.KindImage: "Draw pictures", modelproxy.KindMusic: "Make music",
+	modelproxy.KindVideo: "Make videos"}
+
+// servicesOf keys the titles of a workspace's services in a read.
+type servicesOf struct {
+	workspace int64
+	lang      string
+}
+
+// serviceTitle is what a service reached by its own API does, by the one kind of its models; empty for another
+// account. The services of a workspace are read once a read.
+func (s *Service) serviceTitle(ctx context.Context, workspace int64, account string) string {
+	lang := registry.Lang(ctx)
+	return registry.Once(ctx, servicesOf{workspace, lang}, func() map[string]string {
+		rows, _ := s.St.Q.ListModels(ctx, workspace)
+		kinds := map[string]string{}
+		for _, r := range rows {
+			if r.Connection.Api != "raw" {
+				continue
+			}
+			if k, ok := kinds[r.Connection.Name]; ok && k != r.Model.Kind {
+				kinds[r.Connection.Name] = ""
+				continue
+			}
+			kinds[r.Connection.Name] = r.Model.Kind
+		}
+		out := map[string]string{}
+		for name, kind := range kinds {
+			if t, ok := serviceTitles[kind]; ok {
+				out[name] = manifest.TrText(words.In(lang), t)
+			}
+		}
+		return out
+	})[account]
+}
 
 // Accounts are the owner's sign-ins (logins of CLIs, a node's among them, ACP agents, connections of keys), one each,
 // from what a read of the models gave, and adds the kinds of account this deck may add. spec: MDL-045, DMDL-029
@@ -80,10 +124,12 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		case c.API != "cli":
 			cv := c
 			a := provider.Account{Name: c.Name, Type: "key", Group: "api", Logo: c.Name + " " + c.URL, Connection: &cv}
+			checked := false
 			for _, m := range seats {
 				if m.Connection == c.Name && m.Status == health.Error && a.Error == "" {
 					a.Status, a.Error = health.Error, m.Error
 				}
+				checked = checked || m.Connection == c.Name && m.Status != ""
 			}
 			if a.Status == "" && c.Node != "" && !c.Online {
 				a.Status = health.Warning
@@ -93,6 +139,10 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 				key = tr("Key set")
 			}
 			a.Line = c.Where + " · " + key
+			// No model of it has answered or failed yet. spec: MDL-045
+			if !checked && a.Status == "" {
+				a.Line = tr("Not checked yet") + " · " + a.Line
+			}
 			accounts = append(accounts, a)
 		}
 	}

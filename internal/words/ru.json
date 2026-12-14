@@ -233,7 +233,6 @@
   "on": "включён",
   "Work": "Работа",
   "subscription": "подписка",
-  "subscriptions": "подписки",
   "free": "бесплатно",
   "unknown": "неизвестно",
   "%s a call": "%s за вызов",
@@ -828,7 +827,6 @@
   "Checks that pass": "Проверок в порядке",
   "Covered by subscriptions, about": "Покрыли подписки, примерно",
   "Did not pass": "Не прошло",
-  "Everything works": "Всё работает",
   "Got it": "Понятно",
   "Models, agents, scripts, connections, pushes and the disk: what deck checks by itself.": "Модели, агенты, скрипты, подключения, пуши и диск — то, что deck проверяет сам.",
   "Next": "Следующий",
@@ -1248,7 +1246,6 @@
   "through node %s, away now": "через узел %s — сейчас не на связи",
   "the CLI on the subscription": "CLI по подписке",
   "deck reaches it itself": "deck обращается сам",
-  "All works: the models answer and the agents are signed in": "Всё работает: модели отвечают, агенты вошли",
   "Add the key": "Добавить ключ",
   "Key set": "Ключ есть",
   "No key": "Нет ключа",
@@ -1728,5 +1725,11 @@
   "%s failed": "%s: сбой",
   "%s is replying": "%s отвечает",
   "%s is done": "%s: готово",
-  "%s is working": "%s работает"
+  "%s is working": "%s работает",
+  "Its last run failed": "Последний запуск не удался",
+  "Modules failing now": "Модули, которые падают сейчас",
+  "Read text aloud": "Читать текст вслух",
+  "Draw pictures": "Рисовать картинки",
+  "Make music": "Писать музыку",
+  "Make videos": "Делать видео"
 }

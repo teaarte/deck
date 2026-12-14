@@ -61,9 +61,8 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 		described[p.Name] = p.Description
 	}
 	i := slices.IndexFunc(cards, func(c card) bool { return c.Title == "notes" })
-	if m := slices.IndexFunc(cards, func(c card) bool { return c.Title != "notes" }); m < 0 || cards[m].Cover["light"] != "/deki/chill.webp" || cards[m].Text == "" ||
-		cards[m].Text != described["master"] || cards[i].Text != "" || cards[i].Meta != "works" {
-		t.Fatalf("a card of a module says its description and state, the master's wears Deki: %+v", cards)
+	if len(cards) != 1 || cards[i].Text != described["notes"] || cards[i].Meta != "works" {
+		t.Fatalf("a card of a module says its description and state, and Deki has no card here: %+v", cards)
 	}
 	if i < 0 || len(m.Projects) != 1 || cards[i].Cover["light"] != m.Projects[0].Cover || !strings.HasPrefix(cards[i].Cover["color"], "#") {
 		t.Fatalf("the card of the module wears the cover of its tile: %+v %+v", cards, m)

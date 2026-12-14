@@ -134,6 +134,55 @@ func (q *Queries) ListHealth(ctx context.Context, workspaceID sql.NullInt64) ([]
 	return items, nil
 }
 
+const listLastRunsFailed = `-- name: ListLastRunsFailed :many
+SELECT j.name AS project, j.id AS project_id, p.id, p.command, p.error, CAST(coalesce(p.finished_at, '') AS TEXT) AS finished_at
+FROM project j JOIN process p ON p.id = (SELECT q.id FROM process q WHERE q.project_id = j.id AND q.finished_at IS NOT NULL
+    AND q.trial = 0 ORDER BY q.id DESC LIMIT 1)
+WHERE j.workspace_id = ?1
+  AND (p.state IN ('error', 'interrupted') OR (p.state = 'done' AND p.not_by_schema = 1)) AND p.error_type != 'deck.tools'
+ORDER BY j.name
+`
+
+type ListLastRunsFailedRow struct {
+	Project    string
+	ProjectID  int64
+	ID         int64
+	Command    string
+	Error      string
+	FinishedAt string
+}
+
+// The projects of a workspace whose last finished run, not a trial, failed, with that run.
+func (q *Queries) ListLastRunsFailed(ctx context.Context, workspaceID int64) ([]ListLastRunsFailedRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLastRunsFailed, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLastRunsFailedRow
+	for rows.Next() {
+		var i ListLastRunsFailedRow
+		if err := rows.Scan(
+			&i.Project,
+			&i.ProjectID,
+			&i.ID,
+			&i.Command,
+			&i.Error,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markHealthy = `-- name: MarkHealthy :exec
 INSERT INTO health (subject, status, error, updated_at) VALUES (?1, 'ok', '', CAST(?2 AS TEXT))
 ON CONFLICT (coalesce(workspace_id, 0), subject) DO UPDATE SET status = 'ok', error = '', updated_at = excluded.updated_at

@@ -78,7 +78,34 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, in healthListIn
 	if err != nil {
 		return nil, err
 	}
-	return s.views(ctx, act, rows, true)
+	vs, err := s.views(ctx, act, rows, true)
+	if err != nil || in.Machine {
+		return vs, err
+	}
+	failed, err := s.lastRunsFailed(ctx, act, in.Project, vs)
+	return append(failed, vs...), err
+}
+
+// lastRunsFailed are the modules whose last run failed as failing checks, by their titles, those of one project
+// for project; read all closes the failures, not this. spec: SCR-031
+func (s *Service) lastRunsFailed(ctx context.Context, act registry.Actor, project string, have []healthView) ([]healthView, error) {
+	runs, err := s.St.Q.ListLastRunsFailed(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	ws, titles := words.In(registry.Lang(ctx)), docs.Titles(ctx, s.St.Q, act.Workspace)
+	var out []healthView
+	for _, r := range runs {
+		subject := health.OfProject + ":" + r.Project
+		if project != "" && r.Project != project || slices.ContainsFunc(have, func(v healthView) bool { return v.Subject == subject }) {
+			continue
+		}
+		title := titles(r.ProjectID)
+		out = append(out, healthView{healthRow: healthRow{Subject: subject, Project: r.Project, Status: health.Error,
+			Error: manifest.Tr(ws, "Its last run failed"), Text: manifest.TrText(ws, r.Error), UpdatedAt: r.FinishedAt, Title: title,
+			Kind: health.OfProject}})
+	}
+	return out, nil
 }
 
 // views are rows with the model of each command and schedule and, when placed, the work of each model.
@@ -237,7 +264,8 @@ func (s *Service) Commands() []*registry.Command {
 	return []*registry.Command{
 		registry.Read("health_list", "Health",
 			"Lists the health of providers and other dependencies with the last error, worst first.",
-			registry.OwnerSide, s.shown).Brief("kind", "subject", "status").On(events.Health, events.Secrets, events.Projects, events.Models, events.Assignments, events.Triggers, events.Documents),
+			registry.OwnerSide, s.shown).Brief("kind", "subject", "status").On(events.Health, events.Secrets, events.Projects, events.Models, events.Assignments, events.Triggers, events.Documents,
+			events.Processes),
 		registry.Def("health_mark_seen", "Mark a failing check read",
 			"Marks a failing check read: it stops counting among the failing until its status or error changes.",
 			registry.OwnerOnly, s.seen).Stays(),

@@ -101,7 +101,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		t.Helper()
 		var out []harness.ListItem
 		for _, it := range rows("Accounts", models) {
-			if it.Title == name {
+			if it.Title == name || fmt.Sprint(it.ID) == name {
 				out = append(out, it)
 			}
 		}
@@ -206,12 +206,12 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	list := func() map[string]harness.ListItem {
 		out := map[string]harness.ListItem{}
 		for _, it := range rows("Accounts", models) {
-			out[it.Title] = it
+			out[fmt.Sprint(it.ID)] = it
 		}
 		return out
 	}
 	got := list()
-	for name, work := range map[string]string{"claude-code": "master · Reply", "claude-code-2": "deck · widget", "codex": "master · Look into an error"} {
+	for name, work := range map[string]string{"claude-code": "Deki · Reply", "claude-code-2": "deck · widget", "codex": "Deki · Look into an error"} {
 		if it, ok := got[name]; !ok || it.Tone != "ok" || !strings.Contains(it.Meta, work) || !strings.HasPrefix(it.Text, "Signed in · Works") {
 			t.Fatalf("the one list shows %s with its work and state: %+v", name, got)
 		}
@@ -241,7 +241,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		}
 	}
 	press(rename, map[string]any{"title": "Work"})
-	if it, ok := list()["Work"]; !ok || it.Details != "claude-code-2" {
+	if it, ok := list()["claude-code-2"]; !ok || it.Title != "Work" || it.Details != "claude-code-2" {
 		t.Fatalf("a renamed account reads by its new name, its name in its details: %+v", list())
 	}
 	e.Refused("deck.account_rename", map[string]any{"name": "nobody", "title": "x"}, 404, "no account")
@@ -251,8 +251,8 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	}
 	e.Must("deck.agent_login_finish", map[string]any{"provider": "claude-code-2", "code": "good-code-3"}, nil)
 	e.Until("the sign-in again to end", func() bool { return len(signIns(e)) == 0 })
-	press(harness.Verb(t, list()["Work"].Actions, "remove"), nil)
-	if _, ok := list()["Work"]; ok {
+	press(harness.Verb(t, list()["claude-code-2"].Actions, "remove"), nil)
+	if _, ok := list()["claude-code-2"]; ok {
 		t.Fatalf("Remove on the list removes the account: %+v", list())
 	}
 	again := pick("claude-code")

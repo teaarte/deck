@@ -115,11 +115,11 @@ func (s *Service) record(ctx context.Context, act registry.Actor, m db.Model, c 
 	}
 }
 
-// Payer is the account a model spends on: its title, the line of its limits as its card shows it and its place among
-// the accounts. An alias of an unnamed struct, so the journal gives it without importing models.
+// Payer is the account a model spends on (its title, the line of its limits, its place) and Label the model as the
+// owner reads it. An alias of an unnamed struct, so the journal gives it without importing models.
 type Payer = struct {
-	Account, Limit string
-	Place          int
+	Account, Limit, Label string
+	Place                 int
 }
 
 // Payers give the account each model of the workspace spends on, by the owner's list of accounts: the login of its
@@ -135,10 +135,11 @@ func (s *Service) Payers(ctx context.Context, act registry.Actor) func(model str
 		place[a.Name] = i
 	}
 	for _, m := range out.Models {
+		of[m.Name] = Payer{Label: m.Label, Place: len(out.Accounts)}
 		for _, name := range []string{m.Login, m.Connection, m.Agent} {
 			if i, ok := place[name]; ok && name != "" {
 				a := out.Accounts[i]
-				of[m.Name] = Payer{Account: a.Title, Limit: a.Limit, Place: i}
+				of[m.Name] = Payer{Account: a.Title, Limit: a.Limit, Label: m.Label, Place: i}
 				break
 			}
 		}
@@ -147,6 +148,6 @@ func (s *Service) Payers(ctx context.Context, act registry.Actor) func(model str
 		if p, ok := of[model]; ok {
 			return p
 		}
-		return Payer{Place: len(out.Accounts)}
+		return Payer{Label: model, Place: len(out.Accounts)}
 	}
 }

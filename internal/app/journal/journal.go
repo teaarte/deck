@@ -124,8 +124,8 @@ func since(now time.Time, period string) string {
 
 // payer is the account a model spends on in the shape app/models declares as Payer.
 type payer = struct {
-	Account, Limit string
-	Place          int
+	Account, Limit, Label string
+	Place                 int
 }
 
 // Spend is spend_list by model over a period (day, week or month) with the calls each model refused for a limit, in
@@ -199,7 +199,7 @@ type spendDayView struct {
 	Account string `json:"account,omitempty"`
 	Limit   string `json:"limit,omitempty"`
 	Project string `json:"project,omitempty"`
-	// Title is the project in the owner's words, deck's own work and the master's as Deki.
+	// Title is the project in the owner's words, deck's own work and the master's as Deki; by provider, the model's.
 	Title        string  `json:"title,omitempty"`
 	Calls        int64   `json:"calls"`
 	InputTokens  int64   `json:"input_tokens"`
@@ -226,7 +226,7 @@ type spent struct {
 }
 
 // spentLines are the models of a row by what they spent, the dearest and then the busiest first, a line each.
-func spentLines(by map[string]*spent, max int) string {
+func spentLines(by map[string]*spent, max int, label func(string) payer) string {
 	names := slices.Collect(maps.Keys(by))
 	slices.SortFunc(names, func(a, b string) int {
 		return cmp.Or(cmp.Compare(by[b].cost+by[b].sub, by[a].cost+by[a].sub), cmp.Compare(by[b].tokens, by[a].tokens), strings.Compare(a, b))
@@ -237,7 +237,7 @@ func spentLines(by map[string]*spent, max int) string {
 			lines = append(lines, fmt.Sprintf("… %d more", len(names)-max))
 			break
 		}
-		lines = append(lines, n+" — "+by[n].line())
+		lines = append(lines, label(n).Label+" — "+by[n].line())
 	}
 	return strings.Join(lines, "\n")
 }
@@ -372,25 +372,28 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 		}
 	}
 	titles, icons := s.titles(ctx, act, in), s.icons(ctx, act)
-	pay := func(string) payer { return payer{} }
-	if in.By == "provider" && s.Payers != nil {
+	pay := func(model string) payer { return payer{Label: model} }
+	if s.Payers != nil {
 		pay = s.Payers(ctx, act)
 	}
 	place := map[string]int{}
 	out := make([]spendDayView, 0, len(order))
 	for _, k := range order {
 		row := *by[k]
-		p := pay(row.Provider)
-		row.Account, row.Limit, place[row.Provider] = p.Account, p.Limit, p.Place
+		if row.Provider != "" {
+			p := pay(row.Provider)
+			row.Account, row.Limit, place[row.Provider] = p.Account, p.Limit, p.Place
+		}
 		if in.By == "project" || in.By == "project_provider" {
 			row.Title, row.Icon = titles(row.Project), icons(row.Project)
 		}
 		switch in.By {
 		case "project":
-			row.Models = spentLines(models[row.Project], 8)
+			row.Models = spentLines(models[row.Project], 8, pay)
 		case "", "day":
-			row.Models = spentLines(models[row.Day], 6)
+			row.Models = spentLines(models[row.Day], 6, pay)
 		case "provider":
+			row.Title = pay(row.Provider).Label
 			row.Models = spent{cost: row.CostUSD, sub: row.SubscriptionUSD, tokens: row.Tokens}.line()
 		}
 		if total > 0 {

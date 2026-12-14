@@ -124,11 +124,11 @@ func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 	if !strings.Contains(accounts["goose"].Details, "goose --version") {
 		t.Fatalf("the accounts show why an agent gives no version: %+v", accounts)
 	}
-	if !slices.Equal(order, []string{"router", "searxng", "whisper", "goose"}) ||
-		fmt.Sprint(harness.Verb(t, accounts["whisper"].Actions, "edit")["params"].(map[string]any)["local"]) != "true" {
+	if !slices.Equal(order, []string{"router", "Search the web", "Speech to text", "goose"}) ||
+		fmt.Sprint(harness.Verb(t, accounts["Speech to text"].Actions, "edit")["params"].(map[string]any)["local"]) != "true" {
 		t.Fatalf("the accounts list the connections, the search and whisper of deck too, and edit each as it is: %+v", order)
 	}
-	if !strings.HasSuffix(accounts["router"].Text, "Key set") || !strings.HasSuffix(accounts["whisper"].Text, "No key") ||
+	if !strings.HasSuffix(accounts["router"].Text, "Key set") || !strings.HasSuffix(accounts["Speech to text"].Text, "No key") ||
 		!strings.HasPrefix(accounts["router"].Text, "deck reaches it itself") {
 		t.Fatalf("a connection shows where its models run and whether deck keeps a key of it, never the key: %+v", accounts)
 	}

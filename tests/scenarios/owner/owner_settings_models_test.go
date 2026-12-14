@@ -38,7 +38,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 
 	cards := map[string]card{}
 	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
-		cards[it.Title] = it
+		cards[fmt.Sprint(it.ID)] = it
 	}
 	for _, name := range []string{"claude-code", "claude-code-2", "router"} {
 		it, ok := cards[name]
@@ -126,7 +126,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 		t.Fatalf("the models of an account are its own, under its name: %+v", models)
 	}
 	for _, m := range e.AllModels(map[string]any{"tab": "Models", "sub": "All models"}) {
-		if m.Title == "claude-code" || m.Title == "claude-code-2" {
+		if m.Title == "Claude Code" || m.Title == "claude-code-2" {
 			t.Fatalf("a login of a CLI is its account's card, no card of a model: %+v", m)
 		}
 	}
@@ -157,7 +157,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 		t.Fatalf("Bring back turns the account on: %d %s", code, out)
 	}
 	accounts := harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"])
-	if !slices.ContainsFunc(accounts, func(c card) bool { return c.Title == "claude-code" }) {
+	if !slices.ContainsFunc(accounts, func(c card) bool { return c.Title == "Claude Code" }) {
 		t.Fatalf("the account brought back has its card again: %+v", accounts)
 	}
 }

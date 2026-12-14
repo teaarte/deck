@@ -41,7 +41,7 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 
 	accounts := map[string]harness.ListItem{}
 	for _, it := range harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
-		accounts[it.Title] = it
+		accounts[fmt.Sprint(it.ID)] = it
 	}
 	for title, group := range map[string]string{"claude-code": "Claude Code", "router": "Model APIs", "box": "Model APIs"} {
 		if accounts[title].Group != group {
@@ -56,7 +56,7 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 	at, _ := json.Marshal(map[string]any{"login": "claude-code"})
 	dialog := map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "params": string(at)}
 	one := harness.BlockData[[]harness.ListItem](t, e.Read("", "settings", dialog).Block("The account").Data["items"])
-	if len(one) != 1 || one[0].Title != "claude-code" {
+	if len(one) != 1 || one[0].Title != "Claude Code" {
 		t.Fatalf("the sign-in dialog holds its one account: %+v", one)
 	}
 	e.Press(e.Button("", "settings", dialog, "deck.agent_login", map[string]any{"provider": "claude-code"}))

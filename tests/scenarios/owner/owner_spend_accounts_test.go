@@ -96,11 +96,11 @@ func TestSpendShowsEachAccountWithItsLimit(t *testing.T) {
 	}
 
 	items := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "spend", "By account and model", nil)["items"])
-	heads := map[string]string{}
+	heads, titles := map[string]string{}, map[string]string{}
 	for _, it := range items {
-		heads[it.Title] = it.Group
+		heads[it.Logo], titles[it.Logo] = it.Group, it.Title
 	}
-	if heads["claude-code"] != login.Title+" · "+login.Limit || heads["glm"] != "Z work" {
+	if heads["claude-code"] != login.Title+" · "+login.Limit || heads["glm"] != "Z work" || titles["claude-code"] != "Claude Code" || titles["glm"] != "Z work · glm" {
 		t.Fatalf("Spend lists the models under their accounts, each with its limits: %+v", items)
 	}
 }

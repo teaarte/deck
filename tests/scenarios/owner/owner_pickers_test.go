@@ -109,7 +109,7 @@ func TestTheModelsOfSpendWearTheMarkOfTheirProvider(t *testing.T) {
 		t.Fatal("a working week has spend by model")
 	}
 	for _, it := range items {
-		if it.Logo == "" || it.Logo != it.Title {
+		if it.Logo == "" || it.Title == "" {
 			t.Fatalf("the model of a line wears the mark of its provider: %+v", it)
 		}
 	}

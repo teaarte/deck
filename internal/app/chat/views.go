@@ -84,6 +84,15 @@ type messageView struct {
 	Delete *manifest.Press `json:"delete,omitempty"`
 	// Block is the one block of the catalog a message of the master shows.
 	Block *blockView `json:"block,omitempty"`
+	// Answered are the questions the reply asked after a message of the owner, each with the answer. spec: SCR-007
+	Answered []askedView `json:"answered,omitempty"`
+}
+
+// askedView is a question a reply asked in the chat and the owner's answer to it.
+type askedView struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+	At       string `json:"at"`
 }
 
 // fileView is a file of a message: one the owner attached, or one the reply and the processes it started made.
@@ -284,7 +293,56 @@ func (s *Service) messages(ctx context.Context, workspace, topic int64, rows []d
 	if n := len(out); n > 0 {
 		out[n-1].Reply = goesOn(out[n-1].Reply)
 	}
+	s.answered(ctx, rows, out)
 	return out
+}
+
+// answered puts each question a reply asked, once answered, on the last message of the owner it took before the answer;
+// one answered by a message of the owner or by a block of the master is shown there already.
+func (s *Service) answered(ctx context.Context, rows []db.ChatMessage, out []messageView) {
+	took := map[int64][]int{}
+	for i, r := range rows {
+		if r.Role == roleOwner && r.ProcessID != 0 {
+			took[r.ProcessID] = append(took[r.ProcessID], i)
+		}
+	}
+	for process, at := range took {
+		asks, err := s.St.Q.ListAsksOfProcess(ctx, store.ID(process))
+		if err != nil {
+			continue
+		}
+		slices.Reverse(asks)
+		for _, a := range asks {
+			if a.Kind != ask.KindQuestion || a.State != ask.StateAnswered || a.Answer == "" {
+				continue
+			}
+			if b, err := ask.Decode[ask.Shown](a.Payload); err != nil || b.Message != 0 || slices.ContainsFunc(at, func(i int) bool {
+				return strings.TrimSpace(rows[i].Text) == strings.TrimSpace(a.Answer)
+			}) {
+				continue
+			}
+			i := at[0]
+			for _, j := range at {
+				if rows[j].CreatedAt <= a.AnsweredAt.String {
+					i = j
+				}
+			}
+			payload, _ := ask.Decode[ask.Question](a.Payload)
+			var texts []string
+			for _, raw := range payload.Questions {
+				var one struct {
+					Question string `json:"question"`
+				}
+				if json.Unmarshal(raw, &one) == nil && one.Question != "" {
+					texts = append(texts, one.Question)
+				}
+			}
+			answers := gateway.QuestionAnswers(texts, a.Answer)
+			for _, q := range texts {
+				out[i].Answered = append(out[i].Answered, askedView{Question: untrusted.Cut(q, 1000), Answer: untrusted.Cut(answers[q], 1000), At: a.AnsweredAt.String})
+			}
+		}
+	}
 }
 
 // goesOn is the reply of the topic's last message with its first way to answer again the main one, unless the owner

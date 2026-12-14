@@ -1,6 +1,6 @@
 import { createContext, lazy, memo, Suspense, useContext, useState, type MouseEvent } from 'react';
 import { ActionIcon, Badge, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconCornerUpLeft, IconPaperclip, IconTrash } from '@tabler/icons-react';
+import { IconCornerUpLeft, IconHelpCircle, IconPaperclip, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
 import { formatted, sentAt, toneColor } from '../lib/format';
@@ -186,6 +186,25 @@ function ReplyState({ reply }: { reply: Reply }) {
   );
 }
 
+type AnsweredValue = NonNullable<ChatMessage['answered']>[number];
+
+// Answered is a question the reply asked and the owner's answer to it, one folded line that a press opens in full.
+function Answered({ a }: { a: AnsweredValue }) {
+  const { t } = useTranslation();
+  const name = useMasterName();
+  const [open, setOpen] = useState(false);
+  return (
+    <UnstyledButton className={s.answered} onClick={() => setOpen(!open)} aria-expanded={open} title={t('Question from {{name}}', { name })} data-asked>
+      <Group gap="2xs" wrap="nowrap" align="flex-start">
+        <IconHelpCircle {...glyph('sm')} color="var(--mantine-color-dimmed)" />
+        <Text size="xs" c="dimmed" lineClamp={open ? undefined : 1} className={open ? 'deck-pre' : undefined}>
+          {a.question}{open ? '\n' : ' · '}<Text span inherit c="var(--mantine-color-text)" fw="var(--mantine-font-weight-bold)" data-answer>{a.answer}</Text>
+        </Text>
+      </Group>
+    </UnstyledButton>
+  );
+}
+
 // Message is a message of the owner as a bubble with its files, or a line of the master in markdown with its tools and
 // the face of Deki.
 export const Message = memo(function Message({ m }: { m: ChatMessage }) {
@@ -226,6 +245,7 @@ export const Message = memo(function Message({ m }: { m: ChatMessage }) {
           )}
         </Stack>
         {open !== null && <Suspense><Lightbox items={pictures} at={open} onAt={setOpen} /></Suspense>}
+        {(m.answered ?? []).map((a, i) => <Answered key={i} a={a} />)}
       </>
     );
   }

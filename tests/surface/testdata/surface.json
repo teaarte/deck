@@ -2421,6 +2421,28 @@
           "messages": {
             "items": {
               "properties": {
+                "answered": {
+                  "items": {
+                    "properties": {
+                      "answer": {
+                        "type": "string"
+                      },
+                      "at": {
+                        "type": "string"
+                      },
+                      "question": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "answer",
+                      "at",
+                      "question"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "block": {
                   "properties": {
                     "answered": {

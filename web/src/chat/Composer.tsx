@@ -13,6 +13,7 @@ import type { useAttachments } from '../hooks/useAttachments';
 import { useVoice } from './useVoice';
 import { Window } from '../ui/Window';
 import { glyph } from '../theme/scales';
+import { useMasterName } from '../ui/deki/Deki';
 
 // screenWord is a screen that is no place of the menu in the owner's words, such as Process for process.
 const screenWord = (screen?: string) => (screen ? i18n.t(screen.charAt(0).toUpperCase() + screen.slice(1).replace(/-/g, ' ')) : '');
@@ -40,6 +41,7 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
   onWalk: (dir: 1 | -1, text: string) => string | undefined;
 }) {
   const { t } = useTranslation();
+  const name = useMasterName();
   const route = usePlace();
   const menu = useMenuData();
   // The screen the message goes with, by the titles the owner sees.
@@ -75,7 +77,7 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
             </Badge>
           ) : (
             <Badge size="xs" variant="light" tt="none" maw="100%" leftSection={<IconMapPin {...glyph('xs')} />} data-context
-              rightSection={<CloseButton size="xs" onClick={() => setDetached(true)} aria-label={t('Send without the screen')} />}>
+              rightSection={<CloseButton size="xs" onClick={() => setDetached(true)} aria-label={t('Leave the screen out')} />}>
               {place}
             </Badge>
           )}
@@ -114,7 +116,7 @@ export function Composer({ text, setText, files, busy, failed, transcribe, quote
           <IconMicrophoneFilled {...glyph('md')} color="var(--mantine-color-red-filled)" />
           <span>{t('Speak — the recording becomes text')}</span>
         </div>
-      ) : <Textarea variant="unstyled" autosize minRows={1} maxRows={10} placeholder={t('Message to the master')} value={text} data-chat-input ref={input}
+      ) : <Textarea variant="unstyled" autosize minRows={1} maxRows={10} placeholder={t('Message to {{name}}', { name })} value={text} data-chat-input ref={input}
         onChange={(e) => onEdit(e.currentTarget.value)}
         onPaste={(e) => {
           // A copy from an app comes as rich text with a picture of it: the text is what was meant.

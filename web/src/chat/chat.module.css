@@ -370,6 +370,15 @@
   background: var(--mantine-color-body);
 }
 
+/* A question the reply asked, answered: one quiet line on Deki's side. */
+.answered {
+  align-self: flex-start;
+  max-width: min(100%, calc(var(--deck-control-md) * 13));
+  padding: var(--mantine-spacing-3xs) var(--mantine-spacing-xs);
+  border-radius: var(--deck-corner-block);
+  border: 1px dashed var(--mantine-color-default-border);
+}
+
 .made {
   margin-top: var(--mantine-spacing-xs);
   max-width: calc(var(--deck-control-md) * 13);

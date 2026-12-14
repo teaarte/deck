@@ -1364,6 +1364,14 @@ export interface ChatValue {
     created_at: string;
     delete?: Action7;
     /**
+     * of a message of the owner: the questions its reply asked in the chat, each with the owner's answer, shown folded
+     */
+    answered?: {
+      question: string;
+      answer: string;
+      at: string;
+    }[];
+    /**
      * of a message of the master: the one block of the catalog it shows, its data in place, and the answer of the owner once given
      */
     block?: {

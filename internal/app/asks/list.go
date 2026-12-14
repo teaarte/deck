@@ -20,7 +20,6 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
-	"deck2/internal/words"
 )
 
 type asksListIn struct {
@@ -142,7 +141,7 @@ func (s *Service) rows(ctx context.Context, act registry.Actor, lang string, wai
 	slices.SortFunc(all, func(x, y db.Ask) int { return cmp.Compare(x.ID, y.ID) })
 	out := make([]askView, 0, len(all))
 	langs := map[int64]string{}
-	titled := s.titles(act.Workspace)
+	titled := s.titles(act.Workspace, names)
 	for _, q := range all {
 		if !keep(q) {
 			continue
@@ -198,24 +197,21 @@ func (s *Service) Waiting(ctx context.Context, act registry.Actor) (map[string]i
 	return out, err
 }
 
-// titles name a module by its title in a language, its name when it has none, deck's own Deki; each read once.
-// spec: SCR-034
-func (s *Service) titles(workspace int64) func(ctx context.Context, name, lang string) string {
-	seen := map[[2]string]string{}
+// titles give a module by its name in a language as docs.Titles reads it, a reader a language; the name when unknown.
+func (s *Service) titles(workspace int64, names map[int64]string) func(ctx context.Context, name, lang string) string {
+	ids, by := map[string]int64{}, map[string]func(int64) string{}
+	for id, n := range names {
+		ids[n] = id
+	}
 	return func(ctx context.Context, name, lang string) string {
-		if t, ok := seen[[2]string{name, lang}]; ok || name == "" {
-			return t
+		id, ok := ids[name]
+		if !ok {
+			return name
 		}
-		t := name
-		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name}); err == nil {
-			if p.Builtin == 1 {
-				t = settings.MascotName(ctx, s.St.Q, workspace, lang)
-			} else if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil {
-				t, _, _ = manifest.Nav(name, m, manifest.Words(words.In(lang), m, lang))
-			}
+		if by[lang] == nil {
+			by[lang] = docs.Titles(registry.WithLang(ctx, lang), s.St.Q, workspace)
 		}
-		seen[[2]string{name, lang}] = t
-		return t
+		return by[lang](id)
 	}
 }
 

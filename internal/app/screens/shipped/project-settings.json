@@ -2,11 +2,11 @@
   "name": "settings",
   "icon": "adjustments",
   "title": "Settings",
-  "params": {"name": "string", "command": "string", "folder": "string", "path": "string", "node": "string", "role": "string", "models": "string", "trigger": "integer", "right": "string", "subject": "string"},
+  "params": {"name": "string", "command": "string", "folder": "string", "location": "string", "path": "string", "node": "string", "role": "string", "models": "string", "trigger": "integer", "right": "string", "subject": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
-      {"title": "Deki", "icon": "sparkles", "when": "project.builtin", "blocks": [
-          {"type": "actions", "title": "Deki", "icon": "sparkles",
+      {"title": "Deki", "icon": "deki", "when": "project.builtin", "blocks": [
+          {"type": "actions", "title": "Deki", "icon": "deki",
             "description": "The agent who lives in deck: it takes your tasks in the chat and works on the modules. Give it another name, or a new look it draws for you from your words or from a picture you attach.",
             "actions": [
               {"label": "Rename", "icon": "pencil", "primary": true, "command": "deck.mascot_set", "input": "name"},
@@ -18,23 +18,25 @@
           {"type": "dialog", "name": "pause", "title": "Pause the module", "icon": "player-pause", "button": false, "blocks": [
             {"type": "form", "command": "deck.project_pause", "values": {"paused": "=true"}, "fixed": ["paused"],
               "description": "Nothing of the module runs by itself and no agent works on it until the time you set, or until you resume it."}]},
+          {"type": "dialog", "name": "cover", "title": "Upload a cover", "icon": "photo-up", "button": false, "blocks": [
+            {"type": "form", "command": "deck.project_cover_set", "fixed": ["remove"],
+              "description": "A picture for the card of the module: for one theme or for every theme, one for the light scheme, one for the dark."}]},
           {"type": "list", "title": "Module", "icon": "box", "source": {"from": "deck.projects_list"},
             "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : description",
               "details": "untrusted != '' ? 'Text from outside is in the data of' + ' ' + title : nil",
-              "meta": "(title != name ? name + ' · ' : '') + meta",
+              "meta": "meta",
               "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
             "actions": [
               {"verb": "enable", "primary": true, "command": "deck.project_enable", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
               {"verb": "pause", "screen": "settings", "params": {"dialog": "pause"}, "when": "!paused"},
               {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=name", "paused": "false"}, "when": "paused"},
+              {"label": "Upload a cover", "icon": "photo-up", "screen": "settings", "params": {"dialog": "cover"}, "when": "!builtin"},
               {"label": "Draw the cover for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the cover of this module for the theme in use.", "screen": "={'project': name}"}, "chat": true, "when": "!builtin"},
               {"verb": "export", "command": "deck.project_export", "params": {"project": "=name"}, "download": true, "when": "!builtin"},
               {"label": "Export with data", "icon": "database-export", "command": "deck.project_export", "params": {"project": "=name", "data": "true"}, "download": true, "when": "!builtin"},
               {"label": "Reset the data", "icon": "eraser", "confirm": true, "command": "deck.project_reset", "params": {"project": "=name"}, "when": "!builtin"},
               {"verb": "delete", "confirm": true, "command": "deck.project_delete", "params": {"project": "=name"}, "when": "!builtin"}
             ]},
-          {"type": "form", "title": "Upload a cover", "icon": "photo-up", "collapsed": true, "command": "deck.project_cover_set", "fixed": ["remove"],
-            "description": "A picture for the card of the module: for one theme or for every theme, one for the light scheme, one for the dark."},
           {"type": "media", "title": "Covers", "icon": "photo", "collapsed": true, "description": "The picture of the module's card in each theme, light and dark; the card shows the one of the theme in use, else one for every theme, else any.",
             "source": {"from": "deck.project_covers_list"},
             "item": {"file": "file", "title": "title + ' · ' + (scheme == 'dark' ? 'dark scheme' : 'light scheme') + (shown ? ' · ' + 'on the card' : '')"},
@@ -43,7 +45,7 @@
               {"verb": "delete", "confirm": true, "command": "deck.project_cover_set", "params": {"project": "=project", "theme": "=theme", "scheme": "=scheme", "remove": "true"}}
             ]}
       ]},
-      {"title": "Models", "icon": "cpu", "blocks": [
+      {"title": "Models", "icon": "cpu", "when": "project.models", "blocks": [
           {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "button": false, "blocks": [
             {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
               "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
@@ -100,7 +102,29 @@
               {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=id"}, "when": "name != 'memory/MEMORY.md'"}
             ]}
       ]},
-      {"title": "Runs by itself", "icon": "repeat", "blocks": [
+      {"title": "Files", "icon": "folder", "when": "!project.builtin", "blocks": [
+          {"type": "card", "title": "Space on the disk", "icon": "database", "span": "full", "source": {"from": "deck.disk_list"},
+            "fields": [
+              {"label": "Size", "bind": "size", "format": "bytes"},
+              {"label": "Records", "bind": "records > 0 ? records : nil", "format": "bytes"},
+              {"label": "Documents", "bind": "documents > 0 ? documents : nil", "format": "bytes"},
+              {"label": "Attachments", "bind": "files > 0 ? files : nil", "format": "bytes"},
+              {"label": "Folder", "bind": "folder", "format": "bytes"},
+              {"label": "Caches", "bind": "caches > 0 ? caches : nil", "format": "bytes"}
+            ]},
+          {"type": "media", "title": "Files", "span": "full", "path": "param.path ?? ''",
+            "source": {"from": "deck.files_folder_list", "input": {"path": "=param.path ?? ''"}, "rows": "entries", "sort": "-dir"},
+            "empty": "The folder is empty",
+            "item": {"file": "file ?? ''", "title": "name", "meta": "meta ?? ''", "icon": "icon ?? 'folder'"},
+            "actions": [
+              {"verb": "open", "primary": true, "screen": "settings", "params": {"tab": "Files", "path": "=path"}, "when": "dir"},
+              {"verb": "open", "primary": true, "screen": "document", "record": "=id", "when": "kind == 'document' && !deleted"},
+              {"verb": "restore", "command": "deck.document_restore", "params": {"document": "=id"}, "when": "kind == 'document' && deleted"},
+              {"verb": "delete", "confirm": true, "command": "deck.document_delete", "params": {"document": "=id"}, "when": "kind == 'document' && !deleted && doc_kind != 'manifest' && !(doc_kind == 'prompt' && owner_kind == '')"},
+              {"verb": "delete", "command": "deck.file_delete", "params": {"file": "=id"}, "when": "kind == 'file' && (id ?? 0) != 0"}
+            ]}
+      ]},
+      {"title": "Schedule", "icon": "repeat", "blocks": [
           {"type": "list", "title": "Did not pass", "icon": "clock-x", "cards": true, "when": "len(rows) > 0", "source": {"from": "deck.triggers_list", "where": "(failure ?? '') != ''", "sort": "-last_at"},
             "item": {"title": "title", "text": "failure", "meta": "(failures ?? 0) > 1 ? '×' + string(failures) : ''", "details": "command", "since": "last_at", "tone": "'error'", "icon": "'alert-circle'"},
             "actions": [
@@ -140,7 +164,7 @@
               "choices": {"node": {"source": {"from": "deck.devices_list", "where": "kind == 'node' && !revoked"}, "value": "name"}}}]},
           {"type": "dialog", "name": "edit-folder", "title": "Change the folder", "icon": "folder-cog", "button": false, "blocks": [
             {"type": "form", "command": "deck.folder_add", "fixed": ["name", "node", "replace"],
-              "values": {"name": "=param.folder", "path": "=param.path", "node": "=param.node", "replace": "=true"},
+              "values": {"name": "=param.folder", "path": "=param.location", "node": "=param.node", "replace": "=true"},
               "description": "Another path for this folder; its agent commands work in the new one from their next run."}]},
           {"type": "dialog", "name": "secret", "title": "Set a secret", "icon": "key", "blocks": [
             {"type": "form", "command": "deck.secret_set", "values": {"name": "=param.name"}}]},
@@ -149,7 +173,7 @@
             "empty": "No folders; add one for commands that work on the files of a repository",
             "item": {"title": "name", "text": "path", "meta": "join(filter([node != '' ? node : 'deck', repo ? 'git' : ''], # != ''), ' · ')", "icon": "repo ? 'git-branch' : 'folder'"},
             "actions": [
-              {"verb": "edit", "screen": "settings", "params": {"dialog": "edit-folder", "folder": "=name", "path": "=path", "node": "=node"}},
+              {"verb": "edit", "screen": "settings", "params": {"dialog": "edit-folder", "folder": "=name", "location": "=path", "node": "=node"}},
               {"verb": "remove", "confirm": true, "command": "deck.folder_delete", "params": {"name": "=name", "node": "=node"}}
             ]},
           {"type": "table", "title": "Secrets", "icon": "key", "when": "len(rows) > 0", "source": {"from": "deck.secrets_list"},
@@ -201,18 +225,6 @@
             {"type": "list", "title": "Details of a right", "icon": "info-circle", "source": {"from": "deck.right_details_list", "input": {"right": "=param.right ?? ''", "subject": "=param.subject ?? ''"}},
               "item": {"title": "says", "text": "why",
                 "details": "join(filter([len(data ?? []) > 0 ? 'Its data that may go out' + ': ' + join(data, ', ') : '', len(to ?? []) > 0 ? 'Where it may send them' + ': ' + join(to, ', ') : '', len(went ?? []) > 0 ? 'Sites it reached' + ': ' + join(went, ', ') : '', len(stops ?? []) > 0 ? 'A no stops' + ': ' + join(stops, ', ') : '', cap ?? '', spent?.text ?? '', budget ?? '', len(models ?? []) > 0 ? 'Models on it' + ': ' + join(map(models, .name + (.free ? ' · ' + 'free or local' : '')), ', ') : '', free ?? ''], # != ''), '\\n')"}}]}
-      ]},
-      {"title": "Keeping", "icon": "archive", "blocks": [
-        {"type": "table", "title": "Keeping", "icon": "archive", "source": {"from": "deck.settings_list", "where": "name startsWith 'keep_'"},
-          "description": "How long deck keeps the past, the same for every module.",
-          "columns": [
-            {"label": "Setting", "bind": "title"},
-            {"label": "Value", "bind": "string(value)", "pick": "edit"},
-            {"label": "Default", "bind": "default"}
-          ],
-          "actions": [
-            {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
-          ]}
       ]},
       {"title": "Health", "icon": "heartbeat", "blocks": [
           {"type": "list", "title": "Failed runs", "icon": "alert-triangle", "cards": true, "empty": "None of its runs failed", "source": {"from": "deck.processes_list", "input": {"state": "failed"}, "where": "!(trial ?? false)"},

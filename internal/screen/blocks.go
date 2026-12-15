@@ -49,9 +49,19 @@ func (r *renderer) tabHolds(t manifest.Tab) bool {
 	return ok || err != nil
 }
 
-// project is the screen's project as a when reads it.
+// project is the screen's project as a when reads it; models says it calls a model, as Deki always does.
 func (r *renderer) project() map[string]any {
-	return map[string]any{"name": r.req.Project.Name, "builtin": r.req.Project.Builtin == 1}
+	builtin := r.req.Project.Builtin == 1
+	return map[string]any{"name": r.req.Project.Name, "builtin": builtin, "models": builtin || callsModels(r.req.Manifest)}
+}
+
+// callsModels says a manifest has a command an agent or a model does, or a script calling a model by its @role.
+func callsModels(m *manifest.Manifest) bool {
+	if m == nil {
+		return false
+	}
+	return slices.ContainsFunc(m.Commands, func(c manifest.Command) bool { return c.Executor.Type == "agent" || c.Executor.Type == "model" }) ||
+		slices.ContainsFunc(m.Called(), func(u string) bool { return strings.HasPrefix(u, "@") })
 }
 
 // holds reports whether the block is on the screen by its when; a when that fails shows the block with its error.

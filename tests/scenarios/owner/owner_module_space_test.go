@@ -34,7 +34,7 @@ func TestAModulesRoomCountsItsRecordsAndDocuments(t *testing.T) {
 	for _, lang := range []string{"en", "ru"} {
 		tr := func(s string) string { return cmp.Or(words.In(lang)[s], s) }
 		c := struct{ lang, records, documents, files string }{lang, tr("Records"), tr("Documents"), tr("Files")}
-		space := e.Read("notes", "documents", map[string]any{"lang": c.lang}).Blocks[0]
+		space := tabOf(t, e.Read("notes", "settings", map[string]any{"lang": c.lang, "tab": "Files"}), "Files").Blocks[0]
 		var card struct {
 			Fields []struct {
 				Label string

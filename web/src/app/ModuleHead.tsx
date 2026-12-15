@@ -59,12 +59,11 @@ export function ModuleHead({ entry }: { entry: MenuEntry }) {
   );
 }
 
-// ModuleMore is the menu on the right of the head with the screens deck adds to every module but the one open and its
-// Files, a tab of its settings.
+// ModuleMore is the menu on the right of the head with the screens deck adds to every module but the one open.
 export function ModuleMore({ entry }: { entry: MenuEntry }) {
   const { t } = useTranslation();
   const route = usePlace();
-  const extra = (entry.extra ?? []).filter((x) => x.name !== route.screen && x.name !== 'documents');
+  const extra = (entry.extra ?? []).filter((x) => x.name !== route.screen);
   if (!extra.length || !entry.project) return null;
   return (
     <Menu position="bottom-end" withinPortal shadow="md">

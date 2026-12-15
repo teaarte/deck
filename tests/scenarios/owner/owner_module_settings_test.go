@@ -28,7 +28,7 @@ func tabOf(t *testing.T, v *harness.View, key string) *harness.Tab {
 	return nil
 }
 
-// TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember: Runs by itself opens on what did not pass, then the next
+// TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember: Schedule opens on what did not pass, then the next
 // runs; Memory lists a lesson its agent wrote, apart from its files. spec: SCR-025, DSCR-021, SCR-024, MST-017
 func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 	t.Parallel()
@@ -73,12 +73,12 @@ func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 	for _, tab := range v.Tabs() {
 		keys = append(keys, tab.Key)
 	}
-	if fmt.Sprint(keys) != "[General Models Memory Runs by itself Access Rights Keeping Health]" {
+	if fmt.Sprint(keys) != "[General Models Memory Files Schedule Access Rights Health]" {
 		t.Fatalf("a module's settings have Memory after Models and no tab of Deki: %v", keys)
 	}
 
-	r := e.View("digest", "settings", map[string]any{"tab": "Runs by itself"})
-	runs := tabOf(t, r, "Runs by itself")
+	r := e.View("digest", "settings", map[string]any{"tab": "Schedule"})
+	runs := tabOf(t, r, "Schedule")
 	var shown []*harness.Block
 	for _, b := range runs.Blocks {
 		if b.Kind == "dialog" {
@@ -90,7 +90,7 @@ func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 		shown = append(shown, b)
 	}
 	if len(shown) == 0 || shown[0].Title != "Did not pass" {
-		t.Fatalf("Runs by itself opens on what did not pass: %+v", shown)
+		t.Fatalf("Schedule opens on what did not pass: %+v", shown)
 	}
 	failed := shown[0].Items()
 	if len(failed) != 1 || failed[0].Title != "work" || failed[0].Tone != "error" || failed[0].Text == "" {

@@ -1944,3 +1944,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-15: `deck.assignment_set`'s `models` is a list of format `model`: a form draws it as the chain in order, a
   line each model to move up, down or out, and a picker to add one. deck's Fallbacks lists deck's works first.
   Modules: nothing.
+- 2026-12-15: a module's Files are a tab of its settings, `settings?tab=Files&path=<folder>`, beside Memory; the
+  screen `documents` deck added to every module is gone. A module's settings have the tab Schedule in place of "Runs
+  by itself", no Keeping, and no Models while the module calls no model; a cover is uploaded from the module's card.
+  Modules: a button that opens `screen: "documents"` opens `screen: "settings"` with `{"tab": "Files"}` instead.

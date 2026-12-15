@@ -226,8 +226,8 @@ func rank(order []int64, id int64) int {
 	return len(order)
 }
 
-// foot are the groups at the foot of the menu: deck's work, the master's screens but its documents, which are a
-// folder of Files, and deck's settings; an empty group is left out.
+// foot are the groups at the foot of the menu: deck's work, the master's screens and deck's settings; an empty group
+// is left out.
 func (s *Service) foot(m menuOut, lang string) []menuGroup {
 	work := menuGroup{Key: "work", Title: manifest.Tr(words.In(lang), "Work")}
 	settings := menuGroup{Key: "settings"}
@@ -242,9 +242,7 @@ func (s *Service) foot(m menuOut, lang string) []menuGroup {
 	if e := m.Master; e != nil {
 		own := menuGroup{Key: "master", Title: e.Title}
 		for _, link := range append(append([]manifest.ScreenLink{}, e.Screens...), e.Extra...) {
-			if link.Name != "documents" {
-				own.Links = append(own.Links, menuLink{Project: e.Project, ScreenLink: link})
-			}
+			own.Links = append(own.Links, menuLink{Project: e.Project, ScreenLink: link})
 		}
 		// One screen of the master is named as the master, with no heading above it. spec: SCR-040
 		if len(own.Links) == 1 {

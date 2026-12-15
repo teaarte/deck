@@ -2,13 +2,18 @@ import { createElement, useEffect } from 'react';
 import { Box } from '@mantine/core';
 import { loadIcon, useIcon } from '../lib/icons';
 import { icon as step, isStep, stroke, type Step } from '../theme/scales';
+import { DekiHead, useMascot } from './deki/Deki';
 
 // NamedIcon draws a Tabler icon by its name at a step of the icon scale, or a picture's at a CSS length, in the one
-// stroke; an unknown name, or none, shows the fallback's first letter.
-export function NamedIcon({ name, fallback, size = 'md' }: { name?: string; fallback: string; size?: Step | string }) {
+// stroke; an unknown name, or none, shows the fallback's first letter; "deki" is Deki's face while the mascot shows.
+export function NamedIcon({ name: asked, fallback, size = 'md' }: { name?: string; fallback: string; size?: Step | string }) {
+  const mascot = useMascot();
+  const face = asked === 'deki' && mascot;
+  const name = asked === 'deki' ? 'sparkles' : asked;
   const icon = useIcon(name);
   useEffect(() => { if (name && icon === undefined) loadIcon(name); }, [name, icon]);
   const side = isStep(size) ? step(size) : size;
+  if (face) return <DekiHead size={side} />;
   if (!icon) {
     return (
       <Box component="span" data-icon-letter data-size={isStep(size) ? size : undefined}

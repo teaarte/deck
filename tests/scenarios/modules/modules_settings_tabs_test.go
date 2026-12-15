@@ -32,7 +32,7 @@ func failingDigest(t *testing.T) (*harness.Env, int64) {
 }
 
 // TestAModulesSettingsAreTabsByResponsibility: a module's settings are tabs by responsibility, each setting in one, its
-// models on Models alone, its Keeping that of Settings, its head how its runs fail. spec: SCR-025, MDL-044, DSCR-021
+// models on Models alone, its files beside its memory, its head how its runs fail. spec: SCR-025, MDL-044, DSCR-021
 func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	t.Parallel()
 	e, failed := failingDigest(t)
@@ -41,7 +41,7 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	for _, tab := range v.Tabs() {
 		tabs = append(tabs, tab.Key)
 	}
-	if fmt.Sprint(tabs) != "[General Models Memory Runs by itself Access Rights Keeping Health]" {
+	if fmt.Sprint(tabs) != "[General Models Memory Files Schedule Access Rights Health]" {
 		t.Fatalf("a module's settings are tabs by responsibility: %v", tabs)
 	}
 	if n := len(v.Kind("tabs")); n != 1 {
@@ -66,7 +66,7 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 		}
 	}
 	for title, tab := range map[string]string{"Module": "General", "Upload a cover": "General", "Covers": "General", "Models": "Models",
-		"Next runs": "Runs by itself", "Folders": "Access", "Rights": "Rights", "Keeping": "Keeping",
+		"Space on the disk": "Files", "Next runs": "Schedule", "Folders": "Access", "Rights": "Rights",
 		"Failed runs": "Health"} {
 		if fmt.Sprint(where[title]) != "["+tab+"]" {
 			t.Fatalf("%q stands in %s: %v", title, tab, where[title])
@@ -88,12 +88,6 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	runs := e.View("digest", "settings", map[string]any{"tab": "Models", "dialog": "assign", "params": string(params)}).Block("Last runs").Items()
 	if len(runs) != 1 || runs[0].Tone != "error" || runs[0].Text == "" {
 		t.Fatalf("the fallbacks of a work say where it ran last and why it failed: %+v", runs)
-	}
-
-	keep := v.Block("Keeping")
-	deck := e.View("", "settings", nil).Block("Keeping")
-	if fmt.Sprint(keep.Fields) != fmt.Sprint(deck.Fields) {
-		t.Fatalf("a module's Keeping is the block of Settings:\n%v\n%v", keep.Fields, deck.Fields)
 	}
 
 	var menu struct {

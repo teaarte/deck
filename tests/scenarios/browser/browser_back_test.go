@@ -62,15 +62,15 @@ func TestRealBrowserEveryFullViewHasBack(t *testing.T) {
 	b.until("back in the folder of files", `!document.querySelector('[data-lightbox] [data-back]') && location.hash === `+fmt.Sprintf("%q", at)+` && `+tile)
 
 	arrows := `[...document.querySelectorAll('[data-back], [data-module-back]')].filter((x) => x.offsetParent)`
-	b.Open(e, "#/p/web/documents")
+	b.Open(e, "#/p/web/settings?tab=Files")
 	b.until("a module's files with only its arrow to the desktop", `(() => { const a = `+arrows+`; return a.length === 1 && a[0].matches('[data-module-back]') })()`)
 	place("the module's documents", `x.innerText.startsWith('Documents')`)
 	b.until("a module's folder opened deeper has one way back, up", `(() => { const a = `+arrows+`; return location.hash.includes('path=') && a.length === 1 && a[0].matches('[data-toolbar] [data-back]') })()`)
 	b.eval(`(` + back + `.click(), '')`)
 	b.until("back at the top of the module's files", `!location.hash.includes('path=') && document.querySelector('[data-module-back]')?.offsetParent && !`+back)
 
-	// A path of another screen is no folder of Files: the folder's dialog of Settings keeps the arrow to the desktop.
-	b.Open(e, "#/p/web/settings?tab=Access&dialog=edit-folder&folder=repo&path=%2Ftmp%2Frepo")
+	// A path of another tab is no folder of Files: the folder's dialog of Settings keeps the module's arrow.
+	b.Open(e, "#/p/web/settings?tab=Access&dialog=edit-folder&folder=repo&location=%2Ftmp%2Frepo&path=documents")
 	b.until("the dialog of a folder by its address", `document.querySelector('[data-dialog="edit-folder"]')`)
 	if got := b.eval(`String(!!` + back + ` + '/' + !!document.querySelector('[data-module-back]'))`); got != `"false/true"` && got != "false/true" {
 		t.Fatalf("a param path outside Files has no way up and keeps the module's arrow: %s", got)

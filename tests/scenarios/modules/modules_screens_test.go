@@ -233,8 +233,8 @@ func TestScreenBlocksFollowTheCatalog(t *testing.T) {
 	}
 	e.MenuOf(&menu)
 	if len(menu) != 2 || menu[0].Project != "" || menu[0].Screens[0].Name != "schedule" || menu[1].Project != "notes" ||
-		len(menu[1].Screens) != 1 || menu[1].Screens[0].Name != "main" || len(menu[1].Extra) != 2 || menu[1].Extra[0].Name != "documents" || menu[1].Extra[1].Name != "settings" {
-		t.Fatalf("the menu has deck's screens, then the project menu with its documents and settings apart: %+v", menu)
+		len(menu[1].Screens) != 1 || menu[1].Screens[0].Name != "main" || len(menu[1].Extra) != 1 || menu[1].Extra[0].Name != "settings" {
+		t.Fatalf("the menu has deck's screens, then the project menu with its settings apart: %+v", menu)
 	}
 	for _, name := range []string{"cockpit", "schedule", "files", "settings"} {
 		check.View(t, e.Read("", name, nil))
@@ -662,7 +662,7 @@ func TestTheMasterSettingsShowWhatItDoesOnSchedule(t *testing.T) {
 	check := harness.NewCatalogCheck(t)
 	settings := e.View("master", "settings", nil)
 	check.View(t, settings)
-	data := e.View("master", "settings", map[string]any{"tab": "Runs by itself"}).Data
+	data := e.View("master", "settings", map[string]any{"tab": "Schedule"}).Data
 	// The master's schedules stand paused in the tests: what is paused lists them.
 	var sched []harness.ListItem
 	for id, d := range data {

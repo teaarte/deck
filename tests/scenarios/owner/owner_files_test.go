@@ -652,7 +652,7 @@ func TestTheFileManagerHoldsEveryModuleInOnePlace(t *testing.T) {
 	if len(all) != 1 || all[0].Name != "invoice-october.pdf" {
 		t.Fatalf("files_list looks for the words through every file: %+v", all)
 	}
-	if mod := e.Screen("inbox", "documents", map[string]any{"params": `{"path": "files"}`})["b1"]; !strings.Contains(string(mod["files"]), "invoice-october.pdf") {
+	if mod := e.ScreenBlock("inbox", "settings", "Files", map[string]any{"params": `{"path": "files"}`}); !strings.Contains(string(mod["files"]), "invoice-october.pdf") {
 		t.Fatalf("the files of a module are the same manager inside it: %s", mod["files"])
 	}
 	var cache struct {
@@ -674,7 +674,7 @@ func TestTheFileManagerHoldsEveryModuleInOnePlace(t *testing.T) {
 }
 
 // TestFilesAndProjectSettingsShowWhatToDo: Files has a tab of the master's documents; a module's settings hide empty
-// Secrets, try no command, run nothing now on Health and upload the cover in place.
+// Secrets, try no command, run nothing now on Health and upload the cover from the module's card.
 func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -704,11 +704,14 @@ func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
 		t.Fatal("a module with no secrets shows no Secrets table")
 	}
 	dialogs := fmt.Sprint(e.DialogsOf("digest", "settings"))
-	if strings.Contains(dialogs, "try-command") || strings.Contains(dialogs, "cover") {
-		t.Fatalf("no dialog to try a command or to upload a cover: %s", dialogs)
+	if strings.Contains(dialogs, "try-command") || !strings.Contains(dialogs, "cover") {
+		t.Fatalf("no dialog to try a command, one to upload a cover: %s", dialogs)
 	}
-	if id, _ := e.FindBlock("digest", "settings", "Upload a cover"); id == "" {
-		t.Fatal("the cover is uploaded on the module's tab")
+	module := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("digest", "settings", "Module", nil)["items"])
+	if len(module) != 1 || !slices.ContainsFunc(module[0].Actions, func(a map[string]any) bool {
+		return a["label"] == "Upload a cover" && fmt.Sprint(a["params"]) == "map[dialog:cover]"
+	}) {
+		t.Fatalf("the cover is uploaded from the module's card: %+v", module)
 	}
 	var ts []struct {
 		ID          int64
@@ -756,10 +759,10 @@ func TestAModulesFilesOpenWithTheSpaceItTakes(t *testing.T) {
 	if len(rows) != 1 || rows[0].Folder < 1<<20 || rows[0].Files == 0 || rows[0].Documents == 0 {
 		t.Fatalf("the module's row reads its folder and stored files: %+v", rows)
 	}
-	v := e.Read("notes", "documents", nil)
-	space := v.Blocks[0]
+	files := tabOf(t, e.Read("notes", "settings", map[string]any{"tab": "Files"}), "Files")
+	space := files.Blocks[0]
 	if space.Title != "Space on the disk" || space.Kind != "card" {
-		t.Fatalf("the space stands on top of the module's Files: %+v", v.Blocks)
+		t.Fatalf("the space stands on top of the module's Files: %+v", files.Blocks)
 	}
 	var card struct {
 		Fields []struct {
@@ -785,7 +788,7 @@ func TestAModulesFilesOpenWithTheSpaceItTakes(t *testing.T) {
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("the space is the module's row of disk_list, by part: %v, want %v", got, want)
 	}
-	if files := v.Blocks[1]; files.Kind != "media" {
+	if files := files.Blocks[1]; files.Kind != "media" {
 		t.Fatalf("the module's files follow the space: %+v", files)
 	}
 }

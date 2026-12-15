@@ -1625,7 +1625,6 @@
   "Open the screen: the block says what to do": "Откройте экран: блок скажет, что делать",
   "A block of the screen %s is broken": "Сломан блок на экране %s",
   "General": "Общее",
-  "Runs by itself": "Запускается само",
   "Pause the module": "Поставить модуль на паузу",
   "Pauses or resumes a project until a time or until resumed; deck leaves a paused project to the owner.": "Ставит модуль на паузу до заданного времени или пока его не возобновят, либо возобновляет; модуль на паузе deck оставляет владельцу.",
   "Pause when true, resume when false": "Да — поставить на паузу, нет — возобновить",

@@ -38,8 +38,8 @@ type documentV struct {
 	} `json:"revisions"`
 }
 
-// TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage: every project gets a documents
-// screen; a document page shows the text and revisions, and only md documents are edited on screen.
+// TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage: a module's settings have its Files; a
+// document page shows the text and revisions, and only md documents are edited on screen.
 func TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -68,20 +68,20 @@ func TestDocumentsOfAProjectAreListedOnItsDocumentsScreenAndEditedOnTheirPage(t 
 		Extra   []struct{ Name, Title, Icon string }
 	}
 	e.MenuOf(&menu)
-	if s, x := menu[1].Screens, menu[1].Extra; menu[1].Project != "other" && menu[2].Project != "web" || len(s) != 1 || len(x) != 2 || x[0].Name != "documents" || x[0].Title != "Files" || x[0].Icon != "folder" || x[1].Name != "settings" {
-		t.Fatalf("each project menu has its own screens, its files and settings apart: %+v", menu)
+	if s, x := menu[1].Screens, menu[1].Extra; menu[1].Project != "other" && menu[2].Project != "web" || len(s) != 1 || len(x) != 1 || x[0].Name != "settings" {
+		t.Fatalf("each project menu has its own screens, its settings apart: %+v", menu)
 	}
-	check.View(t, e.Read("web", "documents", nil))
+	check.View(t, e.Read("web", "settings", map[string]any{"tab": "Files"}))
 	type tileV struct {
 		ID               any
 		Title, Icon, Url string
 		Actions          []map[string]any
 	}
-	root := harness.BlockData[[]tileV](t, e.Screen("web", "documents", nil)["b1"]["files"])
+	root := harness.BlockData[[]tileV](t, e.ScreenBlock("web", "settings", "Files", nil)["files"])
 	if len(root) != 3 || harness.Verb(t, root[1].Actions, "open")["params"].(map[string]any)["path"] != "documents" {
 		t.Fatalf("the files screen of a module holds its files, documents and data folder: %+v", root)
 	}
-	list := e.Screen("web", "documents", map[string]any{"params": `{"path": "documents"}`})["b1"]
+	list := e.ScreenBlock("web", "settings", "Files", map[string]any{"params": `{"path": "documents"}`})
 	tiles := harness.BlockData[[]tileV](t, list["files"])
 	byName := map[string]int{}
 	for i, f := range tiles {
@@ -450,7 +450,7 @@ func TestAScreenReadByAnotherShowsWhatItMayAndSaysWhatIsTheOwners(t *testing.T) 
 	e := harness.New(t)
 	e.Project("plain", harness.PlainManifest)
 	master := registry.Actor{Kind: registry.Master, Workspace: 1}
-	for _, in := range []string{`{"screen": "files"}`, `{"project": "plain", "screen": "documents"}`} {
+	for _, in := range []string{`{"screen": "files"}`, `{"project": "plain", "screen": "settings", "state": {"tab": "Files"}}`} {
 		out, err := e.App.Gateway.Call(context.Background(), gateway.Call{Who: master, Command: "deck.screen_get", Input: []byte(in)})
 		if err != nil || strings.Contains(fmt.Sprint(out), "deleted documents") || strings.Contains(fmt.Sprint(out), `"state":"error"`) {
 			t.Fatalf("a screen the master reads has no failed blocks: %s %v %v", in, out, err)

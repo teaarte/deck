@@ -840,6 +840,9 @@
             "project": {
               "type": "string"
             },
+            "project_title": {
+              "type": "string"
+            },
             "read": {
               "type": "string"
             },

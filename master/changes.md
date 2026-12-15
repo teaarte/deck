@@ -1966,6 +1966,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Modules: nothing.
 - 2026-12-15: `themes_list` gives each theme's `roundness`, 1 for a theme that sets none; Look's slider saves it by
   `theme_save`, and a theme's card has no Corners button.
+  Modules: nothing.
 - 2026-12-15: `deck.asks_list` gives `project_title`, the asking module's title, Deki for deck's own; a headline keeps
   the case of a module's command title. `deck.triggers_list` gives a step that did not start after its command's last
   run its state in Last (waits for you, you said no, did not start), and a head's Last ends with the time of the chain's

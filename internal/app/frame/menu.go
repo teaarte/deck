@@ -112,10 +112,7 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		return out, err
 	}
 	out.Pulse = s.pulse(att)
-	asks, running, unread := att.of(stateAsk), att.running(), map[string]int64{}
-	for _, f := range att.failing(true) {
-		unread[f.Project]++
-	}
+	asks, running := att.of(stateAsk), att.running()
 	// A card counts the checks that fail now, read or not. spec: SCR-023
 	failing, err := health.Failing(ctx, s.St.Q, act.Workspace)
 	if err != nil {
@@ -134,12 +131,6 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			if lastFailed[r.ProjectID] = r; fails[r.Project] == nil {
 				out.Pulse.Failed++
 			}
-		}
-	}
-	// A module failing now only by checks the owner read is one of Health's modules failing now.
-	for _, p := range ps {
-		if failing[p.Name] > 0 && unread[p.Name] == 0 && lastFailed[p.ID].Project == "" {
-			out.Pulse.Failed++
 		}
 	}
 	order := s.order(ctx, s.St.Q, act.Workspace)

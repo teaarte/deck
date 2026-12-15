@@ -66,9 +66,8 @@ func TestTodayListsWhatWaitsAsRowsWithItsProcessesUnder(t *testing.T) {
 	if len(aside) != 1 || fmt.Sprint(aside[0].ID) != fmt.Sprint(rows[0].ID) || aside[0].Title != rows[0].Title || len(aside[0].Actions) != 1 {
 		t.Fatalf("the ask set aside is a row of Set aside: %+v", aside)
 	}
-	for _, r := range []harness.ListItem{left[0], aside[0]} {
-		e.Must("deck.ask_answer", map[string]any{"ask": r.ID, "answer": "deny"}, nil)
-	}
+	// A no, not to ask again, to the right of one closes the other ask of that right.
+	e.Must("deck.ask_answer", map[string]any{"ask": left[0].ID, "answer": "deny"}, nil)
 	e.Until("nothing waits", func() bool { return len(e.Asks()) == 0 })
 	if b := e.Read("", "cockpit", nil).Find("Decisions"); b != nil {
 		t.Fatalf("nothing waits draws no Decisions: %+v", b)

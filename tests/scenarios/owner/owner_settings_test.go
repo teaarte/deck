@@ -421,12 +421,13 @@ func TestSettingsHealthShowsWhatIsRedFirstWithWhy(t *testing.T) {
 	}
 	unread := func() (n int) {
 		var rows []struct {
-			Status string
-			Seen   bool
+			Subject, Status string
+			Seen            bool
 		}
 		e.Must("deck.health_list", map[string]any{}, &rows)
 		for _, r := range rows {
-			if r.Status == "error" && !r.Seen {
+			// The module failing by its checks is no row of its own to read.
+			if r.Status == "error" && !r.Seen && !strings.HasPrefix(r.Subject, "checks:") {
 				n++
 			}
 		}
@@ -436,8 +437,8 @@ func TestSettingsHealthShowsWhatIsRedFirstWithWhy(t *testing.T) {
 		t.Fatalf("a failing check counts until it is read: menu %d, unread %d", webErrors(), unread())
 	}
 	e.Must("deck.health_mark_seen", map[string]any{"subject": "command:web.digest", "project": "web"}, nil)
-	if webErrors() != 0 || unread() != 1 {
-		t.Fatalf("a read check stops counting, and its project with it: menu %d, unread %d", webErrors(), unread())
+	if webErrors() != 1 || unread() != 1 {
+		t.Fatalf("a read check is read, yet its module's card counts it while it fails: menu %d, unread %d", webErrors(), unread())
 	}
 	if code, _ := e.Call("deck.health_mark_seen", map[string]any{"subject": "mcp:web.search", "project": "web"}); code == 200 {
 		t.Fatal("only a failing check is marked read")

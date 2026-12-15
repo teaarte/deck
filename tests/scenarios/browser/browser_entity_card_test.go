@@ -18,7 +18,8 @@ func TestRealBrowserAnEntityCardIsOneComponent(t *testing.T) {
 	b.Open(e, "#/deck/settings?tab=Models")
 	card := `document.querySelector('[data-entity="router"]')`
 	b.until("the account's card", card+` && `+card+`.offsetParent && `+card+`.innerText.includes('Work router')`)
-	if got := b.eval(`(() => { const cards = [...document.querySelectorAll('[data-item]')].filter((x) => x.offsetParent && x.closest('[data-block]')?.innerText.toUpperCase().startsWith('ACCOUNTS'));
+	if got := b.eval(`(() => { const block = ` + card + `.parentElement.closest('[data-block]');
+		const cards = [...block.querySelectorAll('[data-item]')].filter((x) => x.offsetParent);
 		return cards.length > 0 && cards.every((x) => x.dataset.entity && x.querySelector('[data-entity-head]')) ? 'one' : cards.map((x) => x.dataset.entity ?? 'plain').join(',') })()`); got != "one" {
 		t.Fatalf("every account is drawn by the entity card: %s", got)
 	}

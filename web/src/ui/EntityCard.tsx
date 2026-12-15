@@ -15,8 +15,10 @@ import { opens as isOpener, rowOpen } from './rowOpen';
 import { Window } from './Window';
 
 // inner says a click landed on a control of the card, or came through a portal from outside it.
-const inner = (e: { target: EventTarget; currentTarget: EventTarget }) =>
-  !(e.currentTarget as Node).contains(e.target as Node) || !!(e.target as HTMLElement).closest('button, a, input, textarea, [role="button"], [role="menu"]');
+const inner = (e: { target: EventTarget; currentTarget: EventTarget }) => {
+  const c = (e.target as HTMLElement).closest('button, a, input, textarea, [role="button"], [role="menu"]');
+  return !(e.currentTarget as Node).contains(e.target as Node) || (!!c && c !== e.currentTarget);
+};
 
 // EntityCard is the card of an entity the owner keeps: its head, its main button on the right and a "…" of the rest in
 // the server's order, rename, off and remove first; a press opens its opener, else its details. spec: SCR-045, DSCR-040

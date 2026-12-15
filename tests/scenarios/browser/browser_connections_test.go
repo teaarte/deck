@@ -14,7 +14,7 @@ func TestRealBrowserEditsAConnection(t *testing.T) {
 	e.Must("deck.connection_set", map[string]any{"name": "whisper", "api": "raw", "url": "http://127.0.0.1:8178/inference", "local": true}, nil)
 	b := Open(t)
 	b.Open(e, "#/deck/settings?tab=Models")
-	row := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('whisper') && x.querySelector('[data-more]'))`
+	row := `[...document.querySelectorAll('[data-entity="whisper"]')].find((x) => x.offsetParent && x.querySelector('[data-more]'))`
 	b.until("the connection among the accounts, its edit under its …", row)
 	b.eval(pressIn(row, "edit"))
 	b.until("the form filled with the connection", `[...document.querySelectorAll('input')].some((x) => x.offsetParent && x.value === 'http://127.0.0.1:8178/inference')`)
@@ -58,7 +58,7 @@ func TestRealBrowserTheModelsTabActsFirst(t *testing.T) {
 	card := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('Work API') && x.querySelector('[data-logos]'))`
 	b.until("the account's card", card)
 	b.eval(`(() => { const c = ` + card + `; let u = [...c.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Used by');
-		if (!u) { c.querySelector('[data-more]').click(); u = [...document.querySelectorAll('[data-more-menu] button')].find((x) => x.offsetParent && x.innerText.trim() === 'Used by'); }
+		if (!u) { const m = c.querySelector('[data-more]'); m.click(); u = [...document.querySelectorAll('[data-more-menu="' + m.dataset.more + '"] button')].find((x) => x.textContent.trim() === 'Used by'); }
 		u.click(); return '' })()`)
 	work := `[...document.querySelectorAll('[data-dialog="used"] [data-item]')].find((x) => x.innerText.includes('Fact check'))`
 	b.until("Used by lists the work of the module on it", work)

@@ -1,13 +1,9 @@
 package browser
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
-	"sync/atomic"
 	"testing"
 
-	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -109,20 +105,20 @@ func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	}
 }
 
-// TestRealBrowserRunsFilterSurvivesReload: a model picked in the top filter of the Runs tab goes into the address, the
-// History shows only its runs, and a reload keeps both (SCR-024).
+// TestRealBrowserRunsFilterSurvivesReload: an account picked in the Model filter of the Runs tab goes into the address,
+// the History shows only the runs it answered, and a reload keeps both (SCR-024).
 func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
-	models := []string{"big", "small", "big"}
-	var n atomic.Int64
-	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
-		m := models[(n.Add(1)-1)%int64(len(models))]
-		c.Req.OnUsage(provider.Usage{RequestModel: m, Model: m, Input: 100, Output: 10})
-		return provider.Result{Structured: json.RawMessage(`{}`)}
-	}))
-	p := e.Project("costs", harness.TestManifest([]string{harness.AgentCommand("check", "")}, nil))
-	for range models {
+	// The second run hands in its result with no call of a model, so no account answered it.
+	f := harness.NewACP(t)
+	f.StreamText(4, harness.AcpTurn(`{"n": 1}`))
+	f.StreamText(5, harness.AcpStream(harness.AcpInit, `{"reply": "session/new", "result": {"sessionId": "s-2"}}`, `{"reply": "session/prompt"}`,
+		`{"mcp": {"tool": "result_submit", "arguments": {"result": {"n": 2}}}}`, `{"end": "end_turn"}`))
+	f.StreamText(6, harness.AcpTurn(`{"n": 3}`))
+	e := harness.New(t, harness.WithACP(f, harness.AcpLLM(t)))
+	p := e.AcpProject("costs", harness.TestManifest([]string{harness.AgentCommand("check", "")}, nil))
+	for range 3 {
 		e.WaitState(e.Run(p, "check"), "done")
 	}
 
@@ -136,10 +132,10 @@ func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
 	b.until("every run in the History", rows+` === 3`)
 	b.eval(`([...document.querySelectorAll('[data-filters-more]')].find((x) => x.offsetParent).click(), '')`)
 	b.until("the filters under More", `document.querySelector('[data-top-filter="model"]')`)
-	b.pick(`[data-top-filter="model"]`, "big")
-	b.until("the model in the address and only its runs", `location.hash.includes('model=big') && `+rows+` === 2 && ![...`+history+`.querySelectorAll('tbody')].some((x) => x.innerText.includes('small'))`)
+	b.pick(`[data-top-filter="model"]`, "acp")
+	b.until("the account in the address and only its runs", `location.hash.includes('model=acp') && `+rows+` === 2`)
 	b.eval(`(location.reload(), '')`)
-	b.until("the filter and its runs after a reload", `location.hash.includes('model=big') && `+rows+` === 2
-		&& `+chip+`?.innerText.includes('big')`)
+	b.until("the filter and its runs after a reload", `location.hash.includes('model=acp') && `+rows+` === 2
+		&& `+chip+`?.innerText.includes('acp')`)
 	b.shot("runs-filter-reload")
 }

@@ -63,7 +63,7 @@ func TestRealBrowserCodeProject(t *testing.T) {
 	b.until("the task", `[...document.querySelectorAll('tr')].some((r) => r.innerText.includes('Fix the login button'))`)
 	b.eval(`([...document.querySelectorAll('tr')].find((r) => r.innerText.includes('Fix the login button')).click(), '')`)
 	b.until("the form of the task", `document.querySelector('[data-form="deck.record_update"]')`)
-	b.pick(`[data-form="deck.record_update"] [data-field="status"]`, "ready")
+	b.pick(`[data-form="deck.record_update"] [data-field="status"]`, "Ready")
 	b.eval(`(document.querySelector('[data-form="deck.record_update"] [data-submit]').click(), '')`)
 	e.Until("the task marked ready", func() bool {
 		var rs []harness.RecordRow

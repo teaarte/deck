@@ -236,7 +236,7 @@ func TestAModelOfAnAgentNotInstalledSaysSo(t *testing.T) {
 }
 
 // TestTheOwnerAddsAnAgentInTheSettings: the form of Settings adds the owner's ACP agent by its command and the template
-// of its environment, models_list offers it, its remove button deletes it; a shipped agent has no remove button.
+// of its environment, models_list offers it, and it is no account card. spec: MDL-050, MDL-045
 func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -272,23 +272,12 @@ func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 		t.Fatal("models_list offers the agent the form added")
 	}
 	rows := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Models, where they come from", nil)["items"])
-	var remove map[string]any
 	for _, r := range rows {
-		switch r.Title {
-		case "goose":
-			if remove := harness.Verb(t, r.Actions, "remove"); remove["command"] != "deck.account_delete" {
-				t.Fatalf("a shipped agent is removed as every account is: %+v", r.Actions)
-			}
-		case "my-agent":
-			remove = harness.Verb(t, r.Actions, "remove")
+		if r.Title == "goose" || r.Title == "my-agent" || r.Group == "Agents" {
+			t.Fatalf("an agent no model runs in is no account and no group of its own: %+v", r)
 		}
 	}
-	if remove == nil || remove["command"] != "deck.account_delete" {
-		t.Fatalf("the owner's agent has a remove button of account_delete: %+v", rows)
-	}
-	if code, out := e.Press(remove); code != 200 {
-		t.Fatalf("the remove press deletes the agent: %d %s", code, out)
-	}
+	e.Must("deck.account_delete", map[string]any{"name": "my-agent"}, nil)
 	if offered() {
 		t.Fatal("a removed agent is offered no more")
 	}

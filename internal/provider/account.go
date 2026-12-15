@@ -33,15 +33,15 @@ type Agent struct {
 	Own bool `json:"own"`
 }
 
-// Account is one sign-in of the owner's: a login of a CLI, an ACP agent or a connection with its key, with what it
-// serves and its state. spec: MDL-045
+// Account is one sign-in of the owner's: a login of a CLI or a connection with its key, with what it serves and its
+// state. spec: MDL-045
 type Account struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
-	// By is what it signs in by: a login of a CLI, an ACP agent or a connection reached by its key.
-	Type string `json:"by" enum:"cli|acp|key"`
+	// By is what it signs in by: a login of a CLI or a connection reached by its key.
+	Type string `json:"by" enum:"cli|key"`
 	// Group is the heading of its card in the owner's words: the maker of the models it reaches, an aggregator by its
-	// own name, Local, Services (no model of text or agent) or Agents (an agent no account's model runs in).
+	// own name, Local or Services (no model of text or agent).
 	Group string `json:"group"`
 	// Harness says what runs its work: its CLI, or the agents its models run in, with a version or an error each.
 	Harness string `json:"harness,omitempty"`

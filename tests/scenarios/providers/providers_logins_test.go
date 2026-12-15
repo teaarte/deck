@@ -378,9 +378,8 @@ func TestEveryAccountTurnsOffAndIsRemovedAlike(t *testing.T) {
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": "https://api.groq.com/openai/v1", "key": "gsk-1"}, nil)
 	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "fast", "kind": "text"}, nil)
-	e.Must("deck.agent_set", map[string]any{"name": "mine", "command": []string{"mine-agent", "acp"}}, nil)
 	p := e.Project("plain", harness.Declare(harness.PlainManifest, bothLogins))
-	accounts := []string{"claude-code@Mac", "claude-code-2", "claude-code", "groq", "mine"}
+	accounts := []string{"claude-code@Mac", "claude-code-2", "claude-code", "groq"}
 
 	// A key is reached from deck's machine, so off it stops its model on a node too.
 	e.Must("deck.model_set", map[string]any{"connection": "groq", "model": "slow", "name": "slow", "kind": "text"}, nil)

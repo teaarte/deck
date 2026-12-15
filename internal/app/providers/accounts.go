@@ -72,7 +72,7 @@ func (s *Service) serviceTitle(ctx context.Context, workspace int64, account str
 	})[account]
 }
 
-// Accounts are the owner's sign-ins (logins of CLIs, a node's among them, ACP agents, connections of keys), one each,
+// Accounts are the owner's sign-ins (logins of CLIs, a node's among them, connections of keys), one each,
 // from what a read of the models gave, and adds the kinds of account this deck may add. spec: MDL-045, DMDL-029
 func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []provider.Connection, agents []provider.Agent,
 	on provider.Ledger) ([]provider.Account, []provider.AccountAdd) {
@@ -168,14 +168,6 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			accounts = append(accounts, a)
 		}
 	}
-	for _, g := range agents {
-		// An agent deck ships shows once it is installed.
-		if g.Builtin || !g.Own && g.Status == health.Missing {
-			continue
-		}
-		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Group: groupAgents, Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
-			Line: g.Version})
-	}
 	// One the owner removed shows no card; Add an account offers it back.
 	accounts = slices.DeleteFunc(accounts, func(a provider.Account) bool {
 		if offs[a.Name] != settings.Removed {
@@ -185,7 +177,6 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			Name: a.Name, Text: tr("Removed earlier: adding it brings it back as it was"), Back: true})
 		return true
 	})
-	runs := map[string]bool{}
 	for i := range accounts {
 		a := &accounts[i]
 		if offs[a.Name] != "" {
@@ -215,16 +206,14 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			a.Group = groupServices
 		}
 		if a.Type == "key" {
-			a.Harness = harness(mine, agent, runs, tr)
+			a.Harness = harness(mine, agent, tr)
 		}
 		a.Group, a.Models = cmp.Or(a.Group, a.Title), len(mine)
 		give(a, mine, on.Jobs, tr)
 	}
-	// An agent whose models an account holds is said in that account's details, not as a card of its own.
-	accounts = slices.DeleteFunc(accounts, func(a provider.Account) bool { return a.Type == "acp" && runs[a.Name] })
 	slices.SortStableFunc(accounts, func(x, y provider.Account) int { return groupRank(x.Group) - groupRank(y.Group) })
 	for i := range accounts {
-		if slices.Contains([]string{groupLocal, groupAgents, groupServices}, accounts[i].Group) {
+		if slices.Contains([]string{groupLocal, groupServices}, accounts[i].Group) {
 			accounts[i].Group = tr(accounts[i].Group)
 		}
 	}
@@ -282,16 +271,15 @@ var cliMakers = map[string]string{"claude-code": "Claude", "codex": "OpenAI"}
 // The headings of accounts that name no maker, in English until said in the owner's language.
 const (
 	groupLocal    = "Local"
-	groupAgents   = "Agents"
 	groupServices = "Services"
 )
 
-// groupRank orders the headings: Claude, OpenAI, the aggregators, Local, Agents, then Services. spec: MDL-045
+// groupRank orders the headings: Claude, OpenAI, the aggregators, Local, then Services. spec: MDL-045
 func groupRank(group string) int {
 	if i := slices.Index([]string{"Claude", "OpenAI"}, group); i >= 0 {
 		return i
 	}
-	return 3 + slices.Index([]string{groupLocal, groupAgents, groupServices}, group)
+	return 3 + slices.Index([]string{groupLocal, groupServices}, group)
 }
 
 // maker is the heading of a key's account: Local for a server of the owner's or on a node, else the maker of the
@@ -325,16 +313,16 @@ func hostOf(address string) string {
 	return strings.ToLower(u.Hostname())
 }
 
-// harness says in lines the agents the models of a key's account run in, each with its version or its error, and
-// marks them in runs.
-func harness(mine []provider.Seat, agents map[string]provider.Agent, runs map[string]bool, tr func(string) string) string {
+// harness says in lines the agents the models of a key's account run in, each with its version or its error; an agent
+// is said only here, not as an account of its own.
+func harness(mine []provider.Seat, agents map[string]provider.Agent, tr func(string) string) string {
 	var lines []string
 	said := map[string]bool{}
 	for _, m := range mine {
 		if m.Agent == "" || m.Login != "" || said[m.Agent] {
 			continue
 		}
-		said[m.Agent], runs[m.Agent] = true, true
+		said[m.Agent] = true
 		g := agents[m.Agent]
 		line := strings.TrimSpace(fmt.Sprintf(tr("Runs in %s"), m.Agent) + " " + g.Version)
 		if g.Error != "" {

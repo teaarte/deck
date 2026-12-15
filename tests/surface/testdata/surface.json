@@ -14131,7 +14131,6 @@
                 "by": {
                   "enum": [
                     "cli",
-                    "acp",
                     "key"
                   ],
                   "type": "string"

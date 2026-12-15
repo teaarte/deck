@@ -1921,11 +1921,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   field the blocks after it show as tags offers its values as those tags read.
   Modules: nothing.
 - 2026-12-15: Settings → Models is one place: the accounts, one card each, under the maker of their models (Claude,
-  OpenAI, an aggregator's own name, Local, Services; Agents for an agent no account's model runs in); an account's
+  OpenAI, an aggregator's own name, Local, Services); an account's
   models open in `#/deck/settings?tab=Models&dialog=models&of=<account title>`; `sub=Accounts` and `sub=All models`
   are gone. In `deck.models_list` an account's `group` is that heading in the owner's words, no longer `claude-code`,
   `codex`, `agent`, `api` or `service`, and its new `harness` says what runs its work (its CLI, or the agents its
-  models run in, each with its version or error); an ACP agent whose models an account holds is no account of its own.
+  models run in, each with its version or error); an ACP agent is no account of its own: it is said in the details of
+  the account whose models run in it and offered where a model is added.
   Modules: a link to the models of an account opens `dialog=models`; nothing else.
 - 2026-12-15: modules, themes and automation tokens are entity cards with rename, turn off and remove. New commands:
   `deck.project_rename` (a module's title, a new revision of its manifest), `deck.theme_rename` (a theme's title in

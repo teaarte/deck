@@ -196,7 +196,7 @@ func TestAddingALoginNamesTheModulesThatWillUseIt(t *testing.T) {
 }
 
 // TestEveryLoginIsOneAccountUnderItsHarness: spec: MDL-045, DMDL-029. Each login is one account under its CLI's maker
-// with its models' marks; speech models are a service, an aggregator its name, an agent running none an agent.
+// with its models' marks; speech models are a service, an aggregator its name, an agent no account and no group.
 func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	t.Parallel()
 	e, own, _, _ := claudeOnNode(t, time.Minute)
@@ -220,6 +220,9 @@ func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	for _, a := range m.Accounts {
 		seen[a.Name]++
 		group[a.Name], title[a.Name] = a.Group, a.Title
+		if a.Group == "Agents" {
+			t.Fatalf("an agent is said in the details of an account, not as a group of its own: %+v", a)
+		}
 		if a.Group == "Claude" && (a.By != "cli" || len(a.Logos) == 0) {
 			t.Fatalf("a login of Claude Code is an account of a CLI with the marks of its models: %+v", a)
 		}
@@ -232,7 +235,7 @@ func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	if title["claude-code@Mac"] != "Claude Code · on Mac" {
 		t.Fatalf("a node's login reads by its account and node: %+v", m.Accounts)
 	}
-	if group["speech"] != "Services" || group["openrouter"] != "OpenRouter" || group["mine"] != "Agents" || seen["mine"] != 1 {
-		t.Fatalf("a connection of speech models is a service, an aggregator stands under its name, an agent running no model under Agents: %+v", m.Accounts)
+	if group["speech"] != "Services" || group["openrouter"] != "OpenRouter" || seen["mine"] != 0 {
+		t.Fatalf("a connection of speech models is a service, an aggregator stands under its name, an agent running no model no account: %+v", m.Accounts)
 	}
 }

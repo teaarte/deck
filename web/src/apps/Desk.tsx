@@ -225,8 +225,8 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   useEffect(() => { if (!placing) setMenuOf(undefined); }, [placing]);
   useEffect(() => {
     if (!placing) return;
-    // Escape in an opened folder or another window closes that alone; a window closing stays on the page a moment.
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !shown && !document.querySelector('[data-window]') && setPlacing(false);
+    // Escape in an opened folder or another window closes that alone; a closing window keeps its dialog a moment.
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !shown && !document.querySelector('[data-window] [role="dialog"]') && setPlacing(false);
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [placing, shown]);

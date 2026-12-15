@@ -7,8 +7,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// compactToday measures Today unfolded: a row's text cut, its buttons off its end, unlabelled or under 44 px, gaps over
-// 16 px, and Done without you unlabelled or not alone on the panel's first line at its end over the first block.
+// compactToday measures Today unfolded: a row's text cut, its buttons off its end or over its text, unlabelled or
+// under 44 px, gaps over 16 px, and Done without you unlabelled or not alone on its first line over the first block.
 const compactToday = `(() => {
 	const p = ` + todayPanel + `, top = p.getBoundingClientRect().top, bad = [];
 	const inside = (a, b) => a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5 && a.left >= b.left - 0.5 && a.right <= b.right + 0.5;
@@ -17,11 +17,12 @@ const compactToday = `(() => {
 		for (const x of r.querySelectorAll(':scope > :not(:last-child) p')) {
 			if (x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().right > o.right + 0.5) bad.push('text cut: ' + x.innerText);
 		}
-		const under = r.lastElementChild, head = under.previousElementSibling.getBoundingClientRect();
+		const under = r.lastElementChild, head = under.previousElementSibling.getBoundingClientRect(), acts = r.querySelector('[data-actions]');
+		if (acts && acts.getBoundingClientRect().right < o.right - 1) bad.push('buttons not at the end of ' + name);
 		for (const x of r.querySelectorAll('[data-actions] button')) {
 			const b = x.getBoundingClientRect(), label = x.querySelector('.mantine-Button-label');
 			if (!inside(b, o)) bad.push('button out of its row: ' + (x.dataset.verb || x.innerText));
-			if (b.left < head.right - 0.5 || b.top > head.bottom) bad.push('button not at the end of ' + name);
+			if (b.top < head.bottom - 0.5 && b.left < head.right - 0.5) bad.push('button over the text of ' + name);
 			if (label && (label.getBoundingClientRect().width < 8 || !label.innerText.trim())) bad.push('button with no label in ' + name);
 			if (b.height < 44) bad.push('button ' + Math.round(b.height) + 'px in ' + name);
 		}
@@ -43,8 +44,8 @@ const compactToday = `(() => {
 // long is a note longer than a row's line on a phone.
 const long = "A note too long for one line on a phone"
 
-// TestRealBrowserTodayIsCompact (SCR-023): on a phone Today's rows keep labelled buttons of 44 px at their end and wrap
-// long text rather than cut it; blocks stand close, Done without you, labelled, the first line, the first block under it.
+// TestRealBrowserTodayIsCompact (SCR-023): on a phone Today's rows keep labelled buttons of 44 px at their end, beside
+// or under the text, and wrap long text rather than cut it; blocks stand close, Done without you, labelled, the first line, the first block under it.
 func TestRealBrowserTodayIsCompact(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -78,14 +79,24 @@ func TestRealBrowserTodayIsCompact(t *testing.T) {
 	}
 }
 
-// failureRow measures the row of a failure on Today: its text at least 40% of the row, its buttons at its end, its
-// Details on a line of its own under the text, at least 44 px tall on a phone.
+// failureRow measures the row of a failure on Today: its text at least 60% of the row with no word broken across
+// lines, its buttons at its end, its Details on a line of its own under the text, at least 44 px tall on a phone.
 const failureRow = `((phone) => {
 	const r = [...` + todayPanel + `.querySelectorAll('[data-item][data-tone="error"]')].find((x) => x.querySelector('[data-details]'));
 	if (!r) return 'no failure row';
 	const o = r.getBoundingClientRect(), head = r.firstElementChild.getBoundingClientRect(), bad = [];
+	const text = r.firstElementChild.querySelector('.deck-grow').getBoundingClientRect();
 	const d = r.querySelector('[data-details]').getBoundingClientRect(), a = r.querySelector('[data-actions]').getBoundingClientRect();
-	if (head.width < o.width * 0.4) bad.push('text ' + Math.round(head.width) + ' of ' + Math.round(o.width) + 'px');
+	if (text.width < o.width * 0.6) bad.push('text ' + Math.round(text.width) + ' of ' + Math.round(o.width) + 'px');
+	const w = document.createTreeWalker(r.firstElementChild, NodeFilter.SHOW_TEXT);
+	for (let n = w.nextNode(); n; n = w.nextNode()) {
+		for (const m of n.data.matchAll(/\S+/g)) {
+			const g = document.createRange();
+			g.setStart(n, m.index);
+			g.setEnd(n, m.index + m[0].length);
+			if (new Set([...g.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size > 1) bad.push('a word broken: ' + m[0]);
+		}
+	}
 	if (d.top < head.bottom - 0.5 || d.top < a.bottom - 0.5) bad.push('Details beside the text, not under it');
 	if (a.right < o.right - 1) bad.push('buttons ' + Math.round(o.right - a.right) + 'px off the end');
 	if (phone && d.height < 44) bad.push('Details ' + Math.round(d.height) + 'px tall');
@@ -138,6 +149,25 @@ func TestRealBrowserTodayFailureRowReads(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
 	b.Open(e, "#/deck/cockpit")
 	b.until("Read all", todayPanel+`?.querySelector('[data-verb="read_all"]') && `+todayPanel+`.innerText.includes('a note')`)
+	b.eval(`(window.told = [], setInterval(() => { if (document.querySelector('[data-island-answered]')) window.told.push(performance.now()) }, 100), '')`)
 	b.eval(`(` + todayPanel + `.querySelector('[data-verb="read_all"]').click(), '')`)
 	b.until("the line of what Read all read and closed", `document.querySelector('[data-island-answered]')?.innerText.includes('Notes and changes read: 1; failures closed: 1')`)
+	// It is read whole, in the island and not cut, and stays long enough to read.
+	whole := `(() => {
+		const x = document.querySelector('[data-island-answered]');
+		if (!x) return 'no line';
+		const r = x.getBoundingClientRect(), i = document.querySelector('[data-island]').getBoundingClientRect();
+		const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+		if (x.scrollWidth > x.clientWidth + 1) return 'cut: ' + x.scrollWidth + ' of ' + x.clientWidth;
+		if (r.left < i.left || r.right > i.right) return 'out of the island: ' + JSON.stringify([r.left, r.right, i.left, i.right]);
+		return at?.closest('[data-island-answered]') === x ? 'ok' : 'covered by ' + at?.outerHTML.slice(0, 80);
+	})()`
+	b.until("the island still", islandStill)
+	if got := b.eval(whole); got != "ok" {
+		t.Fatalf("the line of Read all is read whole on the island: %s", got)
+	}
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { await page.waitForTimeout(7000); }`})
+	if got, _ := strconv.Atoi(b.eval(`String(Math.round(window.told.at(-1) - window.told[0]))`)); got < 4000 {
+		t.Fatalf("the line of Read all stays at least 4 s: %d ms", got)
+	}
 }

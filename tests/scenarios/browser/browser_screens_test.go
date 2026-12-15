@@ -483,6 +483,19 @@ func TestRealBrowserJournal(t *testing.T) {
 	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
 	b.Open(e, "#/deck/schedule")
 	b.until("the schedule tabs", `[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).join(' ') === 'Schedule Runs'`)
+	// A tab does not say its name again as the heading of its panel.
+	said := func(name string) string {
+		return b.eval(`String([...document.querySelectorAll('[data-main] :is(h1, h2, h3)')].filter((x) => x.offsetParent && x.innerText.trim() === '` + name + `').length)`)
+	}
+	b.until("the schedule's blocks", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Next runs'))`)
+	if got := said("Schedule"); got != "1" {
+		t.Fatalf("Schedule is said once as a heading, by the screen: %s", got)
+	}
+	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.innerText.trim() === 'Runs').click(), '')`)
+	b.until("the runs", `[...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('History'))`)
+	if got := said("Runs"); got != "0" {
+		t.Fatalf("Runs is said by its tab alone: %s", got)
+	}
 	b.Open(e, "#/deck/files")
 	b.until("the tabs of files", `[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim()).join(' ') === "Files Deki's documents Snapshots"`)
 	const visible = `[...document.querySelectorAll('[data-place]')].filter((x) => x.offsetParent)`

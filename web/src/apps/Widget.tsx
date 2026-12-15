@@ -21,7 +21,7 @@ export const Living = memo(function Living({ project, size, entry }: { project: 
       <WidgetSize.Provider value={size}>
         <ProtocolView store={store} host={host} />
       </WidgetSize.Provider>
-      {(!read || empty) && <div className={s.unread} data-widget-unread={!read || undefined}><StateLine m={entry} /></div>}
+      {(!read || empty) && <div className={s.unread} data-widget-unread={!read || undefined}><StateLine m={entry} linked /></div>}
     </div>
   );
 }, (a, b) => a.project === b.project && a.size === b.size && a.entry === b.entry);

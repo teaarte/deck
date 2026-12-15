@@ -251,7 +251,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
         {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size="lg" /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
         {waitsLine}
-        <StateLine m={p} />
+        <StateLine m={p} linked />
       </Tile>
     );
   };

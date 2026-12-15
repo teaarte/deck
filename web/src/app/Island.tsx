@@ -40,8 +40,9 @@ const SAID = new Set(['working', 'done', 'error', 'chat']);
 // SHOWN keeps on this device the asks the island grew into, so a move between screens or a reload does not grow it again.
 const SHOWN = 'deck.island.shown';
 
-// SIGN is how long the island says an ask was answered, in milliseconds.
+// SIGN is how long the island says an ask was answered, in milliseconds; TOLD, the line a call answered with.
 const SIGN = 2500;
+const TOLD = 6000;
 
 const NONE: number[] = [];
 const idsOf = (raw: string | undefined): number[] => {
@@ -170,7 +171,7 @@ export function Island() {
   useEffect(() => {
     if (!told.n) return;
     setSign(true);
-    const t = setTimeout(() => setSign(false), SIGN);
+    const t = setTimeout(() => setSign(false), told.line ? TOLD : SIGN);
     return () => clearTimeout(t);
   }, [told.n]);
   const line = note ? note.title : SAID.has(state) ? parts.line : undefined;
@@ -186,9 +187,9 @@ export function Island() {
           <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
             aria-label={label} data-island-pill>
             {!unfolded && <span className={s.dot} data-state={state} aria-hidden />}
-            {sign ? <span className={s.line} role="status" data-island-answered={told.line}><IconCheck {...glyph('xs')} aria-hidden /> {told.line || t('Answered')}</span>
+            {sign ? <span className={s.line} role="status" data-island-answered={told.line} data-told={told.line ? true : undefined}><IconCheck {...glyph('xs')} aria-hidden /> {told.line || t('Answered')}</span>
               : !unfolded && line && <span className={s.line} data-island-line>{line}</span>}
-            {count > 0 ? <span key={pulse} className={s.count} data-island-count data-pulse={pulse || undefined}>{count}</span> : <TodayDate />}
+            {count > 0 ? <span key={pulse} className={s.count} data-island-count data-pulse={pulse || undefined}>{count}</span> : !(sign && told.line) && <TodayDate />}
           </button>
           {off && !unfolded && !open && <AutoOff act={off} line={parts.auto!} />}
         </div>

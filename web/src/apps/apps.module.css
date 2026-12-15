@@ -100,6 +100,11 @@
   padding: var(--mantine-spacing-md);
 }
 
+/* How a module's runs fail opens its Health, over the card's link. */
+.fails {
+  pointer-events: auto;
+}
+
 .icon {
   position: absolute;
   top: var(--mantine-spacing-md);
@@ -223,6 +228,7 @@
 }
 
 .apps[data-placing] .open,
+.apps[data-placing] .fails,
 .apps[data-placing] .living :is(button, a, input, textarea, [role='button'], [role='combobox']) {
   pointer-events: none;
 }

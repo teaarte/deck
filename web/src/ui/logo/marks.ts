@@ -82,7 +82,7 @@ import zhipu_color from '@lobehub/icons-static-svg/icons/zhipu-color.svg?raw';
 export const rules: [string, string][] = [
   ['claude', claude_color], ['anthropic', anthropic], ['sonnet', claude_color], ['opus', claude_color],
   ['haiku', claude_color], ['codex', codex_color], ['openai', openai], ['chatgpt', openai], ['gpt', openai],
-  ['o1', openai], ['o3', openai], ['o4', openai], ['whisper', openai], ['dall', dalle_color], ['sora', openai],
+  ['o1', openai], ['o3', openai], ['o4', openai], ['dall', dalle_color], ['sora', openai],
   ['gemini', gemini_color], ['gemma', gemma_color], ['google', google_color], ['vertex', vertexai_color],
   ['imagen', google_color], ['veo', google_color], ['qwen', qwen_color], ['qwq', qwen_color],
   ['alibaba', alibaba_color], ['dashscope', alibaba_color], ['deepseek', deepseek_color], ['llama', meta_color],

@@ -6,7 +6,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserEditsAConnection: edit on a connection, in the one list of accounts, fills the form with it.
+// TestRealBrowserEditsAConnection: edit on a connection, in the one list of accounts, fills the form with it; a local
+// whisper server wears no mark of OpenAI. spec: MDL-045
 func TestRealBrowserEditsAConnection(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -16,6 +17,10 @@ func TestRealBrowserEditsAConnection(t *testing.T) {
 	b.Open(e, "#/deck/settings?tab=Models")
 	row := `[...document.querySelectorAll('[data-entity="whisper"]')].find((x) => x.offsetParent && x.querySelector('[data-more]'))`
 	b.until("the connection among the accounts, its edit under its …", row)
+	b.until("its card drawn with its marks", row+`.querySelector('[data-logo], [data-logo-letter]')`)
+	if got := b.eval(`String(!!` + row + `.querySelector('[data-logo="whisper"], [data-logo="openai"]'))`); got != "false" {
+		t.Fatalf("a local whisper server wears no mark of OpenAI: %s", got)
+	}
 	b.eval(pressIn(row, "edit"))
 	b.until("the form filled with the connection", `[...document.querySelectorAll('input')].some((x) => x.offsetParent && x.value === 'http://127.0.0.1:8178/inference')`)
 }

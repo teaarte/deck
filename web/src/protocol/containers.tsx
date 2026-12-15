@@ -39,9 +39,8 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   const lead = useContext(ScreenLead);
   const slot = useStore(sideSlot);
   const inTab = useContext(InTab);
-  // A title the tab of the frame already says is not said again; the lead takes its place. In a dialog, its tab says it.
-  const inDialog = !!useContext(DialogClose);
-  const titled = !!p.title && !(inDialog && p.key) && !(root && (lead.place === p.title || (lead.untitled && !inTab)));
+  // A title the tab of the frame already says is not said again; the lead takes its place. A tab's own tab says it.
+  const titled = !!p.title && !p.key && !(root && (lead.place === p.title || (lead.untitled && !inTab)));
   // The frame's lead stands once, under the screen's head, not again under each tab's.
   const under = root && !inTab && lead.under;
   useEffect(() => {

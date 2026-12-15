@@ -374,10 +374,21 @@ button.pill:hover {
     padding-bottom: 0;
   }
 
+  /* The text keeps at least 60% of the row; buttons that do not fit beside it go under it. */
   & > .head {
-    flex: 1 1 0;
+    --mark: 0px;
+    --opens: 0px;
+    flex: 1 1 calc(60% + var(--mark) + var(--opens));
     min-width: 0;
     align-items: center;
+  }
+
+  &[data-marked] > .head {
+    --mark: calc(var(--deck-control-sm) + var(--mantine-spacing-xs));
+  }
+
+  & > .head:has(> .opensMark) {
+    --opens: calc(var(--deck-control-sm) + var(--mantine-spacing-xs));
   }
 
   /* The buttons stand at the row's end; details and questions take a line of their own under it. */
@@ -404,7 +415,7 @@ button.pill:hover {
 
   & .body :is(.itemTitle, p) {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 }
 

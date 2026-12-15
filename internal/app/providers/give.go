@@ -49,11 +49,19 @@ func give(a *provider.Account, mine []provider.Seat, jobs []provider.Job, tr fun
 	}
 	a.Idle = idle(*a, len(mine), left, tr)
 	a.Serves = a.Idle
-	if n := len(a.Works); n > 0 {
-		a.Serves = strings.Join(a.Works[:min(n, shownWorks)], "; ")
+	// A service named by the one work of deck it does says that work by its title alone.
+	said := slices.DeleteFunc(slices.Clone(a.Works), func(w string) bool {
+		return slices.ContainsFunc(jobs, func(j provider.Job) bool {
+			return j.Project == "" && j.Title == a.Title && w == j.Module+" · "+j.Title
+		})
+	})
+	if n := len(said); n > 0 {
+		a.Serves = strings.Join(said[:min(n, shownWorks)], "; ")
 		if n > shownWorks {
 			a.Serves += " " + fmt.Sprintf(tr("and %d more"), n-shownWorks)
 		}
+	} else if len(a.Works) > 0 {
+		a.Serves = ""
 	}
 }
 

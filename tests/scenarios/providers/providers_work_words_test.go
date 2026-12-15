@@ -9,7 +9,7 @@ import (
 )
 
 // TestDecksWorksAreSaidInWords: spec: MDL-044, SCR-034. Fallbacks names each work of deck by what it does, never by the
-// id of its kind, and a service says it is reached directly and what it serves in the same words.
+// id of its kind, and a service says it is reached directly, named by the work it serves, which it does not say again.
 func TestDecksWorksAreSaidInWords(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -33,9 +33,11 @@ func TestDecksWorksAreSaidInWords(t *testing.T) {
 		slices.ContainsFunc(titles, func(t string) bool { return t == "stt" || t == "widget" || t == "search" }) {
 		t.Fatalf("deck's works are named by what they do: %q", titles)
 	}
-	i := slices.IndexFunc(m.Accounts, func(a struct{ Name, Title, Line, Serves string }) bool { return a.Name == "searxng" })
-	if i < 0 || m.Accounts[i].Title != "Search the web" || !strings.Contains(m.Accounts[i].Serves, "deck · Search the web") ||
-		strings.Contains(m.Accounts[i].Line+m.Accounts[i].Serves, "search") || !strings.Contains(m.Accounts[i].Line, "directly from deck") {
-		t.Fatalf("a service says what it serves in words: %+v", m.Accounts)
+	for name, title := range map[string]string{"searxng": "Search the web", "whisper": "Speech to text"} {
+		i := slices.IndexFunc(m.Accounts, func(a struct{ Name, Title, Line, Serves string }) bool { return a.Name == name })
+		if i < 0 || m.Accounts[i].Title != title || m.Accounts[i].Serves != "" ||
+			strings.Contains(m.Accounts[i].Line, "search") || !strings.Contains(m.Accounts[i].Line, "directly from deck") {
+			t.Fatalf("a service says what it serves in words, its title once: %+v", m.Accounts)
+		}
 	}
 }

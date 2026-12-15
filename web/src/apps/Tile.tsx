@@ -1,8 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Text } from '@mantine/core';
+import { Anchor, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { failsLine, NavStatus } from '../app/NavStatus';
-import { href } from '../app/router';
+import { href, opens } from '../app/router';
 import type { MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
 import { formatted, nameHash } from '../lib/format';
@@ -34,9 +34,9 @@ export function Tile({ to, title, cover, color, seed, plain, living, extra, chil
   );
 }
 
-// StateLine is the line of a module's state on its card: what fails, waits and runs, how its runs fail, what it does
-// now or runs next, else that nothing is new. spec: SCR-026
-export function StateLine({ m }: { m: MenuEntry }) {
+// StateLine is the line of a module's state on its card: what fails, waits and runs, how its runs fail, which links
+// its Health when linked, what it does now or runs next, else that nothing is new. spec: SCR-026
+export function StateLine({ m, linked }: { m: MenuEntry; linked?: boolean }) {
   const { t } = useTranslation();
   const now = m.doing ? t('Now: {{what}}', { what: m.doing })
     : m.next ? t('Next: {{what}} {{when}}', { what: m.next.title, when: formatted(m.next.at, { format: 'relative' }) }) : '';
@@ -44,11 +44,19 @@ export function StateLine({ m }: { m: MenuEntry }) {
   return (
     <span className={s.state} data-card-state>
       <NavStatus m={{ ...m, running: m.doing ? 0 : m.running }} words />
-      {m.fails && (
-        <Text size="xs" fw="var(--mantine-font-weight-medium)" c="red.7" lineClamp={2} data-card-fails={m.fails.times}>{failsLine(t, m.fails)}</Text>
-      )}
+      {m.fails && (linked && m.project ? <Fails m={m} line={failsLine(t, m.fails)} />
+        : <Text size="xs" fw="var(--mantine-font-weight-medium)" c="red.7" lineClamp={2} data-card-fails={m.fails.times}>{failsLine(t, m.fails)}</Text>)}
       {(now || !busy) && <Text size="xs" fw="var(--mantine-font-weight-medium)" c="inherit" lineClamp={1}>{now || t('Nothing new')}</Text>}
     </span>
+  );
+}
+
+// Fails is how a module's runs fail as a link over its card's own, to the module's Health.
+function Fails({ m, line }: { m: MenuEntry; line: string }) {
+  const health = { project: m.project, screen: 'settings', params: { tab: 'Health' } };
+  return (
+    <Anchor href={href(health)} onClick={() => opens(health)} size="xs" fw="var(--mantine-font-weight-medium)" c="red.7" underline="hover"
+      lineClamp={2} className={s.fails} data-card-fails={m.fails?.times}>{line}</Anchor>
   );
 }
 

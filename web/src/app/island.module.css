@@ -193,6 +193,13 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* The line a call answered with is read whole, in the island's own text. */
+.line[data-told] {
+  max-width: calc(var(--island-width, 100vw) - 2 * var(--deck-size-chip));
+  white-space: normal;
+  color: var(--deck-island-text);
+}
+
 .count {
   display: inline-flex;
   align-items: center;

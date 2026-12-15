@@ -125,8 +125,8 @@ func TestRealBrowserAModuleTakesATask(t *testing.T) {
 	}
 }
 
-// TestRealBrowserFailedRunsOpenHealth: "failed N times" in a module's head opens the Health tab of its settings, which
-// lists the failed run (SCR-025).
+// TestRealBrowserFailedRunsOpenHealth: "failed N times" in a module's head and on its card opens the Health tab of its
+// settings, which lists the failed run (SCR-025, SCR-026).
 func TestRealBrowserFailedRunsOpenHealth(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -159,4 +159,12 @@ func TestRealBrowserFailedRunsOpenHealth(t *testing.T) {
 	b.shot("fails-health")
 	b.eval(`(document.querySelector('[data-module-back]').click(), '')`)
 	b.until("Back returns to the module's screen", `location.hash === '#/p/digest/main'`)
+
+	// A press on the card's line of how its runs fail opens Health, not the card's screen. spec: SCR-026
+	b.Open(e, "")
+	b.until("the card says how its runs fail", `document.querySelector('[data-module="digest"] [data-card-fails]')?.offsetParent`)
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const r = await page.evaluate(() => {
+		const r = document.querySelector('[data-module="digest"] [data-card-fails]').getBoundingClientRect(); return [r.left + 4, r.top + r.height / 2] });
+		await page.mouse.click(r[0], r[1]); }`})
+	b.until("the card's line opens Health", `location.hash.startsWith('#/p/digest/settings') && location.hash.includes('tab=Health')`)
 }

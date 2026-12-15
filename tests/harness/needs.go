@@ -18,7 +18,7 @@ var needs = map[string]string{
 }
 
 // Needs skips a test of real programs unless its switch env is set, and gives the value of the switch; such a test
-// may reach the internet.
+// may reach the internet but one of the browser, whose deck stands its services up itself.
 func Needs(t *testing.T, env string) string {
 	t.Helper()
 	what, ok := needs[env]
@@ -28,6 +28,8 @@ func Needs(t *testing.T, env string) string {
 	if os.Getenv(env) == "" {
 		t.Skipf("set %s=1 to %s", env, what)
 	}
-	egress.Online(t)
+	if env != "DECK_REAL_BROWSER" {
+		egress.Online(t)
+	}
 	return os.Getenv(env)
 }

@@ -47,7 +47,7 @@ func TestRealBrowserBackReturnsWhereTheOwnerCameFrom(t *testing.T) {
 		t.Fatalf("a screen opened first has no way back: %s", got)
 	}
 	b.eval(`(() => { const c = ` + card + `; let u = [...c.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Runs');
-		if (!u) { c.querySelector('[data-more]').click(); u = [...document.querySelectorAll('[data-more-menu] button')].find((x) => x.offsetParent && x.innerText.trim() === 'Runs'); }
+		if (!u) { const m = c.querySelector('[data-more]'); m.click(); u = [...document.querySelectorAll('[data-more-menu="' + m.dataset.more + '"] button')].find((x) => x.textContent.trim() === 'Runs'); }
 		u.click(); return '' })()`)
 	b.until("Runs of the account with its way back", `location.hash.startsWith('#/deck/schedule') && location.hash.includes('model=anthropic') && document.querySelector('[data-back]')`)
 	b.pick(`[data-top-filter="period"]`, "Today")
@@ -79,7 +79,7 @@ func TestRealBrowserBackOnAPhone(t *testing.T) {
 	card := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('Work API') && x.querySelector('[data-logos]'))`
 	b.until("the account's card", card)
 	b.eval(`(() => { const c = ` + card + `; let u = [...c.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Runs');
-		if (!u) { c.querySelector('[data-more]').click(); u = [...document.querySelectorAll('[data-more-menu] button')].find((x) => x.offsetParent && x.innerText.trim() === 'Runs'); }
+		if (!u) { const m = c.querySelector('[data-more]'); m.click(); u = [...document.querySelectorAll('[data-more-menu="' + m.dataset.more + '"] button')].find((x) => x.textContent.trim() === 'Runs'); }
 		u.click(); return '' })()`)
 	b.until("Runs of the account with its way back in the phone's head", `location.hash.startsWith('#/deck/schedule') && document.querySelector('[data-phone-head] [data-back]')`)
 	b.shot("back-from-runs-phone")

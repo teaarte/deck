@@ -49,7 +49,7 @@ export function EntityCard({ it, head, quiet }: { it: Item; head: ReactNode; qui
       <Window opened={open} onClose={() => setOpen(false)} title={it.title} data-entity-details={show(it.id)}>
         <Stack gap="sm">
           {head}
-          {it.details && <Details text={it.details} open />}
+          {it.details && <Details text={it.details} />}
           <Group gap="2xs" wrap="wrap" data-actions>{buttons(shown)}</Group>
         </Stack>
       </Window>

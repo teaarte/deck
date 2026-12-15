@@ -199,8 +199,11 @@ func TestRealBrowserSettings(t *testing.T) {
 	b.until("what is broken first on Health, every check behind a button", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Broken now')) && document.querySelector('[data-dialog-open="checks"]') && ![...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Everything deck checks'))`)
 	b.shot("settings-health")
 	tab("Models")
-	agent := itemOf("goose", "")
-	b.until("the accounts with the agent whose version fails", agent+` && `+agent+`.querySelector('[data-details]')`)
+	card := `document.querySelector('[data-entity="goose"]')`
+	b.until("the accounts with the agent whose version fails", card+`?.offsetParent`)
+	b.eval(`(` + card + `.querySelector('[data-entity-head]').click(), '')`)
+	agent := `document.querySelector('[data-entity-details="goose"]')`
+	b.until("a press on its card opens its details", agent+` && `+agent+`.querySelector('[data-details]')`)
 	if got := b.eval(`String(` + agent + `.querySelector('[data-details]').getAttribute('aria-expanded'))`); got != "false" {
 		t.Fatal("the whole error of an account waits under its details")
 	}

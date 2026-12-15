@@ -56,9 +56,13 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 	if len(filters) != 0 {
 		t.Fatalf("History has no drop-downs of its own: %+v", filters)
 	}
+	var list struct{ Accounts []struct{ Name string } }
+	e.Must("deck.models_list", map[string]any{}, &list)
 	top := runsFilters(t, e, `{"model": "big"}`)
-	if f := top["model"]; f == nil || f["value"] != "big" || !slices.Contains(f["options"].([]any), any("small")) {
-		t.Fatalf("the model drop-down at the top of Runs is the param of the address, picked, offering the other models too: %+v", top)
+	if f := top["model"]; f == nil || f["value"] != "big" || len(list.Accounts) == 0 || slices.ContainsFunc(list.Accounts, func(a struct{ Name string }) bool {
+		return !slices.Contains(f["options"].([]any), any(a.Name))
+	}) {
+		t.Fatalf("the model drop-down at the top of Runs is the param of the address, picked, offering the accounts too: %+v", top)
 	}
 	rows, _ = history(`{"model": "small"}`)
 	if len(rows) != 1 || rows[0].Cells[model] != "small" || rows[0].Cells[paid] != "unknown" {

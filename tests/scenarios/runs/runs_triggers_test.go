@@ -442,8 +442,8 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 	var started struct{ Process int64 }
 	press(button(job, "run_now"), &started)
 	e.WaitState(started.Process, "done")
-	if _, last, now := state("alpha"); last != "done" || now != next {
-		t.Fatalf("run now starts the command and keeps its slot: %s %s", last, now)
+	if _, last, now := state("alpha"); !strings.HasPrefix(last, "done · ") || now != next {
+		t.Fatalf("run now starts the command, keeps its slot and says when it ran: %s %s", last, now)
 	}
 	if open := button(find("alpha"), "open"); fmt.Sprint(open["record"]) != fmt.Sprint(started.Process) {
 		t.Fatalf("the trigger links its last run: %+v", open)
@@ -700,7 +700,7 @@ func TestAScheduleThatFailedIsFixedByALaterRunOfTheSameWork(t *testing.T) {
 	}
 	fail.Store(false)
 	e.WaitState(e.Run(p, "job"), "done")
-	if word, tone := last(); tone != "muted" || word != "failed, fixed since" {
+	if word, tone := last(); tone != "muted" || !strings.HasPrefix(word, "failed, fixed since · ") {
 		t.Fatalf("a later run of the same work that went well fixes the schedule too: %s %s", word, tone)
 	}
 }

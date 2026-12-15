@@ -291,7 +291,7 @@ func TestDecksListsAndFiltersSpeakTheLanguageOfTheOwner(t *testing.T) {
 		_ = json.Unmarshal(b.Data["filters"], &one)
 		filters = append(filters, one...)
 	}
-	if len(filters) != 8 || filters[3].Label != "Модуль" || filters[4].Label != "Команда" || filters[5].Label != "Модель" || filters[6].Label != "Состояние" || !slices.Contains(filters[6].Labels, "готово") {
+	if len(filters) != 7 || filters[3].Label != "Модуль" || filters[4].Label != "Команда" || filters[5].Label != "Модель" || filters[6].Label != "Состояние" || !slices.Contains(filters[6].Labels, "готово") {
 		t.Fatalf("a filter is named like its column and offers deck's values in words: %+v", filters)
 	}
 	if rows := string(runs["rows"]); !strings.Contains(rows, "после «Работа»") {

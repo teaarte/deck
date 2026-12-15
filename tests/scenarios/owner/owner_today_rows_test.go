@@ -43,7 +43,7 @@ func TestTodayListsWhatWaitsAsRowsWithItsProcessesUnder(t *testing.T) {
 		t.Fatalf("the process that waits stands under its ask: %+v", rows)
 	}
 	for _, r := range rows {
-		if r.Title == "" || r.Text != "" || r.Details != "" || !strings.Contains(r.Meta, "notes") || len(r.Actions) != 1 {
+		if r.Title == "" || r.Text != "" || r.Details != "" || !strings.Contains(r.Meta, "Notes") || len(r.Actions) != 1 {
 			t.Fatalf("a row is one line: the module and its opener: %+v", r)
 		}
 		a := r.Actions[0]

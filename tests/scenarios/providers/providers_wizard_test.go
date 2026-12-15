@@ -186,7 +186,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	add := e.Button("", "settings", in("Add the account", at(second)), "deck.connection_set", map[string]any{"name": "claude-code-2"})
 	press(add, nil)
 	e.WaitHealth("provider:claude-code-2", "needs_login")
-	walk(second, code("claude-code-2", "good-code-2"), "widget", claudeChecked)
+	walk(second, code("claude-code-2", "good-code-2"), "The look of cards", claudeChecked)
 
 	third := pick("codex")
 	if third["account"] != "codex" {
@@ -210,7 +210,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		return out
 	}
 	got := list()
-	for name, work := range map[string]string{"claude-code": "Deki · Reply", "claude-code-2": "deck · widget", "codex": "Deki · Look into an error"} {
+	for name, work := range map[string]string{"claude-code": "Deki · Reply", "claude-code-2": "deck · The look of cards", "codex": "Deki · Look into an error"} {
 		if it, ok := got[name]; !ok || it.Tone != "ok" || !strings.Contains(it.Meta, work) || !strings.HasPrefix(it.Text, "Signed in · Works") {
 			t.Fatalf("the one list shows %s with its work and state: %+v", name, got)
 		}
@@ -223,7 +223,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		}
 	}
 	if give := got["claude-code"].Actions; slices.ContainsFunc(give, func(a map[string]any) bool {
-		return a["command"] == "deck.assignment_set" && fmt.Sprint(a["labels"]) != "[Look into an error widget]"
+		return a["command"] == "deck.assignment_set" && fmt.Sprint(a["labels"]) != "[Look into an error The look of cards]"
 	}) {
 		t.Fatalf("an account is offered only the work it does not have yet: %+v", give)
 	}

@@ -436,8 +436,8 @@ func TestAModuleProposesSeveralAssignmentsWithOneButton(t *testing.T) {
 	e.Refused("deck.assignment_set", map[string]any{}, 422, "give role")
 }
 
-// TestFallbacksFormPicksFromLists: both fallbacks forms pick the command and models from lists, hold one ordered
-// list and keep the module they open from; the owner's order from a module holds at once (MDL-045, MDL-044).
+// TestFallbacksFormPicksFromLists: both fallbacks forms pick the models from a list, hold one ordered list and keep
+// the module and command they open from unseen; the owner's order from a module holds at once (MDL-045, MDL-044).
 func TestFallbacksFormPicksFromLists(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -483,8 +483,8 @@ func TestFallbacksFormPicksFromLists(t *testing.T) {
 		if props["model"] != nil || props["assignments"] != nil || props["models"] == nil {
 			t.Fatalf("%s: one ordered list of models, no model beside it: %v", where, slices.Collect(maps.Keys(props)))
 		}
-		if !slices.Contains(picks(f, "command"), any("factcheck")) || slices.Contains(picks(f, "command"), any("films.factcheck")) {
-			t.Fatalf("%s: the command is picked from the module's commands by its name: %v", where, f.Choices["command"])
+		if props["command"] != nil || f.Choices["command"] != nil {
+			t.Fatalf("%s: the command of the work stays out of sight: %v %v", where, props["command"], f.Choices["command"])
 		}
 		if m := picks(f, "models"); !slices.Contains(m, any("openrouter/qwen")) || !slices.Contains(m, any("openrouter/gemma")) {
 			t.Fatalf("%s: the models are picked from the list of models: %v", where, f.Choices["models"])
@@ -502,8 +502,8 @@ func TestFallbacksFormPicksFromLists(t *testing.T) {
 	}
 	f := read("films", params)
 	check("the module's settings", f)
-	if f.Fixed["project"] != "films" || f.Commands[0].Input.Properties["project"] != nil {
-		t.Fatalf("the module's form keeps its module unseen: %+v", f)
+	if f.Fixed["project"] != "films" || f.Fixed["command"] != "factcheck" || f.Commands[0].Input.Properties["project"] != nil {
+		t.Fatalf("the module's form keeps its module and command unseen: %+v", f)
 	}
 	if got := f.Values["models"]; fmt.Sprint(got) != "[openrouter/qwen openrouter/gemma]" {
 		t.Fatalf("the form holds the order in force: %v", got)

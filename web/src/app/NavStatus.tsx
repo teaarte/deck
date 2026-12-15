@@ -2,8 +2,14 @@ import { Badge, Group, Text, Tooltip } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { IconActivity, IconAlertCircleFilled, IconHandFinger } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { glyph } from '../theme/scales';
+
+// failsLine says how a module's runs fail: what failed, and how many times when more than once.
+export const failsLine = (t: TFunction, fails: NonNullable<MenuEntry['fails']>) => fails.times > 1
+  ? t('{{what}} failed {{n}} times', { what: fails.title, n: fails.times })
+  : t('{{what}} failed', { what: fails.title });
 
 // NavStatus shows what a project is busy with: failing health, questions to the owner, running processes; each an icon
 // with its word, said beside it with words or in a hint without.

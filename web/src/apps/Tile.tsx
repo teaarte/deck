@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { NavStatus } from '../app/NavStatus';
+import { failsLine, NavStatus } from '../app/NavStatus';
 import { href } from '../app/router';
 import type { MenuEntry } from '../hooks/useMenu';
 import { useCover } from '../lib/covers';
@@ -45,9 +45,7 @@ export function StateLine({ m }: { m: MenuEntry }) {
     <span className={s.state} data-card-state>
       <NavStatus m={{ ...m, running: m.doing ? 0 : m.running }} words />
       {m.fails && (
-        <Text size="xs" fw="var(--mantine-font-weight-medium)" c="red.7" lineClamp={2} data-card-fails={m.fails.times}>{m.fails.times > 1
-          ? t('{{what}} failed {{n}} times', { what: m.fails.title, n: m.fails.times })
-          : t('{{what}} failed', { what: m.fails.title })}</Text>
+        <Text size="xs" fw="var(--mantine-font-weight-medium)" c="red.7" lineClamp={2} data-card-fails={m.fails.times}>{failsLine(t, m.fails)}</Text>
       )}
       {(now || !busy) && <Text size="xs" fw="var(--mantine-font-weight-medium)" c="inherit" lineClamp={1}>{now || t('Nothing new')}</Text>}
     </span>

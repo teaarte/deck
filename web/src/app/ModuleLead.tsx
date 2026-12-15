@@ -5,7 +5,7 @@ import { openTopic } from '../chat/chatStore';
 import type { MenuEntry } from '../hooks/useMenu';
 import { formatted } from '../lib/format';
 import { useMenuOf } from '../screen/menu';
-import { NavStatus } from './NavStatus';
+import { failsLine, NavStatus } from './NavStatus';
 import { href, opens } from './router';
 import s from './shell.module.css';
 import { glyph } from '../theme/scales';
@@ -30,9 +30,7 @@ export function ModuleLead({ entry }: { entry: MenuEntry }) {
           <Anchor href={href(health)} onClick={() => opens(health)} underline="hover" c="red.7" data-fails={entry.fails.times}>
             <Group gap="xs" wrap="nowrap">
               <IconAlertTriangle {...glyph('sm')} aria-hidden />
-              <Text size="sm" fw="var(--mantine-font-weight-medium)" c="inherit">{entry.fails.times > 1
-                ? t('{{what}} failed {{n}} times', { what: entry.fails.title, n: entry.fails.times })
-                : t('{{what}} failed', { what: entry.fails.title })}</Text>
+              <Text size="sm" fw="var(--mantine-font-weight-medium)" c="inherit">{failsLine(t, entry.fails)}</Text>
             </Group>
           </Anchor>
         )}

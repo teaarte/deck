@@ -8,9 +8,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserLookSetsTheRoundness: Look's selects are named by their rows, the theme in use stands its Wear greyed
-// with why on the right and says so on a press, its Corners slide the shipped juce to 0 and square the dock, a card and
-// a dialog; sliding back rounds them again. spec: SCR-028, SCR-045
+// TestRealBrowserLookSetsTheRoundness: selects named by row, the theme in use's Wear greyed with why on the right;
+// Corners slide the shipped juce to 0, squaring dock, card and dialog, and back. spec: SCR-028, SCR-045
 func TestRealBrowserLookSetsTheRoundness(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()

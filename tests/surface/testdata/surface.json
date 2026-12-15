@@ -21338,6 +21338,7 @@
             "type": "string"
           },
           "roundness": {
+            "description": "How round its corners are, 0 square, 1 as they are",
             "maximum": 2,
             "minimum": 0,
             "type": "number"

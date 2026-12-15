@@ -80,9 +80,8 @@ func TestAKeyIsCheckedOnAddByItsList(t *testing.T) {
 	}
 }
 
-// TestAKeyAListDoesNotNeedIsCheckedByItsPath: OpenRouter's list answers without a key, so its key is checked by
-// /key; a list of another that answers without a key leaves the key to the first call. Not parallel: it stands
-// openrouter.ai in for its test. spec: MDL-045, DMDL-029
+// TestAKeyAListDoesNotNeedIsCheckedByItsPath: OpenRouter's key is checked by /key, another public list's by a first
+// call. Not parallel: it stands openrouter.ai in for its test. spec: MDL-045, DMDL-029
 func TestAKeyAListDoesNotNeedIsCheckedByItsPath(t *testing.T) {
 	list := `{"data": [{"id": "free/one"}, {"id": "free/two"}]}`
 	api := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, _ int) {

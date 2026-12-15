@@ -1,7 +1,6 @@
 package rights
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -15,8 +14,8 @@ import (
 // the module's own, and the owner's answer, empty while the module asks when it first needs it.
 type RightRow struct {
 	Project string `json:"project"`
-	// Module is the title of the module and Title that of the right, in the owner's words: the headings of the two
-	// views of the screen of rights.
+	// Module is the title of the module by docs.Titles, set by rights_list, and Title that of the right, in the owner's
+	// words: the headings of the two views of the screen of rights.
 	Module  string             `json:"module"`
 	Title   string             `json:"title"`
 	Right   manifest.RightName `json:"right"`
@@ -84,7 +83,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 			}
 			seen[key] = true
 			n := registry.Need{Right: d.Right, Who: d.Whom(), Subject: subject}
-			v := RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, d.Right), Right: manifest.RightName(d.Right), Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
+			v := RightRow{Project: p.Name, Title: RightGroup(tr, d.Right), Right: manifest.RightName(d.Right), Who: d.Whom(), Subject: subject, Why: d.Why, Declared: true, Exit: r.Exit || d.Whom() == manifest.Agents || m.Posts(n),
 				Says: m.SaysOn(tr, d.Right, d.Who, subject), Key: m.Keyed(n), posts: m.Posts(n)}
 			if g, ok := answer(d.Right, d.Whom(), subject); ok {
 				v.Answer, v.At, v.local = g.Answer, g.CreatedAt, g.Addrs != "" && g.Answer == manifest.Always
@@ -104,7 +103,7 @@ func RightRows(p db.Project, m *manifest.Manifest, rows []db.RightGrant, tr func
 		}
 		r, _ := manifest.RightOf(g.Name)
 		n := registry.Need{Right: g.Name, Who: g.Who, Subject: g.Subject}
-		out = append(out, RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, g.Name), Right: manifest.RightName(g.Name), Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
+		out = append(out, RightRow{Project: p.Name, Title: RightGroup(tr, g.Name), Right: manifest.RightName(g.Name), Who: g.Who, Subject: g.Subject, Answer: g.Answer, At: g.CreatedAt, Exit: r.Exit || m.Posts(n),
 			Says: m.SaysOn(tr, g.Name, g.Who, g.Subject), Key: m.Keyed(n), Used: usedAt(p.ID, g.Name, g.Subject), Marked: g.Marked != 0 && g.Answer == manifest.Always, posts: m.Posts(n)})
 	}
 	for i := range out {

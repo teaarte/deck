@@ -136,7 +136,7 @@ func (s *Service) rightsList(ctx context.Context, act registry.Actor, in rightsL
 // trustRow is the data row of a module whose own data holds text from outside, which the owner trusts by its button
 // once checked: deck says in words what the mark does.
 func trustRow(p db.Project, m *manifest.Manifest, tr func(string) string) RightRow {
-	return RightRow{Project: p.Name, Module: cmp.Or(m.Title, p.Name), Title: RightGroup(tr, manifest.Data), Right: manifest.Data,
+	return RightRow{Project: p.Name, Title: RightGroup(tr, manifest.Data), Right: manifest.Data,
 		Subject: p.Name, Says: tr("its data holds text from outside"), Icon: "database", State: tr("from outside"),
 		Why:     tr("A turn that reads it is marked: it asks you before it goes out of deck. Trust the data once you checked it, and its turns are no longer marked."),
 		Actions: []*manifest.Press{{Verb: "trust", Confirm: true, Command: registry.Deck("project_trust"), Params: map[string]any{"project": p.Name}}}}

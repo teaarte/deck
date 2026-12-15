@@ -72,7 +72,7 @@ body {
 }
 
 /* The screen's picture fills the move from its top; the card's keeps its shape and shows only near the card's size:
-   the last third of a close, the first of an open, so no frame stretches the card across the screen. */
+   the last tenth of a close, the first third of an open, so no frame stretches the card across the screen. */
 :root[data-move='close']::view-transition-old(module),
 :root[data-move='open']::view-transition-new(module) {
   height: 100%;
@@ -88,6 +88,11 @@ body {
 :root[data-move]::view-transition-old(module),
 :root[data-move]::view-transition-new(module) {
   animation-timing-function: linear;
+}
+
+/* A module's close is an exit: it speeds up toward its end. spec: QUA-018 */
+:root[data-move='close']::view-transition-group(module) {
+  animation-timing-function: var(--deck-ease-in);
 }
 
 /* A step back slides the screen in from the start, a record opened from the end; any other move fades. */

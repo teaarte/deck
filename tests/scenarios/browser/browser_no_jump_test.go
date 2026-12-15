@@ -34,7 +34,7 @@ const easeOfJS = `const easeOf = (v) => { const p = document.body.appendChild(do
 	p.style.transitionTimingFunction = v; const c = getComputedStyle(p).transitionTimingFunction; p.remove(); return c; };`
 
 // sampleMove presses by act and records each frame the boxes parts gives, whether moving holds and the easings exit's
-// element runs on, until the move has been still for 700 ms; parts and moving may use box, vt, cardOf and running.
+// element or animations run on, until the move is still for 700 ms; parts and moving may use box, vt, cardOf, running.
 func sampleMove(t *testing.T, b *playwright, act, parts, moving, exit string) []moveFrame {
 	curves := "[]"
 	if exit != "" {
@@ -50,8 +50,9 @@ func sampleMove(t *testing.T, b *playwright, act, parts, moving, exit string) []
 		const cardOf = (p) => document.querySelector('[data-app-tile] > a[data-app="' + p + '"]')?.parentElement;
 		const running = (as) => as.some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
 		` + easeOfJS + `
-		const curves = (el) => el ? el.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
-			.map((a) => easeOf(a instanceof CSSTransition ? getComputedStyle(a.effect.target).transitionTimingFunction : a.effect.getTiming().easing)) : [];
+		const curves = (x) => (Array.isArray(x) ? x : x ? x.getAnimations() : []).filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
+			.map((a) => easeOf(a instanceof CSSTransition ? getComputedStyle(a.effect.target).transitionTimingFunction
+				: a.effect.pseudoElement ? getComputedStyle(a.effect.target, a.effect.pseudoElement).animationTimingFunction : a.effect.getTiming().easing));
 		const transiting = () => document.getAnimations().some((a) => a.effect?.pseudoElement?.startsWith('::view-transition'));
 		const frames = [], t0 = performance.now();
 		let seen = false, last = 0;
@@ -168,6 +169,8 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 		return p.offsetParent ? [Math.round(p.getBoundingClientRect().left * 10) / 10] : [Math.round(p.parentElement.getBoundingClientRect().right * 10) / 10] })()`
 	island := `document.querySelector('[data-island]')`
 	dialog := `document.querySelector('[data-dialog="rows"] .mantine-Modal-content')`
+	// A module's close: the view transition's group of the module as it shrinks into its card.
+	shrink := `document.getAnimations().filter((a) => a.effect?.pseudoElement === '::view-transition-group(module)')`
 	// The island's own clock: its morph and transitions, not the parts its content animates.
 	grows := `running(` + island + `.getAnimations())`
 	// A step's act is JS, or key:<name> for a key pressed.
@@ -183,7 +186,7 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 			ready: `location.hash.startsWith('#/p/notes/') && document.querySelectorAll('[data-module-view] [data-item]').length >= 20`},
 		{what: "a module's close", act: `document.querySelector('[data-dock-home]').click()`,
 			parts: `({ module: transiting() ? vt('module') : box(cardOf('notes')), ` + cells + ` })`, moving: `transiting()`,
-			ready: `!location.hash.includes('/p/') && document.querySelector('[data-app="notes"]')`},
+			ready: `!location.hash.includes('/p/') && document.querySelector('[data-app="notes"]')`, exit: shrink},
 		{what: "the chat's open", act: `document.querySelector('[data-chat-toggle]').click()`,
 			parts: `({ panel: ` + panel + `, main: box(document.querySelector('[data-main]')), dock: box(document.querySelector('[data-dock]')), ` + cells + ` })`, moving: chat,
 			ready: `document.querySelector('[data-chat-panel] [data-composer]')`},
@@ -193,7 +196,7 @@ func TestRealBrowserMovesEndWhereTheyStand(t *testing.T) {
 		// The desktop hidden under a module measures its width once it shows; the chat opened there narrowed it.
 		{what: "a module's close beside the chat", act: `document.querySelector('[data-dock-home]').click()`,
 			parts: `({ module: transiting() ? vt('module') : box(cardOf('notes')), ` + cells + ` })`, moving: `transiting()`,
-			ready: `!location.hash.includes('/p/') && document.querySelector('[data-app="notes"]')`,
+			ready: `!location.hash.includes('/p/') && document.querySelector('[data-app="notes"]')`, exit: shrink,
 			before: []step{{"the module open", `document.querySelector('[data-app="notes"]').click()`, `location.hash.startsWith('#/p/notes/') && document.querySelectorAll('[data-module-view] [data-item]').length >= 20`},
 				{"the chat open over the module", `document.querySelector('[data-chat-toggle]').click()`, `document.querySelector('[data-chat-panel] [data-composer]')`}},
 			after: []step{{"the chat closed", `document.querySelector('[data-chat-close]').click()`, `!document.querySelector('[data-chat-panel]')`}}},

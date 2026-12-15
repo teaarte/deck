@@ -275,7 +275,7 @@ func wire(cfg Config, builtin ...provider.Provider) (*App, error) {
 		Uploads: &a.Modules}
 	a.Rights = rights.Service{St: st, Registry: a.Registry, StopServer: a.Host.Stop, Theme: a.Themes.Current, Models: &a.Models}
 	a.Modules = appmodules.Service{St: st, Home: h, Gateway: a.Gateway, Snapshot: a.Snapshots.BeforeDelete, Keep: a.Files.Keep,
-		Lacks: a.Projects.Lacks}
+		Lacks: a.Projects.Lacks, SaveManifest: a.Projects.Save}
 	a.addBuiltins()
 	a.Browser.Load()
 	a.Asks.OnLateAnswer(a.Answers.LateAnswer)

@@ -353,7 +353,7 @@ func TestRealBrowserAnOldLinkOpensLook(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/deck/look")
-	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!document.querySelector('[data-item] [data-verb="use"]')`
+	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!document.querySelector('[data-item] [data-verb="wear"]')`
 	b.until("Settings at its tab Look", shown)
 	b.look("theme", "glass")
 	b.until("the glass theme", `document.documentElement.dataset.deckTheme === 'glass'`)

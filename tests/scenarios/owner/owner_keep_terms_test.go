@@ -22,7 +22,7 @@ func TestKeepingTermsAreTheWorkspacesOnly(t *testing.T) {
 	e.SQL(`INSERT INTO setting (workspace_id, key, value) VALUES (?, ?, '1'), (?, 'setting:keep_runs_days', '90'), (?, ?, '5')`,
 		ws, own, ws, ws, fmt.Sprintf("setting:budget_usd@%d", id))
 	// The base as the deck before this update left it.
-	e.SQL(`DELETE FROM goose_db_version WHERE version_id >= 119`)
+	e.Rewind(119)
 	e = e.Restart()
 
 	if !e.NoRow(`SELECT 1 FROM setting WHERE key = ?`, own) {

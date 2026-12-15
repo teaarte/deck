@@ -177,7 +177,7 @@ func TestAStoredCallOfAnOldCommandMovesToItsNewName(t *testing.T) {
 	for _, q := range []string{`INSERT INTO project (workspace_id, name) VALUES (1, 'rest')`,
 		`INSERT INTO "document" (workspace_id, project_id, kind, name) SELECT 1, id, 'manifest', 'manifest.json' FROM project WHERE name = 'rest'`,
 		`INSERT INTO document_revision (document_id, n, text, author) SELECT id, 1, '` + old + `', 'owner' FROM "document" WHERE name = 'manifest.json'`,
-		`DELETE FROM goose_db_version WHERE version_id >= 116`} {
+		`DELETE FROM goose_db_version WHERE version_id >= 116`, `ALTER TABLE automation_token DROP COLUMN off`} {
 		if _, err := st.DB.Exec(q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}

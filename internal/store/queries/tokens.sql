@@ -28,3 +28,15 @@ WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND revoked_at
 -- name: DeleteToken :execrows
 -- Only a revoked token goes; the journal lines of its calls name it by id and stay.
 DELETE FROM automation_token WHERE id = ? AND workspace_id = ? AND revoked_at IS NOT NULL;
+
+
+-- name: RenameToken :execrows
+-- The name the owner sees; nothing refers to a token by it.
+UPDATE automation_token SET name = sqlc.arg(name)
+WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND revoked_at IS NULL;
+
+
+-- name: SetTokenOff :execrows
+-- The owner turns a token off, its calls refused until it is turned on, or on again.
+UPDATE automation_token SET off = sqlc.arg(off)
+WHERE id = sqlc.arg(id) AND workspace_id = sqlc.arg(workspace_id) AND revoked_at IS NULL;

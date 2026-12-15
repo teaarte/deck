@@ -3,6 +3,7 @@ package modules
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -12,8 +13,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestModulesAreACompactListThatOpensSettings: Settings → Modules is a line a module, its name and its state in one
-// phrase, with no buttons of its own and no phrase of the mechanics; the whole line opens its settings. spec: SCR-025
+// TestModulesAreACompactListThatOpensSettings: Settings → Modules is a card a module, its name and state in one phrase,
+// no mechanics; the whole card opens its settings, its "…" rename, off and remove. spec: SCR-025, SCR-045
 func TestModulesAreACompactListThatOpensSettings(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(context.Context, *harness.Call) provider.Result {
@@ -45,7 +46,7 @@ func TestModulesAreACompactListThatOpensSettings(t *testing.T) {
 	raw, _ := json.Marshal(items)
 	for _, mechanics := range []string{"enabling grants", "asks you the first time", "folders:", `"marks"`, "Pause", "Export", "Delete"} {
 		if strings.Contains(string(raw), mechanics) {
-			t.Fatalf("a line of a module says no mechanics and has no buttons: %q in %s", mechanics, raw)
+			t.Fatalf("a card of a module says no mechanics: %q in %s", mechanics, raw)
 		}
 	}
 	for name := range want {
@@ -57,8 +58,12 @@ func TestModulesAreACompactListThatOpensSettings(t *testing.T) {
 		if name == "sketch" {
 			screen = "draft"
 		}
-		if len(it.Actions) != 1 || it.Actions[0]["role"] != "opens" || it.Actions[0]["primary"] != true || it.Actions[0]["screen"] != screen {
-			t.Fatalf("the whole line of %s opens its %s and is no button: %+v", name, screen, it.Actions)
+		var roles []string
+		for _, a := range it.Actions[1:] {
+			roles = append(roles, fmt.Sprint(a["role"]))
+		}
+		if it.Actions[0]["role"] != "opens" || it.Actions[0]["primary"] != true || it.Actions[0]["screen"] != screen || strings.Join(roles, " ") != "rename off remove" {
+			t.Fatalf("the whole card of %s opens its %s, its other buttons rename, off and remove: %+v", name, screen, it.Actions)
 		}
 		if screen == "settings" && it.Actions[0]["project"] != name {
 			t.Fatalf("the line opens the settings of its own module: %+v", it.Actions)

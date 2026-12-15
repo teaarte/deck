@@ -26,6 +26,7 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/theme"
+	"deck2/internal/words"
 	"deck2/schemas"
 )
 
@@ -193,8 +194,12 @@ type themeView struct {
 	Own      bool     `json:"own"`
 	Schemes  []string `json:"schemes"`
 	Problems []string `json:"problems,omitempty"`
-	// Use is the button that puts it on the whole deck.
-	Use *manifest.Press `json:"use"`
+	// Off says the owner turned it off: it is not offered to wear.
+	Off bool `json:"off"`
+	// Use is the button that puts it on the whole deck, on a theme not turned off.
+	Use *manifest.Press `json:"use,omitempty"`
+	// Actions are its rename, turn off or on and remove, greyed with why where it cannot. spec: SCR-045
+	Actions []*manifest.Press `json:"actions"`
 }
 
 type themesListIn struct {
@@ -222,16 +227,45 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 		if err != nil {
 			return nil, err
 		}
-		row := themeView{Name: n, Title: n, Current: n == cur, Builtin: theme.Builtin(n) != nil, Own: own, Use: useButton(n, "")}
+		row := themeView{Name: n, Title: n, Current: n == cur, Builtin: theme.Builtin(n) != nil, Own: own,
+			Off: settings.ThemeOff(ctx, s.St.Q, act.Workspace, n)}
+		if !row.Off {
+			row.Use = useButton(n, "")
+		}
 		if t, err := theme.Parse(raw); err != nil {
 			row.Problems = []string{err.Error()}
 		} else {
 			l := t.Wear(n, registry.Lang(ctx))
 			row.Title, row.Mood, row.Schemes, row.Problems = l.Title, l.Mood, l.Schemes, l.Problems
 		}
+		row.Actions = actions(row, words.In(registry.Lang(ctx)))
 		out = append(out, row)
 	}
 	return out, nil
+}
+
+// actions are the buttons of a theme's card past its main one: the theme in use and the shipped one are neither
+// turned off nor removed, which stand greyed with why. spec: SCR-045, DSCR-040
+func actions(t themeView, ws map[string]string) []*manifest.Press {
+	rename := manifest.Answer("rename", registry.Deck("theme_rename"), "title", map[string]any{"name": t.Name, "title": t.Title})
+	off := manifest.Call("turn_off", registry.Deck("theme_switch"), map[string]any{"name": t.Name, "off": true})
+	if t.Off {
+		off = manifest.Call("turn_on", registry.Deck("theme_switch"), map[string]any{"name": t.Name, "off": false})
+	}
+	remove := manifest.Call("remove", registry.Deck("theme_delete"), map[string]any{"name": t.Name})
+	remove.Confirm = true
+	why := ""
+	switch {
+	case t.Current:
+		why = manifest.Tr(ws, "It is the theme in use")
+	case t.Builtin:
+		why = manifest.Tr(ws, "deck ships this theme")
+	}
+	if !t.Off {
+		off.Greyed = why
+	}
+	remove.Greyed = why
+	return []*manifest.Press{rename, off, remove}
 }
 
 type themeCheckIn struct {
@@ -345,6 +379,11 @@ func (s *Service) remove(ctx context.Context, act registry.Actor, in themeNameIn
 		if _, err = q.DeleteDocument(ctx, db.DeleteDocumentParams{DeletedAt: store.At(s.St.Now()), ID: d.ID}); err != nil {
 			return err
 		}
+		if !builtin {
+			if err := settings.SetThemeOff(ctx, q, act.Workspace, in.Name, false); err != nil {
+				return err
+			}
+		}
 		return q.DeleteThemePictures(ctx, db.DeleteThemePicturesParams{WorkspaceID: act.Workspace, Theme: in.Name})
 	})
 	if err != nil {
@@ -378,6 +417,9 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeUseIn) (a
 	if in.Scheme != "" && act.Device == 0 {
 		return nil, registry.Refuse("the color scheme is kept for each device, and this call comes from none")
 	}
+	if settings.ThemeOff(ctx, s.St.Q, act.Workspace, in.Name) {
+		return nil, registry.Conflict("the owner turned the theme %s off; turn it on first", in.Name)
+	}
 	fresh := in.Name != s.Current(ctx, act.Workspace)
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
 		if act.Device != 0 && fresh && slices.Contains(theme.Palette.Accents, t.Accent) {
@@ -400,6 +442,66 @@ func (s *Service) use(ctx context.Context, act registry.Actor, in themeUseIn) (a
 		out["accent"] = t.Accent
 	}
 	return out, nil
+}
+
+type themeRenameIn struct {
+	Name  string `desc:"Theme"`
+	Title string `desc:"The name the owner sees, in every language of the theme"`
+}
+
+// rename gives a theme the name the owner sees in a new revision of its text; its name, which deck wears it by,
+// stays. spec: SCR-045
+func (s *Service) rename(ctx context.Context, act registry.Actor, in themeRenameIn) (any, error) {
+	title := strings.TrimSpace(in.Title)
+	if title == "" {
+		return nil, registry.Invalid("a theme needs a name to show")
+	}
+	raw, _, err := s.text(ctx, s.St.Q, act.Workspace, in.Name)
+	if err != nil {
+		return nil, err
+	}
+	if raw == nil {
+		return nil, registry.NotFound("no theme %q; deck.themes_list names them", in.Name)
+	}
+	var t struct {
+		Title map[string]string `json:"title"`
+	}
+	_ = json.Unmarshal(raw, &t)
+	titles := map[string]string{"en": title}
+	for lang := range t.Title {
+		titles[lang] = title
+	}
+	text, err := manifest.WithMember(raw, "title", titles)
+	if err != nil {
+		return nil, registry.Invalid("%v", err)
+	}
+	return s.save(ctx, act, themeSaveIn{Name: in.Name, Text: string(text), Reason: "renamed to " + title})
+}
+
+type themeSwitchIn struct {
+	Name string `desc:"Theme"`
+	Off  bool   `desc:"Turn it off when true, on again when false"`
+}
+
+// switchOff turns a theme off, so Look does not offer it, or on again; the theme in use and the shipped one stay on.
+// spec: SCR-045
+func (s *Service) switchOff(ctx context.Context, act registry.Actor, in themeSwitchIn) (any, error) {
+	if !s.Exists(ctx, act.Workspace, in.Name) {
+		return nil, registry.NotFound("no theme %q; deck.themes_list names them", in.Name)
+	}
+	switch {
+	case in.Off && in.Name == s.Current(ctx, act.Workspace):
+		return nil, registry.Conflict("the theme %s is in use; wear another first", in.Name)
+	case in.Off && theme.Builtin(in.Name) != nil:
+		return nil, registry.Conflict("deck ships the theme %s; it stays on", in.Name)
+	}
+	err := s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
+		return settings.SetThemeOff(ctx, q, act.Workspace, in.Name, in.Off)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"name": in.Name, "off": in.Off}, nil
 }
 
 // Skin is the skin of a module's widget in the worn theme, any revision of it, with that theme's picture layers; nil
@@ -469,6 +571,12 @@ func (s *Service) themeCommands() []*registry.Command {
 		registry.Def("theme_delete", "Delete theme",
 			"Deletes the owner's theme; over a shipped one, the shipped one comes back.",
 			registry.OwnerSide, s.remove).Brings(registry.FromDeck).Stays(),
+		registry.Def("theme_rename", "Rename theme",
+			"Gives a theme the name the owner sees, in every language of it, as a new revision; its name stays.",
+			registry.OwnerOnly, s.rename).Stays(),
+		registry.Def("theme_switch", "Turn theme off or on",
+			"Turns a theme off, so it is not offered to wear, or on again; the theme in use and the one deck ships stay on.",
+			registry.OwnerOnly, s.switchOff).Stays(),
 		registry.Def("theme_use", "Use theme",
 			"Puts a theme on the whole deck; a scheme given stays on the calling device.",
 			registry.OwnerOnly, s.use).Stays(),

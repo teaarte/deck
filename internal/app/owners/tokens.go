@@ -60,8 +60,11 @@ func tokenHash(raw string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// Automation resolves an automation token to the actor it acts as, inside the modules its rights reach; revoked and
-// unknown tokens fail.
+// errTokenOff refuses the calls of a token the owner turned off. spec: SCR-045
+var errTokenOff = errors.New("the owner turned this automation token off; its calls are refused until it is turned on")
+
+// Automation resolves an automation token to the actor it acts as, inside the modules its rights reach; revoked,
+// turned off and unknown tokens fail.
 func (s *Service) Automation(ctx context.Context, raw string) (act registry.Actor, err error) {
 	if !strings.HasPrefix(raw, TokenPrefix) {
 		return act, errors.New("not an automation token")
@@ -70,14 +73,21 @@ func (s *Service) Automation(ctx context.Context, raw string) (act registry.Acto
 	if err != nil {
 		return act, errors.New("unknown or revoked automation token")
 	}
+	if t.Off == 1 {
+		return act, errTokenOff
+	}
 	return actorOf(ctx, s.St.Q, t)
 }
 
-// TokenOf is the actor of an automation token by its id, with what its rights reach now; a revoked token fails.
+// TokenOf is the actor of an automation token by its id, with what its rights reach now; a revoked or turned off
+// token fails.
 func TokenOf(ctx context.Context, q *db.Queries, id int64) (act registry.Actor, err error) {
 	t, err := q.GetToken(ctx, id)
 	if err != nil || t.RevokedAt.Valid {
 		return act, errors.New("unknown or revoked automation token")
+	}
+	if t.Off == 1 {
+		return act, errTokenOff
 	}
 	return actorOf(ctx, q, t)
 }
@@ -186,6 +196,8 @@ type tokenView struct {
 	Modules   []string `json:"modules"`
 	CreatedAt string   `json:"created_at"`
 	Revoked   bool     `json:"revoked"`
+	// Off says the owner turned it off: its calls are refused until it is turned on.
+	Off bool `json:"off"`
 	// Reaches says in the owner's words what its rights reach, a line each. spec: DATA-009
 	Reaches string `json:"reaches"`
 	// Trusted says the owner vouches for what it writes; else it is text from outside.
@@ -208,7 +220,7 @@ func (s *Service) tokensList(ctx context.Context, act registry.Actor, in tokensL
 	out := make([]tokenView, 0, len(ts))
 	for _, t := range ts {
 		r := tokenView{ID: t.ID, Name: t.Name, Commands: []string{}, Data: []string{}, Modules: []string{}, CreatedAt: t.CreatedAt,
-			Revoked: t.RevokedAt.Valid, Trusted: t.Trusted == 1}
+			Revoked: t.RevokedAt.Valid, Off: t.Off == 1, Trusted: t.Trusted == 1}
 		_ = json.Unmarshal([]byte(t.Commands), &r.Commands)
 		for _, d := range rightsOf(t.Rights) {
 			switch d.Right {
@@ -303,13 +315,19 @@ func (s *Service) tokenCommands() []*registry.Command {
 			registry.OwnerOnly, s.tokenCreate).Stays().Fresh(nil).Secretive(),
 		registry.Read("tokens_list", "Automation tokens",
 			"Lists automation tokens by name with the commands of deck they call and the modules their rights reach, never the tokens themselves; revoked ones too.",
-			registry.OwnerSide, s.tokensList).Brief("id", "name", "revoked").Brings(registry.FromDeck).On(events.Devices).NoTokens(),
+			registry.OwnerSide, s.tokensList).Brief("id", "name", "revoked", "off").Brings(registry.FromDeck).On(events.Devices).NoTokens(),
 		registry.Def("token_revoke", "Revoke token",
 			"Revokes an automation token; calls with it are refused from then on.",
 			registry.OwnerOnly, s.tokenRevoke).Stays(),
 		registry.Def("token_delete", "Delete token",
 			"Deletes a revoked automation token; the journal keeps its calls.",
 			registry.OwnerOnly, s.tokenDelete).Stays(),
+		registry.Def("token_rename", "Rename token",
+			"Gives an automation token another name, the one the owner sees; what it may call stays.",
+			registry.OwnerOnly, s.tokenRename).Stays(),
+		registry.Def("token_switch", "Turn token off or on",
+			"Turns an automation token off, its calls refused until it is turned on, or on again; revoke takes it away for good.",
+			registry.OwnerOnly, s.tokenSwitch).Stays(),
 		registry.Def("token_trust", "Trust what a token writes",
 			"Says whether the owner vouches for what an automation token writes into deck: by default it is text from outside, which marks the turns that read it; a trusted token's words are the owner's.",
 			registry.OwnerOnly, s.tokenTrust).Stays().Fresh(trusts),
@@ -340,4 +358,47 @@ func (s *Service) tokenTrust(ctx context.Context, act registry.Actor, in tokenTr
 	}
 	return registry.Result{Data: map[string]any{"token": in.Token, "trusted": in.Trusted},
 		Line: &registry.Line{Params: fmt.Sprintf(`{"token": %d, "trusted": %t}`, in.Token, in.Trusted)}}, nil
+}
+
+type tokenRenameIn struct {
+	Token int64  `desc:"Token id"`
+	Name  string `desc:"The new name, what the token is for"`
+}
+
+// tokenRename names a live token anew; nothing refers to a token by its name. spec: SCR-045
+func (s *Service) tokenRename(ctx context.Context, act registry.Actor, in tokenRenameIn) (any, error) {
+	name := strings.TrimSpace(in.Name)
+	if name == "" {
+		return nil, registry.Invalid("a token needs a name")
+	}
+	n, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (int64, error) {
+		return q.RenameToken(ctx, db.RenameTokenParams{Name: name, ID: in.Token, WorkspaceID: act.Workspace})
+	})
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, registry.NotFound("no active token %d", in.Token)
+	}
+	return map[string]any{"token": in.Token, "name": name}, nil
+}
+
+type tokenSwitchIn struct {
+	Token int64 `desc:"Token id"`
+	Off   bool  `desc:"Turn it off when true, on again when false"`
+}
+
+// tokenSwitch turns a live token off or on again. spec: SCR-045
+func (s *Service) tokenSwitch(ctx context.Context, act registry.Actor, in tokenSwitchIn) (any, error) {
+	n, err := store.TxGet(s.St, ctx, func(ctx context.Context, q *db.Queries) (int64, error) {
+		return q.SetTokenOff(ctx, db.SetTokenOffParams{Off: store.Bool(in.Off), ID: in.Token, WorkspaceID: act.Workspace})
+	})
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, registry.NotFound("no active token %d", in.Token)
+	}
+	return registry.Result{Data: map[string]any{"token": in.Token, "off": in.Off},
+		Line: &registry.Line{Params: fmt.Sprintf(`{"token": %d, "off": %t}`, in.Token, in.Off)}}, nil
 }

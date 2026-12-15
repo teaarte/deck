@@ -18077,6 +18077,39 @@
       }
     },
     {
+      "name": "deck.project_rename",
+      "title": "Rename module",
+      "description": "Gives a module the name the owner sees, as a new revision of its manifest; its name, which its commands, data and rights go by, stays.",
+      "tool": "Gives a module the name the owner sees, as a new revision of its manifest; its name, which its commands, data and rights go by, stays.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "The module",
+            "format": "project",
+            "type": "string"
+          },
+          "title": {
+            "description": "The name the owner sees",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "title"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:project,title",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.project_report",
       "title": "What a module did",
       "description": "Lists what a module did beyond its own records in a period, by the rights of deck's catalog, a line a subject: the hosts its programs and agents reached with how many requests (a tunnel of HTTPS counts once), the calls that needed a right with how many were made and refused, the turns on a login, the money of paid model calls, and the turns that read text from outside deck (right outside).",
@@ -21225,6 +21258,38 @@
       }
     },
     {
+      "name": "deck.theme_rename",
+      "title": "Rename theme",
+      "description": "Gives a theme the name the owner sees, in every language of it, as a new revision; its name stays.",
+      "tool": "Gives a theme the name the owner sees, in every language of it, as a new revision; its name stays.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Theme",
+            "type": "string"
+          },
+          "title": {
+            "description": "The name the owner sees, in every language of the theme",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name,title",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.theme_save",
       "title": "Save theme",
       "description": "Creates or changes a theme; one a check refuses is not saved. The name of a shipped theme puts this one over it.",
@@ -21267,6 +21332,38 @@
       "gate": {
         "brings": "deck"
       }
+    },
+    {
+      "name": "deck.theme_switch",
+      "title": "Turn theme off or on",
+      "description": "Turns a theme off, so it is not offered to wear, or on again; the theme in use and the one deck ships stay on.",
+      "tool": "Turns a theme off, so it is not offered to wear, or on again; the theme in use and the one deck ships stay on.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Theme",
+            "type": "string"
+          },
+          "off": {
+            "description": "Turn it off when true, on again when false",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "off"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name,off",
+        "stays"
+      ],
+      "gate": {}
     },
     {
       "name": "deck.theme_use",
@@ -21333,6 +21430,129 @@
       "result": {
         "items": {
           "properties": {
+            "actions": {
+              "items": {
+                "properties": {
+                  "browser": {
+                    "type": "string"
+                  },
+                  "chat": {
+                    "type": "boolean"
+                  },
+                  "command": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "download": {
+                    "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "string"
+                  },
+                  "from_block": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "from_items": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "greyed": {
+                    "type": "string"
+                  },
+                  "groups": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "hold": {
+                    "type": "boolean"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "labels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "logos": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "notes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "options": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "parts": {
+                    "type": "string"
+                  },
+                  "pick": {
+                    "type": "string"
+                  },
+                  "primary": {
+                    "type": "boolean"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "integer"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "screen": {
+                    "type": "string"
+                  },
+                  "stays": {
+                    "type": "boolean"
+                  },
+                  "tone": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "verb": {
+                    "type": "string"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "builtin": {
               "type": "boolean"
             },
@@ -21344,6 +21564,9 @@
             },
             "name": {
               "type": "string"
+            },
+            "off": {
+              "type": "boolean"
             },
             "own": {
               "type": "boolean"
@@ -21485,14 +21708,15 @@
             }
           },
           "required": [
+            "actions",
             "builtin",
             "current",
             "mood",
             "name",
+            "off",
             "own",
             "schemes",
-            "title",
-            "use"
+            "title"
           ],
           "type": "object"
         },
@@ -22026,6 +22250,38 @@
       "gate": {}
     },
     {
+      "name": "deck.token_rename",
+      "title": "Rename token",
+      "description": "Gives an automation token another name, the one the owner sees; what it may call stays.",
+      "tool": "Gives an automation token another name, the one the owner sees; what it may call stays.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "Token id",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The new name, what the token is for",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "name"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:name,token",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
       "name": "deck.token_revoke",
       "title": "Revoke token",
       "description": "Revokes an automation token; calls with it are refused from then on.",
@@ -22048,6 +22304,38 @@
       },
       "traits": [
         "fields:token",
+        "stays"
+      ],
+      "gate": {}
+    },
+    {
+      "name": "deck.token_switch",
+      "title": "Turn token off or on",
+      "description": "Turns an automation token off, its calls refused until it is turned on, or on again; revoke takes it away for good.",
+      "tool": "Turns an automation token off, its calls refused until it is turned on, or on again; revoke takes it away for good.",
+      "callers": [
+        "owner"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "Token id",
+            "type": "integer"
+          },
+          "off": {
+            "description": "Turn it off when true, on again when false",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "token",
+          "off"
+        ],
+        "type": "object"
+      },
+      "traits": [
+        "fields:off,token",
         "stays"
       ],
       "gate": {}
@@ -22142,6 +22430,9 @@
             "name": {
               "type": "string"
             },
+            "off": {
+              "type": "boolean"
+            },
             "reaches": {
               "type": "string"
             },
@@ -22159,6 +22450,7 @@
             "id",
             "modules",
             "name",
+            "off",
             "reaches",
             "revoked",
             "trusted"
@@ -22171,7 +22463,7 @@
         "devices"
       ],
       "traits": [
-        "brief:id,name,revoked",
+        "brief:id,name,revoked,off",
         "fields:fields,project",
         "read",
         "stays",
@@ -24476,6 +24768,7 @@
       "deck.project_pause",
       "deck.project_pauses_list",
       "deck.project_readiness_get",
+      "deck.project_rename",
       "deck.project_report",
       "deck.project_reset",
       "deck.project_trust",
@@ -24519,14 +24812,18 @@
       "deck.theme_format_get",
       "deck.theme_get",
       "deck.theme_image_set",
+      "deck.theme_rename",
       "deck.theme_save",
+      "deck.theme_switch",
       "deck.theme_use",
       "deck.themes_list",
       "deck.today_get",
       "deck.today_start_list",
       "deck.token_create",
       "deck.token_delete",
+      "deck.token_rename",
       "deck.token_revoke",
+      "deck.token_switch",
       "deck.token_trust",
       "deck.tokens_list",
       "deck.trigger_pause",

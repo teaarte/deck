@@ -227,19 +227,19 @@ func TestSettingsSecretsAndTokensShowOnlyNames(t *testing.T) {
 	if strings.Contains(string(all), "s3cret-value") || strings.Contains(string(all), made.Token) || !strings.Contains(made.ClaudeCode, made.Token) {
 		t.Fatalf("no secret value or token is on the screen after it was made: %s", all)
 	}
-	rows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Automation tokens", map[string]any{"topic": "devices"})["rows"])
-	if len(rows) != 1 || rows[0].Cells[0] != "shortcuts" || rows[0].Cells[1] != "live" {
-		t.Fatalf("a token shows its name and state: %+v", rows)
+	cards := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Automation tokens", map[string]any{"topic": "devices"})["items"])
+	if len(cards) != 1 || cards[0].Title != "shortcuts" || cards[0].Meta != "What it writes is from outside" {
+		t.Fatalf("a token shows its name and state: %+v", cards)
 	}
-	revoke := harness.Verb(t, rows[0].Actions, "revoke")
+	revoke := harness.Verb(t, cards[0].Actions, "revoke")
 	if revoke["confirm"] != true {
 		t.Fatalf("revoking asks the owner first: %+v", revoke)
 	}
 	e.Must(revoke["command"].(string), revoke["params"], nil)
 	harness.WaitEvent(t, stream, events.Event{Topic: "devices"})
-	rows = harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Automation tokens", nil)["rows"])
-	if rows[0].Cells[1] != "revoked" || harness.HasVerb(rows[0].Actions, "revoke") {
-		t.Fatalf("a revoked token stays in the list without the button: %+v", rows)
+	cards = harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Automation tokens", nil)["items"])
+	if cards[0].Meta != "Revoked" || harness.HasVerb(cards[0].Actions, "revoke") {
+		t.Fatalf("a revoked token stays in the list without the button: %+v", cards)
 	}
 	if code, _ := e.As(made.Token).Call("deck.owner_notify", map[string]any{"text": "hi"}); code != 401 {
 		t.Fatalf("the revoked token no longer calls: %d", code)
@@ -256,7 +256,7 @@ func TestSettingsSecretsAndTokensShowOnlyNames(t *testing.T) {
 }
 
 // TestAdvancedTabFitsTheScreen: on Advanced the version is a short tag with a failed look under its details, a token
-// is created only from the head of the tokens block, and the tokens table names no commands, modules or data.
+// is created only from the head of the tokens block, and the tokens are cards with no table of commands or modules.
 func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	t.Parallel()
 	// spec: SCR-031
@@ -315,13 +315,8 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	if err := json.Unmarshal(v.Block("deck takes").Data["value"], &total); err != nil || int64(total) != takes || takes == 0 {
 		t.Fatalf("the stat is all deck takes but the room left: %s, want %d", v.Block("deck takes").Data["value"], takes)
 	}
-	var labels []string
-	cols, _ := e.Read("", "settings", tab).Block("Automation tokens").Fields["columns"].([]any)
-	for _, col := range cols {
-		labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
-	}
-	if len(labels) == 0 || slices.Contains(labels, "Commands") || slices.Contains(labels, "Modules") || slices.Contains(labels, "Reads the data of") {
-		t.Fatalf("the tokens table lays out no commands, modules or data: %v", labels)
+	if b := e.Read("", "settings", tab).Block("Automation tokens"); b.Fields["entity"] != true || b.Fields["columns"] != nil {
+		t.Fatalf("the tokens are entity cards, with no table of commands, modules or data: %+v", b.Fields)
 	}
 }
 
@@ -832,8 +827,8 @@ func TestLookIsATabOfSettings(t *testing.T) {
 	for _, b := range look.Blocks {
 		kinds = append(kinds, b.Kind)
 	}
-	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table list actions actions dialog" {
-		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes, their pictures and the wallpaper's dialog: %v %v", keys, kinds)
+	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table list list actions actions dialog" {
+		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes and those turned off, their pictures and the wallpaper's dialog: %v %v", keys, kinds)
 	}
 	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
 	e.Refused("deck.screen_get", map[string]any{"screen": "look"}, 404, `no screen "look"`)

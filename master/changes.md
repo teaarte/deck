@@ -1927,3 +1927,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `codex`, `agent`, `api` or `service`, and its new `harness` says what runs its work (its CLI, or the agents its
   models run in, each with its version or error); an ACP agent whose models an account holds is no account of its own.
   Modules: a link to the models of an account opens `dialog=models`; nothing else.
+- 2026-12-15: modules, themes and automation tokens are entity cards with rename, turn off and remove. New commands:
+  `deck.project_rename` (a module's title, a new revision of its manifest), `deck.theme_rename` (a theme's title in
+  every language, a new revision), `deck.theme_switch` (a theme turned off is not offered to wear and
+  `deck.theme_use` refuses it; the theme in use and the shipped one stay on), `deck.token_rename` and
+  `deck.token_switch` (a token turned off is refused as a revoked one is, until turned on). `deck.themes_list` gives
+  each theme `off` and its `actions`; `deck.tokens_list` gives `off`.
+  Modules: nothing.

@@ -133,7 +133,7 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 
 	b.open(b.base + "/#/deck/settings?tab=Look")
 	b.until("the one theme named", `[...document.querySelectorAll('[data-item]')].some((x) => x.innerText.includes('Juce'))`)
-	if got := b.eval(`String(document.querySelectorAll('[data-item]').length + ' ' + !!document.querySelector('[data-item] [data-verb="use"]'))`); got != "1 false" {
+	if got := b.eval(`String(document.querySelectorAll('[data-item]').length + ' ' + !!document.querySelector('[data-item] [data-verb="wear"]'))`); got != "1 false" {
 		t.Fatalf("the one theme is listed with no choice to make: %s", got)
 	}
 }

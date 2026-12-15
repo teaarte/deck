@@ -76,13 +76,13 @@ func TestATokenReadsWorkspaceDocumentsOnlyWithEveryModule(t *testing.T) {
 	e.As(acts).Must("deck.document_save", map[string]any{"name": "notes/mine.md", "kind": "doc", "text": "x"}, nil)
 
 	reaches := map[string]string{}
-	for _, r := range harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Automation tokens", nil)["rows"]) {
-		reaches[r.Cells[0].(string)], _ = r.Details[0].(string)
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Automation tokens", nil)["items"]) {
+		reaches[it.Title] = it.Text
 	}
 	if r := reaches["reader"]; !strings.Contains(r, "reads the data of: notes") || strings.Contains(r, "skills, themes and notes") {
-		t.Fatalf("the reader's details say it reads notes and no document of the workspace: %q", r)
+		t.Fatalf("the reader's card says it reads notes and no document of the workspace: %q", r)
 	}
 	if r := reaches["all"]; !strings.Contains(r, "deck.document_get") || !strings.Contains(r, "reads the skills, themes and notes of deck") {
-		t.Fatalf("the details of a token of data * name its commands and the workspace's documents: %q", r)
+		t.Fatalf("the card of a token of data * names its commands and the workspace's documents: %q", r)
 	}
 }

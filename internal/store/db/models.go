@@ -57,6 +57,7 @@ type AutomationToken struct {
 	RevokedAt   sql.NullString
 	Trusted     int64
 	Rights      string
+	Off         int64
 }
 
 type CallKey struct {

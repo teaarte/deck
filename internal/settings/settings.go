@@ -216,8 +216,8 @@ func SetAuto(ctx context.Context, q *db.Queries, workspace int64, on bool, until
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: autoKey, Value: value})
 }
 
-// The owner's choices kept beside the settings of the list: the theme a workspace wears, the accounts it turned off
-// or removed and the names of its accounts.
+// The owner's choices kept beside the settings of the list: the theme a workspace wears and those it turned off, the
+// accounts it turned off or removed and the names of its accounts.
 const themeKey = "theme"
 
 func offKey(provider string) string { return "off:" + provider }
@@ -231,6 +231,23 @@ func Theme(ctx context.Context, q *db.Queries, workspace int64) string {
 // SetTheme puts a theme on the workspace.
 func SetTheme(ctx context.Context, q *db.Queries, workspace int64, name string) error {
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: themeKey, Value: name})
+}
+
+func themeOffKey(name string) string { return "theme_off:" + name }
+
+// ThemeOff says the owner turned the theme off: it is not offered to wear. spec: SCR-045
+func ThemeOff(ctx context.Context, q *db.Queries, workspace int64, name string) bool {
+	v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: themeOffKey(name)})
+	return v != ""
+}
+
+// SetThemeOff turns a theme of the workspace off or on again.
+func SetThemeOff(ctx context.Context, q *db.Queries, workspace int64, name string, off bool) error {
+	value := ""
+	if off {
+		value = "1"
+	}
+	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: themeOffKey(name), Value: value})
 }
 
 // Removed is the state of an account the owner removed while deck keeps it itself: a CLI's built-in login, one on a

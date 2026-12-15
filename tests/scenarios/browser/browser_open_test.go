@@ -148,7 +148,7 @@ func (b *playwright) eval(js string) string {
 }
 
 // look puts a part of the look on from the tab Look of Settings, opening the tab when it is not open: a theme by the
-// button Use of its item, any other part by the picker of its row; it waits until the page wears it.
+// button Wear of its item, any other part by the picker of its row; it waits until the page wears it.
 func (b *playwright) look(name, value string) {
 	b.t.Helper()
 	worn := lookWorn(name, value)
@@ -164,11 +164,11 @@ func (b *playwright) look(name, value string) {
 			b.eval(`(location.hash = '#/deck/settings?tab=Look', '')`)
 		}
 		b.until("the theme "+value+" listed", item)
-		// On a phone the item's Use waits in its menu.
-		inline := b.eval(`String(!!(`+item+`).querySelector('[data-verb="use"]')?.offsetParent)`) == "true"
-		b.eval(`(() => { const x = ` + item + `; (x.querySelector('[data-verb="use"]')?.offsetParent ? x.querySelector('[data-verb="use"]') : x.querySelector('[data-more]')).click(); return '' })()`)
+		// On a phone the item's Wear waits in its menu.
+		inline := b.eval(`String(!!(`+item+`).querySelector('[data-verb="wear"]')?.offsetParent)`) == "true"
+		b.eval(`(() => { const x = ` + item + `; (x.querySelector('[data-verb="wear"]')?.offsetParent ? x.querySelector('[data-verb="wear"]') : x.querySelector('[data-more]')).click(); return '' })()`)
 		if !inline {
-			menu := `[...document.querySelectorAll('[data-more-menu] [data-verb="use"]')].find((x) => x.offsetParent)`
+			menu := `[...document.querySelectorAll('[data-more-menu] [data-verb="wear"]')].find((x) => x.offsetParent)`
 			b.until("the menu of the theme", menu)
 			b.eval(`(` + menu + `.click(), '')`)
 		}

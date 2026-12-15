@@ -30,6 +30,30 @@ func Canonical(text string) string {
 	return Unescaped(buf.String())
 }
 
+// WithMember is the text of a JSON object with key set to value, its other members as they are and in their order; a
+// new key goes last.
+func WithMember(text []byte, key string, value any) ([]byte, error) {
+	v, err := decodeOrdered(text)
+	if err != nil {
+		return nil, err
+	}
+	o, ok := v.(*object)
+	if !ok {
+		return nil, fmt.Errorf("manifest: not a JSON object")
+	}
+	set, err := decodeOrdered(JSON(value, ""))
+	if err != nil {
+		return nil, err
+	}
+	if _, had := o.vals[key]; !had {
+		o.keys = append(o.keys, key)
+	}
+	o.vals[key] = set
+	var buf bytes.Buffer
+	encodeOrdered(&buf, o, "")
+	return []byte(Unescaped(buf.String())), nil
+}
+
 // htmlEscapes are the escapes json.Marshal writes for &, < and >.
 var htmlEscapes = map[string]byte{"0026": '&', "003c": '<', "003e": '>'}
 

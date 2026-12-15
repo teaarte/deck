@@ -397,11 +397,11 @@ func TestARevokedTokenCanBeDeleted(t *testing.T) {
 
 	e.Refused("deck.token_delete", map[string]any{"token": id}, 409, "revoke it first")
 	e.Must("deck.token_revoke", map[string]any{"token": id}, nil)
-	rows := harness.BlockData[[]harness.ScreenRow](t, e.SettingsBlock("Automation tokens", nil)["rows"])
-	if len(rows) != 2 || rows[0].Cells[0] != "live" || harness.HasVerb(rows[0].Actions, "delete") || rows[1].Cells[0] != "board" {
-		t.Fatalf("a live token has no delete button: %+v", rows)
+	cards := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Automation tokens", nil)["items"])
+	if len(cards) != 2 || cards[0].Title != "live" || harness.HasVerb(cards[0].Actions, "delete") || cards[1].Title != "board" {
+		t.Fatalf("a live token has no delete button: %+v", cards)
 	}
-	del := harness.Verb(t, rows[1].Actions, "delete")
+	del := harness.Verb(t, cards[1].Actions, "delete")
 	if del["confirm"] != true || del["command"] != "deck.token_delete" {
 		t.Fatalf("a revoked token is deleted by its button after a yes: %+v", del)
 	}

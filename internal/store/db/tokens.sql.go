@@ -10,7 +10,7 @@ import (
 )
 
 const createToken = `-- name: CreateToken :one
-INSERT INTO automation_token (workspace_id, name, hash, commands, rights) VALUES (?, ?, ?, ?, ?) RETURNING id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights
+INSERT INTO automation_token (workspace_id, name, hash, commands, rights) VALUES (?, ?, ?, ?, ?) RETURNING id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights, off
 `
 
 type CreateTokenParams struct {
@@ -40,6 +40,7 @@ func (q *Queries) CreateToken(ctx context.Context, arg CreateTokenParams) (Autom
 		&i.RevokedAt,
 		&i.Trusted,
 		&i.Rights,
+		&i.Off,
 	)
 	return i, err
 }
@@ -63,7 +64,7 @@ func (q *Queries) DeleteToken(ctx context.Context, arg DeleteTokenParams) (int64
 }
 
 const findTokenByHash = `-- name: FindTokenByHash :one
-SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights FROM automation_token WHERE hash = ? AND revoked_at IS NULL
+SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights, off FROM automation_token WHERE hash = ? AND revoked_at IS NULL
 `
 
 func (q *Queries) FindTokenByHash(ctx context.Context, hash string) (AutomationToken, error) {
@@ -79,12 +80,13 @@ func (q *Queries) FindTokenByHash(ctx context.Context, hash string) (AutomationT
 		&i.RevokedAt,
 		&i.Trusted,
 		&i.Rights,
+		&i.Off,
 	)
 	return i, err
 }
 
 const getToken = `-- name: GetToken :one
-SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights FROM automation_token WHERE id = ?
+SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights, off FROM automation_token WHERE id = ?
 `
 
 func (q *Queries) GetToken(ctx context.Context, id int64) (AutomationToken, error) {
@@ -100,12 +102,13 @@ func (q *Queries) GetToken(ctx context.Context, id int64) (AutomationToken, erro
 		&i.RevokedAt,
 		&i.Trusted,
 		&i.Rights,
+		&i.Off,
 	)
 	return i, err
 }
 
 const listTokens = `-- name: ListTokens :many
-SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights FROM automation_token WHERE workspace_id = ? ORDER BY id
+SELECT id, workspace_id, name, hash, commands, created_at, revoked_at, trusted, rights, off FROM automation_token WHERE workspace_id = ? ORDER BY id
 `
 
 func (q *Queries) ListTokens(ctx context.Context, workspaceID int64) ([]AutomationToken, error) {
@@ -127,6 +130,7 @@ func (q *Queries) ListTokens(ctx context.Context, workspaceID int64) ([]Automati
 			&i.RevokedAt,
 			&i.Trusted,
 			&i.Rights,
+			&i.Off,
 		); err != nil {
 			return nil, err
 		}
@@ -139,6 +143,26 @@ func (q *Queries) ListTokens(ctx context.Context, workspaceID int64) ([]Automati
 		return nil, err
 	}
 	return items, nil
+}
+
+const renameToken = `-- name: RenameToken :execrows
+UPDATE automation_token SET name = ?1
+WHERE id = ?2 AND workspace_id = ?3 AND revoked_at IS NULL
+`
+
+type RenameTokenParams struct {
+	Name        string
+	ID          int64
+	WorkspaceID int64
+}
+
+// The name the owner sees; nothing refers to a token by it.
+func (q *Queries) RenameToken(ctx context.Context, arg RenameTokenParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, renameToken, arg.Name, arg.ID, arg.WorkspaceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const revokeToken = `-- name: RevokeToken :execrows
@@ -154,6 +178,26 @@ type RevokeTokenParams struct {
 
 func (q *Queries) RevokeToken(ctx context.Context, arg RevokeTokenParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, revokeToken, arg.Now, arg.ID, arg.WorkspaceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const setTokenOff = `-- name: SetTokenOff :execrows
+UPDATE automation_token SET off = ?1
+WHERE id = ?2 AND workspace_id = ?3 AND revoked_at IS NULL
+`
+
+type SetTokenOffParams struct {
+	Off         int64
+	ID          int64
+	WorkspaceID int64
+}
+
+// The owner turns a token off, its calls refused until it is turned on, or on again.
+func (q *Queries) SetTokenOff(ctx context.Context, arg SetTokenOffParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setTokenOff, arg.Off, arg.ID, arg.WorkspaceID)
 	if err != nil {
 		return 0, err
 	}

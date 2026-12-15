@@ -156,13 +156,18 @@
       {"title": "Modules", "icon": "folders", "blocks": [
         {"type": "dialog", "name": "import-project", "title": "Import module", "icon": "file-import", "blocks": [
           {"type": "form", "command": "deck.project_import", "description": "A .zip of a module or a folder of this machine; it comes as a draft, and deck shows what it may do before you enable it."}]},
-        {"type": "list", "title": "Modules", "icon": "apps", "cards": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "where": "!builtin", "sort": "name"},
+        {"type": "list", "title": "Modules", "icon": "apps", "cards": true, "entity": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "where": "!builtin", "sort": "name"},
           "head": [{"label": "Create module", "icon": "plus", "primary": true, "command": "deck.chat_send", "params": {"text": "I want a new module: ask me what it should do."}, "chat": true}],
           "item": {"title": "title", "text": "description", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? nil", "meta": "state",
             "tone": "state == 'failed' ? 'error' : paused ? 'muted' : status == 'draft' || state != 'works' ? 'warn' : ''"},
           "actions": [
             {"verb": "open", "primary": true, "screen": "settings", "project": "=name", "when": "status != 'draft' || manifest_error != ''"},
-            {"verb": "open", "primary": true, "screen": "draft", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"}
+            {"verb": "open", "primary": true, "screen": "draft", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
+            {"verb": "rename", "command": "deck.project_rename", "params": {"project": "=name", "title": "=title"}, "input": "title"},
+            {"verb": "turn_off", "command": "deck.project_pause", "params": {"project": "=name", "paused": "true"}, "when": "status != 'draft' && !paused"},
+            {"verb": "turn_on", "command": "deck.project_pause", "params": {"project": "=name", "paused": "false"}, "when": "status != 'draft' && paused"},
+            {"verb": "turn_on", "screen": "draft", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
+            {"verb": "remove", "confirm": true, "command": "deck.project_delete", "params": {"project": "=name"}}
           ]}
       ]},
       {"title": "Rights", "icon": "shield-check", "blocks": [
@@ -351,14 +356,17 @@
             {"verb": "edit", "command": "deck.setting_set", "params": {"name": "language"}, "input": "value", "options": "=options", "when": "name == 'language'"},
             {"verb": "edit", "command": "deck.look_set", "params": {"name": "=name"}, "input": "value", "options": "=options", "when": "name != 'language'"}
           ]},
-        {"type": "list", "title": "Theme", "icon": "palette", "source": {"from": "deck.themes_list"},
+        {"type": "list", "title": "Theme", "icon": "palette", "entity": true, "source": {"from": "deck.themes_list", "where": "!off"},
           "description": "The theme is the whole deck's: its colors, corners and shadows on every device.",
-          "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : nil",
+          "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : nil", "icon": "'palette'",
             "meta": "current ? 'In use' : nil", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil",
-            "tone": "len(problems ?? []) > 0 ? 'warn' : current ? 'ok' : nil"},
+            "tone": "len(problems ?? []) > 0 ? 'warn' : current ? 'ok' : nil", "actions": "actions"},
           "actions": [
-            {"verb": "use", "command": "deck.theme_use", "params": {"name": "=name"}, "when": "!current"}
+            {"verb": "wear", "primary": true, "command": "deck.theme_use", "params": {"name": "=name"}, "when": "!current"}
           ]},
+        {"type": "list", "title": "Themes turned off", "icon": "palette-off", "entity": true, "source": {"from": "deck.themes_list", "where": "off"},
+          "description": "Themes you turned off: Look does not offer them until you turn them on.",
+          "item": {"title": "title", "icon": "'palette-off'", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil", "tone": "'muted'", "actions": "actions"}},
         {"type": "actions", "title": "Wallpaper", "icon": "photo", "actions": [
           {"label": "Upload a wallpaper", "icon": "photo-up", "screen": "settings", "params": {"tab": "Look", "dialog": "wallpaper"}},
           {"label": "Draw a wallpaper", "icon": "photo", "chat": true, "draft": "Draw a wallpaper for the theme in use: "}
@@ -415,19 +423,20 @@
           "actions": [
             {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
           ]},
-        {"type": "table", "title": "Automation tokens", "icon": "lock-access", "source": {"from": "deck.tokens_list", "sort": "-id"},
+        {"type": "list", "title": "Automation tokens", "icon": "lock-access", "entity": true, "source": {"from": "deck.tokens_list", "sort": "-id"},
           "description": "A way in for Shortcuts or your scripts: to the commands of deck it lists, in the modules it names.",
           "empty": "No tokens yet: make one for a script or a service outside deck that calls its commands",
           "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Advanced", "dialog": "token", "create": "token"}}],
-          "columns": [
-            {"label": "Name", "bind": "name", "details": "reaches"},
-            {"label": "State", "bind": "revoked ? 'revoked' : 'live'", "format": "tag", "tone": "revoked ? 'muted' : 'ok'", "details": "'POST /api/commands/<command> with Authorization: Bearer <token>'"},
-            {"label": "What it writes", "bind": "trusted ? 'yours' : 'from outside'", "format": "tag", "tone": "trusted ? 'ok' : 'muted'"},
-            {"label": "Created", "bind": "created_at", "format": "relative"}
-          ],
+          "item": {"title": "name", "text": "reaches", "icon": "'lock-access'", "since": "created_at",
+            "meta": "revoked ? 'Revoked' : off ? 'Turned off' : trusted ? 'What it writes is yours' : 'What it writes is from outside'",
+            "details": "'POST /api/commands/<command> with Authorization: Bearer <token>'",
+            "tone": "revoked || off ? 'muted' : 'ok'"},
           "actions": [
-            {"verb": "trust", "confirm": true, "command": "deck.token_trust", "params": {"token": "=id", "trusted": "true"}, "when": "!revoked && !trusted"},
-            {"verb": "distrust", "command": "deck.token_trust", "params": {"token": "=id", "trusted": "false"}, "when": "!revoked && trusted"},
+            {"verb": "trust", "primary": true, "confirm": true, "command": "deck.token_trust", "params": {"token": "=id", "trusted": "true"}, "when": "!revoked && !trusted"},
+            {"verb": "distrust", "primary": true, "command": "deck.token_trust", "params": {"token": "=id", "trusted": "false"}, "when": "!revoked && trusted"},
+            {"verb": "rename", "command": "deck.token_rename", "params": {"token": "=id", "name": "=name"}, "input": "name", "when": "!revoked"},
+            {"verb": "turn_off", "command": "deck.token_switch", "params": {"token": "=id", "off": "true"}, "when": "!revoked && !off"},
+            {"verb": "turn_on", "command": "deck.token_switch", "params": {"token": "=id", "off": "false"}, "when": "!revoked && off"},
             {"verb": "revoke", "confirm": true, "command": "deck.token_revoke", "params": {"token": "=id"}, "when": "!revoked"},
             {"verb": "delete", "confirm": true, "command": "deck.token_delete", "params": {"token": "=id"}, "when": "revoked"}
           ]}

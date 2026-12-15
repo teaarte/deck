@@ -26,7 +26,7 @@ var verbs = map[string]button{
 	"remove": {"Remove", "trash"}, "delete": {"Delete", "trash"}, "download": {"Download", "download"},
 	"cancel": {"Cancel", "x"}, "archive": {"Archive", "archive"}, "tell": {"Tell it", "message"},
 	"reset_push": {"Reset the push key", "bell-x"}, "settings": {"Settings", "settings"}, "unarchive": {"Bring back", "archive-off"},
-	"revert": {"Back to this", "history"}, "save": {"Save", "device-floppy"}, "use": {"Use", "check"},
+	"revert": {"Back to this", "history"}, "save": {"Save", "device-floppy"}, "use": {"Use", "check"}, "wear": {"Wear", "palette"},
 	"trust": {"I checked it: trust", "shield-check"}, "distrust": {"Do not trust", "shield-x"},
 	"report": {"Report", "report-analytics"}, "rights": {"Rights", "shield-check"},
 	"later": {"Later", "clock"}, "add_today": {"Add for today", "plus"},

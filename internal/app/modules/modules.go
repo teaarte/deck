@@ -4,14 +4,15 @@ package modules
 
 import (
 	"context"
-	"deck2/internal/manifest"
 	"io"
 	"slices"
 
 	"deck2/internal/gateway"
 	"deck2/internal/home"
+	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
+	"deck2/internal/store/db"
 )
 
 // Service reads and writes the modules of a workspace as folders and files.
@@ -25,9 +26,11 @@ type Service struct {
 	Keep func(ctx context.Context, act registry.Actor, project, name, ctype string, body io.Reader) (int64, error)
 	// Lacks are the agents and models a manifest names that no machine of a workspace has.
 	Lacks func(ctx context.Context, workspace int64, m *manifest.Manifest) []string
+	// SaveManifest saves a module's manifest through its checks.
+	SaveManifest func(ctx context.Context, act registry.Actor, p db.Project, raw []byte, reason string, revertTo, ifRevision int64) (any, error)
 }
 
 // Commands are the commands of modules.
 func (s *Service) Commands() []*registry.Command {
-	return slices.Concat(s.startersCommands(), s.moduleZipCommands(), s.dataCommands(), s.libraryCommands())
+	return slices.Concat(s.startersCommands(), s.moduleZipCommands(), s.dataCommands(), s.libraryCommands(), s.renameCommands())
 }

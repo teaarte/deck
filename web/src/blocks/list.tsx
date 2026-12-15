@@ -15,6 +15,7 @@ import { actionIcon } from '../ui/actions/ActionButton';
 import { useVisibleActions } from '../ui/actions/useVisibleActions';
 import { Deki, useMascot } from '../ui/deki/Deki';
 import { Cover } from '../ui/Cover';
+import { EntityCard } from '../ui/EntityCard';
 import { Deadline } from '../ui/Deadline';
 import { Details } from '../ui/Details';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -31,14 +32,16 @@ import { useRoute } from '../app/router';
 export type Item = NonNullable<Data['items']>[number];
 
 // list draws items: a title with its icon in the color of its tone, text, meta, time, details, questions and buttons;
-// as cards, a board, one at a time with focus, or chips when no item has words under its title and each one button.
-export const listPlain = plain<{ cards?: boolean; focus?: boolean }>('list', (p, d) => <Listed cards={p.cards} focus={p.focus} d={d} />, {
+// as cards, the cards of entities, a board, one at a time with focus, or chips when no item has words under its title
+// and each one button.
+export const listPlain = plain<{ cards?: boolean; focus?: boolean; entity?: boolean }>('list', (p, d) => <Listed cards={p.cards} focus={p.focus} entity={p.entity} d={d} />, {
   empty: (p, d) => (p.focus ? <Done text={d.empty} /> : undefined),
-  bare: (p, d) => (p.focus ? 'plain' : !p.cards && !d?.board && !!d?.items?.length && d.items.every(chip) ? 'row' : undefined),
+  bare: (p, d) => (p.focus ? 'plain' : !p.cards && !p.entity && !d?.board && !!d?.items?.length && d.items.every(chip) ? 'row' : undefined),
 });
 
-function Listed({ cards, focus, d }: { cards?: boolean; focus?: boolean; d: Data }) {
+function Listed({ cards, focus, entity, d }: { cards?: boolean; focus?: boolean; entity?: boolean; d: Data }) {
   const items = d.items ?? [];
+  if (entity) return <Items items={items} entity />;
   if (d.board) return <Board board={d.board} items={items} />;
   if (focus) return <Focus items={items} empty={d.empty} />;
   if (!cards && items.every(chip)) return <Chips items={items} />;
@@ -111,10 +114,12 @@ function Moving({ id, act, field, to, refused, onBack, onSaid, children }: {
   );
 }
 
-function Items({ items, cards }: { items: Item[]; cards?: boolean }) {
+function Items({ items, cards, entity }: { items: Item[]; cards?: boolean; entity?: boolean }) {
   // Items look alike: when one wears a cover, one without gets the placeholder of its letter; a line wears it small.
   const lettered = items.some((it) => it.cover);
-  const line = (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} lettered={lettered} small={!cards} />;
+  const line = entity ? (it: Item, i: number) => <EntityCard key={show(it.id) || i} it={it} head={<EntityHead it={it} />} quiet={i > 0} />
+    : (it: Item, i: number) => <Line key={show(it.id) || i} it={it} quiet={i > 0} lettered={lettered} small={!cards} />;
+  cards = cards || entity;
   if (items.some((it) => it.group)) return <Groups items={items} cards={cards} line={line} />;
   if (cards) return <div className={s.cards} data-cards>{items.map(line)}</div>;
   return <Virtual items={items} row={56} gap={0} className={s.items} render={line} />;
@@ -283,6 +288,30 @@ export function Line({ it, big, quiet, max, later, lettered, small }: { it: Item
         ) : <Actions actions={rest} max={max ?? (big ? 4 : 3)} quiet={quiet} />}
       </div>
     </div>
+  );
+}
+
+// EntityHead is the top of an entity's card: its icon, name and marks, its state and what it serves.
+function EntityHead({ it }: { it: Item }) {
+  const meta = [it.meta, site(opener(it.actions)?.url)].filter(Boolean).join(' · ');
+  return (
+    <Group gap="xs" wrap="nowrap" align="flex-start" data-entity-head>
+      {mark(it)}
+      <Stack gap="3xs" miw={0} className="deck-grow">
+        <Group gap="xs" wrap="wrap" className={s.titleRow}>
+          <Text className={s.itemTitle}>{it.title}</Text>
+          {it.marks?.map((m, i) => <Pill key={i} mark={m} />)}
+        </Group>
+        {it.text && <Text size="sm" c="var(--deck-text-2)" className="deck-pre" data-state>{it.text}</Text>}
+        {(meta || it.since) && (
+          <Group gap="xs" wrap="wrap">
+            {it.since && <Since at={it.since} />}
+            {meta && <Text size="xs" c="dimmed" className={s.meta}>{meta}</Text>}
+          </Group>
+        )}
+        {!!it.logos?.length && <Logos names={it.logos} />}
+      </Stack>
+    </Group>
   );
 }
 

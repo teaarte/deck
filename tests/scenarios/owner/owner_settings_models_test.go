@@ -112,7 +112,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 
 	var marks map[string]any
 	for _, a := range cards["router"].Actions {
-		if a["verb"] == "open" && a["screen"] == "settings" {
+		if a["verb"] == "models" && a["screen"] == "settings" {
 			marks = a
 		}
 	}

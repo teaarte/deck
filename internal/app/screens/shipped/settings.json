@@ -104,7 +104,7 @@
           ]},
         {"type": "tabs", "tabs": [
           {"title": "Accounts", "icon": "users", "blocks": [
-            {"type": "list", "title": "Accounts", "icon": "users", "cards": true, "source": {"from": "deck.models_list", "rows": "accounts"},
+            {"type": "list", "title": "Accounts", "icon": "users", "entity": true, "source": {"from": "deck.models_list", "rows": "accounts"},
               "empty": "No accounts yet: Add an account",
               "item": {"title": "title", "text": "by == 'cli' && status == 'ok' ? join(['Signed in', line], ' · ') : line", "meta": "serves", "logo": "logo", "logos": "logos", "marks": "quotas ?? nil",
                 "group": "{'claude-code': 'Claude Code', 'codex': 'Codex', 'agent': 'Agents', 'api': 'Model APIs', 'service': 'Services'}[group]",
@@ -112,7 +112,7 @@
                 "tone": "status == 'error' ? 'error' : status == 'ok' ? 'ok' : status == 'off' ? 'muted' : by == 'key' && status == '' ? nil : 'warn'"},
               "actions": [
                 {"verb": "sign_in", "primary": true, "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": "=name", "agent": "=agent"}, "when": "by == 'cli' && status in ['needs_login', '', 'error']"},
-                {"verb": "open", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "of": "=title"}},
+                {"verb": "models", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "of": "=title"}},
                 {"label": "Give it work", "icon": "route", "command": "deck.assignment_set", "input": "assignments", "options": "=give", "groups": "=give_groups", "notes": "=give_notes", "when": "len(give) > 0 && status != 'off'"},
                 {"label": "Used by", "icon": "list-details", "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "used", "used": "=name"}},
                 {"label": "Runs", "icon": "history", "screen": "schedule", "params": {"tab": "Runs", "model": "=name"}},
@@ -122,7 +122,7 @@
                 {"label": "Add a model", "icon": "plus", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "model", "connection": "=name"}, "when": "by == 'key'"},
                 {"label": "Add a model", "icon": "plus", "screen": "settings", "params": {"tab": "Models", "sub": "All models", "dialog": "model", "agent": "=name"}, "when": "by == 'acp'"},
                 {"verb": "edit", "screen": "settings", "params": {"tab": "Models", "sub": "Accounts", "dialog": "connections", "name": "=name", "api": "=connection.api", "url": "=connection.url", "local": "=connection.local", "node": "=connection.node ?? ''"}, "when": "by == 'key'"},
-                {"label": "Rename", "icon": "pencil", "command": "deck.account_rename", "params": {"name": "=name"}, "input": "title"},
+                {"verb": "rename", "command": "deck.account_rename", "params": {"name": "=name"}, "input": "title"},
                 {"verb": "turn_off", "command": "deck.account_switch", "params": {"name": "=name", "off": "true"}, "when": "status != 'off'"},
                 {"verb": "turn_on", "command": "deck.account_switch", "params": {"name": "=name", "off": "false"}, "when": "status == 'off'"},
                 {"verb": "remove", "confirm": true, "command": "deck.account_delete", "params": {"name": "=name"}}

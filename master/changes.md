@@ -1907,3 +1907,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-15: `deck.processes_list` takes `state: "failed"` for every failed run: failed, cut by a restart or done off
   its schema, the runs `deck.health_list` counts a module failing by.
   Modules: nothing.
+- 2026-12-15: a button may name the verb `rename` (label "Rename", a pencil), and the buttons of the verbs `rename`,
+  `turn_off`, `turn_on`, `remove`, `delete` and `revoke` carry a role (`rename`, `off`, `remove`) the client reads on
+  the card of an entity deck keeps (an account, a module, a theme, a token).
+  Modules: a button labelled "Rename" may name `"verb": "rename"` instead; nothing else.

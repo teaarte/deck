@@ -311,3 +311,21 @@ func number(v any) (float64, bool) {
 	}
 	return 0, false
 }
+
+// entity orders the buttons of an entity's card: its main button, then rename, off and remove, then the rest.
+// spec: SCR-045, DSCR-040
+func entity(acts []any) []any {
+	place := func(a any) int {
+		switch a := a.(type) {
+		case *manifest.Press:
+			return manifest.EntityPlace(a.Verb, a.Primary)
+		case map[string]any:
+			verb, _ := a["verb"].(string)
+			primary, _ := a["primary"].(bool)
+			return manifest.EntityPlace(verb, primary)
+		}
+		return manifest.EntityPlace("", false)
+	}
+	slices.SortStableFunc(acts, func(x, y any) int { return place(x) - place(y) })
+	return acts
+}

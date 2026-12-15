@@ -3,6 +3,7 @@ package manifest
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 )
 
 // button is the label of a built-in button and the Tabler icon it wears without a label of its own.
@@ -29,7 +30,7 @@ var verbs = map[string]button{
 	"trust": {"I checked it: trust", "shield-check"}, "distrust": {"Do not trust", "shield-x"},
 	"report": {"Report", "report-analytics"}, "rights": {"Rights", "shield-check"},
 	"later": {"Later", "clock"}, "add_today": {"Add for today", "plus"},
-	"allow_all": {"Allow all", "checks"}, "auto_off": {"Turn off", "bolt-off"},
+	"allow_all": {"Allow all", "checks"}, "auto_off": {"Turn off", "bolt-off"}, "rename": {"Rename", "pencil"},
 	"add": {"Add", "plus"},
 }
 
@@ -37,9 +38,26 @@ var verbs = map[string]button{
 var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
 
 // roles say what the client does with a verb's button: opens a row's opener, always the yes for good, resumes a message
-// that may go empty, aside an ask's Later, follows opens its run, all the yes to a stack of asks, manual ends auto mode.
+// that may go empty, aside an ask's Later, follows opens its run, all the yes to a stack of asks, manual ends auto mode;
+// rename, off and remove head the "…" of an entity's card, in the order of entityRoles.
 var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside", "run_again": "follows",
-	"allow_all": "all", "auto_off": "manual"}
+	"allow_all": "all", "auto_off": "manual", "rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove",
+	"delete": "remove", "revoke": "remove"}
+
+// entityRoles are the roles every entity's card has, in the order its "…" holds them. spec: SCR-045
+var entityRoles = []string{"rename", "off", "remove"}
+
+// EntityPlace is where a button of a verb stands on an entity's card: 0 the main button, a primary, then 1 to 3 by
+// entityRoles, then 4 for the rest.
+func EntityPlace(verb string, primary bool) int {
+	if primary {
+		return 0
+	}
+	if i := slices.Index(entityRoles, roles[verb]); i >= 0 {
+		return i + 1
+	}
+	return len(entityRoles) + 1
+}
 
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.
 func Verb(ws map[string]string, name string) (label, icon string) {

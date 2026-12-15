@@ -407,3 +407,12 @@ button.pill:hover {
     white-space: nowrap;
   }
 }
+
+/* An entity's card: its head beside its main button and its "…". */
+.entity {
+  min-width: 0;
+
+  & > .body {
+    min-width: 0;
+  }
+}

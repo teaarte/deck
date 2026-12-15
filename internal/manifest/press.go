@@ -46,6 +46,8 @@ type Press struct {
 	Draft string `json:"draft,omitempty"`
 	// Browser is the step of the browser around the call.
 	Browser string `json:"browser,omitempty"`
+	// Greyed is why an entity cannot do what the button does; the button stands greyed and calls nothing.
+	Greyed string `json:"greyed,omitempty"`
 }
 
 // Open is the button of verb open that moves to a screen, with the record it shows when not zero.

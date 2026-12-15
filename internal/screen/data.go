@@ -363,6 +363,9 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 				acts = append(acts, given(v)...)
 			}
 		}
+		if b.Entity {
+			acts = entity(acts)
+		}
 		line := protocol.Item{ID: it["_id"], Actions: acts}
 		if b.Item.Marks != "" && r.deck() {
 			if v, err := r.eval(b.Item.Marks, it); err == nil && v != nil {

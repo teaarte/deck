@@ -1,4 +1,4 @@
-import { invoke, fetchFile, saveBlob, type Effect } from '../lib/api';
+import { invoke, fetchFile, saveBlob, upload, type Effect } from '../lib/api';
 import type { Action } from '../lib/catalog.gen';
 import { openTopic } from '../chat/chatStore';
 import { go } from '../app/router';
@@ -9,7 +9,7 @@ import { pushStep } from '../settings/push';
 export interface Done { result?: unknown; effect?: Effect }
 
 // act does what a pressed button means and gives the answer of its call, made with the key of the press; a failed call
-// throws; a button naming a step of the browser takes it around its call. A chat button opens its topic, a new one with its draft in the input, a download button downloads its file, a following one opens the run it started.
+// throws; a button naming a step of the browser takes it around its call, a picture's before it. A chat button opens its topic, a new one with its draft in the input, a download button downloads its file, a following one opens the run it started.
 export async function act(c: Action, key?: string): Promise<Done> {
   if (c.chat && !c.command && !c.screen) {
     openTopic('new', c.draft);
@@ -20,6 +20,13 @@ export async function act(c: Action, key?: string): Promise<Done> {
     go({ project: c.project || undefined, screen: c.screen, record: c.record, params: params && Object.keys(params).length ? params : undefined });
     return {};
   }
+  if (c.browser === 'picture') {
+    const file = await picked();
+    if (!file) return {};
+    const [f] = await upload('master', [file]);
+    const scheme = document.documentElement.getAttribute('data-mantine-color-scheme') === 'dark' ? 'dark' : 'light';
+    c = { ...c, params: { ...c.params, file: String(f.id), scheme } };
+  }
   const step = pushStep(c.browser, async () => (await invoke<{ key: string }>('deck.push_key_get', {})).data.key);
   const { data, effect } = await step((extra) => invoke(c.command!, { ...c.params, ...extra }, key));
   const done = { result: data, effect };
@@ -29,6 +36,18 @@ export async function act(c: Action, key?: string): Promise<Done> {
   if (c.chat && o.topic) openTopic(o.topic);
   if (c.download && o.file) saveBlob(await fetchFile('/api/files/' + o.file.id), o.file.name);
   return done;
+}
+
+// picked is the picture the owner picks by the browser's file picker; none when the picker closes without one.
+function picked(): Promise<File | undefined> {
+  return new Promise((done) => {
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+    const end = (f?: File) => { input.remove(); done(f); };
+    input.addEventListener('change', () => end(input.files?.[0]));
+    input.addEventListener('cancel', () => end());
+    document.body.append(input);
+    input.click();
+  });
 }
 
 // LINE is how long the line of a result a press ends with is at most.

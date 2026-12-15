@@ -376,17 +376,14 @@
           "description": "Themes you turned off: Look does not offer them until you turn them on.",
           "item": {"title": "title", "icon": "'palette-off'", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil", "tone": "'muted'", "actions": "actions"}},
         {"type": "actions", "title": "Wallpaper", "icon": "photo", "actions": [
-          {"label": "Upload a wallpaper", "icon": "photo-up", "screen": "settings", "params": {"tab": "Look", "dialog": "wallpaper"}},
+          {"label": "Upload a wallpaper", "icon": "photo-up", "command": "deck.theme_image_set", "params": {"slot": "backdrop"}, "browser": "picture"},
           {"label": "Draw a wallpaper", "icon": "photo", "chat": true, "draft": "Draw a wallpaper for the theme in use: "}
         ]},
         {"type": "actions", "title": "With Deki", "icon": "sparkles", "actions": [
           {"label": "Create a new theme", "icon": "palette", "chat": true, "draft": "Create a new theme of deck: "},
           {"label": "Edit the mascot", "icon": "brush", "chat": true, "draft": "Change your look, the mascot of deck, in all six states: "},
           {"label": "Draw the missing covers for this theme", "icon": "sparkles", "chat": true, "draft": "Draw the covers the modules lack in the theme in use."}
-        ]},
-        {"type": "dialog", "name": "wallpaper", "title": "Upload a wallpaper", "icon": "photo-up", "button": false, "blocks": [
-          {"type": "form", "command": "deck.theme_image_set", "description": "Your picture behind the desktop and every screen in the theme in use, for its light or dark scheme.",
-            "values": {"slot": "backdrop", "remove": "=false"}, "fixed": ["slot", "remove"]}]}
+        ]}
       ]},
       {"title": "Advanced", "icon": "adjustments", "blocks": [
         {"type": "table", "title": "deck", "icon": "info-circle", "source": {"from": "deck.health_list", "where": "subject == 'update'"},

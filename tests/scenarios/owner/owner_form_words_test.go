@@ -123,7 +123,7 @@ func TestDecksFormsSayTitlesNotKeys(t *testing.T) {
 		}
 	}
 	for _, want := range []string{"deck.folder_add", "deck.secret_set", "deck.model_set", "deck.connection_set", "deck.agent_set",
-		"deck.assignment_set", "deck.project_cover_set", "deck.theme_image_set", "deck.project_import", "deck.token_create",
+		"deck.assignment_set", "deck.project_cover_set", "deck.project_import", "deck.token_create",
 		"deck.pair_link", "deck.device_approve", "deck.agent_login_finish", "deck.trigger_pause", "deck.project_pause"} {
 		if !seen[want] {
 			t.Errorf("no form of %s was read: %v", want, slices.Sorted(maps.Keys(seen)))

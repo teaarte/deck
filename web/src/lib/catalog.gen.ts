@@ -180,9 +180,9 @@ export interface Action {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -672,9 +672,9 @@ export interface Action1 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -777,9 +777,9 @@ export interface Action2 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -963,9 +963,9 @@ export interface Action3 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1068,9 +1068,9 @@ export interface Action4 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -1206,9 +1206,9 @@ export interface Action5 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1311,9 +1311,9 @@ export interface Action6 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema
@@ -1770,9 +1770,9 @@ export interface Action7 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1875,9 +1875,9 @@ export interface Action8 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * A button: a command call, a move to a screen or a site in a new tab. verb names a built-in label the client translates.
@@ -1980,9 +1980,9 @@ export interface Action9 {
    */
   download?: boolean;
   /**
-   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through.
+   * A step of the browser around the call: push_on asks the browser's permission, subscribes it to pushes by deck's key and gives the command the subscription (endpoint, p256dh, auth); push_off ends the browser's subscription once the call went through; picture asks for a picture by the browser's file picker, uploads it and gives the command it as file and the device's scheme as scheme, no call when none is picked.
    */
-  browser?: "push_on" | "push_off";
+  browser?: "push_on" | "push_off" | "picture";
 }
 /**
  * This interface was referenced by `Catalog`'s JSON-Schema

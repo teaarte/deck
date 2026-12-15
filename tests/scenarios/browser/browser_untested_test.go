@@ -84,7 +84,7 @@ func TestRealBrowserTheCardsRefresh(t *testing.T) {
 }
 
 // TestRealBrowserTheLookOffersDeki: the Look's buttons of Deki open the chat with their draft in its input and send
-// nothing, and its upload opens the wallpaper's dialog. spec: DSCR-024
+// nothing. spec: DSCR-024
 func TestRealBrowserTheLookOffersDeki(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -104,8 +104,6 @@ func TestRealBrowserTheLookOffersDeki(t *testing.T) {
 	if got := b.eval(`[window.sent, document.querySelectorAll('[data-chat-panel] [data-message-id]').length].join(' ')`); got != "0 0" {
 		t.Fatalf("the press sends nothing and the new topic has no message: %s", got)
 	}
-	b.eval(`(` + buttons + `.find((x) => x.innerText.trim() === 'Upload a wallpaper').click(), '')`)
-	b.until("the wallpaper's dialog", `[...document.querySelectorAll('[role=dialog]')].some((x) => x.innerText.includes('Upload a wallpaper') && x.querySelector('[data-field]'))`)
 }
 
 // TestRealBrowserTheChatSuggests: a new topic on a module's screen suggests its commands the owner may give without

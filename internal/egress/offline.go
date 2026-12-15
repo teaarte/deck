@@ -56,23 +56,15 @@ func dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	if offline(addr, ips) {
 		return nil, &net.OpError{Op: "dial", Net: network, Err: errOffline}
 	}
-	end := time.Now().Add(10 * time.Second)
-	for i, ip := range ips {
+	// Each address gets its share of one bound, at least 2 s, so a dead first one leaves time for the next.
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	share := max(10*time.Second/time.Duration(len(ips)), 2*time.Second)
+	for _, ip := range ips {
 		var c net.Conn
-		if c, err = (&net.Dialer{Deadline: partial(end, len(ips)-i)}).DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port)); err == nil {
+		if c, err = (&net.Dialer{Timeout: share}).DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port)); err == nil {
 			return c, nil
 		}
 	}
 	return nil, err
-}
-
-// partial is the deadline of one of left addresses to dial before end: an even share of what remains, at least 2 s,
-// as Go's own dialer splits it.
-func partial(end time.Time, left int) time.Time {
-	remains := time.Until(end)
-	share := remains / time.Duration(left)
-	if share < 2*time.Second {
-		share = min(2*time.Second, remains)
-	}
-	return time.Now().Add(share)
 }

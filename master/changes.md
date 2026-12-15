@@ -1887,7 +1887,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   kept to undo them) and its documents (every revision) hold in the base, and its `size` counts them.
   Modules: nothing.
 - 2026-12-15: a step after a run that did not start is deck's note in the owner's words, "<module's title> did not go
-  on: <why>"; the process, the commands and the refusal are the note's `details` in `deck.feed_list`. Modules: nothing.
+  on: <why>"; the process, the commands and the refusal are the note's `details` in `deck.feed_list`.
+  Modules: nothing.
 - 2026-12-15: the terms of keeping (`keep_*`) are the workspace's only: `setting_set` with `project` refuses a `keep_`
   setting and sets only a module's daily budgets (`budget_tokens`, `budget_usd`); `settings_list` with `project` lists
   only those. The update removed every module's own term (`keep_undo_days`, `keep_trigger_runs`, `keep_deleted_days`,

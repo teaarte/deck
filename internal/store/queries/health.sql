@@ -13,8 +13,11 @@ WHERE subject = sqlc.arg(subject) AND (workspace_id IS NULL OR workspace_id = sq
 
 
 -- name: ListHealth :many
-SELECT sqlc.embed(h), CAST(coalesce(p.name, '') AS TEXT) AS project FROM health h LEFT JOIN project p ON p.id = h.project_id
-WHERE h.workspace_id IS NULL OR h.workspace_id = ?
+-- title is the name the owner gave the account a row names (settings.Title), read in the same query.
+SELECT sqlc.embed(h), CAST(coalesce(p.name, '') AS TEXT) AS project, CAST(coalesce(t.value, '') AS TEXT) AS title
+FROM health h LEFT JOIN project p ON p.id = h.project_id
+LEFT JOIN setting t ON t.workspace_id = coalesce(h.workspace_id, sqlc.narg(workspace_id)) AND t.key = 'title:' || substr(h.subject, instr(h.subject, ':') + 1)
+WHERE h.workspace_id IS NULL OR h.workspace_id = sqlc.narg(workspace_id)
 ORDER BY h.subject;
 
 

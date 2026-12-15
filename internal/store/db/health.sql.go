@@ -89,16 +89,20 @@ func (q *Queries) GetHealthAt(ctx context.Context, arg GetHealthAtParams) (Healt
 }
 
 const listHealth = `-- name: ListHealth :many
-SELECT h.subject, h.workspace_id, h.project_id, h.status, h.error, h.version, h.verdict, h.speed, h.updated_at, h.seen_at, CAST(coalesce(p.name, '') AS TEXT) AS project FROM health h LEFT JOIN project p ON p.id = h.project_id
-WHERE h.workspace_id IS NULL OR h.workspace_id = ?
+SELECT h.subject, h.workspace_id, h.project_id, h.status, h.error, h.version, h.verdict, h.speed, h.updated_at, h.seen_at, CAST(coalesce(p.name, '') AS TEXT) AS project, CAST(coalesce(t.value, '') AS TEXT) AS title
+FROM health h LEFT JOIN project p ON p.id = h.project_id
+LEFT JOIN setting t ON t.workspace_id = coalesce(h.workspace_id, ?1) AND t.key = 'title:' || substr(h.subject, instr(h.subject, ':') + 1)
+WHERE h.workspace_id IS NULL OR h.workspace_id = ?1
 ORDER BY h.subject
 `
 
 type ListHealthRow struct {
 	Health  Health
 	Project string
+	Title   string
 }
 
+// title is the name the owner gave the account a row names (settings.Title), read in the same query.
 func (q *Queries) ListHealth(ctx context.Context, workspaceID sql.NullInt64) ([]ListHealthRow, error) {
 	rows, err := q.db.QueryContext(ctx, listHealth, workspaceID)
 	if err != nil {
@@ -120,6 +124,7 @@ func (q *Queries) ListHealth(ctx context.Context, workspaceID sql.NullInt64) ([]
 			&i.Health.UpdatedAt,
 			&i.Health.SeenAt,
 			&i.Project,
+			&i.Title,
 		); err != nil {
 			return nil, err
 		}

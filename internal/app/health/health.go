@@ -16,7 +16,6 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
-	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
@@ -45,6 +44,8 @@ type healthRow struct {
 	Seen bool `json:"seen"`
 	// Kind is what the row is of, the start of its subject: provider, model, command, trigger, secret, ….
 	Kind kind `json:"kind"`
+	// named is the name the owner gave the account the row names, read with the row.
+	named string
 }
 
 // kind is the kind of a health row, one of health.Kinds.
@@ -132,9 +133,13 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	for _, r := range rows {
 		r.Error, r.Text = manifest.TrText(ws, r.Error), manifest.TrText(ws, r.Text)
 		if _, ok := titles[r.Project]; !ok {
-			titles[r.Project] = s.titles(ctx, act.Workspace, byName[r.Project], ws)
+			titles[r.Project] = s.titles(ctx, byName[r.Project], ws)
 		}
 		r.Title = titles[r.Project](string(r.Kind), health.Name(r.Subject))
+		// spec: MDL-045
+		if r.Kind == health.OfKey || r.Kind == health.OfConnection || r.Kind == health.OfProvider {
+			r.Title = cmp.Or(r.named, r.Title)
+		}
 		if r.Title == "" {
 			r.Title = manifest.Tr(ws, r.Subject)
 		}
@@ -161,17 +166,11 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	return out, nil
 }
 
-// titles names what a check of a project checks by the titles of its manifest, in the owner's language; deck's rows of
-// an account by the name the owner gave it. spec: MDL-045
-func (s *Service) titles(ctx context.Context, workspace int64, p db.Project, ws map[string]string) func(kind, name string) string {
+// titles names what a check of a project checks by the titles of its manifest, in the owner's language.
+func (s *Service) titles(ctx context.Context, p db.Project, ws map[string]string) func(kind, name string) string {
 	m, err := docs.Manifest(ctx, s.St.Q, p)
 	if p.ID == 0 || err != nil {
-		return func(kind, name string) string {
-			if kind == health.OfKey || kind == health.OfConnection || kind == health.OfProvider {
-				return cmp.Or(settings.Title(ctx, s.St.Q, workspace, name), name)
-			}
-			return name
-		}
+		return func(_, name string) string { return name }
 	}
 	mws := manifest.Words(ws, m, registry.Lang(ctx))
 	return func(kind, name string) string {
@@ -218,7 +217,7 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in healthListIn)
 			continue
 		}
 		row := healthRow{Subject: h.Subject, Project: hr.Project, Status: h.Status, Error: h.Error, Version: h.Version,
-			Verdict: h.Verdict, Speed: h.Speed, UpdatedAt: h.UpdatedAt, SelfCheck: checked[h.Subject], Seen: health.Seen(h), Kind: kind(health.Kind(h.Subject))}
+			Verdict: h.Verdict, Speed: h.Speed, UpdatedAt: h.UpdatedAt, SelfCheck: checked[h.Subject], Seen: health.Seen(h), Kind: kind(health.Kind(h.Subject)), named: hr.Title}
 		// The column error of an ok row holds its note; of a failing row, the failure and the details under it.
 		if h.Status == health.OK {
 			row.Text, row.Error = h.Error, ""

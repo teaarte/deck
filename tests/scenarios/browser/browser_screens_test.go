@@ -197,19 +197,20 @@ func TestRealBrowserSettings(t *testing.T) {
 
 	tab("Health")
 	b.until("what is broken first on Health, every check behind a button", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Broken now')) && document.querySelector('[data-dialog-open="checks"]') && ![...document.querySelectorAll('[data-block]')].some((x) => x.offsetParent && x.innerText.includes('Everything deck checks'))`)
-	b.shot("settings-health")
-	tab("Models")
-	card := `document.querySelector('[data-entity="goose"]')`
-	b.until("the accounts with the agent whose version fails", card+`?.offsetParent`)
-	b.eval(`(` + card + `.querySelector('[data-entity-head]').click(), '')`)
-	agent := `document.querySelector('[data-entity-details="goose"]')`
-	b.until("a press on its card opens its details", agent+` && `+agent+`.querySelector('[data-details]')`)
+	// An agent no model runs in is no account: its failing version shows on Health, the whole error under details.
+	agent := `[...document.querySelectorAll('[data-item]')].find((x) => x.innerText.includes('The agent') && x.innerText.toLowerCase().includes('goose'))`
+	b.until("the agent whose version fails among what is broken", agent+`?.querySelector('[data-details]')`)
+	if got := b.eval(`String(` + agent + `.innerText.includes('See the details, or ask Deki') && !` + agent + `.innerText.includes('Models'))`); got != "true" {
+		t.Fatalf("the hint of an agent sends the owner to its details, not to Models: %s", b.eval(agent+`.innerText`))
+	}
 	if got := b.eval(`String(` + agent + `.querySelector('[data-details]').getAttribute('aria-expanded'))`); got != "false" {
-		t.Fatal("the whole error of an account waits under its details")
+		t.Fatal("the whole error of the agent waits under its details")
 	}
 	b.eval(`(` + agent + `.querySelector('[data-details]').click(), '')`)
 	b.until("the whole error on demand", agent+`.querySelector('[data-details][aria-expanded=true]') && `+agent+`.innerText.includes('exit status 1')`)
-	b.shot("settings-agents")
+	b.shot("settings-health")
+	tab("Models")
+	b.until("the accounts, with no card of an agent no model runs in", `document.querySelector('[data-dialog-open="account"]') && !document.querySelector('[data-entity="goose"]')`)
 
 	// The wizard: pick Claude Code, add the account it names when its first login is signed in, then sign in to it in
 	// its own dialog, where the link comes.

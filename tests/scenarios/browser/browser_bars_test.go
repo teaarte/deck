@@ -90,6 +90,7 @@ func TestRealBrowserSpendWithNothingPaidDrawsNoChart(t *testing.T) {
 	if ticks == "" || strings.Contains(ticks, "2026") || strings.Contains(ticks, "/") {
 		t.Fatalf("the days say short dates: %q", ticks)
 	}
+	b.unfold("By account and model")
 	b.until("an account's line says its tokens and runs", `[...document.querySelectorAll('[data-main] [data-block]')].some((x) => /tokens · \d+ runs?/.test(x.innerText))`)
 	b.shot("spend-paid")
 }

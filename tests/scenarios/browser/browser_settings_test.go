@@ -30,6 +30,7 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 	b.shot("project-settings")
 	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('Access')).click(), '')`)
 	b.until("the folders and secrets of the project", `[...document.querySelectorAll('button')].some((x) => x.textContent.includes('Add a folder'))`)
+	b.unfold("Tools")
 	b.until("its tools, read when their tab shows", `[...document.querySelectorAll('tr')].some((r) => r.innerText.includes('notes.post'))`)
 	b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.textContent.includes('General')).click(), '')`)
 	b.eval(pressIn(item, "pause"))

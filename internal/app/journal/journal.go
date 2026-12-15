@@ -261,7 +261,7 @@ func counted(ws map[string]string, s spent, runs int64) string {
 	if runs == 1 {
 		run = manifest.TrText(ws, "1 run")
 	}
-	return s.sum() + " · " + manifest.TrText(ws, compact(s.tokens)+" tokens") + " · " + run
+	return s.sum() + " · " + manifest.TrText(ws, fmt.Sprintf("%s tokens", compact(s.tokens))) + " · " + run
 }
 
 // compact is a count of tokens in short, such as 33.6M.

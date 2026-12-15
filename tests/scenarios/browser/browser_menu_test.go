@@ -90,9 +90,7 @@ func TestRealBrowserCards(t *testing.T) {
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	b.eval(`(document.querySelector('[data-app=plain]').click(), '')`)
 	b.until("a tile opens its module, the module in the dock", `location.hash.startsWith('#/p/plain/') && document.querySelector('[data-dock-active="plain"][aria-current=page]')`)
-	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
-	b.until("the module's settings in its menu", `document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]')`)
-	b.eval(`(document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]').click(), '')`)
+	// A module of no screen of its own opens on its settings, which offer no menu of Settings.
 	b.until("its settings", `location.hash === '#/p/plain/settings' && document.querySelector('[data-module-head]')`)
 	covers := `[...document.querySelectorAll('[data-item] button')].find((x) => x.offsetParent && x.innerText.trim() === 'Covers')`
 	b.until("a module has one button of its covers", covers+` && ![...document.querySelectorAll('[data-block]')].some((x) => x.matches('[data-fold]') && x.innerText.includes('Covers'))`)

@@ -909,6 +909,42 @@ func (q *Queries) SetProcessRead(ctx context.Context, arg SetProcessReadParams) 
 	return err
 }
 
+const sizeWorkspaceDocuments = `-- name: SizeWorkspaceDocuments :many
+SELECT d.project_id, CAST(coalesce(sum(length(CAST(r.text AS BLOB))), 0) AS INTEGER) AS size
+FROM document d JOIN document_revision r ON r.document_id = d.id
+WHERE d.workspace_id = ?1 AND d.project_id IS NOT NULL
+GROUP BY d.project_id
+`
+
+type SizeWorkspaceDocumentsRow struct {
+	ProjectID sql.NullInt64
+	Size      int64
+}
+
+// The bytes the documents of each module of a workspace hold, every revision and the deleted ones until they go.
+func (q *Queries) SizeWorkspaceDocuments(ctx context.Context, workspaceID int64) ([]SizeWorkspaceDocumentsRow, error) {
+	rows, err := q.db.QueryContext(ctx, sizeWorkspaceDocuments, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SizeWorkspaceDocumentsRow
+	for rows.Next() {
+		var i SizeWorkspaceDocumentsRow
+		if err := rows.Scan(&i.ProjectID, &i.Size); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const skillAuthors = `-- name: SkillAuthors :many
 SELECT d.name, CAST(EXISTS (SELECT 1 FROM document_revision r WHERE r.document_id = d.id AND r.author = 'owner') AS INTEGER) AS owned
 FROM document d

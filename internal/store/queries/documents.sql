@@ -179,3 +179,11 @@ SELECT EXISTS (SELECT 1 FROM process_read r JOIN process p ON p.id = r.process_i
 -- A document deleted past its term of keeping goes with its revisions.
 DELETE FROM document WHERE workspace_id = sqlc.arg(workspace_id) AND project_id IS sqlc.narg(project_id)
   AND deleted_at IS NOT NULL AND deleted_at < CAST(sqlc.arg(before) AS TEXT);
+
+
+-- name: SizeWorkspaceDocuments :many
+-- The bytes the documents of each module of a workspace hold, every revision and the deleted ones until they go.
+SELECT d.project_id, CAST(coalesce(sum(length(CAST(r.text AS BLOB))), 0) AS INTEGER) AS size
+FROM document d JOIN document_revision r ON r.document_id = d.id
+WHERE d.workspace_id = sqlc.arg(workspace_id) AND d.project_id IS NOT NULL
+GROUP BY d.project_id;

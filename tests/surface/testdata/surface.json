@@ -7927,6 +7927,9 @@
             "caches": {
               "type": "integer"
             },
+            "documents": {
+              "type": "integer"
+            },
             "files": {
               "type": "integer"
             },
@@ -7942,6 +7945,9 @@
             "project": {
               "type": "string"
             },
+            "records": {
+              "type": "integer"
+            },
             "size": {
               "type": "integer"
             },
@@ -7951,9 +7957,11 @@
           },
           "required": [
             "caches",
+            "documents",
             "files",
             "folder",
             "part",
+            "records",
             "size",
             "title"
           ],

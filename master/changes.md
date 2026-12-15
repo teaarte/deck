@@ -1883,3 +1883,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.assignment_set`, `deck.model_set`, `deck.right_revoke` and the fields of pictures and tokens say Deki, and the
   note of an incident the master does not take says "Deki did not take it".
   Modules: nothing.
+- 2026-12-15: `deck.disk_list` gives a module's row `records` and `documents`, the bytes its records (with the copies
+  kept to undo them) and its documents (every revision) hold in the base, and its `size` counts them.
+  Modules: nothing.

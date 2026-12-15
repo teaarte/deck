@@ -7,7 +7,9 @@
     {"type": "card", "title": "Space on the disk", "icon": "database", "span": "full", "source": {"from": "deck.disk_list"},
       "fields": [
         {"label": "Size", "bind": "size", "format": "bytes"},
-        {"label": "Files", "bind": "files", "format": "bytes"},
+        {"label": "Records", "bind": "records > 0 ? records : nil", "format": "bytes"},
+        {"label": "Documents", "bind": "documents > 0 ? documents : nil", "format": "bytes"},
+        {"label": "Attachments", "bind": "files > 0 ? files : nil", "format": "bytes"},
         {"label": "Folder", "bind": "folder", "format": "bytes"},
         {"label": "Caches", "bind": "caches > 0 ? caches : nil", "format": "bytes"}
       ]},

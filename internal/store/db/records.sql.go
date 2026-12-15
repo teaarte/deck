@@ -422,6 +422,43 @@ func (q *Queries) RecordsMark(ctx context.Context, projectID int64) (int64, erro
 	return column_1, err
 }
 
+const sizeWorkspaceRecords = `-- name: SizeWorkspaceRecords :many
+SELECT p.id AS project_id, CAST(
+  coalesce((SELECT sum(length(CAST(r.collection AS BLOB)) + length(CAST(r.key AS BLOB)) + length(CAST(r.data AS BLOB)))
+    FROM record r WHERE r.project_id = p.id), 0) +
+  coalesce((SELECT sum(length(CAST(s.records AS BLOB))) FROM record_snapshot s WHERE s.project_id = p.id), 0) AS INTEGER) AS size
+FROM project p WHERE p.workspace_id = ?1
+`
+
+type SizeWorkspaceRecordsRow struct {
+	ProjectID int64
+	Size      int64
+}
+
+// The bytes the records of each module of a workspace hold, with the copies kept to undo their changes.
+func (q *Queries) SizeWorkspaceRecords(ctx context.Context, workspaceID int64) ([]SizeWorkspaceRecordsRow, error) {
+	rows, err := q.db.QueryContext(ctx, sizeWorkspaceRecords, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SizeWorkspaceRecordsRow
+	for rows.Next() {
+		var i SizeWorkspaceRecordsRow
+		if err := rows.Scan(&i.ProjectID, &i.Size); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateRecordData = `-- name: UpdateRecordData :execrows
 UPDATE record SET data = ?1, updated_at = ?2
 WHERE id = ?3 AND project_id = ?4 AND collection = ?5 AND key = ?6

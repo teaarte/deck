@@ -78,7 +78,8 @@ function bytes(n: number): string {
     n /= 1000;
     i++;
   }
-  return new Intl.NumberFormat(locale(), { style: 'unit', unit: BYTES[i], unitDisplay: 'short', maximumFractionDigits: i ? 1 : 0 }).format(n);
+  // Bytes alone are said in full, as their short unit has no plural ("0 byte").
+  return new Intl.NumberFormat(locale(), { style: 'unit', unit: BYTES[i], unitDisplay: i ? 'short' : 'long', maximumFractionDigits: i ? 1 : 0 }).format(n);
 }
 
 // formatted is a value as text by its format, in the locale and time zone of the device; a value of another

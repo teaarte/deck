@@ -94,3 +94,12 @@ UPDATE document SET deleted_at = ? WHERE project_id = ? AND kind = 'memory' AND 
 
 -- name: DeleteProjectRecordSnapshots :exec
 DELETE FROM record_snapshot WHERE project_id = ?;
+
+
+-- name: SizeWorkspaceRecords :many
+-- The bytes the records of each module of a workspace hold, with the copies kept to undo their changes.
+SELECT p.id AS project_id, CAST(
+  coalesce((SELECT sum(length(CAST(r.collection AS BLOB)) + length(CAST(r.key AS BLOB)) + length(CAST(r.data AS BLOB)))
+    FROM record r WHERE r.project_id = p.id), 0) +
+  coalesce((SELECT sum(length(CAST(s.records AS BLOB))) FROM record_snapshot s WHERE s.project_id = p.id), 0) AS INTEGER) AS size
+FROM project p WHERE p.workspace_id = sqlc.arg(workspace_id);

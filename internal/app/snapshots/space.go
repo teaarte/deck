@@ -19,17 +19,19 @@ type diskListIn struct {
 	Lang    string `opt:"" desc:"Language of the titles, such as ru; English without one"`
 }
 
-// diskRow is a part of what deck takes on its disk in bytes; a row of part module is one module with its stored
-// files, its folder and the caches in that folder.
+// diskRow is a part of what deck takes on its disk in bytes; a row of part module is one module with its records
+// and documents in the base, its stored files, its folder and the caches in that folder.
 type diskRow struct {
-	Part    string `json:"part"`
-	Title   string `json:"title"`
-	Size    int64  `json:"size"`
-	Project string `json:"project,omitempty"`
-	Icon    string `json:"icon,omitempty"`
-	Files   int64  `json:"files"`
-	Folder  int64  `json:"folder"`
-	Caches  int64  `json:"caches"`
+	Part      string `json:"part"`
+	Title     string `json:"title"`
+	Size      int64  `json:"size"`
+	Project   string `json:"project,omitempty"`
+	Icon      string `json:"icon,omitempty"`
+	Records   int64  `json:"records"`
+	Documents int64  `json:"documents"`
+	Files     int64  `json:"files"`
+	Folder    int64  `json:"folder"`
+	Caches    int64  `json:"caches"`
 }
 
 // diskList is what deck takes on its disk by part, then a row a module, the largest first.
@@ -54,6 +56,14 @@ func (s *Service) diskList(ctx context.Context, act registry.Actor, in diskListI
 		return nil, err
 	}
 	counts, err := s.St.Q.CountWorkspaceFiles(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	records, err := s.St.Q.SizeWorkspaceRecords(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	documents, err := s.St.Q.SizeWorkspaceDocuments(ctx, act.Workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -82,6 +92,16 @@ func (s *Service) diskList(ctx context.Context, act registry.Actor, in diskListI
 				r.Files = c.Size
 			}
 		}
+		for _, c := range records {
+			if c.ProjectID == p.ID {
+				r.Records = c.Size
+			}
+		}
+		for _, c := range documents {
+			if c.ProjectID.Int64 == p.ID {
+				r.Documents = c.Size
+			}
+		}
 		if sp.work != nil {
 			for _, m := range sp.work.by {
 				if m.id == p.ID {
@@ -89,7 +109,7 @@ func (s *Service) diskList(ctx context.Context, act registry.Actor, in diskListI
 				}
 			}
 		}
-		r.Size = r.Files + r.Folder
+		r.Size = r.Records + r.Documents + r.Files + r.Folder
 		mods = append(mods, r)
 	}
 	slices.SortFunc(mods, func(a, b diskRow) int {

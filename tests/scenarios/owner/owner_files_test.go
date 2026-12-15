@@ -751,9 +751,9 @@ func TestAModulesFilesOpenWithTheSpaceItTakes(t *testing.T) {
 	e.Upload("notes", "note.txt", "text/plain", "uploaded text")
 	e.Tick()
 
-	var rows []struct{ Size, Files, Folder, Caches int64 }
+	var rows []struct{ Size, Records, Documents, Files, Folder, Caches int64 }
 	e.Must("deck.disk_list", map[string]any{"project": "notes"}, &rows)
-	if len(rows) != 1 || rows[0].Folder < 1<<20 || rows[0].Files == 0 {
+	if len(rows) != 1 || rows[0].Folder < 1<<20 || rows[0].Files == 0 || rows[0].Documents == 0 {
 		t.Fatalf("the module's row reads its folder and stored files: %+v", rows)
 	}
 	v := e.Read("notes", "documents", nil)
@@ -774,7 +774,11 @@ func TestAModulesFilesOpenWithTheSpaceItTakes(t *testing.T) {
 	for _, f := range card.Fields {
 		got[f.Label] = f.Value
 	}
-	want := map[string]any{"Size": float64(rows[0].Size), "Files": float64(rows[0].Files), "Folder": float64(rows[0].Folder)}
+	want := map[string]any{"Size": float64(rows[0].Size), "Attachments": float64(rows[0].Files), "Folder": float64(rows[0].Folder),
+		"Documents": float64(rows[0].Documents)}
+	if rows[0].Records > 0 {
+		want["Records"] = float64(rows[0].Records)
+	}
 	if rows[0].Caches > 0 {
 		want["Caches"] = float64(rows[0].Caches)
 	}

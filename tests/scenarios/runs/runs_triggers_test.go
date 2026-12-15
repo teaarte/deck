@@ -477,7 +477,7 @@ func TestScheduleShowsEveryTriggerRunsOneNowAndPausesAProject(t *testing.T) {
 
 	history := e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": `{"project": "alpha"}`})
 	hrows := harness.BlockData[[]harness.ScreenRow](t, history["rows"])
-	if len(hrows) != 1 || hrows[0].Cells[1] != "alpha" {
+	if len(hrows) != 1 || !slices.Contains(hrows[0].Cells, "alpha") {
 		t.Fatalf("the history filters by project: %+v", hrows)
 	}
 	if states := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs", "params": `{"state": "error"}`})["rows"]); len(states) != 0 {

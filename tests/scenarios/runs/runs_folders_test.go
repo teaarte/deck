@@ -75,7 +75,8 @@ func TestAgentCommandWorksInTheProjectFolder(t *testing.T) {
 	}
 	var items []harness.ListItem
 	_ = json.Unmarshal(e.SettingsBlock("Modules", nil)["items"], &items)
-	if len(items) != 2 || items[0].Meta != "works" || strings.Contains(fmt.Sprint(items[1].Actions), "project_delete") {
+	// Deki is no card of Modules: its place is its own entry of the menu.
+	if len(items) != 1 || items[0].Title != "code" || items[0].Meta != "works" {
 		t.Fatalf("the line of a module that runs says only its name and that it works: %+v", items)
 	}
 	if own := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("code", "settings", "Module", nil)["items"]); len(own) != 1 || !strings.Contains(own[0].Meta, "folders: my-repo, notes") {

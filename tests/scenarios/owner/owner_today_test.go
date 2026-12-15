@@ -388,8 +388,8 @@ func TestTodayOffersTheFirstSetup(t *testing.T) {
 		e.SQL(`INSERT INTO health (subject, status, error) VALUES (?, 'needs_login', 'not signed in')`, "provider:"+name)
 	}
 	lines := read("")
-	if a, ok := lines["access"]; len(agents) == 0 || !ok || len(a.Actions) != 1 || a.Actions[0]["screen"] != "settings" ||
-		fmt.Sprint(a.Actions[0]["params"]) != "map[dialog:account tab:Models]" {
+	if a, ok := lines["access"]; len(agents) == 0 || !ok || len(a.Actions) != 2 || a.Actions[1]["screen"] != "settings" ||
+		fmt.Sprint(a.Actions[1]["params"]) != "map[dialog:account tab:Models]" {
 		t.Fatalf("while no model works the line of access opens the adding of an account: %+v", lines)
 	}
 	if _, ok := lines["setup"]; ok {

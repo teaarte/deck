@@ -1911,3 +1911,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   account, a module, a theme, a token) alone, the buttons of the verbs `rename`, `turn_off`, `turn_on`, `remove`,
   `delete` and `revoke` carry a role (`rename`, `off`, `remove`) the client reads.
   Modules: a button labelled "Rename" may name `"verb": "rename"` instead; nothing else.
+- 2026-12-15: `today_start_list` and the first line of `today_get` lead the setup one step at a time: `access` while no
+  model works as an agent (its buttons "Connect a subscription" and "Add an API key", each opening Add an account; no
+  "Connect <CLI>" any more), `setup` (a talk with Deki) until the owner wrote in a topic, then the new kind `module`
+  (a first module, opening Today) until a module is set up.
+  Modules: nothing.

@@ -21678,6 +21678,7 @@
               "enum": [
                 "access",
                 "setup",
+                "module",
                 "asks",
                 "failures",
                 "running",
@@ -21738,8 +21739,8 @@
     {
       "name": "deck.today_start_list",
       "title": "What deck needs first",
-      "description": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
-      "tool": "Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
+      "description": "Lists the step of the setup Today starts with while deck cannot work yet: a model that works as an agent, a talk with Deki, a first module; empty once a module is set up.",
+      "tool": "Lists the step of the setup Today starts with while deck cannot work yet: a model that works as an agent, a talk with Deki, a first module; empty once a module is set up.",
       "callers": [
         "owner",
         "master"
@@ -21897,6 +21898,7 @@
               "enum": [
                 "access",
                 "setup",
+                "module",
                 "asks",
                 "failures",
                 "running",
@@ -21937,7 +21939,8 @@
         "projects",
         "secrets",
         "models",
-        "settings"
+        "settings",
+        "chat"
       ],
       "traits": [
         "brief:id,kind,title",

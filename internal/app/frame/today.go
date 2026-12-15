@@ -30,7 +30,7 @@ type todayGetIn struct {
 // what failed, what runs, what the day did and cost and what runs next; a calm day says so first.
 type todayLineView struct {
 	ID    string `json:"id"`
-	Kind  string `json:"kind" enum:"access|setup|asks|failures|running|opens|calm|day|asked|spent|next"`
+	Kind  string `json:"kind" enum:"access|setup|module|asks|failures|running|opens|calm|day|asked|spent|next"`
 	Title string `json:"title"`
 	Text  string `json:"text,omitempty"`
 	Icon  string `json:"icon"`
@@ -40,25 +40,13 @@ type todayLineView struct {
 	Actions []*manifest.Press `json:"actions,omitempty"`
 }
 
-// accessAdd is a kind of account models_list says the owner may add now; Back one the owner removed.
-type accessAdd struct {
-	Kind, Title string
-	By          string `json:"by"`
-	Back        bool   `json:"back"`
-}
-
-// accessLine is the line that no model can work as an agent yet, with a button to sign in to each CLI deck finds but
-// one the owner removed, and one to add a key. spec: SCR-036, DMST-027
-func accessLine(tr func(string, ...any) string, adds []accessAdd) (string, string, []*manifest.Press) {
-	var acts []*manifest.Press
-	for _, a := range adds {
-		if a.By == "cli" && !a.Back {
-			acts = append(acts, &manifest.Press{Label: tr("Connect %s", a.Title), Icon: "login", Screen: "settings",
-				Params: map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "login": a.Kind, "agent": a.Kind}})
-		}
-	}
-	acts = append(acts, &manifest.Press{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: map[string]any{"tab": "Models", "dialog": "account"}})
-	return tr("No model can work as an agent yet"), tr("Sign in to an agent's CLI or add a key of a model API"), acts
+// accessLine is the line that no model can work as an agent yet: a subscription to connect or a key to add, each
+// opening Add an account. spec: SCR-036, DMST-027
+func accessLine(tr func(string, ...any) string) (string, string, []*manifest.Press) {
+	add := map[string]any{"tab": "Models", "dialog": "account"}
+	return tr("No model can work as an agent yet"), tr("Sign in to an agent's CLI or add a key of a model API"), []*manifest.Press{
+		{Label: tr("Connect a subscription"), Icon: "login", Screen: "settings", Params: add},
+		{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: add}}
 }
 
 // Access is the line of Today that no model can work as an agent yet in the language of ctx; ok false while one can.
@@ -165,8 +153,8 @@ func (s *Service) today(ctx context.Context, act registry.Actor, in todayGetIn) 
 	return out, nil
 }
 
-// start is the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set
-// up; none once both are. spec: MST-032
+// start is the step of the setup Today and the island start with while deck cannot work yet, one at a time: a model
+// that works as an agent, a talk with Deki, a first module; none once a module is set up. spec: SCR-036, MST-032
 func (s *Service) start(ctx context.Context, act registry.Actor) ([]todayLineView, error) {
 	ws := words.In(registry.Lang(ctx))
 	tr := func(str string, a ...any) string { return fmt.Sprintf(manifest.TrText(ws, str), a...) }
@@ -175,21 +163,26 @@ func (s *Service) start(ctx context.Context, act registry.Actor) ([]todayLineVie
 		return nil, err
 	}
 	if !works {
-		var models struct{ Adds []accessAdd }
-		if err := s.read(ctx, act, "models_list", map[string]any{}, &models); err != nil {
-			return nil, err
-		}
-		title, text, acts := accessLine(tr, models.Adds)
+		title, text, acts := accessLine(tr)
 		return []todayLineView{{ID: "access", Kind: "access", Title: title, Text: text, Icon: "key", Tone: "warn", Actions: acts}}, nil
 	}
 	if set, err := s.moduleSetUp(ctx, act); err != nil || set {
 		return []todayLineView{}, err
 	}
 	named := settings.Named(ctx, s.St.Q, act.Workspace)
-	return []todayLineView{{ID: "setup", Kind: "setup", Title: named(ws, tr("Set deck up with Deki")),
-		Text: named(ws, tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you")), Icon: "sparkles",
-		Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
-			Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}}}, nil
+	talked, err := s.St.Q.ListRecentTopics(ctx, db.ListRecentTopicsParams{WorkspaceID: act.Workspace, Lim: 1})
+	if err != nil {
+		return nil, err
+	}
+	if len(talked) == 0 {
+		return []todayLineView{{ID: "setup", Kind: "setup", Title: named(ws, tr("Set deck up with Deki")),
+			Text: named(ws, tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you")), Icon: "sparkles",
+			Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,
+				Params: map[string]any{"text": tr("First setup of deck") + "\n\n" + tr("Walk me through the first setup of deck by your skill first-setup.")}}}}}, nil
+	}
+	return []todayLineView{{ID: "module", Kind: "module", Title: tr("Set up a first module"),
+		Text: tr("Add one of the modules deck offers as a draft, see what it can do and enable it"), Icon: "box",
+		Actions: []*manifest.Press{{Label: tr("Pick a module"), Icon: "box", Screen: "cockpit"}}}}, nil
 }
 
 type todayStartListIn struct {
@@ -229,8 +222,8 @@ func (s *Service) todayCommands() []*registry.Command {
 			"Lists the lines of the card of Today, the most pressing first: what waits for the owner, what failed, what runs, what the day cost and what runs next.",
 			registry.OwnerSide, s.today).On(events.Asks, events.Feed, events.Processes, events.Health, events.Usage, events.Triggers, events.Projects, events.Secrets, events.Models, events.Assignments, events.Documents),
 		registry.Read("today_start_list", "What deck needs first",
-			"Lists the line Today starts with while deck cannot work yet: no model can work as an agent, or no module is set up; empty once both are.",
-			registry.OwnerSide, s.todayStart).Brief("id", "kind", "title").Untooled().On(events.Health, events.Projects, events.Secrets, events.Models, events.Settings),
+			"Lists the step of the setup Today starts with while deck cannot work yet: a model that works as an agent, a talk with Deki, a first module; empty once a module is set up.",
+			registry.OwnerSide, s.todayStart).Brief("id", "kind", "title").Untooled().On(events.Health, events.Projects, events.Secrets, events.Models, events.Settings, events.Chat),
 	}
 }
 

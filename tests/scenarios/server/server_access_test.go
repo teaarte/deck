@@ -44,7 +44,7 @@ func TestALocalConnectionWithoutANodeInDecksImageSaysItReachesTheContainer(t *te
 }
 
 // TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent: while every agent is signed out or missing, the first line of
-// Today says so, with a sign-in of each CLI deck finds and a key to add; with one that works, the line is gone.
+// Today says so, with a subscription to connect and a key to add; with one that works, the line is gone.
 func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	t.Parallel()
 	// spec: SCR-036, DMST-027
@@ -90,14 +90,14 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	if len(agents) < 2 || agents[0] != "claude-code" || l == nil || l.Title != "No model can work as an agent yet" || l.Text != "Sign in to an agent's CLI or add a key of a model API" {
 		t.Fatalf("the first line of Today leads to access while %v work in none: %+v", agents, l)
 	}
-	// One sign-in of the CLI signed out, none of one not installed, and a key to add.
+	// A subscription to connect and a key to add, each opening Add an account, which lists the CLIs deck finds.
 	acts := make([]string, len(l.Actions))
 	for i, a := range l.Actions {
 		acts[i] = fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"])
 	}
-	if want := []string{"Connect Claude Code settings map[agent:claude-code dialog:signin login:claude-code sub:Accounts tab:Models]",
+	if want := []string{"Connect a subscription settings map[dialog:account tab:Models]",
 		"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
-		t.Fatalf("the line's buttons sign in to each CLI found and add a key:\n got %q\nwant %q", acts, want)
+		t.Fatalf("the line's buttons connect a subscription and add a key:\n got %q\nwant %q", acts, want)
 	}
 	var list struct{ Accounts []struct{ Name string } }
 	e.Must("deck.models_list", nil, &list)
@@ -107,7 +107,7 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	var ru []line
 	e.In("ru").Must("deck.today_get", nil, &ru)
 	if len(ru) == 0 || ru[0].Title != words.In("ru")[l.Title] || ru[0].Title == "" || len(ru[0].Actions) != 2 ||
-		ru[0].Actions[0]["label"] != fmt.Sprintf(words.In("ru")["Connect %s"], "Claude Code") || ru[0].Actions[1]["label"] != words.In("ru")["Add an API key"] {
+		ru[0].Actions[0]["label"] != words.In("ru")["Connect a subscription"] || ru[0].Actions[1]["label"] != words.In("ru")["Add an API key"] {
 		t.Fatalf("the line speaks the owner's language: %+v", ru)
 	}
 	// The self-check of Claude Code says it works again.
@@ -115,27 +115,9 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	if l := access(); l != nil {
 		t.Fatalf("an agent that works again takes the line away: %+v", l)
 	}
-	// A login the owner removed is offered back by Add an account, not by a sign-in with no card to sign in.
+	// With the only agent removed the line comes back.
 	e.Must("deck.account_delete", map[string]any{"name": "claude-code"}, nil)
-	l = access()
-	if l == nil {
-		t.Fatal("with the only agent removed the line of access comes back")
-	}
-	acts = acts[:0]
-	for _, a := range l.Actions {
-		acts = append(acts, fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"]))
-	}
-	if want := []string{"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
-		t.Fatalf("a removed login gets no sign-in button:\n got %q\nwant %q", acts, want)
-	}
-	// Codex signed out too: its own sign-in by the same kind.
-	e.SQL(`UPDATE health SET status = 'needs_login' WHERE subject = ?`, "provider:codex")
-	acts = acts[:0]
-	for _, a := range access().Actions {
-		acts = append(acts, fmt.Sprint(a["label"], " ", a["screen"], " ", a["params"]))
-	}
-	if want := []string{"Connect Codex settings map[agent:codex dialog:signin login:codex sub:Accounts tab:Models]",
-		"Add an API key settings map[dialog:account tab:Models]"}; !slices.Equal(acts, want) {
-		t.Fatalf("a signed-out Codex gets its sign-in button:\n got %q\nwant %q", acts, want)
+	if l := access(); l == nil || len(l.Actions) != 2 {
+		t.Fatalf("with the only agent removed the line of access comes back: %+v", l)
 	}
 }

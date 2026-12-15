@@ -24,47 +24,49 @@ const (
 	tplRecord screenTemplate = "a record's page, with the list whose row opens it"
 )
 
-// templateRow is a row of the templates' table: a screen file, a tab of it or "", and its template.
+// templateRow is a row of the templates' table: a screen file, a tab of it or "", its template and the title of the one
+// list of failures a list's screen keeps above its list, if any.
 type templateRow struct {
 	file, tab string
 	is        screenTemplate
+	failures  string
 }
 
 // templateRows are every shipped screen and every tab of a screen of tabs, with its template; exemptions only SCR-046's.
 var templateRows = []templateRow{
-	{"chat.json", "", tplFrame},
-	{"island.json", "", tplFrame},
-	{"cockpit.json", "", tplFrame},
-	{"menu.json", "", tplFrame},
-	{"process.json", "", tplRecord},
-	{"project-document.json", "", tplRecord},
-	{"draft.json", "", tplRecord},
-	{"share.json", "", tplRecord},
-	{"rights-report.json", "", tplRecord},
-	{"schedule.json", "Schedule", tplList},
-	{"schedule.json", "Runs", tplList},
-	{"spend.json", "", tplList},
-	{"files.json", "Files", tplList},
-	{"files.json", "Deki's documents", tplList},
-	{"files.json", "Snapshots", tplList},
-	{"settings.json", "Models", tplGrid},
-	{"settings.json", "Modules", tplGrid},
-	{"settings.json", "Rights", tplGrid},
-	{"settings.json", "Health", tplGrid},
-	{"settings.json", "Memory", tplList},
-	{"settings.json", "Devices", tplList},
-	{"settings.json", "Look", tplForm},
-	{"settings.json", "Advanced", tplForm},
-	{"settings.json", "Tokens", tplGrid},
-	{"project-settings.json", "Deki", tplForm},
-	{"project-settings.json", "General", tplList},
-	{"project-settings.json", "Models", tplGrid},
-	{"project-settings.json", "Memory", tplList},
-	{"project-settings.json", "Files", tplList},
-	{"project-settings.json", "Schedule", tplList},
-	{"project-settings.json", "Access", tplGrid},
-	{"project-settings.json", "Rights", tplList},
-	{"project-settings.json", "Health", tplGrid},
+	{"chat.json", "", tplFrame, ""},
+	{"island.json", "", tplFrame, ""},
+	{"cockpit.json", "", tplFrame, ""},
+	{"menu.json", "", tplFrame, ""},
+	{"process.json", "", tplRecord, ""},
+	{"project-document.json", "", tplRecord, ""},
+	{"draft.json", "", tplRecord, ""},
+	{"share.json", "", tplRecord, ""},
+	{"rights-report.json", "", tplRecord, ""},
+	{"schedule.json", "Schedule", tplList, "Did not pass"},
+	{"schedule.json", "Runs", tplList, ""},
+	{"spend.json", "", tplList, ""},
+	{"files.json", "Files", tplList, ""},
+	{"files.json", "Deki's documents", tplList, ""},
+	{"files.json", "Snapshots", tplList, ""},
+	{"settings.json", "Models", tplGrid, ""},
+	{"settings.json", "Modules", tplGrid, ""},
+	{"settings.json", "Rights", tplGrid, ""},
+	{"settings.json", "Health", tplGrid, ""},
+	{"settings.json", "Memory", tplList, ""},
+	{"settings.json", "Devices", tplList, ""},
+	{"settings.json", "Look", tplForm, ""},
+	{"settings.json", "Advanced", tplForm, ""},
+	{"settings.json", "Tokens", tplGrid, ""},
+	{"project-settings.json", "Deki", tplForm, ""},
+	{"project-settings.json", "General", tplList, ""},
+	{"project-settings.json", "Models", tplGrid, ""},
+	{"project-settings.json", "Memory", tplList, ""},
+	{"project-settings.json", "Files", tplList, ""},
+	{"project-settings.json", "Schedule", tplList, "Did not pass"},
+	{"project-settings.json", "Access", tplGrid, ""},
+	{"project-settings.json", "Rights", tplList, ""},
+	{"project-settings.json", "Health", tplGrid, ""},
 }
 
 // TestEachOfDecksScreensIsOneTemplate: spec: SCR-046, DSCR-041. Every shipped screen and tab stands in the table and
@@ -82,36 +84,39 @@ func TestEachOfDecksScreensIsOneTemplate(t *testing.T) {
 			if !ok {
 				t.Fatalf("the table names %s, which deck does not ship", name)
 			}
-			for _, b := range templateBreaks(blocks, s.is) {
+			for _, b := range templateBreaks(blocks, s.is, s.failures) {
 				t.Errorf("%s is not %s: %s", name, s.is, b)
 			}
 		})
 	}
 
 	planted := []struct {
-		way    string
-		is     screenTemplate
-		blocks string
+		way      string
+		is       screenTemplate
+		blocks   string
+		failures string
 	}{
 		{"a grid card that opens no dialog", tplGrid, `[{"type": "list", "title": "Accounts", "cards": true,
-			"actions": [{"label": "Check", "command": "deck.provider_check"}]}]`},
+			"actions": [{"label": "Check", "command": "deck.provider_check"}]}]`, ""},
 		{"a grid's stat that opens nothing", tplGrid, `[{"type": "stat", "title": "Revoke?"},
-			{"type": "list", "title": "Rights", "cards": true, "actions": [{"verb": "open", "screen": "settings"}]}]`},
+			{"type": "list", "title": "Rights", "cards": true, "actions": [{"verb": "open", "screen": "settings"}]}]`, ""},
 		{"a list whose filters are not on top", tplList, `[{"type": "table", "title": "Runs"},
-			{"type": "filter", "title": "Period", "param": "period"}]`},
+			{"type": "filter", "title": "Period", "param": "period"}]`, ""},
 		{"a second list on a list's screen", tplList, `[{"type": "filter", "title": "Period", "param": "period"},
-			{"type": "table", "title": "Runs"}, {"type": "list", "title": "Calls"}]`},
+			{"type": "table", "title": "Runs"}, {"type": "list", "title": "Calls"}]`, ""},
 		{"a form beside a list", tplList, `[{"type": "table", "title": "Runs"},
-			{"type": "form", "command": "deck.setting_set"}]`},
+			{"type": "form", "command": "deck.setting_set"}]`, ""},
 		{"a summary below its list", tplList, `[{"type": "table", "title": "Runs"},
-			{"type": "diagram", "title": "What feeds what"}]`},
+			{"type": "diagram", "title": "What feeds what"}]`, ""},
+		{"a list of errors its row does not name", tplList, `[{"type": "list", "title": "Waiting for you", "item": {"tone": "'error'"}},
+			{"type": "table", "title": "Runs"}]`, "Failed"},
 	}
 	for _, p := range planted {
 		var blocks []map[string]any
 		if err := json.Unmarshal([]byte(p.blocks), &blocks); err != nil {
 			t.Fatalf("%s: %v", p.way, err)
 		}
-		if b := templateBreaks(blocks, p.is); len(b) != 1 {
+		if b := templateBreaks(blocks, p.is, p.failures); len(b) != 1 {
 			t.Errorf("the check finds %s as its one break: %q", p.way, b)
 		}
 	}
@@ -178,8 +183,9 @@ func blocksOf(x any) []map[string]any {
 	return out
 }
 
-// templateBreaks are the ways a panel's blocks leave its template; none for an exemption. Dialogs are details.
-func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
+// templateBreaks are the ways a panel's blocks leave its template, a list above a list's only the one of failures it
+// names; none for an exemption. Dialogs are details.
+func templateBreaks(blocks []map[string]any, is screenTemplate, failures string) []string {
 	if is == tplFrame || is == tplRecord {
 		return nil
 	}
@@ -253,8 +259,8 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 		}
 		return out
 	}
-	// The list is the last one unfolded, one of its title its other case; a list above it shows what failed or is off,
-	// and below it only folded groups.
+	// The list is the last one unfolded, one of its title its other case; a list above it is the row's one list of
+	// what failed, and below it only folded groups.
 	main := -1
 	for i, b := range lists {
 		if b["collapsed"] != true {
@@ -268,7 +274,7 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 		switch {
 		case b["collapsed"] == true:
 			out = append(out, fmt.Sprintf("the folded group %q stands above its list", b["title"]))
-		case !showsFailures(b) && b["title"] != lists[main]["title"]:
+		case !(b["title"] == failures && showsFailures(b)) && b["title"] != lists[main]["title"]:
 			out = append(out, fmt.Sprintf("a second list %q stands beside %q", b["title"], lists[main]["title"]))
 		}
 	}

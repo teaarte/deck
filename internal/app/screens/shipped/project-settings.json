@@ -232,8 +232,7 @@
             "description": "What of the module failed, by its work; open a run to see why.",
             "item": {"title": "title ?? ''", "text": "error", "since": "finished_at ?? ''", "tone": "'error'", "icon": "'alert-triangle'"},
             "actions": [
-              {"verb": "open", "screen": "process", "project": "=''", "record": "=id"},
-              {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=work.role", "project": "=project", "command": "=command"}, "input": "model", "options": "=work.choice_options", "groups": "=work.choice_groups", "notes": "=work.choice_notes ?? nil", "logos": "=work.choice_logos ?? nil", "when": "kind == 'agent' && len(work?.choices ?? []) > 0"}
+              {"verb": "open", "screen": "process", "project": "=''", "record": "=id"}
             ]},
           {"type": "list", "title": "Checks", "icon": "heartbeat", "cards": true, "when": "len(rows) > 0", "source": {"from": "deck.health_list", "input": {"problems": true}},
             "description": "What deck checks of the module and fails now, with why.",

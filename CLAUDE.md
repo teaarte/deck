@@ -100,7 +100,8 @@ hold; look inside a package for the rest.
 - `internal/egress` — the one way to the web: a name resolves once, a request dials its addresses (`Pin`,
   `Client`, each redirect checked), a name reaches only public ones (NAT64 and 6to4 by the IPv4 they carry), the host
   of a URL a manifest names only when public (`With`); `Proxy` of the Door, `Fetch` a page — new outbound HTTP goes
-  through it. `AsPublic` lets a test's service on loopback stand for a public one.
+  through it. A test binary dials no address on the internet unless a test of real programs runs (`harness.Needs` calls
+  `egress.Online`); `AsPublic` lets a test's service on loopback stand for a public one.
 - `internal/upgrade` — what an older deck left raised to what this one reads: the Go migrations of the base
   (`Migrations` after v0.3.2), the floor of updates (`Floored`: a base before v0.3.2 is refused),
   a manifest of format 16 or later an import brings raised to the current one, `manifest.FormatVersion` (`Manifest`).

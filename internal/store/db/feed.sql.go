@@ -245,16 +245,16 @@ func (q *Queries) HandChangeLine(ctx context.Context, arg HandChangeLineParams) 
 }
 
 const hasDeckNote = `-- name: HasDeckNote :one
-SELECT EXISTS (SELECT 1 FROM feed WHERE project_id = ? AND author = 'deck' AND kind = 'note' AND for_master = 0 AND text = ?)
+SELECT EXISTS (SELECT 1 FROM feed WHERE project_id = ? AND author = 'deck' AND kind = 'note' AND for_master = 0 AND params = ?)
 `
 
 type HasDeckNoteParams struct {
 	ProjectID int64
-	Text      string
+	Params    string
 }
 
 func (q *Queries) HasDeckNote(ctx context.Context, arg HasDeckNoteParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, hasDeckNote, arg.ProjectID, arg.Text)
+	row := q.db.QueryRowContext(ctx, hasDeckNote, arg.ProjectID, arg.Params)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

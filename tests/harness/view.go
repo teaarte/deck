@@ -152,6 +152,19 @@ func (v *View) Find(title string) *Block {
 			return b
 		}
 	}
+	// A block without a title of its own in a tab of this title stands for the tab.
+	for _, b := range all {
+		for _, t := range b.Tabs {
+			if t.Key != title && t.Title != title {
+				continue
+			}
+			for _, in := range (&View{Blocks: t.Blocks}).All() {
+				if in.Title == "" && in.Kind != "columns" && in.Kind != "tabs" && in.Kind != "dialog" {
+					return in
+				}
+			}
+		}
+	}
 	return nil
 }
 

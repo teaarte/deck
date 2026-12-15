@@ -43,7 +43,7 @@ UPDATE feed SET repeats = repeats + 1, created_at = sqlc.arg(created_at),
 WHERE id = sqlc.arg(id);
 
 -- name: HasDeckNote :one
-SELECT EXISTS (SELECT 1 FROM feed WHERE project_id = ? AND author = 'deck' AND kind = 'note' AND for_master = 0 AND text = ?);
+SELECT EXISTS (SELECT 1 FROM feed WHERE project_id = ? AND author = 'deck' AND kind = 'note' AND for_master = 0 AND params = ?);
 
 -- name: RepeatDeckNote :many
 UPDATE feed SET repeats = repeats + 1, created_at = sqlc.arg(created_at)

@@ -19,7 +19,7 @@ func tabKeys(v *harness.View) []string {
 }
 
 // TestAModulesSettingsHoldFilesAndNoKeeping: Files beside Memory, Schedule, no Keeping, no Models without a model, one
-// cover block, the state without the name; Deki's tab wears the mascot. spec: SCR-025, MDL-044, DSCR-021
+// cover block, the state without the name; Deki's tab wears the mascot. spec: SCR-025, MDL-044, DSCR-021, SCR-046
 func TestAModulesSettingsHoldFilesAndNoKeeping(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -34,8 +34,8 @@ func TestAModulesSettingsHoldFilesAndNoKeeping(t *testing.T) {
 	}
 
 	files := tabOf(t, e.Read("digest", "settings", map[string]any{"tab": "Files"}), "Files")
-	if len(files.Blocks) != 2 || files.Blocks[0].Title != "Space on the disk" || files.Blocks[1].Kind != "media" {
-		t.Fatalf("Files opens with the space the module takes, then its files: %+v", files.Blocks)
+	if len(files.Blocks) != 2 || files.Blocks[0].Title != "Space on the disk" || files.Blocks[1].Kind != "media" || files.Blocks[1].Title != "" {
+		t.Fatalf("Files opens with the space the module takes, then its files without a heading that repeats the tab: %+v", files.Blocks)
 	}
 	tiles := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("digest", "settings", "Files", nil)["files"])
 	i := slices.IndexFunc(tiles, func(x harness.ListItem) bool { return x.Title == "Documents" })

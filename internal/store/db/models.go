@@ -409,6 +409,7 @@ type Process struct {
 	HoldsValued      int64
 	Opens            string
 	ReadFrom         string
+	RunNow           int64
 }
 
 type ProcessRead struct {

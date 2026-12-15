@@ -55,3 +55,15 @@ func (r *renderer) chart(b manifest.Block, items []map[string]any) (*protocol.Ch
 	}
 	return out, nil
 }
+
+// plotted says a chart has a value other than zero to draw: one of only zeros and gaps is empty.
+func plotted(c *protocol.Chart) bool {
+	for _, s := range c.Series {
+		for _, v := range s.Values {
+			if v != nil && *v != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}

@@ -389,6 +389,7 @@ func (s *Service) triggerRun(ctx context.Context, act registry.Actor, in trigger
 	delete(params, registry.RetryKey)
 	raw, _ := json.Marshal(params)
 	as := registry.TriggerOf(p.WorkspaceID, p.ID, t.ID, 0, true)
+	as.Now = true
 	return s.Gateway.Call(ctx, gateway.Call{Who: as, Command: name, Input: raw})
 }
 

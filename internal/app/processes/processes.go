@@ -91,7 +91,9 @@ type processView struct {
 	Parent      int64  `json:"parent,omitempty"`
 	Depth       int64  `json:"depth"`
 	Trigger     int64  `json:"trigger,omitempty"`
-	RetryKey    string `json:"retry_key,omitempty"`
+	// RunNow is a run of its trigger by Run now, beside its schedule.
+	RunNow   bool   `json:"run_now,omitempty"`
+	RetryKey string `json:"retry_key,omitempty"`
 	// Empty marks a process that had nothing to do; it shows collapsed in the history.
 	Empty       bool   `json:"empty,omitempty"`
 	SilentSince string `json:"silent_since,omitempty"`
@@ -187,7 +189,7 @@ func msTime(v sql.NullInt64) string {
 func procView(p db.Process, project string) processView {
 	v := processView{ID: p.ID, Project: project, Command: p.Command, Kind: p.Kind, State: p.State, NotBySchema: p.NotBySchema == 1, Trial: p.Trial == 1,
 		Error: p.Error, ErrorType: p.ErrorType, Whose: fault.Whose(p.ErrorType), Follows: p.FollowsID.Int64, StartedAt: p.StartedAt, FinishedAt: p.FinishedAt.String, SubmittedAt: p.SubmittedAt.String, Parent: p.ParentID.Int64, Depth: p.Depth,
-		Trigger: p.TriggerID.Int64, RetryKey: p.RetryKey, Empty: p.State == process.StateDone && p.Result == process.Empty && p.NotBySchema == 0,
+		Trigger: p.TriggerID.Int64, RunNow: p.RunNow == 1, RetryKey: p.RetryKey, Empty: p.State == process.StateDone && p.Result == process.Empty && p.NotBySchema == 0,
 		Marked: p.ReadUntrusted != "", Valued: p.HoldsValued == 1,
 		SilentSince: msTime(p.SilentSinceMs), SessionID: p.SessionID, Silent: p.SilentSinceMs.Valid, Folder: p.Folder, Deadline: msTime(p.DeadlineMs), Provider: p.Provider}
 	if !p.FinishedAt.Valid && p.Opens != "" {

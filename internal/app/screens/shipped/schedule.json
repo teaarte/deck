@@ -49,7 +49,7 @@
         {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"], "more": true},
         {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"], "more": true},
         {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "project", "label": "project_title"},
-        {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command", "more": true},
+        {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command", "label": "title", "more": true},
         {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "model", "more": true},
         {"type": "filter", "title": "State", "icon": "circle-check", "param": "state", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "state"},
         {"type": "filter", "title": "Outcome", "icon": "arrows-exchange", "param": "outcome", "source": {"from": "deck.calls_list", "input": {"limit": 100}}, "field": "outcome", "more": true},
@@ -64,7 +64,7 @@
             {"label": "Started", "bind": "started_at", "format": "relative"},
             {"label": "Module", "bind": "project_title ?? project", "format": "tag"},
             {"label": "State", "bind": "word", "format": "tag", "tone": "tone ?? ''"},
-            {"label": "By", "bind": "(trigger ?? 0) != 0 ? 'by schedule' : (topic ?? '') != '' ? 'in the chat' : project == 'master' ? 'Deki' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
+            {"label": "By", "bind": "(run_now ?? false) ? 'by Run now' : (trigger ?? 0) != 0 ? 'by schedule' : (topic ?? '') != '' ? 'in the chat' : project == 'master' ? 'Deki' : (parent ?? 0) != 0 ? 'by another run' : 'by a button'", "format": "tag"},
             {"label": "Model", "bind": "kind == 'script' || kind == 'tool' ? '' : model ?? provider ?? ''", "format": "logo"},
             {"label": "Paid", "bind": "cost_usd ?? ((model ?? '') != '' && subscription_usd == nil ? 'unknown' : nil)", "format": "money", "currency": "USD"},
             {"label": "Subscription", "bind": "subscription_usd", "format": "money", "currency": "USD"}

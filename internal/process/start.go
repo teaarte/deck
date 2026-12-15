@@ -49,8 +49,10 @@ type Origin struct {
 	Trigger int64
 	// Confirmed is a call of the trigger the owner said yes to; its schedule checks do not apply.
 	Confirmed bool
-	Key       string
-	Trial     bool
+	// Now is a run of the trigger by Run now, beside its schedule.
+	Now   bool
+	Key   string
+	Trial bool
 	// Alone is a trial of only this command: the commands after it do not start.
 	Alone bool
 	// Session is an existing session the agent continues, by resume with Message when Resume is set.
@@ -436,7 +438,7 @@ func (r *Runner) admitIn(ctx context.Context, q *db.Queries, proj db.Project, m 
 	a.p, err = q.CreateProcess(ctx, db.CreateProcessParams{Trial: store.Bool(trial), ProjectID: projectID, Command: command, Kind: at.kind, State: StateRunning,
 		Provider: at.provider, Input: string(a.in), SessionID: at.session, ParentID: store.ID(o.Parent), Depth: depth,
 		TriggerID: store.ID(t.ID), RetryKey: o.Key, CeilingMs: r.ceilingOf(m, cmd).Milliseconds(), ManifestRevision: m.Revision, Folder: at.folder,
-		StartNote: o.Note.Body, Alone: store.Bool(o.Alone && trial), StartedAt: store.Time(r.now()), FollowsID: store.ID(o.Follows), Allows: allows})
+		StartNote: o.Note.Body, Alone: store.Bool(o.Alone && trial), StartedAt: store.Time(r.now()), FollowsID: store.ID(o.Follows), Allows: allows, RunNow: store.Bool(o.Now)})
 	if err != nil {
 		return err
 	}

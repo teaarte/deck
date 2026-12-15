@@ -81,6 +81,9 @@ func kindOf(t string) kind {
 			if err != nil {
 				return nil, err
 			}
+			if !plotted(v) {
+				return empty(out, b), nil
+			}
 			return out.Value(v), nil
 		}, props: func(b manifest.Block, comp map[string]any) {
 			shown(comp, b.Format, b.Currency)

@@ -37,11 +37,13 @@ type Ref struct {
 	Process int64 `json:"process,omitempty"`
 	Trigger int64 `json:"trigger,omitempty"`
 	Token   int64 `json:"token,omitempty"`
+	// Now is a trigger's call by Run now, which a yes makes as such.
+	Now bool `json:"now,omitempty"`
 }
 
 // RefOf is the reference to the actor of a call.
 func RefOf(a registry.Actor) Ref {
-	return Ref{Kind: a.Kind, Workspace: a.Workspace, Project: a.ProjectID, Process: a.ProcessID, Trigger: a.TriggerID, Token: a.Token}
+	return Ref{Kind: a.Kind, Workspace: a.Workspace, Project: a.ProjectID, Process: a.ProcessID, Trigger: a.TriggerID, Token: a.Token, Now: a.Now}
 }
 
 func (r Ref) String() string {
@@ -70,7 +72,7 @@ func (g *Gateway) who(ctx context.Context, q *db.Queries, r Ref) (registry.Actor
 		return act, nil
 	case r.Trigger != 0:
 		// A trigger is its reference whole: an edit of its manifest replaces its row, and the call still goes.
-		bare.Kind = registry.Trigger
+		bare.Kind, bare.Now = registry.Trigger, r.Now
 		return bare, nil
 	case r.Process != 0:
 		p, err := q.GetProcess(ctx, r.Process)

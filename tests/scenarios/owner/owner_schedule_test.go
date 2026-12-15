@@ -88,7 +88,7 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 }
 
 // TestTheScheduleSaysWhatATriggerDoes: a trigger's row gives what its command does and its module, no command's name;
-// on top the command's name shows only under details. spec: SCR-024, SCR-034
+// on top the name shows only under details, Runs' Command filter names it by its title. spec: SCR-024, SCR-034
 func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -122,6 +122,12 @@ func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
 	})
 	if top[0].Title != "Gather the news" || !strings.Contains(top[0].Meta, "Morning reader") || top[0].Details != "gather_feeds" || strings.Contains(top[0].Title+top[0].Text, "gather_feeds") {
 		t.Fatalf("the row on top says what did not pass and its module, the command's name only under details: %+v", top[0])
+	}
+	for _, params := range []string{`{}`, `{"command": "gather_feeds"}`} {
+		f := runsFilters(t, e, params)["command"]
+		if f == nil || fmt.Sprint(f["labels"]) != "[Gather the news]" {
+			t.Fatalf("Runs' Command offers and shows a command by its title, no command's name (%s): %+v", params, f)
+		}
 	}
 }
 

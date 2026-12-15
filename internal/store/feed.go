@@ -71,11 +71,23 @@ type DeckNote struct {
 	Text      string
 	Cause     string
 	Details   string
+	// Title is the module's title in English the text names, which a read puts in the owner's language.
+	Title string
 }
 
-// NoteParams are the params of deck's note: its details.
+// NoteParams are the params of deck's note: its details and the module's title its text names.
 type NoteParams struct {
 	Details string `json:"details,omitempty"`
+	Title   string `json:"title,omitempty"`
+}
+
+// HasDeckNote says the project has deck's note of the same details and title already.
+func HasDeckNote(ctx context.Context, q *db.Queries, n DeckNote) (bool, error) {
+	params, err := json.Marshal(NoteParams{Details: n.Details, Title: n.Title})
+	if err != nil {
+		return false, err
+	}
+	return q.HasDeckNote(ctx, db.HasDeckNoteParams{ProjectID: n.ProjectID, Params: string(params)})
 }
 
 // AddDeckNote writes deck's note to the feed of its project; a project gone by then has none.
@@ -86,7 +98,7 @@ func AddDeckNote(ctx context.Context, q *db.Queries, n DeckNote) error {
 	} else if err != nil {
 		return err
 	}
-	params, err := json.Marshal(NoteParams{Details: n.Details})
+	params, err := json.Marshal(NoteParams{Details: n.Details, Title: n.Title})
 	if err != nil {
 		return err
 	}

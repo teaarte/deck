@@ -3,6 +3,7 @@ package browser
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -56,8 +57,8 @@ func readWindow(t *testing.T, b *playwright, sel string) windowShape {
 // still says whether a pair of scroll and client heights has nothing to scroll.
 func still(p []float64) bool { return len(p) == 2 && p[0] <= p[1]+1 }
 
-// TestRealBrowserAWindowNeverScrolls (SCR-044): a dialog with a 200-row table neither scrolls as a whole nor as its
-// body, the table scrolls in its place; each of the three widths; full screen on a phone; the island's dialog too.
+// TestRealBrowserAWindowNeverScrolls (SCR-044, SCR-017): a dialog with a 200-row table neither scrolls as a whole nor
+// as its body, the table scrolls in its place; each of the three widths; full screen on a phone; the island's too.
 func TestRealBrowserAWindowNeverScrolls(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -106,6 +107,12 @@ func TestRealBrowserAWindowNeverScrolls(t *testing.T) {
 	w = readWindow(t, b, `[data-dialog="short"] [data-window-scroll]`)
 	if w.Width != "wide" || w.W < 740 || w.W > 780 || !still(w.Content) || !still(w.Body) {
 		t.Errorf("a screen's dialog is wide and does not scroll: %+v", w)
+	}
+	// The scroller keeps room at its edge, so a first glyph and a focus ring there are not cut. spec: SCR-017
+	room := b.eval(`(() => { const s = document.querySelector('[data-dialog="short"] [data-window-scroll]'), f = s.firstElementChild;
+		return String(f ? f.getBoundingClientRect().left - s.getBoundingClientRect().left : -1) })()`)
+	if v, err := strconv.ParseFloat(room, 64); err != nil || v < 1 {
+		t.Errorf("a dialog's first glyph stands inside its scroller, not at its cut edge: %s", room)
 	}
 	b.call("browser_press_key", map[string]any{"key": "Escape"})
 	b.until("the form's window closed", `!document.querySelector('[data-dialog="short"] .mantine-Modal-content')`)

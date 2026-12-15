@@ -818,3 +818,83 @@ func TestAScheduleThatWaitsForTheOwnerSaysSo(t *testing.T) {
 		t.Fatalf("the run the yes started takes the warning away: %+v", h)
 	}
 }
+
+// TestRunsSaysARunOfRunNowByRunNow: a run Run now started, also one the owner's yes made, is by Run now in Runs; a
+// slot of the schedule, also one the owner said yes to, is by schedule. spec: SCR-024, DSCR-020
+func TestRunsSaysARunOfRunNowByRunNow(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"id": "n"}`) })
+	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())
+	e.Project("daily", harness.TestManifest([]string{harness.AgentCommand("job", "")}, []string{`{"command": "job", "cron": "0 9 * * *"}`}))
+	e.Project("feed", harness.Manifest(fmt.Sprintf(`{"commands": [
+    {"name": "send", "title": "Send", "description": "Sends out.", "executor": {"type": "tool", "tool": "note"}}],
+  "triggers": [{"command": "send", "cron": "0 9 * * *"}],
+  "tools": {"http": [{"name": "note", "description": "d", "method": "POST", "url": "%s/n"}]},
+  "rights": [{"right": "send", "what": ["send", "note"], "why": "sends notes"}]}`, svc.URL)))
+	trigger := func(project string) int64 {
+		var ts []struct{ ID int64 }
+		e.Must("deck.triggers_list", map[string]any{"project": project}, &ts)
+		return ts[0].ID
+	}
+	sent := func(n int) {
+		e.Until(fmt.Sprintf("%d notes sent", n), func() bool {
+			var asks []harness.Ask
+			e.Must("deck.asks_list", nil, &asks)
+			for _, a := range asks {
+				e.Answer(a.ID, "allow")
+			}
+			return len(svc.Requests()) == n
+		})
+	}
+
+	now := map[int64]bool{}
+	var res struct{ Process int64 }
+	e.Must("deck.trigger_run", map[string]any{"trigger": trigger("daily")}, &res)
+	e.WaitState(res.Process, "done")
+	now[res.Process] = true
+	e.Clock.Add(25 * time.Hour)
+	e.Schedule()
+	e.Until("the slot of the schedule", func() bool { return e.CountOf("job") == 2 })
+	// Slots missed together start a minute apart.
+	e.Clock.Add(time.Minute)
+	e.Schedule()
+	sent(1)
+	e.Must("deck.trigger_run", map[string]any{"trigger": trigger("feed")}, nil)
+	sent(2)
+	e.Settle()
+
+	var procs []struct {
+		ID      int64
+		Command string
+		RunNow  bool `json:"run_now"`
+	}
+	e.Must("deck.processes_list", nil, &procs)
+	var sends []int64
+	for _, p := range procs {
+		if p.Command == "send" {
+			sends = append(sends, p.ID)
+		}
+	}
+	if len(procs) != 4 || len(sends) != 2 {
+		t.Fatalf("two runs of each trigger: %+v", procs)
+	}
+	// The run of Run now came after the slot's.
+	now[slices.Max(sends)] = true
+	var labels []string
+	cols, _ := e.Read("", "schedule", map[string]any{"tab": "Runs"}).Block("History").Fields["columns"].([]any)
+	for _, col := range cols {
+		labels = append(labels, fmt.Sprint(col.(map[string]any)["label"]))
+	}
+	by := slices.Index(labels, "By")
+	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "schedule", "History", map[string]any{"tab": "Runs"})["rows"])
+	if by < 0 || len(rows) != 4 {
+		t.Fatalf("History has a By column and the four runs: %v %+v", labels, rows)
+	}
+	for _, p := range procs {
+		want := map[bool]string{true: "by Run now", false: "by schedule"}[now[p.ID]]
+		i := slices.IndexFunc(rows, func(r harness.ScreenRow) bool { return fmt.Sprint(r.ID) == fmt.Sprint(p.ID) })
+		if p.RunNow != now[p.ID] || i < 0 || rows[i].Cells[by] != want {
+			t.Fatalf("run #%d of %s is %q, run_now %v: %+v", p.ID, p.Command, want, p.RunNow, rows)
+		}
+	}
+}

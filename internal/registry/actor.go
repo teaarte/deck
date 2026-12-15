@@ -31,6 +31,8 @@ type Actor struct {
 	TriggerID int64
 	// Confirmed marks a call of a trigger the owner asked for or said yes to: its schedule checks do not apply.
 	Confirmed bool
+	// Now marks a trigger's call Run now made beside its schedule, as trigger_run sets it.
+	Now bool
 	// Token is the automation token of a caller of kind Token; Scope the modules its rights reach.
 	Token int64
 	Scope Scope

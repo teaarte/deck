@@ -75,7 +75,7 @@ var exceptions = map[string][]string{
 // sameWords are phrases of deck's dictionary one translation rightly says alike, in sorted order.
 var sameWords = [][]string{
 	{"Address", "url"},
-	{"Module", "project", "project_title"},
+	{"Module", "project"},
 	{"State", "word"},
 	{"Work", "role"},
 	{"done", "ready"},

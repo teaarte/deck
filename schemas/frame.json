@@ -2325,6 +2325,9 @@
         "retry_key": {
           "type": "string"
         },
+        "run_now": {
+          "type": "boolean"
+        },
         "session_id": {
           "type": "string"
         },

@@ -254,6 +254,9 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 			var np store.NoteParams
 			_ = json.Unmarshal([]byte(f.Params), &np)
 			r.Details = np.Details
+			if np.Title != "" && r.Module != "" {
+				r.Text = strings.Replace(r.Text, np.Title, r.Module, 1)
+			}
 		}
 		if f.Cause != "" {
 			r.Cause = f.Cause

@@ -63,8 +63,7 @@
         "from": "deck.spend_days_list",
         "input": {
           "days": "={'Today': 1, '7 days': 7, '30 days': 30}[param.period] ?? 30"
-        },
-        "where": "cost_usd > 0"
+        }
       },
       "x": "day",
       "format": "money",

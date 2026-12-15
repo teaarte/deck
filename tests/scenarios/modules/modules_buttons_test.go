@@ -315,6 +315,54 @@ func TestAFieldOnlyDecksScreensUseIsAWarningOnReadAndRefusedOnSave(t *testing.T)
 	}
 }
 
+// TestAModuleWearsNeitherDekisFaceNorMore: the icon deki and a filter's more are only deck's own: a save refuses them,
+// a stored one warns on read, the format a model reads has no more. spec: SCR-038, DSCR-015, DSCR-020
+func TestAModuleWearsNeitherDekisFaceNorMore(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("work", harness.BoardManifest)
+	var format struct {
+		Defs map[string]struct {
+			AllOf []struct {
+				Then struct {
+					Properties map[string]any `json:"properties"`
+				} `json:"then"`
+			} `json:"allOf"`
+		} `json:"$defs"`
+	}
+	e.Must("deck.manifest_format_get", nil, &format)
+	filter := false
+	for _, br := range format.Defs["block"].AllOf {
+		if _, ok := br.Then.Properties["param"]; ok {
+			_, more := br.Then.Properties["more"]
+			filter = !more
+		}
+	}
+	if !filter {
+		t.Fatal("the format a model reads has a filter without more")
+	}
+	face := strings.Replace(harness.BoardManifest, `{"type": "list", "title": "Tasks",`, `{"type": "list", "title": "Tasks", "icon": "deki",`, 1)
+	more := strings.Replace(harness.BoardManifest, `{"name": "board", "title": "Board", "blocks": [`,
+		`{"name": "board", "title": "Board", "params": {"status": {"type": "string"}}, "blocks": [{"type": "filter", "title": "Status", "param": "status", "options": ["todo", "done"], "more": true},`, 1)
+	for _, c := range []struct{ field, manifest string }{{"deki", face}, {"more", more}} {
+		if c.manifest == harness.BoardManifest {
+			t.Fatalf("the fixture of %s lost its place", c.field)
+		}
+		if code, out := e.Call("deck.manifest_save", map[string]any{"project": "work", "manifest": c.manifest}); code != 422 || !strings.Contains(string(out), "only on deck's own screens") {
+			t.Fatalf("a save refuses %s in a module: %d %s", c.field, code, out)
+		}
+		// A manifest an older deck saved before the field was deck's own.
+		e.PlantRevision("work", "manifest.json", c.manifest)
+		var read struct{ Warnings []string }
+		e.Must("deck.manifest_get", map[string]any{"project": "work"}, &read)
+		if !slices.ContainsFunc(read.Warnings, func(w string) bool {
+			return strings.Contains(w, "only on deck's own screens") && strings.Contains(w, c.field)
+		}) {
+			t.Fatalf("a stored %s is a warning on read: %v", c.field, read.Warnings)
+		}
+	}
+}
+
 // TestAButtonSaysItsToneAndRole: spec: DSCR-040. delete, remove and revoke stand as danger, open opens a row, other verbs
 // carry neither; on an entity's card alone rename, turn off and remove carry the roles rename, off and remove.
 func TestAButtonSaysItsToneAndRole(t *testing.T) {

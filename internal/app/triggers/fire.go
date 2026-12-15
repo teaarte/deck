@@ -103,7 +103,6 @@ func (s *Service) after(ctx context.Context, done db.Process) error {
 		if _, err := s.Start(ctx, row, input, done.ID); err != nil {
 			slog.Error("after trigger", "project", p.Name, "command", t.Command, "after", done.ID, "err", err)
 			text := fmt.Sprintf("deck did not start %s after process #%d of %s: %v", t.Command, done.ID, done.Command, err)
-			// The master is told first and the owner's note follows, so a process heard again adds no second note.
 			if err := s.Failures.Tell(ctx, process.FailureOf(done, process.FailureIncident, process.IncidentAfter, text), ""); err != nil {
 				errs = append(errs, err)
 				continue
@@ -113,9 +112,14 @@ func (s *Service) after(ctx context.Context, done db.Process) error {
 				why = r.Owner
 			}
 			title := docs.Titles(registry.WithLang(ctx, "en"), s.St.Q, p.WorkspaceID)(p.ID)
+			note := store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: p.ID,
+				Text: fmt.Sprintf("%s did not go on: %s", title, why), Details: text, Title: title}
 			errs = append(errs, s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-				return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: p.ID,
-					Text: fmt.Sprintf("%s did not go on: %s", title, why), Details: text})
+				// A process heard again, after another hook of it failed, has its note already: its details name it.
+				if had, err := store.HasDeckNote(ctx, q, note); err != nil || had {
+					return err
+				}
+				return store.AddDeckNote(ctx, q, note)
 			}))
 		}
 	}

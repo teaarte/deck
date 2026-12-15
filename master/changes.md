@@ -1916,10 +1916,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   "Connect <CLI>" any more), `setup` (a talk with Deki) until the owner wrote in a topic, then the new kind `module`
   (a first module, opening Today) until a module is set up.
   Modules: nothing.
-- 2026-12-15: a filter block may say `"more": true`: it waits under More beside the row of filters, and once set,
-  from the address or under More, it stands in the row as a chip that clears it. A filter of a field the blocks after
-  it show as tags offers its values as those tags read.
-  Modules: a screen with more than three filters may mark those picked seldom `"more": true`; nothing else.
+- 2026-12-15: a filter block of deck's own screens may say `"more": true`: it waits under More beside the row of
+  filters, and once set, from the address or under More, it stands in the row as a chip that clears it. A filter of a
+  field the blocks after it show as tags offers its values as those tags read.
+  Modules: nothing.
 - 2026-12-15: Settings → Models is one place: the accounts, one card each, under the maker of their models (Claude,
   OpenAI, an aggregator's own name, Local, Services; Agents for an agent no account's model runs in); an account's
   models open in `#/deck/settings?tab=Models&dialog=models&of=<account title>`; `sub=Accounts` and `sub=All models`
@@ -1956,3 +1956,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   saved theme, as a new revision; `text` is optional with it. A number field of deck's commands may carry `minimum` and
   `maximum`. Look's Corners slide the theme in use's roundness.
   Modules: nothing.
+- 2026-12-15: `deck.processes_list` gives `run_now`, true of a run its trigger's Run now started beside the schedule;
+  Runs says such a run is by Run now. An icon `deki` in a module's manifest is a warning on read and refused on save:
+  it is Deki's face, only on deck's own screens. A chart of nothing but zeros and gaps is empty: out of sight
+  unless it is the first block of its place.
+  Modules: take out an icon `deki`; a chart need not hide its zeros by a `where` or a `when`.

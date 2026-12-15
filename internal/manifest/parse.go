@@ -65,6 +65,9 @@ func Parse(raw []byte, d *Deck) (*Manifest, error) {
 			m.warnings = append(m.warnings, fmt.Sprintf("manifest %s: only on deck's own screens; take it out", at))
 		}
 	}
+	for _, at := range dekiIcons(doc, "") {
+		m.warnings = append(m.warnings, fmt.Sprintf("manifest %s: the icon deki is Deki's face, only on deck's own screens; take it out", at))
+	}
 	m.text = raw
 	return &m, nil
 }
@@ -113,5 +116,25 @@ func leaves(err error) []string {
 		}
 	}
 	walk(ve)
+	return out
+}
+
+// dekiIcons are the places of a document whose icon names deki, as a name or a quoted word of an expression.
+func dekiIcons(v any, at string) []string {
+	var out []string
+	switch v := v.(type) {
+	case map[string]any:
+		for k, x := range v {
+			if s, ok := x.(string); ok && k == "icon" && (s == "deki" || strings.Contains(s, "'deki'") || strings.Contains(s, `"deki"`)) {
+				out = append(out, at+"/icon")
+			}
+			out = append(out, dekiIcons(x, at+"/"+k)...)
+		}
+	case []any:
+		for i, x := range v {
+			out = append(out, dekiIcons(x, fmt.Sprintf("%s/%d", at, i))...)
+		}
+	}
+	slices.Sort(out)
 	return out
 }

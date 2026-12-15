@@ -112,7 +112,7 @@
               {"label": "Folder", "bind": "folder", "format": "bytes"},
               {"label": "Caches", "bind": "caches > 0 ? caches : nil", "format": "bytes"}
             ]},
-          {"type": "media", "title": "Files", "span": "full", "path": "param.path ?? ''",
+          {"type": "media", "span": "full", "path": "param.path ?? ''",
             "source": {"from": "deck.files_folder_list", "input": {"path": "=param.path ?? ''"}, "rows": "entries", "sort": "-dir"},
             "empty": "The folder is empty",
             "item": {"file": "file ?? ''", "title": "name", "meta": "meta ?? ''", "icon": "icon ?? 'folder'"},

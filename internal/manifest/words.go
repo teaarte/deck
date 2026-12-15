@@ -43,8 +43,8 @@ func Texts(raw []byte) map[string]bool {
 			}
 			for k, x := range v {
 				if s, ok := x.(string); ok && slices.Contains(textKeys, k) {
-					// A label of an expression is no text: what it says comes from the item.
-					if !strings.HasPrefix(s, "=") {
+					// A label of an expression, or a filter's, the field naming its options, is no text.
+					if !strings.HasPrefix(s, "=") && !(k == "label" && v["type"] == "filter") {
 						out[s] = true
 					}
 				} else if !slices.Contains(notTexts, k) {

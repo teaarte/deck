@@ -12,7 +12,6 @@ import (
 	"io"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 
 	"deck2/internal/access"
@@ -197,6 +196,8 @@ type themeView struct {
 	Problems []string `json:"problems,omitempty"`
 	// Off says the owner turned it off: it is not offered to wear.
 	Off bool `json:"off"`
+	// Roundness scales the table of its corners: 0 square, 1 the table as it is.
+	Roundness float64 `json:"roundness"`
 	// Use is the button that puts it on the whole deck, on a theme not turned off.
 	Use *manifest.Press `json:"use,omitempty"`
 	// Actions are its rename, turn off or on and remove, greyed with why where it cannot. spec: SCR-045
@@ -229,29 +230,28 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 			return nil, err
 		}
 		row := themeView{Name: n, Title: n, Current: n == cur, Builtin: theme.Builtin(n) != nil, Own: own,
-			Off: settings.ThemeOff(ctx, s.St.Q, act.Workspace, n)}
+			Off: settings.ThemeOff(ctx, s.St.Q, act.Workspace, n), Roundness: 1}
 		if !row.Off {
 			row.Use = useButton(n, "")
 		}
-		round := 1.0
 		if t, err := theme.Parse(raw); err != nil {
 			row.Problems = []string{err.Error()}
 		} else {
 			l := t.Wear(n, registry.Lang(ctx))
 			row.Title, row.Mood, row.Schemes, row.Problems = l.Title, l.Mood, l.Schemes, l.Problems
 			if t.Roundness != nil {
-				round = *t.Roundness
+				row.Roundness = *t.Roundness
 			}
 		}
-		row.Actions = actions(row, round, words.In(registry.Lang(ctx)))
+		row.Actions = actions(row, words.In(registry.Lang(ctx)))
 		out = append(out, row)
 	}
 	return out, nil
 }
 
 // actions are the buttons of a theme's card, Wear first unless off; what the theme in use or a shipped one cannot do
-// stands greyed with why; the one in use sets its corners on Look. spec: SCR-045, SCR-028, DSCR-040
-func actions(t themeView, round float64, ws map[string]string) []*manifest.Press {
+// stands greyed with why; Look sets the corners of the one in use. spec: SCR-045, SCR-028, DSCR-040
+func actions(t themeView, ws map[string]string) []*manifest.Press {
 	rename := manifest.Answer("rename", registry.Deck("theme_rename"), "title", map[string]any{"name": t.Name, "title": t.Title})
 	off := manifest.Call("turn_off", registry.Deck("theme_switch"), map[string]any{"name": t.Name, "off": true})
 	if t.Off {
@@ -277,13 +277,10 @@ func actions(t themeView, round float64, ws map[string]string) []*manifest.Press
 	off.Greyed = why
 	wear := manifest.Call("wear", registry.Deck("theme_use"), map[string]any{"name": t.Name})
 	wear.Primary = true
-	if !t.Current {
-		return []*manifest.Press{wear, rename, off, remove}
+	if t.Current {
+		wear.Greyed = why
 	}
-	wear.Greyed = why
-	corners := &manifest.Press{Label: manifest.Tr(ws, "Corners"), Icon: "border-radius", Screen: "settings",
-		Params: map[string]any{"tab": "Look", "dialog": "corners", "name": t.Name, "roundness": strconv.FormatFloat(round, 'g', -1, 64)}}
-	return []*manifest.Press{wear, rename, off, remove, corners}
+	return []*manifest.Press{wear, rename, off, remove}
 }
 
 type themeCheckIn struct {

@@ -94,16 +94,18 @@ func TestRealBrowserCards(t *testing.T) {
 	b.until("the module's settings in its menu", `document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]')`)
 	b.eval(`(document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]').click(), '')`)
 	b.until("its settings", `location.hash === '#/p/plain/settings' && document.querySelector('[data-module-head]')`)
-	draw := `[...document.querySelectorAll('button, [role=menuitem]')].find((x) => x.innerText.trim() === 'Draw the cover for this theme')`
-	b.eval(`(document.querySelector('[data-item] [data-more]')?.click(), '')`)
-	b.until("a module offers to draw its cover for this theme", draw)
+	covers := `[...document.querySelectorAll('[data-item] button')].find((x) => x.offsetParent && x.innerText.trim() === 'Covers')`
+	b.until("a module has one button of its covers", covers+` && ![...document.querySelectorAll('[data-block]')].some((x) => x.matches('[data-fold]') && x.innerText.includes('Covers'))`)
+	b.eval(`(` + covers + `.click(), '')`)
+	draw := `[...document.querySelectorAll('[data-dialog="cover"] button')].find((x) => x.innerText.trim() === 'Draw the cover for this theme')`
+	b.until("its dialog uploads a cover and offers to draw one for this theme", `document.querySelector('[data-dialog="cover"] [data-form="deck.project_cover_set"]') && `+draw)
 	b.eval(`(` + draw + `.click(), '')`)
 	b.until("the master is asked in the chat", `document.querySelector('[data-chat-panel]')?.innerText.includes('Draw the cover of this module for the theme in use.')`)
 	b.eval(`(document.querySelector('[data-chat-close]').click(), '')`)
 	dark := e.Upload("plain", "dark.png", "image/png", "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xcf\xc0\xf0\x1f\x00\x05\x00\x01\xff\x89\x99=\x1d\x00\x00\x00\x00IEND\xaeB`\x82")
 	e.Must("deck.project_cover_set", map[string]any{"project": "plain", "file": strconv.FormatInt(dark, 10), "scheme": "dark"}, nil)
-	b.until("the covers, unfolded", unfold("Covers"))
-	b.until("the cover of the module in its settings", `[...document.querySelectorAll('[data-block]')].some((x) => x.innerText.includes('Covers') && x.querySelector('img'))`)
+	b.eval(`(location.hash = '#/p/plain/settings?dialog=cover&name=plain', '')`)
+	b.until("the cover of the module in the dialog of its covers", `document.querySelector('[data-dialog="cover"] img')`)
 	b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
 	b.until("the way home", `document.querySelector('[data-apps]')`)
 	b.until("a tile with only a dark cover shows it in the light scheme too", `document.querySelector('[data-app=plain]').closest('[data-app-tile]').dataset.cover === 'true'`)

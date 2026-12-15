@@ -293,7 +293,7 @@ func TestADraftSaysWhatAsksTheFirstTime(t *testing.T) {
 	}
 	var items []harness.ListItem
 	_ = json.Unmarshal(e.ScreenBlock("notes", "settings", "Module", nil)["items"], &items)
-	if !slices.ContainsFunc(items, func(it harness.ListItem) bool { return strings.Contains(it.Meta, "asks you the first time: post") }) {
+	if !slices.ContainsFunc(items, func(it harness.ListItem) bool { return strings.Contains(it.Text, "asks you the first time: post") }) {
 		t.Fatalf("the settings of the draft say it before enabling: %+v", items)
 	}
 }

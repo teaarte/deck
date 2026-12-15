@@ -58,6 +58,15 @@ func (d *Deck) Read(command string) (ReadCommand, bool) {
 	return rc, ok
 }
 
+// Object are the fields of a read that gives one object, false for any other result.
+func (r ReadCommand) Object() ([]string, bool) {
+	var s Prop
+	if json.Unmarshal(r.Result, &s) != nil || s.Kind() != "object" || s.Properties == nil {
+		return nil, false
+	}
+	return slices.Sorted(maps.Keys(s.Properties)), true
+}
+
 // Fields are the fields of the items a read gives: those of its list, or of the list rows names in its object.
 func (r ReadCommand) Fields(rows string) ([]string, bool) {
 	var s Prop

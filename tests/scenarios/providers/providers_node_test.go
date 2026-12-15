@@ -481,7 +481,7 @@ func TestTileWaitsForItsNode(t *testing.T) {
 		t.Fatalf("Settings → Modules says a module no machine can run failed: %+v", far)
 	}
 	far := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("far", "settings", "Module", nil)["items"]), "far")
-	if !strings.Contains(far.Meta, "no node has: claude-code@Studio") {
+	if !strings.Contains(far.Text, "no node has: claude-code@Studio") {
 		t.Fatalf("the settings of the module name what it lacks: %+v", far)
 	}
 

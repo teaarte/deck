@@ -68,8 +68,8 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 		t.Fatalf("the card of the module wears the cover of its tile: %+v %+v", cards, m)
 	}
 	own := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"]), "notes")
-	if !hasLabel(own.Actions, "Draw the cover for this theme") || harness.Verb(t, own.Actions, "pause") == nil {
-		t.Fatalf("the settings of a module pause it and draw its cover anew: %+v", own.Actions)
+	if !hasLabel(own.Actions, "Covers") || harness.Verb(t, own.Actions, "pause") == nil {
+		t.Fatalf("the settings of a module pause it and open its covers: %+v", own.Actions)
 	}
 	var files []card
 	_ = json.Unmarshal(e.ScreenBlock("", "files", "Modules", nil)["files"], &files)
@@ -147,8 +147,8 @@ func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {
 	press := func(a map[string]any) { t.Helper(); e.Must(a["command"].(string), a["params"], nil) }
 	notes := harness.FindItem(t, items(), "notes")
 	own := harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"]), "notes")
-	if notes.Meta != "waits for you" || !strings.HasPrefix(own.Meta, "draft") || strings.Contains(own.Meta, "autonomy") ||
-		!strings.Contains(own.Meta, "enabling grants: "+strings.Join(e.ProjectRow("notes").Rights, "; ")) {
+	if notes.Meta != "waits for you" || own.Meta != "Waiting for you" || strings.Contains(own.Text, "autonomy") ||
+		!strings.Contains(own.Text, "enabling grants: "+strings.Join(e.ProjectRow("notes").Rights, "; ")) {
 		t.Fatalf("a draft waits for the owner, its settings show the rights enabling grants: %+v %+v", notes, own)
 	}
 	enable := func(review map[string]any) map[string]any {
@@ -172,7 +172,7 @@ func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {
 	}
 	e.Must("deck.project_pause", map[string]any{"project": "notes", "paused": true}, nil)
 	own = harness.FindItem(t, harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"]), "notes")
-	if notes = harness.FindItem(t, items(), "notes"); notes.Meta != "paused" || !strings.HasPrefix(own.Meta, "enabled, paused") || !harness.HasVerb(own.Actions, "resume") {
+	if notes = harness.FindItem(t, items(), "notes"); notes.Meta != "paused" || own.Meta != "Paused" || !harness.HasVerb(own.Actions, "resume") {
 		t.Fatalf("a paused project says so and its settings resume it: %+v %+v", notes, own)
 	}
 }
@@ -497,7 +497,7 @@ func TestAProjectHasItsOwnSettings(t *testing.T) {
 		return out
 	}
 	project := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("notes", "settings", "Module", nil)["items"])
-	if len(project) != 1 || project[0].Title != "notes" || !strings.HasPrefix(project[0].Meta, "enabled") || !harness.HasVerb(project[0].Actions, "pause") || !harness.HasVerb(project[0].Actions, "delete") {
+	if len(project) != 1 || project[0].Title != "notes" || project[0].Meta == "" || project[0].Meta != strings.ToUpper(project[0].Meta[:1])+project[0].Meta[1:] || !harness.HasVerb(project[0].Actions, "pause") || !harness.HasVerb(project[0].Actions, "delete") {
 		t.Fatalf("the settings show the project with its buttons: %+v", project)
 	}
 	if c := cells("Tools"); len(c) != 1 || c[0][0] != "notes.post" || c[0][1] != "http" {
@@ -817,8 +817,8 @@ func TestLookIsATabOfSettings(t *testing.T) {
 	for _, b := range look.Blocks {
 		kinds = append(kinds, b.Kind)
 	}
-	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table actions actions dialog dialog" {
-		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes and those turned off, their pictures and corners: %v %v", keys, kinds)
+	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table form actions actions dialog" {
+		t.Fatalf("Settings has the tab Look before Advanced, of the look, its corners, its pictures and the themes: %v %v", keys, kinds)
 	}
 	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
 	e.Refused("deck.screen_get", map[string]any{"screen": "look"}, 404, `no screen "look"`)

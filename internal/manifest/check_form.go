@@ -15,6 +15,8 @@ func (c *screenCheck) form(where string, b Block) {
 	switch {
 	case b.Source != nil && b.Source.From != CommandsSource:
 		c.fail("%s: a form picks its command from %s", where, CommandsSource)
+	case b.Source != nil && b.Fill != nil:
+		c.fail("%s: a form that picks its command has no fill", where)
 	case b.Source != nil:
 		c.source(where, b.Type, *b.Source)
 	case b.Command == RecordUpdate:
@@ -38,7 +40,7 @@ func (c *screenCheck) form(where string, b Block) {
 	c.values(where, b)
 }
 
-// values checks the values of a form: fields of its input, filled from fields of the record of the page.
+// values checks the values of a form: fields of its input, filled from fields of the record of the page or its fill.
 func (c *screenCheck) values(where string, b Block) {
 	var input json.RawMessage
 	switch cmd := c.m.commands[b.Command]; {
@@ -50,13 +52,21 @@ func (c *screenCheck) values(where string, b Block) {
 		input = cmd.InputSchema()
 	}
 	props := PropertyOrder(input)
+	fields := c.pageFields()
+	if b.Fill != nil {
+		got, ok := c.fill(where, *b.Fill)
+		if !ok {
+			return
+		}
+		fields = c.withParam(got)
+	}
 	for _, field := range slices.Sorted(maps.Keys(b.Values)) {
 		at := fmt.Sprintf("%s values %q", where, field)
 		if input != nil && !slices.Contains(props, field) {
 			c.fail("%s: the input has no field %q", at, field)
 		}
 		if e, ok := strings.CutPrefix(b.Values[field], "="); ok {
-			if _, err := compileField(e, c.pageFields()); err != nil {
+			if _, err := compileField(e, fields); err != nil {
 				c.fail("%s: %v", at, err)
 			}
 			continue
@@ -70,6 +80,18 @@ func (c *screenCheck) values(where string, b Block) {
 			c.warn("%s fixed %q: a fixed field takes its value from values", where, field)
 		}
 	}
+}
+
+// fill checks the read a form's values read: the fields of its one object, or of an item of its list.
+func (c *screenCheck) fill(where string, src Source) ([]string, bool) {
+	if c.catalog != nil && src.Rows == "" {
+		if rc, ok := c.catalog.Read(src.From); ok {
+			if fields, ok := rc.Object(); ok {
+				return fields, true
+			}
+		}
+	}
+	return c.source(where+" fill", "form", src)
 }
 
 // choices checks the choices of a form: fields of its input, read from a source, with expressions over its items.

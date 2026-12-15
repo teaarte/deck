@@ -78,7 +78,7 @@ func TestAgentCommandWorksInTheProjectFolder(t *testing.T) {
 	if len(items) != 1 || items[0].Title != "code" || items[0].Meta != "works" {
 		t.Fatalf("the line of a module that runs says only its name and that it works: %+v", items)
 	}
-	if own := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("code", "settings", "Module", nil)["items"]); len(own) != 1 || !strings.Contains(own[0].Meta, "folders: my-repo, notes") {
+	if own := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("code", "settings", "Module", nil)["items"]); len(own) != 1 || !strings.Contains(own[0].Text, "folders: my-repo, notes") {
 		t.Fatalf("the settings of the module show its folders: %+v", own)
 	}
 	if code, out := e.Press(e.RowAction("code", "settings", "deck.folder_delete", map[string]any{"name": "notes"})); code != 200 {

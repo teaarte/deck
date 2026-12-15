@@ -1310,7 +1310,7 @@
   "Each module and what its models spent; open a row for each model's money and tokens.": "Каждый модуль и траты его моделей; раскрой строку — деньги и токены каждой модели.",
   "Each account with the line of its limits, and what each of its models spent.": "Каждый аккаунт со строкой его лимитов и траты каждой его модели.",
   "paid": "платно",
-  "Each browser you signed in from, and each node: a computer of yours that lends deck its models, agents and folders (paired by deck pair --node). Revoking one signs out only that one.": "Каждый браузер, через который ты входишь в deck, и каждый узел — твой компьютер, который даёт deck свои модели, агентов и папки (связывается командой deck pair --node). Отзыв выходит только из этого устройства.",
+  "Each browser you signed in from, and each node: a computer of yours that lends deck its models, agents and folders. Revoking one signs out only that one.": "Каждый браузер, через который ты входишь в deck, и каждый узел — твой компьютер, который даёт deck свои модели, агентов и папки. Отзыв выходит только из этого устройства.",
   "Change the folder": "Изменить папку",
   "Another path for this folder; its agent commands work in the new one from their next run.": "Другой путь для этой папки; агентные команды работают в новом со следующего запуска.",
   "Changes the folder of this name on that machine instead of adding one": "Меняет папку с этим именем на той машине, а не добавляет новую",
@@ -1572,6 +1572,9 @@
   "An ACP agent": "Агент в песочнице",
   "Your own agent by its command; it runs on a model of a connection": "Свой агент по его команде; работает на модели подключения",
   "Works": "Работает исправно",
+  "Paused": "На паузе",
+  "Failed": "Не получилось",
+  "Name and look": "Имя и облик",
   "Needs a sign-in": "Нужно войти",
   "Not checked yet": "Ещё не проверен",
   "Models it lists: %d": "Моделей в списке: %d",
@@ -1800,5 +1803,5 @@
   "roundness": "Скругление",
   "Only while the current revision is still this one": "Только пока текущая ревизия всё ещё эта",
   "Why it changed": "Почему изменилась",
-  "How round every corner of the theme in use is: 0 square, 1 as it was made. Its earlier revision undoes it.": "Насколько скруглены все углы надетой темы: 0 — прямые, 1 — как она сделана. Её прошлая ревизия отменяет это."
+  "How round the corners of the theme in use are, for the whole deck: 0 square, 2 the roundest. Its earlier revision undoes it.": "Насколько скруглены углы надетой темы, для всего deck: 0 — прямые, 2 — самые круглые. Её прошлая ревизия отменяет это."
 }

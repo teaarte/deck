@@ -82,7 +82,7 @@ func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
 	v.Commands = cmds
 	if len(cmds) == 1 {
 		if len(b.Values) > 0 {
-			if err := r.formValues(v, b.Values, cmds[0]); err != nil {
+			if err := r.formValues(v, b, cmds[0]); err != nil {
 				return nil, err
 			}
 		}
@@ -149,9 +149,9 @@ func formVerb(command string) string {
 	return ""
 }
 
-// formValues fill fields of a form from the manifest, resolved over the record of the page and the parameters
-// of the screen; a value that resolves to nothing leaves its field to the owner, one that fails is an error.
-func (r *renderer) formValues(v *protocol.Form, values map[string]string, cmd map[string]any) error {
+// formValues fill fields of a form, resolved over the record of the page or the first item of its fill and the params;
+// a value that resolves to nothing leaves its field to the owner, one that fails is an error.
+func (r *renderer) formValues(v *protocol.Form, b manifest.Block, cmd map[string]any) error {
 	got := v.Values
 	if got == nil {
 		got = map[string]any{}
@@ -159,7 +159,17 @@ func (r *renderer) formValues(v *protocol.Form, values map[string]string, cmd ma
 	in, _ := json.Marshal(cmd["input"])
 	types := manifest.ObjectOf(in).Types()
 	env := r.withParam(r.record)
-	for field, raw := range values {
+	if b.Fill != nil {
+		items, err := r.items(*b.Fill, nil)
+		if err != nil {
+			return fmt.Errorf("fill: %w", err)
+		}
+		env = r.withParam(map[string]any{})
+		if len(items) > 0 {
+			env = r.withParam(items[0])
+		}
+	}
+	for field, raw := range b.Values {
 		val, err := manifest.Resolve(raw, types[field], env)
 		if err != nil {
 			return fmt.Errorf("values %s: %w", field, err)

@@ -564,7 +564,7 @@ func TestTheMasterIsAskedForCoversInTheChat(t *testing.T) {
 	e.Project("notes", harness.PlainManifest)
 	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
 	for _, at := range []struct{ project, screen, label string }{{"notes", "settings", "Нарисовать обложку для этой темы"}} {
-		extra := map[string]any{"lang": "ru"}
+		extra := map[string]any{"lang": "ru", "dialog": "cover", "params": `{"name": "notes"}`}
 		a := e.Button(at.project, at.screen, extra, "deck.chat_send", map[string]any{"text": "Нарисуй обложку этого модуля для темы, что сейчас надета."})
 		if a["label"] != at.label || a["chat"] != true {
 			t.Fatalf("the button of %q draws a cover through the chat: %+v", at.project, a)
@@ -709,9 +709,9 @@ func TestFilesAndProjectSettingsShowWhatToDo(t *testing.T) {
 	}
 	module := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("digest", "settings", "Module", nil)["items"])
 	if len(module) != 1 || !slices.ContainsFunc(module[0].Actions, func(a map[string]any) bool {
-		return a["label"] == "Upload a cover" && fmt.Sprint(a["params"]) == "map[dialog:cover]"
+		return a["label"] == "Covers" && fmt.Sprint(a["params"]) == "map[dialog:cover name:digest]"
 	}) {
-		t.Fatalf("the cover is uploaded from the module's card: %+v", module)
+		t.Fatalf("the covers open from the module's card: %+v", module)
 	}
 	var ts []struct {
 		ID          int64

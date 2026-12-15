@@ -126,7 +126,7 @@ func TestAModuleSettingsSayWhatFailedAndWhatItsAgentsRemember(t *testing.T) {
 	}
 }
 
-// TestTheMastersSettingsOpenOnDeki: the master's settings open on Deki's tab in place of General, whose Rename names
+// TestTheMastersSettingsOpenOnDeki: the master's settings open on Deki's name and look in place of General, whose Rename names
 // Deki and which offers no reset; a module keeps General. spec: SCR-025, SCR-038
 func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 	t.Parallel()
@@ -134,10 +134,10 @@ func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 	e.Project("digest", harness.TestManifest([]string{harness.AgentCommand("work", "")}, nil))
 	v := e.View("master", "settings", nil)
 	tabs := v.Tabs()
-	if len(tabs) == 0 || tabs[0].Key != "Deki" || slices.ContainsFunc(tabs, func(t *harness.Tab) bool { return t.Key == "General" }) {
+	if len(tabs) == 0 || tabs[0].Key != "Name and look" || slices.ContainsFunc(tabs, func(t *harness.Tab) bool { return t.Key == "General" }) {
 		t.Fatalf("the master's first tab is Deki's, in place of General: %+v", tabs)
 	}
-	if first := e.View("digest", "settings", nil).Tabs(); first[0].Key != "General" || slices.ContainsFunc(first, func(t *harness.Tab) bool { return t.Key == "Deki" }) {
+	if first := e.View("digest", "settings", nil).Tabs(); first[0].Key != "General" || slices.ContainsFunc(first, func(t *harness.Tab) bool { return t.Key == "Name and look" }) {
 		t.Fatalf("a module's settings keep General and show no tab of Deki: %+v", first)
 	}
 	var form struct {
@@ -167,7 +167,7 @@ func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 	if m.Name != "Bat" {
 		t.Fatalf("Rename on Deki's tab names Deki: %+v", m)
 	}
-	renamed := tabOf(t, e.View("master", "settings", nil), "Deki")
+	renamed := tabOf(t, e.View("master", "settings", nil), "Name and look")
 	var reset map[string]any
 	for _, b := range renamed.Blocks {
 		var as []map[string]any
@@ -178,8 +178,8 @@ func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 			}
 		}
 	}
-	if renamed.Title != "Bat" || reset != nil {
-		t.Fatalf("the tab says the new name and offers no reset of Deki: %q %+v", renamed.Title, reset)
+	if f := formIn(t, e, "master", "Name and look", "deck.mascot_set", nil); f.Values["name"] != "Bat" || reset != nil {
+		t.Fatalf("the Name field holds the new name and the tab offers no reset of Deki: %+v %+v", f.Values, reset)
 	}
 }
 

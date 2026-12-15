@@ -32,7 +32,12 @@ func kindOf(t string) kind {
 	switch t {
 	case "form":
 		return kind{own: ownOf((*renderer).form),
-			topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string { return pageOrSource(d, b, false) }}
+			topics: func(d *manifest.Deck, b manifest.Block, _ bool) []string {
+				if b.Fill != nil {
+					return union(pageOrSource(d, b, false), sourceTopics(d, *b.Fill))
+				}
+				return pageOrSource(d, b, false)
+			}}
 	case "custom":
 		return kind{own: func(r *renderer, id string, b manifest.Block) (protocol.Data, bool, error) {
 			out, err := r.custom(id, b)

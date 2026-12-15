@@ -103,6 +103,10 @@ func (r *renderer) load(src manifest.Source, input map[string]any, picked map[st
 			}
 		}
 		list, ok := got.([]any)
+		if obj, one := got.(map[string]any); one && src.Rows == "" {
+			// A read of one object, as a form's fill reads, is its one item.
+			list, ok = []any{obj}, true
+		}
 		if !ok {
 			return nil, fmt.Errorf("%s gives no list", src.From)
 		}

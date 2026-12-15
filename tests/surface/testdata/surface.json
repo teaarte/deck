@@ -21609,6 +21609,9 @@
               },
               "type": "array"
             },
+            "roundness": {
+              "type": "number"
+            },
             "schemes": {
               "items": {
                 "type": "string"
@@ -21747,6 +21750,7 @@
             "name",
             "off",
             "own",
+            "roundness",
             "schemes",
             "title"
           ],

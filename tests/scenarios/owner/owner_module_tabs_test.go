@@ -1,6 +1,7 @@
 package owner
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -19,7 +20,7 @@ func tabKeys(v *harness.View) []string {
 }
 
 // TestAModulesSettingsHoldFilesAndNoKeeping: Files beside Memory, Schedule, no Keeping, no Models without a model, one
-// cover block, the state without the name; Deki's tab wears the mascot. spec: SCR-025, MDL-044, DSCR-021, SCR-046
+// cover button, the state a title; Deki's tab, its name read now, wears the mascot. spec: SCR-025, MDL-044, SCR-046
 func TestAModulesSettingsHoldFilesAndNoKeeping(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -57,20 +58,43 @@ func TestAModulesSettingsHoldFilesAndNoKeeping(t *testing.T) {
 			shown = append(shown, b.Title)
 		}
 	}
-	if fmt.Sprint(shown) != "[Module Covers]" {
-		t.Fatalf("General is the module and one block of its covers: %v", shown)
+	if fmt.Sprint(shown) != "[Module]" {
+		t.Fatalf("General is the module, its covers in the one dialog its button opens: %v", shown)
 	}
 	module := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("digest", "settings", "Module", nil)["items"])
-	if len(module) != 1 || strings.Contains(module[0].Meta, "digest") || module[0].Meta == "" {
-		t.Fatalf("the module's state is said without its name: %+v", module)
+	if len(module) != 1 || !slices.Contains([]string{"Works", "Paused", "Waiting for you", "Failed"}, module[0].Meta) {
+		t.Fatalf("the module's state is said as a title, without its name: %+v", module)
+	}
+	var covers []string
+	for _, a := range module[0].Actions {
+		if l, _ := a["label"].(string); strings.Contains(strings.ToLower(l), "cover") {
+			covers = append(covers, l)
+		}
+	}
+	if fmt.Sprint(covers) != "[Covers]" {
+		t.Fatalf("the module has one button of its covers: %v", covers)
+	}
+	dialog := e.Read("digest", "settings", map[string]any{"dialog": "cover", "params": `{"name": "digest"}`})
+	raw, _ := json.Marshal(dialog.Data)
+	for _, want := range []string{`deck.project_cover_set`, `Draw the cover for this theme`, `"screen":{"project":"digest"}`} {
+		if !strings.Contains(string(raw), want) {
+			t.Fatalf("the dialog of covers lists them, uploads one and draws one for this module (%s): %s", want, raw)
+		}
 	}
 
 	deki := e.Read("master", "settings", nil)
 	keys := tabKeys(deki)
-	if len(keys) == 0 || keys[0] != "Deki" || slices.Contains(keys, "Files") || !slices.Contains(keys, "Models") || slices.Contains(keys, "Keeping") {
-		t.Fatalf("Deki's settings open on its tab, with its models and no Files: %v", keys)
+	if len(keys) == 0 || keys[0] != "Name and look" || slices.Contains(keys, "Files") || !slices.Contains(keys, "Models") || slices.Contains(keys, "Keeping") {
+		t.Fatalf("Deki's settings open on its name and look, with its models and no Files: %v", keys)
 	}
-	if tab := tabOf(t, deki, "Deki"); tab.Icon != "deki" || len(tab.Blocks) == 0 || tab.Blocks[0].Fields["icon"] != "deki" {
+	if tab := tabOf(t, deki, "Name and look"); tab.Icon != "deki" || len(tab.Blocks) == 0 || tab.Blocks[0].Fields["icon"] != "deki" {
 		t.Fatalf("Deki's tab wears the mascot: %+v", tab)
+	}
+	if f := formIn(t, e, "master", "Name and look", "deck.mascot_set", nil); f.Values["name"] != "Deki" {
+		t.Fatalf("the Name field holds Deki's name: %+v", f.Values)
+	}
+	e.Must("deck.mascot_set", map[string]any{"name": "Bat"}, nil)
+	if f := formIn(t, e, "master", "Name and look", "deck.mascot_set", nil); f.Values["name"] != "Bat" {
+		t.Fatalf("the Name field holds the name given last: %+v", f.Values)
 	}
 }

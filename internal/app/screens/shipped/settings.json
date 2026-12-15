@@ -99,9 +99,8 @@
             ]},
           {"type": "form", "command": "deck.assignment_set", "when": "(param.role ?? '') != ''", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
             "values": {"role": "=param.role", "project": "=param.project", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
-            "fixed": ["project", "model", "assignments"],
-            "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != '' && (param.project == nil || project == param.project)", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title", "group": "project"},
-              "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
+            "fixed": ["project", "command", "model", "assignments"],
+            "choices": {"models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
         {"type": "list", "title": "Waiting for you", "icon": "bell", "cards": true, "source": {"from": "deck.models_list", "rows": "waits", "where": "kind != 'sign_in'"},
           "item": {"title": "title", "text": "text ?? ''", "icon": "icon", "tone": "tone", "logo": "logo ?? ''", "details": "why ?? nil"},
           "actions": [
@@ -309,7 +308,7 @@
           {"type": "form", "command": "deck.device_approve", "description": "A device that cannot hold a passkey, such as a TV, shows a code of eight letters and its QR code when you choose Sign in with a code on it. Type the code here, or point this device's camera at the QR code.",
             "values": {"code": "=param.code ?? ''"}}]},
         {"type": "table", "title": "Devices", "icon": "devices", "source": {"from": "deck.devices_list", "where": "!revoked"}, "span": "full",
-          "description": "Each browser you signed in from, and each node: a computer of yours that lends deck its models, agents and folders (paired by deck pair --node). Revoking one signs out only that one.",
+          "description": "Each browser you signed in from, and each node: a computer of yours that lends deck its models, agents and folders. Revoking one signs out only that one.",
           "columns": [
             {"label": "Name", "bind": "name"},
             {"label": "Kind", "bind": "kind == 'node' ? 'node' : passkey != '' ? 'browser' : 'no passkey'", "format": "tag", "tone": "passkey != '' || kind != 'browser' ? 'ok' : 'warn'"},
@@ -362,10 +361,9 @@
             {"label": "=title", "command": "deck.setting_set", "params": {"name": "language"}, "input": "value", "options": "=options", "when": "name == 'language'"},
             {"label": "=title", "command": "deck.look_set", "params": {"name": "=name"}, "input": "value", "options": "=options", "when": "name != 'language'"}
           ]},
-        {"type": "dialog", "name": "corners", "title": "Corners", "icon": "border-radius", "button": false, "blocks": [
-          {"type": "form", "command": "deck.theme_save", "description": "How round every corner of the theme in use is: 0 square, 1 as it was made. Its earlier revision undoes it.",
-            "values": {"name": "=param.name", "roundness": "=param.roundness"}, "fixed": ["name", "text", "if_revision", "reason"]}
-        ]},
+        {"type": "form", "title": "Corners", "icon": "border-radius", "command": "deck.theme_save", "fill": {"from": "deck.themes_list", "where": "current"},
+          "description": "How round the corners of the theme in use are, for the whole deck: 0 square, 2 the roundest. Its earlier revision undoes it.",
+          "values": {"name": "=name", "roundness": "=roundness"}, "fixed": ["name", "text", "if_revision", "reason"]},
         {"type": "dialog", "name": "themes", "title": "Themes", "icon": "palette", "blocks": [
           {"type": "list", "title": "Theme", "icon": "palette", "entity": true, "source": {"from": "deck.themes_list", "where": "!off"},
             "description": "The theme is the whole deck's: its colors, corners and shadows on every device.",

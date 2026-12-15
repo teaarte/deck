@@ -58,7 +58,7 @@ var templateRows = []templateRow{
 	{"settings.json", "Look", tplForm, ""},
 	{"settings.json", "Advanced", tplForm, ""},
 	{"settings.json", "Tokens", tplGrid, ""},
-	{"project-settings.json", "Deki", tplForm, ""},
+	{"project-settings.json", "Name and look", tplForm, ""},
 	{"project-settings.json", "General", tplList, ""},
 	{"project-settings.json", "Models", tplGrid, ""},
 	{"project-settings.json", "Memory", tplList, ""},

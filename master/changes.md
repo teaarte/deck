@@ -1964,3 +1964,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-15: `model_set` without a `name` names a model in an agent `<connection>-<model>` in lowercase letters,
   digits and '-', at most 40, which a model in an agent takes; a model called alone keeps `<connection>/<model>`.
   Modules: nothing.
+- 2026-12-15: `themes_list` gives each theme's `roundness`, 1 for a theme that sets none; Look's slider saves it by
+  `theme_save`, and a theme's card has no Corners button.
+  Modules: nothing.

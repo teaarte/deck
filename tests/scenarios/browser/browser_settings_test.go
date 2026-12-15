@@ -44,7 +44,7 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 		e.ProjectsOf(&ps)
 		return len(ps) == 1 && ps[0].Paused
 	})
-	b.until("the paused project on its settings", itemOf("notes", "enabled, paused"))
+	b.until("the paused project on its settings, its state a title", itemOf("notes", "Paused"))
 
 	e.Project("plain", harness.PlainManifest)
 	b.open(b.base + "/#/p/plain/settings?tab=Models")

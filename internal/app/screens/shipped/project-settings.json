@@ -5,8 +5,9 @@
   "params": {"name": "string", "command": "string", "folder": "string", "location": "string", "path": "string", "node": "string", "role": "string", "models": "string", "trigger": "integer", "right": "string", "subject": "string"},
   "blocks": [
     {"type": "tabs", "tabs": [
-      {"title": "Deki", "icon": "deki", "when": "project.builtin", "blocks": [
-          {"type": "form", "icon": "deki", "command": "deck.mascot_set", "fixed": ["idle", "thinking", "working", "waiting", "done", "error", "reset"],
+      {"title": "Name and look", "icon": "deki", "when": "project.builtin", "blocks": [
+          {"type": "form", "icon": "deki", "command": "deck.mascot_set", "fill": {"from": "deck.mascot_get"}, "values": {"name": "=name"},
+            "fixed": ["idle", "thinking", "working", "waiting", "done", "error", "reset"],
             "description": "The agent who lives in deck: it takes your tasks in the chat and works on the modules. Give it another name, or a new look it draws for you from your words or from a picture you attach."},
           {"type": "actions", "icon": "brush",
             "actions": [
@@ -18,40 +19,41 @@
           {"type": "dialog", "name": "pause", "title": "Pause the module", "icon": "player-pause", "button": false, "blocks": [
             {"type": "form", "command": "deck.project_pause", "values": {"paused": "=true"}, "fixed": ["paused"],
               "description": "Nothing of the module runs by itself and no agent works on it until the time you set, or until you resume it."}]},
-          {"type": "dialog", "name": "cover", "title": "Upload a cover", "icon": "photo-up", "button": false, "blocks": [
-            {"type": "form", "command": "deck.project_cover_set", "fixed": ["remove"],
-              "description": "A picture for the card of the module: for one theme or for every theme, one for the light scheme, one for the dark."}]},
+          {"type": "dialog", "name": "cover", "title": "Covers", "icon": "photo", "button": false, "blocks": [
+            {"type": "media", "icon": "photo", "description": "The picture of the module's card in each theme, light and dark; the card shows the one of the theme in use, else one for every theme, else any.",
+              "source": {"from": "deck.project_covers_list"},
+              "item": {"file": "file", "title": "title + ' · ' + (scheme == 'dark' ? 'dark scheme' : 'light scheme') + (shown ? ' · ' + 'on the card' : '')"},
+              "empty": "The card has no picture yet: it shows the icon of the module.",
+              "actions": [
+                {"verb": "delete", "confirm": true, "command": "deck.project_cover_set", "params": {"project": "=project", "theme": "=theme", "scheme": "=scheme", "remove": "true"}}
+              ]},
+            {"type": "form", "title": "Upload a cover", "icon": "photo-up", "command": "deck.project_cover_set", "fixed": ["remove"],
+              "description": "A picture for the card of the module: for one theme or for every theme, one for the light scheme, one for the dark."},
+            {"type": "actions", "icon": "sparkles", "actions": [
+              {"label": "Draw the cover for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the cover of this module for the theme in use.", "screen": "={'project': param.name}"}, "chat": true}
+            ]}]},
           {"type": "list", "title": "Module", "icon": "box", "source": {"from": "deck.projects_list"},
-            "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : description",
+            "item": {"title": "title", "icon": "icon != '' ? icon : 'box'", "text": "manifest_error != '' ? 'manifest: ' + manifest_error : join(filter(concat([description ?? ''], split(meta, ' · ')[1:]), # != ''), ' · ')",
               "details": "untrusted != '' ? 'Text from outside is in the data of' + ' ' + title : nil",
-              "meta": "meta",
+              "meta": "{'works': 'Works', 'paused': 'Paused', 'waits for you': 'Waiting for you', 'failed': 'Failed'}[state]",
               "tone": "manifest_error != '' ? 'error' : paused ? 'muted' : status == 'draft' ? 'warn' : ''"},
             "actions": [
               {"verb": "enable", "primary": true, "command": "deck.project_enable", "params": {"project": "=name", "revision": "=revision"}, "when": "manifest_error == '' && status == 'draft'"},
               {"verb": "pause", "screen": "settings", "params": {"dialog": "pause"}, "when": "!paused"},
               {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=name", "paused": "false"}, "when": "paused"},
-              {"label": "Upload a cover", "icon": "photo-up", "screen": "settings", "params": {"dialog": "cover"}, "when": "!builtin"},
-              {"label": "Draw the cover for this theme", "icon": "sparkles", "command": "deck.chat_send", "params": {"text": "Draw the cover of this module for the theme in use.", "screen": "={'project': name}"}, "chat": true, "when": "!builtin"},
+              {"label": "Covers", "icon": "photo", "screen": "settings", "params": {"dialog": "cover", "name": "=name"}, "when": "!builtin"},
               {"verb": "export", "command": "deck.project_export", "params": {"project": "=name"}, "download": true, "when": "!builtin"},
               {"label": "Export with data", "icon": "database-export", "command": "deck.project_export", "params": {"project": "=name", "data": "true"}, "download": true, "when": "!builtin"},
               {"label": "Reset the data", "icon": "eraser", "confirm": true, "command": "deck.project_reset", "params": {"project": "=name"}, "when": "!builtin"},
               {"verb": "delete", "confirm": true, "command": "deck.project_delete", "params": {"project": "=name"}, "when": "!builtin"}
-            ]},
-          {"type": "media", "title": "Covers", "icon": "photo", "collapsed": true, "description": "The picture of the module's card in each theme, light and dark; the card shows the one of the theme in use, else one for every theme, else any.",
-            "source": {"from": "deck.project_covers_list"},
-            "item": {"file": "file", "title": "title + ' · ' + (scheme == 'dark' ? 'dark scheme' : 'light scheme') + (shown ? ' · ' + 'on the card' : '')"},
-            "empty": "The card has no picture yet: it shows the icon of the module.",
-            "actions": [
-              {"verb": "delete", "confirm": true, "command": "deck.project_cover_set", "params": {"project": "=project", "theme": "=theme", "scheme": "=scheme", "remove": "true"}}
             ]}
       ]},
       {"title": "Models", "icon": "cpu", "when": "project.models", "blocks": [
           {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "button": false, "blocks": [
             {"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
               "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
-              "fixed": ["model", "assignments"],
-              "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title"},
-                "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}},
+              "fixed": ["command", "model", "assignments"],
+              "choices": {"models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}},
             {"type": "list", "title": "Last runs", "icon": "history", "source": {"from": "deck.processes_list", "input": {"command": "=param.command ?? ''", "limit": 5}},
               "description": "The model each of its last runs ended on, and why a run went on to the next one.",
               "empty": "It has not run yet",

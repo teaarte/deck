@@ -16628,7 +16628,7 @@
             "type": "string"
           },
           "state": {
-            "description": "Only this state",
+            "description": "Only this state; failed: error, interrupted, off schema",
             "type": "string"
           },
           "command": {

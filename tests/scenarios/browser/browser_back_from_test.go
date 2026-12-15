@@ -57,6 +57,36 @@ func TestRealBrowserBackReturnsWhereTheOwnerCameFrom(t *testing.T) {
 	b.until("Back returns to the account", `location.hash.startsWith('#/deck/settings') && location.hash.includes('tab=Models') && `+card+` && !document.querySelector('[data-back]')`)
 }
 
+// TestRealBrowserBackOnAPhone: on a phone too, Back from a module's Settings opened first leads to its screen, and
+// from Runs opened by an account back to the account (SCR-014).
+func TestRealBrowserBackOnAPhone(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	e.Project("tasks", harness.TasksManifest)
+	e.Must("deck.connection_set", map[string]any{"name": "anthropic", "url": "https://api.anthropic.com/v1"}, nil)
+	e.Must("deck.account_rename", map[string]any{"name": "anthropic", "title": "Work API"}, nil)
+	e.Must("deck.model_set", map[string]any{"connection": "anthropic", "model": "claude-haiku-4-5", "kind": "text"}, nil)
+
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 390, "height": 844})
+	b.Open(e, "#/p/tasks/settings")
+	b.until("the module's settings with a way back in the phone's head", `document.querySelector('[role=tab]') && document.querySelector('[data-phone-head] [data-back]')`)
+	b.eval(`(document.querySelector('[data-phone-head] [data-back]').click(), '')`)
+	b.until("Back leads to the module's screen", `location.hash === '#/p/tasks/tasks' && !document.querySelector('[role=tab]')`)
+
+	b.Open(e, "#/deck/settings?tab=Models")
+	card := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.includes('Work API') && x.querySelector('[data-logos]'))`
+	b.until("the account's card", card)
+	b.eval(`(() => { const c = ` + card + `; let u = [...c.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Runs');
+		if (!u) { c.querySelector('[data-more]').click(); u = [...document.querySelectorAll('[data-more-menu] button')].find((x) => x.offsetParent && x.innerText.trim() === 'Runs'); }
+		u.click(); return '' })()`)
+	b.until("Runs of the account with its way back in the phone's head", `location.hash.startsWith('#/deck/schedule') && document.querySelector('[data-phone-head] [data-back]')`)
+	b.shot("back-from-runs-phone")
+	b.eval(`(document.querySelector('[data-phone-head] [data-back]').click(), '')`)
+	b.until("Back returns to the account", `location.hash.startsWith('#/deck/settings') && location.hash.includes('tab=Models') && `+card+` && !document.querySelector('[data-back]')`)
+}
+
 // TestRealBrowserAModuleTakesATask: a module's head has "Give <module> a task", which opens the chat in a new topic
 // whose message carries the module's screen (SCR-030).
 func TestRealBrowserAModuleTakesATask(t *testing.T) {

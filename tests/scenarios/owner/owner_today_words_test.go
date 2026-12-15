@@ -1,10 +1,13 @@
 package owner
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
+	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
 
@@ -97,5 +100,35 @@ func TestTodaySaysDekiAndOneDismissWord(t *testing.T) {
 	}
 	if dismiss != 3 {
 		t.Fatalf("each of the three rows has its Got it: %+v", was)
+	}
+}
+
+// TestTodaysChangeRowSaysNoActor (SCR-034): a change an agent made is a row of What was by its module, with no actor id
+// or process number in its line.
+func TestTodaysChangeRowSaysNoActor(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		c.Tool(ctx, "record_update", map[string]any{"collection": "ideas", "where": "topic == 'b'", "patch": `{"score": 0}`, "max": 10})
+		return provider.Result{Structured: json.RawMessage(`{"written": 0}`)}
+	}))
+	p := e.Project("ideas", harness.ManifestWith(harness.IdeasManifest, `"title": "Ideas"`))
+	for _, title := range []string{"one", "two"} {
+		e.Must("deck.record_upsert", map[string]any{"project": "ideas", "collection": "ideas",
+			"records": harness.Jsonl(map[string]any{"title": title, "score": 1, "topic": "b"})}, nil)
+	}
+	run := e.Run(p, "collect")
+	e.WaitState(run, "done")
+	was := harness.BlockData[[]harness.ListItem](t, e.ScreenBlock("", "cockpit", "What was", nil)["items"])
+	var change *harness.ListItem
+	for i, it := range was {
+		if strings.Contains(it.Title, "made without you") {
+			change = &was[i]
+		}
+	}
+	if change == nil {
+		t.Fatalf("the agent's change is a row of What was: %+v", was)
+	}
+	if !strings.HasPrefix(change.Meta, "Ideas") || strings.Contains(change.Meta, "agent") || strings.Contains(change.Meta, fmt.Sprint(run)) {
+		t.Fatalf("a change row names its module and no actor or process: %q", change.Meta)
 	}
 }

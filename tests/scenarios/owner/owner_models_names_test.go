@@ -187,9 +187,9 @@ func TestDecksHealthKeepsAFailingModuleAfterReadAll(t *testing.T) {
 	var rows []struct{ Subject, Status, Title string }
 	e.Must("deck.health_list", map[string]any{"project": "news"}, &rows)
 	if !slices.ContainsFunc(rows, func(r struct{ Subject, Status, Title string }) bool {
-		return r.Subject == "project:news" && r.Status == "error" && r.Title == "News fetcher"
-	}) {
-		t.Fatalf("health lists the module's last run failing: %+v", rows)
+		return r.Subject == "run:news" && r.Status == "error" && r.Title == "News fetcher"
+	}) || slices.ContainsFunc(rows, func(r struct{ Subject, Status, Title string }) bool { return r.Subject == "project:news" }) {
+		t.Fatalf("health lists the module's last run failing by a subject of its own, not its manifest's: %+v", rows)
 	}
 
 	for _, it := range e.View("", "settings", map[string]any{"tab": "Modules"}).Find("Modules").Items() {

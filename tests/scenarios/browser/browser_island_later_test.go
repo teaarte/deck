@@ -80,9 +80,15 @@ func TestRealBrowserLaterHidesAnAskEverywhere(t *testing.T) {
 	e.Must("deck.chat_send", map[string]any{"text": "Explain this request", "screen": `{"ask": ` + a + `}`}, nil)
 	b.openChat()
 	b.until("the ask's card in the chat", `document.querySelector('[data-chat-ask][data-ask="`+a+`"]')`)
+	// Later sets the ask aside and answers nothing, so the island never says Answered.
+	b.eval(`(window.answeredSign = false, new MutationObserver(() => { window.answeredSign ||= !!document.querySelector('[data-island-answered]') })
+		.observe(document.body, {childList: true, subtree: true}), '')`)
 	b.later()
 	b.until("the ask left the island, its count and the chat", `!('grown' in `+islandEl+`.dataset) && !`+islandEl+`.querySelector('[data-island-count]') &&
 		`+islandEl+`.dataset.island !== 'ask' && !document.querySelector('[data-chat-ask][data-ask="`+a+`"]') && `+islandStill)
+	if got := b.eval(`new Promise((r) => setTimeout(() => r(String(window.answeredSign)), 1000))`); got != "false" {
+		t.Fatal("an ask set aside by Later is not said Answered on the island")
+	}
 	b.shot("later-everywhere")
 	if as := e.Asks(); len(as) != 0 {
 		t.Fatalf("an ask set aside is out of what waits: %+v", as)

@@ -87,8 +87,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.until("a tile opens its module with its screens as tabs", `location.hash === '#/p/web/main' && document.querySelector('[data-places] a[href="#/p/web/more"]') && document.querySelector('[data-places] a[aria-current=page]')?.getAttribute('href') === '#/p/web/main'`)
 	b.until("what the module does now in the head of its screen", `document.querySelector('[data-screen-head] [data-module-lead] [data-doing]')?.innerText.includes('Score')`)
 	if got := b.eval(`(() => { const tab = document.querySelector('[data-places] a[aria-current=page]').innerText.trim();
-		return [document.querySelector('[data-screen-head] h2')?.innerText.trim() === tab, !!document.querySelector('[data-assign]')].join(' ') })()`); got != "false false" {
-		t.Fatalf("the screen does not repeat its tab as its title, and no button only opens the chat: %s", got)
+		return [document.querySelector('[data-screen-head] h2')?.innerText.trim() === tab, !!document.querySelector('[data-screen-head] [data-module-lead] [data-module-task]')].join(' ') })()`); got != "false true" {
+		t.Fatalf("the screen does not repeat its tab as its title, and its head gives the module a task: %s", got)
 	}
 	b.shot("shell-module")
 	b.until("the rows of the notes", `[...document.querySelectorAll('[data-block] tr button')].some((x) => x.innerText.includes('Open'))`)

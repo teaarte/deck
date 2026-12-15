@@ -1895,7 +1895,8 @@ const listProcessesFiltered = `-- name: ListProcessesFiltered :many
 SELECT id, project_id, command, kind, state, provider, session_id, input, result, not_by_schema, error, start_note, parent_id, depth, trigger_id, retry_key, manifest_revision, trial, folder, pgid, ceiling_ms, deadline_ms, output_ms, silent_since_ms, wait_until_ms, wait_message, wait_fresh, started_at, finished_at, alone, dismissed, reopened_at, error_type, error_details, follows_id, again, allows, wrote, submitted_at, wait_reason, wait_on, wait_silence, read_untrusted, holds_valued, opens, read_from FROM process
 WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = ?1)
   AND (CAST(?2 AS INTEGER) = 0 OR project_id = CAST(?2 AS INTEGER))
-  AND (CAST(?3 AS TEXT) = '' OR state = CAST(?3 AS TEXT))
+  AND (CAST(?3 AS TEXT) = '' OR state = CAST(?3 AS TEXT)
+    OR CAST(?3 AS TEXT) = 'failed' AND (state IN ('error', 'interrupted') OR state = 'done' AND not_by_schema = 1))
   AND (CAST(?4 AS TEXT) = '' OR command = CAST(?4 AS TEXT))
   AND (CAST(?5 AS INTEGER) = 0 OR json_extract(input, '$.record') = CAST(?5 AS INTEGER))
   AND (CAST(?6 AS INTEGER) = 0 OR id IN (SELECT t.id FROM process t WHERE t.project_id = CAST(?7 AS INTEGER)
@@ -1926,7 +1927,8 @@ type ListProcessesFilteredParams struct {
 	Lim         int64
 }
 
-// model is a model by name, or an account: a connection by name, or an ACP agent by the models it runs on.
+// model is a model by name, or an account: a connection by name, or an ACP agent by the models it runs on; state failed
+// is every failed run: failed, cut by a restart or done off its schema.
 func (q *Queries) ListProcessesFiltered(ctx context.Context, arg ListProcessesFilteredParams) ([]Process, error) {
 	rows, err := q.db.QueryContext(ctx, listProcessesFiltered,
 		arg.WorkspaceID,

@@ -135,7 +135,11 @@ func (q *Queries) ListHealth(ctx context.Context, workspaceID sql.NullInt64) ([]
 }
 
 const listLastRunsFailed = `-- name: ListLastRunsFailed :many
-SELECT j.name AS project, j.id AS project_id, p.id, p.command, p.error, CAST(coalesce(p.finished_at, '') AS TEXT) AS finished_at
+SELECT j.name AS project, j.id AS project_id, p.id, p.command, p.error, CAST(coalesce(p.finished_at, '') AS TEXT) AS finished_at,
+    CAST((SELECT count(*) FROM process f WHERE f.project_id = j.id AND f.command = p.command AND f.trial = 0
+      AND (f.state IN ('error', 'interrupted') OR (f.state = 'done' AND f.not_by_schema = 1))
+      AND f.id > coalesce((SELECT max(g.id) FROM process g WHERE g.project_id = j.id AND g.command = p.command AND g.trial = 0
+        AND g.state = 'done' AND g.not_by_schema = 0), 0)) AS INTEGER) AS times
 FROM project j JOIN process p ON p.id = (SELECT q.id FROM process q WHERE q.project_id = j.id AND q.finished_at IS NOT NULL
     AND q.trial = 0 ORDER BY q.id DESC LIMIT 1)
 WHERE j.workspace_id = ?1
@@ -150,9 +154,11 @@ type ListLastRunsFailedRow struct {
 	Command    string
 	Error      string
 	FinishedAt string
+	Times      int64
 }
 
-// The projects of a workspace whose last finished run, not a trial, failed, with that run.
+// The projects of a workspace whose last finished run, not a trial, failed, with that run and how many runs of its
+// command failed since one of it was done.
 func (q *Queries) ListLastRunsFailed(ctx context.Context, workspaceID int64) ([]ListLastRunsFailedRow, error) {
 	rows, err := q.db.QueryContext(ctx, listLastRunsFailed, workspaceID)
 	if err != nil {
@@ -169,6 +175,7 @@ func (q *Queries) ListLastRunsFailed(ctx context.Context, workspaceID int64) ([]
 			&i.Command,
 			&i.Error,
 			&i.FinishedAt,
+			&i.Times,
 		); err != nil {
 			return nil, err
 		}

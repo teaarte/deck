@@ -189,6 +189,9 @@ func Screen(project, name string) string { return OfScreen + ":" + project + "."
 // Manifest is the subject of the manifest of a project.
 func Manifest(project string) string { return OfProject + ":" + project }
 
+// LastRun is the subject of a module whose last run failed, a row deck's Health lists and no write holds.
+func LastRun(project string) string { return "run:" + project }
+
 // Undo is the subject of the last failed undo of a change of a project.
 func Undo(project string) string { return OfUndo + ":" + project }
 

@@ -21,7 +21,7 @@ import { Island } from './Island';
 import { ModuleLead } from './ModuleLead';
 import { Places } from './Places';
 import { BackButton, Toolbar } from './Toolbar';
-import { dropParam, follow, followPlace, followShows, onDesktop, onMove, usePlace, useRoute } from './router';
+import { dropParam, follow, followPlace, followShows, onDesktop, onMove, useOpened, usePlace, useRoute } from './router';
 import { titleCount, titlePlace } from './title';
 import { useChatLayout } from './useChatLayout';
 
@@ -98,13 +98,14 @@ const Main = memo(function Main({ menu }: { menu: Menu }) {
   // A phone's head names the module; the desktop has none.
   const heading = place.project ? entry?.title : undefined;
   // A module's tab says its screen's title; deck's own screens have no tab, so their title stands in their head.
+  const opened = useOpened();
   const lead = { place: place.record || !place.project ? undefined : screen, ...(place.project && entry && !place.record ? { under: <ModuleLead entry={entry} /> } : {}) };
   return (
     <main className={s.main} data-main data-main-apps={apps || undefined}>
       {phone ? (
-        (heading || place.record) && (
+        (heading || place.record || opened) && (
           <header className={s.phoneHead} data-phone-head>
-            <BackButton />
+            <BackButton entry={entry} />
             {heading && place.project && entry && <ModuleMark entry={entry} />}
             {heading && <Title order={1} className={s.phoneTitle} data-phone-title>{heading}</Title>}
           </header>

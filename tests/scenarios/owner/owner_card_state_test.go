@@ -47,16 +47,28 @@ func TestACardWithNoDataGivesItsStateLine(t *testing.T) {
 			Times int64
 		}
 	}
-	var m struct{ Projects []card }
-	e.Must("deck.menu_get", nil, &m)
-	var news card
-	for _, p := range m.Projects {
-		if p.Project == "news" {
-			news = p
+	menu := func() (card, int64) {
+		var m struct {
+			Projects []card
+			Pulse    struct{ Failed int64 }
 		}
+		e.Must("deck.menu_get", nil, &m)
+		for _, p := range m.Projects {
+			if p.Project == "news" {
+				return p, m.Pulse.Failed
+			}
+		}
+		return card{}, m.Pulse.Failed
 	}
+	news, _ := menu()
 	if len(news.Widgets) == 0 || news.Fails == nil || news.Fails.Times != 3 || news.Fails.Title != "Fetch" {
 		t.Fatalf("the card of a widget has the line of its failed runs: %+v", news)
+	}
+	// Read all closes the failures, not the count of the runs that failed. spec: SCR-023, SCR-025
+	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
+	news, failed := menu()
+	if news.Fails == nil || news.Fails.Times != 3 || news.Fails.Title != "Fetch" || failed != 1 || root() != "empty" {
+		t.Fatalf("after Read all the card still says how its runs fail, and Health's tab counts it: %+v, %d", news, failed)
 	}
 
 	e.Must("deck.record_upsert", map[string]any{"project": "news", "collection": "news", "records": harness.Jsonl(map[string]any{"title": "Rain"})}, nil)

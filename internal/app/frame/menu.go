@@ -121,6 +121,16 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 			fails[f.Project] = &failingRun{Title: f.Text, Times: n}
 		}
 	}
+	// A module whose last run failed keeps its line once read all closed its failures. spec: SCR-023, SCR-025
+	lastFailed := map[int64]db.ListLastRunsFailedRow{}
+	if runs, err := s.St.Q.ListLastRunsFailed(ctx, act.Workspace); err == nil {
+		for _, r := range runs {
+			if fails[r.Project] == nil {
+				lastFailed[r.ProjectID] = r
+				out.Pulse.Failed++
+			}
+		}
+	}
 	order := s.order(ctx, s.St.Q, act.Workspace)
 	slices.SortStableFunc(ps, func(x, y db.Project) int { return rank(order, x.ID) - rank(order, y.ID) })
 	ms, _ := docs.All(ctx, s.St.Q, ps)
@@ -145,6 +155,11 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		}
 		if c := files.CoverOf(pics, p.ID, theme); c != nil {
 			e.Cover, e.CoverColor, e.CoverDark, e.CoverDarkColor = c.Light, c.Color, c.Dark, c.DarkColor
+		}
+		if r, ok := lastFailed[p.ID]; ok && e.Fails == nil {
+			if c := m.Command(r.Command); c != nil {
+				e.Fails = &failingRun{Title: manifest.Tr(ws, c.Title), Times: max(1, r.Times)}
+			}
 		}
 		e.Doing, e.Next = doing(p, m, ws, open, triggers)
 		e.Title, e.Icon, e.Screens = manifest.Nav(p.Name, m, ws)

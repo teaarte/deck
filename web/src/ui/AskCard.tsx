@@ -34,7 +34,9 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
   const answer = asked ? ask.actions.find((a) => a.input) : undefined;
   const acts = useVisibleActions(ask.actions.filter((a) => a !== answer));
   if (gone) return null;
-  const go = () => { setGone(true); said(); onGone?.(); };
+  const aside = () => { setGone(true); onGone?.(); };
+  // Only an answer counts as said; Later sets the ask aside. spec: SCR-041
+  const go = () => { said(); aside(); };
   const later = ask.actions.find((a) => a.role === 'aside');
   const keys = actionKeys(acts);
   const shown = ask.in_view ?? 2;
@@ -71,7 +73,7 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
               <Menu.Dropdown p="2xs" miw="calc(var(--deck-control-sm) * 6)" data-ask-menu={ask.id}>
                 <Stack gap="3xs">
                   {rest.map((a) => <ActionButton key={keys[acts.indexOf(a)]} act={a} inMenu />)}
-                  {later && <Later act={later} />}
+                  {later && <Holding.Provider value={aside}><Later act={later} /></Holding.Provider>}
                 </Stack>
               </Menu.Dropdown>
             </Menu>

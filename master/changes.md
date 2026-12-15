@@ -1899,3 +1899,11 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   such as the model in force, and sends only a different pick; a run that did not work has "Ask Deki about this run"
   under its log instead of the rework of its agent.
   Modules: a button that picks among options may give the current value in its `params` under the name of its `input`.
+- 2026-12-15: `deck.health_list` gives a row of kind `project` and subject `run:<project>` for a module whose last
+  finished run (not a trial) failed, by the module's title, error "Its last run failed" and the run's error as its
+  text; no write holds it, so `deck.health_mark_seen` refuses it, and it goes once a run of the module is done.
+  A read of `deck.health_list` follows the topic `processes`. A broken manifest keeps its subject `project:<project>`.
+  Modules: nothing.
+- 2026-12-15: `deck.processes_list` takes `state: "failed"` for every failed run: failed, cut by a restart or done off
+  its schema, the runs `deck.health_list` counts a module failing by.
+  Modules: nothing.

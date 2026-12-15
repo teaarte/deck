@@ -23,6 +23,7 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
+	"deck2/master"
 )
 
 // Service reads the journal.
@@ -383,7 +384,7 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 			row.Runs, row.Scheduled = row.Runs+r.Runs, row.Scheduled+r.Scheduled
 		}
 	}
-	titles, icons, ws := s.titles(ctx, act, in), s.icons(ctx, act), words.In(registry.Lang(ctx))
+	titles, icons, ws := s.titles(ctx, act), s.icons(ctx, act), words.In(registry.Lang(ctx))
 	pay := func(model string) payer { return payer{Label: model} }
 	if s.Payers != nil {
 		pay = s.Payers(ctx, act)
@@ -450,25 +451,9 @@ func (s *Service) icons(ctx context.Context, act registry.Actor) func(string) st
 }
 
 // titles give the title of a project by its name in the owner's words; deck's own work is Deki.
-func (s *Service) titles(ctx context.Context, act registry.Actor, in spendDaysListIn) func(string) string {
-	ws, named := words.In(registry.Lang(ctx)), settings.Named(ctx, s.St.Q, act.Workspace)
-	seen := map[string]string{}
-	return func(name string) string {
-		if name == "" {
-			return named(ws, manifest.Tr(ws, "Deki"))
-		}
-		if t, ok := seen[name]; ok {
-			return t
-		}
-		t := name
-		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: name}); err == nil {
-			if m, err := docs.Manifest(ctx, s.St.Q, p); err == nil {
-				t, _, _ = manifest.Nav(name, m, manifest.Words(ws, m, registry.Lang(ctx)))
-			}
-		}
-		seen[name] = t
-		return t
-	}
+func (s *Service) titles(ctx context.Context, act registry.Actor) func(string) string {
+	titled := docs.Titled(ctx, s.St.Q, act.Workspace)
+	return func(name string) string { return titled(0, cmp.Or(name, master.Name)) }
 }
 
 // Commands are the commands of the journal.

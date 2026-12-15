@@ -25,11 +25,13 @@ SELECT * FROM process WHERE id = ?;
 
 
 -- name: ListProcessesFiltered :many
--- model is a model by name, or an account: a connection by name, or an ACP agent by the models it runs on.
+-- model is a model by name, or an account: a connection by name, or an ACP agent by the models it runs on; state failed
+-- is every failed run: failed, cut by a restart or done off its schema.
 SELECT * FROM process
 WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = sqlc.arg(workspace_id))
   AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR project_id = CAST(sqlc.arg(project_id) AS INTEGER))
-  AND (CAST(sqlc.arg(state) AS TEXT) = '' OR state = CAST(sqlc.arg(state) AS TEXT))
+  AND (CAST(sqlc.arg(state) AS TEXT) = '' OR state = CAST(sqlc.arg(state) AS TEXT)
+    OR CAST(sqlc.arg(state) AS TEXT) = 'failed' AND (state IN ('error', 'interrupted') OR state = 'done' AND not_by_schema = 1))
   AND (CAST(sqlc.arg(command) AS TEXT) = '' OR command = CAST(sqlc.arg(command) AS TEXT))
   AND (CAST(sqlc.arg(record) AS INTEGER) = 0 OR json_extract(input, '$.record') = CAST(sqlc.arg(record) AS INTEGER))
   AND (CAST(sqlc.arg(topic) AS INTEGER) = 0 OR id IN (SELECT t.id FROM process t WHERE t.project_id = CAST(sqlc.arg(master_id) AS INTEGER)

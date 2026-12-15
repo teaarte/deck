@@ -3,6 +3,7 @@ package owner
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -61,5 +62,26 @@ func TestDekisMemoryTabSaysWhatDekiRemembers(t *testing.T) {
 		if d := fmt.Sprint(b.Fields["description"]); !strings.HasPrefix(d, want) {
 			t.Fatalf("the Memory of %s says %q: %q", project, want, d)
 		}
+	}
+}
+
+// TestARunCutByARestartFailsAlikeInHealthAndItsTab: a run a restart cut is a failed run both in deck's Health, the
+// module failing now, and in the module's Health tab. spec: SCR-023, SCR-025, SCR-031
+func TestARunCutByARestartFailsAlikeInHealthAndItsTab(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("slow", harness.ManifestWith(harness.ScriptManifest("run", "", ""), `"title": "Slow"`))
+	e.SaveScript("slow", "scripts/main.py", "import time\ntime.sleep(600)\n")
+	run := e.Start("slow", "run", nil)
+	e.WaitState(run, "running")
+	e = e.Restart()
+	e.WaitState(run, "interrupted")
+
+	var rows []struct{ Subject, Status string }
+	e.Must("deck.health_list", map[string]any{"project": "slow"}, &rows)
+	failing := slices.ContainsFunc(rows, func(r struct{ Subject, Status string }) bool { return r.Subject == "run:slow" && r.Status == "error" })
+	items := e.View("slow", "settings", map[string]any{"tab": "Health"}).Block("Failed runs").Items()
+	if !failing || len(items) != 1 || items[0].Tone != "error" {
+		t.Fatalf("deck's Health and the module's tab both count the run a restart cut: %v %+v", rows, items)
 	}
 }

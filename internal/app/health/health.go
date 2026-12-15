@@ -96,12 +96,12 @@ func (s *Service) lastRunsFailed(ctx context.Context, act registry.Actor, projec
 	ws, titles := words.In(registry.Lang(ctx)), docs.Titles(ctx, s.St.Q, act.Workspace)
 	var out []healthView
 	for _, r := range runs {
-		subject := health.OfProject + ":" + r.Project
-		if project != "" && r.Project != project || slices.ContainsFunc(have, func(v healthView) bool { return v.Subject == subject }) {
+		broken := health.Manifest(r.Project)
+		if project != "" && r.Project != project || slices.ContainsFunc(have, func(v healthView) bool { return v.Subject == broken }) {
 			continue
 		}
 		title := titles(r.ProjectID)
-		out = append(out, healthView{healthRow: healthRow{Subject: subject, Project: r.Project, Status: health.Error,
+		out = append(out, healthView{healthRow: healthRow{Subject: health.LastRun(r.Project), Project: r.Project, Status: health.Error,
 			Error: manifest.Tr(ws, "Its last run failed"), Text: manifest.TrText(ws, r.Error), UpdatedAt: r.FinishedAt, Title: title,
 			Kind: health.OfProject}})
 	}

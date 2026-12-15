@@ -215,7 +215,7 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 	if err != nil {
 		return nil, err
 	}
-	titled, named := s.titles(act.Workspace), settings.Named(ctx, s.St.Q, act.Workspace)
+	titled, named := s.titles(ctx, act.Workspace), settings.Named(ctx, s.St.Q, act.Workspace)
 	if in.Kind == FeedFailure {
 		fails, err := s.failures(ctx, act, in)
 		slices.SortStableFunc(fails, func(a, b feedView) int { return strings.Compare(b.CreatedAt, a.CreatedAt) })
@@ -320,18 +320,13 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 }
 
 // titles gives the title of a project's module by its name, Deki for deck's own, each read once.
-func (s *Service) titles(workspace int64) func(ctx context.Context, project string) string {
-	seen := map[string]string{}
-	return func(ctx context.Context, project string) string {
-		if t, ok := seen[project]; ok || project == "" {
-			return t
+func (s *Service) titles(ctx context.Context, workspace int64) func(ctx context.Context, project string) string {
+	titled := docs.Titled(ctx, s.St.Q, workspace)
+	return func(_ context.Context, project string) string {
+		if project == "" {
+			return ""
 		}
-		t := project
-		if p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: project}); err == nil {
-			t = docs.Titles(ctx, s.St.Q, workspace)(p.ID)
-		}
-		seen[project] = t
-		return t
+		return titled(0, project)
 	}
 }
 

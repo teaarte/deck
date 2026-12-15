@@ -212,7 +212,7 @@ func procView(p db.Process, project string) processView {
 
 type processesListIn struct {
 	Project string  `type:"project" opt:"" desc:"Project; without it an agent gets its own, others all"`
-	State   string  `opt:"" desc:"Only this state"`
+	State   string  `opt:"" desc:"Only this state; failed: error, interrupted, off schema"`
 	Command string  `opt:"" desc:"Only this command, by its name in the manifest"`
 	Open    bool    `opt:"" desc:"Only unfinished ones, oldest first"`
 	Limit   int64   `opt:"" desc:"At most this many"`

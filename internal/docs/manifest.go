@@ -20,22 +20,44 @@ import (
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
+	"deck2/master"
 	"deck2/schemas"
 )
 
 // Titles give a project's module by its id as the owner reads it in the language of ctx: its title, else its name,
 // Deki for deck's own; "" for no such project, each read once. spec: SCR-034
 func Titles(ctx context.Context, q *db.Queries, workspace int64) func(id int64) string {
+	titled := Titled(ctx, q, workspace)
+	return func(id int64) string { return titled(id, "") }
+}
+
+// Titled is Titles by a project's id, or by its name without one; deck's own is known by its name with no read, and a
+// project not found reads as the name given.
+func Titled(ctx context.Context, q *db.Queries, workspace int64) func(id int64, name string) string {
 	lang := registry.Lang(ctx)
-	ws, named, seen := words.In(lang), settings.Named(ctx, q, workspace), map[int64]string{}
-	return func(id int64) string {
-		if t, ok := seen[id]; ok {
+	ws, named := words.In(lang), settings.Named(ctx, q, workspace)
+	byID, byName := map[int64]string{}, map[string]string{}
+	return func(id int64, name string) string {
+		if name == master.Name {
+			return named(ws, manifest.Tr(ws, "Deki"))
+		}
+		if t, ok := byID[id]; ok && id != 0 {
 			return t
 		}
-		p, err := q.GetProject(ctx, id)
+		if t, ok := byName[name]; ok && id == 0 {
+			return t
+		}
+		var p db.Project
+		var err error
+		if id != 0 {
+			p, err = q.GetProject(ctx, id)
+		} else {
+			p, err = q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: workspace, Name: name})
+		}
 		t := p.Name
 		switch {
 		case err != nil:
+			t = name
 		case p.Builtin == 1:
 			t = named(ws, manifest.Tr(ws, "Deki"))
 		default:
@@ -43,7 +65,11 @@ func Titles(ctx context.Context, q *db.Queries, workspace int64) func(id int64) 
 				t, _, _ = manifest.Nav(p.Name, m, manifest.Words(ws, m, lang))
 			}
 		}
-		seen[id] = t
+		if id != 0 {
+			byID[id] = t
+		} else {
+			byName[name] = t
+		}
 		return t
 	}
 }

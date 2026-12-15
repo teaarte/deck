@@ -112,7 +112,8 @@ func TestRealBrowserShell(t *testing.T) {
 	b.shot("shell-light")
 
 	b.open(b.base + "/#/deck/spend?period=30 days")
-	b.until("the stats and the chart of the spend", `[...document.querySelectorAll('[data-stat]')].filter((x) => x.offsetParent).length === 2 && [...document.querySelectorAll('[data-chart-block] svg')].some((x) => x.getBoundingClientRect().width > 0)`)
+	// Nothing was paid: the stats say so and no chart of zeros stands under them (TestRealBrowserSpendWithNothingPaidDrawsNoChart).
+	b.until("the stats of the spend, no chart", `[...document.querySelectorAll('[data-stat]')].filter((x) => x.offsetParent).length === 2 && document.querySelector('[data-main]')?.innerText.includes('Nothing paid') && !document.querySelector('[data-main] [data-chart-block]')`)
 	if got := b.eval(`String(new Set([...document.querySelectorAll('[data-stat]')].filter((x) => x.offsetParent).map((x) => Math.round(x.closest('[data-block]').getBoundingClientRect().top))).size)`); got != "1" {
 		t.Fatalf("the two numbers of the spend stand in one row: %s", got)
 	}

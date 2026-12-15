@@ -17,9 +17,11 @@ export const text = (v: unknown): string => (v === null || v === undefined ? '' 
 // moment is a date with its time, in the locale and time zone of the device.
 export const moment = (d: Date): string => d.toLocaleString(locale());
 
-// day is the date of a time, in UTC for a day of the calendar; weekday says it short with its weekday and month.
-export const day = (d: Date, o: { utc?: boolean; weekday?: boolean } = {}): string =>
-  d.toLocaleDateString(locale(), { ...(o.utc ? { timeZone: 'UTC' } : {}), ...(o.weekday ? { weekday: 'short', day: 'numeric', month: 'short' } : {}) });
+// day is the date of a time, in UTC for a day of the calendar; weekday says it short with its weekday and month,
+// short its day and month alone, such as 13 Nov.
+export const day = (d: Date, o: { utc?: boolean; weekday?: boolean; short?: boolean } = {}): string =>
+  d.toLocaleDateString(locale(), { ...(o.utc ? { timeZone: 'UTC' } : {}), ...(o.weekday ? { weekday: 'short', day: 'numeric', month: 'short' }
+    : o.short ? { day: 'numeric', month: 'short' } : {}) });
 
 // hour is the time of day of a time: hours and minutes, and seconds when asked.
 export const hour = (d: Date, seconds = false): string =>

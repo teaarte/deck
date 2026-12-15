@@ -5,8 +5,9 @@ import { Host, usePort, type ScreenHost } from '../screen/port';
 import { renderers, Unknown } from './registry';
 import type { Store } from './store';
 
-// NodeProps are what a renderer gets of a node: its props with its id, title, description and children.
-export type NodeProps = Record<string, unknown> & { id: string; kind: string; title?: string; description?: string; children: string[] };
+// NodeProps are what a renderer gets of a node: its props with its id, title, description and children; a prop
+// named kind stays the block's own (a chart's line or bar), never the node's kind.
+export type NodeProps = Record<string, unknown> & { id: string; title?: string; description?: string; children: string[] };
 
 const Kept = createContext<Store | undefined>(undefined);
 
@@ -35,7 +36,7 @@ export const Drawn = memo(function Drawn({ id }: { id: string }) {
   const parts = useParts(store, id, (node && PARTS[node.kind]) ?? NONE);
   const port = usePort(id);
   if (!node) return null;
-  const props: NodeProps = { ...node.props, ...parts, id, kind: node.kind, title: node.title, description: node.description, children: node.children ?? [],
+  const props: NodeProps = { ...node.props, ...parts, id, title: node.title, description: node.description, children: node.children ?? [],
     ...(node.widget ? { widget: node.widget } : {}) };
   const draw = renderers[node.kind];
   return <>{draw ? draw(props, data, port) : <Unknown kind={node.kind} />}</>;

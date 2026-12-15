@@ -36,7 +36,7 @@ function Body({ b }: { b: Block }) {
   if (b.type === 'choice') return <Choice data={b.data} picked={b.answered?.choice} />;
   const draw = renderers[b.type];
   if (!draw) return <Unknown kind={b.type} />;
-  const p = { ...b.props, id: b.type, kind: b.type, title: b.title || undefined, children: [] };
+  const p = { ...b.props, id: b.type, title: b.title || undefined, children: [] };
   return (
     <Small.Provider value>
       <Still.Provider value={!!b.answered}>{draw(p, b.data, port)}</Still.Provider>

@@ -244,12 +244,24 @@ func spentLines(by map[string]*spent, max int, label func(string) payer) string 
 
 // line is the money and tokens of what a model spent.
 func (s spent) line() string {
-	sum := money.Dollars(s.cost)
-	// A model on a subscription spends no money: its line says the estimate.
+	return s.sum() + " · " + compact(s.tokens)
+}
+
+// sum is the money a model spent; one on a subscription spends none, so it is the estimate.
+func (s spent) sum() string {
 	if s.cost == 0 && s.sub > 0 {
-		sum = "≈" + money.Dollars(s.sub)
+		return "≈" + money.Dollars(s.sub)
 	}
-	return sum + " · " + compact(s.tokens)
+	return money.Dollars(s.cost)
+}
+
+// counted is the line of a model's account: its money, its tokens and its runs, each count with its word.
+func counted(ws map[string]string, s spent, runs int64) string {
+	run := manifest.TrText(ws, fmt.Sprintf("%d runs", runs))
+	if runs == 1 {
+		run = manifest.TrText(ws, "1 run")
+	}
+	return s.sum() + " · " + manifest.TrText(ws, compact(s.tokens)+" tokens") + " · " + run
 }
 
 // compact is a count of tokens in short, such as 33.6M.
@@ -371,7 +383,7 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 			row.Runs, row.Scheduled = row.Runs+r.Runs, row.Scheduled+r.Scheduled
 		}
 	}
-	titles, icons := s.titles(ctx, act, in), s.icons(ctx, act)
+	titles, icons, ws := s.titles(ctx, act, in), s.icons(ctx, act), words.In(registry.Lang(ctx))
 	pay := func(model string) payer { return payer{Label: model} }
 	if s.Payers != nil {
 		pay = s.Payers(ctx, act)
@@ -394,7 +406,7 @@ func (s *Service) spendDaily(ctx context.Context, act registry.Actor, in spendDa
 			row.Models = spentLines(models[row.Day], 6, pay)
 		case "provider":
 			row.Title = pay(row.Provider).Label
-			row.Models = spent{cost: row.CostUSD, sub: row.SubscriptionUSD, tokens: row.Tokens}.line()
+			row.Models = counted(ws, spent{cost: row.CostUSD, sub: row.SubscriptionUSD, tokens: row.Tokens}, row.Runs)
 		}
 		if total > 0 {
 			row.Share = math.Round(float64(row.Tokens)*1000/float64(total)) / 1000

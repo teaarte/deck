@@ -60,7 +60,8 @@ export function Chart({ value, kind, s, h = 260 }: { value: ChartValue; kind?: s
   const span = ms && ms.length > 1 ? Math.max(...ms) - Math.min(...ms) : 0;
   // A date without a time is a day of the calendar, not midnight of Greenwich: it is shown in UTC.
   const days = value.x.every((x) => typeof x === 'string' && x.length === 10);
-  const tick = (v: number) => (span < 2 * DAY && !days ? hour(new Date(v)) : day(new Date(v), { utc: days }));
+  // A tick says a day short, such as 13 Nov, with its year only over a span longer than a year.
+  const tick = (v: number) => (span < 2 * DAY && !days ? hour(new Date(v)) : day(new Date(v), { utc: days, short: span <= 365 * DAY }));
   // at is the time of a point in its tooltip: a day of the calendar, or a moment.
   const at = (v: number) => (days ? day(new Date(v), { utc: true }) : moment(new Date(v)));
   const data = value.x.map((x, i) => {

@@ -116,7 +116,7 @@ func TestTheLookIsDecksScreen(t *testing.T) {
 	uses := map[string]int{}
 	for _, it := range themes.Items() {
 		for _, a := range it.Actions {
-			if a["command"] == "deck.theme_use" {
+			if a["command"] == "deck.theme_use" && a["greyed"] == nil {
 				uses[it.Title]++
 			}
 		}

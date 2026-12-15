@@ -1,0 +1,300 @@
+package owner
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"deck2/tests/harness"
+)
+
+// screenTemplate is the shape a screen or settings tab of deck's own takes, or the exemption it stands under (SCR-046).
+type screenTemplate string
+
+const (
+	tplGrid   screenTemplate = "a grid of cards"
+	tplList   screenTemplate = "one list"
+	tplForm   screenTemplate = "a settings form"
+	tplFrame  screenTemplate = "the frame's own part"
+	tplRecord screenTemplate = "a record's page, with the list whose row opens it"
+)
+
+// templateRow is a row of the templates' table: a screen file, a tab of it or "", its template, and why it is skipped.
+type templateRow struct {
+	file, tab string
+	is        screenTemplate
+	skip      string
+}
+
+// templateRows are every shipped screen and every tab of a screen of tabs, with its template; exemptions only SCR-046's.
+var templateRows = []templateRow{
+	{"chat.json", "", tplFrame, ""},
+	{"island.json", "", tplFrame, ""},
+	{"cockpit.json", "", tplFrame, ""},
+	{"menu.json", "", tplFrame, ""},
+	{"process.json", "", tplRecord, ""},
+	{"project-document.json", "", tplRecord, ""},
+	{"draft.json", "", tplRecord, ""},
+	{"share.json", "", tplRecord, ""},
+	{"rights-report.json", "", tplRecord, ""},
+	{"schedule.json", "Schedule", tplList, ""},
+	{"schedule.json", "Runs", tplList, ""},
+	{"spend.json", "", tplList, "4.R: Spend off its template: two lists, By module and By account and model"},
+	{"files.json", "Files", tplList, "4.R: Files → Files off its template: two lists, Modules and All files"},
+	{"files.json", "Deki's documents", tplList, ""},
+	{"files.json", "Snapshots", tplList, ""},
+	{"settings.json", "Models", tplGrid, "4.R: Settings → Models off its template: the list Waiting for you beside the cards"},
+	{"settings.json", "Modules", tplGrid, ""},
+	{"settings.json", "Rights", tplGrid, "4.5: Settings → Rights becomes a grid of group and module cards"},
+	{"settings.json", "Health", tplGrid, ""},
+	{"settings.json", "Memory", tplList, "4.5: Settings → Memory becomes the list of what holds for a while"},
+	{"settings.json", "Devices", tplList, "4.R: Settings → Devices off its template: two lists, Devices and Pushes, Passkeys folded above"},
+	{"settings.json", "Look", tplForm, "4.R: Settings → Look off its template: the theme cards beside the settings"},
+	{"settings.json", "Advanced", tplForm, "4.R: Settings → Advanced off its template: tables and the token cards beside the settings"},
+	{"project-settings.json", "Deki", tplForm, "4.R: module settings → Deki off its template: only buttons, no form"},
+	{"project-settings.json", "General", tplList, ""},
+	{"project-settings.json", "Models", tplGrid, "4.R: module settings → Models off its template: the list Model calls beside the cards"},
+	{"project-settings.json", "Memory", tplList, ""},
+	{"project-settings.json", "Files", tplList, ""},
+	{"project-settings.json", "Schedule", tplList, ""},
+	{"project-settings.json", "Access", tplGrid, "4.R: module settings → Access off its template: Secrets, Tools and Tokens beside the cards"},
+	{"project-settings.json", "Rights", tplList, "4.R: module settings → Rights off its template: Daily budget, a form, beside the list"},
+	{"project-settings.json", "Health", tplGrid, "4.R: module settings → Health off its template: a card of Checks opens no dialog"},
+}
+
+// TestEachOfDecksScreensIsOneTemplate: spec: SCR-046, DSCR-041. Every shipped screen and tab stands in the table and
+// keeps its template; a planted screen of each way a template breaks fails the same check.
+func TestEachOfDecksScreensIsOneTemplate(t *testing.T) {
+	t.Parallel()
+	panels := shippedPanels(t)
+	for _, name := range unlistedScreens(slices.Sorted(maps.Keys(panels))) {
+		t.Errorf("%s stands in no row of the templates' table", name)
+	}
+	for _, s := range templateRows {
+		name := s.key()
+		t.Run(name, func(t *testing.T) {
+			blocks, ok := panels[name]
+			if !ok {
+				t.Fatalf("the table names %s, which deck does not ship", name)
+			}
+			if s.skip != "" {
+				t.Skip(s.skip)
+			}
+			for _, b := range templateBreaks(blocks, s.is) {
+				t.Errorf("%s is not %s: %s", name, s.is, b)
+			}
+		})
+	}
+
+	planted := []struct {
+		way    string
+		is     screenTemplate
+		blocks string
+	}{
+		{"a grid card that opens no dialog", tplGrid, `[{"type": "list", "title": "Accounts", "cards": true,
+			"actions": [{"label": "Check", "command": "deck.provider_check"}]}]`},
+		{"a list whose filters are not on top", tplList, `[{"type": "table", "title": "Runs"},
+			{"type": "filter", "title": "Period", "param": "period"}]`},
+		{"a second list on a list's screen", tplList, `[{"type": "filter", "title": "Period", "param": "period"},
+			{"type": "table", "title": "Runs"}, {"type": "list", "title": "Calls"}]`},
+		{"a form beside a list", tplList, `[{"type": "table", "title": "Runs"},
+			{"type": "form", "command": "deck.setting_set"}]`},
+	}
+	for _, p := range planted {
+		var blocks []map[string]any
+		if err := json.Unmarshal([]byte(p.blocks), &blocks); err != nil {
+			t.Fatalf("%s: %v", p.way, err)
+		}
+		if b := templateBreaks(blocks, p.is); len(b) != 1 {
+			t.Errorf("the check finds %s as its one break: %q", p.way, b)
+		}
+	}
+	if missed := unlistedScreens([]string{"planted.json"}); len(missed) != 1 {
+		t.Errorf("the check passes a screen in no row of the table: %v", missed)
+	}
+}
+
+func (s templateRow) key() string {
+	if s.tab == "" {
+		return s.file
+	}
+	return s.file + " → " + s.tab
+}
+
+// unlistedScreens are the names of screens and tabs no row of the table names.
+func unlistedScreens(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if !slices.ContainsFunc(templateRows, func(s templateRow) bool { return s.key() == n }) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// shippedPanels are the blocks of each shipped screen, a screen of one tabs block by each of its tabs.
+func shippedPanels(t *testing.T) map[string][]map[string]any {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(harness.Root, "internal/app/screens/shipped/*.json"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no screens of deck: %v", err)
+	}
+	out := map[string][]map[string]any{}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := filepath.Base(f)
+		var sc struct {
+			Blocks []map[string]any `json:"blocks"`
+		}
+		if json.Unmarshal(raw, &sc) != nil || len(sc.Blocks) != 1 || sc.Blocks[0]["type"] != "tabs" {
+			out[name] = sc.Blocks
+			continue
+		}
+		for _, tab := range blocksOf(sc.Blocks[0]["tabs"]) {
+			out[fmt.Sprint(name, " → ", tab["title"])] = blocksOf(tab["blocks"])
+		}
+	}
+	return out
+}
+
+// blocksOf are the objects of a JSON array, nil for anything else.
+func blocksOf(x any) []map[string]any {
+	l, _ := x.([]any)
+	var out []map[string]any
+	for _, b := range l {
+		if m, ok := b.(map[string]any); ok {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// templateBreaks are the ways a panel's blocks leave its template; none for an exemption. Dialogs are details.
+func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
+	if is == tplFrame || is == tplRecord {
+		return nil
+	}
+	var panel []map[string]any
+	var flat func(bs []map[string]any)
+	flat = func(bs []map[string]any) {
+		for _, b := range bs {
+			switch b["type"] {
+			case "dialog":
+			case "columns":
+				flat(blocksOf(b["blocks"]))
+			default:
+				panel = append(panel, b)
+			}
+		}
+	}
+	flat(blocks)
+	var out []string
+	var forms, lists []map[string]any
+	above := false
+	for _, b := range panel {
+		switch {
+		case b["type"] == "filter" && above:
+			out = append(out, fmt.Sprintf("the filter %q stands below another block", b["title"]))
+		case b["type"] != "filter":
+			above = true
+		}
+		switch {
+		case b["type"] == "form" || isSettingsTable(b):
+			forms = append(forms, b)
+		case b["type"] == "list" || b["type"] == "table" || b["type"] == "media":
+			lists = append(lists, b)
+		}
+	}
+	if is == tplForm {
+		if len(forms) == 0 {
+			out = append(out, "no form and no table of settings")
+		}
+		for _, b := range lists {
+			if b["collapsed"] != true {
+				out = append(out, fmt.Sprintf("the list %q stands beside the form", b["title"]))
+			}
+		}
+		return out
+	}
+	for _, f := range forms {
+		out = append(out, fmt.Sprintf("the form %q stands beside the list", blockName(f)))
+	}
+	if is == tplGrid {
+		cards := 0
+		for _, b := range lists {
+			switch {
+			case b["cards"] == true || b["entity"] == true:
+				cards++
+				if !cardsOpen(b) {
+					out = append(out, fmt.Sprintf("a card of %q opens no dialog", b["title"]))
+				}
+			case b["collapsed"] != true:
+				out = append(out, fmt.Sprintf("the list %q stands beside the cards", b["title"]))
+			}
+		}
+		if cards == 0 {
+			out = append(out, "no grid of cards")
+		}
+		return out
+	}
+	// The list is the last one unfolded, one of its title its other case; a list above it shows what failed or is off.
+	main := -1
+	for i, b := range lists {
+		if b["collapsed"] != true {
+			main = i
+		}
+	}
+	if main < 0 {
+		return append(out, "no list")
+	}
+	for _, b := range lists[:main] {
+		switch {
+		case b["collapsed"] == true:
+			out = append(out, fmt.Sprintf("the folded group %q stands above its list", b["title"]))
+		case !showsFailures(b) && b["title"] != lists[main]["title"]:
+			out = append(out, fmt.Sprintf("a second list %q stands beside %q", b["title"], lists[main]["title"]))
+		}
+	}
+	return out
+}
+
+// blockName is a block's title, or the command of a form without one.
+func blockName(b map[string]any) string {
+	if s, _ := b["title"].(string); s != "" {
+		return s
+	}
+	return fmt.Sprint(b["command"])
+}
+
+// isSettingsTable is a table whose rows are settings, each value picked in place: a settings form drawn as rows.
+func isSettingsTable(b map[string]any) bool {
+	return b["type"] == "table" && slices.ContainsFunc(blocksOf(b["columns"]), func(c map[string]any) bool { return c["pick"] != nil })
+}
+
+// cardsOpen says a grid's card opens its details: an entity card its own window, another a dialog or screen by a button.
+func cardsOpen(b map[string]any) bool {
+	if b["entity"] == true {
+		return true
+	}
+	acts := blocksOf(b["actions"])
+	if item, ok := b["item"].(map[string]any); ok {
+		acts = append(acts, blocksOf(item["actions"])...)
+	}
+	return slices.ContainsFunc(acts, func(a map[string]any) bool {
+		params, _ := a["params"].(map[string]any)
+		return a["screen"] != nil || params["dialog"] != nil
+	})
+}
+
+// showsFailures says a list shows what failed, each of its items in the tone of an error.
+func showsFailures(b map[string]any) bool {
+	item, _ := b["item"].(map[string]any)
+	return item["tone"] == "'error'"
+}

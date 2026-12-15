@@ -457,8 +457,9 @@ func TestTheFeedOfTodayHoldsWhatHappenedAndFailed(t *testing.T) {
 		t.Fatalf("a failure is run again, opened or marked read: %v", verbs)
 	}
 	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
-	if h := today(e, ""); h.Failed != 0 || h.Notes != 0 {
-		t.Fatalf("the feed is read and its failure closed: %+v", h)
+	// The module's last run still failed, so Health's count keeps it. spec: SCR-023, SCR-031
+	if h := today(e, ""); h.Failed != 1 || h.Notes != 0 {
+		t.Fatalf("the feed is read and its failure closed, its module still failing in Health: %+v", h)
 	}
 	if feed, ok := e.Screen("", "cockpit", nil)["b4"]; ok {
 		t.Fatalf("What was lists nothing read or closed, and is not drawn: %s %s", feed["head"], feed["items"])

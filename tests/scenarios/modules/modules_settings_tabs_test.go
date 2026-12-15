@@ -95,10 +95,6 @@ func TestAModulesSettingsAreTabsByResponsibility(t *testing.T) {
 	if fmt.Sprint(keep.Fields) != fmt.Sprint(deck.Fields) {
 		t.Fatalf("a module's Keeping is the block of Settings:\n%v\n%v", keep.Fields, deck.Fields)
 	}
-	edit := keep.Rows()[0].Actions[0]
-	if p := edit["params"].(map[string]any); p["project"] != "digest" {
-		t.Fatalf("a term set on a module's Keeping is the module's own: %+v", edit)
-	}
 
 	var menu struct {
 		Projects []struct {

@@ -198,7 +198,7 @@ func TestRealBrowserOneAskCardEverywhere(t *testing.T) {
 	b.Open(s, "#/")
 	sign := `[data-island] [data-ask][data-kind="sign_in"]`
 	b.until("the island grown into the sign-in", `document.querySelector('`+sign+`') && `+islandStill)
-	if got := b.eval(cardWords(sign)); got != "Sign in to claude-code / sign_in:Sign in" {
+	if got := b.eval(cardWords(sign)); got != "Sign in to Claude Code / sign_in:Sign in" {
 		t.Fatalf("a sign-in's card is its one button, Sign in: %s", got)
 	}
 	if got := b.eval(`document.querySelector('` + sign + ` [data-heading]').innerText`); got != "Sign-in" {

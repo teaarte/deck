@@ -432,8 +432,6 @@ func checkHint(kind string) string {
 	switch kind {
 	case "provider", "model":
 		return "Check it again, or change the model"
-	case "agent":
-		return "See its sign-in in Models"
 	case "trigger":
 		return "Run it again"
 	case "secret":

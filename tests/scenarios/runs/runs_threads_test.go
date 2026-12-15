@@ -542,7 +542,7 @@ func TestAStepGetsOnlyAnIntegerRecordAndAFailedStepIsSeen(t *testing.T) {
 	if in := harness.ProcessInput(t, e, tally[0].ID); in["record"] != nil {
 		t.Fatalf("a record field that is not an integer is not filled: %v", in)
 	}
-	if n := e.WaitNote(fmt.Sprintf("deck did not start label after process #%d of check", check)); n.CreatedAt != store.Time(harness.T0) {
+	if n := e.WaitNote("did not go on: it could not start"); n.CreatedAt != store.Time(harness.T0) {
 		t.Fatalf("the note is at the time of deck's clock: %s", n.CreatedAt)
 	}
 }

@@ -138,6 +138,8 @@ type feedView struct {
 	Parts    []notePart `json:"parts,omitempty"`
 	Projects []string   `json:"projects,omitempty"`
 	Modules  []string   `json:"modules,omitempty"`
+	// Details are the mechanics of deck's note, shown under its line.
+	Details string `json:"details,omitempty"`
 	// Open is the button that opens the screen of a note, MarkRead the one that marks it read.
 	Open     *manifest.Press `json:"open,omitempty"`
 	MarkRead *manifest.Press `json:"mark_read,omitempty"`
@@ -248,6 +250,11 @@ func (s *Service) feedList(ctx context.Context, act registry.Actor, in feedListI
 			Record: f.RecordID.Int64, Buttons: []manifest.Press{}, CanUndo: f.Command != "" && !f.UndoneAt.Valid, Undone: f.UndoneAt.Valid,
 			Read: f.ReadAt.Valid, CanRead: f.Kind != FeedFailure && !f.ReadAt.Valid, CreatedAt: f.CreatedAt, Repeats: f.Repeats}
 		r.Module = titled(ctx, r.Project)
+		if f.Kind == store.FeedNote && f.Author == "deck" {
+			var np store.NoteParams
+			_ = json.Unmarshal([]byte(f.Params), &np)
+			r.Details = np.Details
+		}
 		if f.Cause != "" {
 			r.Cause = f.Cause
 			r.parts(f, names, ws, named, func(p string) string { return titled(ctx, p) })

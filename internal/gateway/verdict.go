@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -336,24 +337,46 @@ func (g *Gateway) allowsOf(ctx context.Context, act registry.Actor) ([]Allow, er
 	return as, nil
 }
 
+// Denial is a call deck's table refused: the refusal the caller gets, and Owner, why in the owner's words, in English.
+type Denial struct {
+	err   error
+	Owner string
+}
+
+func (r *Denial) Error() string { return r.err.Error() }
+
+func (r *Denial) Unwrap() error { return r.err }
+
+// saidNo is why a call stops when the owner said no to its right, in the owner's words by the right.
+var saidNo = map[string]string{
+	manifest.Network: "you said no to its network",
+	manifest.Login:   "you said no to its work on your subscription",
+	manifest.Data:    "you said no to reading your data",
+	manifest.Files:   "you said no to its files and folders",
+	manifest.Money:   "you said no to spending money",
+	manifest.Send:    "you said no to sending in your name",
+	manifest.Modules: "you said no to calling other modules",
+}
+
 // refusal is the error a call refused by v gets.
 func (v Verdict) refusal(c *registry.Command, project string) error {
-	if v.err != nil {
-		return v.err
-	}
 	n := registry.Need{}
 	if v.Need != nil {
 		n = *v.Need
 	}
-	switch v.Name {
-	case "undeclared":
-		return registry.Refuse("module %s does not declare the right %s on %s; it declares it in rights with why, and the owner grants it", project, n.Right, n.Subject)
-	case "denied":
-		return registry.Refuse("the owner said no to %s using the right %s on %s, so it was not made and is not asked again", project, n.Right, n.Subject)
-	case "draft":
-		return registry.Refuse("%s is a draft or a trial run: %s needs the right %s, so it was declined until the owner enables the project", project, c.Name, n.Right)
+	r := &Denial{err: v.err, Owner: "it was not allowed"}
+	switch {
+	case v.err != nil:
+	case v.Name == "undeclared":
+		r.err, r.Owner = registry.Refuse("module %s does not declare the right %s on %s; it declares it in rights with why, and the owner grants it", project, n.Right, n.Subject), "the module does not ask for this right"
+	case v.Name == "denied":
+		r.err, r.Owner = registry.Refuse("the owner said no to %s using the right %s on %s, so it was not made and is not asked again", project, n.Right, n.Subject), cmp.Or(saidNo[n.Right], r.Owner)
+	case v.Name == "draft":
+		r.err, r.Owner = registry.Refuse("%s is a draft or a trial run: %s needs the right %s, so it was declined until the owner enables the project", project, c.Name, n.Right), "the module is a draft: enable it first"
+	default:
+		r.err = registry.Refuse("%s: %s", c.Name, v.Text)
 	}
-	return registry.Refuse("%s: %s", c.Name, v.Text)
+	return r
 }
 
 // Explain is how deck decides a call of command with input by act now, without making it: the row of the table of

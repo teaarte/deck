@@ -109,7 +109,7 @@ func TestAHookThatFailedIsHeardAgainWithoutRepeatingTheOthers(t *testing.T) {
 	}
 	var notes, repeats int
 	// The note of a step after that did not start, with how many times deck wrote it.
-	e.SQLRow(`SELECT count(*), coalesce(max(repeats), 0) FROM feed WHERE text LIKE 'deck did not start refused%'`).Scan(&notes, &repeats)
+	e.SQLRow(`SELECT count(*), coalesce(max(repeats), 0) FROM feed WHERE params LIKE '%deck did not start refused%'`).Scan(&notes, &repeats)
 	if notes != 1 || repeats != 1 {
 		t.Fatalf("the refused step is one note written once: %d notes, %d repeats", notes, repeats)
 	}

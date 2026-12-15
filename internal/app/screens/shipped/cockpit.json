@@ -56,7 +56,7 @@
         "icon": "kind == 'failure' ? 'alert-circle' : kind == 'change' ? 'checks' : 'news'",
         "tone": "kind == 'failure' ? 'error' : ''",
         "meta": "kind == 'failure' ? join(filter([module ?? project, (repeats ?? 0) > 1 ? '×' + string(repeats) : ''], # != ''), ' · ') : kind == 'change' ? join(filter([module ?? project, author, 'done without you'], # != ''), ' · ') : (len(modules ?? []) > 1 ? join(modules, ', ') : module ?? project) + ((repeats ?? 1) > 1 && len(parts ?? []) == 0 ? ' · ×' + string(repeats) : '')",
-        "details": "kind == 'failure' ? join(filter([error ?? '', (process ?? 0) != 0 ? '#' + string(process) + ((error_type ?? '') != '' ? ' · ' + error_type : '') : ''], # != ''), '\\n') : len(parts ?? []) > 1 ? join(map(parts, (#.module ?? #.project) + ': ' + #.text), '\\n') : ''"},
+        "details": "kind == 'failure' ? join(filter([error ?? '', (process ?? 0) != 0 ? '#' + string(process) + ((error_type ?? '') != '' ? ' · ' + error_type : '') : ''], # != ''), '\\n') : len(parts ?? []) > 1 ? join(map(parts, (#.module ?? #.project) + ': ' + #.text), '\\n') : details ?? ''"},
       "actions": [
         {"verb": "undo", "command": "deck.feed_undo", "params": {"entry": "=id"}, "when": "can_undo"},
         {"verb": "run_again", "command": "deck.process_retry", "params": {"process": "=process"}, "when": "kind == 'failure' && (retry ?? false)"},

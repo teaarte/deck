@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"slices"
 
@@ -63,12 +64,18 @@ func AddNote(ctx context.Context, q *db.Queries, row db.AddFeedParams) (int64, e
 	return f.ID, err
 }
 
-// DeckNote is a note deck writes to the feed of a project.
+// DeckNote is a note deck writes to the feed of a project; Details, its mechanics, go under the line.
 type DeckNote struct {
 	CreatedAt string
 	ProjectID int64
 	Text      string
 	Cause     string
+	Details   string
+}
+
+// NoteParams are the params of deck's note: its details.
+type NoteParams struct {
+	Details string `json:"details,omitempty"`
 }
 
 // AddDeckNote writes deck's note to the feed of its project; a project gone by then has none.
@@ -79,8 +86,12 @@ func AddDeckNote(ctx context.Context, q *db.Queries, n DeckNote) error {
 	} else if err != nil {
 		return err
 	}
+	params, err := json.Marshal(NoteParams{Details: n.Details})
+	if err != nil {
+		return err
+	}
 	_, err = AddNote(ctx, q, db.AddFeedParams{CreatedAt: n.CreatedAt, WorkspaceID: p.WorkspaceID, ProjectID: p.ID, Author: "deck",
-		Text: n.Text, Actions: "[]", Params: "{}", Cause: n.Cause})
+		Text: n.Text, Actions: "[]", Params: string(params), Cause: n.Cause})
 	return err
 }
 

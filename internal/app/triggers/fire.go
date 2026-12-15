@@ -103,13 +103,20 @@ func (s *Service) after(ctx context.Context, done db.Process) error {
 		if _, err := s.Start(ctx, row, input, done.ID); err != nil {
 			slog.Error("after trigger", "project", p.Name, "command", t.Command, "after", done.ID, "err", err)
 			text := fmt.Sprintf("deck did not start %s after process #%d of %s: %v", t.Command, done.ID, done.Command, err)
-			// The process is heard again until every hook wrote, so the note names it and is written once.
+			// The master is told first and the owner's note follows, so a process heard again adds no second note.
+			if err := s.Failures.Tell(ctx, process.FailureOf(done, process.FailureIncident, process.IncidentAfter, text), ""); err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			why := "it could not start"
+			if r := (*gateway.Denial)(nil); errors.As(err, &r) {
+				why = r.Owner
+			}
+			title := docs.Titles(registry.WithLang(ctx, "en"), s.St.Q, p.WorkspaceID)(p.ID)
 			errs = append(errs, s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-				if noted, err := q.HasDeckNote(ctx, db.HasDeckNoteParams{ProjectID: p.ID, Text: text}); err != nil || noted {
-					return err
-				}
-				return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: p.ID, Text: text})
-			}), s.Failures.Tell(ctx, process.FailureOf(done, process.FailureIncident, process.IncidentAfter, text), ""))
+				return store.AddDeckNote(ctx, q, store.DeckNote{CreatedAt: store.Time(s.St.Now()), ProjectID: p.ID,
+					Text: fmt.Sprintf("%s did not go on: %s", title, why), Details: text})
+			}))
 		}
 	}
 	return errors.Join(errs...)

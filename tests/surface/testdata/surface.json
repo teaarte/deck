@@ -9032,6 +9032,9 @@
             "deck_screen": {
               "type": "boolean"
             },
+            "details": {
+              "type": "string"
+            },
             "error": {
               "type": "string"
             },

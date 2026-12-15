@@ -1886,3 +1886,5 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
 - 2026-12-15: `deck.disk_list` gives a module's row `records` and `documents`, the bytes its records (with the copies
   kept to undo them) and its documents (every revision) hold in the base, and its `size` counts them.
   Modules: nothing.
+- 2026-12-15: a step after a run that did not start is deck's note in the owner's words, "<module's title> did not go
+  on: <why>"; the process, the commands and the refusal are the note's `details` in `deck.feed_list`. Modules: nothing.

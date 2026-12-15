@@ -827,8 +827,9 @@ func TestReadAllClearsWhatWas(t *testing.T) {
 	if r := island(e); r.State != "idle" {
 		t.Fatalf("the island has no error or done left: %+v", r.State)
 	}
-	if h := today(e, ""); h != (harness.TodayPulse{}) {
-		t.Fatalf("the pulse counts nothing: %+v", h)
+	// A module whose last run failed stays counted in Health after Read all.
+	if h := today(e, ""); h.Asks != 0 || h.Errors != 0 || h.Notes != 0 {
+		t.Fatalf("the pulse counts no ask, error or note: %+v", h)
 	}
 
 	var changes, notes []struct{ Read bool }

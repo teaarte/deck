@@ -10,7 +10,8 @@ import (
 var keyWords = map[string]string{"api": "API", "url": "Address", "tpm": "Tokens a minute", "input_usd": "USD a million in",
 	"output_usd": "USD a million out", "call_usd": "USD a call", "context": "Context, tokens", "role": "Work",
 	"project": "Module", "unit": "Price unit", "tts": "Speech", "stt": "Speech to text",
-	"scheme": "Color scheme", "env": "Environment", "starter": "Starter module"}
+	"scheme": "Color scheme", "env": "Environment", "starter": "Starter module",
+	"title": "Title", "until": "Until"}
 
 // KeyWord is the English word of a key a form or a picker shows: its own, else the key with a capital and spaces.
 func KeyWord(key string) string {

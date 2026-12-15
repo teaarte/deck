@@ -16,7 +16,7 @@ import (
 // owner's words and language with the module's title in it, once; the process, commands and refusal are its details.
 func TestARefusalReadsInTheOwnersWords(t *testing.T) {
 	t.Parallel()
-	// The run hands its result in and then ends with it, so the hooks hear its finish twice.
+	// The run hands its result in and then ends with it.
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		_, _ = c.Tool(ctx, "result_submit", map[string]any{"result": map[string]any{"n": 1}})
 		return provider.Result{Structured: json.RawMessage(`{"n": 1}`)}
@@ -40,6 +40,8 @@ func TestARefusalReadsInTheOwnersWords(t *testing.T) {
 		return feed
 	}
 	e.Until("the note of the refused step", func() bool { return len(notes(e.In(""))) == 1 })
+	// What the run's finish starts is over.
+	e.Settle()
 	ru := words.In("ru")
 	for _, c := range []struct {
 		lang, line string

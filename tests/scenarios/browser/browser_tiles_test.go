@@ -398,48 +398,48 @@ func TestRealBrowserAFolderGivesBackItsItems(t *testing.T) {
 		}
 	}
 	drop("alpha", "beta")
-	b.until("a folder of alpha and beta in beta's cell", `document.querySelector('[data-folder="Folder"] [data-folder-module="alpha"]') &&
-		document.querySelector('[data-folder="Folder"] [data-folder-module="beta"]') && !document.querySelector('[data-cell="alpha"]') && !document.querySelector('[data-cell="beta"]')`)
-	drop("gamma", "folder:Folder")
-	b.until("gamma in the folder too", `document.querySelector('[data-folder="Folder"] [data-folder-module="gamma"]') && !document.querySelector('[data-cell="gamma"]')`)
+	b.until("a folder of alpha and beta in beta's cell", `document.querySelector('[data-folder="beta"] [data-folder-module="alpha"]') &&
+		document.querySelector('[data-folder="beta"] [data-folder-module="beta"]') && !document.querySelector('[data-cell="alpha"]') && !document.querySelector('[data-cell="beta"]')`)
+	drop("gamma", "folder:beta")
+	b.until("gamma in the folder too", `document.querySelector('[data-folder="beta"] [data-folder-module="gamma"]') && !document.querySelector('[data-cell="gamma"]')`)
 	e.Until("the folder of three kept in beta's cell", func() bool {
 		at := held()
-		f := at["folder:Folder"]
-		return f.X == 1 && f.Y == 0 && at["alpha"].In == "Folder" && at["beta"].In == "Folder" && at["gamma"].In == "Folder"
+		f := at["folder:beta"]
+		return f.X == 1 && f.Y == 0 && at["alpha"].In == "beta" && at["beta"].In == "beta" && at["gamma"].In == "beta"
 	})
 	// The last column's top cell, beside the opened folder.
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
-		const f = await page.locator('[data-folder-opens="Folder"]').boundingBox();
+		const f = await page.locator('[data-folder-opens="beta"]').boundingBox();
 		await page.mouse.click(f.x + f.width / 2, f.y + f.height / 2);
-		await page.locator('[data-folder-open="Folder"] [data-folder-item="gamma"]').waitFor();
+		await page.locator('[data-folder-open="beta"] [data-folder-item="gamma"]').waitFor();
 		await page.waitForTimeout(400);
-		const g = await page.locator('[data-folder-open="Folder"] [data-folder-item="gamma"]').boundingBox();
+		const g = await page.locator('[data-folder-open="beta"] [data-folder-item="gamma"]').boundingBox();
 		const room = await page.locator('[data-cols]').boundingBox();
 		await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down();
 		await page.mouse.move(room.x + room.width - 40, room.y + 60, { steps: 12 });
 		await page.mouse.up();
 	}`})
 	b.until("gamma back on the desktop, the folder closed", `document.querySelector('[data-cell="gamma"]') && !document.querySelector('[data-folder-open]') &&
-		!document.querySelector('[data-folder="Folder"] [data-folder-module="gamma"]') && document.querySelector('[data-apps][data-placing]')`)
+		!document.querySelector('[data-folder="beta"] [data-folder-module="gamma"]') && document.querySelector('[data-apps][data-placing]')`)
 	e.Until("gamma kept in the cell it was dragged to", func() bool {
 		at := held()
-		return at["gamma"].In == "" && at["gamma"].X == int64(cols-1) && at["gamma"].Y == 0 && at["alpha"].In == "Folder"
+		return at["gamma"].In == "" && at["gamma"].X == int64(cols-1) && at["gamma"].Y == 0 && at["alpha"].In == "beta"
 	})
-	b.eval(`(document.querySelector('[data-card-menu="folder:Folder"]').click(), '')`)
-	b.until("the folder's menu", `document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`)
+	b.eval(`(document.querySelector('[data-card-menu="folder:beta"]').click(), '')`)
+	b.until("the folder's menu", `document.querySelector('[data-card-menu-list="folder:beta"] [data-rename-folder]')`)
 	// A name over deck's 40 characters, typed key by key, is refused by deck, the refusal shown and the old name kept.
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => {
-		const field = page.locator('[data-card-menu-list="folder:Folder"] [data-rename-folder]');
+		const field = page.locator('[data-card-menu-list="folder:beta"] [data-rename-folder]');
 		await field.fill(''); await field.focus();
 		await page.keyboard.type('` + strings.Repeat("Long", 10) + `s'); await page.keyboard.press('Enter');
 	}`})
 	b.until("deck's refusal of a long name shown, the folder named as before", `(document.querySelector('[data-apps-failed]')?.innerText ?? '').includes('40') &&
-		document.querySelector('[data-folder="Folder"] [data-folder-module="alpha"]')`)
-	b.eval(`(document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]') || document.querySelector('[data-card-menu="folder:Folder"]').click(), '')`)
-	b.until("the folder's menu again", `document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`)
-	b.type_(`document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]')`, "Seldom")
-	b.eval(`(document.querySelector('[data-card-menu-list="folder:Folder"] [data-rename-folder]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), '')`)
-	b.until("the folder renamed", `document.querySelector('[data-folder="Seldom"] [data-folder-module="alpha"]') && !document.querySelector('[data-folder="Folder"]')`)
+		document.querySelector('[data-folder="beta"] [data-folder-module="alpha"]')`)
+	b.eval(`(document.querySelector('[data-card-menu-list="folder:beta"] [data-rename-folder]') || document.querySelector('[data-card-menu="folder:beta"]').click(), '')`)
+	b.until("the folder's menu again", `document.querySelector('[data-card-menu-list="folder:beta"] [data-rename-folder]')`)
+	b.type_(`document.querySelector('[data-card-menu-list="folder:beta"] [data-rename-folder]')`, "Seldom")
+	b.eval(`(document.querySelector('[data-card-menu-list="folder:beta"] [data-rename-folder]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), '')`)
+	b.until("the folder renamed", `document.querySelector('[data-folder="Seldom"] [data-folder-module="alpha"]') && !document.querySelector('[data-folder="beta"]')`)
 	b.eval(`(document.querySelector('[data-card-menu="folder:Seldom"]').click(), '')`)
 	b.until("the renamed folder's menu", `document.querySelector('[data-card-menu-list="folder:Seldom"] [data-delete-folder]')`)
 	b.eval(`(document.querySelector('[data-card-menu-list="folder:Seldom"] [data-delete-folder]').click(), '')`)

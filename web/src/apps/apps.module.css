@@ -1,4 +1,5 @@
 .apps {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-lg);
@@ -199,36 +200,26 @@
   pointer-events: auto;
 }
 
-/* Deki's look stands in the bottom right corner; a label longer than the card ends in an ellipsis. */
-.draw {
-  position: absolute;
-  right: var(--card-inset);
-  bottom: var(--card-inset);
-  display: flex;
-  justify-content: flex-end;
-  max-width: calc(100% - 2 * var(--card-inset));
-}
-
-.draw :global(.mantine-Button-root) {
-  max-width: 100%;
-}
-
-.draw :global(.mantine-Button-inner) {
-  min-width: 0;
-}
-
-.draw :global(.mantine-Button-label) {
-  display: block;
-  align-content: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+/* The hint and Done lie in the band above the grid, beside the island, so the grid stays where it stands. */
 .placingBar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - var(--mantine-spacing-md) + var(--mantine-spacing-3xs));
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--mantine-spacing-sm);
+}
+
+/* The hint keeps clear of the island grown; a phone has no room beside it, so it shows Done alone. */
+.placingHint {
+  max-width: calc(50% - var(--deck-size-island-grown) / 2 - var(--mantine-spacing-sm));
+}
+
+@media (max-width: 48em) {
+  .placingHint {
+    display: none;
+  }
 }
 
 .apps[data-placing] .open,
@@ -325,11 +316,10 @@
   box-shadow: var(--mantine-shadow-md);
 }
 
-/* A module's menu in an opened folder stands at its item's other corner from the button that takes it out. */
+/* A module's menu in an opened folder stands in its item's corner, clear of its icon. */
 .opened .cardMenu {
-  top: var(--mantine-spacing-3xs);
-  right: auto;
-  left: var(--mantine-spacing-3xs);
+  top: 0;
+  right: 0;
 }
 
 /* A module's state on its card: what fails, waits and runs, now or next, else that nothing is new. */
@@ -502,10 +492,4 @@ a.openedItem:hover {
   z-index: var(--deck-layer-float);
   cursor: grabbing;
   opacity: var(--deck-opacity-muted);
-}
-
-.openedOut {
-  position: absolute;
-  top: var(--mantine-spacing-3xs);
-  right: var(--mantine-spacing-3xs);
 }

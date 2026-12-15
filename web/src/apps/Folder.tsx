@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ActionIcon, Text, Title } from '@mantine/core';
-import { IconFolder, IconFolderUp } from '@tabler/icons-react';
+import { Text, Title } from '@mantine/core';
+import { IconFolder } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
 import { NamedIcon } from '../ui/NamedIcon';
@@ -8,7 +8,7 @@ import { Window } from '../ui/Window';
 import s from './apps.module.css';
 import { CardMenu } from './CardMenu';
 import { FOLDER } from './layout';
-import { entryHref, hue } from './Tile';
+import { entryHref, hue, StateLine } from './Tile';
 import { glyph } from '../theme/scales';
 
 // FolderTile is a folder of modules on the home: its name over the modules it holds; a press opens it.
@@ -31,8 +31,8 @@ export function FolderTile({ name, title, modules, onOpen, extra }: { name: stri
   );
 }
 
-// FolderOpen is a folder opened over the home, its modules each a link; while the owner arranges the cards each has
-// the menu that pins it to the dock and comes out to the cell it is dragged to past the folder's edge, or by its button.
+// FolderOpen is a folder opened over the home, its modules each a link with its state; while the owner arranges the cards
+// each has the menu that pins it to the dock or takes it out, and comes out to the cell it is dragged to past the edge.
 export function FolderOpen({ name, title, modules, placing, onOut, onClose }: {
   name?: string; title: string; modules: MenuEntry[]; placing: boolean; onOut: (id: string, at?: { x: number; y: number }) => void; onClose: () => void;
 }) {
@@ -58,8 +58,7 @@ export function FolderOpen({ name, title, modules, placing, onOut, onClose }: {
             const id = m.project ?? '';
             const moving = drag?.id === id;
             const body = <><span className={s.openedIcon}><NamedIcon name={m.icon ?? 'box'} fallback={m.title} size="lg" /></span><Text size="sm" fw="var(--mantine-font-weight-medium)" lineClamp={2} ta="center">{m.title}</Text></>;
-            const pin = m.pin && <CardMenu id={id} of={m.title} pin={m.pin} opened={menuOf === id} onOpened={setMenuOf} />;
-            if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}</a>;
+            if (!placing) return <a key={id} href={entryHref(m)} className={s.openedItem} onClick={onClose} data-folder-item={id}>{body}<StateLine m={m} /></a>;
             return (
               <div key={id} className={s.openedItem} data-folder-item={id} data-moving={moving || undefined}
                 style={moving ? { translate: `${drag.dx}px ${drag.dy}px` } : undefined}
@@ -67,9 +66,7 @@ export function FolderOpen({ name, title, modules, placing, onOut, onClose }: {
                 onPointerMove={(e) => { if (moving) setDrag({ ...drag, dx: e.clientX - drag.x, dy: e.clientY - drag.y }); }}
                 onPointerUp={up} onPointerCancel={() => setDrag(undefined)}>
                 {body}
-                <ActionIcon size="sm" variant="default" className={s.openedOut} onClick={() => onOut(id)} aria-label={t('Out of the folder')} title={t('Out of the folder')}
-                  onPointerDown={(e) => e.stopPropagation()} data-out={id}><IconFolderUp {...glyph('sm')} /></ActionIcon>
-                {pin}
+                <CardMenu id={id} of={m.title} pin={m.pin} opened={menuOf === id} onOpened={setMenuOf} onOut={() => { setMenuOf(undefined); onOut(id); }} />
               </div>
             );
           })}

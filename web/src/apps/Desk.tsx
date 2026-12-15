@@ -155,7 +155,8 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   const gather = (id: string, onto: string) => {
     const rest = cells.filter((c) => c.i !== id);
     if (onto.startsWith(FOLDER)) return keep(rest, { ...inFolder, [id]: onto.slice(FOLDER.length) });
-    const name = fresh(t('Folder'), folders);
+    // A new folder is named after the module whose cell it takes.
+    const name = fresh(projects.find((m) => named(m) === onto)?.title || onto, [...folders, ...(off ? [off] : [])]);
     keep(rest.map((c) => (c.i === onto ? { ...c, i: FOLDER + name } : c)), { ...inFolder, [id]: name, [onto]: name });
   };
   // out takes a module out of its folder to the cell it was dropped on, else the first free cells; a folder left
@@ -219,35 +220,26 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
   const down = (e: React.PointerEvent) => {
     touched.current = e.pointerType === 'touch' ? (e.target as HTMLElement).closest<HTMLElement>('[data-cell]')?.dataset.cell : undefined;
     // A press in the menu of a card, drawn apart from the cards, keeps the placing.
-    if (placing && !shown && !(e.target as HTMLElement).closest('[data-cell], [data-placing-done], [data-card-menu-list]')) setPlacing(false);
+    if (placing && !shown && !(e.target as HTMLElement).closest('[data-cell], [data-placing-bar], [data-card-menu-list]')) setPlacing(false);
   };
   useEffect(() => { if (!placing) setMenuOf(undefined); }, [placing]);
   useEffect(() => {
     if (!placing) return;
-    // Escape in an opened folder closes the folder alone.
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !shown && setPlacing(false);
+    // Escape in an opened folder or another window closes that alone; a window closing stays on the page a moment.
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !shown && !document.querySelector('[data-window]') && setPlacing(false);
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [placing, shown]);
   const draw = (id: string, p: MenuEntry, w: number, h: number, corner: ReactNode) => {
     const cover = dark ? p.cover_dark || p.cover : p.cover || p.cover_dark;
-    const asks = p.draw;
-    // Deki makes the look of a module's widget, a skin, on the owner's word.
-    const ask = placing && asks && (
-      <span className={s.draw}>
-        <ActionButton act={asks} params={{ screen: JSON.stringify({ screen: 'apps', project: id, size: `${w}x${h}` }) }}
-          marks={{ 'data-widget-draw': true }} />
-      </span>
-    );
-    const extra = <>{ask}{corner}</>;
     // A module whose node is off is dimmed as waiting for it.
     const waits: Record<string, string> = p.waits ? { 'data-waits': p.waits } : {};
     const waitsLine = p.waits && <Text size="xs" fw="var(--mantine-font-weight-medium)" data-waits-for={p.waits}>{t('Waits for {{node}}', { node: p.waits })}</Text>;
     if (p.widgets?.length) {
       // A module with a widget is its living widget: its head over the surface its skin wears.
       return (
-        <Tile to={entryHref(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={extra}>
-          <Living project={id} size={fits(p.widgets, w, h)} state={<StateLine m={p} />} />
+        <Tile to={entryHref(p)} title={p.title} seed={id} living data={{ 'data-module': id, ...waits }} extra={corner}>
+          <Living project={id} size={fits(p.widgets, w, h)} entry={p} />
           <span className={s.widgetHead}><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size="sm" /><Text size="sm" fw="var(--mantine-font-weight-bold)" lineClamp={1} lh="xs">{p.title}</Text></span>
           {waitsLine}
         </Tile>
@@ -255,7 +247,7 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
     }
     return (
       <Tile to={entryHref(p)} title={p.title} cover={cover} color={dark ? p.cover_dark_color || p.cover_color : p.cover_color || p.cover_dark_color}
-        seed={id} data={{ 'data-module': id, ...waits }} extra={extra}>
+        seed={id} data={{ 'data-module': id, ...waits }} extra={corner}>
         {!cover && <span className={s.icon} data-app-tile-icon><NamedIcon name={p.icon ?? 'box'} fallback={p.title} size="lg" /></span>}
         <Title order={3} className={s.title}>{p.title}</Title>
         {waitsLine}
@@ -274,9 +266,10 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
       }}>
       {saved === EMPTY && <span hidden data-awaits />}
       {failed && <Text size="sm" c="red" className="deck-wrap" data-apps-failed>{failed}</Text>}
+      {/* The hint and Done lie over the free space above the grid, so no card moves as the arranging opens or closes. */}
       {placing && (
-        <div className={s.placingBar}>
-          <Text size="sm" c="dimmed">{t('Drag a card to any cell or onto another to make a folder; its edges and its menu set its size')}</Text>
+        <div className={s.placingBar} data-placing-bar>
+          <Text size="sm" c="dimmed" lineClamp={2} className={s.placingHint}>{t('Drag a card to any cell or onto another to make a folder; its edges and its menu set its size')}</Text>
           {refresh && <span style={{ flex: 'none' }}><ActionButton act={refresh} marks={{ 'data-cards-refresh': true }} /></span>}
           <Button size="xs" variant="filled" style={{ flex: 'none' }} leftSection={<IconCheck {...glyph('sm')} />} onClick={() => setPlacing(false)} data-placing-done>{t('Done')}</Button>
         </div>
@@ -310,10 +303,12 @@ export const Desk = memo(function Desk({ hidden, root }: { hidden: boolean; root
                   </div>
                 );
               }
+              // Deki makes the look of a module's widget, a skin, on the owner's word from the card's menu.
+              const look = p?.draw && { ...p.draw, params: { ...p.draw.params, screen: JSON.stringify({ screen: 'apps', project: c.i, size: `${c.w}x${c.h}` }) } };
               return (
                 <div key={c.i} data-cell={c.i}>
                   {p && draw(c.i, p, c.w, c.h, placing
-                    && <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin}
+                    && <CardMenu id={c.i} of={p.title} size={{ w: c.w, h: c.h, cols, onSize: resize }} pin={p.pin} draw={look}
                       opened={menuOf === c.i} onOpened={setMenuOf} folders={folders} titleOf={titleOf} onFolder={(f) => into(c.i, f)} onHide={off ? () => into(c.i, off) : undefined} />)}
                 </div>
               );

@@ -43,6 +43,9 @@ func TestRealBrowserACardWithNoDataShowsItsState(t *testing.T) {
 	if got != "true|true|Fetch failed 3 times|true|hidden" {
 		t.Fatalf("the card with no data shows its name, icon and state line in place of its blocks: %s", got)
 	}
+	// A run failing again while the card stays empty draws its new state line.
+	e.WaitState(e.Start("news", "fetch", nil), "error")
+	b.until("the card's new state", `document.querySelector('[data-module="news"] [data-widget-empty] [data-card-fails]')?.innerText.trim() === 'Fetch failed 4 times'`)
 
 	e.Must("deck.record_upsert", map[string]any{"project": "news", "collection": "news", "records": harness.Jsonl(map[string]any{"title": "Rain"})}, nil)
 	b.until("the card shows its data", `!document.querySelector('[data-module="news"] [data-widget-empty]')

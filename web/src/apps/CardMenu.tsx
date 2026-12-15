@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActionIcon, Button, Menu, TextInput } from '@mantine/core';
-import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderX } from '@tabler/icons-react';
+import { IconCheck, IconDots, IconEyeOff, IconFolder, IconFolderPlus, IconFolderUp, IconFolderX } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { Action } from '../lib/catalog.gen';
 import { MenuAction } from '../ui/actions/ActionsMenu';
@@ -15,10 +15,10 @@ const SIZES: [number, number][] = [[1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [4, 2
 export interface Sized { w: number; h: number; cols: number; onSize: (id: string, w: number, h: number) => void }
 
 // CardMenu is a card's menu while the owner arranges the cards, named by its module or folder: its pin to the dock,
-// its size, its folder, or off the home; of a folder, its name and delete. titleOf names a folder in the owner's words.
-export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf, onFolder, onHide, folder, onRename, onDelete }: {
-  id: string; of: string; size?: Sized; pin?: Action; opened: boolean; onOpened: (id: string | undefined) => void;
-  folders?: string[]; titleOf?: (folder: string) => string; onFolder?: (folder: string) => void; onHide?: () => void;
+// Deki's look, its size, its folder, out of its folder, or off the desktop; of a folder, its name and delete.
+export function CardMenu({ id, of, size, pin, draw, opened, onOpened, folders, titleOf, onFolder, onOut, onHide, folder, onRename, onDelete }: {
+  id: string; of: string; size?: Sized; pin?: Action; draw?: Action; opened: boolean; onOpened: (id: string | undefined) => void;
+  folders?: string[]; titleOf?: (folder: string) => string; onFolder?: (folder: string) => void; onOut?: () => void; onHide?: () => void;
   folder?: string; onRename?: (name: string) => void; onDelete?: () => void;
 }) {
   const { t } = useTranslation();
@@ -32,10 +32,13 @@ export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf
         <ActionIcon className={s.cardMenu} size="sm" variant="default" aria-label={t('{{name}} menu', { name: of })} data-card-menu={id}
           onPointerDown={(e) => e.stopPropagation()}><IconDots {...glyph('sm')} /></ActionIcon>
       </Menu.Target>
-      <Menu.Dropdown miw="var(--deck-size-tile-min)" data-card-menu-list={id}>
+      {/* A press in the menu, drawn apart, reaches neither a drag of the card nor the desktop through React's tree. */}
+      <Menu.Dropdown miw="var(--deck-size-tile-min)" data-card-menu-list={id} onPointerDown={(e) => e.stopPropagation()}>
         {pin && <MenuAction act={pin} onDone={() => onOpened(undefined)}
           marks={{ 'data-card-pin': id, 'data-pinned': (pin.params as { pinned?: boolean } | undefined)?.pinned === false || undefined }} />}
-        {pin && onSize && <Menu.Divider />}
+        {draw && <MenuAction act={draw} onDone={() => onOpened(undefined)} marks={{ 'data-widget-draw': id }} />}
+        {onOut && <Menu.Item leftSection={<IconFolderUp {...glyph('sm')} />} onClick={onOut} data-out={id}>{t('Take out of the folder')}</Menu.Item>}
+        {(pin || draw) && onSize && <Menu.Divider />}
         {onSize && <Menu.Label>{t('Size')}</Menu.Label>}
         {onSize && (
           <div className={s.sizes}>
@@ -57,7 +60,7 @@ export function CardMenu({ id, of, size, pin, opened, onOpened, folders, titleOf
             </div>
           </>
         )}
-        {onHide && <><Menu.Divider /><Menu.Item leftSection={<IconEyeOff {...glyph('sm')} />} onClick={onHide} data-hide>{t('Off the home')}</Menu.Item></>}
+        {onHide && <><Menu.Divider /><Menu.Item leftSection={<IconEyeOff {...glyph('sm')} />} onClick={onHide} data-hide>{t('Remove from the desktop')}</Menu.Item></>}
         {onRename && (
           <>
             <Menu.Divider />

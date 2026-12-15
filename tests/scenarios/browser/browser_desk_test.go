@@ -58,7 +58,14 @@ func TestRealBrowserTheDesk(t *testing.T) {
 		}
 		return false
 	})
-	b.until("a card of a widget offers Deki's look, one without a widget does not", `document.querySelector('[data-cell="shelf"] [data-widget-draw]') && !document.querySelector('[data-cell="beta"] [data-widget-draw]')`)
+	b.eval(`(document.querySelector('[data-card-menu="shelf"]').click(), '')`)
+	b.until("a card of a widget offers Deki's look in its menu", `document.querySelector('[data-card-menu-list="shelf"] [data-widget-draw="shelf"]')`)
+	b.eval(`(document.querySelector('[data-card-menu="shelf"]').click(), '')`)
+	b.until("the menu closed", `!document.querySelector('[data-card-menu-list="shelf"]')`)
+	b.eval(`(document.querySelector('[data-card-menu="beta"]').click(), '')`)
+	b.until("one without a widget does not", `document.querySelector('[data-card-menu-list="beta"]') && !document.querySelector('[data-card-menu-list="beta"] [data-widget-draw]')`)
+	b.eval(`(document.querySelector('[data-card-menu="beta"]').click(), '')`)
+	b.until("its menu closed", `!document.querySelector('[data-card-menu-list="beta"]')`)
 	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const c = await page.locator('[data-cell="shelf"]').boundingBox();
 		const h = await page.locator('[data-cell="shelf"] .react-resizable-handle-se').boundingBox();
 		await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();

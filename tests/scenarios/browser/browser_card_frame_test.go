@@ -17,7 +17,7 @@ const pastCards = `(() => { const out = [];
       if (el.closest('[data-widget-view]') || !el.getClientRects().length) continue;
       const b = el.getBoundingClientRect();
       if (b.width < 1 || b.height < 1) continue;
-      const what = name + ' ' + (el.dataset.cardMenu !== undefined ? 'menu' : el.closest('[data-widget-draw]') ? 'Deki\'s look' : el.tagName.toLowerCase() + '.' + el.className);
+      const what = name + ' ' + (el.dataset.cardMenu !== undefined ? 'menu' : el.tagName.toLowerCase() + '.' + el.className);
       if (b.left < c.left - 0.5 || b.top < c.top - 0.5 || b.right > c.right + 0.5 || b.bottom > c.bottom + 0.5) {
         out.push(what + ' past the edge: ' + [b.left - c.left, b.top - c.top, c.right - b.right, c.bottom - b.bottom].map(Math.round).join(' ')); continue; }
       if (b.width >= c.width - 1 && b.height >= c.height - 1) continue;
@@ -70,8 +70,7 @@ func TestRealBrowserNothingStandsPastItsCard(t *testing.T) {
 		t.Helper()
 		b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const r = await page.locator('[data-cell="alpha"]').boundingBox();
 			await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); }`})
-		b.until(at+": the cards arranged, their menus and Deki's look", `document.querySelector('[data-apps][data-placing]') && document.querySelectorAll('[data-cell] [data-card-menu]').length === 3 &&
-			document.querySelector('[data-cell="news"] [data-widget-draw]')`)
+		b.until(at+": the cards arranged with their menus", `document.querySelector('[data-apps][data-placing]') && document.querySelectorAll('[data-cell] [data-card-menu]').length === 3`)
 	}
 	for i, round := range []float64{0, 1, 2} {
 		name := fmt.Sprintf("round%d", i)
@@ -98,10 +97,6 @@ func TestRealBrowserNothingStandsPastItsCard(t *testing.T) {
 	arrange("phone")
 	check("phone arranged")
 	b.shot("card-frame-phone")
-	if got := b.eval(`(() => { const l = document.querySelector('[data-cell="news"] [data-widget-draw] .mantine-Button-label');
-		return [l.scrollWidth > l.clientWidth, getComputedStyle(l).textOverflow].join(' ') })()`); got != "true ellipsis" {
-		t.Fatalf("Deki's look longer than a phone's card ends in an ellipsis: %s", got)
-	}
 	if got := b.eval(`(() => { const h = document.querySelector('[data-cell="alpha"] h3'); return [h.scrollHeight > h.clientHeight, getComputedStyle(h).webkitLineClamp].join(' ') })()`); got != "true 2" {
 		t.Fatalf("a module's name longer than its card is cut after two lines: %s", got)
 	}

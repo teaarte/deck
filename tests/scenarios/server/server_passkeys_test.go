@@ -69,7 +69,7 @@ func refusedUnknown(t *testing.T, e *harness.Env, p *harness.Passkey, why string
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
-	if b, _ := io.ReadAll(resp.Body); resp.StatusCode != 403 || !strings.Contains(string(b), "свяжите это устройство ссылкой с другого устройства") {
+	if b, _ := io.ReadAll(resp.Body); resp.StatusCode != 403 || !strings.Contains(string(b), "свяжи это устройство ссылкой с другого устройства") {
 		t.Fatalf("the refusal speaks the owner's language: %d %s", resp.StatusCode, b)
 	}
 }

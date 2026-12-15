@@ -60,7 +60,7 @@ func TestACLIThatIsNotInstalledSaysHowToInstallIt(t *testing.T) {
 	missing := &codex.Adapter{Binary: filepath.Join(dir, "codex"), Home: home.Layout(dir), Dir: home.Layout(dir).Codex(), Linger: time.Second}
 	main := &harness.Fake{Script: func(context.Context, *harness.Call) provider.Result { return provider.Result{Text: "ok"} }}
 	e := harness.New(t, harness.WithHome(dir), harness.WithProvider(main, missing))
-	for lang, want := range map[string]string{"": "not installed; install it: ", "ru": "не установлено; установите: "} {
+	for lang, want := range map[string]string{"": "not installed; install it: ", "ru": "не установлено; установи: "} {
 		var v struct {
 			Agents []struct{ Name, Status, Error string }
 		}

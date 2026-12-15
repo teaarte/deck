@@ -56,7 +56,7 @@ func TestAnEmptyDeckStartsWithAModule(t *testing.T) {
 		}
 	}
 	if kinds["right"] == 0 || !slices.ContainsFunc(needs, func(n needView) bool {
-		return n.Kind == "model" && n.What == "nvidia" && n.Optional && strings.Contains(n.Detail, "По желанию: добавьте подключение nvidia")
+		return n.Kind == "model" && n.What == "nvidia" && n.Optional && strings.Contains(n.Detail, "По желанию: добавь подключение nvidia")
 	}) {
 		t.Fatalf("the needs name the rights enabling grants and, as optional, the connections deck lacks: %+v", needs)
 	}

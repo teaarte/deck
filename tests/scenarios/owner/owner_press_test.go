@@ -64,7 +64,7 @@ func TestTheOwnersPressIsTheYesToTheCallItsButtonNames(t *testing.T) {
 	}
 	var ru []feedChange
 	e.Must("deck.feed_list", map[string]any{"kind": "change", "lang": "ru"}, &ru)
-	if len(ru) != 1 || !strings.Contains(ru[0].Text, "по вашему нажатию") {
+	if len(ru) != 1 || !strings.Contains(ru[0].Text, "по твоему нажатию") {
 		t.Fatalf("the change is told in the owner's words: %+v", ru)
 	}
 	e.Must("deck.feed_undo", map[string]any{"entry": feed[0].ID}, nil)

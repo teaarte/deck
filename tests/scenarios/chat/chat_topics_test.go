@@ -460,7 +460,7 @@ func TestTheChatBlockShowsTheTopicItsQuestionsAndTheTurn(t *testing.T) {
 	}
 	if calls["Bash"] != [2]string{"запускает команду", "work"} || calls["shell"] != calls["Bash"] ||
 		calls["mcp__playwright__browser_click"] != [2]string{"работает инструментом playwright", "search"} || calls[provider.Qualify("records_list")] != [2]string{"вызывает «Список записей»", "read"} ||
-		ru.Turn.Word != "ждёт вас" {
+		ru.Turn.Word != "ждёт тебя" {
 		t.Fatalf("each call says what it does in the owner's words and the kind of its work: %+v", ru.Turn)
 	}
 	var open []struct{ Topic string }

@@ -93,7 +93,7 @@ func TestRealBrowserCards(t *testing.T) {
 	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
 	b.until("the module's settings in its menu", `document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]')`)
 	b.eval(`(document.querySelector('[data-module-more-menu] a[href="#/p/plain/settings"]').click(), '')`)
-	b.until("its settings", `location.hash === '#/p/plain/settings' && document.querySelector('[data-module-more]')`)
+	b.until("its settings", `location.hash === '#/p/plain/settings' && document.querySelector('[data-module-head]')`)
 	draw := `[...document.querySelectorAll('button, [role=menuitem]')].find((x) => x.innerText.trim() === 'Draw the cover for this theme')`
 	b.eval(`(document.querySelector('[data-item] [data-more]')?.click(), '')`)
 	b.until("a module offers to draw its cover for this theme", draw)

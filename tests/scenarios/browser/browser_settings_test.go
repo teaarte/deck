@@ -56,8 +56,8 @@ func TestRealBrowserProjectSettings(t *testing.T) {
 	b.shot("project-settings-pick")
 }
 
-// TestRealBrowserModuleHeadBackAndMenu: a module of one screen shows its name once; its Files and Settings sit in a
-// menu on the right; an open record leads back (SCR-014).
+// TestRealBrowserModuleHeadBackAndMenu: a module of one screen shows its name once; its Settings sit in a menu on the
+// right, with no Files and no menu on the settings; an open record leads back (SCR-014).
 func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -76,7 +76,10 @@ func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 		t.Fatalf("a module of one screen has no tab of the same name, its name once, and Files and Settings are no tabs: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-module-more]').click(), '')`)
-	b.until("Files and Settings in the menu on the right", `document.querySelector('[data-module-more-menu] [data-module-place="documents"]') && document.querySelector('[data-module-more-menu] [data-module-place="settings"]')`)
+	b.until("Settings in the menu on the right", `document.querySelector('[data-module-more-menu] [data-module-place="settings"]')`)
+	if got := b.eval(`String(!document.querySelector('[data-module-more-menu] [data-module-place="documents"]'))`); got != "true" {
+		t.Fatal("Files is a tab of the settings, not in the menu")
+	}
 	if got := b.eval(`(() => { const head = document.querySelector('[data-module-head]').getBoundingClientRect(), more = document.querySelector('[data-module-more]').getBoundingClientRect();
 		return String(more.left > head.right && more.right > innerWidth / 2) })()`); got != "true" {
 		t.Fatalf("the menu sits on the right of the head: %s", got)
@@ -84,6 +87,9 @@ func TestRealBrowserModuleHeadBackAndMenu(t *testing.T) {
 	b.shot("module-head-menu")
 	b.eval(`(document.querySelector('[data-module-more-menu] [data-module-place="settings"]').click(), '')`)
 	b.until("the module's settings from the menu", `location.hash === '#/p/tasks/settings' && document.querySelector('[data-module-head]')`)
+	if got := b.eval(`String(!document.querySelector('[data-module-more]'))`); got != "true" {
+		t.Fatal("the settings screen offers no Settings in its menu, so no menu")
+	}
 	b.eval(`(document.querySelector('[data-dock-home]').click(), '')`)
 	b.until("the dock's desktop icon reaches the tiles", `document.querySelector('[data-app="tasks"]') && !document.querySelector('[data-module-head]')`)
 

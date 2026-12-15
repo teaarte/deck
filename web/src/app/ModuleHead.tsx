@@ -3,15 +3,20 @@ import { ActionIcon, Menu, Text, Tooltip } from '@mantine/core';
 import { IconArrowLeft, IconDots } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { MenuEntry } from '../hooks/useMenu';
+import { useMenuOf } from '../screen/menu';
 import { Cover } from '../ui/Cover';
+import { DekiHead, useMascot } from '../ui/deki/Deki';
 import { NamedIcon } from '../ui/NamedIcon';
 import { backOut, href, opens, useOpened, usePlace } from './router';
 import { useFolder } from './Toolbar';
 import s from './shell.module.css';
-import { glyph } from '../theme/scales';
+import { control, glyph } from '../theme/scales';
 
-// ModuleMark is the mark of a module: its cover, else its icon.
+// ModuleMark is the mark of a module: Deki's face for Deki while the mascot shows, else its cover, else its icon.
 export function ModuleMark({ entry }: { entry: MenuEntry }) {
+  const master = useMenuOf((m) => m.master?.project);
+  const mascot = useMascot();
+  if (mascot && entry.project && entry.project === master) return <DekiHead size={control('xs')} />;
   return entry.cover
     ? <Cover cover={{ light: entry.cover, dark: entry.cover_dark, color: entry.cover_color, dark_color: entry.cover_dark_color }} className={s.moduleCover} />
     : <span className={s.moduleIcon}><NamedIcon name={entry.icon} fallback={entry.title} size="sm" /></span>;
@@ -54,16 +59,17 @@ export function ModuleHead({ entry }: { entry: MenuEntry }) {
   );
 }
 
-// ModuleMore is the menu on the right of the head with the screens deck adds to every module, its Files and Settings.
+// ModuleMore is the menu on the right of the head with the screens deck adds to every module but the one open and its
+// Files, a tab of its settings.
 export function ModuleMore({ entry }: { entry: MenuEntry }) {
   const { t } = useTranslation();
   const route = usePlace();
-  const extra = entry.extra ?? [];
+  const extra = (entry.extra ?? []).filter((x) => x.name !== route.screen && x.name !== 'documents');
   if (!extra.length || !entry.project) return null;
   return (
     <Menu position="bottom-end" withinPortal shadow="md">
       <Menu.Target>
-        <ActionIcon variant={extra.some((x) => x.name === route.screen) ? 'default' : 'subtle'} color="gray" size="sm"
+        <ActionIcon variant="subtle" color="gray" size="sm"
           className={s.headButton} aria-label={t('More')} data-module-more>
           <IconDots {...glyph('sm')} />
         </ActionIcon>
@@ -73,7 +79,7 @@ export function ModuleMore({ entry }: { entry: MenuEntry }) {
           <Menu.Item key={x.name} component="a" href={href({ project: entry.project, screen: x.name })}
             onClick={() => opens({ project: entry.project, screen: x.name })}
             leftSection={<NamedIcon name={x.icon} fallback={x.title} size="sm" />}
-            aria-current={x.name === route.screen ? 'page' : undefined} data-module-place={x.name}>
+            data-module-place={x.name}>
             {x.title}
           </Menu.Item>
         ))}

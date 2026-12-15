@@ -130,12 +130,15 @@ func TestRealBrowserRunsFilterSurvivesReload(t *testing.T) {
 	b.Open(e, "#/deck/schedule?tab=Runs")
 	history := `[...document.querySelectorAll('[data-block]')].find((x) => x.offsetParent && x.querySelector('[data-table]') && x.innerText.includes('History'))`
 	rows := history + `?.querySelectorAll('tbody tr:not([data-row-more])').length`
-	model := `[...document.querySelectorAll('[data-top-filter="model"]')].find((x) => x.offsetParent)`
+	// Model waits under More; set, it stands in the row as a chip.
+	chip := `[...document.querySelectorAll('[data-filter-chip="model"]')].find((x) => x.offsetParent)`
 	b.until("every run in the History", rows+` === 3`)
+	b.eval(`([...document.querySelectorAll('[data-filters-more]')].find((x) => x.offsetParent).click(), '')`)
+	b.until("the filters under More", `document.querySelector('[data-top-filter="model"]')`)
 	b.pick(`[data-top-filter="model"]`, "big")
 	b.until("the model in the address and only its runs", `location.hash.includes('model=big') && `+rows+` === 2 && ![...`+history+`.querySelectorAll('tbody')].some((x) => x.innerText.includes('small'))`)
 	b.eval(`(location.reload(), '')`)
 	b.until("the filter and its runs after a reload", `location.hash.includes('model=big') && `+rows+` === 2
-		&& `+model+`?.getAttribute('data-value') === 'big'`)
+		&& `+chip+`?.innerText.includes('big')`)
 	b.shot("runs-filter-reload")
 }

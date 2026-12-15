@@ -84,7 +84,7 @@
         {"type": "dialog", "name": "server", "title": "Add your server", "icon": "server", "button": false, "blocks": [
           {"type": "form", "command": "deck.connection_set", "description": "The address of a server of models of yours and its key, if it takes one. A server of a Mac on 127.0.0.1 is reached through its node.",
             "values": {"name": "=param.name", "agent": "=''", "local": "=true"},
-            "fixed": ["agent"],
+            "fixed": ["agent", "local", "title"],
             "choices": {"node": {"source": {"from": "deck.devices_list", "where": "kind == 'node' && !revoked"}, "value": "name"}}}]},
         {"type": "dialog", "name": "agent", "title": "Add an agent", "icon": "robot", "button": false, "blocks": [
           {"type": "form", "command": "deck.agent_set", "description": "An ACP agent of your own: the command that starts it and its environment. It runs in deck's box on a model through deck's proxy; then add a model that runs in it.",

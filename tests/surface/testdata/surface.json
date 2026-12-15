@@ -14020,7 +14020,7 @@
             "type": "string"
           },
           "name": {
-            "description": "How deck names the model in assignments and calls; connection/model when left out",
+            "description": "How deck names the model in assignments and calls; when left out, connection/model, or connection-model in lowercase letters, digits and '-' for a model in an agent",
             "type": "string"
           },
           "options": {

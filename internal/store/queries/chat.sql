@@ -223,6 +223,11 @@ WHERE t.workspace_id = sqlc.arg(workspace_id) AND t.deleted_at IS NULL AND m.rol
   AND m.created_at >= sqlc.arg(since) AND m.topic_id != sqlc.arg(topic)
 GROUP BY m.topic_id ORDER BY written DESC, m.topic_id DESC LIMIT sqlc.arg(lim);
 
+-- name: MasterAnswered :one
+-- Whether the master answered in a topic of a workspace: the final text of a turn.
+SELECT CAST(EXISTS (SELECT 1 FROM chat_topic t JOIN chat_message m ON m.topic_id = t.id
+WHERE t.workspace_id = sqlc.arg(workspace_id) AND t.deleted_at IS NULL AND m.role = 'master' AND m.text != '') AS INTEGER) AS answered;
+
 -- name: ListSummariesChangedIn :many
 -- The topics whose summary, a document of the master, got a revision in a period, with the newest of them, oldest first.
 SELECT t.id, t.title, r.text, r.created_at FROM chat_topic t

@@ -44,7 +44,7 @@ func TestALocalConnectionWithoutANodeInDecksImageSaysItReachesTheContainer(t *te
 }
 
 // TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent: while every agent is signed out or missing, the first line of
-// Today says so, with a subscription to connect and a key to add; with one that works, the line is gone.
+// Today says so, with a subscription to connect while deck finds a CLI and a key to add; one that works ends it.
 func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	t.Parallel()
 	// spec: SCR-036, DMST-027
@@ -117,7 +117,8 @@ func TestTodayLeadsToAccessWhileNoModelCanWorkAsAnAgent(t *testing.T) {
 	}
 	// With the only agent removed the line comes back.
 	e.Must("deck.account_delete", map[string]any{"name": "claude-code"}, nil)
-	if l := access(); l == nil || len(l.Actions) != 2 {
-		t.Fatalf("with the only agent removed the line of access comes back: %+v", l)
+	// With no CLI left to sign in to, the line offers a key alone.
+	if l := access(); l == nil || len(l.Actions) != 1 || l.Actions[0]["label"] != "Add an API key" {
+		t.Fatalf("with the only agent removed the line of access comes back with a key alone: %+v", l)
 	}
 }

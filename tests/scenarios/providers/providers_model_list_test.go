@@ -43,23 +43,23 @@ func TestAKeyIsCheckedOnAddByItsList(t *testing.T) {
 		t.Fatalf("Health shows the key refused: %+v", h)
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "good", "api": "openai", "url": api.URL + "/v1", "key": "sk-good"}, &added)
-	if a := keyAccount(t, e, "good"); a.Status != "" || !strings.Contains(a.Line, "It lists 2 models") || added.Line != "It lists 2 models" {
+	if a := keyAccount(t, e, "good"); a.Status != "" || !strings.Contains(a.Line, "Models it lists: 2") || added.Line != "Models it lists: 2" {
 		t.Fatalf("a good key lists the fake's models on its card: %+v, add said %q", a, added.Line)
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "wrong", "api": "openai", "url": api.URL + "/v1", "key": "sk-good"}, nil)
-	if a := keyAccount(t, e, "wrong"); a.Status != "" || !strings.Contains(a.Line, "It lists 2 models") {
+	if a := keyAccount(t, e, "wrong"); a.Status != "" || !strings.Contains(a.Line, "Models it lists: 2") {
 		t.Fatalf("a key put right checks again on its save: %+v", a)
 	}
 	var checked struct{ Line string }
 	e.Must("deck.provider_check", map[string]any{"provider": "good"}, &checked)
-	if checked.Line != "It lists 2 models" {
+	if checked.Line != "Models it lists: 2" {
 		t.Fatalf("Check of a key's account reads its list again: %+v", checked)
 	}
 
 	n := e.Node("Mac", api.URL)
 	e.WaitHealth("node:Mac", "ok")
 	e.Must("deck.connection_set", map[string]any{"name": "home", "api": "openai", "url": api.URL + "/v1", "key": "sk-good", "local": true, "node": "Mac"}, &added)
-	if a := keyAccount(t, e, "home"); !strings.Contains(a.Line, "It lists 2 models") {
+	if a := keyAccount(t, e, "home"); !strings.Contains(a.Line, "Models it lists: 2") {
 		t.Fatalf("a server on a node lists through its node: %+v, add said %q", a, added.Line)
 	}
 	n.Stop()
@@ -106,7 +106,7 @@ func TestAKeyAListDoesNotNeedIsCheckedByItsPath(t *testing.T) {
 		t.Fatalf("a wrong OpenRouter key fails on add, though its list answers anyone: %+v, add said %q", a, added.Line)
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "http://openrouter.ai:" + port + "/api/v1", "key": "sk-or-good"}, &added)
-	if a := keyAccount(t, e, "openrouter"); a.Status != "" || added.Line != "It lists 2 models" {
+	if a := keyAccount(t, e, "openrouter"); a.Status != "" || added.Line != "Models it lists: 2" {
 		t.Fatalf("a good OpenRouter key lists its models: %+v, add said %q", a, added.Line)
 	}
 	e.WaitHealth("key:openrouter", "ok")

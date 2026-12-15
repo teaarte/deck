@@ -26,7 +26,7 @@ import (
 type modelSetIn struct {
 	Connection   string  `desc:"Connection the model is reached through"`
 	Model        string  `desc:"The model's name in the API, such as google/gemini-3.1-flash-lite-image"`
-	Name         string  `opt:"" desc:"How deck names the model in assignments and calls; connection/model when left out"`
+	Name         string  `opt:"" desc:"How deck names the model in assignments and calls; when left out, connection/model, or connection-model in lowercase letters, digits and '-' for a model in an agent"`
 	Kind         string  `opt:"" desc:"What the model makes, or search for a search service such as SearXNG; text when the catalog says nothing"`
 	InputUSD     float64 `json:"input_usd" opt:"" desc:"USD per million input tokens, or of the unit"`
 	OutputUSD    float64 `json:"output_usd" opt:"" desc:"USD per million output tokens; a model priced per character or second has none"`
@@ -129,6 +129,22 @@ func (s *Service) Used(ctx context.Context, q *db.Queries, workspace int64, name
 	return "", nil
 }
 
+// providerName is the default name of a model in an agent: connection-model, as schemas.ProjectName takes it.
+func providerName(connection, model string) string {
+	base, _, _ := strings.Cut(model, "[")
+	var b strings.Builder
+	for _, r := range strings.ToLower(connection + "-" + base) {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
+			r = '-'
+		}
+		if r != '-' || !strings.HasSuffix(b.String(), "-") {
+			b.WriteRune(r)
+		}
+	}
+	name := b.String()
+	return strings.Trim(name[:min(len(name), 40)], "-")
+}
+
 // back is the input of model_set that makes a model again as it is.
 func back(m db.Model, connection string) json.RawMessage {
 	in := map[string]any{"connection": connection, "model": m.Model, "name": m.Name, "kind": m.Kind, "unit": m.Unit, "free": m.Free == 1,
@@ -153,9 +169,8 @@ func (s *Service) modelSet(ctx context.Context, act registry.Actor, in modelSetI
 	if strings.TrimSpace(in.Model) == "" {
 		return nil, registry.Invalid("a model needs its name in the API")
 	}
-	if c.Api == modelproxy.APICLI && in.Name == "" {
-		base, _, _ := strings.Cut(in.Model, "[")
-		in.Name = in.Connection + "-" + strings.NewReplacer(".", "-", "/", "-").Replace(base)
+	if (c.Api == modelproxy.APICLI || in.Agent != "") && in.Name == "" {
+		in.Name = providerName(in.Connection, in.Model)
 	}
 	in.Name = cmp.Or(in.Name, in.Connection+"/"+in.Model)
 	if strings.ContainsAny(in.Name, " @") {

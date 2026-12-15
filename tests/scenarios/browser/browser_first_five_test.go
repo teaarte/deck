@@ -8,7 +8,7 @@ import (
 )
 
 // firstFivePresses is the most presses a new owner makes from an empty deck to a first answer of a model.
-const firstFivePresses = 15
+const firstFivePresses = 13
 
 // TestRealBrowserTheFirstFiveMinutes: an empty deck, by the owner's presses and typing alone, through the island's
 // steps, a server's key and a talk with Deki to a first answer of a model, in at most firstFivePresses presses.
@@ -19,7 +19,7 @@ func TestRealBrowserTheFirstFiveMinutes(t *testing.T) {
 	f := harness.NewACP(t)
 	llm := harness.NewModels(t, nil).Lists("sk-first", "gpt-first").
 		Chat(func(int, harness.ChatRequest) harness.ChatReply { return harness.TextReply("ok") })
-	e := harness.New(t, harness.WithACP(f, nil))
+	e := harness.New(t, harness.WithNoAgents(), harness.WithACP(f, nil))
 	var models struct {
 		Models []struct {
 			Name    string
@@ -29,8 +29,8 @@ func TestRealBrowserTheFirstFiveMinutes(t *testing.T) {
 	e.Must("deck.models_list", nil, &models)
 	for _, m := range models.Models {
 		if m.Builtin {
-			// No agent of the test's own works, as on a machine with no CLI installed.
-			e.SQL(`INSERT INTO setting (workspace_id, key, value) VALUES (1, ?, 'removed')`, "off:"+m.Name)
+			// A CLI this machine has is removed as the owner removes it, so none works.
+			e.Must("deck.account_delete", map[string]any{"name": m.Name}, nil)
 		}
 	}
 	// The fake agent checks itself on the model's add, then runs Deki's turn on it.
@@ -67,15 +67,13 @@ func TestRealBrowserTheFirstFiveMinutes(t *testing.T) {
 	tap("Add an API key", button(`document.querySelector('[data-island] [data-island-note="access"]')`, "Add an API key"))
 	tap("Your own server in Add an account", `[...document.querySelectorAll('[data-dialog="account"] [data-item]')].find((x) => x.innerText.includes('Your own server'))?.querySelector('[data-verb="continue"]')`)
 	server := `document.querySelector('[data-dialog="server"] [data-form]')`
-	// The server's address and key stand under More.
-	tap("More of the server's form", server+`?.querySelector('[data-folded="true"]')`)
-	b.until("the server's address and key", server+`?.querySelector('input[data-field="key"]')`)
+	b.until("the server's address and key in view", server+`?.querySelector('input[data-field="key"]')`)
 	b.type_(server+`.querySelector('input[data-field="url"]')`, llm.URL+"/v1")
 	b.type_(server+`.querySelector('input[data-field="key"]')`, "sk-first")
 	b.shot("first-five-server")
 	tap("Save the server", server+`.querySelector('[data-submit]')`)
 
-	card := `[...document.querySelectorAll('[data-item]')].find((x) => x.innerText.includes('It lists 1 models'))`
+	card := `[...document.querySelectorAll('[data-item]')].find((x) => x.innerText.includes('Models it lists: 1'))`
 	tap("the account's card with its key checked", button(card, "Add a model"))
 	dialog := `document.querySelector('[data-dialog="model"]')`
 	tap("the kind Text", rowVerb(dialog, "Text", "continue"))
@@ -83,10 +81,6 @@ func TestRealBrowserTheFirstFiveMinutes(t *testing.T) {
 	b.until("the model's form", form)
 	pick(`[data-dialog="model"] input[data-field="agent"]`, "goose")
 	pick(`[data-dialog="model"] input[data-field="model"]`, "gpt-first")
-	// A model in an agent needs a name of its own, which its form keeps under More.
-	tap("More of the model's form", form+`?.querySelector('[data-folded="true"]')`)
-	b.until("the model's name", form+`?.querySelector('input[data-field="name"]')`)
-	b.type_(form+`.querySelector('input[data-field="name"]')`, "first")
 	b.shot("first-five-model")
 	tap("Save the model", form+`.querySelector('[data-submit]')`)
 

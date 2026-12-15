@@ -1961,3 +1961,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   it is Deki's face, only on deck's own screens. A chart of nothing but zeros and gaps is empty: out of sight
   unless it is the first block of its place.
   Modules: take out an icon `deki`; a chart need not hide its zeros by a `where` or a `when`.
+- 2026-12-15: `model_set` without a `name` names a model in an agent `<connection>-<model>` in lowercase letters,
+  digits and '-', at most 40, which a model in an agent takes; a model called alone keeps `<connection>/<model>`.
+  Modules: nothing.

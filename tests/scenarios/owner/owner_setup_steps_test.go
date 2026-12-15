@@ -1,20 +1,33 @@
 package owner
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"sync/atomic"
 	"testing"
 
+	"deck2/internal/fault"
+	"deck2/internal/provider"
 	"deck2/internal/words"
 	"deck2/tests/harness"
 )
 
-// TestTheIslandLeadsTheSetupStepByStep: an empty deck's island offers one step at a time: a model, by a subscription or
-// a key that each open Add an account; with a model that works, a talk with Deki; after a talk, a first module; then none.
+// TestTheIslandLeadsTheSetupStepByStep: an empty deck's island offers one step at a time: a model (a CLI's subscription
+// or a key, each opening Add an account), a talk with Deki that a failed turn keeps, a first module, then none.
 func TestTheIslandLeadsTheSetupStepByStep(t *testing.T) {
 	t.Parallel()
 	// spec: SCR-036, MST-032, DSCR-032, DMST-027
-	e := harness.New(t)
+	var broken atomic.Bool
+	broken.Store(true)
+	e := harness.New(t, harness.WithAgent(func(context.Context, *harness.Call) provider.Result {
+		if broken.Load() {
+			return provider.Fail(fault.TaskFailed, "the model is down")
+		}
+		return provider.Result{Text: "Hello, I am Deki."}
+	}), harness.WithCLI(harness.NewCLI(t)))
+	// Deki talks on the test's agent, not on the CLI that stands for one deck finds.
+	e.Must("deck.assignment_set", map[string]any{"role": "agent", "project": "master", "command": "reply", "models": []string{"fake"}}, nil)
 	type step struct {
 		Kind, Title string
 		Actions     []map[string]any
@@ -63,8 +76,27 @@ func TestTheIslandLeadsTheSetupStepByStep(t *testing.T) {
 	if len(s) != 1 || s[0].Kind != "setup" || len(s[0].Actions) != 1 || s[0].Actions[0]["command"] != "deck.chat_send" || s[0].Actions[0]["chat"] != true {
 		t.Fatalf("with a model that works the step is a talk with Deki: %+v", s)
 	}
-	e.Must("deck.chat_send", s[0].Actions[0]["params"], nil)
+	var sent struct{ Topic int64 }
+	e.Must("deck.chat_send", s[0].Actions[0]["params"], &sent)
+	e.Until("Deki's turn to fail", func() bool {
+		for _, m := range e.ChatMessages(sent.Topic) {
+			if m.Reply != nil && m.Reply.Cut != nil {
+				return true
+			}
+		}
+		return false
+	})
+	if s := steps(e.In("")); len(s) != 1 || s[0].Kind != "setup" {
+		t.Fatalf("a talk whose turn failed keeps the step: %+v", s)
+	}
 
+	broken.Store(false)
+	e.Say(sent.Topic, "Again, please")
+	e.Until("the step after Deki answered", func() bool {
+		var start []step
+		e.Must("deck.today_start_list", nil, &start)
+		return len(start) == 1 && start[0].Kind == "module"
+	})
 	s = steps(e.In(""))
 	if len(s) != 1 || s[0].Kind != "module" || s[0].Title != "Set up a first module" || len(s[0].Actions) != 1 || s[0].Actions[0]["screen"] != "cockpit" {
 		t.Fatalf("after a talk the step is a first module, opening Today's modules to start with: %+v", s)

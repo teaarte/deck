@@ -319,3 +319,26 @@ func TestEveryAccountWhoseModelsRunInAnAgentSaysSo(t *testing.T) {
 		t.Fatalf("the agent has no card of its own: %+v", accounts)
 	}
 }
+
+// TestAModelInAnAgentLeftUnnamedTakesANameItRunsBy: spec: MDL-045, QUA-019. deck's own default name of a model in an
+// agent is one it takes: lower case, digits and '-', at most 40, of an API id with upper case, '/', '.' and ':'.
+func TestAModelInAnAgentLeftUnnamedTakesANameItRunsBy(t *testing.T) {
+	t.Parallel()
+	f := harness.NewACP(t)
+	llm := harness.AcpLLM(t)
+	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
+		c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")}
+		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
+	}))
+
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": llm.URL + "/v1", "key": "sk-router"}, nil)
+	var got struct{ Name, Agent string }
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "Meta-Llama/Llama-3.3-70B-Instruct:free", "agent": "goose"}, &got)
+	if got.Name != "router-meta-llama-llama-3-3-70b-instruct" || got.Agent != "goose" {
+		t.Fatalf("a model in an agent left unnamed takes a provider's name: %+v", got)
+	}
+	e.Must("deck.model_set", map[string]any{"connection": "router", "model": "qwen/qwen3-coder:free"}, &got)
+	if got.Name != "router/qwen/qwen3-coder:free" {
+		t.Fatalf("a model called alone keeps connection/model: %+v", got)
+	}
+}

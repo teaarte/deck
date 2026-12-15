@@ -112,6 +112,7 @@ type setup struct {
 	home      string
 	providers []func(home string) provider.Provider
 	fake      *Fake
+	bare      bool
 	clock     *Clock
 	cfg       []func(*app.Config)
 	after     []func(*Env)
@@ -136,6 +137,11 @@ func WithAgent(script Script) Option {
 			s.fake = f
 		}
 	}
+}
+
+// WithNoAgents starts deck with none of the harness's own agents, as a machine with no CLI installed.
+func WithNoAgents() Option {
+	return func(s *setup) { s.bare = true }
 }
 
 // WithProvider adds built-in providers, the main one first.
@@ -226,7 +232,7 @@ func New(t *testing.T, opts ...Option) *Env {
 			}
 		}
 	}
-	if len(s.providers) == 0 {
+	if len(s.providers) == 0 && !s.bare {
 		WithAgent(nil)(s)
 	}
 	ts, side := httptest.NewUnstartedServer(nil), httptest.NewUnstartedServer(nil)
@@ -260,8 +266,10 @@ func New(t *testing.T, opts ...Option) *Env {
 	for _, p := range s.providers {
 		ps = append(ps, p(s.home))
 	}
-	quiet := &Fake{ProviderName: "quiet", Script: func(context.Context, *Call) provider.Result { return provider.Result{Text: "ok"} }}
-	a, err := app.New(c, append(ps, quiet)...)
+	if !s.bare {
+		ps = append(ps, &Fake{ProviderName: "quiet", Script: func(context.Context, *Call) provider.Result { return provider.Result{Text: "ok"} }})
+	}
+	a, err := app.New(c, ps...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -313,7 +321,9 @@ func New(t *testing.T, opts ...Option) *Env {
 		e.pairOwner()
 	}
 	// The master looks into failed processes on a provider of its own, so tests of failures see only their calls.
-	e.UseModels("master.on_error", "quiet")
+	if !s.bare {
+		e.UseModels("master.on_error", "quiet")
+	}
 	// Its schedule stays out of the clocks of tests; a test of the master's own triggers resumes them.
 	e.Must("deck.project_pause", map[string]any{"project": "master", "paused": true}, nil)
 	for _, f := range s.after {

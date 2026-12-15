@@ -848,6 +848,19 @@ func (q *Queries) ListTopicsWithPending(ctx context.Context) ([]int64, error) {
 	return items, nil
 }
 
+const masterAnswered = `-- name: MasterAnswered :one
+SELECT CAST(EXISTS (SELECT 1 FROM chat_topic t JOIN chat_message m ON m.topic_id = t.id
+WHERE t.workspace_id = ?1 AND t.deleted_at IS NULL AND m.role = 'master' AND m.text != '') AS INTEGER) AS answered
+`
+
+// Whether the master answered in a topic of a workspace: the final text of a turn.
+func (q *Queries) MasterAnswered(ctx context.Context, workspaceID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, masterAnswered, workspaceID)
+	var answered int64
+	err := row.Scan(&answered)
+	return answered, err
+}
+
 const openTopicProcess = `-- name: OpenTopicProcess :one
 SELECT p.id, p.project_id, p.command, p.kind, p.state, p.provider, p.session_id, p.input, p.result, p.not_by_schema, p.error, p.start_note, p.parent_id, p.depth, p.trigger_id, p.retry_key, p.manifest_revision, p.trial, p.folder, p.pgid, p.ceiling_ms, p.deadline_ms, p.output_ms, p.silent_since_ms, p.wait_until_ms, p.wait_message, p.wait_fresh, p.started_at, p.finished_at, p.alone, p.dismissed, p.reopened_at, p.error_type, p.error_details, p.follows_id, p.again, p.allows, p.wrote, p.submitted_at, p.wait_reason, p.wait_on, p.wait_silence, p.read_untrusted, p.holds_valued, p.opens, p.read_from, p.run_now FROM process p
 WHERE p.id IN (SELECT process_id FROM chat_message WHERE topic_id = ? AND process_id != 0 AND role != 'deck')

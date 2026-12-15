@@ -12,7 +12,7 @@ func TestRealBrowserTheIslandOpensAddAnAccount(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
 	// spec: SCR-036, MST-032
-	e := harness.New(t)
+	e := harness.New(t, harness.WithCLI(harness.NewCLI(t)))
 	var models struct {
 		Models []struct{ Name, Agent string }
 	}

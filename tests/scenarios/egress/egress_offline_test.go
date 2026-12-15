@@ -19,7 +19,7 @@ func TestATestReachesNoAddressOnTheInternet(t *testing.T) {
 		t.Fatalf("a public address no test stood up is refused: %q", added.Line)
 	}
 	e.Must("deck.connection_set", map[string]any{"name": "near", "api": "openai", "url": api.URL + "/v1", "key": "sk-good"}, &added)
-	if added.Line != "It lists 1 models" {
+	if added.Line != "Models it lists: 1" {
 		t.Fatalf("a stand-in is reached: %q", added.Line)
 	}
 }

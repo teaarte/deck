@@ -40,13 +40,22 @@ type todayLineView struct {
 	Actions []*manifest.Press `json:"actions,omitempty"`
 }
 
-// accessLine is the line that no model can work as an agent yet: a subscription to connect or a key to add, each
-// opening Add an account. spec: SCR-036, DMST-027
-func accessLine(tr func(string, ...any) string) (string, string, []*manifest.Press) {
+// accessAdd is a kind of account models_list says the owner may add now; Back one the owner removed.
+type accessAdd struct {
+	By   string `json:"by"`
+	Back bool   `json:"back"`
+}
+
+// accessLine is the line that no model can work as an agent yet: a subscription to connect while deck finds a CLI,
+// and a key to add, each opening Add an account. spec: SCR-036, DMST-027
+func accessLine(tr func(string, ...any) string, adds []accessAdd) (string, string, []*manifest.Press) {
 	add := map[string]any{"tab": "Models", "dialog": "account"}
-	return tr("No model can work as an agent yet"), tr("Sign in to an agent's CLI or add a key of a model API"), []*manifest.Press{
-		{Label: tr("Connect a subscription"), Icon: "login", Screen: "settings", Params: add},
-		{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: add}}
+	var acts []*manifest.Press
+	if slices.ContainsFunc(adds, func(a accessAdd) bool { return a.By == "cli" && !a.Back }) {
+		acts = append(acts, &manifest.Press{Label: tr("Connect a subscription"), Icon: "login", Screen: "settings", Params: add})
+	}
+	acts = append(acts, &manifest.Press{Label: tr("Add an API key"), Icon: "key", Screen: "settings", Params: add})
+	return tr("No model can work as an agent yet"), tr("Sign in to an agent's CLI or add a key of a model API"), acts
 }
 
 // Access is the line of Today that no model can work as an agent yet in the language of ctx; ok false while one can.
@@ -163,18 +172,22 @@ func (s *Service) start(ctx context.Context, act registry.Actor) ([]todayLineVie
 		return nil, err
 	}
 	if !works {
-		title, text, acts := accessLine(tr)
+		var models struct{ Adds []accessAdd }
+		if err := s.read(ctx, act, "models_list", map[string]any{}, &models); err != nil {
+			return nil, err
+		}
+		title, text, acts := accessLine(tr, models.Adds)
 		return []todayLineView{{ID: "access", Kind: "access", Title: title, Text: text, Icon: "key", Tone: "warn", Actions: acts}}, nil
 	}
 	if set, err := s.moduleSetUp(ctx, act); err != nil || set {
 		return []todayLineView{}, err
 	}
 	named := settings.Named(ctx, s.St.Q, act.Workspace)
-	talked, err := s.St.Q.ListRecentTopics(ctx, db.ListRecentTopicsParams{WorkspaceID: act.Workspace, Lim: 1})
+	talked, err := s.St.Q.MasterAnswered(ctx, act.Workspace)
 	if err != nil {
 		return nil, err
 	}
-	if len(talked) == 0 {
+	if talked == 0 {
 		return []todayLineView{{ID: "setup", Kind: "setup", Title: named(ws, tr("Set deck up with Deki")),
 			Text: named(ws, tr("Deki finds the agents of this machine, picks a model for itself and builds the first module with you")), Icon: "sparkles",
 			Actions: []*manifest.Press{{Label: tr("Start the setup"), Icon: "sparkles", Command: registry.Deck("chat_send"), Chat: true,

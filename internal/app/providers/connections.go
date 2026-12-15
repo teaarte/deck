@@ -100,10 +100,10 @@ func (s *Service) checkKey(ctx context.Context, workspace int64, c db.Connection
 	var line string
 	switch {
 	case err == nil && check == "" && s.public(ctx, workspace, c):
-		line = fmt.Sprintf("It lists %d models to anyone, so its key is checked by the first call of a model", len(ids))
+		line = fmt.Sprintf("Models it lists: %d, to anyone, so its key is checked by the first call of a model", len(ids))
 		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, of, subject) })
 	case err == nil:
-		line = fmt.Sprintf("It lists %d models", len(ids))
+		line = fmt.Sprintf("Models it lists: %d", len(ids))
 		err = health.Write(ctx, s.St, of, subject, health.OK, line)
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		line = fmt.Sprintf("The key was refused: %v", err)

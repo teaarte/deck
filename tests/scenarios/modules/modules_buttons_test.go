@@ -315,8 +315,8 @@ func TestAFieldOnlyDecksScreensUseIsAWarningOnReadAndRefusedOnSave(t *testing.T)
 	}
 }
 
-// TestAButtonSaysItsToneAndRole: the server gives a button of a verb its tone and role, so the client matches no verb:
-// delete, remove and revoke stand as danger, a row's open button opens it, other verbs carry neither.
+// TestAButtonSaysItsToneAndRole: spec: DSCR-040. delete, remove and revoke stand as danger, open opens a row, other verbs
+// carry neither; on an entity's card alone rename, turn off and remove carry the roles rename, off and remove.
 func TestAButtonSaysItsToneAndRole(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -336,7 +336,10 @@ func TestAButtonSaysItsToneAndRole(t *testing.T) {
 	}
 	for _, it := range harness.BlockData[[]item](t, e.ScreenBlock("", "settings", "Accounts", map[string]any{"tab": "Models"})["items"]) {
 		if it.Title == "router" {
-			buttons = append(buttons, it.Actions...)
+			for _, b := range it.Actions {
+				b["entity"] = true
+				buttons = append(buttons, b)
+			}
 		}
 	}
 	var devices []struct{ Revoke map[string]any }
@@ -351,6 +354,13 @@ func TestAButtonSaysItsToneAndRole(t *testing.T) {
 		verb, _ := b["verb"].(string)
 		seen[verb] = true
 		tone, role := b["tone"], b["role"]
+		if b["entity"] == true {
+			want := map[string]any{"rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove"}[verb]
+			if role != want || (tone == "danger") != (verb == "remove") {
+				t.Fatalf("a %s button of an entity's card has the role %v: %+v", verb, want, b)
+			}
+			continue
+		}
 		switch verb {
 		case "delete", "remove", "revoke":
 			if tone != "danger" || role != nil {

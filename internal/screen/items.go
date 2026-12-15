@@ -312,20 +312,31 @@ func number(v any) (float64, bool) {
 	return 0, false
 }
 
-// entity orders the buttons of an entity's card: its main button, then rename, off and remove, then the rest.
-// spec: SCR-045, DSCR-040
+// entity gives the buttons of an entity's card their roles and orders them: its main button, then rename, off and
+// remove, then the rest. spec: SCR-045, DSCR-040
 func entity(acts []any) []any {
-	place := func(a any) int {
+	at := func(a any) int {
+		if p, ok := a.(*manifest.Press); ok {
+			return manifest.EntityPlace(p.Verb, p.Primary)
+		}
+		m, _ := a.(map[string]any)
+		verb, _ := m["verb"].(string)
+		primary, _ := m["primary"].(bool)
+		return manifest.EntityPlace(verb, primary)
+	}
+	for _, a := range acts {
 		switch a := a.(type) {
 		case *manifest.Press:
-			return manifest.EntityPlace(a.Verb, a.Primary)
+			if a.Role == "" {
+				a.Role = manifest.EntityRole(a.Verb)
+			}
 		case map[string]any:
 			verb, _ := a["verb"].(string)
-			primary, _ := a["primary"].(bool)
-			return manifest.EntityPlace(verb, primary)
+			if r := manifest.EntityRole(verb); r != "" && a["role"] == nil {
+				a["role"] = r
+			}
 		}
-		return manifest.EntityPlace("", false)
 	}
-	slices.SortStableFunc(acts, func(x, y any) int { return place(x) - place(y) })
+	slices.SortStableFunc(acts, func(x, y any) int { return at(x) - at(y) })
 	return acts
 }

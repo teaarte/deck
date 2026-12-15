@@ -38,24 +38,30 @@ var verbs = map[string]button{
 var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
 
 // roles say what the client does with a verb's button: opens a row's opener, always the yes for good, resumes, aside,
-// follows, all and manual as the catalog says; rename, off and remove head the "…" of an entity's card.
+// follows, all and manual as the catalog says.
 var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside", "run_again": "follows",
-	"allow_all": "all", "auto_off": "manual", "rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove",
-	"delete": "remove", "revoke": "remove"}
+	"allow_all": "all", "auto_off": "manual"}
 
-// entityRoles are the roles every entity's card has, in the order its "…" holds them. spec: SCR-045
-var entityRoles = []string{"rename", "off", "remove"}
+// entityRoles are the roles a verb's button has on an entity's card alone, where they head its "…". spec: SCR-045
+var entityRoles = map[string]string{"rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove", "delete": "remove",
+	"revoke": "remove"}
+
+// entityOrder is the order of the roles in the "…" of an entity's card.
+var entityOrder = []string{"rename", "off", "remove"}
+
+// EntityRole is the role of a verb's button on an entity's card; empty for a verb with none.
+func EntityRole(verb string) string { return entityRoles[verb] }
 
 // EntityPlace is where a button of a verb stands on an entity's card: 0 the main button, a primary, then 1 to 3 by
-// entityRoles, then 4 for the rest.
+// entityOrder, then 4 for the rest.
 func EntityPlace(verb string, primary bool) int {
 	if primary {
 		return 0
 	}
-	if i := slices.Index(entityRoles, roles[verb]); i >= 0 {
+	if i := slices.Index(entityOrder, entityRoles[verb]); i >= 0 {
 		return i + 1
 	}
-	return len(entityRoles) + 1
+	return len(entityOrder) + 1
 }
 
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.

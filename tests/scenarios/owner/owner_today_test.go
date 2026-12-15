@@ -96,8 +96,8 @@ print(json.dumps({"updated": ["a"]}))
 	}
 }
 
-// TestTodayHealthAndTheScheduleSayOneThing: a schedule that failed is one failure on Today, on Health with its
-// count and on top of the Schedule, each with its way to run it again; closed once, it is red nowhere.
+// TestTodayHealthAndTheScheduleSayOneThing: a failed schedule is one failure on Today, Health and the Schedule, each
+// with Run again; closed, it leaves their red, but Health keeps the module failing while its last run failed.
 func TestTodayHealthAndTheScheduleSayOneThing(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -159,11 +159,18 @@ func TestTodayHealthAndTheScheduleSayOneThing(t *testing.T) {
 	}
 	e.Must("deck.process_dismiss", map[string]any{"process": ts[0].LastProcess}, nil)
 	read()
-	if h := today(e, ""); h.Failed != 0 || ts[0].Failure != "" || ts[0].LastTone == "error" {
-		t.Fatalf("a closed failure is red nowhere: %+v %+v", h, ts)
+	var open []struct{ ID int64 }
+	e.Must("deck.feed_list", map[string]any{"kind": "failure"}, &open)
+	if len(open) != 0 || ts[0].Failure != "" || ts[0].LastTone == "error" {
+		t.Fatalf("a closed failure leaves Today and the schedule's red: %+v %+v", open, ts)
 	}
 	if broken := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Broken now", nil)["items"]); len(broken) != 0 {
-		t.Fatalf("Health is quiet again: %+v", broken)
+		t.Fatalf("Health has nothing broken now: %+v", broken)
+	}
+	// Its last run still failed, so Health keeps the module failing now and its tab counts it. spec: SCR-023, SCR-031
+	failing := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules failing now", nil)["items"])
+	if h := today(e, ""); len(failing) != 1 || h.Failed != 1 {
+		t.Fatalf("a module whose last run failed stays failing in Health and its count: %+v %+v", failing, h)
 	}
 }
 

@@ -347,7 +347,7 @@ func TestAddAModelOffersOnlyValidChoices(t *testing.T) {
 		t.Fatalf("the first step picks the connection and opens the next: %v", p)
 	}
 	steps := next(`{"connection": "claude-code-2"}`)
-	if p := steps["text"]; len(steps) != 1 || p["dialog"] != "model" || p["connection"] != "claude-code-2" || p["kind"] != "text" {
+	if p := steps["Text"]; len(steps) != 1 || p["dialog"] != "model" || p["connection"] != "claude-code-2" || p["kind"] != "text" {
 		t.Fatalf("the second step offers a login of a CLI only text: %v", steps)
 	}
 	var form struct {

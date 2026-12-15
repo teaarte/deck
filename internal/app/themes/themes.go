@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 
 	"deck2/internal/access"
@@ -232,21 +233,25 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 		if !row.Off {
 			row.Use = useButton(n, "")
 		}
+		round := 1.0
 		if t, err := theme.Parse(raw); err != nil {
 			row.Problems = []string{err.Error()}
 		} else {
 			l := t.Wear(n, registry.Lang(ctx))
 			row.Title, row.Mood, row.Schemes, row.Problems = l.Title, l.Mood, l.Schemes, l.Problems
+			if t.Roundness != nil {
+				round = *t.Roundness
+			}
 		}
-		row.Actions = actions(row, words.In(registry.Lang(ctx)))
+		row.Actions = actions(row, round, words.In(registry.Lang(ctx)))
 		out = append(out, row)
 	}
 	return out, nil
 }
 
 // actions are the buttons of a theme's card, Wear first unless it is off; what the theme in use or the shipped one
-// cannot do stands greyed with why. spec: SCR-045, DSCR-040
-func actions(t themeView, ws map[string]string) []*manifest.Press {
+// cannot do stands greyed with why; the one in use sets its corners on Look. spec: SCR-045, SCR-028, DSCR-040
+func actions(t themeView, round float64, ws map[string]string) []*manifest.Press {
 	rename := manifest.Answer("rename", registry.Deck("theme_rename"), "title", map[string]any{"name": t.Name, "title": t.Title})
 	off := manifest.Call("turn_off", registry.Deck("theme_switch"), map[string]any{"name": t.Name, "off": true})
 	if t.Off {
@@ -268,10 +273,13 @@ func actions(t themeView, ws map[string]string) []*manifest.Press {
 	off.Greyed = why
 	wear := manifest.Call("wear", registry.Deck("theme_use"), map[string]any{"name": t.Name})
 	wear.Primary = true
-	if t.Current {
-		wear.Greyed = why
+	if !t.Current {
+		return []*manifest.Press{wear, rename, off, remove}
 	}
-	return []*manifest.Press{wear, rename, off, remove}
+	wear.Greyed = why
+	corners := &manifest.Press{Label: manifest.Tr(ws, "Corners"), Icon: "border-radius", Screen: "settings",
+		Params: map[string]any{"tab": "Look", "dialog": "corners", "name": t.Name, "roundness": strconv.FormatFloat(round, 'g', -1, 64)}}
+	return []*manifest.Press{wear, rename, off, remove, corners}
 }
 
 type themeCheckIn struct {
@@ -325,15 +333,28 @@ func (s *Service) check(ctx context.Context, act registry.Actor, in themeCheckIn
 }
 
 type themeSaveIn struct {
-	Name       string `desc:"The theme: lowercase letters, digits and -; a shipped theme's name puts the owner's over it"`
-	Text       string `type:"text" desc:"The JSON text of the theme by deck.theme_format_get"`
-	IfRevision int64  `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
-	Reason     string `opt:"" desc:"Why it changed"`
+	Name       string   `desc:"Lowercase letters, digits and -; a shipped theme's name puts the owner's over it"`
+	Text       string   `type:"text" opt:"" desc:"Its JSON by deck.theme_format_get; none keeps the saved one"`
+	Roundness  *float64 `opt:"" min:"0" max:"2"`
+	IfRevision int64    `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
+	Reason     string   `opt:"" desc:"Why it changed"`
 }
 
+// save keeps a theme a check passes as a new revision; a roundness given goes over its text, the saved one without
+// text, so Look's slider is one revision of the theme. spec: SCR-028
 func (s *Service) save(ctx context.Context, act registry.Actor, in themeSaveIn) (any, error) {
 	if err := theme.CheckName(in.Name); err != nil {
 		return nil, registry.Invalid("%v", err)
+	}
+	if in.Roundness != nil {
+		text, err := s.rounded(ctx, act, in)
+		if err != nil {
+			return nil, err
+		}
+		in.Text, in.Reason = text, cmp.Or(in.Reason, fmt.Sprintf("roundness %g", *in.Roundness))
+	}
+	if in.Text == "" {
+		return nil, registry.Invalid("give the theme's text or its roundness")
 	}
 	if ps := check(in.Name, []byte(in.Text)); len(ps) > 0 {
 		return nil, registry.Invalid("the theme is not saved: %s", strings.Join(ps, "; "))
@@ -361,6 +382,25 @@ func (s *Service) save(ctx context.Context, act registry.Actor, in themeSaveIn) 
 		s.Revised(context.WithoutCancel(ctx), act.Workspace, in.Name, n)
 	}
 	return map[string]any{"name": in.Name, "revision": n, "preview": preview(in.Name)}, nil
+}
+
+// rounded is the theme's text, the given one or else the saved one, with the roundness given.
+func (s *Service) rounded(ctx context.Context, act registry.Actor, in themeSaveIn) (string, error) {
+	raw := []byte(in.Text)
+	if in.Text == "" {
+		var err error
+		if raw, _, err = s.text(ctx, s.St.Q, act.Workspace, in.Name); err != nil {
+			return "", err
+		}
+		if raw == nil {
+			return "", registry.NotFound("no theme %q; deck.themes_list names them", in.Name)
+		}
+	}
+	text, err := manifest.WithMember(raw, "roundness", *in.Roundness)
+	if err != nil {
+		return "", registry.Invalid("%v", err)
+	}
+	return string(text), nil
 }
 
 type themeNameIn struct {
@@ -572,7 +612,7 @@ func (s *Service) themeCommands() []*registry.Command {
 			"Checks a theme without saving it: its schema, its CSS and the contrast of its text in both schemes with every accent; for a saved theme also the addresses of deck in it, light and dark.",
 			registry.OwnerSide, s.check).Brings(registry.FromDeck).Stays(),
 		registry.Def("theme_save", "Save theme",
-			"Creates or changes a theme; one a check refuses is not saved. The name of a shipped theme puts this one over it.",
+			"Creates or changes a theme; one a check refuses is not saved.",
 			registry.OwnerSide, s.save).Brings(registry.FromDeck).Stays(),
 		registry.Def("theme_delete", "Delete theme",
 			"Deletes the owner's theme; over a shipped one, the shipped one comes back.",

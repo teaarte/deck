@@ -21313,8 +21313,8 @@
     {
       "name": "deck.theme_save",
       "title": "Save theme",
-      "description": "Creates or changes a theme; one a check refuses is not saved. The name of a shipped theme puts this one over it.",
-      "tool": "Creates or changes a theme; one a check refuses is not saved. The name of a shipped theme puts this one over it.",
+      "description": "Creates or changes a theme; one a check refuses is not saved.",
+      "tool": "Creates or changes a theme; one a check refuses is not saved.",
       "callers": [
         "owner",
         "master"
@@ -21323,13 +21323,18 @@
         "additionalProperties": false,
         "properties": {
           "name": {
-            "description": "The theme: lowercase letters, digits and -; a shipped theme's name puts the owner's over it",
+            "description": "Lowercase letters, digits and -; a shipped theme's name puts the owner's over it",
             "type": "string"
           },
           "text": {
-            "description": "The JSON text of the theme by deck.theme_format_get",
+            "description": "Its JSON by deck.theme_format_get; none keeps the saved one",
             "format": "text",
             "type": "string"
+          },
+          "roundness": {
+            "maximum": 2,
+            "minimum": 0,
+            "type": "number"
           },
           "if_revision": {
             "description": "Only while the current revision is still this one",
@@ -21341,13 +21346,12 @@
           }
         },
         "required": [
-          "name",
-          "text"
+          "name"
         ],
         "type": "object"
       },
       "traits": [
-        "fields:if_revision,name,reason,text",
+        "fields:if_revision,name,reason,roundness,text",
         "stays"
       ],
       "gate": {

@@ -27,14 +27,17 @@ const languageTitle = "Language of the interface (for the whole workspace)"
 
 var onOff = []string{"on", "off"}
 
+// onOffNames are the names the owner reads of on and off.
+var onOffNames = []string{"On", "Off"}
+
 // lookDefs are the parts of a device's look; spec: SCR-028
 var lookDefs = []lookDef{
 	{name: "scheme", title: "Color scheme", of: "auto", options: []string{"auto", "light", "dark"}, labels: []string{"As the system", "Light", "Dark"}},
 	{name: "accent", title: "Accent", of: "coral", options: theme.Palette.Accents, labels: named(theme.Palette.Accents, accentNames)},
 	{name: "density", title: "Density", of: "default", options: []string{"compact", "default", "comfortable"}, labels: []string{"Compact", "Normal", "Comfortable"}},
 	{name: "font", title: "Font size", of: "default", options: []string{"small", "default", "large"}, labels: []string{"Small", "Normal", "Large"}},
-	{name: "mascot", title: "Mascot {{name}}", of: "on", options: onOff, labels: onOff},
-	{name: "motion", title: "Animations", of: "on", options: onOff, labels: onOff},
+	{name: "mascot", title: "Mascot {{name}}", of: "on", options: onOff, labels: onOffNames},
+	{name: "motion", title: "Animations", of: "on", options: onOff, labels: onOffNames},
 }
 
 // accentNames are the names the owner reads of the accents of the palette.

@@ -2,7 +2,7 @@
   "name": "settings",
   "icon": "settings",
   "title": "Settings",
-  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "adding": "string", "account": "string", "period": "string", "login": "string", "code": "string", "module": "string", "of": "string", "used": "string"},
+  "params": {"right": "string", "name": "string", "command": "string", "agent": "string", "url": "string", "model": "string", "connection": "string", "kind": "string", "role": "string", "project": "string", "models": "string", "api": "string", "local": "boolean", "node": "string", "free": "boolean", "subscription": "boolean", "input_usd": "number", "output_usd": "number", "call_usd": "number", "unit": "string", "options": "string", "tpm": "number", "context": "number", "create": "string", "adding": "string", "account": "string", "period": "string", "login": "string", "code": "string", "module": "string", "of": "string", "used": "string", "roundness": "number"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Models", "icon": "cpu", "blocks": [
@@ -360,12 +360,16 @@
           "description": "The language is the whole workspace's; the rest of the look stays on this device.",
           "columns": [
             {"label": "Setting", "bind": "title"},
-            {"label": "Value", "bind": "value", "pick": "edit"}
+            {"label": "Value", "bind": "value", "pick": "=title"}
           ],
           "actions": [
-            {"verb": "edit", "command": "deck.setting_set", "params": {"name": "language"}, "input": "value", "options": "=options", "when": "name == 'language'"},
-            {"verb": "edit", "command": "deck.look_set", "params": {"name": "=name"}, "input": "value", "options": "=options", "when": "name != 'language'"}
+            {"label": "=title", "command": "deck.setting_set", "params": {"name": "language"}, "input": "value", "options": "=options", "when": "name == 'language'"},
+            {"label": "=title", "command": "deck.look_set", "params": {"name": "=name"}, "input": "value", "options": "=options", "when": "name != 'language'"}
           ]},
+        {"type": "dialog", "name": "corners", "title": "Corners", "icon": "border-radius", "button": false, "blocks": [
+          {"type": "form", "command": "deck.theme_save", "description": "How round every corner of the theme in use is: 0 square, 1 as it was made. Its earlier revision undoes it.",
+            "values": {"name": "=param.name", "roundness": "=param.roundness"}, "fixed": ["name", "text", "if_revision", "reason"]}
+        ]},
         {"type": "list", "title": "Theme", "icon": "palette", "entity": true, "source": {"from": "deck.themes_list", "where": "!off"},
           "description": "The theme is the whole deck's: its colors, corners and shadows on every device.",
           "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : nil", "icon": "'palette'",

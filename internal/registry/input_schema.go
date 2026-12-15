@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"deck2/schemas"
@@ -18,6 +19,8 @@ type Param struct {
 	Desc     string
 	Optional bool
 	Enum     []string
+	// Min and Max bound a number, so a form slides it.
+	Min, Max *float64
 }
 
 // Params builds a closed object schema from parameters; its properties keep their order, so a form asks in it.
@@ -76,6 +79,9 @@ func paramSchema(p Param) map[string]any {
 		}
 		s["type"], s["format"] = "integer", p.Type
 	}
+	if p.Min != nil && p.Max != nil {
+		s["minimum"], s["maximum"] = *p.Min, *p.Max
+	}
 	if p.Desc != "" {
 		s["description"] = p.Desc
 	}
@@ -98,6 +104,13 @@ func fields(t reflect.Type) []Param {
 		p := Param{Name: name, Type: f.Tag.Get("type"), Desc: f.Tag.Get("desc"), Optional: opt}
 		if e := f.Tag.Get("enum"); e != "" {
 			p.Type, p.Enum = "enum", strings.Split(e, "|")
+		}
+		if lo, err := strconv.ParseFloat(f.Tag.Get("min"), 64); err == nil {
+			hi, err := strconv.ParseFloat(f.Tag.Get("max"), 64)
+			if err != nil {
+				panic("registry: min without max on " + name)
+			}
+			p.Min, p.Max = &lo, &hi
 		}
 		if p.Type == "" {
 			p.Type = goType(f.Type)

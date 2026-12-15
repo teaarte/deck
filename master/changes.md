@@ -1952,3 +1952,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   with the verdict; `provider_check` of a key's connection reads that list again; a refused key is a health row of
   kind `key`; `model_choices_list` with a kind gives the `models` the account lists.
   Modules: nothing.
+- 2026-12-15: `theme_save` takes `roundness` (0 to 2): given alone, without `text`, it changes only that factor of the
+  saved theme, as a new revision; `text` is optional with it. A number field of deck's commands may carry `minimum` and
+  `maximum`. Look's Corners slide the theme in use's roundness.
+  Modules: nothing.

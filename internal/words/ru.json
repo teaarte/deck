@@ -639,9 +639,9 @@
   "A saved theme to check": "Сохранённая тема для проверки",
   "A theme's JSON to check, not saved": "JSON темы для проверки без сохранения",
   "Save theme": "Сохранить тему",
-  "Creates or changes a theme; one a check refuses is not saved. The name of a shipped theme puts this one over it.": "Создаёт или меняет тему; тему, которую проверка отклоняет, не сохраняет. Имя встроенной темы ставит эту поверх неё.",
-  "The theme: lowercase letters, digits and -; a shipped theme's name puts the owner's over it": "Тема: строчные буквы, цифры и -; имя встроенной темы ставит свою поверх неё",
-  "The JSON text of the theme by deck.theme_format_get": "Весь JSON темы по deck.theme_format_get",
+  "Creates or changes a theme; one a check refuses is not saved.": "Создаёт или меняет тему; тему, которую проверка отклоняет, не сохраняет.",
+  "Lowercase letters, digits and -; a shipped theme's name puts the owner's over it": "Строчные буквы, цифры и -; имя встроенной темы ставит свою поверх неё",
+  "Its JSON by deck.theme_format_get; none keeps the saved one": "Её JSON по deck.theme_format_get; без него остаётся сохранённый",
   "Delete theme": "Удалить тему",
   "Deletes the owner's theme; over a shipped one, the shipped one comes back.": "Удаляет свою тему; поверх встроенной — встроенная возвращается.",
   "Use theme": "Надеть тему",
@@ -1790,5 +1790,12 @@
   "Add a fallback": "Добавить следующую модель",
   "Pick a model": "Выбери модель",
   "deck's works": "Работы deck",
-  "The model each work of deck runs on, then those that take it while that one is down.": "На какой модели идёт каждая работа deck и какие подхватят её, пока та недоступна."
+  "The model each work of deck runs on, then those that take it while that one is down.": "На какой модели идёт каждая работа deck и какие подхватят её, пока та недоступна.",
+  "On": "Вкл.",
+  "Off": "Выкл.",
+  "Corners": "Углы",
+  "roundness": "Скругление",
+  "Only while the current revision is still this one": "Только пока текущая ревизия всё ещё эта",
+  "Why it changed": "Почему изменилась",
+  "How round every corner of the theme in use is: 0 square, 1 as it was made. Its earlier revision undoes it.": "Насколько скруглены все углы надетой темы: 0 — прямые, 1 — как она сделана. Её прошлая ревизия отменяет это."
 }

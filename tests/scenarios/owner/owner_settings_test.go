@@ -813,8 +813,8 @@ func TestLookIsATabOfSettings(t *testing.T) {
 	for _, b := range look.Blocks {
 		kinds = append(kinds, b.Kind)
 	}
-	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table list list actions actions" {
-		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes and those turned off and their pictures: %v %v", keys, kinds)
+	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table list list actions actions dialog" {
+		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes and those turned off, their pictures and corners: %v %v", keys, kinds)
 	}
 	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
 	e.Refused("deck.screen_get", map[string]any{"screen": "look"}, 404, `no screen "look"`)

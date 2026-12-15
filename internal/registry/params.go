@@ -10,7 +10,7 @@ import (
 )
 
 // Def declares a builtin command, which then says the rights its calls need or that it stays in deck; its input schema is the fields of In in order: json name,
-// `desc`, `type` past the Go type, `enum` joined by "|", `opt` when optional; embedded structs add theirs.
+// `desc`, `type` past the Go type, `enum` joined by "|", `min` and `max` of a number, `opt` when optional; embedded structs add theirs.
 func Def[In any](name, title, desc string, callers []string, h func(ctx context.Context, a Actor, in In) (any, error)) *Command {
 	ps := fields(reflect.TypeFor[In]())
 	return &Command{Name: Deck(name), Title: title, Description: desc, Callers: callers,

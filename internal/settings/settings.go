@@ -36,8 +36,8 @@ type def struct {
 	min, max       int64
 	steps, options []string
 	// zone marks a setting whose value is the name of a time zone; link one whose value is an https address, cleared
-	// by an empty one; keep a term of keeping, which a module may set otherwise.
-	zone, link, keep bool
+	// by an empty one.
+	zone, link bool
 	// budget marks a daily budget, set only for a module, none when empty; money one of dollars.
 	budget, money bool
 	// of is its default; ttl is deck's own wait of a confirmation.
@@ -80,7 +80,7 @@ var days = []string{"1", "7", "14", "30", "90", "180", "365", "730", "3650"}
 
 // keeping is a term of keeping: a number of days, or of runs, from 1 to max.
 func keeping(name, title string, of, max int64, steps []string) def {
-	return def{name: name, title: title, min: 1, max: max, steps: steps, keep: true, of: func(time.Duration) any { return of }}
+	return def{name: name, title: title, min: 1, max: max, steps: steps, of: func(time.Duration) any { return of }}
 }
 
 // get is the value of a setting of a workspace, its default when the owner set none.
@@ -107,22 +107,13 @@ func moduleKey(name string, project int64) string {
 // ModulePrefix is the key of a module's own setting name before the module's id.
 func ModulePrefix(name string) string { return "setting:" + name + "@" }
 
-// Keep is a term of keeping of a module: its own when the owner set one, else that of the workspace, else its default.
-// spec: OPS-018
-func Keep(ctx context.Context, q *db.Queries, workspace, project int64, name string) int64 {
-	if v, err := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey(name, project)}); err == nil {
-		if n, err := strconv.ParseInt(v, 10, 64); err == nil && n > 0 {
-			return n
-		}
-	}
+// Keep is a term of keeping, the workspace's for every module, else its default. spec: OPS-018
+func Keep(ctx context.Context, q *db.Queries, workspace int64, name string) int64 {
 	return get(ctx, q, workspace, name, 0).(int64)
 }
 
-// OfModule says a module may set a setting of its own: a term of keeping or a daily budget.
-func OfModule(name string) bool {
-	i := slices.IndexFunc(defs, func(d def) bool { return d.name == name })
-	return i >= 0 && (defs[i].keep || defs[i].budget)
-}
+// Term says a setting is a term of keeping, which only the workspace has. spec: OPS-018
+func Term(name string) bool { return strings.HasPrefix(name, "keep_") }
 
 // Budgets says a setting is a daily budget, which only a module has.
 func Budgets(name string) bool {
@@ -159,7 +150,7 @@ func AddBudget(ctx context.Context, q *db.Queries, workspace, project int64, day
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: moduleKey(addedKey, project), Value: fmt.Sprintf("%s %d", day, n)})
 }
 
-// SetOf stores a module's own setting Value gave; empty takes a term back to that of the workspace, a budget to none.
+// SetOf stores a module's daily budget Value gave; empty takes it back to none.
 func SetOf(ctx context.Context, q *db.Queries, workspace, project int64, name, value string) error {
 	return q.SetSetting(ctx, db.SetSettingParams{WorkspaceID: workspace, Key: moduleKey(name, project), Value: value})
 }
@@ -462,8 +453,7 @@ func List(ctx context.Context, q *db.Queries, workspace int64, ttl time.Duration
 	return out
 }
 
-// ListOf is the terms of keeping of a module, titled in lang: its own or the workspace's, whose is its default; then
-// its daily budgets, empty for none.
+// ListOf is the daily budgets of a module, titled in lang, empty for none.
 func ListOf(ctx context.Context, q *db.Queries, workspace, project int64, lang string) []View {
 	out := []View{}
 	ws := words.In(lang)
@@ -471,10 +461,6 @@ func ListOf(ctx context.Context, q *db.Queries, workspace, project int64, lang s
 		if d.budget {
 			v, _ := q.GetSetting(ctx, db.GetSettingParams{WorkspaceID: workspace, Key: moduleKey(d.name, project)})
 			out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: v, Default: "", Options: d.steps})
-		}
-		if d.keep {
-			out = append(out, View{Name: d.name, Title: cmp.Or(ws[d.title], d.title), Value: Keep(ctx, q, workspace, project, d.name),
-				Default: get(ctx, q, workspace, d.name, 0), Options: d.steps})
 		}
 	}
 	return out

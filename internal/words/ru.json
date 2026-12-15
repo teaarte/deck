@@ -156,6 +156,7 @@
   "Limits": "Ограничения",
   "How much deck runs at once and how long it waits for you.": "Сколько deck запускает одновременно и сколько ждёт вас.",
   "Keeping": "Хранение",
+  "How long deck keeps the past, the same for every module.": "Сколько deck хранит прошлое, одинаково для всех модулей.",
   "How long deck keeps the past, for every module; a module may keep its own otherwise.": "Сколько deck хранит прошлое, для всех модулей; модуль может хранить по-своему.",
   "Days the copy to undo a change made without you stays; the change's line stays after": "Сколько дней хранится копия для отмены правки, сделанной без вас; строка правки остаётся и после",
   "Runs of each trigger kept, the failed ones besides": "Сколько запусков каждого триггера хранится, не считая упавших",

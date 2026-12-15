@@ -145,3 +145,26 @@ func Test_raiseTheme20(t *testing.T) {
 		}
 	}
 }
+
+func Test_moduleTerm(t *testing.T) {
+	for _, row := range []struct {
+		key  string
+		want bool
+		what string
+	}{
+		{"setting:keep_runs_days@12", true, "a module's term of runs goes"},
+		{"setting:keep_trigger_runs@3", true, "a module's term of a trigger's runs goes"},
+		{"setting:keep_runs_days", false, "the workspace's term stays"},
+		{"setting:budget_usd@12", false, "a module's daily budget stays"},
+		{"setting:budget_added@12", false, "a budget added for a day stays"},
+		{"setting:keep_@12", false, "no name is no term"},
+		{"setting:keep_runs_days@", false, "no module is no module's term"},
+		{"setting:keep_runs_days@x", false, "a module is its id"},
+		{"setting:keep_runs_days@0", false, "a module's id is positive"},
+		{"keep_runs_days@12", false, "a key that is no setting stays"},
+	} {
+		if got := moduleTerm(row.key); got != row.want {
+			t.Errorf("%s: moduleTerm(%q) = %v", row.what, row.key, got)
+		}
+	}
+}

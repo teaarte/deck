@@ -410,7 +410,7 @@
             {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
           ]},
         {"type": "table", "title": "Keeping", "icon": "archive", "source": {"from": "deck.settings_list", "where": "name startsWith 'keep_'"},
-          "description": "How long deck keeps the past, for every module; a module may keep its own otherwise.",
+          "description": "How long deck keeps the past, the same for every module.",
           "columns": [
             {"label": "Setting", "bind": "title"},
             {"label": "Value", "bind": "string(value)", "pick": "edit"},

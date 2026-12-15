@@ -31,14 +31,14 @@ type Service struct {
 
 type settingSetIn struct {
 	Name  string `desc:"The setting to change"`
-	Value string `desc:"Its new value; for a module, empty takes it back to the workspace's"`
-	// spec: OPS-018
-	Project string `type:"project" opt:"" desc:"A module whose own term of keeping or daily budget this is; the workspace's without one"`
+	Value string `desc:"Its new value; for a module's budget, empty takes it off"`
+	// spec: OPS-018, MDL-051
+	Project string `type:"project" opt:"" desc:"A module whose daily budget this is; the workspace's without one"`
 }
 
 func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
 	if in.Project != "" {
-		return s.moduleTermSet(ctx, act, in)
+		return s.budgetSet(ctx, act, in)
 	}
 	if settings.Budgets(in.Name) {
 		return nil, registry.Invalid("%s is a daily budget of a module: give the module as project", in.Name)
@@ -64,11 +64,14 @@ func (s *Service) settingsSet(ctx context.Context, act registry.Actor, in settin
 	return s.settingsList(ctx, act, settingsListIn{})
 }
 
-// moduleTermSet sets a module's own term of keeping or daily budget, or takes it back to the workspace's or to none
-// by an empty value; a budget wakes the turns it may hold no more.
-func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
-	if !settings.OfModule(in.Name) {
-		return nil, registry.Invalid("a module sets only its terms of keeping and daily budgets, not %s", in.Name)
+// budgetSet sets a module's daily budget, or takes it off by an empty value, and wakes the turns it may hold no more.
+// spec: OPS-018, MDL-051
+func (s *Service) budgetSet(ctx context.Context, act registry.Actor, in settingSetIn) (any, error) {
+	if settings.Term(in.Name) {
+		return nil, registry.Invalid("%s is a term of keeping of every module: set it without a module", in.Name)
+	}
+	if !settings.Budgets(in.Name) {
+		return nil, registry.Invalid("a module sets only its daily budgets, not %s", in.Name)
 	}
 	p, err := s.St.Q.GetProjectByName(ctx, db.GetProjectByNameParams{WorkspaceID: act.Workspace, Name: in.Project})
 	if err != nil {
@@ -85,9 +88,7 @@ func (s *Service) moduleTermSet(ctx context.Context, act registry.Actor, in sett
 	}); err != nil {
 		return nil, err
 	}
-	if settings.Budgets(in.Name) {
-		s.Wake(ctx)
-	}
+	s.Wake(ctx)
 	return s.settingsList(ctx, act, settingsListIn{Project: in.Project})
 }
 
@@ -116,8 +117,8 @@ func (s *Service) budgetAdd(ctx context.Context, act registry.Actor, in budgetAd
 
 type settingsListIn struct {
 	Lang string `opt:"" desc:"Language of the titles, such as ru; English without one"`
-	// spec: OPS-018
-	Project string `type:"project" opt:"" desc:"A module, for its terms of keeping"`
+	// spec: MDL-051
+	Project string `type:"project" opt:"" desc:"A module, for its daily budgets"`
 }
 
 func (s *Service) settingsList(ctx context.Context, act registry.Actor, in settingsListIn) ([]settings.View, error) {

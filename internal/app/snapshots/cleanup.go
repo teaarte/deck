@@ -102,14 +102,14 @@ func (s *Service) cleanup(ctx context.Context, now time.Time) {
 // purgeWorkspace removes by the workspace's terms of keeping the rows of no module's own: deleted chat topics with
 // their summaries by keep_deleted_days; the journal of calls and spend and the feed's notes by keep_runs_days. spec: OPS-018
 func purgeWorkspace(ctx context.Context, q *db.Queries, ws int64, now time.Time) error {
-	deleted := store.At(now.Add(-days(settings.Keep(ctx, q, ws, 0, "keep_deleted_days"))))
+	deleted := store.At(now.Add(-days(settings.Keep(ctx, q, ws, "keep_deleted_days"))))
 	if err := q.PurgeTopicSummaries(ctx, db.PurgeTopicSummariesParams{WorkspaceID: ws, Before: deleted}); err != nil {
 		return err
 	}
 	if err := q.PurgeDeletedTopics(ctx, db.PurgeDeletedTopicsParams{WorkspaceID: ws, Before: deleted}); err != nil {
 		return err
 	}
-	journal := store.Time(now.Add(-days(settings.Keep(ctx, q, ws, 0, "keep_runs_days"))))
+	journal := store.Time(now.Add(-days(settings.Keep(ctx, q, ws, "keep_runs_days"))))
 	return errors.Join(q.PurgeOldToolCalls(ctx, db.PurgeOldToolCallsParams{WorkspaceID: ws, Before: journal}),
 		q.PurgeOldLLMCalls(ctx, db.PurgeOldLLMCallsParams{WorkspaceID: ws, Before: journal}),
 		q.PurgeOldNotes(ctx, db.PurgeOldNotesParams{WorkspaceID: ws, Before: journal}))
@@ -161,7 +161,7 @@ func (s *Service) keep(ctx context.Context, now time.Time) {
 			}
 			// Documents of no module keep by the term of the workspace.
 			d, err := q.PurgeDeletedDocuments(ctx, db.PurgeDeletedDocumentsParams{WorkspaceID: ws,
-				Before: store.Time(now.Add(-days(settings.Keep(ctx, q, ws, 0, "keep_deleted_days"))))})
+				Before: store.Time(now.Add(-days(settings.Keep(ctx, q, ws, "keep_deleted_days"))))})
 			n.documents += d
 			if err == nil && only {
 				return errListed
@@ -191,14 +191,14 @@ func (s *Service) keep(ctx context.Context, now time.Time) {
 // of the runs of triggers gone.
 func keepModule(ctx context.Context, q *db.Queries, p db.Project, now time.Time, n *kept) ([]int64, error) {
 	before := func(name string) string {
-		return store.Time(now.Add(-days(settings.Keep(ctx, q, p.WorkspaceID, p.ID, name))))
+		return store.Time(now.Add(-days(settings.Keep(ctx, q, p.WorkspaceID, name))))
 	}
 	undo, err := q.CutUndoCopies(ctx, db.CutUndoCopiesParams{ProjectID: p.ID, Before: before("keep_undo_days")})
 	if err != nil {
 		return nil, err
 	}
 	gone, err := q.PurgeTriggerRuns(ctx, db.PurgeTriggerRunsParams{ProjectID: p.ID,
-		Kept: settings.Keep(ctx, q, p.WorkspaceID, p.ID, "keep_trigger_runs")})
+		Kept: settings.Keep(ctx, q, p.WorkspaceID, "keep_trigger_runs")})
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +246,7 @@ func (s *Service) transcripts(ctx context.Context, p db.Project, now time.Time, 
 		slog.Error("sessions held", "project", p.ID, "err", err)
 		return 0
 	}
-	before := now.Add(-days(settings.Keep(ctx, s.St.Q, p.WorkspaceID, p.ID, "keep_transcripts_days")))
+	before := now.Add(-days(settings.Keep(ctx, s.St.Q, p.WorkspaceID, "keep_transcripts_days")))
 	var n int64
 	for _, t := range claudecode.Transcripts(s.Home, p.ID) {
 		at := time.Time{}

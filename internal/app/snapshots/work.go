@@ -53,7 +53,7 @@ func (s *Service) tidyWork(ctx context.Context, now time.Time) {
 	var total, caches int64
 	for id, name := range names {
 		dir := s.Home.Project(id)
-		kept := days(settings.Keep(ctx, s.St.Q, workspaces[id], id, "keep_caches_days"))
+		kept := days(settings.Keep(ctx, s.St.Q, workspaces[id], "keep_caches_days"))
 		for _, rel := range staleCaches(s.Home, id, now, kept) {
 			if err := home.RemoveIn(dir, []string{rel}); err != nil {
 				slog.Error("remove a cache of a module", "project", id, "cache", rel, "err", err)

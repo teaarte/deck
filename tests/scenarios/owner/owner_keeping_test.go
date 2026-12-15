@@ -17,23 +17,23 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestOneMechanismKeepsEachGroupByItsTerm: each group goes by its term, a module's own first; the first pass after the
-// update only lists in Today. spec: OPS-018, DOPS-017
+// TestOneMechanismKeepsEachGroupByItsTerm: each group goes by the workspace's term; the first pass after the update
+// only lists in Today. spec: OPS-018, DOPS-017
 func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithClock())
 	id := e.Project("ideas", harness.IdeasManifest)
 	e.Must("deck.project_pause", map[string]any{"project": "ideas", "paused": true}, nil)
-	// The module keeps one run of each trigger, the workspace a hundred.
-	e.Must("deck.setting_set", map[string]any{"name": "keep_trigger_runs", "value": "1", "project": "ideas"}, nil)
+	// Every module keeps one run of each trigger, a hundred by default.
+	e.Must("deck.setting_set", map[string]any{"name": "keep_trigger_runs", "value": "1"}, nil)
 	var terms []struct {
 		Name           string
 		Value, Default any
 	}
-	e.Must("deck.settings_list", map[string]any{"project": "ideas"}, &terms)
+	e.Must("deck.settings_list", map[string]any{}, &terms)
 	for _, r := range terms {
 		if r.Name == "keep_trigger_runs" && (fmt.Sprint(r.Value) != "1" || fmt.Sprint(r.Default) != "100") {
-			t.Fatalf("a module's term shows over the workspace's: %+v", r)
+			t.Fatalf("the workspace's term shows over its default: %+v", r)
 		}
 	}
 	now := e.Clock.Now()
@@ -186,7 +186,7 @@ func TestOneMechanismKeepsEachGroupByItsTerm(t *testing.T) {
 }
 
 // TestOnlyTheOwnerSetsATermOfKeeping: a turn of the master cannot set a term of keeping, for the workspace or a
-// module; a module takes only terms of keeping. spec: OPS-018
+// module; a module takes only its daily budgets. spec: OPS-018
 func TestOnlyTheOwnerSetsATermOfKeeping(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
@@ -216,13 +216,13 @@ func TestOnlyTheOwnerSetsATermOfKeeping(t *testing.T) {
 		Name  string
 		Value any
 	}
-	e.Must("deck.settings_list", map[string]any{"project": "ideas"}, &terms)
+	e.Must("deck.settings_list", map[string]any{}, &terms)
 	for _, r := range terms {
 		if r.Name == "keep_runs_days" && fmt.Sprint(r.Value) != "180" {
 			t.Fatalf("no term changed: %+v", r)
 		}
 	}
-	e.Refused("deck.setting_set", map[string]any{"name": "agent_limit", "value": "2", "project": "ideas"}, 422, "only its terms of keeping")
+	e.Refused("deck.setting_set", map[string]any{"name": "agent_limit", "value": "2", "project": "ideas"}, 422, "only its daily budgets")
 }
 
 // TestKeepingRemovesNoTranscriptThroughALink: a link an agent planted in the home of its CLI, at `projects` or at a

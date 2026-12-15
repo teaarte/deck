@@ -165,7 +165,7 @@ func (s *Service) dataOf(ctx context.Context, p db.Project, m *manifest.Manifest
 
 // went are the hosts the journal keeps of a module reaching subject as who, the newest first, at most 10.
 func (s *Service) went(ctx context.Context, p db.Project, who, subject string) ([]string, error) {
-	days := settings.Keep(ctx, s.St.Q, p.WorkspaceID, 0, "keep_runs_days")
+	days := settings.Keep(ctx, s.St.Q, p.WorkspaceID, "keep_runs_days")
 	since := store.Time(s.St.Now().Add(-time.Duration(days) * 24 * time.Hour))
 	calls, err := s.St.Q.ListProjectReachesSince(ctx, db.ListProjectReachesSinceParams{ProjectID: store.ID(p.ID), Need: manifest.Network,
 		Outcome: gateway.Reached, Since: since, Lim: wentScan})

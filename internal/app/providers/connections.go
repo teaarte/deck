@@ -73,6 +73,10 @@ func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in conn
 			return nil, err
 		}
 	}
+	if in.API == "raw" {
+		// A service's own API lists no models to check a key by.
+		return map[string]any{"connection": in.Name, "key": in.Key != ""}, nil
+	}
 	c, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Name})
 	if err != nil {
 		return nil, err

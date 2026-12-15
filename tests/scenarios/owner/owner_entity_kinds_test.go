@@ -181,3 +181,22 @@ func settingsAt(place string) map[string]any {
 	}
 	return map[string]any{"tab": tab, "dialog": dialog}
 }
+
+// TestAModuleThatNeedsAnUpdateSaysSoOnRename: a module whose manifest reads with a warning is not renamed, and the
+// refusal says why in the owner's words, the warning under it. spec: SCR-045
+func TestAModuleThatNeedsAnUpdateSaysSoOnRename(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("work", harness.BoardManifest)
+	face := strings.Replace(harness.BoardManifest, `{"type": "list", "title": "Tasks",`, `{"type": "list", "title": "Tasks", "icon": "deki",`, 1)
+	if face == harness.BoardManifest {
+		t.Fatal("the fixture lost its place")
+	}
+	e.PlantRevision("work", "manifest.json", face)
+	code, out := e.Call("deck.project_rename", map[string]any{"project": "work", "title": "Tasks"})
+	text := string(out)
+	if code != 422 || !strings.Contains(text, "needs an update by its author before it can be renamed") || !strings.Contains(text, "only on deck's own screens") ||
+		strings.Index(text, "needs an update") > strings.Index(text, "only on deck's own screens") {
+		t.Fatalf("the rename says the module needs its update first, the warning after: %d %s", code, out)
+	}
+}

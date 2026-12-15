@@ -1,11 +1,13 @@
 package modules
 
 import (
+	"cmp"
 	"context"
 	"strings"
 
 	"deck2/internal/access"
 	"deck2/internal/docs"
+	"deck2/internal/fault"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 )
@@ -28,6 +30,16 @@ func (s *Service) projectRename(ctx context.Context, act registry.Actor, in proj
 	}
 	if p.Builtin == 1 {
 		return nil, registry.Invalid("Deki is renamed by deck.mascot_set")
+	}
+	m, err := docs.Manifest(ctx, s.St.Q, p)
+	if err != nil {
+		return nil, err
+	}
+	if w := m.Warnings(); len(w) > 0 {
+		// A rename saves the manifest, which its checks refuse until its author updates it.
+		f := registry.Invalid("%s needs an update by its author before it can be renamed", cmp.Or(m.Title, p.Name)).(*fault.F)
+		f.Details = strings.Join(w, "\n")
+		return nil, f
 	}
 	cur, err := docs.CurrentText(ctx, s.St.Q, docs.ProjectScope(p), docs.KindManifest, docs.ManifestName)
 	if err != nil {

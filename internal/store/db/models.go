@@ -410,6 +410,7 @@ type Process struct {
 	Opens            string
 	ReadFrom         string
 	RunNow           int64
+	Failed           int64
 }
 
 type ProcessRead struct {

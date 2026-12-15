@@ -31,7 +31,7 @@ SELECT * FROM process
 WHERE project_id IN (SELECT j.id FROM project j WHERE j.workspace_id = sqlc.arg(workspace_id))
   AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR project_id = CAST(sqlc.arg(project_id) AS INTEGER))
   AND (CAST(sqlc.arg(state) AS TEXT) = '' OR state = CAST(sqlc.arg(state) AS TEXT)
-    OR CAST(sqlc.arg(state) AS TEXT) = 'failed' AND (state IN ('error', 'interrupted') OR state = 'done' AND not_by_schema = 1))
+    OR CAST(sqlc.arg(state) AS TEXT) = 'failed' AND failed = 1)
   AND (CAST(sqlc.arg(command) AS TEXT) = '' OR command = CAST(sqlc.arg(command) AS TEXT))
   AND (CAST(sqlc.arg(record) AS INTEGER) = 0 OR json_extract(input, '$.record') = CAST(sqlc.arg(record) AS INTEGER))
   AND (CAST(sqlc.arg(topic) AS INTEGER) = 0 OR id IN (SELECT t.id FROM process t WHERE t.project_id = CAST(sqlc.arg(master_id) AS INTEGER)
@@ -305,7 +305,7 @@ ORDER BY id;
 -- The runs of each minute: all, failed as the Failed tab of the Schedule lists them, and started by a schedule.
 SELECT CAST(substr(p.started_at, 1, 16) AS TEXT) AS minute, p.provider,
     CAST(count(*) AS INTEGER) AS runs,
-    CAST(sum(CASE WHEN p.trial = 0 AND (p.state IN ('error', 'interrupted') OR p.state = 'done' AND p.not_by_schema = 1)
+    CAST(sum(CASE WHEN p.trial = 0 AND p.failed = 1
       THEN 1 ELSE 0 END) AS INTEGER) AS failed,
     CAST(sum(CASE WHEN p.trigger_id IS NOT NULL THEN 1 ELSE 0 END) AS INTEGER) AS scheduled
 FROM process p JOIN project j ON j.id = p.project_id
@@ -406,7 +406,7 @@ SELECT p.* FROM process p
 WHERE p.project_id IN (SELECT id FROM project WHERE workspace_id = sqlc.arg(workspace_id))
   AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR p.project_id = CAST(sqlc.arg(project_id) AS INTEGER))
   AND (CAST(sqlc.arg(id) AS INTEGER) = 0 OR p.id = CAST(sqlc.arg(id) AS INTEGER))
-  AND (p.state IN ('error', 'interrupted') OR (p.state = 'done' AND p.not_by_schema = 1)) AND p.trial = 0 AND p.dismissed = 0
+  AND p.failed = 1 AND p.trial = 0 AND p.dismissed = 0
   AND p.error_type != 'deck.tools'
   AND coalesce(p.reopened_at, p.started_at) >= CAST(sqlc.arg(since) AS TEXT)
   AND NOT EXISTS (SELECT 1 FROM process q WHERE q.project_id = p.project_id AND q.command = p.command AND q.id > p.id

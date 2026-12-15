@@ -1905,7 +1905,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   A read of `deck.health_list` follows the topic `processes`. A broken manifest keeps its subject `project:<project>`.
   Modules: nothing.
 - 2026-12-15: `deck.processes_list` takes `state: "failed"` for every failed run: failed, cut by a restart or done off
-  its schema, the runs `deck.health_list` counts a module failing by.
+  its schema, trials and runs that lacked deck's tools too, which `deck.health_list` leaves out of a module failing.
   Modules: nothing.
 - 2026-12-15: a button may name the verb `rename` (label "Rename", a pencil); on the card of an entity deck keeps (an
   account, a module, a theme, a token) alone, the buttons of the verbs `rename`, `turn_off`, `turn_on`, `remove`,

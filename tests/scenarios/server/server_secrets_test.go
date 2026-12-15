@@ -202,8 +202,8 @@ func TestSecretsAreSealedAtRest(t *testing.T) {
 	if r := svc.Requests(); len(r) != 1 || r[0].Header.Get("X-Key") != moduleValue {
 		t.Fatalf("the module's call gets its secret: %+v", r)
 	}
-	if c := api.Calls(); len(c) == 0 || !strings.HasSuffix(c[0].Auth, " "+connValue) {
-		t.Fatalf("the model call gets the key of its connection: %+v", c)
+	if c := api.ListReads(); len(c) == 0 || !strings.HasSuffix(c[len(c)-1].Auth, " "+connValue) {
+		t.Fatalf("the read of the connection's models gets its key: %+v", c)
 	}
 	e.Project("tools", harness.ScriptManifest("collect", "", ""))
 	e.SaveScript("tools", "scripts/main.py", readsTheKeyScript)

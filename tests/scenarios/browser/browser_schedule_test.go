@@ -83,11 +83,13 @@ func TestRealBrowserScheduleInThePickedLook(t *testing.T) {
 	b.until("the node of the errors", `document.querySelector('`+node+`')`)
 	b.eval(`(document.querySelector('` + node + `').click(), '')`)
 	b.until("Look into an error lands on Runs", `location.hash.startsWith('#/deck/schedule') && location.hash.includes('tab=Runs')`)
+	// A filter in view shows its pick in its drop-down; one under More, set, stands in the row as a chip.
 	shown := func(field, want string) string {
-		return `[...document.querySelectorAll('[data-top-filter="` + field + `"]')].some((x) => x.offsetParent && x.getAttribute('data-value') === '` + want + `'
-			&& new URLSearchParams(location.hash.split('?')[1]).get('` + field + `') === '` + want + `')`
+		return `([...document.querySelectorAll('[data-top-filter="` + field + `"]')].some((x) => x.offsetParent && x.getAttribute('data-value') === '` + want + `')
+			|| [...document.querySelectorAll('[data-filter-chip="` + field + `"]')].some((x) => x.offsetParent && x.innerText.includes('` + want + `')))
+			&& new URLSearchParams(location.hash.split('?')[1]).get('` + field + `') === '` + want + `'`
 	}
-	b.until("the command it lands on is shown on top", shown("command", "on_error"))
+	b.until("the command it lands on is shown on top, as a chip", shown("command", "on_error"))
 	b.until("the state it lands on is shown on top", shown("state", "error"))
 	if got := b.eval(`String(document.querySelectorAll('[data-filter]').length)`); got != "0" {
 		t.Fatalf("Runs has no drop-downs of a block, only those on top: %s", got)

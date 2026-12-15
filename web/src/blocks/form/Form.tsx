@@ -2,6 +2,7 @@ import { createContext, useContext, useRef, useState } from 'react';
 import { Alert, Button, Collapse, Group, Loader, Select, Stack, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { DialogClose } from '../../screen/dialogContext';
+import { DraftAt } from '../../screen/draft';
 import { outcome } from '../../screen/act';
 import { openTopic } from '../../chat/chatStore';
 import { press, useBlockContext } from '../../screen/press';
@@ -13,7 +14,7 @@ import type { FormValue as Generated } from '../../lib/catalog.gen';
 import { useMountedRef } from '../../hooks/useMountedRef';
 import { Field } from './Field';
 import { Result } from './Result';
-import { buildInput, type Schema } from './schema';
+import { buildInput, isSecret, type Schema } from './schema';
 import { useFormValues } from './useFormValues';
 import { FINAL, followRun, watchRun, type RunState } from '../../ui/actions/pressStore';
 
@@ -56,7 +57,9 @@ export function Form({ value }: { value: FormValue }) {
   const cmd = value.commands.find((c) => c.name === picked);
   const alive = useMountedRef();
   const ctx = useBlockContext();
-  const form = useFormValues(value.values as Record<string, unknown> | undefined, value.record, cmd, alive);
+  const at = useContext(DraftAt);
+  const form = useFormValues(value.values as Record<string, unknown> | undefined, value.record, cmd, alive,
+    at && cmd && !still ? `${at}\n${cmd.name}` : undefined);
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<Outcome>();
   // failed is why the press of run or keep did not go through.
@@ -115,8 +118,9 @@ export function Form({ value }: { value: FormValue }) {
         else setFailed({ at: 'run', error: sent.error });
         return;
       }
+      form.sent();
       const res = sent.result;
-      const hidden = Object.keys(props).filter((k) => props[k].writeOnly);
+      const hidden = Object.keys(props).filter((k) => isSecret(props[k]));
       if (hidden.length && alive.current) form.forget(hidden);
       if (Object.values(form.files).some((f) => f.length)) await sharedSent();
       const { started, topic } = outcome(sent);

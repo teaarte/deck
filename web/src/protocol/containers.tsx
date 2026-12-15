@@ -1,15 +1,16 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActionIcon, Badge, Button, Group, Stack, Tabs, Text, Tooltip } from '@mantine/core';
 import s from '../blocks/blocks.module.css';
 import { Around } from '../blocks/around';
 import { Side } from '../blocks/side';
-import { dropParam, setParam, useParam, useRoute } from '../app/router';
+import { dropParam, href, setParam, useParam, useRoute } from '../app/router';
 import { drawDialog } from '../screen/place';
 import type { Pulse } from '../hooks/useMenu';
 import { useMenuOf } from '../screen/menu';
 import { tally } from '../lib/tally';
 import type { ScreenProps } from '../lib/catalog.gen';
 import { DialogClose } from '../screen/dialogContext';
+import { DraftAt } from '../screen/draft';
 import { ScreenLead, sideSlot } from '../screen/lead';
 import { useStore } from '../lib/store';
 import { Port, type BlockPort } from '../screen/port';
@@ -126,6 +127,12 @@ export function TabsBody({ p }: { p: NodeProps }) {
   );
 }
 
+// Drafted gives the forms of an open dialog its address, the same before a press reaches the address and after.
+function Drafted({ name, children }: { name: string; children: ReactNode }) {
+  const route = useRoute();
+  return <DraftAt.Provider value={href({ ...route, params: { ...route.params, dialog: name } })}>{children}</DraftAt.Provider>;
+}
+
 // Dialog is a button that opens its blocks in a window, or none with button false; the open one is in the address by
 // its name. A press opens the window at once and reads its blocks beside it. A compact one is its icon alone.
 export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: boolean; icon?: string; compact?: boolean; button?: boolean }; port?: BlockPort }) {
@@ -171,12 +178,14 @@ export function Dialog({ p, port }: { p: NodeProps & { name?: string; primary?: 
         <DialogClose.Provider value={close}>
           <Port.Provider value={port}>
             {open && (
-              <Around.Provider value={title}>
-                <Stack gap="md">
-                  {p.description && <Text size="sm" c="dimmed">{p.description}</Text>}
-                  {p.children.map((id) => <Drawn key={id} id={id} />)}
-                </Stack>
-              </Around.Provider>
+              <Drafted name={name}>
+                <Around.Provider value={title}>
+                  <Stack gap="md">
+                    {p.description && <Text size="sm" c="dimmed">{p.description}</Text>}
+                    {p.children.map((id) => <Drawn key={id} id={id} />)}
+                  </Stack>
+                </Around.Provider>
+              </Drafted>
             )}
           </Port.Provider>
         </DialogClose.Provider>

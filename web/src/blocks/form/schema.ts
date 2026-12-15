@@ -22,6 +22,8 @@ export interface Schema {
 
 export const kind = (s: Schema) => (Array.isArray(s.type) ? s.type.find((x) => x !== 'null') : s.type) ?? '';
 export const isFile = (s: Schema) => s.format === 'file' || s.items?.format === 'file';
+// isSecret is a field of a secret or a password, whose value no draft keeps.
+export const isSecret = (s: Schema) => !!s.writeOnly || s.format === 'password' || s.format === 'secret';
 
 // toLocal is an ISO time as a datetime-local field shows it; fromLocal is the way back.
 export const toLocal = (iso: string) => {

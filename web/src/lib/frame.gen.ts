@@ -30,6 +30,7 @@ export type AsksList = {
   payload: unknown;
   process?: number;
   project: string;
+  project_title?: string;
   read?: string;
   seen?: boolean;
   text: string;

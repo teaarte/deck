@@ -89,13 +89,13 @@ func union(a, b []string) []string {
 }
 
 // changesWhen reports whether an event of the topic in project changed may put a block of the screen of project
-// own on it or take it off: its when reads its source or the record of the page. The screen is then resolved whole.
+// own on it or take it off: its when reads its rows or the record of the page. The screen is then resolved whole.
 func changesWhen(d *manifest.Deck, bs []manifest.Block, record string, deck bool, own, changed, topic string) bool {
 	page := readTopics(d, pageRead(deck, record))
 	for _, b := range bs {
 		switch {
 		case b.When != "" && record != "" && slices.Contains(page, topic) && (changed == "" || deck || changed == own),
-			b.When != "" && b.Source != nil && slices.Contains(topicsOf(d, b, deck), topic) && readsProject(d, b, deck, own, changed),
+			whenReadsRows(b) && slices.Contains(topicsOf(d, b, deck), topic) && readsProject(d, b, deck, own, changed),
 			changesWhen(d, b.Blocks, record, deck, own, changed, topic):
 			return true
 		}
@@ -106,6 +106,11 @@ func changesWhen(d *manifest.Deck, bs []manifest.Block, record string, deck bool
 		}
 	}
 	return false
+}
+
+// whenReadsRows reports whether the when of a block reads the rows of its source.
+func whenReadsRows(b manifest.Block) bool {
+	return b.When != "" && b.Source != nil && b.Source.From != manifest.LogSource && manifest.Reads(b.When, "rows")
 }
 
 // screenTopics are the topics after which a client reads a screen again: those its blocks follow, the topic of the

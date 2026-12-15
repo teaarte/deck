@@ -71,7 +71,7 @@ func (r *renderer) holds(id string, b manifest.Block) (bool, error) {
 	if b.When != "" && len(r.dialogs) == 0 && r.closed(id) {
 		return false, nil
 	}
-	if b.When == "" || len(r.req.Topics) > 0 && b.Source != nil || r.req.Block != "" || r.closed(id) {
+	if b.When == "" || len(r.req.Topics) > 0 && whenReadsRows(b) || r.req.Block != "" || r.closed(id) {
 		return true, nil
 	}
 	env := map[string]any{}
@@ -79,7 +79,7 @@ func (r *renderer) holds(id string, b manifest.Block) (bool, error) {
 		env["project"] = r.project()
 	}
 	maps.Copy(env, r.record)
-	if b.Source != nil && b.Source.From != manifest.LogSource {
+	if whenReadsRows(b) {
 		items, _, _, err := r.rows(id, b, nil)
 		if err != nil {
 			// The block reads its source again from what rows kept and shows the error as its own.

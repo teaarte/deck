@@ -239,6 +239,18 @@ func TestABlockIsOnTheScreenOnlyWhereItsWhenHolds(t *testing.T) {
 			t.Fatalf("%s is refused with %q: %d %s", tc.to, tc.want, code, out)
 		}
 	}
+	// A when that reads no rows, of a block with a source, leaves an event of that source to the block's data.
+	when := func(w string) *harness.View {
+		e.Must("deck.manifest_save", map[string]any{"project": "coin", "manifest": strings.Replace(harness.EstimateManifest,
+			`"when": "len(rows) > 0"`, `"when": "`+w+`"`, 1)}, nil)
+		return e.Read("coin", "main", map[string]any{"topic": "collection"})
+	}
+	if v := when("project.name == 'coin'"); v.Whole || v.Data["b3"] == nil {
+		t.Fatalf("an event of a source a when does not read reads only the blocks: whole %v, %v", v.Whole, v.Paths())
+	}
+	if v := when("project.name == 'other'"); v.Whole || v.Data["b3"] != nil {
+		t.Fatalf("such a when still holds the block off the screen: whole %v, %v", v.Whole, v.Paths())
+	}
 }
 
 // TestAChartDrawsTheItemsOfItsSourceAsSeries: a chart of a collection gives x and the values of each series in the

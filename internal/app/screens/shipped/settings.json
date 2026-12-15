@@ -90,18 +90,18 @@
           {"type": "form", "command": "deck.agent_set", "description": "An ACP agent of your own: the command that starts it and its environment. It runs in deck's box on a model through deck's proxy; then add a model that runs in it.",
             "values": {"name": "=param.name"}}]},
         {"type": "dialog", "name": "assign", "title": "Fallbacks", "icon": "list-numbers", "blocks": [
-          {"type": "columns", "when": "(param.role ?? '') == ''", "blocks": [{"type": "list", "title": "deck's works", "icon": "list-numbers", "source": {"from": "deck.models_list", "rows": "work", "where": "kind == 'default'"},
+          {"type": "list", "title": "deck's works", "icon": "list-numbers", "when": "(param.role ?? '') == ''", "source": {"from": "deck.models_list", "rows": "work", "where": "kind == 'default'"},
             "description": "The model each work of deck runs on, then those that take it while that one is down.",
             "item": {"title": "title", "text": "len(labels ?? []) > 0 ? join(labels, ' → ') : label ?? model ?? ''", "logo": "logo ?? model ?? ''",
               "details": "(why ?? '') != '' ? why : nil", "tone": "(why ?? '') != '' ? 'warn' : nil"},
             "actions": [
               {"verb": "fallbacks", "primary": true, "screen": "settings", "params": {"tab": "Models", "dialog": "assign", "role": "=role", "models": "=join(models ?? [], ',')"}, "when": "len(choices ?? []) > 0"}
-            ]}]},
-          {"type": "columns", "when": "(param.role ?? '') != ''", "blocks": [{"type": "form", "command": "deck.assignment_set", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
+            ]},
+          {"type": "form", "command": "deck.assignment_set", "when": "(param.role ?? '') != ''", "description": "The first model does the work; the next ones take it while the first is down or refuses.",
             "values": {"role": "=param.role", "project": "=param.project", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
             "fixed": ["project", "model", "assignments"],
             "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != '' && (param.project == nil || project == param.project)", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title", "group": "project"},
-              "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]}]},
+              "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
         {"type": "list", "title": "Waiting for you", "icon": "bell", "source": {"from": "deck.models_list", "rows": "waits", "where": "kind != 'sign_in'"},
           "item": {"title": "title", "text": "text ?? ''", "icon": "icon", "tone": "tone", "logo": "logo ?? ''", "details": "why ?? nil"},
           "actions": [
@@ -166,7 +166,7 @@
       {"title": "Modules", "icon": "folders", "blocks": [
         {"type": "dialog", "name": "import-project", "title": "Import module", "icon": "file-import", "blocks": [
           {"type": "form", "command": "deck.project_import", "description": "A .zip of a module or a folder of this machine; it comes as a draft, and deck shows what it may do before you enable it."}]},
-        {"type": "list", "title": "Modules", "icon": "apps", "cards": true, "entity": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "where": "!builtin", "sort": "name"},
+        {"type": "list", "title": "Modules", "icon": "apps", "entity": true, "empty": "No modules yet: tell Deki what to do, or import a module", "source": {"from": "deck.projects_list", "where": "!builtin", "sort": "name"},
           "head": [{"label": "Create module", "icon": "plus", "primary": true, "command": "deck.chat_send", "params": {"text": "I want a new module: ask me what it should do."}, "chat": true}],
           "item": {"title": "title", "text": "description", "icon": "icon != '' ? icon : 'box'", "cover": "cover ?? nil", "meta": "state",
             "tone": "state == 'failed' ? 'error' : paused ? 'muted' : status == 'draft' || state != 'works' ? 'warn' : ''"},

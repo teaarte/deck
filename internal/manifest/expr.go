@@ -111,6 +111,14 @@ func hasLet(src string) bool {
 	return len(v.lets) > 0
 }
 
+// Reads reports whether an expression may read field: it names it, reads $env or does not parse.
+func Reads(src, field string) bool {
+	if _, err := parser.Parse(src); err != nil || strings.Contains(src, "$env") {
+		return true
+	}
+	return slices.Contains(exprFields(src, nil), field)
+}
+
 // OneField is the one field an expression reads, empty when it reads none or more than one.
 func OneField(src string) string {
 	if f := exprFields(src, nil); len(f) == 1 {

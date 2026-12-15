@@ -364,6 +364,14 @@ func (c *screenCheck) block(where string, b Block) {
 	if b.Focus && (b.Cards || b.Board != "") {
 		c.fail("%s focus: shows the items one at a time, not as cards or a board", where)
 	}
+	if b.Entity && (b.Cards || b.Board != "" || b.Focus) {
+		// deck's own screens hold to it; a module's entity is deck_only and warned already.
+		say := c.warn
+		if c.deck {
+			say = c.fail
+		}
+		say("%s entity: draws each item as the card of an entity, not with cards, a board or focus; drop those", where)
+	}
 	if b.Board != "" {
 		var col *Collection
 		if b.Source != nil && b.Source.From == "" {

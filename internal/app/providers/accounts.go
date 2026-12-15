@@ -38,7 +38,6 @@ func (s *Service) Name(ctx context.Context, workspace int64, account string) str
 // cliTitles are the names the owner knows the CLIs deck signs in to by.
 var cliTitles = map[string]string{"claude-code": "Claude Code", "codex": "Codex"}
 
-
 // servicesOf keys the titles of a workspace's services in a read.
 type servicesOf struct {
 	workspace int64

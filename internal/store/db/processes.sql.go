@@ -1323,9 +1323,8 @@ type ListFailedProcessesParams struct {
 	Lim         int64
 }
 
-// Failed processes of the week the owner has not closed (closed ones too when asked) and no later run made good (of its
-// record or input, or one that follows it), newest first; not trials nor failures for want of deck's tools, which a row
-// of health shows.
+// Failed processes of the week not closed (closed too when asked) that no later run made good (of its record or input,
+// or one that follows it), newest first; no trials, no failures for want of deck's tools, which health shows.
 func (q *Queries) ListFailedProcesses(ctx context.Context, arg ListFailedProcessesParams) ([]Process, error) {
 	rows, err := q.db.QueryContext(ctx, listFailedProcesses,
 		arg.WorkspaceID,

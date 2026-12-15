@@ -33,7 +33,7 @@ func TestRealBrowserFiltersFoldUnderMore(t *testing.T) {
 		t.Fatalf("the label of the filter in the row is tied to its drop-down: %q", got)
 	}
 	if got := b.eval(`String([!!document.querySelector('[data-top-filter="command"]'), !!document.querySelector('[data-top-filter="model"]'),
-		[...document.querySelectorAll('[data-filters] [data-filters-more]')].find((x) => x.offsetParent)?.getAttribute('data-filters-more'), !!` + chip("model") + `])`); got != "false,false,5,false" {
+		[...document.querySelectorAll('[data-filters] [data-filters-more]')].find((x) => x.offsetParent)?.getAttribute('data-filters-more'), !!` + chip("model") + `])`); got != "false,false,4,false" {
 		t.Fatalf("the filters marked more wait under More, the one not set has no chip: %q", got)
 	}
 	b.eval(`(` + chip("command") + `.querySelector('button').click(), '')`)

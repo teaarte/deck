@@ -37,7 +37,7 @@ func TestScreensAndTheMenuSpeakTheLanguageOfTheOwner(t *testing.T) {
 	var all []map[string]any
 	e.MenuList(map[string]any{"lang": "ru"}, false, &all)
 	raw, _ := json.Marshal(all[len(all)-1])
-	if !strings.Contains(string(raw), `"title":"Веб-заметки"`) || !strings.Contains(string(raw), `"title":"Веб"`) || !strings.Contains(string(raw), `"title":"Файлы"`) {
+	if !strings.Contains(string(raw), `"title":"Веб-заметки"`) || !strings.Contains(string(raw), `"title":"Веб"`) || !strings.Contains(string(raw), `"title":"Настройки"`) {
 		t.Fatalf("a project's screens take its translations, deck's screens of a project deck's: %s", raw)
 	}
 	drawn := e.Read("web", "main", map[string]any{"lang": "ru"})
@@ -539,7 +539,7 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 	}
 	var all strings.Builder
 	for _, s := range []struct{ project, screen, path string }{{"", "settings", ""}, {"", "schedule", ""}, {"", "spend", ""}, {"", "files", ""},
-		{"", "cockpit", ""}, {"notes", "settings", ""}, {"notes", "documents", ""}, {"", "files", "notes/data"}, {"", "files", "notes"}} {
+		{"", "cockpit", ""}, {"notes", "settings", ""}, {"notes", "settings", "documents"}, {"", "files", "notes/data"}, {"", "files", "notes"}} {
 		in := map[string]any{"lang": "ru"}
 		if s.path != "" {
 			in["params"] = `{"path": "` + s.path + `"}`

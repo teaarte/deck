@@ -478,8 +478,8 @@
   "Writes a snapshot of the base, files and project data folders to backups; the newest seven stay.": "Записывает снимок базы, файлов и папок данных модулей в резервные копии; остаются семь последних.",
   "Creates a token for a terminal agent, Shortcuts or a script, with the owner's fresh passkey: it calls the commands of deck it lists, reads the data of the modules data names, and calls the commands of the modules modules names, where deck's commands act for it too; no other module.": "Создаёт токен для агента в терминале, Быстрых команд или скрипта — с вашим ключом доступа: он вызывает перечисленные команды deck, читает данные модулей из data и вызывает команды модулей из modules, где за него действуют и команды deck; других модулей он не касается.",
   "Command of the project the assignment is for; the whole project without it": "Команда модуля, для которой назначение; без неё — весь модуль",
-  "Names of models or built-in providers in order: the first, then the fallbacks; empty removes the assignment": "Модели по порядку: первая, затем запасные; пусто — убрать назначение",
-  "One model to go first instead of models: the ones in force here before stay after it as fallbacks": "Одна модель первой вместо списка: прежние остаются после неё запасными",
+  "Models or built-in providers in order: the first, then the fallbacks; empty removes the assignment": "Модели по порядку: первая, затем запасные; пусто — убрать назначение",
+  "One model to go first instead of models: those in force before stay after it as fallbacks": "Одна модель первой вместо списка: прежние остаются после неё запасными",
   "Several assignments at once instead of the fields above, as a JSON list of {role, project, command, models or model}: a module or Deki waits for one yes of the owner for all of them": "Несколько назначений сразу вместо полей выше — JSON-список из {role, project, command, models или model}: модуль или Деки ждёт одного «да» владельца на все",
   "The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that makes the skins and layers of modules' widgets": "Работа: ходы агента, прямые вызовы текста, картинок, озвучки (tts), распознавания речи (stt), музыки или видео, веб-поиск для агентов без своего, или агент, который делает облики и слои виджетов модулей",
   "Project the assignment is for; the whole workspace without it": "Модуль, для которого назначение; без него — весь deck",
@@ -1781,5 +1781,11 @@
   "deck ships this theme": "Эта тема поставляется с deck",
   "Revoked": "Отозван",
   "What it writes is yours": "То, что он пишет, — твоё",
-  "What it writes is from outside": "То, что он пишет, — извне"
+  "What it writes is from outside": "То, что он пишет, — извне",
+  "Move up": "Выше",
+  "Move down": "Ниже",
+  "Add a fallback": "Добавить запасную",
+  "Pick a model": "Выбери модель",
+  "deck's works": "Работы deck",
+  "The model each work of deck runs on, then those that take it while that one is down.": "На какой модели идёт каждая работа deck и какие подхватят её, пока та недоступна."
 }

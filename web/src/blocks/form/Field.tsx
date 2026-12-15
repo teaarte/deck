@@ -1,6 +1,7 @@
 import { FileInput, MultiSelect, NumberInput, PasswordInput, Select, Switch, TagsInput, TextInput, Textarea } from '@mantine/core';
 import { text } from '../../lib/format';
 import { Mark, OptionLine, grouped } from '../../ui/OptionLine';
+import { Chain } from './Chain';
 import { Range, span } from './Range';
 import { fromLocal, isFile, kind, toLocal, type Schema } from './schema';
 
@@ -25,6 +26,12 @@ export function Field({ name, schema, value, files, readOnly, required, choices,
     return <MultiSelect {...common} data={offered(choices)} renderOption={option}
       value={Array.isArray(value) ? value.map(String) : []}
       onChange={(vs) => onValue(vs.map((v) => choices.find((c) => String(c.value) === v)?.value))} />;
+  }
+  // A list of models is a chain in order: the first does the work, the next take it while it is down.
+  if (choices && t === 'array' && schema.items?.format === 'model') {
+    return <Chain name={name} label={label} required={required} error={error} readOnly={readOnly}
+      value={Array.isArray(value) ? value.map(String) : []}
+      choices={choices.map((c) => ({ value: String(c.value), label: c.label, facts: facts.get(String(c.value)) }))} onValue={onValue} />;
   }
   if (choices && t === 'array') {
     return <TagsInput {...common} data={offered(choices.map((c) => ({ ...c, label: String(c.value) })))} renderOption={option} value={Array.isArray(value) ? value.map(String) : []}

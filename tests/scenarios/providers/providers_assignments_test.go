@@ -490,7 +490,7 @@ func TestFallbacksFormPicksFromLists(t *testing.T) {
 			t.Fatalf("%s: the models are picked from the list of models: %v", where, f.Choices["models"])
 		}
 	}
-	check("the Models tab", read("", map[string]any{"tab": "Models"}))
+	check("the Models tab", read("", map[string]any{"tab": "Models", "role": "text"}))
 	if f := read("", map[string]any{"tab": "Models", "role": "text", "project": "films", "command": "factcheck"}); f.Fixed["project"] != "films" {
 		t.Fatalf("opened from a module's work, the form keeps its module: %+v", f)
 	}

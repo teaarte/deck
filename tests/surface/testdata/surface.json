@@ -932,12 +932,13 @@
             "type": "string"
           },
           "model": {
-            "description": "One model to go first instead of models: the ones in force here before stay after it as fallbacks",
+            "description": "One model to go first instead of models: those in force before stay after it as fallbacks",
             "type": "string"
           },
           "models": {
-            "description": "Names of models or built-in providers in order: the first, then the fallbacks; empty removes the assignment",
+            "description": "Models or built-in providers in order: the first, then the fallbacks; empty removes the assignment",
             "items": {
+              "format": "model",
               "type": "string"
             },
             "type": "array"

@@ -132,20 +132,6 @@ func TestSettingsIsInTheMenuAndItsInterfaceTabIsTheLookOfTheDevice(t *testing.T)
 	}
 }
 
-// formID is the block id of the deck settings form of a command.
-func formID(t *testing.T, e *harness.Env, command string) string {
-	t.Helper()
-	for _, extra := range append([]map[string]any{nil}, e.DialogsOf("", "settings")...) {
-		for id, d := range e.Screen("", "settings", extra) {
-			if strings.Contains(string(d["value"]), `"name":"`+command+`"`) && strings.Contains(string(d["value"]), `"commands":[{`) {
-				return id
-			}
-		}
-	}
-	t.Fatalf("no form of %s", command)
-	return ""
-}
-
 // TestSettingsProjectsEnableADraftAtTheRevisionItShows: a draft shows the rights enabling grants; the enable
 // button carries the revision the row shows, so a change after it is refused.
 func TestSettingsProjectsEnableADraftAtTheRevisionItShows(t *testing.T) {

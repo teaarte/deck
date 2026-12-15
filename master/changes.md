@@ -1941,3 +1941,6 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   Modules: a screen whose diagram reads `leads` or `held` draws the chain from `then` instead.
 - 2026-12-15: `deck.models_list` accounts give `models`, how many models each serves; `deck.themes_list` actions begin with Wear.
   Modules: nothing.
+- 2026-12-15: `deck.assignment_set`'s `models` is a list of format `model`: a form draws it as the chain in order, a
+  line each model to move up, down or out, and a picker to add one. deck's Fallbacks lists deck's works first.
+  Modules: nothing.

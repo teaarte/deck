@@ -103,8 +103,8 @@ type assignmentSetIn struct {
 	Role    string   `opt:"" desc:"The work: agent turns, direct calls of text, image, tts (speech), stt (speech to text), music or video, web search for agents without their own, or the agent that makes the skins and layers of modules' widgets"`
 	Project string   `type:"project" opt:"" desc:"Project the assignment is for; the whole workspace without it"`
 	Command string   `opt:"" desc:"Command of the project the assignment is for; the whole project without it"`
-	Models  []string `opt:"" desc:"Names of models or built-in providers in order: the first, then the fallbacks; empty removes the assignment"`
-	Model   string   `opt:"" desc:"One model to go first instead of models: the ones in force here before stay after it as fallbacks"`
+	Models  []string `type:"model[]" opt:"" desc:"Models or built-in providers in order: the first, then the fallbacks; empty removes the assignment"`
+	Model   string   `opt:"" desc:"One model to go first instead of models: those in force before stay after it as fallbacks"`
 	// Assignments are several at once, one confirmation of the owner for all of them.
 	Assignments string `type:"json" opt:"" desc:"Several assignments at once instead of the fields above, as a JSON list of {role, project, command, models or model}: a module or Deki waits for one yes of the owner for all of them"`
 }

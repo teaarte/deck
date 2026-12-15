@@ -49,7 +49,7 @@
               "values": {"role": "=param.role", "command": "=param.command", "models": "=(param.models ?? '') != '' ? split(param.models, ',') : nil", "model": "=''", "assignments": "=''"},
               "fixed": ["model", "assignments"],
               "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != ''", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title"},
-                "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "note": "note ?? nil", "logo": "logo", "group": "provider"}}},
+                "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}},
             {"type": "list", "title": "Last runs", "icon": "history", "source": {"from": "deck.processes_list", "input": {"command": "=param.command ?? ''", "limit": 5}},
               "description": "The model each of its last runs ended on, and why a run went on to the next one.",
               "empty": "It has not run yet",

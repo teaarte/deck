@@ -55,7 +55,11 @@ func TestAModelPickerOffersTheModelsOfItsWorkWithTheirMarkAndNote(t *testing.T) 
 		var fv struct {
 			Choices map[string][]map[string]any `json:"choices"`
 		}
-		_ = json.Unmarshal(e.Screen("", "settings", map[string]any{"params": params, "dialog": "assign"})[formID(t, e, "deck.assignment_set")]["value"], &fv)
+		for _, d := range e.Screen("", "settings", map[string]any{"params": params, "dialog": "assign"}) {
+			if strings.Contains(string(d["value"]), `"name":"deck.assignment_set"`) {
+				_ = json.Unmarshal(d["value"], &fv)
+			}
+		}
 		out := map[string]map[string]any{}
 		for _, c := range fv.Choices["models"] {
 			out[c["value"].(string)] = c
@@ -66,8 +70,8 @@ func TestAModelPickerOffersTheModelsOfItsWorkWithTheirMarkAndNote(t *testing.T) 
 	if len(tts) != 1 || tts["local-voice"] == nil || tts["local-voice"]["note"] != "free" || tts["local-voice"]["logo"] != "kokoro ollama" || tts["local-voice"]["group"] != "ollama" {
 		t.Fatalf("the fallbacks of the voice offer only voices, each with its note and mark under its provider: %+v", tts)
 	}
-	if all := choices(`{}`); all["local-voice"] == nil || all["local-qwen"] == nil || all["openrouter-mimo-v2-flash-free"]["group"] != "openrouter" {
-		t.Fatalf("without a work every model is offered, under its provider: %+v", all)
+	if text := choices(`{"role": "text"}`); text["local-voice"] != nil || text["local-qwen"] == nil || text["openrouter-mimo-v2-flash-free"]["group"] != "openrouter" {
+		t.Fatalf("the fallbacks of text offer its models, under their provider: %+v", text)
 	}
 
 	e.Must("deck.assignment_set", map[string]any{"role": "tts", "models": []string{"local-voice"}}, nil)

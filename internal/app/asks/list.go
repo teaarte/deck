@@ -58,8 +58,11 @@ type askView struct {
 	subject string
 	frozen  *gateway.Frozen
 	account string
-	// moduleTitle and projectTitle name Module and Project to the owner by their titles.
-	moduleTitle, projectTitle string
+	// moduleTitle names Module to the owner by its title, ProjectTitle names Project so.
+	moduleTitle string
+	// titled says What is the title of a module's command, a name that keeps its case after the module's.
+	titled       bool
+	ProjectTitle string `json:"project_title,omitempty"`
 	// Read is where the text the turn read from outside came from in one line, with no chain of processes; Waits says
 	// plainly why it asks.
 	Read string `json:"read,omitempty"`
@@ -219,7 +222,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 	titled func(ctx context.Context, name, lang string) string) (askView, error) {
 	r := askView{ID: q.ID, Kind: q.Kind, Project: names[q.ProjectID.Int64], Process: q.ProcessID.Int64, Text: q.Text, What: firstLine(q.Text),
 		Payload: json.RawMessage(cmp.Or(q.Payload, "null")), CreatedAt: q.CreatedAt, ExpiresAt: q.ExpiresAt.String, Expired: q.State == ask.StateExpired, Link: ask.Link(q.ID)}
-	r.projectTitle = titled(ctx, r.Project, lang)
+	r.ProjectTitle = titled(ctx, r.Project, lang)
 	if aside(q, s.St.Now()) {
 		r.Later, r.LaterUntil = true, q.LaterUntil.String
 	}
@@ -263,7 +266,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		c, err := s.Registry.Lookup(ctx, q.WorkspaceID, f.Call.Command)
 		r.Turn = f.As == gateway.AsTurn
 		if err == nil && !r.Turn {
-			r.What = c.Titled(lang)
+			r.What, r.titled = c.Titled(lang), !registry.IsBuiltin(f.Call.Command)
 		}
 		var in map[string]any
 		_ = json.Unmarshal(f.Call.Input, &in)
@@ -277,7 +280,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 			// Whom a call of a module or of the turn reaches is in its fields, a line each, those that say it first.
 			lines = append(lines, slices.DeleteFunc([]string{r.Where, confirmFields(in)}, func(l string) bool { return l == "" })...)
 		case r.Project != "":
-			lines = append(lines, fmt.Sprintf("Runs %s of %s", r.What, r.projectTitle))
+			lines = append(lines, fmt.Sprintf("Runs %s of %s", r.What, r.ProjectTitle))
 		}
 		r.Where = cmp.Or(r.Where, firstLine(confirmFields(in)))
 		for _, id := range f.Replaces {
@@ -292,7 +295,7 @@ func (s *Service) askRow(ctx context.Context, q db.Ask, names map[int64]string, 
 		if slices.Contains(f.Offers, manifest.Always) && f.Need != nil && r.Project != "" {
 			says := gateway.NeedsSay(f.Needs(), f.Shown)
 			for i, l := range says {
-				says[i] = fmt.Sprintf("Always let %s: %s", r.projectTitle, l)
+				says[i] = fmt.Sprintf("Always let %s: %s", r.ProjectTitle, l)
 			}
 			r.Always = strings.Join(says, "\n")
 		}

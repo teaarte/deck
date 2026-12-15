@@ -142,7 +142,7 @@
               {"label": "What", "bind": "join(concat([title], then ?? []), ' → ')", "details": "join(filter([description ?? '', command], # != ''), ' · ')"},
               {"label": "How often", "bind": "kind == 'cron' ? spec : every ?? ''", "format": "cron"},
               {"label": "Last", "bind": "last_word ?? ''", "format": "tag", "tone": "(failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "failure ?? nil"},
-              {"label": "Model", "bind": "logo ?? model ?? ''", "format": "logo"}
+              {"label": "Model", "bind": "label ?? model ?? ''", "logo": "logo ?? model ?? ''"}
             ],
             "actions": [
               {"verb": "open", "screen": "process", "project": "=''", "record": "=last_process", "when": "last_process != 0"},

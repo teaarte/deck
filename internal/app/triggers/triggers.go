@@ -227,8 +227,48 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 		}
 		out = append(out, v)
 	}
+	s.unstartedSteps(ctx, out, tr)
 	ordered(out, s.St.Now().In(settings.Zone(ctx, s.St.Q, act.Workspace)), tr)
 	return out, nil
+}
+
+// unstartedSteps say of a step after another command why it did not start after that command's last run: the call
+// of it the run's finish made waits for the owner, the owner said no, or deck refused it.
+func (s *Service) unstartedSteps(ctx context.Context, ts []triggerView, tr func(string) string) {
+	last := map[string]triggerView{}
+	for _, t := range ts {
+		k := t.Project + "." + t.Command
+		if had := last[k]; t.LastProcess != 0 && (had.LastProcess == 0 || before(had.LastAt, t.LastAt)) {
+			last[k] = t
+		}
+	}
+	for i := range ts {
+		t := &ts[i]
+		parent, ok := last[t.Project+"."+t.Spec]
+		if t.Kind != trigger.KindAfter || !ok || t.unstarted || t.LastProcess != 0 && !before(t.LastAt, parent.LastAt) {
+			continue
+		}
+		calls, err := s.St.Q.ListToolCalls(ctx, store.ID(parent.LastProcess))
+		if err != nil {
+			continue
+		}
+		for j := len(calls) - 1; j >= 0; j-- {
+			c := calls[j]
+			var by gateway.Ref
+			if c.Tool != t.Project+"."+t.Command || json.Unmarshal([]byte(c.Who), &by) != nil || by.Trigger != t.ID {
+				continue
+			}
+			switch {
+			case c.Outcome == "waiting":
+				t.LastWord, t.LastTone, t.unstarted = tr("waits for you"), "warn", true
+			case c.Outcome == "rejected" && strings.Contains(c.Error, "the owner said no"):
+				t.LastWord, t.LastTone, t.unstarted = tr("you said no"), "warn", true
+			case c.Outcome == "rejected":
+				t.LastWord, t.LastTone, t.unstarted = tr("did not start"), "error", true
+			}
+			break
+		}
+	}
 }
 
 // ordered gives each trigger its place in an agenda: a schedule by its next run on the clock of now's zone, under the
@@ -308,6 +348,14 @@ func ordered(ts []triggerView, now time.Time, tr func(string) string) {
 					ts[i].LastProcess = step.LastProcess
 				}
 			}
+		}
+		// The time of the chain's last run, so a run of Run now shows in its row though it ended as the one before.
+		if at, err := store.ParseTime(ts[i].LastAt); err == nil && ts[i].LastWord != "" {
+			layout := "15:04"
+			if y, m, d := at.In(now.Location()).Date(); y != now.Year() || m != now.Month() || d != now.Day() {
+				layout = "2006-01-02 15:04"
+			}
+			ts[i].LastWord += " · " + at.In(now.Location()).Format(layout)
 		}
 	}
 }

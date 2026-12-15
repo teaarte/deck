@@ -241,12 +241,14 @@ func (s *Service) failed(ctx context.Context, act registry.Actor, id int64) (db.
 	if err != nil {
 		return p, err
 	}
-	return p, s.stillFailed(ctx, s.St.Q, act, p)
+	return p, s.stillFailed(ctx, s.St.Q, act, p, true)
 }
 
-// stillFailed refuses a process no longer among those that did not work.
-func (s *Service) stillFailed(ctx context.Context, q *db.Queries, act registry.Actor, p db.Process) error {
-	ps, err := q.ListFailedProcesses(ctx, s.failedParams(act, p.ProjectID, p.ID, 1))
+// stillFailed refuses a process no longer among those that did not work; one the owner closed counts when closed.
+func (s *Service) stillFailed(ctx context.Context, q *db.Queries, act registry.Actor, p db.Process, closed bool) error {
+	in := s.failedParams(act, p.ProjectID, p.ID, 1)
+	in.Closed = store.Bool(closed)
+	ps, err := q.ListFailedProcesses(ctx, in)
 	if err == nil && len(ps) == 0 {
 		err = registry.Invalid("process %d is not among those that did not work", p.ID)
 	}
@@ -276,7 +278,7 @@ func (s *Service) processDismiss(ctx context.Context, act registry.Actor, in pro
 		return nil, err
 	}
 	err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		if err := s.stillFailed(ctx, q, act, p); err != nil {
+		if err := s.stillFailed(ctx, q, act, p, false); err != nil {
 			return err
 		}
 		return q.DismissFailures(ctx, db.DismissFailuresParams{ProjectID: p.ProjectID, Command: p.Command, ID: p.ID})

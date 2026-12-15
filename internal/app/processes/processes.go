@@ -551,7 +551,7 @@ func (s *Service) processGet(ctx context.Context, act registry.Actor, in process
 	}
 	// A process among those that did not work may run again, and on another model when it ran on one, until a later
 	// run takes its place.
-	if len(v.FollowedBy) == 0 && s.stillFailed(ctx, s.St.Q, act, p) == nil {
+	if len(v.FollowedBy) == 0 && s.stillFailed(ctx, s.St.Q, act, p, true) == nil {
 		if c, err := s.Lookup(ctx, act.Workspace, project.Name+"."+p.Command); err == nil {
 			v.Retry = slices.Contains(c.Callers, registry.Owner)
 		}

@@ -2,7 +2,7 @@
   "name": "schedule",
   "icon": "calendar-time",
   "title": "Schedule",
-  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "outcome": "string", "period": "string", "paid": "string", "sort": "string", "trigger": "integer"},
+  "params": {"project": "string", "command": "string", "models": "string", "model": "string", "state": "string", "period": "string", "paid": "string", "sort": "string", "trigger": "integer"},
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Schedule", "icon": "calendar-time", "blocks": [
@@ -26,9 +26,9 @@
             {"label": "When", "bind": "(next_at ?? '') != '' ? next_at : nil", "format": "relative"},
             {"label": "What", "bind": "join(concat([title], then ?? []), ' → ')", "details": "(description ?? '') != '' ? description : nil"},
             {"label": "Module", "bind": "project_title", "icon": "project_icon ?? 'box'", "format": "tag"},
-            {"label": "How often", "bind": "kind == 'cron' ? spec : every ?? ''", "format": "cron"},
             {"label": "Last", "bind": "last_word ?? ''", "format": "tag", "tone": "(failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "failure ?? nil"},
-            {"label": "Model", "bind": "logo ?? model ?? ''", "format": "logo"}
+            {"label": "How often", "bind": "kind == 'cron' ? spec : every ?? ''", "format": "cron"},
+            {"label": "Model", "bind": "label ?? model ?? ''", "logo": "logo ?? model ?? ''"}
           ],
           "actions": [
             {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"},
@@ -50,9 +50,8 @@
         {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"], "more": true},
         {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "project", "label": "project_title"},
         {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command", "label": "title", "more": true},
-        {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "model", "more": true},
+        {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.models_list", "rows": "accounts"}, "field": "name", "label": "title", "more": true},
         {"type": "filter", "title": "State", "icon": "circle-check", "param": "state", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "state"},
-        {"type": "filter", "title": "Outcome", "icon": "arrows-exchange", "param": "outcome", "source": {"from": "deck.calls_list", "input": {"limit": 100}}, "field": "outcome", "more": true},
         {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask in the chat",
           "source": {"from": "deck.processes_list", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
             "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",
@@ -72,18 +71,6 @@
           "actions": [
             {"verb": "open", "screen": "process", "record": "=id"},
             {"label": "='Stop' + ' ' + ((title ?? '') != '' ? title : project_title ?? project)", "icon": "player-stop", "confirm": true, "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
-          ]},
-        {"type": "table", "title": "Calls of the gateway", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"limit": 100, "project": "=param.project ?? ''", "outcome": "=param.outcome ?? ''"}},
-          "description": "The tools and commands the runs called through deck, and how each ended.",
-          "empty": "Nothing called through deck yet",
-          "columns": [
-            {"label": "When", "bind": "created_at", "format": "relative"},
-            {"label": "Tool", "bind": "tool"},
-            {"label": "Outcome", "bind": "outcome", "format": "tag", "details": "error", "tone": "outcome == 'done' ? 'ok' : outcome == 'rejected' || outcome == 'expired' ? 'error' : ''"},
-            {"label": "Module", "bind": "project", "format": "tag"}
-          ],
-          "actions": [
-            {"verb": "open", "screen": "process", "record": "=process", "when": "process != 0"}
           ]}
       ]}
     ]}

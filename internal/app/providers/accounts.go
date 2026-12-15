@@ -38,10 +38,6 @@ func (s *Service) Name(ctx context.Context, workspace int64, account string) str
 // cliTitles are the names the owner knows the CLIs deck signs in to by.
 var cliTitles = map[string]string{"claude-code": "Claude Code", "codex": "Codex"}
 
-// serviceTitles say what a service does by the kind of its models.
-var serviceTitles = map[string]string{modelproxy.KindSearch: "Search the web", modelproxy.KindSTT: "Speech to text",
-	modelproxy.KindTTS: "Read text aloud", modelproxy.KindImage: "Draw pictures", modelproxy.KindMusic: "Make music",
-	modelproxy.KindVideo: "Make videos"}
 
 // servicesOf keys the titles of a workspace's services in a read.
 type servicesOf struct {
@@ -68,7 +64,8 @@ func (s *Service) serviceTitle(ctx context.Context, workspace int64, account str
 		}
 		out := map[string]string{}
 		for name, kind := range kinds {
-			if t, ok := serviceTitles[kind]; ok {
+			// What a service does is the word of its kind of work; a text model's service has none.
+			if t := provider.RoleWord(kind); t != kind && kind != modelproxy.KindText {
 				out[name] = manifest.TrText(words.In(lang), t)
 			}
 		}

@@ -68,6 +68,12 @@ func TestModulesAreACompactListThatOpensSettings(t *testing.T) {
 			t.Fatalf("the line opens the settings of its own module: %+v", it.Actions)
 		}
 	}
+	// Read all closes the failure; the module still fails, as Health says, until a run of it is done.
+	e.Must("deck.feed_mark_read", map[string]any{"all": true}, nil)
+	items = harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules", nil)["items"])
+	if got := harness.FindItem(t, items, "broken").Meta; got != "failed" {
+		t.Fatalf("a module whose last run failed says failed once its failure is read: %q", got)
+	}
 	ru := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Modules", map[string]any{"lang": "ru"})["items"])
 	if got := harness.FindItem(t, ru, "notes").Meta; got != words.In("ru")["works"] {
 		t.Fatalf("the state is said in the owner's language: %q", got)

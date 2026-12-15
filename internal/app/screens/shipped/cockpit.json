@@ -13,7 +13,7 @@
       ],
       "item": {"title": "(headline ?? '') != '' ? headline : what",
         "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : kind == 'enable' ? 'power' : 'send'",
-        "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "expired ? 'muted' : 'warn'"},
+        "meta": "join(filter([project_title ?? project, who], # != ''), ' · ')", "since": "created_at", "tone": "expired ? 'muted' : 'warn'"},
       "actions": [
         {"verb": "open", "screen": "cockpit", "params": {"focus": "=string(id)"}}
       ]},
@@ -25,7 +25,7 @@
       ],
       "item": {"title": "(headline ?? '') != '' ? headline : what",
         "icon": "kind == 'question' ? 'message-question' : kind == 'sign_in' ? 'key' : kind == 'unknown' ? 'help-triangle' : kind == 'enable' ? 'power' : 'send'",
-        "meta": "join(filter([project, who], # != ''), ' · ')", "since": "created_at", "tone": "'muted'"},
+        "meta": "join(filter([project_title ?? project, who], # != ''), ' · ')", "since": "created_at", "tone": "'muted'"},
       "actions": [
         {"verb": "open", "screen": "cockpit", "params": {"focus": "=string(id)"}}
       ]},

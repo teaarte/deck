@@ -122,13 +122,15 @@ type Job struct {
 	Now, NowLabel          string
 }
 
-// RoleWord names a kind of work so that agent work and one answer of a text model read apart.
+// RoleWord names a kind of work in the owner's words, so that agent work and one answer of a text model read apart.
 func RoleWord(role string) string {
-	switch role {
-	case "agent":
-		return "agent, with tools"
-	case "text":
-		return "text, one answer"
+	if w, ok := roleWords[role]; ok {
+		return w
 	}
 	return role
 }
+
+// roleWords are the English words of the kinds of work.
+var roleWords = map[string]string{"agent": "agent, with tools", "text": "text, one answer", "search": "Search the web",
+	"stt": "Speech to text", "tts": "Read text aloud", "image": "Draw pictures", "music": "Make music", "video": "Make videos",
+	"widget": "The look of cards"}

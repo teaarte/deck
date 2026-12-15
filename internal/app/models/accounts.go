@@ -6,10 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"deck2/internal/manifest"
+	"deck2/internal/docs"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
-	"deck2/internal/words"
 )
 
 // label is how a model of the workspace reads to the owner: the name of its account, the model after it when the
@@ -77,7 +76,7 @@ func (s *Service) ledger(ctx context.Context, act registry.Actor, b *Book, out *
 	if !act.OwnerSide() {
 		return l
 	}
-	ws := words.In(lang)
+	titled := docs.Titles(registry.WithLang(ctx, lang), s.St.Q, b.pool.workspace)
 	l.Holders = func(cli, login string) []string {
 		projects, err := s.St.Q.ListWorkspaceProjects(ctx, b.pool.workspace)
 		if err != nil {
@@ -90,8 +89,7 @@ func (s *Service) ledger(ctx context.Context, act registry.Actor, b *Book, out *
 				continue
 			}
 			if declared, denied := po.onLogin(cli, login); declared && !denied {
-				title, _, _ := manifest.Nav(p.Name, po.m, manifest.Words(ws, po.m, lang))
-				titles = append(titles, title)
+				titles = append(titles, titled(p.ID))
 			}
 		}
 		return titles

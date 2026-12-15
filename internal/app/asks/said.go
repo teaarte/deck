@@ -99,11 +99,11 @@ func theirWords(tr func(string) string, why string) string {
 // title or the document it changes, the right in words, and for an outward call where it goes.
 func headline(tr func(string) string, r askView) string {
 	f := r.frozen
-	line := tr(r.What)
+	line, named := tr(r.What), r.titled
 	switch {
 	case f == nil:
 	case r.Diff != "" && len(f.Changes) == 1:
-		line = tr(strings.TrimSuffix(f.Changes[0], " of "+r.Module))
+		line, named = tr(strings.TrimSuffix(f.Changes[0], " of "+r.Module)), false
 	case f.Need != nil && !(registry.IsBuiltin(f.Call.Command) && f.Need.Subject == f.Call.Command):
 		if w := rightWords(tr, *f.Need); w != "" {
 			line += " · " + w
@@ -115,8 +115,11 @@ func headline(tr func(string) string, r askView) string {
 			line = fmt.Sprintf(tr("%s, to %s"), line, host)
 		}
 	}
+	if r.Module != "" && !named {
+		line = lowerFirst(line)
+	}
 	if r.Module != "" {
-		line = cmp.Or(r.moduleTitle, r.Module) + ": " + lowerFirst(line)
+		line = cmp.Or(r.moduleTitle, r.Module) + ": " + line
 	}
 	return untrusted.Short(line, headMax)
 }
@@ -260,7 +263,7 @@ func (s *Service) said(ctx context.Context, q db.Ask, r askView, lang string, wa
 	case ask.KindQuestion:
 		r.Headline = r.What
 	case ask.KindEnable:
-		r.Headline = fmt.Sprintf(tr("Enable %s"), cmp.Or(r.projectTitle, r.Project))
+		r.Headline = fmt.Sprintf(tr("Enable %s"), cmp.Or(r.ProjectTitle, r.Project))
 	case ask.KindSignIn:
 		r.Headline = cmp.Or(r.Where, r.account)
 		if r.Headline != "" {

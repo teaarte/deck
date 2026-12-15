@@ -1302,33 +1302,36 @@ SELECT p.id, p.project_id, p.command, p.kind, p.state, p.provider, p.session_id,
 WHERE p.project_id IN (SELECT id FROM project WHERE workspace_id = ?1)
   AND (CAST(?2 AS INTEGER) = 0 OR p.project_id = CAST(?2 AS INTEGER))
   AND (CAST(?3 AS INTEGER) = 0 OR p.id = CAST(?3 AS INTEGER))
-  AND p.failed = 1 AND p.trial = 0 AND p.dismissed = 0
-  AND p.error_type != 'deck.tools'
-  AND coalesce(p.reopened_at, p.started_at) >= CAST(?4 AS TEXT)
+  AND p.failed = 1 AND p.trial = 0
+  AND (CAST(?4 AS INTEGER) = 1 OR p.dismissed = 0) AND p.error_type != 'deck.tools'
+  AND coalesce(p.reopened_at, p.started_at) >= CAST(?5 AS TEXT)
   AND NOT EXISTS (SELECT 1 FROM process q WHERE q.project_id = p.project_id AND q.command = p.command AND q.id > p.id
     AND q.state = 'done' AND q.not_by_schema = 0 AND q.trial = 0
     AND CASE WHEN json_extract(p.input, '$.record') IS NULL THEN q.input = p.input
       ELSE json_extract(q.input, '$.record') = json_extract(p.input, '$.record') END)
   AND NOT EXISTS (SELECT 1 FROM process f WHERE f.follows_id = p.id
     AND (f.finished_at IS NULL OR f.state = 'done' AND f.not_by_schema = 0))
-ORDER BY p.id DESC LIMIT ?5
+ORDER BY p.id DESC LIMIT ?6
 `
 
 type ListFailedProcessesParams struct {
 	WorkspaceID int64
 	ProjectID   int64
 	ID          int64
+	Closed      int64
 	Since       string
 	Lim         int64
 }
 
-// Failed processes of the week the owner has not closed and no later run made good (of its record or input, or one
-// that follows it), newest first; not trials nor failures for want of deck's tools, which a row of health shows.
+// Failed processes of the week the owner has not closed (closed ones too when asked) and no later run made good (of its
+// record or input, or one that follows it), newest first; not trials nor failures for want of deck's tools, which a row
+// of health shows.
 func (q *Queries) ListFailedProcesses(ctx context.Context, arg ListFailedProcessesParams) ([]Process, error) {
 	rows, err := q.db.QueryContext(ctx, listFailedProcesses,
 		arg.WorkspaceID,
 		arg.ProjectID,
 		arg.ID,
+		arg.Closed,
 		arg.Since,
 		arg.Lim,
 	)

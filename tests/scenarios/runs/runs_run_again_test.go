@@ -29,8 +29,8 @@ func failedFactcheck(t *testing.T) (*harness.Env, int64) {
 	return e, failed
 }
 
-// TestAFailedRunOffersRunAgainFirst: Run again filled, Change the model beside it from the model in force, models under
-// their account; the log asks Deki about the run. spec: SCR-024, MDL-044
+// TestAFailedRunOffersRunAgainFirst: Run again filled, also once closed, Change the model beside it from the model in
+// force, models under their account; the log asks Deki about the run. spec: SCR-024, MDL-044
 func TestAFailedRunOffersRunAgainFirst(t *testing.T) {
 	t.Parallel()
 	e, failed := failedFactcheck(t)
@@ -43,6 +43,12 @@ func TestAFailedRunOffersRunAgainFirst(t *testing.T) {
 	params, _ := model["params"].(map[string]any)
 	if params["model"] != "groq/fact-model" || fmt.Sprint(model["groups"]) != "[groq · paid groq · paid]" {
 		t.Fatalf("the pick starts from the model in force, its models under their account: %+v", model)
+	}
+	// Got it closes the failure on Today; its run still failed, so its page still runs it again.
+	e.Must("deck.process_dismiss", map[string]any{"process": failed}, nil)
+	page = e.View("", "process", map[string]any{"record": failed})
+	if acts := page.Blocks[0].Actions(); len(acts) < 1 || acts[0]["verb"] != "run_again" {
+		t.Fatalf("a failed run the owner closed still offers Run again on its page: %+v", acts)
 	}
 	if page.Shows("gateway") || page.Block("What it asked deck for") == nil {
 		t.Fatalf("the calls of a run are said in plain words")

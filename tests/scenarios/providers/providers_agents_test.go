@@ -132,7 +132,7 @@ func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 		t.Fatalf("the accounts list the connections, the search and whisper of deck too, no card of the agent, and edit each as it is: %+v", order)
 	}
 	if !strings.HasSuffix(accounts["router"].Text, "Key set") || !strings.HasSuffix(accounts["Speech to text"].Text, "No key") ||
-		!strings.HasPrefix(accounts["router"].Text, "deck reaches it itself") {
+		!strings.HasPrefix(accounts["router"].Text, "directly from deck") {
 		t.Fatalf("a connection shows where its models run and whether deck keeps a key of it, never the key: %+v", accounts)
 	}
 }

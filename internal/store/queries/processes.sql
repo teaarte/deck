@@ -400,14 +400,15 @@ WHERE p.parent_id = sqlc.arg(parent_id) ORDER BY p.id;
 
 
 -- name: ListFailedProcesses :many
--- Failed processes of the week the owner has not closed and no later run made good (of its record or input, or one
--- that follows it), newest first; not trials nor failures for want of deck's tools, which a row of health shows.
+-- Failed processes of the week the owner has not closed (closed ones too when asked) and no later run made good (of its
+-- record or input, or one that follows it), newest first; not trials nor failures for want of deck's tools, which a row
+-- of health shows.
 SELECT p.* FROM process p
 WHERE p.project_id IN (SELECT id FROM project WHERE workspace_id = sqlc.arg(workspace_id))
   AND (CAST(sqlc.arg(project_id) AS INTEGER) = 0 OR p.project_id = CAST(sqlc.arg(project_id) AS INTEGER))
   AND (CAST(sqlc.arg(id) AS INTEGER) = 0 OR p.id = CAST(sqlc.arg(id) AS INTEGER))
-  AND p.failed = 1 AND p.trial = 0 AND p.dismissed = 0
-  AND p.error_type != 'deck.tools'
+  AND p.failed = 1 AND p.trial = 0
+  AND (CAST(sqlc.arg(closed) AS INTEGER) = 1 OR p.dismissed = 0) AND p.error_type != 'deck.tools'
   AND coalesce(p.reopened_at, p.started_at) >= CAST(sqlc.arg(since) AS TEXT)
   AND NOT EXISTS (SELECT 1 FROM process q WHERE q.project_id = p.project_id AND q.command = p.command AND q.id > p.id
     AND q.state = 'done' AND q.not_by_schema = 0 AND q.trial = 0

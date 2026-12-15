@@ -80,6 +80,19 @@ func (s *Service) projectsList(ctx context.Context, act registry.Actor, in proje
 	pics, _ := s.St.Q.ListWorkspacePictures(ctx, db.ListWorkspacePicturesParams{WorkspaceID: act.Workspace, Slot: files.CoverSlot})
 	theme := s.Theme(ctx, act.Workspace)
 	needs := s.attention(ctx, act)
+	// A module whose last run failed fails, as Health says, though the owner read the failure.
+	runs, err := s.St.Q.ListLastRunsFailed(ctx, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	if needs == nil {
+		needs = map[string]string{}
+	}
+	for _, r := range runs {
+		if needs[r.Project] != "ask" {
+			needs[r.Project] = "error"
+		}
+	}
 	out := make([]projectView, 0, len(ps))
 	for _, p := range ps {
 		v := s.viewProject(ctx, p, ms[p.ID], failed[p.ID], registry.Lang(ctx))

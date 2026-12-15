@@ -165,8 +165,8 @@ func TestGiveItWorkOffersWorksByTheirTitles(t *testing.T) {
 	}
 }
 
-// TestAddingALoginNamesTheModulesThatWillUseIt: spec: MDL-045, MDL-047. The dialog that adds a login of a CLI names the
-// modules that will work on it by their right on the CLI; a module that declares none or the owner said no to is not named.
+// TestAddingALoginNamesTheModulesThatWillUseIt: spec: MDL-045, MDL-047. Adding a login of a CLI names by title, Deki
+// too, the modules that will work on it by their right on the CLI; one that declares none or was said no to is not named.
 func TestAddingALoginNamesTheModulesThatWillUseIt(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -184,7 +184,7 @@ func TestAddingALoginNamesTheModulesThatWillUseIt(t *testing.T) {
 	add := cardsIn(e, "What to add", dialog(nil))["Claude Code"]
 	named := func(meta string) bool {
 		return strings.HasPrefix(meta, "Modules that will work on it: ") && strings.Contains(meta, "one") &&
-			!strings.Contains(meta, "bare") && !strings.Contains(meta, "held")
+			!strings.Contains(meta, "bare") && !strings.Contains(meta, "held") && strings.Contains(meta, "Deki") && !strings.Contains(meta, "master")
 	}
 	if !named(add.Meta) {
 		t.Fatalf("the kind of account to add names the modules that will work on it: %+v", add)

@@ -214,7 +214,7 @@ func (s *Service) modelsList(ctx context.Context, act registry.Actor, in modelsL
 		case c.Api == "cli":
 			v.Where = tr("the CLI on the subscription")
 		default:
-			v.Where = tr("deck reaches it itself")
+			v.Where = tr("directly from deck")
 		}
 		for _, m := range models {
 			if m.Model.ConnectionID == c.ID {
@@ -555,7 +555,7 @@ func (s *Service) uses(ctx context.Context, act registry.Actor, b *Book, pid int
 		}
 		// The views of cards go to the master's model until the owner picks one.
 		if !slices.ContainsFunc(out.Assignments, func(a assignmentView) bool { return a.Project == "" && a.Role == RoleWidget }) {
-			out.Work = append(out.Work, workView{Kind: "default", Title: manifest.Tr(ws, RoleWidget), Work: b.Grouped(provider.Work{Role: RoleWidget, Choices: b.Agents()})})
+			out.Work = append(out.Work, workView{Kind: "default", Title: manifest.Tr(ws, provider.RoleWord(RoleWidget)), Work: b.Grouped(provider.Work{Role: RoleWidget, Choices: b.Agents()})})
 		}
 	}
 	for name := range s.places(ctx, act.Workspace, b) {

@@ -469,7 +469,7 @@ func TestARunAfterThatDidNotStartLetsItsRecordGo(t *testing.T) {
 }
 
 // TestACallAFailedAgentDidNotHearRunsOnceAfter: an edit joined to a revise that fails before hearing it runs once
-// more with its input; a revise that heard its edits runs nothing more.
+// more with its input, the other unheard edits in its first turn; a revise that heard its edits runs nothing more.
 func TestACallAFailedAgentDidNotHearRunsOnceAfter(t *testing.T) {
 	t.Parallel()
 	started := make(chan struct{}, 4)
@@ -503,13 +503,13 @@ func TestACallAFailedAgentDidNotHearRunsOnceAfter(t *testing.T) {
 	e.WaitState(next, "done")
 	e.App.Runner.Wait()
 	mu.Lock()
-	after := strings.Join(prompts[1:], "\n")
+	after := prompts[1]
 	mu.Unlock()
 	if m := harness.InputOf.FindStringSubmatch(after); m == nil || !strings.Contains(m[1], "the background") {
 		t.Fatalf("the run after takes the last edit as its input: %s", after)
 	}
 	if !strings.Contains(after, "the sky") {
-		t.Fatal("the run after hears the other edit the failed revise missed")
+		t.Fatalf("the run after hears the other edit the failed revise missed in its first turn, so it cannot end first: %s", after)
 	}
 	if runs := runsOfCommand(e, "revise"); len(runs) != 2 {
 		t.Fatalf("one run after for the missed edits: %+v", runs)

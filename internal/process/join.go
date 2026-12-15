@@ -93,11 +93,8 @@ func (r *Runner) again(ctx context.Context, processID int64) {
 		if fs, err := r.st.Q.ListFollowers(ctx, store.ID(p.ID)); err != nil || len(fs) > 0 {
 			return
 		}
-		id, err := r.startAgain(ctx, p)
+		_, err = r.startAgain(ctx, p)
 		if err == nil {
-			if p.Kind == KindAgent {
-				r.passOn(ctx, p.ID, id, r.lastJoined(ctx, p.ID))
-			}
 			return
 		}
 		var n int64
@@ -128,8 +125,8 @@ func (r *Runner) startAgain(ctx context.Context, p db.Process) (int64, error) {
 }
 
 // lastJoined is the call an agent did not hear whose input the run after takes: the newest call, when unheard.
-func (r *Runner) lastJoined(ctx context.Context, processID int64) []db.ProcessRemark {
-	all, err := r.st.Q.ListRemarks(ctx, processID)
+func lastJoined(ctx context.Context, q *db.Queries, processID int64) []db.ProcessRemark {
+	all, err := q.ListRemarks(ctx, processID)
 	if err != nil {
 		return nil
 	}

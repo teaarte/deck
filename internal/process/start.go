@@ -148,14 +148,26 @@ func (r *Runner) Begin(ctx context.Context, projectID int64, m *manifest.Manifes
 		}
 	}
 	if err := r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		if err := r.admitIn(ctx, q, proj, m, cmd, command, at, a, o); err != nil || a.refused != nil || o.closes == nil {
+		if err := r.admitIn(ctx, q, proj, m, cmd, command, at, a, o); err != nil || a.refused != nil {
 			return err
+		}
+		if o.again && at.kind == KindAgent && a.p.ID != 0 {
+			// What the agent before did not hear goes on with its run again, before that run can end.
+			var err error
+			a.moved, err = r.passOnIn(ctx, q, o.Follows, a.p.ID, lastJoined(ctx, q, o.Follows))
+			return err
+		}
+		if o.closes == nil {
+			return nil
 		}
 		return r.closeIn(ctx, q, o.closes, a.p.ID)
 	}); err != nil {
 		return Started{}, err
 	}
 	id, err := r.launch(ctx, projectID, m, cmd, at, a, o)
+	if err == nil && a.moved {
+		_ = r.Deliver(context.WithoutCancel(ctx), id)
+	}
 	return Started{Process: id, Running: a.reused && id != 0, Note: a.same}, err
 }
 
@@ -252,6 +264,8 @@ type admitted struct {
 	remark  int64
 	in      []byte
 	input   map[string]any
+	// moved says messages the process before did not hear went on to this one.
+	moved bool
 }
 
 // admitIn writes the start of a process in a transaction, unless a process of the same call goes already, the call

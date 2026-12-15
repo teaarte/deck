@@ -63,7 +63,9 @@ func TestQuestionAnsweredLive(t *testing.T) {
 // nothing; the answer reaches the master's on_error as data, and deck writes no note of its own. spec: MOD-009
 func TestAnAnswerTheProcessDidNotActOnGoesToTheMaster(t *testing.T) {
 	t.Parallel()
-	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+	// The answer comes while the call still waits, however loaded the machine of the test.
+	live := harness.WithConfig(func(c *app.Config) { c.QuestionWait = 2 * time.Minute })
+	e := harness.New(t, live, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
 		if c.Command() != "collect" {
 			return provider.Result{Text: "On it."}
 		}

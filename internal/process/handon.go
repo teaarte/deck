@@ -174,22 +174,6 @@ func (r *Runner) passOnIn(ctx context.Context, q *db.Queries, from, to int64, to
 	return moved, nil
 }
 
-// passOn is passOnIn in a transaction of its own, then the continuation hears what went on to it.
-func (r *Runner) passOn(ctx context.Context, from, to int64, told []db.ProcessRemark) {
-	var moved bool
-	err := r.st.Tx(ctx, func(ctx context.Context, q *db.Queries) error {
-		var err error
-		moved, err = r.passOnIn(ctx, q, from, to, told)
-		return err
-	})
-	if err != nil {
-		slog.Error("pass the messages of a process on", "process", from, "to", to, "err", err)
-	}
-	if moved {
-		_ = r.Deliver(context.WithoutCancel(ctx), to)
-	}
-}
-
 // handedOn is the process that went on with the work of p after p last started, 0 for none: a running p beside it is
 // what a fall in the middle of a hand-on left before the hand-on was one transaction.
 func (r *Runner) handedOn(ctx context.Context, p db.Process) (int64, error) {

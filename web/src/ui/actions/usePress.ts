@@ -4,7 +4,7 @@ import { Kept } from '../../lib/api';
 import { press, useBlockContext, type Reply } from '../../screen/press';
 import i18n from '../../lib/i18n';
 import { lineOf, outcome } from '../../screen/act';
-import { watchRun } from './pressStore';
+import { tell, watchRun } from './pressStore';
 
 // SAID is how long the line a run answered stays at its button.
 const SAID = 2500;
@@ -12,11 +12,15 @@ const SAID = 2500;
 // Holding is what a press that holds tells the part of the screen it was made in: its call went through.
 export const Holding = createContext<(() => void) | undefined>(undefined);
 
-// ended is how the run a press started ended, while the button stays busy: why it failed, or the line its result says
-// once done (none says nothing); the calls it waits to make come up by themselves, a run that goes on tells nothing.
+// ended is how the run a press started ended, while the button stays busy: why it failed, or its result's line once
+// done; a call that ran no process tells the line it answered on the island, as its button may be gone.
 async function ended(done: Reply): Promise<{ failed: string; said: string }> {
   const started = outcome(done).started;
-  if (!started) return { failed: '', said: '' };
+  if (!started) {
+    const line = (done.result as { line?: unknown } | undefined)?.line;
+    if (typeof line === 'string' && line.trim()) tell(lineOf(line));
+    return { failed: '', said: '' };
+  }
   const end = await watchRun(started);
   if (!end || end.asks.length) return { failed: '', said: '' };
   if (end.state === 'error') return { failed: end.error || i18n.t('the run failed'), said: '' };

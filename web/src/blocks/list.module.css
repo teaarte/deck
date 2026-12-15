@@ -380,14 +380,26 @@ button.pill:hover {
     align-items: center;
   }
 
+  /* The buttons stand at the row's end; details and questions take a line of their own under it. */
   & > .under {
+    display: contents;
+  }
+
+  & > .under > [data-actions] {
     flex: none;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
     justify-content: flex-end;
     max-width: 100%;
-    padding-left: 0;
+    margin-left: auto;
+  }
+
+  & > .under > :not([data-actions]) {
+    flex: 1 0 100%;
+    order: 1;
+    min-width: 0;
+  }
+
+  &[data-marked] > .under > :not([data-actions]) {
+    padding-left: calc(var(--deck-control-sm) + var(--mantine-spacing-xs));
   }
 
   & .body :is(.itemTitle, p) {

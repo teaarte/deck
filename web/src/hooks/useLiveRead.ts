@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { resolve } from '../lib/i18n';
 import { liveRead } from '../lib/live';
 import { onDevice } from '../screen/cache';
 
@@ -8,7 +9,14 @@ import { onDevice } from '../screen/cache';
 const last = new Map<string, unknown>();
 const kept = onDevice<unknown>('frame');
 const KEPT = ['deck.menu_get', 'deck.layout_get'];
-for (const [k, v] of kept) last.set(k, v);
+
+// fits says an answer read in lang names no other language: one that does, read while the language changed, is never
+// kept, as drawn again it would switch the language back.
+const fits = (lang: string, v: unknown) => {
+  const named = (v as { language?: unknown } | null)?.language;
+  return typeof named !== 'string' || !named || resolve(named) === lang;
+};
+for (const [k, v] of kept) if (fits(k.slice(0, k.indexOf(' ')), v)) last.set(k, v);
 
 // useLiveRead is a read of a command kept fresh by liveRead, read anew in another language; it is its last answer in
 // this tab, else initial, until the first answer, and off reads nothing.
@@ -19,8 +27,10 @@ export function useLiveRead<T>(command: string, input: Record<string, unknown>, 
   useEffect(() => {
     if (off) return;
     return liveRead<T>(command, input, (value) => {
-      last.set(key, value);
-      if (KEPT.includes(command)) kept.set(key, value);
+      if (fits(lang, value)) {
+        last.set(key, value);
+        if (KEPT.includes(command)) kept.set(key, value);
+      }
       setData({ key, value });
     });
   }, [key, off]);

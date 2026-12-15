@@ -77,3 +77,67 @@ func TestRealBrowserTodayIsCompact(t *testing.T) {
 		t.Fatalf("the long note wraps to a second line: %d lines", got)
 	}
 }
+
+// failureRow measures the row of a failure on Today: its text at least 40% of the row, its buttons at its end, its
+// Details on a line of its own under the text, at least 44 px tall on a phone.
+const failureRow = `((phone) => {
+	const r = [...` + todayPanel + `.querySelectorAll('[data-item][data-tone="error"]')].find((x) => x.querySelector('[data-details]'));
+	if (!r) return 'no failure row';
+	const o = r.getBoundingClientRect(), head = r.firstElementChild.getBoundingClientRect(), bad = [];
+	const d = r.querySelector('[data-details]').getBoundingClientRect(), a = r.querySelector('[data-actions]').getBoundingClientRect();
+	if (head.width < o.width * 0.4) bad.push('text ' + Math.round(head.width) + ' of ' + Math.round(o.width) + 'px');
+	if (d.top < head.bottom - 0.5 || d.top < a.bottom - 0.5) bad.push('Details beside the text, not under it');
+	if (a.right < o.right - 1) bad.push('buttons ' + Math.round(o.right - a.right) + 'px off the end');
+	if (phone && d.height < 44) bad.push('Details ' + Math.round(d.height) + 'px tall');
+	return bad.join('; ') || 'ok';
+})`
+
+// clipped are the texts of an open dialog cut by its edges or by their own box.
+const clipped = `(() => {
+	const c = document.querySelector('.mantine-Modal-content'), o = c.getBoundingClientRect(), bad = [];
+	for (const x of c.querySelectorAll('h1, h2, h3, h4, p, button, td, th, [data-empty]')) {
+		const b = x.getBoundingClientRect();
+		if (!b.width || !x.offsetParent) continue;
+		if (b.left < o.left - 0.5 || b.right > o.right + 0.5 || b.bottom > o.bottom + 0.5) bad.push('out: ' + x.tagName + ' ' + x.innerText.slice(0, 30) + ' ' + JSON.stringify([b.left, b.right, b.bottom, o.right, o.bottom].map(Math.round)));
+		else if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== 'visible') bad.push('cut: ' + x.tagName + ' ' + x.innerText.slice(0, 30));
+	}
+	return bad.join('; ') || 'ok';
+})()`
+
+// TestRealBrowserTodayFailureRowReads (SCR-023): a failure row on a computer and a phone keeps its text readable, its
+// buttons at its end and its Details under the text; the dialog Done without you cuts no text.
+func TestRealBrowserTodayFailureRowReads(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Project("broken", harness.ScriptManifest("fetch", "", ""))
+	e.SaveScript("broken", "scripts/main.py", "import sys\nprint('the site answered 503 Service Unavailable at every one of three tries', file=sys.stderr)\nsys.exit(3)\n")
+	e.WaitState(e.Start("broken", "fetch", nil), "error")
+	b := Open(t)
+	for _, size := range [][2]int{{1440, 900}, {390, 844}} {
+		b.call("browser_resize", map[string]any{"width": size[0], "height": size[1]})
+		b.Open(e, "#/deck/cockpit")
+		b.until("the failure on Today", todayPanel+`?.querySelector('[data-item][data-tone="error"] [data-details]')`)
+		b.shot("today-failure-" + strconv.Itoa(size[0]))
+		if got := b.eval(failureRow + `(` + strconv.FormatBool(size[0] < 500) + `)`); got != "ok" {
+			t.Errorf("the failure row at %d px: %s", size[0], got)
+		}
+		b.eval(`(` + todayPanel + `.querySelector('[data-dialog-open="changes"]').click(), '')`)
+		b.until("Done without you open", `document.querySelector('.mantine-Modal-content [data-empty]')`)
+		b.shot("done-without-you-" + strconv.Itoa(size[0]))
+		if got := b.eval(clipped); got != "ok" {
+			t.Errorf("Done without you at %d px: %s", size[0], got)
+		}
+		if got := b.eval(`String([...document.querySelectorAll('.mantine-Modal-body :is(h2, h3)')].filter((x) => x.offsetParent && x.innerText.trim() === 'Changes').length)`); got != "0" {
+			t.Errorf("Done without you at %d px says Changes again under its tab: %s", size[0], got)
+		}
+	}
+
+	// Read all says on the island what it read and closed, though its block is gone with its rows. spec: SCR-023
+	e.Must("deck.owner_notify", map[string]any{"project": "broken", "text": "a note"}, nil)
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	b.Open(e, "#/deck/cockpit")
+	b.until("Read all", todayPanel+`?.querySelector('[data-verb="read_all"]') && `+todayPanel+`.innerText.includes('a note')`)
+	b.eval(`(` + todayPanel + `.querySelector('[data-verb="read_all"]').click(), '')`)
+	b.until("the line of what Read all read and closed", `document.querySelector('[data-island-answered]')?.innerText.includes('Notes and changes read: 1; failures closed: 1')`)
+}

@@ -8,7 +8,7 @@ import { glyph } from '../theme/scales';
 
 // failsLine says how a module's runs fail: what failed, and how many times when more than once.
 export const failsLine = (t: TFunction, fails: NonNullable<MenuEntry['fails']>) => fails.times > 1
-  ? t('{{what}} failed {{n}} times', { what: fails.title, n: fails.times })
+  ? t('{{what}} failed {{count}} times', { what: fails.title, count: fails.times })
   : t('{{what}} failed', { what: fails.title });
 
 // NavStatus shows what a project is busy with: failing health, questions to the owner, running processes; each an icon

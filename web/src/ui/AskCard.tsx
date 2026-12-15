@@ -4,10 +4,10 @@ import { IconClock, IconDots, IconHandStop } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useClock } from '../hooks/useClock';
 import type { Action, ChatValue, Question } from '../lib/catalog.gen';
-import { createStore, useStore } from '../lib/store';
 import { ActionButton } from './actions/ActionButton';
 import { choices } from './actions/ActionInput';
 import { Failed } from './actions/Failed';
+import { tell } from './actions/pressStore';
 import { Holding, usePress } from './actions/usePress';
 import { actionKeys, useVisibleActions } from './actions/useVisibleActions';
 import { Deadline } from './Deadline';
@@ -19,10 +19,6 @@ import { glyph } from '../theme/scales';
 // it: heading names its kind, count how many asks of one subject it answers, questions those a module's question picks from.
 export type Ask = NonNullable<ChatValue['asks']>[number] & { heading?: string; count?: number; in_view?: number; questions?: Question[] | null };
 
-// answered counts the asks the owner's presses answered on this page, for the island's short sign. spec: SCR-041
-const answered = createStore(0);
-export const said = () => answered.set(answered.get() + 1);
-export const useAnswered = () => useStore(answered);
 
 // AskCard is the one card of an ask in the island, Today and the chat: heading, headline, why, mechanics under details,
 // a question's choices, its in_view buttons and Details in view, the rest and Later in its menu. spec: SCR-041
@@ -36,7 +32,7 @@ export function AskCard({ ask, onGone, className, ...attrs }: { ask: Ask; onGone
   if (gone) return null;
   const aside = () => { setGone(true); onGone?.(); };
   // Only an answer counts as said; Later sets the ask aside. spec: SCR-041
-  const go = () => { said(); aside(); };
+  const go = () => { tell(); aside(); };
   const later = ask.actions.find((a) => a.role === 'aside');
   const keys = actionKeys(acts);
   const shown = ask.in_view ?? 2;

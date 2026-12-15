@@ -95,3 +95,57 @@ func TestRealBrowserRussianTodayAndChat(t *testing.T) {
 		t.Errorf("a button reached by the keyboard shows its ring: %s", got)
 	}
 }
+
+// TestRealBrowserLanguageBackKeepsTheClient: Russian then English leaves the client drawn, also after a reload, and a
+// device that kept the menu read while the language changed draws it, not a blank page.
+func TestRealBrowserLanguageBackKeepsTheClient(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	b := Open(t)
+	b.Open(e, "#/")
+	drawn := func(lang string) string {
+		return `document.documentElement.lang === '` + lang + `' && document.querySelector('[data-dock] [data-dock-deki]')`
+	}
+	b.until("the client in English", drawn("en"))
+	b.eval(`(location.hash = '#/deck/settings?tab=Look', '')`)
+	b.call("browser_run_code_unsafe", map[string]any{"code": `async (page) => { const at = page.locator('[data-table] tr', { hasText: 'Language of the interface' }).locator('[data-pick]');
+		await at.click(); await page.locator('[role=option][value="ru"]:visible').click(); }`})
+	b.until("the client in Russian", drawn("ru"))
+	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "en"}, nil)
+	b.until("the client in English again", drawn("en"))
+	b.open(b.base + "/#/")
+	b.until("the client in English after a reload", drawn("en"))
+
+	// The menu of each language kept as read while the language changed, naming the other one.
+	b.until("the menu kept on the device", `(localStorage.getItem('deck-kept-frame') ?? '').includes('en deck.menu_get')`)
+	b.eval(`(() => { const kept = JSON.parse(localStorage.getItem('deck-kept-frame')), menu = kept.find(([k]) => k.startsWith('en deck.menu_get'))[1];
+		localStorage.setItem('deck-kept-frame', JSON.stringify([...kept.filter(([k]) => !k.includes('deck.menu_get')),
+			['en deck.menu_get{}', { ...menu, language: 'ru' }], ['ru deck.menu_get{}', { ...menu, language: 'en' }]])); return '' })()`)
+	b.open(b.base + "/#/")
+	b.until("the client in English with the menus of a change kept", drawn("en"))
+	time.Sleep(time.Second)
+	if got := b.eval(`String(!!document.querySelector('[data-dock] [data-dock-deki]')) + ' ' + document.documentElement.lang`); got != "true en" {
+		t.Errorf("the client a second after it drew: %s", got)
+	}
+}
+
+// TestRealBrowserRussianCountsFailuresInTheirPluralForm: in Russian a module's card says how many runs failed in the
+// plural form of their number.
+func TestRealBrowserRussianCountsFailuresInTheirPluralForm(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.setting_set", map[string]any{"name": "language", "value": "ru"}, nil)
+	e.Project("broken", harness.ScriptManifest("fetch", "", ""))
+	e.SaveScript("broken", "scripts/main.py", "import sys\nsys.exit(3)\n")
+	for range 4 {
+		e.WaitState(e.Start("broken", "fetch", nil), "error")
+	}
+	b := Open(t)
+	b.Open(e, "#/")
+	b.until("the card's failures", `document.querySelector('[data-card-fails="4"]')`)
+	if got := b.eval(`document.querySelector('[data-card-fails="4"]').innerText.trim()`); !strings.HasSuffix(got, ": упало 4 раза") {
+		t.Errorf("the card says four failures in Russian: %q", got)
+	}
+}

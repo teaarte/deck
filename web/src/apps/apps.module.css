@@ -316,10 +316,10 @@
   box-shadow: var(--mantine-shadow-md);
 }
 
-/* A module's menu in an opened folder stands in its item's corner, clear of its icon. */
+/* A module's menu in an opened folder stands under its name, clear of its icon. */
 .opened .cardMenu {
-  top: 0;
-  right: 0;
+  position: static;
+  box-shadow: none;
 }
 
 /* A module's state on its card: what fails, waits and runs, now or next, else that nothing is new. */

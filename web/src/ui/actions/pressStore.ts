@@ -6,6 +6,12 @@ import type { ProcessGet } from '../../lib/frame.gen';
 import { createStore, useStore } from '../../lib/store';
 import type { Ask } from '../AskCard';
 
+// told is what the island's pill says a moment after a press: that an ask was answered, or the line a call answered
+// with; n counts the presses that told it. spec: SCR-041, SCR-023
+const told = createStore({ n: 0, line: '' });
+export const tell = (line = '') => told.set({ n: told.get().n + 1, line });
+export const useTold = () => useStore(told);
+
 // pressed are the asks the runs of the owner's presses made, which the island opens by itself. spec: SCR-041
 const pressed = createStore<number[]>([]);
 

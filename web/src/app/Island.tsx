@@ -10,9 +10,9 @@ import { usePhone } from '../hooks/usePhone';
 import { useWidget } from '../lib/widget';
 import { ActionButton } from '../ui/actions/ActionButton';
 import { Failed } from '../ui/actions/Failed';
-import { AskCard, said, useAnswered, type Ask } from '../ui/AskCard';
+import { AskCard, type Ask } from '../ui/AskCard';
 import { NamedIcon } from '../ui/NamedIcon';
-import { taken, usePressed } from '../ui/actions/pressStore';
+import { taken, tell, usePressed, useTold } from '../ui/actions/pressStore';
 import { usePress } from '../ui/actions/usePress';
 import { tally } from '../lib/tally';
 import s from './island.module.css';
@@ -164,15 +164,15 @@ export function Island() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // An answer the owner's press gave leaves a short sign on the pill. spec: SCR-041
-  const answers = useAnswered();
+  // An answer the owner's press gave, or the line a call answered with, leaves a short sign on the pill. spec: SCR-041
+  const told = useTold();
   const [sign, setSign] = useState(false);
   useEffect(() => {
-    if (!answers) return;
+    if (!told.n) return;
     setSign(true);
     const t = setTimeout(() => setSign(false), SIGN);
     return () => clearTimeout(t);
-  }, [answers]);
+  }, [told.n]);
   const line = note ? note.title : SAID.has(state) ? parts.line : undefined;
   // Allow all allows once every request the stack holds; those a press may not answer stay. spec: SCR-041
   const all = actions.find((x) => x.role === 'all');
@@ -186,7 +186,7 @@ export function Island() {
           <button type="button" className={s.pill} onClick={press} aria-expanded={!calls.length && words ? undefined : unfolded || open}
             aria-label={label} data-island-pill>
             {!unfolded && <span className={s.dot} data-state={state} aria-hidden />}
-            {sign ? <span className={s.line} data-island-answered><IconCheck {...glyph('xs')} aria-hidden /> {t('Answered')}</span>
+            {sign ? <span className={s.line} role="status" data-island-answered={told.line}><IconCheck {...glyph('xs')} aria-hidden /> {told.line || t('Answered')}</span>
               : !unfolded && line && <span className={s.line} data-island-line>{line}</span>}
             {count > 0 ? <span key={pulse} className={s.count} data-island-count data-pulse={pulse || undefined}>{count}</span> : <TodayDate />}
           </button>
@@ -216,7 +216,7 @@ export function Island() {
 function AllowAll({ act, count, params, onGone }: { act: Action; count: number; params: Record<string, unknown>; onGone: (ids: number[]) => void }) {
   const { t } = useTranslation();
   const went = (r: Reply) => {
-    said();
+    tell();
     onGone((r.result as { answered?: number[] } | undefined)?.answered ?? []);
   };
   return (

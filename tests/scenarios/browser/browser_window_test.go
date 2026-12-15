@@ -3,7 +3,6 @@ package browser
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -109,10 +108,8 @@ func TestRealBrowserAWindowNeverScrolls(t *testing.T) {
 		t.Errorf("a screen's dialog is wide and does not scroll: %+v", w)
 	}
 	// The scroller keeps room at its edge, so a first glyph and a focus ring there are not cut. spec: SCR-017
-	room := b.eval(`(() => { const s = document.querySelector('[data-dialog="short"] [data-window-scroll]'), f = s.firstElementChild;
-		return String(f ? f.getBoundingClientRect().left - s.getBoundingClientRect().left : -1) })()`)
-	if v, err := strconv.ParseFloat(room, 64); err != nil || v < 1 {
-		t.Errorf("a dialog's first glyph stands inside its scroller, not at its cut edge: %s", room)
+	if got := b.eval(firstGlyph); got != "ok" {
+		t.Errorf("a dialog's first glyph stands inside what clips it: %s", got)
 	}
 	b.call("browser_press_key", map[string]any{"key": "Escape"})
 	b.until("the form's window closed", `!document.querySelector('[data-dialog="short"] .mantine-Modal-content')`)
@@ -327,5 +324,50 @@ func TestRealBrowserADialogOpensAtOnce(t *testing.T) {
 	readsOf()
 	if got := b.eval(`String(!location.hash.includes('pick=') && !location.hash.includes('dialog=') && document.contains(window.__mark))`); got != "true" || reads.Whole != 0 {
 		t.Errorf("closed, its params leave the address and the screen is not read again: %s %s %+v", got, b.eval(`location.hash`), reads)
+	}
+}
+
+// firstGlyph measures the ink of the first letter of the open dialog's first line, by the font it is drawn in, against
+// the left edge of each box around it that clips: "ok", or where it is cut.
+const firstGlyph = `(() => {
+	const c = document.querySelector('.mantine-Modal-content [data-window-scroll]');
+	if (!c) return 'no dialog';
+	const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.textContent.trim() && n.parentElement.offsetParent ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+	const n = w.nextNode();
+	if (!n) return 'no text';
+	const at = n.textContent.search(/\S/), r = document.createRange();
+	r.setStart(n, at);
+	r.setEnd(n, at + 1);
+	const box = r.getBoundingClientRect(), st = getComputedStyle(n.parentElement), ctx = document.createElement('canvas').getContext('2d');
+	ctx.font = st.font;
+	const m = ctx.measureText(n.textContent[at]), x0 = box.left - Math.max(0, m.actualBoundingBoxLeft);
+	const y0 = box.top + (box.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
+	const said = n.textContent.trim().slice(0, 20) + ': its ink at ' + x0.toFixed(1) + ',' + y0.toFixed(1);
+	for (let x = n.parentElement; x && x !== document.body; x = x.parentElement) {
+		const cs = getComputedStyle(x);
+		if (cs.overflowX === 'visible' && cs.clipPath === 'none') continue;
+		const o = x.getBoundingClientRect(), left = o.left + x.clientLeft, top = o.top + x.clientTop, rad = parseFloat(cs.borderTopLeftRadius) || 0;
+		if (x0 < left - 0.25) return said + ' left of ' + x.className + ' at ' + left.toFixed(1);
+		// A rounded corner clips what stands in it outside its arc.
+		const cx = o.left + rad, cy = o.top + rad;
+		if (rad > 0 && x0 < cx && y0 < cy && Math.hypot(cx - x0, cy - y0) > rad + 0.25) return said + ' outside the rounded corner of ' + x.className;
+	}
+	return 'ok';
+})()`
+
+// TestRealBrowserDialogsCutNoFirstGlyph (SCR-017): the first letter of deck's own dialogs stands whole inside what clips it.
+func TestRealBrowserDialogsCutNoFirstGlyph(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1440, "height": 900})
+	for _, at := range []string{"tab=Models&dialog=account", "tab=Models&dialog=assign", "tab=Devices&dialog=pair"} {
+		b.Open(e, "#/deck/settings?"+at)
+		b.until(at+" open", `document.querySelector('.mantine-Modal-content [data-window-scroll]')?.innerText.trim()`)
+		b.shot("first-glyph-" + strings.ReplaceAll(at, "&", "-"))
+		if got := b.eval(firstGlyph); got != "ok" {
+			t.Errorf("%s: %s", at, got)
+		}
 	}
 }

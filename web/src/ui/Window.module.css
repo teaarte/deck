@@ -44,8 +44,9 @@
   gap: var(--mantine-spacing-xs);
 }
 
-/* The blocks of a window stand on it bare, with no card of their own. */
+/* The blocks of a window stand on it bare, with no card of their own: no corner of a card clips a first glyph. */
 .scroll :global([data-block]) {
+  --surface-radius: 0;
   padding: 0;
   border-radius: 0;
 }

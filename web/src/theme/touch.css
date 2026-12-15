@@ -17,7 +17,7 @@
 
 /* On a phone the buttons of a compact line, as Today's rows, take a finger too. spec: SCR-023 */
 @media (max-width: 48em) {
-  [data-item][data-compact] [data-actions] :is(.mantine-Button-root, .mantine-ActionIcon-root) {
+  [data-item][data-compact] :is([data-actions] :is(.mantine-Button-root, .mantine-ActionIcon-root), [data-details]) {
     min-height: calc(44px);
   }
 

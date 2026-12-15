@@ -420,6 +420,9 @@ func (r *renderer) list(b manifest.Block, items []map[string]any, out protocol.D
 			case key == "details" && !isText:
 				b, _ := json.MarshalIndent(v, "", "  ")
 				line.Details = string(b)
+			case key == "icon" || key == "logo":
+				// A name of an icon or a logo, not a word: never translated.
+				*said[key] = fmt.Sprint(v)
 			default:
 				t := fmt.Sprint(r.phrased(e, r.word(r.worded(b.Source, e, b.Filter), v)))
 				if key == "details" {

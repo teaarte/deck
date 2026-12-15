@@ -113,6 +113,12 @@ func TestRealBrowserAFolderNamesItselfAfterItsFirstModule(t *testing.T) {
 	if got := b.eval(`document.querySelectorAll('[data-folder-open] [data-folder-item] button').length + ' ' + document.querySelectorAll('[data-folder-open] [data-card-menu]').length`); got != "2 2" {
 		t.Fatalf("a module in the opened folder has one button, its menu: %s", got)
 	}
+	if got := b.eval(`[...document.querySelectorAll('[data-folder-open] [data-folder-item]')].map((x) => {
+		const m = x.querySelector('[data-card-menu]').getBoundingClientRect(), i = x.firstElementChild.getBoundingClientRect();
+		return m.right <= i.left || m.left >= i.right || m.bottom <= i.top || m.top >= i.bottom ? '' : x.dataset.folderItem + ' menu over its icon';
+	}).filter(Boolean).join('; ') || 'ok'`); got != "ok" {
+		t.Errorf("an opened folder's menus stand clear of the icons: %s", got)
+	}
 	b.shot("folder-named-open")
 	b.eval(`(document.querySelector('[data-folder-open] [data-card-menu="alpha"]').click(), '')`)
 	b.until("the module's menu: take out and pin", `document.querySelector('[data-card-menu-list="alpha"] [data-out="alpha"]') && document.querySelector('[data-card-menu-list="alpha"] [data-card-pin="alpha"]')`)

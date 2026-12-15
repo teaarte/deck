@@ -1892,5 +1892,5 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   setting and sets only a module's daily budgets (`budget_tokens`, `budget_usd`); `settings_list` with `project` lists
   only those. The update removed every module's own term (`keep_undo_days`, `keep_trigger_runs`, `keep_deleted_days`,
   `keep_topics_days`, `keep_runs_days`, `keep_transcripts_days`, `keep_caches_days` set for one module); what a module
-  kept longer than the workspace's term goes at the next daily keep. Modules: a script or prompt that sets or reads a
-  term of keeping for one module sets or reads the workspace's instead.
+  kept longer than the workspace's term goes at the next daily keep.
+  Modules: a script or prompt that sets or reads a term of keeping for one module sets or reads the workspace's instead.

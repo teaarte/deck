@@ -20092,11 +20092,11 @@
             "type": "string"
           },
           "value": {
-            "description": "Its new value; for a module, empty takes it back to the workspace's",
+            "description": "Its new value; for a module's budget, empty takes it off",
             "type": "string"
           },
           "project": {
-            "description": "A module whose own term of keeping or daily budget this is; the workspace's without one",
+            "description": "A module whose daily budget this is; the workspace's without one",
             "format": "project",
             "type": "string"
           }
@@ -20130,7 +20130,7 @@
             "type": "string"
           },
           "project": {
-            "description": "A module, for its terms of keeping",
+            "description": "A module, for its daily budgets",
             "format": "project",
             "type": "string"
           },

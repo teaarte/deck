@@ -73,10 +73,6 @@ func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in conn
 			return nil, err
 		}
 	}
-	if in.API == "raw" {
-		// A service's own API lists no models to check a key by.
-		return map[string]any{"connection": in.Name, "key": in.Key != ""}, nil
-	}
 	c, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Name})
 	if err != nil {
 		return nil, err
@@ -91,6 +87,11 @@ func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in conn
 // checkKey reads a key connection's list of models, keeping a read or a refused key as the verdict of its card, and
 // says it in the owner's words; a key a list does not need is checked by its provider's path, else by a first call.
 func (s *Service) checkKey(ctx context.Context, workspace int64, c db.Connection) (string, error) {
+	if c.Api == "raw" {
+		// A service's own API lists no models to check a key by.
+		line := fmt.Sprintf("%s has no check of its own: its next work shows whether it answers", s.Name(ctx, workspace, c.Name))
+		return manifest.TrText(words.In(registry.Lang(ctx)), line), nil
+	}
 	status, err := 0, error(nil)
 	check := keyCheck(c.Url)
 	if check != "" {

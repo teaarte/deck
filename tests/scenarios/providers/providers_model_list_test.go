@@ -122,6 +122,33 @@ func TestAKeyAListDoesNotNeedIsCheckedByItsPath(t *testing.T) {
 	}
 }
 
+// TestAServicesOwnAPIIsNotCheckedByAList: a raw service lists no models, so neither its add nor its Check reads one
+// nor marks its key. spec: MDL-045, DMDL-029
+func TestAServicesOwnAPIIsNotCheckedByAList(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, _ *http.Request, _ int) {
+		w.WriteHeader(http.StatusUnauthorized)
+	})
+	e := harness.New(t)
+	var added struct{ Line string }
+	e.Must("deck.connection_set", map[string]any{"name": "svc", "api": "raw", "url": svc.URL + "/api", "key": "sk-svc"}, &added)
+	var checked struct{ Line string }
+	e.Must("deck.provider_check", map[string]any{"provider": "svc"}, &checked)
+	for _, line := range []string{added.Line, checked.Line} {
+		if !strings.Contains(line, "has no check of its own") {
+			t.Fatalf("a raw service says it has no check of its own: add %q, check %q", added.Line, checked.Line)
+		}
+	}
+	if seen := svc.Requests(); len(seen) != 0 {
+		t.Fatalf("deck asked a raw service nothing to check it: %+v", seen)
+	}
+	for _, r := range e.Health() {
+		if r.Subject == "key:svc" {
+			t.Fatalf("a raw service's key is not judged by a list: %+v", r)
+		}
+	}
+}
+
 // TestAddAModelPicksFromTheProvidersList: Add a model offers the models its account lists, of the chosen kind, and
 // leaves the id typed for a provider that lists none. spec: MDL-045, DMDL-029
 func TestAddAModelPicksFromTheProvidersList(t *testing.T) {

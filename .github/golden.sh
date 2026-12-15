@@ -119,6 +119,28 @@ flows=(
   TestRealBrowserTheIslandRowHasOneSizePerLevel         # the row of what runs has one size a level
   TestRealBrowserTheLogAttachesAFile                    # the clip under a log attaches a file
   TestRealBrowserTheLookOffersDeki                      # the Look's buttons open the chat with their draft
+  TestRealBrowserABarChartDrawsBars                     # a bar chart draws its bars and its days
+  TestRealBrowserACardWithNoDataShowsItsState           # a card with no data says its state
+  TestRealBrowserADialogKeepsItsDraftButNoSecret        # a dialog keeps its draft, never a secret
+  TestRealBrowserAFilterSaysItsValuesAsTheTable         # a filter says its values as the table does
+  TestRealBrowserAFolderNamesItselfAfterItsFirstModule  # a folder takes the name of its first module
+  TestRealBrowserAModuleTakesATask                      # a module takes a task from its card
+  TestRealBrowserAStatWithNoIconDrawsNoTile             # a stat with no icon draws no tile
+  TestRealBrowserAWallpaperUploadsByThePicker           # a wallpaper uploads by the browser's picker
+  TestRealBrowserAnAccountRenamesInPlace                # an account renames in place
+  TestRealBrowserAnEntityCardIsOneComponent             # every entity is one card with its actions
+  TestRealBrowserArrangingMovesNoCard                   # arranging moves no card by itself
+  TestRealBrowserBackOnAPhone                           # Back on a phone returns where it came from
+  TestRealBrowserBackReturnsWhereTheOwnerCameFrom       # Back returns where the owner came from
+  TestRealBrowserDekisHeadSaysItsNameOnce               # Deki's head says its name once
+  TestRealBrowserFailedRunsOpenHealth                   # failed runs open Health
+  TestRealBrowserFallbacksAreTheChain                   # fallbacks are the chain in order
+  TestRealBrowserFiltersFoldUnderMore                   # filters fold under More, set ones stand as chips
+  TestRealBrowserLookSetsTheRoundness                   # the Look slides the theme's roundness
+  TestRealBrowserSpendWithNothingPaidDrawsNoChart       # Spend with nothing paid draws no chart
+  TestRealBrowserTheFirstFiveMinutes                    # an empty deck to Deki's first answer by presses
+  TestRealBrowserTheIslandAnswersWithTheChoices         # the island answers with the choices
+  TestRealBrowserTheIslandOpensAddAnAccount             # the island opens Add an account
 )
 pkg=./tests/scenarios/browser
 all=$(IFS='|'; echo "${flows[*]}")

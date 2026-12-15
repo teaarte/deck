@@ -10300,6 +10300,9 @@
               },
               "type": "array"
             },
+            "hint": {
+              "type": "string"
+            },
             "kind": {
               "enum": [
                 "provider",
@@ -10384,6 +10387,9 @@
                 "search",
                 "widget"
               ],
+              "type": "string"
+            },
+            "says": {
               "type": "string"
             },
             "seen": {

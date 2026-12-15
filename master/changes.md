@@ -1904,6 +1904,12 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   text; no write holds it, so `deck.health_mark_seen` refuses it, and it goes once a run of the module is done.
   A read of `deck.health_list` follows the topic `processes`. A broken manifest keeps its subject `project:<project>`.
   Modules: nothing.
+- 2026-12-15: a row of `deck.health_list` that is not ok gives `says`, what it means in the owner's words ("Share
+  cannot run"), and `hint`, what to do; its `error` and `text` are the details. A module whose check fails gives a row of
+  kind `project` and subject `checks:<project>`, read or not, as one whose last run failed does. `deck.menu_get`'s
+  `errors` of a module and the state of `deck.projects_list` count its checks that fail now, read or not; a request of a
+  call waiting for the owner closes as refused once the owner says no, not to ask again, to a right it needs.
+  Modules: nothing.
 - 2026-12-15: `deck.processes_list` takes `state: "failed"` for every failed run: failed, cut by a restart or done off
   its schema, trials and runs that lacked deck's tools too, which `deck.health_list` leaves out of a module failing.
   Modules: nothing.

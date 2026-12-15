@@ -3,6 +3,7 @@ package health
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -195,6 +196,62 @@ func Manifest(project string) string { return OfProject + ":" + project }
 
 // LastRun is the subject of a module whose last run failed, a row deck's Health lists and no write holds.
 func LastRun(project string) string { return "run:" + project }
+
+// Checks is the subject of a module whose checks fail, a row deck's Health lists and no write holds.
+func Checks(project string) string { return "checks:" + project }
+
+// Failing counts the failing checks of each project of a workspace, read or not: a check that fails is so now.
+func Failing(ctx context.Context, q *db.Queries, workspace int64) (map[string]int64, error) {
+	rows, err := q.ListHealth(ctx, store.ID(workspace))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]int64{}
+	for _, r := range rows {
+		if r.Project != "" && r.Health.Status == Error {
+			out[r.Project]++
+		}
+	}
+	return out, nil
+}
+
+// Says is what a failing check means for the owner by its kind, naming what it checks.
+func Says(kind, subject, title string) string {
+	switch kind {
+	case OfProvider, OfModel:
+		return fmt.Sprintf("The model %s does not answer", title)
+	case OfAgent:
+		return fmt.Sprintf("The agent %s does not work", title)
+	case OfCommand:
+		return fmt.Sprintf("%s cannot run", title)
+	case OfTrigger:
+		return fmt.Sprintf("The schedule of %s did not start", title)
+	case OfSecret:
+		return fmt.Sprintf("The secret %s is not set", title)
+	case OfUndo:
+		return fmt.Sprintf("An undo of a change of %s failed", title)
+	case OfScreen:
+		return fmt.Sprintf("A block of the screen %s is broken", title)
+	}
+	return fmt.Sprintf("The check %s fails", subject)
+}
+
+// Hint says what to do about a failing check by its kind.
+func Hint(kind string) string {
+	switch kind {
+	case OfProvider, OfModel:
+		return "Check it again, or change the model"
+	case OfTrigger:
+		return "Run it again"
+	case OfSecret:
+		return "Set it"
+	case OfUndo:
+		return "Return the document from its history"
+	case OfScreen:
+		return "Open the screen: the block says what to do"
+	}
+	return "See the details, or ask Deki"
+}
 
 // Undo is the subject of the last failed undo of a change of a project.
 func Undo(project string) string { return OfUndo + ":" + project }

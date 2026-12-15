@@ -174,7 +174,7 @@ func TestHealthSaysWhoIsOnAFailureTruthfully(t *testing.T) {
 	if err := json.Unmarshal(e.ScreenBlock("news", "settings", "Checks", map[string]any{"tab": "Health"})["items"], &checks); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(checks, func(it harness.ListItem) bool { return it.Title == "Sum up a day" }) ||
+	if !slices.ContainsFunc(checks, func(it harness.ListItem) bool { return it.Title == "Sum up a day cannot run" }) ||
 		slices.ContainsFunc(checks, func(it harness.ListItem) bool { return strings.Contains(it.Title, "news.") }) {
 		t.Fatalf("a module's Health names a failing check by its work's title, not its subject: %+v", checks)
 	}

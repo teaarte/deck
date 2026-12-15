@@ -70,6 +70,11 @@ func TestACardWithNoDataGivesItsStateLine(t *testing.T) {
 	if news.Fails == nil || news.Fails.Times != 3 || news.Fails.Title != "Fetch" || failed != 1 || root() != "empty" {
 		t.Fatalf("after Read all the card still says how its runs fail, and Health's tab counts it: %+v, %d", news, failed)
 	}
+	// One more failure after Read all counts with the three before it, as the runs do.
+	e.WaitState(e.Start("news", "fetch", nil), "error")
+	if news, _ = menu(); news.Fails == nil || news.Fails.Times != 4 {
+		t.Fatalf("a failure after Read all adds to the runs that failed in a row: %+v", news.Fails)
+	}
 
 	e.Must("deck.record_upsert", map[string]any{"project": "news", "collection": "news", "records": harness.Jsonl(map[string]any{"title": "Rain"})}, nil)
 	if s := root(); s != "ready" {

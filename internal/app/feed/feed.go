@@ -380,11 +380,11 @@ func (s *Service) failures(ctx context.Context, act registry.Actor, in feedListI
 		h := fnv.New32a()
 		h.Write([]byte(c.Project + "\x00" + c.Subject))
 		out = append(out, feedView{ID: -(int64(1)<<40 + int64(h.Sum32())), Kind: FeedFailure, Project: c.Project, Author: "deck",
-			Text: named(ws, manifest.TrText(ws, failingCheck(c.Kind, c.Subject, c.Title))), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
+			Text: named(ws, manifest.TrText(ws, health.Says(c.Kind, c.Subject, c.Title))), Buttons: []manifest.Press{}, CreatedAt: c.UpdatedAt,
 			Error: c.Error, Check: c.Subject, DeckScreen: true, SelfCheck: c.SelfCheck, Role: c.Role, Command: c.Command,
 			Model: c.Model, Choices: c.Choices, ChoiceGroups: c.ChoiceGroups, ChoiceOptions: options(c.Choices, c.ChoiceLabels), Trigger: c.Trigger,
 			Open:    manifest.Open("settings", 0).With(map[string]any{"tab": "Health"}),
-			Hint:    named(ws, manifest.TrText(ws, checkHint(c.Kind))),
+			Hint:    named(ws, manifest.TrText(ws, health.Hint(c.Kind))),
 			Running: c.Trigger != 0 && slices.ContainsFunc(open, func(o db.Process) bool { return o.TriggerID.Int64 == c.Trigger })})
 	}
 	return out, nil
@@ -425,44 +425,6 @@ var runHints = map[string]string{
 // failedRunHint is the hint of a failed run by the type of its failure.
 func failedRunHint(errorType string) string {
 	return cmp.Or(runHints[errorType], "The run failed: run it again")
-}
-
-// checkHint says what to do about a failing check by its kind.
-func checkHint(kind string) string {
-	switch kind {
-	case "provider", "model":
-		return "Check it again, or change the model"
-	case "trigger":
-		return "Run it again"
-	case "secret":
-		return "Set it"
-	case health.OfUndo:
-		return "Return the document from its history"
-	case health.OfScreen:
-		return "Open the screen: the block says what to do"
-	}
-	return "See the details, or ask Deki"
-}
-
-// failingCheck says what a failing check means for the owner by its kind, naming what it checks.
-func failingCheck(kind, subject, title string) string {
-	switch kind {
-	case "provider", "model":
-		return fmt.Sprintf("The model %s does not answer", title)
-	case "agent":
-		return fmt.Sprintf("The agent %s does not work", title)
-	case "command":
-		return fmt.Sprintf("%s cannot run", title)
-	case "trigger":
-		return fmt.Sprintf("The schedule of %s did not start", title)
-	case "secret":
-		return fmt.Sprintf("The secret %s is not set", title)
-	case health.OfUndo:
-		return fmt.Sprintf("An undo of a change of %s failed", title)
-	case health.OfScreen:
-		return fmt.Sprintf("A block of the screen %s is broken", title)
-	}
-	return fmt.Sprintf("The check %s fails", subject)
 }
 
 type feedUndoIn struct {

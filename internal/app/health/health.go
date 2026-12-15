@@ -16,6 +16,7 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
@@ -42,6 +43,9 @@ type healthRow struct {
 	SelfCheck bool `json:"self_check"`
 	// Seen marks a failing check the owner read since it last changed.
 	Seen bool `json:"seen"`
+	// Says is what a row not ok means for the owner, Hint what to do about it; Error and Text are its details.
+	Says string `json:"says,omitempty"`
+	Hint string `json:"hint,omitempty"`
 	// Kind is what the row is of, the start of its subject: provider, model, command, trigger, secret, ….
 	Kind kind `json:"kind"`
 	// named is the name the owner gave the account the row names, read with the row.
@@ -84,13 +88,13 @@ func (s *Service) shown(ctx context.Context, act registry.Actor, in healthListIn
 	if err != nil || in.Machine {
 		return vs, err
 	}
-	failed, err := s.lastRunsFailed(ctx, act, in.Project, vs)
+	failed, err := s.modulesFailing(ctx, act, in.Project, vs)
 	return append(failed, vs...), err
 }
 
-// lastRunsFailed are the modules whose last run failed as failing checks, by their titles, those of one project
+// modulesFailing are the modules whose last run failed or whose check fails, by their titles, those of one project
 // for project; read all closes the failures, not this. spec: SCR-031
-func (s *Service) lastRunsFailed(ctx context.Context, act registry.Actor, project string, have []healthView) ([]healthView, error) {
+func (s *Service) modulesFailing(ctx context.Context, act registry.Actor, project string, have []healthView) ([]healthView, error) {
 	runs, err := s.St.Q.ListLastRunsFailed(ctx, act.Workspace)
 	if err != nil {
 		return nil, err
@@ -106,6 +110,26 @@ func (s *Service) lastRunsFailed(ctx context.Context, act registry.Actor, projec
 		out = append(out, healthView{healthRow: healthRow{Subject: health.LastRun(r.Project), Project: r.Project, Status: health.Error,
 			Error: manifest.Tr(ws, "Its last run failed"), Text: manifest.TrText(ws, r.Error), UpdatedAt: r.FinishedAt, Title: title,
 			Kind: health.OfProject}})
+	}
+	// A module whose check fails fails now too, read or not. spec: SCR-023
+	titled, at := docs.Titled(ctx, s.St.Q, act.Workspace), map[string]int{}
+	for _, v := range have {
+		broken := health.Manifest(v.Project)
+		if v.Project == "" || v.Status != health.Error || v.Kind == health.OfProject ||
+			slices.ContainsFunc(have, func(h healthView) bool { return h.Subject == broken && h.Project == v.Project }) {
+			continue
+		}
+		i, ok := at[v.Project]
+		if !ok {
+			if slices.ContainsFunc(out, func(o healthView) bool { return o.Project == v.Project }) {
+				continue
+			}
+			i, at[v.Project] = len(out), len(out)
+			out = append(out, healthView{healthRow: healthRow{Subject: health.Checks(v.Project), Project: v.Project, Status: health.Error,
+				UpdatedAt: v.UpdatedAt, Title: titled(0, v.Project), Kind: health.OfProject}})
+		}
+		c := &out[i]
+		c.Error, c.Text = strings.TrimPrefix(c.Error+"; "+v.Says, "; "), strings.TrimPrefix(c.Text+"\n"+v.Error, "\n")
 	}
 	return out, nil
 }
@@ -127,7 +151,7 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	// The work of each command and model is read once a row needs it: both read the whole workspace.
 	works := sync.OnceValue(func() func(int64, string) provider.Work { return s.Works(ctx, act.Workspace, registry.Lang(ctx)) })
 	places := sync.OnceValue(func() map[string]provider.Placed { return s.Places(ctx, act.Workspace) })
-	ws := words.In(registry.Lang(ctx))
+	ws, named := words.In(registry.Lang(ctx)), settings.Named(ctx, s.St.Q, act.Workspace)
 	titles := map[string]func(kind, name string) string{}
 	out := make([]healthView, 0, len(rows))
 	for _, r := range rows {
@@ -142,6 +166,9 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 		}
 		if r.Title == "" {
 			r.Title = manifest.Tr(ws, r.Subject)
+		}
+		if r.Status != health.OK {
+			r.Says, r.Hint = named(ws, manifest.TrText(ws, health.Says(string(r.Kind), r.Subject, r.Title))), named(ws, manifest.TrText(ws, health.Hint(string(r.Kind))))
 		}
 		if r.Speed > 0 {
 			speed := manifest.TrText(ws, fmt.Sprintf("the model answered at %.0f tokens/s", r.Speed))

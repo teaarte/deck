@@ -8,6 +8,7 @@ import (
 	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/files"
+	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
@@ -24,8 +25,8 @@ type menuEntry struct {
 	Open *manifest.ScreenLink `json:"open,omitempty"`
 	// Extra are the screens deck adds to every project, shown apart from the project's own.
 	Extra []manifest.ScreenLink `json:"extra,omitempty"`
-	// Running, Asks and Errors are the project's open processes, what waits for the owner and its failing checks
-	// not read, counted as the cockpit counts them.
+	// Running, Asks and Errors are the project's open processes, what waits for the owner and its checks that fail
+	// now, read or not.
 	Running int64 `json:"running,omitempty"`
 	Asks    int64 `json:"asks,omitempty"`
 	Errors  int64 `json:"errors,omitempty"`
@@ -111,9 +112,14 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		return out, err
 	}
 	out.Pulse = s.pulse(att)
-	asks, running, failing := att.of(stateAsk), att.running(), map[string]int64{}
+	asks, running, unread := att.of(stateAsk), att.running(), map[string]int64{}
 	for _, f := range att.failing(true) {
-		failing[f.Project]++
+		unread[f.Project]++
+	}
+	// A card counts the checks that fail now, read or not. spec: SCR-023
+	failing, err := health.Failing(ctx, s.St.Q, act.Workspace)
+	if err != nil {
+		return out, err
 	}
 	fails := map[string]*failingRun{}
 	for _, f := range att.failing(false) {
@@ -125,10 +131,15 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 	lastFailed := map[int64]db.ListLastRunsFailedRow{}
 	if runs, err := s.St.Q.ListLastRunsFailed(ctx, act.Workspace); err == nil {
 		for _, r := range runs {
-			if fails[r.Project] == nil {
-				lastFailed[r.ProjectID] = r
+			if lastFailed[r.ProjectID] = r; fails[r.Project] == nil {
 				out.Pulse.Failed++
 			}
+		}
+	}
+	// A module failing now only by checks the owner read is one of Health's modules failing now.
+	for _, p := range ps {
+		if failing[p.Name] > 0 && unread[p.Name] == 0 && lastFailed[p.ID].Project == "" {
+			out.Pulse.Failed++
 		}
 	}
 	order := s.order(ctx, s.St.Q, act.Workspace)
@@ -156,9 +167,15 @@ func (s *Service) menu(ctx context.Context, act registry.Actor, in menuGetIn) (m
 		if c := files.CoverOf(pics, p.ID, theme); c != nil {
 			e.Cover, e.CoverColor, e.CoverDark, e.CoverDarkColor = c.Light, c.Color, c.Dark, c.DarkColor
 		}
-		if r, ok := lastFailed[p.ID]; ok && e.Fails == nil {
+		if r, ok := lastFailed[p.ID]; ok {
+			// The runs that failed in a row are counted from the runs, closed or not.
 			if c := m.Command(r.Command); c != nil {
-				e.Fails = &failingRun{Title: manifest.Tr(ws, c.Title), Times: max(1, r.Times)}
+				switch title := manifest.Tr(ws, c.Title); {
+				case e.Fails == nil:
+					e.Fails = &failingRun{Title: title, Times: max(1, r.Times)}
+				case e.Fails.Title == title:
+					e.Fails.Times = max(e.Fails.Times, r.Times)
+				}
 			}
 		}
 		e.Doing, e.Next = doing(p, m, ws, open, triggers)

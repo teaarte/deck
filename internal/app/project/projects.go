@@ -12,6 +12,7 @@ import (
 	"deck2/internal/events"
 	"deck2/internal/files"
 	"deck2/internal/gateway"
+	"deck2/internal/health"
 	"deck2/internal/manifest"
 	"deck2/internal/registry"
 	"deck2/internal/store"
@@ -91,6 +92,16 @@ func (s *Service) projectsList(ctx context.Context, act registry.Actor, in proje
 	for _, r := range runs {
 		if needs[r.Project] != "ask" {
 			needs[r.Project] = "error"
+		}
+	}
+	// So does a module whose check fails now, read or not. spec: SCR-023, SCR-025
+	failing, err := health.Failing(ctx, s.St.Q, act.Workspace)
+	if err != nil {
+		return nil, err
+	}
+	for name := range failing {
+		if needs[name] != "ask" {
+			needs[name] = "error"
 		}
 	}
 	out := make([]projectView, 0, len(ps))

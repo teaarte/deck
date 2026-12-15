@@ -49,9 +49,9 @@ var templateRows = []templateRow{
 	{"files.json", "Snapshots", tplList, ""},
 	{"settings.json", "Models", tplGrid, "4.R: Settings → Models off its template: the list Waiting for you beside the cards"},
 	{"settings.json", "Modules", tplGrid, ""},
-	{"settings.json", "Rights", tplGrid, "4.5: Settings → Rights becomes a grid of group and module cards"},
+	{"settings.json", "Rights", tplGrid, ""},
 	{"settings.json", "Health", tplGrid, ""},
-	{"settings.json", "Memory", tplList, "4.5: Settings → Memory becomes the list of what holds for a while"},
+	{"settings.json", "Memory", tplList, ""},
 	{"settings.json", "Devices", tplList, "4.R: Settings → Devices off its template: two lists, Devices and Pushes, Passkeys folded above"},
 	{"settings.json", "Look", tplForm, "4.R: Settings → Look off its template: the theme cards beside the settings"},
 	{"settings.json", "Advanced", tplForm, "4.R: Settings → Advanced off its template: tables and the token cards beside the settings"},
@@ -103,6 +103,8 @@ func TestEachOfDecksScreensIsOneTemplate(t *testing.T) {
 			{"type": "table", "title": "Runs"}, {"type": "list", "title": "Calls"}]`},
 		{"a form beside a list", tplList, `[{"type": "table", "title": "Runs"},
 			{"type": "form", "command": "deck.setting_set"}]`},
+		{"a summary below its list", tplList, `[{"type": "table", "title": "Runs"},
+			{"type": "diagram", "title": "What feeds what"}]`},
 	}
 	for _, p := range planted {
 		var blocks []map[string]any
@@ -197,8 +199,9 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 	flat(blocks)
 	var out []string
 	var forms, lists []map[string]any
+	at := map[int]int{}
 	above := false
-	for _, b := range panel {
+	for i, b := range panel {
 		switch {
 		case b["type"] == "filter" && above:
 			out = append(out, fmt.Sprintf("the filter %q stands below another block", b["title"]))
@@ -209,6 +212,7 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 		case b["type"] == "form" || isSettingsTable(b):
 			forms = append(forms, b)
 		case b["type"] == "list" || b["type"] == "table" || b["type"] == "media":
+			at[len(lists)] = i
 			lists = append(lists, b)
 		}
 	}
@@ -244,7 +248,8 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 		}
 		return out
 	}
-	// The list is the last one unfolded, one of its title its other case; a list above it shows what failed or is off.
+	// The list is the last one unfolded, one of its title its other case; a list above it shows what failed or is off,
+	// and below it only folded groups.
 	main := -1
 	for i, b := range lists {
 		if b["collapsed"] != true {
@@ -260,6 +265,11 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 			out = append(out, fmt.Sprintf("the folded group %q stands above its list", b["title"]))
 		case !showsFailures(b) && b["title"] != lists[main]["title"]:
 			out = append(out, fmt.Sprintf("a second list %q stands beside %q", b["title"], lists[main]["title"]))
+		}
+	}
+	for _, b := range panel[at[main]+1:] {
+		if b["collapsed"] != true && b["type"] != "filter" && b["type"] != "form" && !isSettingsTable(b) {
+			out = append(out, fmt.Sprintf("the block %q stands below its list, not folded", b["title"]))
 		}
 	}
 	return out

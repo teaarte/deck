@@ -22,8 +22,8 @@ type diagramNode struct {
 	Actions []map[string]any `json:"actions"`
 }
 
-// TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat: kinds, For a while, then what feeds what, a node opening its
-// one place or none; sleep's model by a press, lessons behind a button. spec: MST-022, SCR-034, DMST-019
+// TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat: kinds and what feeds what above For a while, a node opening its
+// one place or none; sleep's model by a press, lessons behind a button. spec: MST-022, SCR-034, SCR-046, DMST-019
 func TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Idle))
@@ -55,8 +55,8 @@ func TestTheMemoryTabIsItsKindsForAWhileAndWhatFeedsWhat(t *testing.T) {
 	}
 	// Beside the scheme of kinds and the instructions for a while, the one button is the dialog of lessons; the pick of
 	// a module opens by its node.
-	if fmt.Sprint(kinds) != "[diagram:Kinds of memory list:For a while diagram:What feeds what dialog:Memory of modules dialog:Lessons]" {
-		t.Fatalf("the tab is the kinds, what holds for a while, the diagram and the button of lessons alone: %v", kinds)
+	if fmt.Sprint(kinds) != "[diagram:Kinds of memory diagram:What feeds what list:For a while dialog:Memory of modules dialog:Lessons]" {
+		t.Fatalf("the tab is the kinds and the diagram above what holds for a while, and the button of lessons alone: %v", kinds)
 	}
 	for _, gone := range []string{"Parts of memory", "Who sleeps and reviews", "Memory of each module"} {
 		if v.Shows(gone) {

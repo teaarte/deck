@@ -131,8 +131,8 @@ func TestTheRevokeCardIsTrueAboutUnusedRights(t *testing.T) {
 		`{"right": "send", "what": ["work"], "why": "acts for you"}`))
 	tab := map[string]any{"tab": "Rights"}
 	revoke := e.SettingsBlock("Revoke?", tab)
-	if got := harness.BlockData[[]harness.ListItem](t, revoke["items"]); len(got) != 0 || !strings.Contains(string(revoke["empty"]), "No right has gone unused for 14 days yet") {
-		t.Fatalf("a right given today is not offered to revoke, and the card says so truly: %+v %s", got, revoke["empty"])
+	if v := string(revoke["value"]); (v != "" && v != "null") || !strings.Contains(string(revoke["empty"]), "No right has gone unused for 14 days yet") {
+		t.Fatalf("a right given today is not offered to revoke, and the card says so truly: %s %s", v, revoke["empty"])
 	}
 	var rows []struct{ Right, Answer, State string }
 	e.Must("deck.rights_list", map[string]any{"project": "reach"}, &rows)
@@ -142,7 +142,7 @@ func TestTheRevokeCardIsTrueAboutUnusedRights(t *testing.T) {
 		}
 	}
 	e.Clock.Add(15 * 24 * time.Hour)
-	got := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Revoke?", tab)["items"])
+	got := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Unused rights", map[string]any{"tab": "Rights", "dialog": "unused"})["items"])
 	if len(got) != 1 || !strings.Contains(got[0].Title, "a.example") || !harness.HasVerb(got[0].Actions, "revoke") {
 		t.Fatalf("a right unused for 15 days stands in Revoke? with its revoke: %+v", got)
 	}

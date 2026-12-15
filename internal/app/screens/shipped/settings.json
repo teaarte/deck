@@ -183,11 +183,15 @@
       {"title": "Rights", "icon": "shield-check", "blocks": [
         {"type": "dialog", "name": "trust", "title": "Trust the data of a module", "icon": "shield-check", "blocks": [
           {"type": "form", "command": "deck.project_trust", "values": {"project": "=param.project"}}]},
-        {"type": "list", "title": "Revoke?", "icon": "clock-off", "span": "full", "empty": "No right has gone unused for 14 days yet",
+        {"type": "stat", "title": "Revoke?", "icon": "clock-off", "span": 2, "empty": "No right has gone unused for 14 days yet",
           "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "!(builtin ?? false) && answer == 'always' && unused_days >= 14"},
-          "description": "Given and unused for 14 days or more.",
-          "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "when": "len(rows) > 0", "params": {"project": "=len(rows) > 0 && all(rows, .project == rows[0].project) ? rows[0].project : ''"}}],
-          "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'warn'", "actions": "actions ?? []"}},
+          "description": "Given and unused for 14 days or more.", "value": "len(rows) > 0 ? len(rows) : nil", "tone": "'warn'",
+          "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "unused", "project": "=param.project ?? ''"}}]},
+        {"type": "dialog", "name": "unused", "title": "Revoke?", "icon": "clock-off", "button": false, "blocks": [
+          {"type": "list", "title": "Unused rights", "icon": "clock-off", "span": "full", "empty": "No right has gone unused for 14 days yet",
+            "source": {"from": "deck.rights_list", "input": {"project": "=param.project ?? ''"}, "where": "!(builtin ?? false) && answer == 'always' && unused_days >= 14"},
+            "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "when": "len(rows) > 0", "params": {"project": "=len(rows) > 0 && all(rows, .project == rows[0].project) ? rows[0].project : ''"}}],
+            "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'warn'", "actions": "actions ?? []"}}]},
         {"type": "list", "title": "Rights by group", "icon": "shield-check", "span": "full", "cards": true,
           "source": {"from": "deck.right_groups_list", "input": {"project": "=param.project ?? ''"}},
           "item": {"title": "title", "text": "text", "icon": "icon", "tone": "unused > 0 ? 'warn' : ''"},
@@ -263,14 +267,6 @@
       {"title": "Memory", "icon": "brain", "blocks": [
         {"type": "diagram", "title": "Kinds of memory", "icon": "brain", "span": "full", "source": {"from": "deck.memory_map", "rows": "kinds"},
           "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "links": "feeds"}},
-        {"type": "list", "title": "For a while", "icon": "hourglass", "span": "full", "source": {"from": "deck.memory_instructions_list"},
-          "description": "Instructions you gave for a while; each ends by itself on its day, or when you cancel it.",
-          "empty": "No instructions for a while",
-          "item": {"title": "description", "text": "term", "meta": "project", "icon": "'hourglass'"},
-          "actions": [
-            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
-            {"verb": "cancel", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
-          ]},
         {"type": "diagram", "title": "What feeds what", "icon": "sitemap", "span": "full", "source": {"from": "deck.memory_map", "rows": "nodes"},
           "item": {"title": "title", "text": "text", "meta": "meta ?? nil", "icon": "icon", "logo": "logo ?? nil", "since": "at ?? nil",
             "details": "details ?? nil", "tone": "tone ?? nil", "links": "feeds", "cron": "cron ?? nil"},
@@ -281,6 +277,14 @@
             {"verb": "open", "primary": true, "screen": "schedule", "params": {"tab": "Runs", "project": "=project", "command": "=command", "state": "error"}, "when": "(command ?? '') != '' && (tone ?? '') == 'error'"},
             {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command"},
               "input": "model", "options": "=choice_options", "groups": "=choice_groups", "notes": "=choice_notes ?? nil", "logos": "=choice_logos ?? nil", "when": "len(choices ?? []) > 0"}
+          ]},
+        {"type": "list", "title": "For a while", "icon": "hourglass", "span": "full", "source": {"from": "deck.memory_instructions_list"},
+          "description": "Instructions you gave for a while; each ends by itself on its day, or when you cancel it.",
+          "empty": "No instructions for a while",
+          "item": {"title": "description", "text": "term", "meta": "project", "icon": "'hourglass'"},
+          "actions": [
+            {"verb": "open", "primary": true, "screen": "document", "project": "=project", "record": "=document"},
+            {"verb": "cancel", "confirm": true, "command": "deck.document_delete", "params": {"document": "=document"}}
           ]},
         {"type": "dialog", "name": "modules-memory", "title": "Memory of modules", "icon": "apps", "button": false, "blocks": [
           {"type": "list", "title": "Pick a module", "icon": "apps", "span": "full", "cards": true, "empty": "No module remembers anything yet",

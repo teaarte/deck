@@ -990,6 +990,12 @@ func TestRightsTabIsCardsByCategory(t *testing.T) {
 	}
 
 	d, _ = block("Revoke?", tab)
+	var opens []map[string]any
+	_ = json.Unmarshal(d["actions"], &opens)
+	if string(d["value"]) != "1" || len(opens) != 1 || opens[0]["params"].(map[string]any)["dialog"] != "unused" {
+		t.Fatalf("one card Revoke? counts the right unused for 15 days and opens them: %s %s", d["value"], d["actions"])
+	}
+	d, _ = block("Unused rights", map[string]any{"tab": "Rights", "dialog": "unused"})
 	stale := harness.BlockData[[]harness.ListItem](t, d["items"])
 	if len(stale) != 1 || stale[0].Group != "reach" {
 		t.Fatalf("the card Revoke? gathers the right unused for 15 days, not the fresh one: %+v", stale)

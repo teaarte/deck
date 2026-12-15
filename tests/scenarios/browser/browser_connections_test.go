@@ -20,8 +20,8 @@ func TestRealBrowserEditsAConnection(t *testing.T) {
 	b.until("the form filled with the connection", `[...document.querySelectorAll('input')].some((x) => x.offsetParent && x.value === 'http://127.0.0.1:8178/inference')`)
 }
 
-// TestRealBrowserTheModelsTabActsFirst: what waits stands above Accounts and All models, whose cards wear marks, a model
-// titled by its account, on a desk and a phone; an account's Used by lists its works, each opening its module's models.
+// TestRealBrowserTheModelsTabActsFirst: what waits stands above the accounts, whose cards wear marks, an account's models
+// titled by it, on a desk and a phone; an account's Used by lists its works, each opening its module's models.
 func TestRealBrowserTheModelsTabActsFirst(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -48,7 +48,7 @@ func TestRealBrowserTheModelsTabActsFirst(t *testing.T) {
 			const w = t('WAITING FOR YOU'), a = `+card+`;
 			return w && a && w.getBoundingClientRect().top < a.getBoundingClientRect().top;
 		})()`)
-		b.eval(`([...document.querySelectorAll('[role=tab]')].find((x) => x.offsetParent && x.innerText.trim() === 'All models').click(), '')`)
+		b.eval(pressIn(card, "models"))
 		b.until(size.name+": the models open titled by their account, with the mark of their maker", `[...document.querySelectorAll('[data-item]')].some((x) => x.offsetParent && x.innerText.includes('Work API · claude-haiku') && x.querySelector('[data-logo] svg'))`)
 		b.until(size.name+": nothing goes past the edge", `document.documentElement.scrollWidth <= window.innerWidth + 1`)
 		b.shot("models-" + size.name)

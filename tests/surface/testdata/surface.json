@@ -14210,13 +14210,9 @@
                   "type": "array"
                 },
                 "group": {
-                  "enum": [
-                    "claude-code",
-                    "codex",
-                    "agent",
-                    "api",
-                    "service"
-                  ],
+                  "type": "string"
+                },
+                "harness": {
                   "type": "string"
                 },
                 "idle": {

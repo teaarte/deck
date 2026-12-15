@@ -41,8 +41,8 @@ export function EntityCard({ it, head, quiet }: { it: Item; head: ReactNode; qui
         <Group gap="xs" wrap="nowrap" align="flex-start" className={s.entity}>
           <div className={`deck-grow ${s.body}`}>{head}</div>
           <Group gap="2xs" wrap="nowrap" data-entity-buttons>
-            {main && <ActionButton act={main} quiet={quiet} marks={{ 'data-main': true }} />}
-            {rest.length > 0 && <More actions={rest} />}
+            {main && <ActionButton act={main} quiet={quiet} marks={{ 'data-main': true }} what={it.title} />}
+            {rest.length > 0 && <More actions={rest} what={it.title} />}
           </Group>
         </Group>
       </div>
@@ -50,7 +50,7 @@ export function EntityCard({ it, head, quiet }: { it: Item; head: ReactNode; qui
         <Stack gap="sm">
           {head}
           {it.details && <Details text={it.details} />}
-          <Group gap="2xs" wrap="wrap" data-actions>{buttons(shown)}</Group>
+          <Group gap="2xs" wrap="wrap" data-actions>{buttons(shown, false, it.title)}</Group>
         </Stack>
       </Window>
     </>
@@ -58,7 +58,7 @@ export function EntityCard({ it, head, quiet }: { it: Item; head: ReactNode; qui
 }
 
 // More is the "…" of a card: its buttons in the server's order, one an entity cannot press greyed with its reason.
-function More({ actions }: { actions: Action[] }) {
+function More({ actions, what }: { actions: Action[]; what?: string }) {
   const { t } = useTranslation();
   const more = useId();
   return (
@@ -67,15 +67,16 @@ function More({ actions }: { actions: Action[] }) {
         <ActionIcon variant="default" size="sm" aria-label={t('More')} data-more={more}><IconDots {...glyph('sm')} /></ActionIcon>
       </Menu.Target>
       <Menu.Dropdown p="2xs" miw="calc(var(--deck-control-sm) * 6)" data-more-menu={more}>
-        <Stack gap="3xs">{buttons(actions, true)}</Stack>
+        <Stack gap="3xs">{buttons(actions, true, what)}</Stack>
       </Menu.Dropdown>
     </Menu>
   );
 }
 
-function buttons(actions: Action[], inMenu?: boolean) {
+// buttons are an entity's buttons; an ask before one names the entity, what.
+function buttons(actions: Action[], inMenu?: boolean, what?: string) {
   const keys = actionKeys(actions);
-  return actions.map((a, i) => a.greyed ? <Greyed key={keys[i]} act={a} inMenu={inMenu} /> : <ActionButton key={keys[i]} act={a} inMenu={inMenu} />);
+  return actions.map((a, i) => a.greyed ? <Greyed key={keys[i]} act={a} inMenu={inMenu} /> : <ActionButton key={keys[i]} act={a} inMenu={inMenu} what={what} />);
 }
 
 // Greyed is a button the entity cannot press, with why beside it.

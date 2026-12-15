@@ -396,7 +396,7 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 	// The lessons of the memory wait in their closed dialog; its kinds share the map's one read.
 	memory := at("Kinds of memory", "What feeds what")
 	for _, topic := range []string{"health", "models"} {
-		want := slices.Concat(at("Waiting for you", "Accounts", "Modules", "Broken now", "Modules failing now", "Checks that pass"), memory, at("deck"))
+		want := slices.Concat(at("Waiting for you", "Models, where they come from", "Modules", "Broken now", "Modules failing now", "Checks that pass"), memory, at("deck"))
 		if topic == "health" {
 			want = append(want, at("deck takes", "Space on the disk")...)
 		}
@@ -408,7 +408,7 @@ func TestScreenTopicReadsOnlyTheBlocksItChanges(t *testing.T) {
 			t.Fatalf("%s reads every check in its open dialog: %v", topic, got)
 		}
 		models := at("Models")[0]
-		if shown := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "sub": "All models"}).Paths(); !slices.Contains(shown, models) {
+		if shown := e.Read("", "settings", map[string]any{"topic": topic, "tab": "Models", "dialog": "models"}).Paths(); !slices.Contains(shown, models) {
 			t.Fatalf("%s reads the models once their tab is shown: %v", topic, shown)
 		}
 	}

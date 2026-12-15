@@ -3,15 +3,14 @@ package owner
 import (
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
 	"deck2/tests/harness"
 )
 
-// TestModelsSettingsAreAccountsAndModels: spec: MDL-045, SCR-031, DMDL-029, DSCR-027. Models is two tabs: Accounts by
-// kind, each signing in in its dialog, and All models naming their account; a known provider's key is the key alone.
+// TestModelsSettingsAreAccountsAndModels: spec: MDL-045, SCR-031, DMDL-029, DSCR-027. Models is one place, the accounts
+// by maker, each signing in in its dialog, its models in theirs; a known provider's key is the key alone.
 func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 	t.Parallel()
 	c := harness.NewCLI(t)
@@ -35,15 +34,15 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 			}
 		}
 	}
-	if !slices.Equal(inner, []string{"Accounts", "All models"}) {
-		t.Fatalf("Models is two tabs, Accounts and All models: %v", inner)
+	if len(inner) > 0 {
+		t.Fatalf("Models is one place, no tabs inside it: %v", inner)
 	}
 
 	accounts := map[string]harness.ListItem{}
-	for _, it := range harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models"}).Block("Models, where they come from").Data["items"]) {
 		accounts[fmt.Sprint(it.ID)] = it
 	}
-	for title, group := range map[string]string{"claude-code": "Claude Code", "router": "Model APIs", "box": "Model APIs"} {
+	for title, group := range map[string]string{"claude-code": "Claude", "router": "OpenRouter", "box": "Local"} {
 		if accounts[title].Group != group {
 			t.Fatalf("the card of %s stands under %q: %+v", title, group, accounts)
 		}
@@ -54,7 +53,7 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 	}
 
 	at, _ := json.Marshal(map[string]any{"login": "claude-code"})
-	dialog := map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "params": string(at)}
+	dialog := map[string]any{"tab": "Models", "dialog": "signin", "params": string(at)}
 	one := harness.BlockData[[]harness.ListItem](t, e.Read("", "settings", dialog).Block("The account").Data["items"])
 	if len(one) != 1 || one[0].Title != "Claude Code" {
 		t.Fatalf("the sign-in dialog holds its one account: %+v", one)
@@ -65,7 +64,7 @@ func TestModelsSettingsAreAccountsAndModels(t *testing.T) {
 		return len(rows) == 1 && strings.HasPrefix(fmt.Sprint(rows[0].Cells[0]), "http")
 	})
 
-	models := harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "All models"}).Block("Models").Data["items"])
+	models := harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "dialog": "models"}).Block("Models").Data["items"])
 	if it := harness.FindItem(t, models, "router/some/model"); it.Group != "router" {
 		t.Fatalf("a model's card stands under the account it works through: %+v", it)
 	}

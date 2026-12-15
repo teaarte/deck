@@ -37,7 +37,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 	e.Must("deck.assignment_set", map[string]any{"role": "text", "project": "films", "command": "factcheck", "models": []string{"router/x"}}, nil)
 
 	cards := map[string]card{}
-	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
+	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models"}).Block("Models, where they come from").Data["items"]) {
 		cards[fmt.Sprint(it.ID)] = it
 	}
 	for _, name := range []string{"claude-code", "claude-code-2", "router"} {
@@ -63,9 +63,9 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 	e.Must("deck.connection_set", map[string]any{"name": "codex-mine", "api": "cli", "agent": "claude-code"}, nil)
 	signin := func(params map[string]any) *harness.View {
 		at, _ := json.Marshal(map[string]any{"login": params["login"], "agent": params["agent"]})
-		return e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "params": string(at)})
+		return e.View("", "settings", map[string]any{"tab": "Models", "dialog": "signin", "params": string(at)})
 	}
-	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
+	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models"}).Block("Models, where they come from").Data["items"]) {
 		if it.Title != "codex-mine" {
 			continue
 		}
@@ -90,7 +90,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 	works := func(of string) map[string]harness.ListItem {
 		at, _ := json.Marshal(map[string]any{"used": of})
 		out := map[string]harness.ListItem{}
-		v := e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "used", "params": string(at)})
+		v := e.View("", "settings", map[string]any{"tab": "Models", "dialog": "used", "params": string(at)})
 		for _, it := range harness.BlockData[[]harness.ListItem](t, v.Block("The works on it").Data["items"]) {
 			out[it.Title] = it
 		}
@@ -117,15 +117,15 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 		}
 	}
 	params, _ := marks["params"].(map[string]any)
-	if params["sub"] != "All models" || params["of"] != "router" {
+	if params["dialog"] != "models" || params["of"] != "router" {
 		t.Fatalf("a press on the card's marks opens the models of the account: %+v", cards["router"].Actions)
 	}
 	at, _ := json.Marshal(map[string]any{"of": params["of"]})
-	models := harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "All models", "params": string(at)}).Block("Models").Data["items"])
+	models := harness.BlockData[[]harness.ListItem](t, e.View("", "settings", map[string]any{"tab": "Models", "dialog": "models", "params": string(at)}).Block("Models").Data["items"])
 	if len(models) != 1 || models[0].Title != "router/x" || models[0].Group != "router" {
 		t.Fatalf("the models of an account are its own, under its name: %+v", models)
 	}
-	for _, m := range e.AllModels(map[string]any{"tab": "Models", "sub": "All models"}) {
+	for _, m := range e.AllModels(map[string]any{"tab": "Models", "dialog": "models"}) {
 		if m.Title == "Claude Code" || m.Title == "claude-code-2" {
 			t.Fatalf("a login of a CLI is its account's card, no card of a model: %+v", m)
 		}
@@ -156,7 +156,7 @@ func TestEveryAccountCardHasTheSameButtons(t *testing.T) {
 	if code, out := e.Press(back); code != 200 {
 		t.Fatalf("Bring back turns the account on: %d %s", code, out)
 	}
-	accounts := harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"])
+	accounts := harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models"}).Block("Models, where they come from").Data["items"])
 	if !slices.ContainsFunc(accounts, func(c card) bool { return c.Title == "Claude Code" }) {
 		t.Fatalf("the account brought back has its card again: %+v", accounts)
 	}
@@ -198,7 +198,7 @@ func TestAStoredCallOfAnOldCommandMovesToItsNewName(t *testing.T) {
 }
 
 // TestRunsOfAnAccountAreTheRunsOnItsModels: spec: MDL-045, DMDL-029. Runs of a key account lists the runs that
-// called its models, Runs of an ACP agent's account the runs on the models it runs on.
+// called its models, those an agent ran on them among them; Runs by the agent's name the runs on its models.
 func TestRunsOfAnAccountAreTheRunsOnItsModels(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
@@ -220,14 +220,14 @@ func TestRunsOfAnAccountAreTheRunsOnItsModels(t *testing.T) {
 	}
 
 	runs := map[string]string{}
-	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts").Data["items"]) {
+	for _, it := range harness.BlockData[[]card](t, e.View("", "settings", map[string]any{"tab": "Models"}).Block("Models, where they come from").Data["items"]) {
 		for _, a := range it.Actions {
 			if params, _ := a["params"].(map[string]any); a["label"] == "Runs" && a["screen"] == "schedule" {
 				runs[it.Title] = fmt.Sprint(params["model"])
 			}
 		}
 	}
-	if runs["router"] != "router" || !slices.Contains(slices.Collect(maps.Values(runs)), "goose") {
+	if runs["router"] != "router" {
 		t.Fatalf("Runs of an account lists the runs by its name: %v", runs)
 	}
 	for _, name := range []string{"router", "goose"} {

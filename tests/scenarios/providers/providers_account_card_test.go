@@ -93,7 +93,7 @@ func TestAnAccountsCardNamesTheModulesOnItAndWhyItIsIdle(t *testing.T) {
 			t.Fatalf("models_list gives each account the works on it and why it is idle: %+v", m.Accounts)
 		}
 	}
-	cards := cardsIn(e, "Accounts", nil)
+	cards := cardsIn(e, "Models, where they come from", nil)
 	first, second := cards["claude-code"], cards["claude-code-2"]
 	if !strings.HasPrefix(first.Meta, works["claude-code"][0]+"; ") || !strings.Contains(first.Meta, "more") {
 		t.Fatalf("the card names the modules and commands whose work goes to the account, the rest counted: %+v", first)
@@ -107,7 +107,7 @@ func TestAnAccountsCardNamesTheModulesOnItAndWhyItIsIdle(t *testing.T) {
 	if w := worksOn(e, "claude-code-2"); !slices.Contains(w, "one · Work") {
 		t.Fatalf("the work given to the second login shows on its card: %v", w)
 	}
-	if it := cardsIn(e, "Accounts", nil)["claude-code"]; !strings.Contains(it.Meta, "turned off") {
+	if it := cardsIn(e, "Models, where they come from", nil)["claude-code"]; !strings.Contains(it.Meta, "turned off") {
 		t.Fatalf("an account turned off says it takes no work while off: %+v", it)
 	}
 }
@@ -125,7 +125,7 @@ func TestGiveItWorkOffersWorksByTheirTitles(t *testing.T) {
 	e.UseModels("one.work", "claude-code")
 	e.UseModels("bare.work", "fake")
 
-	give := giveOf(cardsIn(e, "Accounts", nil)["claude-code-2"])
+	give := giveOf(cardsIn(e, "Models, where they come from", nil)["claude-code-2"])
 	if give == nil {
 		t.Fatal("an account that fits a work offers Give it work")
 	}
@@ -159,7 +159,7 @@ func TestGiveItWorkOffersWorksByTheirTitles(t *testing.T) {
 	}) {
 		t.Fatalf("the account goes first on the work, the model before stays after it: %+v", m.Assignments)
 	}
-	if it := cardsIn(e, "Accounts", nil)["claude-code-2"]; !slices.Contains(worksOn(e, "claude-code-2"), "one · Work") ||
+	if it := cardsIn(e, "Models, where they come from", nil)["claude-code-2"]; !slices.Contains(worksOn(e, "claude-code-2"), "one · Work") ||
 		slices.Contains(strs(giveOf(it)["labels"]), "Work") && slices.Contains(strs(giveOf(it)["groups"]), "one") {
 		t.Fatalf("the card names the work given and offers it no more: %+v", it)
 	}
@@ -195,8 +195,8 @@ func TestAddingALoginNamesTheModulesThatWillUseIt(t *testing.T) {
 	}
 }
 
-// TestEveryLoginIsOneAccountUnderItsHarness: spec: MDL-045, DMDL-029. Each login is one account under its CLI with
-// its models' marks; a connection of speech models is a service, of a text model an API; an ACP agent an agent.
+// TestEveryLoginIsOneAccountUnderItsHarness: spec: MDL-045, DMDL-029. Each login is one account under its CLI's maker
+// with its models' marks; speech models are a service, an aggregator its name, an agent running none an agent.
 func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	t.Parallel()
 	e, own, _, _ := claudeOnNode(t, time.Minute)
@@ -220,19 +220,19 @@ func TestEveryLoginIsOneAccountUnderItsHarness(t *testing.T) {
 	for _, a := range m.Accounts {
 		seen[a.Name]++
 		group[a.Name], title[a.Name] = a.Group, a.Title
-		if a.Group == "claude-code" && (a.By != "cli" || len(a.Logos) == 0) {
+		if a.Group == "Claude" && (a.By != "cli" || len(a.Logos) == 0) {
 			t.Fatalf("a login of Claude Code is an account of a CLI with the marks of its models: %+v", a)
 		}
 	}
 	for _, login := range []string{"claude-code", "claude-code-2", "claude-code@Mac"} {
-		if seen[login] != 1 || group[login] != "claude-code" {
-			t.Fatalf("the login %s is one account under Claude Code: %+v", login, m.Accounts)
+		if seen[login] != 1 || group[login] != "Claude" {
+			t.Fatalf("the login %s is one account under Claude: %+v", login, m.Accounts)
 		}
 	}
 	if title["claude-code@Mac"] != "Claude Code · on Mac" {
 		t.Fatalf("a node's login reads by its account and node: %+v", m.Accounts)
 	}
-	if group["speech"] != "service" || group["openrouter"] != "api" || group["mine"] != "agent" || seen["mine"] != 1 {
-		t.Fatalf("a connection of speech models is a service, one of a text model an API of models, an ACP agent an agent: %+v", m.Accounts)
+	if group["speech"] != "Services" || group["openrouter"] != "OpenRouter" || group["mine"] != "Agents" || seen["mine"] != 1 {
+		t.Fatalf("a connection of speech models is a service, an aggregator stands under its name, an agent running no model under Agents: %+v", m.Accounts)
 	}
 }

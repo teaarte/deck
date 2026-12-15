@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -96,8 +97,8 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		taken[c.Name] = true
 	}
 	login := func(name, cli string, v provider.Seat) provider.Account {
-		a := provider.Account{Name: name, Type: "cli", Group: cli, Agent: cli, Logo: cli, Status: v.Status, Error: v.Error,
-			Builtin: name == cli}
+		a := provider.Account{Name: name, Type: "cli", Group: cmp.Or(cliMakers[cli], cliTitles[cli], cli), Agent: cli, Logo: cli,
+			Status: v.Status, Error: v.Error, Builtin: name == cli, Harness: fmt.Sprintf(tr("Runs in %s"), cmp.Or(cliTitles[cli], cli))}
 		if g, ok := agent[name]; ok && a.Builtin {
 			a.Status, a.Error = g.Status, g.Error
 			a.Line = g.Version
@@ -123,7 +124,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			}
 		case c.API != "cli":
 			cv := c
-			a := provider.Account{Name: c.Name, Type: "key", Group: "api", Logo: c.Name + " " + c.URL, Connection: &cv}
+			a := provider.Account{Name: c.Name, Type: "key", Group: maker(c), Logo: c.Name + " " + c.URL, Connection: &cv}
 			checked := false
 			for _, m := range seats {
 				if m.Connection == c.Name && m.Status == health.Error && a.Error == "" {
@@ -169,7 +170,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		if g.Builtin || !g.Own && g.Status == health.Missing {
 			continue
 		}
-		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Group: "agent", Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
+		accounts = append(accounts, provider.Account{Name: g.Name, Type: "acp", Group: groupAgents, Agent: g.Name, Logo: g.Name, Status: g.Status, Error: g.Error,
 			Line: g.Version})
 	}
 	// One the owner removed shows no card; Add an account offers it back.
@@ -181,6 +182,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			Name: a.Name, Text: tr("Removed earlier: adding it brings it back as it was"), Back: true})
 		return true
 	})
+	runs := map[string]bool{}
 	for i := range accounts {
 		a := &accounts[i]
 		if offs[a.Name] != "" {
@@ -207,9 +209,21 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			}
 		}
 		if a.Type == "key" && len(mine) > 0 && !slices.ContainsFunc(mine, func(m provider.Seat) bool { return m.Kind == modelproxy.KindText || m.Agent != "" }) {
-			a.Group = "service"
+			a.Group = groupServices
 		}
+		if a.Type == "key" {
+			a.Harness = harness(mine, agent, runs, tr)
+		}
+		a.Group = cmp.Or(a.Group, a.Title)
 		give(a, mine, on.Jobs, tr)
+	}
+	// An agent whose models an account holds is said in that account's details, not as a card of its own.
+	accounts = slices.DeleteFunc(accounts, func(a provider.Account) bool { return a.Type == "acp" && runs[a.Name] })
+	slices.SortStableFunc(accounts, func(x, y provider.Account) int { return groupRank(x.Group) - groupRank(y.Group) })
+	for i := range accounts {
+		if slices.Contains([]string{groupLocal, groupAgents, groupServices}, accounts[i].Group) {
+			accounts[i].Group = tr(accounts[i].Group)
+		}
 	}
 	for _, pv := range s.Builtin {
 		g, ok := agent[pv.Name()]
@@ -257,6 +271,74 @@ func (s *Service) offNodes(ctx context.Context, workspace int64, offs map[string
 		return nil
 	}
 	return slices.DeleteFunc(s.onNodes(ctx, workspace, s.Builtin), func(pv provider.Provider) bool { return offs[pv.Name()] == "" })
+}
+
+// cliMakers are the makers of the models of the CLIs deck signs in to.
+var cliMakers = map[string]string{"claude-code": "Claude", "codex": "OpenAI"}
+
+// The headings of accounts that name no maker, in English until said in the owner's language.
+const (
+	groupLocal    = "Local"
+	groupAgents   = "Agents"
+	groupServices = "Services"
+)
+
+// groupRank orders the headings: Claude, OpenAI, the aggregators, Local, Agents, then Services. spec: MDL-045
+func groupRank(group string) int {
+	if i := slices.Index([]string{"Claude", "OpenAI"}, group); i >= 0 {
+		return i
+	}
+	return 3 + slices.Index([]string{groupLocal, groupAgents, groupServices}, group)
+}
+
+// maker is the heading of a key's account: Local for a server of the owner's or on a node, else the maker of the
+// models its address reaches or a known aggregator's name; empty for another, which goes under its own name.
+func maker(c provider.Connection) string {
+	if c.Local || c.Node != "" {
+		return groupLocal
+	}
+	switch host := hostOf(c.URL); {
+	case c.API == "anthropic" || host == "api.anthropic.com":
+		return "Claude"
+	case c.API == "google" || strings.HasSuffix(host, ".googleapis.com"):
+		return "Google"
+	case host == "api.openai.com":
+		return "OpenAI"
+	}
+	for _, k := range keyProviders {
+		if k.url != "" && hostOf(k.url) == hostOf(c.URL) {
+			return k.title
+		}
+	}
+	return ""
+}
+
+// hostOf is the host of an address, lower case; empty for none.
+func hostOf(address string) string {
+	u, err := url.Parse(address)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
+}
+
+// harness says in lines the agents the models of a key's account run in, each with its version or its error, and
+// marks them in runs.
+func harness(mine []provider.Seat, agents map[string]provider.Agent, runs map[string]bool, tr func(string) string) string {
+	var lines []string
+	for _, m := range mine {
+		if m.Agent == "" || m.Login != "" || runs[m.Agent] {
+			continue
+		}
+		runs[m.Agent] = true
+		g := agents[m.Agent]
+		line := strings.TrimSpace(fmt.Sprintf(tr("Runs in %s"), m.Agent) + " " + g.Version)
+		if g.Error != "" {
+			line += ": " + g.Error
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n")
 }
 
 // keyProviders are the providers of models by a key deck knows the address of, then the owner's own server by its

@@ -40,11 +40,13 @@ type Account struct {
 	Title string `json:"title"`
 	// By is what it signs in by: a login of a CLI, an ACP agent or a connection reached by its key.
 	Type string `json:"by" enum:"cli|acp|key"`
-	// Group is the heading of its card: the harness of a login (its CLI), an agent, an API of models or a service,
-	// a connection whose models are none of text or agent.
-	Group string `json:"group" enum:"claude-code|codex|agent|api|service"`
-	Agent string `json:"agent,omitempty"`
-	Logo  string `json:"logo"`
+	// Group is the heading of its card in the owner's words: the maker of the models it reaches, an aggregator by its
+	// own name, Local, Services (no model of text or agent) or Agents (an agent no account's model runs in).
+	Group string `json:"group"`
+	// Harness says what runs its work: its CLI, or the agents its models run in, with a version or an error each.
+	Harness string `json:"harness,omitempty"`
+	Agent   string `json:"agent,omitempty"`
+	Logo    string `json:"logo"`
 	// Logos are the marks of the models it serves, each once.
 	Logos []string `json:"logos"`
 	// Status is its last check; Line says it in one line, Error in full.

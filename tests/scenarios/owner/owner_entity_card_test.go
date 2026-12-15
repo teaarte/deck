@@ -16,7 +16,7 @@ func TestAnEntityRowCarriesItsRoles(t *testing.T) {
 	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://openrouter.ai/api/v1", "key": "x"}, nil)
 	e.Must("deck.account_switch", map[string]any{"name": "router", "off": true}, nil)
 
-	b := e.View("", "settings", map[string]any{"tab": "Models", "sub": "Accounts"}).Block("Accounts")
+	b := e.View("", "settings", map[string]any{"tab": "Models"}).Block("Models, where they come from")
 	if b.Fields["entity"] != true {
 		t.Fatalf("the accounts are drawn in the entity look: %+v", b.Fields)
 	}

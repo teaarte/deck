@@ -8,8 +8,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestRealBrowserSignInHappensWhereItIsPressed: spec: MDL-045, DMDL-029. Signed in, Sign in again is under "…"; the
-// dialog's link has a copy button, its code field is as wide as the window and its send shows that it works.
+// TestRealBrowserSignInHappensWhereItIsPressed: spec: MDL-045, DMDL-029. In the one place of models, signed in, Sign in
+// again is under "…"; the link has a copy button, the code field is as wide as the window and its send shows it works.
 func TestRealBrowserSignInHappensWhereItIsPressed(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
@@ -22,6 +22,8 @@ func TestRealBrowserSignInHappensWhereItIsPressed(t *testing.T) {
 	b.Open(e, "#/deck/settings?tab=Models")
 	card := itemOf("Claude Code", "")
 	b.until("the card of the subscription with its sign-in", card+`?.querySelector('[data-verb="sign_in"]')`)
+	b.until("one place: the account under its maker, no tabs inside Models", card+`.closest('[data-group]')?.dataset.group === 'Claude' &&
+		![...document.querySelectorAll('[role=tab]')].some((x) => x.offsetParent && ['Accounts', 'All models'].includes(x.innerText.trim()))`)
 	b.eval(pressIn(card, "sign_in"))
 	signin := `document.querySelector('[data-dialog="signin"]')`
 	button := func(in, text string) string {
@@ -64,6 +66,40 @@ func TestRealBrowserSignInHappensWhereItIsPressed(t *testing.T) {
 			t.Fatalf("a form with an empty required field sends nothing: %+v", x)
 		}
 	}
+}
+
+// TestRealBrowserAnAccountRenamesInPlace: spec: MDL-045, SCR-045. Rename in an account's "…" starts from its name and
+// renames it there; remove asks "Remove <name>?" by the name, not the id.
+func TestRealBrowserAnAccountRenamesInPlace(t *testing.T) {
+	harness.Needs(t, "DECK_REAL_BROWSER")
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.connection_set", map[string]any{"name": "router", "api": "openai", "url": "https://openrouter.ai/api/v1", "key": "x"}, nil)
+	b := Open(t)
+	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
+	b.Open(e, "#/deck/settings?tab=Models")
+	card := itemOf("router", "")
+	b.until("the card of the key's account", card)
+	b.eval(pressIn(card, "rename"))
+	field := `document.querySelector('[data-more-menu] [data-action-text]')`
+	b.until("rename starts from the current name", field+`?.value === 'router'`)
+	b.type_(field, "Work router")
+	b.eval(`(` + field + `.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), '')`)
+	b.until("the card renamed in place", itemOf("Work router", ""))
+	var m struct {
+		Accounts []struct{ Name, Title string }
+	}
+	e.Must("deck.models_list", nil, &m)
+	for _, a := range m.Accounts {
+		if a.Name == "router" && a.Title != "Work router" {
+			t.Fatalf("rename changes the title alone: %+v", a)
+		}
+	}
+	b.eval(`(document.body.click(), '')`)
+	b.eval(pressIn(itemOf("Work router", ""), "remove"))
+	ask := `document.querySelector('[data-confirm]')?.closest('[role=dialog]')`
+	b.until("remove asks by the name", ask+`?.innerText.includes('Remove Work router?') && !`+ask+`.querySelector('[data-confirm-values]')`)
+	b.shot("models-remove-asks")
 }
 
 // near says a number the page gave is at most most.

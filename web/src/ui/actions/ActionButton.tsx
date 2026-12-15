@@ -18,10 +18,10 @@ export const actionIcon = (act: Action) => act.icon ? <NamedIcon name={act.icon}
 // Marks are the data- attributes a part of the client puts on a button for its own CSS and tests.
 export type Marks = Record<`data-${string}`, string | boolean | undefined>;
 
-// ActionButton is one button of a screen: it asks for its input or a confirmation first when it has one, and shows
-// why a press failed beside it. A primary is filled unless quiet; went hears the call's answer, as usePress says.
-export function ActionButton({ act, params, inMenu, quiet, marks, went }: {
-  act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean; marks?: Marks; went?: (r: Reply) => void;
+// ActionButton is one button of a screen: it asks for its input or a confirmation (naming what) first, shows why a
+// press failed beside it; a primary is filled unless quiet; went hears the call's answer, as usePress says.
+export function ActionButton({ act, params, inMenu, quiet, marks, went, what }: {
+  act: Action; params?: Record<string, unknown>; inMenu?: boolean; quiet?: boolean; marks?: Marks; went?: (r: Reply) => void; what?: string;
 }) {
   const { busy, label, send, error, said, clear } = usePress(act, went);
   const [typing, setTyping] = useState(false);
@@ -31,7 +31,7 @@ export function ActionButton({ act, params, inMenu, quiet, marks, went }: {
   const variant = inMenu ? 'subtle' : act.primary ? (quiet ? 'light' : 'filled') : 'default';
   if (act.input && !params) {
     const confirm = act.confirm && typed && (
-      <ConfirmModal opened={asking} label={label} command={act.command} params={{ ...act.params, ...typed }} onCancel={() => setAsking(false)}
+      <ConfirmModal opened={asking} label={label} command={act.command} params={{ ...act.params, ...typed }} what={what} onCancel={() => setAsking(false)}
         onConfirm={() => { setAsking(false); void send(typed).then((r) => { if (r && !r.error) setTyping(false); }); }} />
     );
     if (typing) {
@@ -57,7 +57,7 @@ export function ActionButton({ act, params, inMenu, quiet, marks, went }: {
   return (
     <>
       {button}
-      <ConfirmModal opened={asking} label={label} command={act.command} parts={act.parts} params={act.params} onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); void send(params); }} />
+      <ConfirmModal opened={asking} label={label} command={act.command} parts={act.parts} params={act.params} what={what} onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); void send(params); }} />
     </>
   );
 }

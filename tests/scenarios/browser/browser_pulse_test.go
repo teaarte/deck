@@ -23,7 +23,7 @@ func TestRealBrowserAPulseDrawsOnlyItsCount(t *testing.T) {
 
 	b := Open(t)
 	b.Open(e, "#/deck/settings?tab=Models")
-	b.until("the tabs of Settings and the tabs of Models inside them", `[...document.querySelectorAll('[role=tab]')].some((x) => x.offsetParent && x.innerText.trim() === 'All models') && !document.querySelector('[data-tab-count="failures"]')`)
+	b.until("the tabs of Settings and the accounts of Models", `[...document.querySelectorAll('[data-entity]')].some((x) => x.offsetParent) && !document.querySelector('[data-tab-count="failures"]')`)
 	time.Sleep(1500 * time.Millisecond)
 	b.eval(`(window.deckDraws = {}, '')`)
 

@@ -115,7 +115,7 @@ func TestTheModelsSettingsNameAccountsNotIds(t *testing.T) {
 	}
 
 	accounts := map[string]harness.ListItem{}
-	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]) {
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Models, where they come from", nil)["items"]) {
 		accounts[it.Title] = it
 	}
 	if accounts["Search the web"].Details != "searxng" || accounts["Speech to text"].Details != "whisper" || accounts["Claude Code"].Title == "" {
@@ -144,7 +144,7 @@ func TestNothingWaitingDrawsNoWaitingBlock(t *testing.T) {
 	if s := harness.BlockData[string](t, waits["state"]); s != "empty" || waits["empty"] != nil {
 		t.Fatalf("an empty Waiting for you has no word of its own, so the client draws none: %s %s", s, waits["empty"])
 	}
-	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]) {
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Models, where they come from", nil)["items"]) {
 		if it.Title == "groq" {
 			if !strings.HasPrefix(it.Text, "Not checked yet") {
 				t.Fatalf("a key no model has used is not checked yet: %+v", it)

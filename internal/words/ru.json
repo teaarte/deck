@@ -1572,7 +1572,6 @@
   "Add the account": "Добавить аккаунт в deck",
   "Give it work": "Дать работу",
   "Give {{name}} a task": "Поручить {{name}}",
-  "Accounts": "Аккаунты",
   "No accounts yet: Add an account": "Аккаунтов пока нет: добавьте аккаунт",
   "A subscription: sign in with its account": "Подписка: войдите в её аккаунт",
   "Removed earlier: adding it brings it back as it was": "Удалён раньше: добавьте, и он вернётся каким был",
@@ -1660,11 +1659,8 @@
   "The address of a server of models of yours and its key, if it takes one. A server of a Mac on 127.0.0.1 is reached through its node.": "Адрес вашего сервера моделей и его ключ, если он нужен. Сервер Mac на 127.0.0.1 доступен через его узел.",
   "Edit the account": "Изменить аккаунт",
   "A key left empty keeps the one deck has; enter one to replace it.": "Пустой ключ оставляет тот, что есть у deck; введите новый, чтобы заменить.",
-  "Model APIs": "API моделей",
   "Services": "Сервисы",
-  "Then sign in with its account, give it work and check it on its card in Accounts.": "Затем войдите в его аккаунт, дайте ему работу и проверьте на его карточке в «Аккаунтах».",
   "Fill this in": "Заполните это поле",
-  "All models": "Все модели",
   "Where it works": "Где работает",
   "Started by": "Что запустило",
   "Open what started it": "Открыть, что запустило",
@@ -1763,5 +1759,9 @@
   "Read text aloud": "Читать текст вслух",
   "Draw pictures": "Рисовать картинки",
   "Make music": "Писать музыку",
-  "Make videos": "Делать видео"
+  "Make videos": "Делать видео",
+  "Models, where they come from": "Модели и откуда они",
+  "Runs in %s": "Работает в %s",
+  "Local": "Локальные",
+  "Then sign in with its account, give it work and check it on its card.": "Затем войди в его аккаунт, дай ему работу и проверь его на карточке."
 }

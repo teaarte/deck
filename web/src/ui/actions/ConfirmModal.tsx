@@ -36,16 +36,16 @@ function Parts({ from, label, params, onReady }: { from: string; label: string; 
 }
 
 // ConfirmModal asks before a call goes: what it does, and what it takes, read when the server names a read of that, else
-// its plain values in short; the command and its parameters stay under the details. spec: SCR-034
-export function ConfirmModal({ opened, label, command, parts, params, onCancel, onConfirm }: {
-  opened: boolean; label: string; command?: string; parts?: string; params?: Record<string, unknown>; onCancel: () => void; onConfirm: () => void;
+// its plain values in short, or the name of what it acts on; the command and its parameters stay under the details. spec: SCR-034
+export function ConfirmModal({ opened, label, command, parts, params, what, onCancel, onConfirm }: {
+  opened: boolean; label: string; command?: string; parts?: string; params?: Record<string, unknown>; what?: string; onCancel: () => void; onConfirm: () => void;
 }) {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
   useEffect(() => { if (!opened) setReady(false); }, [opened]);
-  const plain = parts ? [] : Object.entries(own(params ?? {})).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) && v !== '');
+  const plain = parts || what ? [] : Object.entries(own(params ?? {})).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) && v !== '');
   return (
-    <Window opened={opened} onClose={onCancel} width="narrow" title={t('{{action}}?', { action: label })} foot={<>
+    <Window opened={opened} onClose={onCancel} width="narrow" title={what ? t('{{action}} {{what}}?', { action: label, what }) : t('{{action}}?', { action: label })} foot={<>
       <Button variant="default" onClick={onCancel}>{t('Cancel')}</Button>
       <Button color="red" onClick={onConfirm} disabled={!!parts && !ready} data-confirm-yes>{label}</Button>
     </>}>

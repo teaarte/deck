@@ -52,13 +52,13 @@ func TestAgentsAreFoundWithTheirVersion(t *testing.T) {
 	if got := found(gone); got != "|missing" {
 		t.Fatalf("the models list shows an agent that is not installed: %s", got)
 	}
-	if accounts := harness.BlockData[[]harness.ListItem](t, gone.SettingsBlock("Accounts", nil)["items"]); strings.Contains(fmt.Sprint(accounts), "not installed") {
+	if accounts := harness.BlockData[[]harness.ListItem](t, gone.SettingsBlock("Models, where they come from", nil)["items"]); strings.Contains(fmt.Sprint(accounts), "not installed") {
 		t.Fatalf("the accounts hide an agent that is not installed: %+v", accounts)
 	}
 }
 
-// TestTheModelsAndConnectionsTabsShowWhatRunsTheModels: models_list says who does what; Models lists the models with
-// an error in a line and in full on demand, and the accounts with whether each keeps a key.
+// TestTheModelsAndConnectionsTabsShowWhatRunsTheModels: spec: MDL-045, DMDL-029. models_list says who does what; the
+// models show an error in a line and in full on demand, the accounts by maker, their agents in their details.
 func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 	t.Parallel()
 	f := harness.NewACP(t)
@@ -117,16 +117,19 @@ func TestTheModelsAndConnectionsTabsShowWhatRunsTheModels(t *testing.T) {
 		t.Fatalf("the error of a model is in full on demand, and its check runs again: %+v", acp)
 	}
 	accounts := map[string]harness.ListItem{}
-	var order []string
-	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"]) {
-		accounts[it.Title], order = it, append(order, it.Title)
+	var order, groups []string
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Models, where they come from", nil)["items"]) {
+		accounts[it.Title], order, groups = it, append(order, it.Title), append(groups, it.Group)
 	}
-	if !strings.Contains(accounts["goose"].Details, "goose --version") {
-		t.Fatalf("the accounts show why an agent gives no version: %+v", accounts)
+	if d := accounts["router"].Details; !strings.Contains(d, "Runs in goose") || !strings.Contains(d, "goose --version") {
+		t.Fatalf("the account whose model runs in an agent says so in its details, and why the agent gives no version: %+v", accounts)
 	}
-	if !slices.Equal(order, []string{"router", "Search the web", "Speech to text", "goose"}) ||
+	if !slices.Equal(groups, []string{"router", "Services", "Services"}) {
+		t.Fatalf("an address of no maker deck knows stands under its name, deck's search and whisper under Services: %v", groups)
+	}
+	if !slices.Equal(order, []string{"router", "Search the web", "Speech to text"}) ||
 		fmt.Sprint(harness.Verb(t, accounts["Speech to text"].Actions, "edit")["params"].(map[string]any)["local"]) != "true" {
-		t.Fatalf("the accounts list the connections, the search and whisper of deck too, and edit each as it is: %+v", order)
+		t.Fatalf("the accounts list the connections, the search and whisper of deck too, no card of the agent, and edit each as it is: %+v", order)
 	}
 	if !strings.HasSuffix(accounts["router"].Text, "Key set") || !strings.HasSuffix(accounts["Speech to text"].Text, "No key") ||
 		!strings.HasPrefix(accounts["router"].Text, "deck reaches it itself") {
@@ -268,7 +271,7 @@ func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 	if !offered() {
 		t.Fatal("models_list offers the agent the form added")
 	}
-	rows := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Accounts", nil)["items"])
+	rows := harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Models, where they come from", nil)["items"])
 	var remove map[string]any
 	for _, r := range rows {
 		switch r.Title {

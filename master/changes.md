@@ -1920,3 +1920,10 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   from the address or under More, it stands in the row as a chip that clears it. A filter of a field the blocks after
   it show as tags offers its values as those tags read.
   Modules: a screen with more than three filters may mark those picked seldom `"more": true`; nothing else.
+- 2026-12-15: Settings → Models is one place: the accounts, one card each, under the maker of their models (Claude,
+  OpenAI, an aggregator's own name, Local, Services; Agents for an agent no account's model runs in); an account's
+  models open in `#/deck/settings?tab=Models&dialog=models&of=<account title>`; `sub=Accounts` and `sub=All models`
+  are gone. In `deck.models_list` an account's `group` is that heading in the owner's words, no longer `claude-code`,
+  `codex`, `agent`, `api` or `service`, and its new `harness` says what runs its work (its CLI, or the agents its
+  models run in, each with its version or error); an ACP agent whose models an account holds is no account of its own.
+  Modules: a link to the models of an account opens `dialog=models`; nothing else.

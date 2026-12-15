@@ -22,14 +22,14 @@ export function factsOf(act: Action): Map<string, Facts> {
 // HINTS are the words of the field a button asks for, by its param.
 const HINTS: Record<string, string> = { answer: 'Your answer', reason: 'Why not', remark: 'What to change', text: 'Your message' };
 
-// ActionInput takes the one value a button asks for, typed, or picked under label from the value its params give;
+// ActionInput takes the one value a button asks for, typed or picked under label, from the value its params give;
 // with attach, files of that project go with a typed one, which empties once onSend says it went.
 export function ActionInput({ act, busy, onSend, onCancel, attach, label }: {
   act: Action; busy: boolean; onSend: (text: string, files?: string[]) => Promise<boolean> | void; onCancel?: () => void; attach?: string; label?: string;
 }) {
   const { t } = useTranslation();
-  const start = act.options && act.input ? (act.params as Record<string, unknown> | undefined)?.[act.input] : undefined;
-  const [text, setText] = useState(typeof start === 'string' && act.options?.includes(start) ? start : '');
+  const start = act.input ? (act.params as Record<string, unknown> | undefined)?.[act.input] : undefined;
+  const [text, setText] = useState(typeof start === 'string' && (!act.options || act.options.includes(start)) ? start : '');
   const [failed, setFailed] = useState('');
   const files = useAttachments(() => setFailed(''), attach);
   const pick = useRef<HTMLInputElement>(null);

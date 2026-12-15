@@ -547,7 +547,7 @@ func TestTheReadsOfDeckScreensSayNoEnglishInRussian(t *testing.T) {
 		for _, d := range append([]map[string]any{nil}, e.DialogsOf(s.project, s.screen)...) {
 			views := e.TabViews(s.project, s.screen, harness.Merge(in, d))
 			if s.project == "" && s.screen == "settings" && d == nil {
-				views = append(views, e.View("", "settings", harness.Merge(in, map[string]any{"tab": "Models", "sub": "All models"})))
+				views = append(views, e.View("", "settings", harness.Merge(in, map[string]any{"tab": "Models", "dialog": "models"})))
 			}
 			for _, view := range views {
 				raw, _ := json.Marshal(viewTexts(view))

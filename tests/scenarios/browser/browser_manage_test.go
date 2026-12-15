@@ -54,7 +54,7 @@ func TestRealBrowserTheScreensOfManagement(t *testing.T) {
 		fits("Health")
 		b.shot("manage-health" + size.name)
 		b.open(b.base + "/#/deck/settings?tab=Models")
-		b.until("the tabs Accounts and All models, adding an account behind a button", `[...document.querySelectorAll('[role=tab]')].some((x) => x.offsetParent && x.innerText.trim() === 'All models') && document.querySelector('[data-dialog-open="account"]')`)
+		b.until("the accounts of models, adding an account behind a button", `[...document.querySelectorAll('[data-entity]')].some((x) => x.offsetParent) && document.querySelector('[data-dialog-open="account"]')`)
 		b.shot("manage-models" + size.name)
 		b.open(b.base + "/#/deck/settings?tab=Modules")
 		b.until("the modules as a list", `document.querySelector('[data-item]')`)

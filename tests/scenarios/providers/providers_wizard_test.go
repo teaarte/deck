@@ -83,7 +83,6 @@ func TestAccountsAreOnePlace(t *testing.T) {
 					p["account"] = p["login"]
 				}
 				delete(p, "tab")
-				delete(p, "sub")
 				delete(p, "dialog")
 				return p
 			}
@@ -94,13 +93,13 @@ func TestAccountsAreOnePlace(t *testing.T) {
 	// signin is the read of the sign-in dialog of an account.
 	signin := func(name string) map[string]any {
 		b, _ := json.Marshal(map[string]any{"login": name})
-		return map[string]any{"tab": "Models", "sub": "Accounts", "dialog": "signin", "params": string(b)}
+		return map[string]any{"tab": "Models", "dialog": "signin", "params": string(b)}
 	}
 	// account is the row of an account in the one list, where the wizard ends.
 	account := func(name string) []harness.ListItem {
 		t.Helper()
 		var out []harness.ListItem
-		for _, it := range rows("Accounts", models) {
+		for _, it := range rows("Models, where they come from", models) {
 			if it.Title == name || fmt.Sprint(it.ID) == name {
 				out = append(out, it)
 			}
@@ -205,7 +204,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 
 	list := func() map[string]harness.ListItem {
 		out := map[string]harness.ListItem{}
-		for _, it := range rows("Accounts", models) {
+		for _, it := range rows("Models, where they come from", models) {
 			out[fmt.Sprint(it.ID)] = it
 		}
 		return out
@@ -241,7 +240,7 @@ func TestAccountsAreOnePlace(t *testing.T) {
 		}
 	}
 	press(rename, map[string]any{"title": "Work"})
-	if it, ok := list()["claude-code-2"]; !ok || it.Title != "Work" || it.Details != "claude-code-2" {
+	if it, ok := list()["claude-code-2"]; !ok || it.Title != "Work" || !slices.Contains(strings.Split(it.Details, "\n"), "claude-code-2") {
 		t.Fatalf("a renamed account reads by its new name, its name in its details: %+v", list())
 	}
 	e.Refused("deck.account_rename", map[string]any{"name": "nobody", "title": "x"}, 404, "no account")

@@ -93,12 +93,12 @@ func TestTheModelsTabSaysFirstWhatWaitsForTheOwner(t *testing.T) {
 		}
 	}
 
-	accounts, _ := e.FindBlock("", "settings", "Accounts")
+	accounts, _ := e.FindBlock("", "settings", "Models, where they come from")
 	models, _ := e.FindBlock("", "settings", "Models")
 	if tab := e.Read("", "settings", map[string]any{"tab": "Models"}).Data; accounts == "" || models == "" || tab[accounts] == nil || tab[models] != nil {
-		t.Fatalf("Models shows Accounts first and reads All models only once it is shown: %v %v", accounts, models)
+		t.Fatalf("Models shows the accounts and reads the models only once their dialog is open: %v %v", accounts, models)
 	}
-	if shown := e.Read("", "settings", map[string]any{"tab": "Models", "sub": "All models"}).Data[models]; shown == nil {
-		t.Fatal("All models shown reads its models")
+	if shown := e.Read("", "settings", map[string]any{"tab": "Models", "dialog": "models"}).Data[models]; shown == nil {
+		t.Fatal("the dialog of models open reads its models")
 	}
 }

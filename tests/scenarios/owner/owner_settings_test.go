@@ -241,8 +241,8 @@ func TestSettingsSecretsAndTokensShowOnlyNames(t *testing.T) {
 	}
 }
 
-// TestAdvancedTabFitsTheScreen: on Advanced the version is a short tag with a failed look under its details, a token
-// is created only from the head of the tokens block, and the tokens are cards with no table of commands or modules.
+// TestAdvancedTabFitsTheScreen: on Advanced the version is a short tag with a failed look under its details, folded
+// with the disk; on Tokens a token is created only from the head of its cards, with no table of commands or modules.
 func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	t.Parallel()
 	// spec: SCR-031
@@ -251,23 +251,27 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	if err := health.Write(t.Context(), e.App.Store, health.Of{}, health.Update, health.Warning, failure); err != nil {
 		t.Fatal(err)
 	}
-	tab := map[string]any{"tab": "Advanced"}
-	d, _ := blockWith(e, "deck", tab)
-	rows := harness.BlockData[[]harness.ScreenRow](t, d["rows"])
+	tab, tokens := map[string]any{"tab": "Advanced"}, map[string]any{"tab": "Tokens"}
+	for _, folded := range []string{"deck", "Space on the disk"} {
+		if b := e.Read("", "settings", tab).Block(folded); b.Fields["collapsed"] != true {
+			t.Fatalf("Advanced is a form of settings, its table %q folded: %+v", folded, b.Fields)
+		}
+	}
+	rows := harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "settings", "deck", tab)["rows"])
 	if len(rows) != 1 || rows[0].Cells[1] != "needs a look" || rows[0].Details[1] != failure {
 		t.Fatalf("the version's state is a short tag, the failure under its details: %+v", rows)
 	}
 	if strings.Contains(fmt.Sprint(rows[0].Cells), "could not look") {
 		t.Fatalf("no cell of the version binds the error text: %+v", rows[0].Cells)
 	}
-	d, _ = blockWith(e, "Automation tokens", tab)
+	d, _ := blockWith(e, "Automation tokens", tokens)
 	var head []map[string]any
 	_ = json.Unmarshal(d["head"], &head)
-	if len(head) != 1 || head[0]["label"] != "Create a token" || fmt.Sprint(head[0]["params"]) != "map[create:token dialog:token tab:Advanced]" {
+	if len(head) != 1 || head[0]["label"] != "Create a token" || fmt.Sprint(head[0]["params"]) != "map[create:token dialog:token tab:Tokens]" {
 		t.Fatalf("the head of the block of tokens holds the button that creates one: %s", d["head"])
 	}
 	// The head of a block is the one button of the dialog of a token, which draws none of its own.
-	for _, b := range e.Read("", "settings", tab).Dialogs() {
+	for _, b := range e.Read("", "settings", tokens).Dialogs() {
 		if b.Fields["name"] == "token" && b.Fields["button"] != false {
 			t.Fatalf("the dialog of a token puts no second button beside the tab's title: %+v", b.Fields)
 		}
@@ -291,7 +295,7 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	}
 	v := e.Read("", "settings", tab)
 	var got []string
-	for _, r := range v.Block("Space on the disk").Rows() {
+	for _, r := range harness.BlockData[[]harness.ScreenRow](t, e.ScreenBlock("", "settings", "Space on the disk", tab)["rows"]) {
 		got = append(got, fmt.Sprint(r.Cells[0]))
 	}
 	if len(want) < 4 || fmt.Sprint(got) != fmt.Sprint(want) || got[len(got)-1] != "Free" {
@@ -301,7 +305,7 @@ func TestAdvancedTabFitsTheScreen(t *testing.T) {
 	if err := json.Unmarshal(v.Block("deck takes").Data["value"], &total); err != nil || int64(total) != takes || takes == 0 {
 		t.Fatalf("the stat is all deck takes but the room left: %s, want %d", v.Block("deck takes").Data["value"], takes)
 	}
-	if b := e.Read("", "settings", tab).Block("Automation tokens"); b.Fields["entity"] != true || b.Fields["columns"] != nil {
+	if b := e.Read("", "settings", tokens).Block("Automation tokens"); b.Fields["entity"] != true || b.Fields["columns"] != nil {
 		t.Fatalf("the tokens are entity cards, with no table of commands, modules or data: %+v", b.Fields)
 	}
 }
@@ -813,7 +817,7 @@ func TestLookIsATabOfSettings(t *testing.T) {
 	for _, b := range look.Blocks {
 		kinds = append(kinds, b.Kind)
 	}
-	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table list list actions actions dialog" {
+	if slices.Index(keys, "Look")+1 != slices.Index(keys, "Advanced") || strings.Join(kinds, " ") != "table actions actions dialog dialog" {
 		t.Fatalf("Settings has the tab Look before Advanced, of the look, the themes and those turned off, their pictures and corners: %v %v", keys, kinds)
 	}
 	e.Button("", "settings", map[string]any{"tab": "Look"}, "deck.setting_set", map[string]any{"name": "language"})
@@ -1003,13 +1007,26 @@ func TestRightsTabIsCardsByCategory(t *testing.T) {
 	var head []map[string]any
 	_ = json.Unmarshal(d["head"], &head)
 	if len(head) != 1 || head[0]["command"] != "deck.right_revoke" || head[0]["confirm"] != true || head[0]["parts"] != "deck.right_unused_list" {
-		t.Fatalf("the card Revoke? has one button revoking them all, which lists what it takes before the yes: %s", d["head"])
+		t.Fatalf("the dialog Revoke? has one button revoking them all, which lists what it takes before the yes: %s", d["head"])
+	}
+	// spec: GATE-019. The tab itself revokes them all by one press and the yes, with no dialog opened.
+	d, _ = block("Rights by group", tab)
+	head = nil
+	_ = json.Unmarshal(d["head"], &head)
+	if len(head) != 1 || head[0]["command"] != "deck.right_revoke" || head[0]["confirm"] != true || head[0]["parts"] != "deck.right_unused_list" {
+		t.Fatalf("the tab Rights has one button revoking the unused, which lists what it takes before the yes: %s", d["head"])
 	}
 	if code, out := e.Press(head[0]); code != 200 || !strings.Contains(string(out), "Rights revoked: 2") {
 		t.Fatalf("one press revokes and says what it did: %d %s", code, out)
 	}
 	if answer("reach") != "" || answer("fresh") != "always" {
 		t.Fatalf("one press revoked the unused right and kept the fresh one: %s, %s", answer("reach"), answer("fresh"))
+	}
+	if d, _ = block("Rights by group", tab); string(d["head"]) != "" && string(d["head"]) != "null" && string(d["head"]) != "[]" {
+		t.Fatalf("with no unused right the tab offers no revoke: %s", d["head"])
+	}
+	if d, _ = block("Revoke?", tab); string(d["value"]) != "" && string(d["value"]) != "null" {
+		t.Fatalf("with no unused right the card Revoke? counts none: %s", d["value"])
 	}
 }
 

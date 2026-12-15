@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -139,23 +140,28 @@ func TestTheMastersSettingsOpenOnDeki(t *testing.T) {
 	if first := e.View("digest", "settings", nil).Tabs(); first[0].Key != "General" || slices.ContainsFunc(first, func(t *harness.Tab) bool { return t.Key == "Deki" }) {
 		t.Fatalf("a module's settings keep General and show no tab of Deki: %+v", first)
 	}
-	var acts []map[string]any
-	if err := json.Unmarshal(v.Block("Deki").Data["value"], &acts); err != nil {
-		t.Fatalf("Deki's tab has its buttons: %v", err)
+	var form struct {
+		Commands []struct {
+			Name  string
+			Input struct{ Properties map[string]any }
+		}
 	}
-	i := slices.IndexFunc(acts, func(a map[string]any) bool { return a["command"] == "deck.mascot_set" && a["input"] == "name" })
-	if i < 0 {
-		t.Fatalf("Deki's tab renames it: %+v", acts)
+	if err := json.Unmarshal(e.ScreenForm("master", "settings", "deck.mascot_set")["value"], &form); err != nil || len(form.Commands) != 1 {
+		t.Fatalf("Deki's tab is the form of its name: %v %+v", err, form)
+	}
+	if fields := slices.Sorted(maps.Keys(form.Commands[0].Input.Properties)); !slices.Equal(fields, []string{"name"}) {
+		t.Fatalf("the form of Deki's tab shows its name alone, no frame and no reset: %v", fields)
+	}
+	var acts []map[string]any
+	for _, b := range v.Kind("actions") {
+		var as []map[string]any
+		_ = json.Unmarshal(b.Data["value"], &as)
+		acts = append(acts, as...)
 	}
 	if n := len(slices.DeleteFunc(slices.Clone(acts), func(a map[string]any) bool { return a["chat"] != true || a["draft"] == nil })); n != 2 {
 		t.Fatalf("Deki's tab asks Deki in the chat for a new look, from words or a picture: %+v", acts)
 	}
-	params, _ := acts[i]["params"].(map[string]any)
-	in := map[string]any{"name": "Bat"}
-	for k, x := range params {
-		in[k] = x
-	}
-	e.Must(acts[i]["command"].(string), in, nil)
+	e.Must(form.Commands[0].Name, map[string]any{"name": "Bat"}, nil)
 	var m struct{ Name string }
 	e.Must("deck.mascot_get", nil, &m)
 	if m.Name != "Bat" {
@@ -184,8 +190,10 @@ func TestAModulesRightsHoldItsBudgetAndOpenTheirDetails(t *testing.T) {
 	e := harness.New(t)
 	e.Project("reach", harness.ScriptManifest("go", "", `, "rights": [{"right": "network", "what": ["*"], "why": "reads the news"}]`))
 	v := e.View("reach", "settings", map[string]any{"tab": "Rights"})
-
-	budget := v.Block("Daily budget").Rows()
+	if !slices.ContainsFunc(v.Dialogs(), func(d *harness.Block) bool { return d.Fields["name"] == "budget" && d.Fields["button"] != false }) {
+		t.Fatalf("the budget opens from Rights by its own button: %v", v.Paths())
+	}
+	budget := e.View("reach", "settings", map[string]any{"tab": "Rights", "dialog": "budget"}).Block("Daily budget").Rows()
 	var names []string
 	for _, r := range budget {
 		names = append(names, fmt.Sprint(r.Cells[0]))

@@ -21,7 +21,7 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 	// cards are the items of a block of a tab of Settings, which is drawn in the entity look.
 	cards := func(tab, block string) []harness.ListItem {
 		t.Helper()
-		b := e.Read("", "settings", map[string]any{"tab": tab}).Find(block)
+		b := e.Read("", "settings", settingsAt(tab)).Find(block)
 		if b == nil {
 			return nil
 		}
@@ -116,7 +116,7 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 			t.Fatalf("%s of %s stands greyed with why: %+v", verb, it.Title, it.Actions)
 		}
 	}
-	juce, paper := card("Look", "Theme", "Juce"), card("Look", "Theme", "Paper")
+	juce, paper := card("Look/themes", "Theme", "Juce"), card("Look/themes", "Theme", "Paper")
 	greyed(juce, "turn_off", "in use")
 	greyed(juce, "remove", "in use")
 	if !slices.Equal(roles(juce), whole) || !slices.Equal(roles(paper), whole) || paper.Actions[0]["primary"] != true || paper.Actions[0]["verb"] != "wear" {
@@ -128,34 +128,34 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 	if i := slices.IndexFunc(themes, func(x struct{ Name, Title string }) bool { return x.Name == "paper" }); i < 0 || themes[i].Title != "Sheet" {
 		t.Fatalf("a theme renamed keeps its name: %+v", themes)
 	}
-	press(card("Look", "Theme", "Sheet"), "turn_off", nil)
-	if slices.ContainsFunc(cards("Look", "Theme"), func(it harness.ListItem) bool { return it.Title == "Sheet" }) {
+	press(card("Look/themes", "Theme", "Sheet"), "turn_off", nil)
+	if slices.ContainsFunc(cards("Look/themes", "Theme"), func(it harness.ListItem) bool { return it.Title == "Sheet" }) {
 		t.Fatal("a theme turned off leaves Look's themes to wear")
 	}
 	e.Refused("deck.theme_use", map[string]any{"name": "paper"}, 409, "turned the theme paper off")
-	press(card("Look", "Themes turned off", "Sheet"), "turn_on", nil)
+	press(card("Look/themes", "Themes turned off", "Sheet"), "turn_on", nil)
 	e.Must("deck.theme_use", map[string]any{"name": "paper"}, nil)
-	greyed(card("Look", "Theme", "Juce"), "turn_off", "deck ships")
-	greyed(card("Look", "Theme", "Sheet"), "remove", "in use")
+	greyed(card("Look/themes", "Theme", "Juce"), "turn_off", "deck ships")
+	greyed(card("Look/themes", "Theme", "Sheet"), "remove", "in use")
 	e.Refused("deck.theme_switch", map[string]any{"name": "juce", "off": true}, 409, "deck ships the theme juce")
 	e.Refused("deck.theme_switch", map[string]any{"name": "paper", "off": true}, 409, "the theme paper is in use")
 	e.Must("deck.theme_use", map[string]any{"name": "juce"}, nil)
-	press(card("Look", "Theme", "Sheet"), "remove", nil)
-	if slices.ContainsFunc(cards("Look", "Theme"), func(it harness.ListItem) bool { return it.Title == "Sheet" }) {
+	press(card("Look/themes", "Theme", "Sheet"), "remove", nil)
+	if slices.ContainsFunc(cards("Look/themes", "Theme"), func(it harness.ListItem) bool { return it.Title == "Sheet" }) {
 		t.Fatal("a theme removed from its card is gone")
 	}
 
 	// A token: renamed, turned off so its calls are refused until it is turned on.
-	tok := card("Advanced", "Automation tokens", "terminal")
+	tok := card("Tokens", "Automation tokens", "terminal")
 	if tok.Actions[0]["verb"] != "trust" || tok.Actions[0]["primary"] != true || !slices.Equal(roles(tok), whole) {
 		t.Fatalf("a token's card is trusted by its main button and holds rename, off and remove: %+v", tok.Actions)
 	}
 	press(tok, "rename", "Shortcuts")
-	press(card("Advanced", "Automation tokens", "Shortcuts"), "turn_off", nil)
+	press(card("Tokens", "Automation tokens", "Shortcuts"), "turn_off", nil)
 	if code, out := e.As(raw).Call("deck.projects_list", nil); code != 401 {
 		t.Fatalf("a token turned off is refused as a revoked one is: %d %s", code, out)
 	}
-	press(card("Advanced", "Automation tokens", "Shortcuts"), "turn_on", nil)
+	press(card("Tokens", "Automation tokens", "Shortcuts"), "turn_on", nil)
 	if code, out := e.As(raw).Call("deck.projects_list", nil); code != 200 {
 		t.Fatalf("a token turned on calls again: %d %s", code, out)
 	}
@@ -167,8 +167,17 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 	if len(list) != 1 || list[0].ID != id || list[0].Name != "Shortcuts" {
 		t.Fatalf("a token renamed is the same token: %+v", list)
 	}
-	press(card("Advanced", "Automation tokens", "Shortcuts"), "revoke", nil)
+	press(card("Tokens", "Automation tokens", "Shortcuts"), "revoke", nil)
 	if code, _ := e.As(raw).Call("deck.projects_list", nil); code != 401 {
 		t.Fatalf("a token removed from its card calls no more: %d", code)
 	}
+}
+
+// settingsAt is the place of Settings a tab names, or a tab and its dialog as "tab/dialog".
+func settingsAt(place string) map[string]any {
+	tab, dialog, ok := strings.Cut(place, "/")
+	if !ok {
+		return map[string]any{"tab": tab}
+	}
+	return map[string]any{"tab": tab, "dialog": dialog}
 }

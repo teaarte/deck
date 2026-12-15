@@ -29,7 +29,10 @@ func TestRealBrowserLookSetsTheRoundness(t *testing.T) {
 		t.Fatalf("Animations read On: %s", got)
 	}
 
-	card := `[...document.querySelectorAll('[data-entity]')].find((x) => x.offsetParent && x.innerText.split('\n')[0].trim() === 'Juce')`
+	themes := `document.querySelector('[data-dialog-open="themes"]')`
+	b.until("the button of the themes beside the look", themes)
+	b.eval(`(` + themes + `.click(), '')`)
+	card := `[...document.querySelectorAll('[data-dialog="themes"] [data-entity]')].find((x) => x.offsetParent && x.innerText.split('\n')[0].trim() === 'Juce')`
 	b.until("the card of the theme in use", card)
 	b.until("its Wear greyed on the right with why", `(() => { const m = (`+card+`).querySelector('[data-entity-buttons] [data-main]');
 		return m?.matches('[data-greyed="wear"]') && m.querySelector('button')?.disabled && m.innerText.includes('It is the theme in use') })()`)

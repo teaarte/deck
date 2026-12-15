@@ -6,10 +6,10 @@
   "blocks": [
     {"type": "tabs", "tabs": [
       {"title": "Deki", "icon": "deki", "when": "project.builtin", "blocks": [
-          {"type": "actions", "title": "Deki", "icon": "deki",
-            "description": "The agent who lives in deck: it takes your tasks in the chat and works on the modules. Give it another name, or a new look it draws for you from your words or from a picture you attach.",
+          {"type": "form", "icon": "deki", "command": "deck.mascot_set", "fixed": ["idle", "thinking", "working", "waiting", "done", "error", "reset"],
+            "description": "The agent who lives in deck: it takes your tasks in the chat and works on the modules. Give it another name, or a new look it draws for you from your words or from a picture you attach."},
+          {"type": "actions", "icon": "brush",
             "actions": [
-              {"label": "Rename", "icon": "pencil", "primary": true, "command": "deck.mascot_set", "input": "name"},
               {"label": "Draw a new look", "icon": "brush", "chat": true, "draft": "Draw a new look for you, the mascot of deck, in all six states: "},
               {"label": "Remake from a picture", "icon": "photo-up", "chat": true, "draft": "Remake your look, the mascot of deck, in all six states from the picture I attach."}
             ]}
@@ -69,7 +69,7 @@
               {"label": "Use the default", "icon": "arrow-back-up", "command": "deck.assignment_set", "params": {"role": "=role", "project": "=project", "command": "=command ?? ''", "models": "=[]"}, "when": "own"},
               {"label": "Health", "icon": "heartbeat", "screen": "settings", "params": {"tab": "Health"}, "when": "(why ?? '') != ''"}
             ]},
-          {"type": "table", "title": "Model calls", "icon": "message-chatbot", "when": "len(rows) > 0", "source": {"from": "deck.spend_list", "sort": "-last_at"},
+          {"type": "table", "title": "Model calls", "icon": "message-chatbot", "collapsed": true, "when": "len(rows) > 0", "source": {"from": "deck.spend_list", "sort": "-last_at"},
             "description": "Which model each command called, how often and what it cost.",
             "columns": [
               {"label": "Work", "bind": "title", "details": "command"},
@@ -176,7 +176,7 @@
               {"verb": "edit", "screen": "settings", "params": {"dialog": "edit-folder", "folder": "=name", "location": "=path", "node": "=node"}},
               {"verb": "remove", "confirm": true, "command": "deck.folder_delete", "params": {"name": "=name", "node": "=node"}}
             ]},
-          {"type": "table", "title": "Secrets", "icon": "key", "when": "len(rows) > 0", "source": {"from": "deck.secrets_list"},
+          {"type": "table", "title": "Secrets", "icon": "key", "collapsed": true, "when": "len(rows) > 0", "source": {"from": "deck.secrets_list"},
             "description": "Keys and passwords its tools need.",
             "columns": [
               {"label": "Secret", "bind": "name", "format": "copy"},
@@ -188,13 +188,13 @@
               {"verb": "set", "primary": true, "screen": "settings", "params": {"dialog": "secret", "name": "=name"}, "when": "!set"},
               {"verb": "delete", "confirm": true, "command": "deck.secret_delete", "params": {"name": "=name"}, "when": "set"}
             ]},
-          {"type": "table", "title": "Tools", "icon": "tool", "when": "len(rows) > 0", "description": "The web addresses, MCP servers and browser its manifest calls.", "source": {"from": "deck.commands_list", "where": "tool != ''", "sort": "name"},
+          {"type": "table", "title": "Tools", "icon": "tool", "collapsed": true, "when": "len(rows) > 0", "description": "The web addresses, MCP servers and browser its manifest calls.", "source": {"from": "deck.commands_list", "where": "tool != ''", "sort": "name"},
             "columns": [
               {"label": "Tool", "bind": "name", "format": "copy"},
               {"label": "Kind", "bind": "tool", "format": "tag"},
               {"label": "What it does", "bind": "description"}
             ]},
-          {"type": "table", "title": "Tokens with access", "icon": "lock-access", "when": "len(rows) > 0", "description": "Automation tokens that may call its commands.", "source": {"from": "deck.tokens_list", "sort": "-id"},
+          {"type": "table", "title": "Tokens with access", "icon": "lock-access", "collapsed": true, "when": "len(rows) > 0", "description": "Automation tokens that may call its commands.", "source": {"from": "deck.tokens_list", "sort": "-id"},
             "columns": [
               {"label": "Name", "bind": "name"},
               {"label": "Commands", "bind": "join(commands, ', ')"},
@@ -212,15 +212,16 @@
             "head": [{"label": "Report", "icon": "report-analytics", "screen": "deck/rights-report", "params": {"project": "=rows[0].project"}, "when": "len(rows) > 0"},
               {"label": "Revoke the unused", "icon": "clock-off", "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "params": {"project": "=rows[0].project"},
                 "when": "any(rows, .answer == 'always' && .unused_days >= 14)"}]},
-          {"type": "table", "title": "Daily budget", "icon": "coin", "source": {"from": "deck.settings_list", "where": "name startsWith 'budget_'"},
-            "description": "The most its model calls may use in a day, in tokens and in dollars; past it they wait until midnight. Empty is no budget.",
-            "columns": [
-              {"label": "Budget", "bind": "title"},
-              {"label": "A day", "bind": "string(value)", "pick": "edit"}
-            ],
-            "actions": [
-              {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
-            ]},
+          {"type": "dialog", "name": "budget", "title": "Budget", "icon": "coin", "blocks": [
+            {"type": "table", "title": "Daily budget", "icon": "coin", "source": {"from": "deck.settings_list", "where": "name startsWith 'budget_'"},
+              "description": "The most its model calls may use in a day, in tokens and in dollars; past it they wait until midnight. Empty is no budget.",
+              "columns": [
+                {"label": "Budget", "bind": "title"},
+                {"label": "A day", "bind": "string(value)", "pick": "edit"}
+              ],
+              "actions": [
+                {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
+              ]}]},
           {"type": "dialog", "name": "right_details", "title": "What the right opens", "icon": "info-circle", "button": false, "blocks": [
             {"type": "list", "title": "Details of a right", "icon": "info-circle", "source": {"from": "deck.right_details_list", "input": {"right": "=param.right ?? ''", "subject": "=param.subject ?? ''"}},
               "item": {"title": "says", "text": "why",
@@ -239,6 +240,7 @@
             "item": {"title": "title", "text": "error != '' ? error : text ?? ''", "since": "updated_at",
               "tone": "status == 'error' ? 'error' : 'warn'", "icon": "'alert-triangle'"},
             "actions": [
+              {"verb": "open", "screen": "settings", "project": "=''", "params": {"tab": "Health", "dialog": "checks", "project": "=project"}},
               {"verb": "check", "command": "deck.program_check", "when": "hasPrefix(subject, 'command:')"}
             ]}
       ]}

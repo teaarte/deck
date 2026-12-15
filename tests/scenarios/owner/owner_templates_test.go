@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"deck2/tests/harness"
@@ -23,47 +24,47 @@ const (
 	tplRecord screenTemplate = "a record's page, with the list whose row opens it"
 )
 
-// templateRow is a row of the templates' table: a screen file, a tab of it or "", its template, and why it is skipped.
+// templateRow is a row of the templates' table: a screen file, a tab of it or "", and its template.
 type templateRow struct {
 	file, tab string
 	is        screenTemplate
-	skip      string
 }
 
 // templateRows are every shipped screen and every tab of a screen of tabs, with its template; exemptions only SCR-046's.
 var templateRows = []templateRow{
-	{"chat.json", "", tplFrame, ""},
-	{"island.json", "", tplFrame, ""},
-	{"cockpit.json", "", tplFrame, ""},
-	{"menu.json", "", tplFrame, ""},
-	{"process.json", "", tplRecord, ""},
-	{"project-document.json", "", tplRecord, ""},
-	{"draft.json", "", tplRecord, ""},
-	{"share.json", "", tplRecord, ""},
-	{"rights-report.json", "", tplRecord, ""},
-	{"schedule.json", "Schedule", tplList, ""},
-	{"schedule.json", "Runs", tplList, ""},
-	{"spend.json", "", tplList, "4.R: Spend off its template: two lists, By module and By account and model"},
-	{"files.json", "Files", tplList, "4.R: Files → Files off its template: two lists, Modules and All files"},
-	{"files.json", "Deki's documents", tplList, ""},
-	{"files.json", "Snapshots", tplList, ""},
-	{"settings.json", "Models", tplGrid, "4.R: Settings → Models off its template: the list Waiting for you beside the cards"},
-	{"settings.json", "Modules", tplGrid, ""},
-	{"settings.json", "Rights", tplGrid, ""},
-	{"settings.json", "Health", tplGrid, ""},
-	{"settings.json", "Memory", tplList, ""},
-	{"settings.json", "Devices", tplList, "4.R: Settings → Devices off its template: two lists, Devices and Pushes, Passkeys folded above"},
-	{"settings.json", "Look", tplForm, "4.R: Settings → Look off its template: the theme cards beside the settings"},
-	{"settings.json", "Advanced", tplForm, "4.R: Settings → Advanced off its template: tables and the token cards beside the settings"},
-	{"project-settings.json", "Deki", tplForm, "4.R: module settings → Deki off its template: only buttons, no form"},
-	{"project-settings.json", "General", tplList, ""},
-	{"project-settings.json", "Models", tplGrid, "4.R: module settings → Models off its template: the list Model calls beside the cards"},
-	{"project-settings.json", "Memory", tplList, ""},
-	{"project-settings.json", "Files", tplList, ""},
-	{"project-settings.json", "Schedule", tplList, ""},
-	{"project-settings.json", "Access", tplGrid, "4.R: module settings → Access off its template: Secrets, Tools and Tokens beside the cards"},
-	{"project-settings.json", "Rights", tplList, "4.R: module settings → Rights off its template: Daily budget, a form, beside the list"},
-	{"project-settings.json", "Health", tplGrid, "4.R: module settings → Health off its template: a card of Checks opens no dialog"},
+	{"chat.json", "", tplFrame},
+	{"island.json", "", tplFrame},
+	{"cockpit.json", "", tplFrame},
+	{"menu.json", "", tplFrame},
+	{"process.json", "", tplRecord},
+	{"project-document.json", "", tplRecord},
+	{"draft.json", "", tplRecord},
+	{"share.json", "", tplRecord},
+	{"rights-report.json", "", tplRecord},
+	{"schedule.json", "Schedule", tplList},
+	{"schedule.json", "Runs", tplList},
+	{"spend.json", "", tplList},
+	{"files.json", "Files", tplList},
+	{"files.json", "Deki's documents", tplList},
+	{"files.json", "Snapshots", tplList},
+	{"settings.json", "Models", tplGrid},
+	{"settings.json", "Modules", tplGrid},
+	{"settings.json", "Rights", tplGrid},
+	{"settings.json", "Health", tplGrid},
+	{"settings.json", "Memory", tplList},
+	{"settings.json", "Devices", tplList},
+	{"settings.json", "Look", tplForm},
+	{"settings.json", "Advanced", tplForm},
+	{"settings.json", "Tokens", tplGrid},
+	{"project-settings.json", "Deki", tplForm},
+	{"project-settings.json", "General", tplList},
+	{"project-settings.json", "Models", tplGrid},
+	{"project-settings.json", "Memory", tplList},
+	{"project-settings.json", "Files", tplList},
+	{"project-settings.json", "Schedule", tplList},
+	{"project-settings.json", "Access", tplGrid},
+	{"project-settings.json", "Rights", tplList},
+	{"project-settings.json", "Health", tplGrid},
 }
 
 // TestEachOfDecksScreensIsOneTemplate: spec: SCR-046, DSCR-041. Every shipped screen and tab stands in the table and
@@ -81,9 +82,6 @@ func TestEachOfDecksScreensIsOneTemplate(t *testing.T) {
 			if !ok {
 				t.Fatalf("the table names %s, which deck does not ship", name)
 			}
-			if s.skip != "" {
-				t.Skip(s.skip)
-			}
 			for _, b := range templateBreaks(blocks, s.is) {
 				t.Errorf("%s is not %s: %s", name, s.is, b)
 			}
@@ -97,6 +95,8 @@ func TestEachOfDecksScreensIsOneTemplate(t *testing.T) {
 	}{
 		{"a grid card that opens no dialog", tplGrid, `[{"type": "list", "title": "Accounts", "cards": true,
 			"actions": [{"label": "Check", "command": "deck.provider_check"}]}]`},
+		{"a grid's stat that opens nothing", tplGrid, `[{"type": "stat", "title": "Revoke?"},
+			{"type": "list", "title": "Rights", "cards": true, "actions": [{"verb": "open", "screen": "settings"}]}]`},
 		{"a list whose filters are not on top", tplList, `[{"type": "table", "title": "Runs"},
 			{"type": "filter", "title": "Period", "param": "period"}]`},
 		{"a second list on a list's screen", tplList, `[{"type": "filter", "title": "Period", "param": "period"},
@@ -231,6 +231,11 @@ func templateBreaks(blocks []map[string]any, is screenTemplate) []string {
 		out = append(out, fmt.Sprintf("the form %q stands beside the list", blockName(f)))
 	}
 	if is == tplGrid {
+		for _, b := range panel {
+			if b["type"] == "stat" && !opensDetails(blocksOf(b["actions"])) {
+				out = append(out, fmt.Sprintf("the stat %q opens no dialog", b["title"]))
+			}
+		}
 		cards := 0
 		for _, b := range lists {
 			switch {
@@ -297,14 +302,20 @@ func cardsOpen(b map[string]any) bool {
 	if item, ok := b["item"].(map[string]any); ok {
 		acts = append(acts, blocksOf(item["actions"])...)
 	}
+	return opensDetails(acts)
+}
+
+// opensDetails says one of the actions opens a dialog or a screen.
+func opensDetails(acts []map[string]any) bool {
 	return slices.ContainsFunc(acts, func(a map[string]any) bool {
 		params, _ := a["params"].(map[string]any)
 		return a["screen"] != nil || params["dialog"] != nil
 	})
 }
 
-// showsFailures says a list shows what failed, each of its items in the tone of an error.
+// showsFailures says a list shows what failed: the tone of its items names an error, quoted either way.
 func showsFailures(b map[string]any) bool {
 	item, _ := b["item"].(map[string]any)
-	return item["tone"] == "'error'"
+	tone := fmt.Sprint(item["tone"])
+	return strings.Contains(tone, "'error'") || strings.Contains(tone, `"error"`)
 }

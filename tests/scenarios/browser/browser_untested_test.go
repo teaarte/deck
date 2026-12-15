@@ -193,7 +193,7 @@ func TestRealBrowserPushesTurnOnAndOff(t *testing.T) {
 	}
 
 	e.Device("phone").Must("deck.push_subscribe", map[string]any{"endpoint": "https://push.example.com/send/phone", "p256dh": "k", "auth": "a"}, nil)
-	phone := `[...[...document.querySelectorAll('[data-block]')].find((x) => x.querySelector('[data-block-head]')?.innerText.trim().startsWith('Pushes'))?.querySelectorAll('tr') ?? []].find((r) => r.innerText.includes('phone'))?.querySelector('button')`
+	phone := `[...[...document.querySelectorAll('[data-table] tr')].find((r) => r.innerText.includes('phone'))?.querySelectorAll('button') ?? []].find((x) => x.innerText.trim() === 'Stop its pushes')`
 	b.until("the phone listed with its stop", phone)
 	b.eval(`(` + phone + `.click(), '')`)
 	e.Until("the phone's stop ends its pushes", func() bool { return len(pushed()) == 0 })

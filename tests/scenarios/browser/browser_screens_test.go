@@ -239,7 +239,7 @@ func TestRealBrowserSettings(t *testing.T) {
 	b.until("the link of the sign-in in its dialog", `[...`+signin+`.querySelectorAll('tr')].some((r) => r.innerText.includes('claude.com') && r.querySelector('[data-format="copy"]'))`)
 	b.eval(`(` + signin + `.querySelector('.mantine-Modal-close').click(), '')`)
 
-	tab("Advanced")
+	tab("Tokens")
 	create := `[...document.querySelectorAll('button, a')].find((x) => x.offsetParent && x.innerText.trim() === 'Create a token')`
 	b.until("the create token button", create)
 	b.eval(`(` + create + `.click(), '')`)
@@ -357,7 +357,7 @@ func TestRealBrowserAnOldLinkOpensLook(t *testing.T) {
 	b := Open(t)
 	b.call("browser_resize", map[string]any{"width": 1280, "height": 900})
 	b.Open(e, "#/deck/look")
-	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!document.querySelector('[data-item] [data-verb="wear"]')`
+	shown := `[...document.querySelectorAll('[role=tab][aria-selected=true]')].some((x) => x.innerText.trim() === 'Look') && !!` + lookShown
 	b.until("Settings at its tab Look", shown)
 	b.look("theme", "glass")
 	b.until("the glass theme", `document.documentElement.dataset.deckTheme === 'glass'`)

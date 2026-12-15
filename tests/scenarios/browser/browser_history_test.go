@@ -81,6 +81,7 @@ func TestRealBrowserTheHistoryAndThePickersOfModels(t *testing.T) {
 		b.shot("f9-fallbacks-" + size.name)
 
 		b.Open(e, "#/deck/spend")
+		b.unfold("By account and model")
 		b.until(size.name+": the model of spend with the mark of its provider", `[...document.querySelectorAll('[data-item]')].some((x) => x.querySelector('[data-logo-of*="groq"] svg') && x.innerText.includes('qwen3-fact'))`)
 		b.shot("f9-spend-" + size.name)
 	}

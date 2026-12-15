@@ -27,13 +27,13 @@ func TestEveryKindOfEntityHasTheWholeSetOfActions(t *testing.T) {
 		cards            [][2]string
 	}{
 		{"account", "Models", "Models, where they come from", [][2]string{{"claude-code", "sign_in"}, {"router", "Add a model"}, {"openrouter", "check"}}},
-		{"token", "Advanced", "Automation tokens", [][2]string{{"terminal", "trust"}}},
+		{"token", "Tokens", "Automation tokens", [][2]string{{"terminal", "trust"}}},
 		{"module", "Modules", "Modules", [][2]string{{"notes", "open"}}},
-		{"theme", "Look", "Theme", [][2]string{{"juce", "wear"}, {"paper", "wear"}}},
+		{"theme", "Look/themes", "Theme", [][2]string{{"juce", "wear"}, {"paper", "wear"}}},
 	}
 	whole := []string{"rename", "off", "remove"}
 	for _, k := range kinds {
-		b := e.Read("", "settings", map[string]any{"tab": k.tab}).Find(k.block)
+		b := e.Read("", "settings", settingsAt(k.tab)).Find(k.block)
 		if b == nil {
 			t.Fatalf("the %s kind is listed by %s of %s", k.kind, k.block, k.tab)
 		}

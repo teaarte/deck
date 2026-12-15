@@ -131,6 +131,7 @@
       "title": "By account and model",
       "icon": "cpu",
       "span": 1,
+      "collapsed": true,
       "source": {
         "from": "deck.spend_days_list",
         "input": {

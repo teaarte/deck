@@ -263,6 +263,7 @@ func TestRealBrowserShell(t *testing.T) {
 	}
 	b.shot("theme-pixel-settings")
 	b.look("theme", "neon")
+	b.open(b.base + "/#/deck/settings?tab=Look&dialog=themes")
 	b.until("neon says it is dark only and wears dark", `[...document.querySelectorAll('[data-item]')].some((x) => x.innerText.includes('Neon') && x.innerText.includes('Dark only')) && document.documentElement.dataset.mantineColorScheme === 'dark'`)
 	b.look("theme", "juce")
 	b.until("juce gives the device its accent", `JSON.parse(localStorage.getItem('deck-look')).accent === 'coral'`)

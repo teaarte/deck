@@ -84,9 +84,9 @@ func TestTheLookIsDecksScreen(t *testing.T) {
 	e := harness.New(t)
 	e.Must("deck.theme_save", map[string]any{"name": "paper", "text": `{"version": 1, "title": {"en": "Paper"}, "mood": "m", "accent": "grape", "tokens": {"tile-shade": "none", "tile": "#1b1b21"}}`}, nil)
 	view := e.Read("", "settings", map[string]any{"tab": "Look"})
-	look, themes := view.Find("Look"), view.Find("Theme")
+	look, themes := view.Find("Look"), e.Read("", "settings", map[string]any{"tab": "Look", "dialog": "themes"}).Find("Theme")
 	if look == nil || themes == nil {
-		t.Fatalf("Look has the table of the look and the list of themes: %v", view.Paths())
+		t.Fatalf("Look has the table of the look and the dialog of themes: %v", view.Paths())
 	}
 	var names []string
 	for _, r := range look.Rows() {
@@ -115,13 +115,13 @@ func TestTheLookIsDecksScreen(t *testing.T) {
 	if len(themes.Items()) != 2 || uses["Paper"] != 1 || uses["Juce"] != 0 {
 		t.Fatalf("each theme is listed, the one not in use with its button: %+v %v", themes.Items(), uses)
 	}
-	devices := e.Read("", "settings", map[string]any{"tab": "Devices"}).Find("Pushes")
+	devices := e.Read("", "settings", map[string]any{"tab": "Devices"}).Find("Devices")
 	if devices == nil || len(devices.Rows()) != 1 {
-		t.Fatalf("the pushes list this device: %+v", devices)
+		t.Fatalf("the devices list this device: %+v", devices)
 	}
 	on := devices.Rows()[0].Actions
-	if len(on) != 1 || on[0]["command"] != "deck.push_subscribe" || on[0]["browser"] != "push_on" {
-		t.Fatalf("this device gets pushes by deck's button with the browser's step: %+v", on)
+	if len(on) == 0 || on[0]["command"] != "deck.push_subscribe" || on[0]["browser"] != "push_on" || on[0]["primary"] != true {
+		t.Fatalf("this device gets pushes by its row's main button with the browser's step: %+v", on)
 	}
 
 	part := func(c interface{ Must(string, any, any) }, name string) lookPart {

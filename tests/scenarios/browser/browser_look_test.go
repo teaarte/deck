@@ -131,7 +131,7 @@ func TestRealBrowserLargeTextScalesEveryPart(t *testing.T) {
 		t.Fatalf("deck keeps the scheme Use put on: %+v", parts)
 	}
 
-	b.open(b.base + "/#/deck/settings?tab=Look")
+	b.open(b.base + "/#/deck/settings?tab=Look&dialog=themes")
 	b.until("the one theme named", `[...document.querySelectorAll('[data-item]')].some((x) => x.innerText.includes('Juce'))`)
 	// The theme in use greys its Wear with the reason (SCR-045): no Wear to press.
 	if got := b.eval(`String(document.querySelectorAll('[data-item]').length + ' ' + !!document.querySelector('[data-item] [data-verb="wear"]:not(:disabled)') + ' ' + !!document.querySelector('[data-item] [data-greyed="wear"][data-main]'))`); got != "1 false true" {

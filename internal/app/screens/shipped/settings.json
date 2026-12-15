@@ -102,7 +102,7 @@
             "fixed": ["project", "model", "assignments"],
             "choices": {"command": {"source": {"from": "deck.commands_list", "where": "executor != 'tool' && executor != '' && (param.project == nil || project == param.project)", "sort": "name"}, "value": "trimPrefix(name, project + '.')", "label": "title", "group": "project"},
               "models": {"source": {"from": "deck.models_list", "rows": "models", "where": "param.role in roles"}, "value": "name", "label": "label", "note": "note ?? nil", "logo": "logo", "group": "provider"}}}]},
-        {"type": "list", "title": "Waiting for you", "icon": "bell", "source": {"from": "deck.models_list", "rows": "waits", "where": "kind != 'sign_in'"},
+        {"type": "list", "title": "Waiting for you", "icon": "bell", "cards": true, "source": {"from": "deck.models_list", "rows": "waits", "where": "kind != 'sign_in'"},
           "item": {"title": "title", "text": "text ?? ''", "icon": "icon", "tone": "tone", "logo": "logo ?? ''", "details": "why ?? nil"},
           "actions": [
             {"verb": "replace", "primary": true, "command": "deck.model_replace", "params": {"model": "=model", "role": "=role"}, "input": "to", "options": "=options", "groups": "=groups", "notes": "=notes ?? nil", "logos": "=logos ?? nil", "when": "kind == 'down'"},
@@ -194,6 +194,7 @@
             "item": {"group": "module", "title": "says", "icon": "icon", "since": "used ?? ''", "meta": "state", "tone": "'warn'", "actions": "actions ?? []"}}]},
         {"type": "list", "title": "Rights by group", "icon": "shield-check", "span": "full", "cards": true,
           "source": {"from": "deck.right_groups_list", "input": {"project": "=param.project ?? ''"}},
+          "head": [{"label": "Revoke them all", "icon": "ban", "primary": true, "command": "deck.right_revoke", "confirm": true, "parts": "deck.right_unused_list", "when": "any(rows, .unused > 0)"}],
           "item": {"title": "title", "text": "text", "icon": "icon", "tone": "unused > 0 ? 'warn' : ''"},
           "actions": [{"verb": "open", "screen": "settings", "params": {"tab": "Rights", "dialog": "right", "right": "=right", "project": "=param.project ?? ''"}}]},
         {"type": "list", "title": "Rights by module", "icon": "apps", "span": "full", "cards": true,
@@ -307,7 +308,7 @@
         {"type": "dialog", "name": "approve", "title": "Sign a device in by its code", "icon": "device-tv", "blocks": [
           {"type": "form", "command": "deck.device_approve", "description": "A device that cannot hold a passkey, such as a TV, shows a code of eight letters and its QR code when you choose Sign in with a code on it. Type the code here, or point this device's camera at the QR code.",
             "values": {"code": "=param.code ?? ''"}}]},
-        {"type": "table", "title": "Devices", "icon": "devices", "source": {"from": "deck.devices_list", "where": "!revoked"}, "span": 2,
+        {"type": "table", "title": "Devices", "icon": "devices", "source": {"from": "deck.devices_list", "where": "!revoked"}, "span": "full",
           "description": "Each browser you signed in from, and each node: a computer of yours that lends deck its models, agents and folders (paired by deck pair --node). Revoking one signs out only that one.",
           "columns": [
             {"label": "Name", "bind": "name"},
@@ -318,6 +319,9 @@
             {"label": "Seen", "bind": "seen_at", "format": "relative"}
           ],
           "actions": [
+            {"label": "Get pushes here", "icon": "bell-ringing", "primary": true, "command": "deck.push_subscribe", "browser": "push_on", "when": "this && !push && kind == 'browser'"},
+            {"label": "Stop pushes here", "icon": "bell-off", "primary": true, "command": "deck.push_unsubscribe", "params": {"device": "=id"}, "browser": "push_off", "when": "this && push"},
+            {"label": "Stop its pushes", "icon": "bell-off", "command": "deck.push_unsubscribe", "params": {"device": "=id"}, "when": "!this && push"},
             {"verb": "edit", "command": "deck.device_rename", "params": {"device": "=id"}, "input": "name"},
             {"verb": "revoke", "confirm": true, "command": "deck.device_revoke", "params": {"device": "=id"}, "when": "!this"},
             {"label": "Revoke this browser: you sign out, but its passkey can sign it back in", "icon": "ban", "confirm": true, "command": "deck.device_revoke", "params": {"device": "=id"}, "when": "this"}
@@ -333,18 +337,6 @@
           "actions": [
             {"verb": "edit", "command": "deck.passkey_rename", "params": {"passkey": "=id"}, "input": "name"},
             {"verb": "revoke", "confirm": true, "command": "deck.passkey_revoke", "params": {"passkey": "=id"}}
-          ]},
-        {"type": "table", "title": "Pushes", "icon": "bell-ringing", "source": {"from": "deck.devices_list", "where": "!revoked && kind == 'browser' && (push || this)"}, "span": 2,
-          "description": "deck sends a push when something waits for you or a module tells you; each device turns them on for itself.",
-          "columns": [
-            {"label": "Device", "bind": "name"},
-            {"label": "This device", "bind": "this ? 'you are here' : ''", "format": "tag", "tone": "'ok'"},
-            {"label": "Pushes", "bind": "push ? 'on' : 'off'", "format": "tag", "tone": "push ? 'ok' : 'muted'"}
-          ],
-          "actions": [
-            {"label": "Get pushes here", "icon": "bell-ringing", "primary": true, "command": "deck.push_subscribe", "browser": "push_on", "when": "this && !push"},
-            {"label": "Stop pushes here", "icon": "bell-off", "primary": true, "command": "deck.push_unsubscribe", "params": {"device": "=id"}, "browser": "push_off", "when": "this && push"},
-            {"verb": "remove", "command": "deck.push_unsubscribe", "params": {"device": "=id"}, "when": "!this && push"}
           ]},
         {"type": "table", "title": "Text of pushes", "icon": "bell", "collapsed": true, "source": {"from": "deck.settings_list", "where": "name == 'push_text'"},
           "description": "On a locked screen a push shows its text, or only the module it is of.",
@@ -374,14 +366,15 @@
           {"type": "form", "command": "deck.theme_save", "description": "How round every corner of the theme in use is: 0 square, 1 as it was made. Its earlier revision undoes it.",
             "values": {"name": "=param.name", "roundness": "=param.roundness"}, "fixed": ["name", "text", "if_revision", "reason"]}
         ]},
-        {"type": "list", "title": "Theme", "icon": "palette", "entity": true, "source": {"from": "deck.themes_list", "where": "!off"},
-          "description": "The theme is the whole deck's: its colors, corners and shadows on every device.",
-          "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : nil", "icon": "'palette'",
-            "meta": "current ? 'In use' : nil", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil",
-            "tone": "len(problems ?? []) > 0 ? 'warn' : current ? 'ok' : nil", "actions": "actions"}},
-        {"type": "list", "title": "Themes turned off", "icon": "palette-off", "entity": true, "source": {"from": "deck.themes_list", "where": "off"},
-          "description": "Themes you turned off: Look does not offer them until you turn them on.",
-          "item": {"title": "title", "icon": "'palette-off'", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil", "tone": "'muted'", "actions": "actions"}},
+        {"type": "dialog", "name": "themes", "title": "Themes", "icon": "palette", "blocks": [
+          {"type": "list", "title": "Theme", "icon": "palette", "entity": true, "source": {"from": "deck.themes_list", "where": "!off"},
+            "description": "The theme is the whole deck's: its colors, corners and shadows on every device.",
+            "item": {"title": "title", "text": "len(schemes ?? []) == 1 ? (schemes[0] == 'dark' ? 'Dark only' : 'Light only') : nil", "icon": "'palette'",
+              "meta": "current ? 'In use' : nil", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil",
+              "tone": "len(problems ?? []) > 0 ? 'warn' : current ? 'ok' : nil", "actions": "actions"}},
+          {"type": "list", "title": "Themes turned off", "icon": "palette-off", "entity": true, "source": {"from": "deck.themes_list", "where": "off"},
+            "description": "Themes you turned off: Look does not offer them until you turn them on.",
+            "item": {"title": "title", "icon": "'palette-off'", "details": "len(problems ?? []) > 0 ? join(problems, '; ') : nil", "tone": "'muted'", "actions": "actions"}}]},
         {"type": "actions", "title": "Wallpaper", "icon": "photo", "actions": [
           {"label": "Upload a wallpaper", "icon": "photo-up", "command": "deck.theme_image_set", "params": {"slot": "backdrop"}, "browser": "picture"},
           {"label": "Draw a wallpaper", "icon": "photo", "chat": true, "draft": "Draw a wallpaper for the theme in use: "}
@@ -393,7 +386,7 @@
         ]}
       ]},
       {"title": "Advanced", "icon": "adjustments", "blocks": [
-        {"type": "table", "title": "deck", "icon": "info-circle", "source": {"from": "deck.health_list", "where": "subject == 'update'"},
+        {"type": "table", "title": "deck", "icon": "info-circle", "collapsed": true, "source": {"from": "deck.health_list", "where": "subject == 'update'"},
           "description": "The version of deck and whether a newer one is out; deck looks once a day.",
           "columns": [
             {"label": "Version", "bind": "version"},
@@ -404,17 +397,12 @@
             {"label": "Look for an update", "icon": "refresh", "command": "deck.update_check", "when": "version startsWith 'v'"}
           ]},
         {"type": "stat", "title": "deck takes", "icon": "database", "format": "bytes", "source": {"from": "deck.disk_list", "where": "part != 'module' && part != 'free'"}, "value": "sum(rows, .size)"},
-        {"type": "table", "title": "Space on the disk", "icon": "database", "source": {"from": "deck.disk_list", "where": "part != 'module'"},
+        {"type": "table", "title": "Space on the disk", "icon": "database", "collapsed": true, "source": {"from": "deck.disk_list", "where": "part != 'module'"},
           "description": "What deck takes by part, as of the daily walk, and the room left on the disk.",
           "columns": [
             {"label": "What", "bind": "title"},
             {"label": "Size", "bind": "size", "format": "bytes"}
           ]},
-        {"type": "dialog", "name": "token", "title": "Create a token", "icon": "ticket", "button": false, "blocks": [
-          {"type": "form", "command": "deck.token_create", "keep_open": true,
-            "choices": {"commands": {"source": {"from": "deck.commands_list", "sort": "name", "where": "name startsWith 'deck.'"}, "value": "name"},
-              "data": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"},
-              "modules": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"}}}]},
         {"type": "table", "title": "Limits", "icon": "gauge", "source": {"from": "deck.settings_list", "where": "name != 'language' && name != 'push_text' && !(name startsWith 'keep_')"},
           "description": "How much deck runs at once and how long it waits for you.",
           "columns": [
@@ -434,11 +422,18 @@
           ],
           "actions": [
             {"verb": "edit", "command": "deck.setting_set", "params": {"name": "=name"}, "input": "value", "options": "=options"}
-          ]},
+          ]}
+      ]},
+      {"title": "Tokens", "icon": "lock-access", "blocks": [
+        {"type": "dialog", "name": "token", "title": "Create a token", "icon": "ticket", "button": false, "blocks": [
+          {"type": "form", "command": "deck.token_create", "keep_open": true,
+            "choices": {"commands": {"source": {"from": "deck.commands_list", "sort": "name", "where": "name startsWith 'deck.'"}, "value": "name"},
+              "data": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"},
+              "modules": {"source": {"from": "deck.projects_list", "sort": "name"}, "value": "name"}}}]},
         {"type": "list", "title": "Automation tokens", "icon": "lock-access", "entity": true, "source": {"from": "deck.tokens_list", "sort": "-id"},
           "description": "A way in for Shortcuts or your scripts: to the commands of deck it lists, in the modules it names.",
           "empty": "No tokens yet: make one for a script or a service outside deck that calls its commands",
-          "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Advanced", "dialog": "token", "create": "token"}}],
+          "head": [{"label": "Create a token", "icon": "ticket", "primary": true, "screen": "settings", "params": {"tab": "Tokens", "dialog": "token", "create": "token"}}],
           "item": {"title": "name", "text": "reaches", "icon": "'lock-access'", "since": "created_at",
             "meta": "revoked ? 'Revoked' : off ? 'Turned off' : trusted ? 'What it writes is yours' : 'What it writes is from outside'",
             "details": "'POST /api/commands/<command> with Authorization: Bearer <token>'",

@@ -148,7 +148,7 @@ func (b *playwright) eval(js string) string {
 }
 
 // look puts a part of the look on from the tab Look of Settings, opening the tab when it is not open: a theme by the
-// button Wear of its item, any other part by the picker of its row; it waits until the page wears it.
+// button Wear of its item in the dialog Themes, any other part by the picker of its row; it waits until the page wears it.
 func (b *playwright) look(name, value string) {
 	b.t.Helper()
 	worn := lookWorn(name, value)
@@ -161,7 +161,7 @@ func (b *playwright) look(name, value string) {
 		}
 		item := `[...document.querySelectorAll('[data-item]')].find((x) => x.offsetParent && x.innerText.split('\n')[0].trim().toLowerCase() === '` + value + `')`
 		if b.eval(`String(!!`+item+`)`) != "true" {
-			b.eval(`(location.hash = '#/deck/settings?tab=Look', '')`)
+			b.eval(`(location.hash = '#/deck/settings?tab=Look&dialog=themes', '')`)
 		}
 		b.until("the theme "+value+" listed", item)
 		// On a phone the item's Wear waits in its menu.
@@ -173,6 +173,8 @@ func (b *playwright) look(name, value string) {
 			b.eval(`(` + menu + `.click(), '')`)
 		}
 		b.until(name+" "+value, worn)
+		b.eval(`(document.querySelector('[data-dialog="themes"] .mantine-Modal-close')?.click(), '')`)
+		b.until("the themes closed", `!document.querySelector('[data-dialog="themes"] .mantine-Modal-content')`)
 		return
 	}
 	if b.eval(`String(`+worn+`)`) == "true" {
@@ -182,6 +184,15 @@ func (b *playwright) look(name, value string) {
 		if (!(await at.isVisible())) { await page.evaluate(() => { location.hash = '#/deck/settings?tab=Look' }); await at.waitFor(); }
 		` + pick + ` }`})
 	b.until(name+" "+value, worn)
+}
+
+// unfold opens the folded block of this title and waits until it is open.
+func (b *playwright) unfold(title string) {
+	b.t.Helper()
+	fold := `[...document.querySelectorAll('[data-fold]')].find((x) => x.offsetParent && x.innerText.trim().startsWith('` + title + `'))`
+	b.until("the fold "+title, fold)
+	b.eval(`(() => { const x = ` + fold + `; if (x.dataset.fold === 'closed') x.click(); return '' })()`)
+	b.until("the fold "+title+" open", fold+`?.dataset.fold === 'open'`)
 }
 
 // lookWorn is true once the page wears a part of the look and keeps it in its cache.

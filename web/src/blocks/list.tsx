@@ -31,9 +31,8 @@ import { useRoute } from '../app/router';
 
 export type Item = NonNullable<Data['items']>[number];
 
-// list draws items: a title with its icon in the color of its tone, text, meta, time, details, questions and buttons;
-// as cards, the cards of entities, a board, one at a time with focus, or chips when no item has words under its title
-// and each one button.
+// list draws items (title, icon in its tone, text, meta, time, details, questions, buttons) as lines, cards, entities'
+// cards, a board, one at a time with focus, or chips when none has words under its title and each has one button.
 export const listPlain = plain<{ cards?: boolean; focus?: boolean; entity?: boolean }>('list', (p, d) => <Listed cards={p.cards} focus={p.focus} entity={p.entity} d={d} />, {
   empty: (p, d) => (p.focus ? <Done text={d.empty} /> : undefined),
   bare: (p, d) => (p.focus ? 'plain' : !p.cards && !p.entity && !d?.board && !!d?.items?.length && d.items.every(chip) ? 'row' : undefined),

@@ -37,9 +37,8 @@ var verbs = map[string]button{
 // tones are how a verb's button stands; danger for a press that takes something away.
 var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": "danger"}
 
-// roles say what the client does with a verb's button: opens a row's opener, always the yes for good, resumes a message
-// that may go empty, aside an ask's Later, follows opens its run, all the yes to a stack of asks, manual ends auto mode;
-// rename, off and remove head the "…" of an entity's card, in the order of entityRoles.
+// roles say what the client does with a verb's button: opens a row's opener, always the yes for good, resumes, aside,
+// follows, all and manual as the catalog says; rename, off and remove head the "…" of an entity's card.
 var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside", "run_again": "follows",
 	"allow_all": "all", "auto_off": "manual", "rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove",
 	"delete": "remove", "revoke": "remove"}

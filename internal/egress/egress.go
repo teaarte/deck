@@ -69,7 +69,11 @@ var errUnresolved = errors.New("does not resolve")
 func resolve(ctx context.Context, host string) ([]netip.Addr, error) {
 	txguard.Check(ctx, "a lookup of egress")
 	if v, ok := local.Load(strings.ToLower(strings.TrimSuffix(host, "."))); ok {
-		return []netip.Addr{v.(netip.AddrPort).Addr()}, nil
+		var ips []netip.Addr
+		for _, ap := range v.([]netip.AddrPort) {
+			ips = append(ips, ap.Addr())
+		}
+		return ips, nil
 	}
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)
 }
@@ -349,12 +353,15 @@ func AsPublic(c interface{ Cleanup(func()) }, hostport string) {
 	c.Cleanup(func() { stand.Delete(hostport) })
 }
 
-// AsLocal has deck resolve name to a test's loopback service at hostport and take that address for one of the local
-// network, not loopback, until the test of c ends: a service on the owner's network.
-func AsLocal(c interface{ Cleanup(func()) }, name, hostport string) {
-	ap := netip.MustParseAddrPort(hostport)
+// AsLocal has deck resolve name to a test's loopback service at hostport, or to several in turn, and take those for
+// addresses of the local network, not loopback, until the test of c ends: a service on the owner's network.
+func AsLocal(c interface{ Cleanup(func()) }, name string, hostports ...string) {
+	var aps []netip.AddrPort
+	for _, hp := range hostports {
+		aps = append(aps, netip.MustParseAddrPort(hp))
+	}
 	key := strings.ToLower(strings.TrimSuffix(name, "."))
-	local.Store(key, ap)
+	local.Store(key, aps)
 	c.Cleanup(func() { local.Delete(key) })
 }
 
@@ -385,7 +392,7 @@ func classOf(ip netip.Addr, port string) class {
 func standsLocal(hostport string) bool {
 	found := false
 	local.Range(func(_, v any) bool {
-		found = v.(netip.AddrPort).String() == hostport
+		found = slices.ContainsFunc(v.([]netip.AddrPort), func(ap netip.AddrPort) bool { return ap.String() == hostport })
 		return !found
 	})
 	return found

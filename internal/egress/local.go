@@ -24,7 +24,7 @@ func Resolve(ctx context.Context, subject string) []netip.AddrPort {
 		return nil
 	}
 	if v, ok := local.Load(host); ok {
-		return []netip.AddrPort{v.(netip.AddrPort)}
+		return slices.Clone(v.([]netip.AddrPort))
 	}
 	n, err := strconv.ParseUint(port, 10, 16)
 	if err != nil {

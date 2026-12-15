@@ -3,7 +3,9 @@ package egress
 import (
 	"strings"
 	"testing"
+	"time"
 
+	"deck2/internal/egress"
 	"deck2/tests/harness"
 )
 
@@ -21,5 +23,22 @@ func TestATestReachesNoAddressOnTheInternet(t *testing.T) {
 	e.Must("deck.connection_set", map[string]any{"name": "near", "api": "openai", "url": api.URL + "/v1", "key": "sk-good"}, &added)
 	if added.Line != "Models it lists: 1" {
 		t.Fatalf("a stand-in is reached: %q", added.Line)
+	}
+}
+
+// TestADeadAddressOfANameLeavesTimeForTheNext: a name whose first address drops packets reaches its next one within
+// deck's one bound of a dial, not after a whole bound of its own. spec: MDL-045
+func TestADeadAddressOfANameLeavesTimeForTheNext(t *testing.T) {
+	t.Parallel()
+	api := harness.NewModels(t, nil).Lists("sk-good", "gpt-4.1")
+	live := strings.TrimPrefix(api.URL, "http://")
+	_, port, _ := strings.Cut(live, ":")
+	egress.AsLocal(t, "dual.example", "192.0.2.1:"+port, live)
+	e := harness.New(t)
+	start := time.Now()
+	var added struct{ Line string }
+	e.Must("deck.connection_set", map[string]any{"name": "dual", "api": "openai", "url": "http://dual.example:" + port + "/v1", "key": "sk-good"}, &added)
+	if took := time.Since(start); added.Line != "Models it lists: 1" || took > 8*time.Second {
+		t.Fatalf("the live address is reached within the bound: %q after %s", added.Line, took)
 	}
 }

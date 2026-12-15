@@ -37,8 +37,8 @@ func offline(hostport string, ips []netip.Addr) bool {
 
 var errOffline = errors.New("a test reaches no address on the internet; stand a service up on loopback (egress.AsPublic) or mark a test of real programs (harness.Needs)")
 
-// dial dials host:port at the addresses its name resolves to once, each in a bounded time; in a test binary it refuses
-// what offline says it may not dial.
+// dial dials host:port at the addresses its name resolves to once, all within 10 s; in a test binary it refuses what
+// offline says it may not dial.
 func dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
@@ -56,11 +56,23 @@ func dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	if offline(addr, ips) {
 		return nil, &net.OpError{Op: "dial", Net: network, Err: errOffline}
 	}
-	for _, ip := range ips {
+	end := time.Now().Add(10 * time.Second)
+	for i, ip := range ips {
 		var c net.Conn
-		if c, err = (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port)); err == nil {
+		if c, err = (&net.Dialer{Deadline: partial(end, len(ips)-i)}).DialContext(ctx, network, net.JoinHostPort(ip.Unmap().String(), port)); err == nil {
 			return c, nil
 		}
 	}
 	return nil, err
+}
+
+// partial is the deadline of one of left addresses to dial before end: an even share of what remains, at least 2 s,
+// as Go's own dialer splits it.
+func partial(end time.Time, left int) time.Time {
+	remains := time.Until(end)
+	share := remains / time.Duration(left)
+	if share < 2*time.Second {
+		share = min(2*time.Second, remains)
+	}
+	return time.Now().Add(share)
 }

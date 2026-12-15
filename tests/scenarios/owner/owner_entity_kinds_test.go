@@ -39,7 +39,7 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 		}
 		return items[i]
 	}
-	// roles are the roles of a card's buttons past its main one, which comes first.
+	// roles are the slots of a card's buttons past its main one, which comes first.
 	roles := func(it harness.ListItem) []string {
 		t.Helper()
 		var out []string
@@ -47,7 +47,7 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 			if a["primary"] == true && j > 0 {
 				t.Fatalf("the main button of %s comes first: %+v", it.Title, it.Actions)
 			}
-			if r, _ := a["role"].(string); r != "" && r != "opens" {
+			if r := harness.EntitySlot(a["verb"]); r != "" {
 				out = append(out, r)
 			}
 		}
@@ -96,7 +96,7 @@ func TestModulesThemesAndTokensAreEntityCards(t *testing.T) {
 		t.Fatalf("a module turned off from its card is off: %+v", ps)
 	}
 	m = card("Modules", "Modules", "My notes")
-	if harness.Verb(t, m.Actions, "turn_on")["role"] != "off" || !slices.Equal(roles(m), whole) {
+	if harness.Verb(t, m.Actions, "turn_on") == nil || !slices.Equal(roles(m), whole) {
 		t.Fatalf("a module turned off is turned on where it was turned off: %+v", m.Actions)
 	}
 	press(m, "turn_on", nil)

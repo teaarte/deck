@@ -364,7 +364,7 @@ func TestAModuleWearsNeitherDekisFaceNorMore(t *testing.T) {
 }
 
 // TestAButtonSaysItsToneAndRole: spec: DSCR-040. delete, remove and revoke stand as danger, open opens a row, other verbs
-// carry neither; on an entity's card alone rename, turn off and remove carry the roles rename, off and remove.
+// carry neither; on an entity's card alone remove stands as danger, and no button carries a role.
 func TestAButtonSaysItsToneAndRole(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
@@ -403,9 +403,8 @@ func TestAButtonSaysItsToneAndRole(t *testing.T) {
 		seen[verb] = true
 		tone, role := b["tone"], b["role"]
 		if b["entity"] == true {
-			want := map[string]any{"rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove"}[verb]
-			if role != want || (tone == "danger") != (verb == "remove") {
-				t.Fatalf("a %s button of an entity's card has the role %v: %+v", verb, want, b)
+			if role != nil || (tone == "danger") != (verb == "remove") {
+				t.Fatalf("a %s button of an entity's card carries no role, danger only to remove: %+v", verb, b)
 			}
 			continue
 		}

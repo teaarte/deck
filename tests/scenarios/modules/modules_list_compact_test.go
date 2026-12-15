@@ -3,7 +3,6 @@ package modules
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -60,7 +59,7 @@ func TestModulesAreACompactListThatOpensSettings(t *testing.T) {
 		}
 		var roles []string
 		for _, a := range it.Actions[1:] {
-			roles = append(roles, fmt.Sprint(a["role"]))
+			roles = append(roles, harness.EntitySlot(a["verb"]))
 		}
 		if it.Actions[0]["role"] != "opens" || it.Actions[0]["primary"] != true || it.Actions[0]["screen"] != screen || strings.Join(roles, " ") != "rename off remove" {
 			t.Fatalf("the whole card of %s opens its %s, its other buttons rename, off and remove: %+v", name, screen, it.Actions)

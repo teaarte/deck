@@ -56,8 +56,7 @@ func TestEveryKindOfEntityHasTheWholeSetOfActions(t *testing.T) {
 			}
 			var roles []string
 			for _, a := range acts[1 : 1+len(whole)] {
-				r, _ := a["role"].(string)
-				roles = append(roles, r)
+				roles = append(roles, harness.EntitySlot(a["verb"]))
 			}
 			if !slices.Equal(roles, whole) {
 				t.Fatalf("on the %s %s rename, off and remove follow its main button in that order: %v %+v", k.kind, name, roles, acts)

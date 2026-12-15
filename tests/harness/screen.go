@@ -706,6 +706,11 @@ func Verb(t *testing.T, acts []map[string]any, v string) map[string]any {
 	return nil
 }
 
+// EntitySlot is where a button past an entity card's main one stands by its verb: rename, off or remove; "" for another.
+func EntitySlot(verb any) string {
+	return map[any]string{"rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove", "delete": "remove", "revoke": "remove"}[verb]
+}
+
 func HasVerb(acts []map[string]any, v string) bool {
 	return slices.ContainsFunc(acts, func(a map[string]any) bool { return a["verb"] == v })
 }

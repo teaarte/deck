@@ -3,7 +3,6 @@ package manifest
 import (
 	"bytes"
 	"encoding/json"
-	"slices"
 )
 
 // button is the label of a built-in button and the Tabler icon it wears without a label of its own.
@@ -42,26 +41,20 @@ var tones = map[string]string{"delete": "danger", "remove": "danger", "revoke": 
 var roles = map[string]string{"open": "opens", "allow_always": "always", "rework": "resumes", "later": "aside", "run_again": "follows",
 	"allow_all": "all", "auto_off": "manual"}
 
-// entityRoles are the roles a verb's button has on an entity's card alone, where they head its "…". spec: SCR-045
-var entityRoles = map[string]string{"rename": "rename", "turn_off": "off", "turn_on": "off", "remove": "remove", "delete": "remove",
-	"revoke": "remove"}
-
-// entityOrder is the order of the roles in the "…" of an entity's card.
-var entityOrder = []string{"rename", "off", "remove"}
-
-// EntityRole is the role of a verb's button on an entity's card; empty for a verb with none.
-func EntityRole(verb string) string { return entityRoles[verb] }
+// entityPlaces are where the buttons of verbs stand on an entity's card alone, heading its "…": rename, turning off
+// or on, then removing. spec: SCR-045
+var entityPlaces = map[string]int{"rename": 1, "turn_off": 2, "turn_on": 2, "remove": 3, "delete": 3, "revoke": 3}
 
 // EntityPlace is where a button of a verb stands on an entity's card: 0 the main button, a primary, then 1 to 3 by
-// entityOrder, then 4 for the rest.
+// entityPlaces, then 4 for the rest.
 func EntityPlace(verb string, primary bool) int {
 	if primary {
 		return 0
 	}
-	if i := slices.Index(entityOrder, entityRoles[verb]); i >= 0 {
-		return i + 1
+	if i, ok := entityPlaces[verb]; ok {
+		return i
 	}
-	return len(entityOrder) + 1
+	return 4
 }
 
 // Verb is the label of a built-in button in ws and its icon; empty for a name that is no verb.

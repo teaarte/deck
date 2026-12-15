@@ -12,7 +12,7 @@ export function Field({ name, schema, value, files, readOnly, required, choices,
   onValue: (v: unknown) => void; onFiles: (f: File[]) => void;
 }) {
   const label = schema.title || name;
-  const common = { label, description: schema.description, required, error, disabled: readOnly, 'data-field': name, 'data-wrong': error ? true : undefined };
+  const common = { label, required, error, disabled: readOnly, 'data-field': name, 'data-wrong': error ? true : undefined };
   const t = kind(schema);
   const facts = new Map((choices ?? []).map((c) => [String(c.value), { ...c, via: c.group }]));
   // offered are the choices for a picker, under the headings of their groups.
@@ -49,7 +49,7 @@ export function Field({ name, schema, value, files, readOnly, required, choices,
   }
   switch (t) {
     case 'boolean':
-      return <Switch label={label} description={schema.description} disabled={readOnly} data-field={name} checked={value === true}
+      return <Switch label={label} disabled={readOnly} data-field={name} checked={value === true}
         onChange={(e) => onValue(e.currentTarget.checked)} />;
     case 'integer':
     case 'number': {
@@ -82,5 +82,5 @@ export function Field({ name, schema, value, files, readOnly, required, choices,
       return <TextInput {...common} value={text(value)} onChange={(e) => onValue(e.currentTarget.value)} />;
   }
   return <Textarea {...common} autosize minRows={2} value={typeof value === 'string' ? value : text(value)}
-    description={schema.description ?? 'JSON'} onChange={(e) => onValue(e.currentTarget.value)} />;
+    description="JSON" onChange={(e) => onValue(e.currentTarget.value)} />;
 }

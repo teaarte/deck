@@ -8,6 +8,7 @@ import { press, useBlockContext } from '../../screen/press';
 import { errorText, Kept } from '../../lib/api';
 import { sharedSent } from '../../lib/share';
 import { Failed } from '../../ui/actions/Failed';
+import { Details } from '../../ui/Details';
 import type { FormValue as Generated } from '../../lib/catalog.gen';
 import { useMountedRef } from '../../hooks/useMountedRef';
 import { Field } from './Field';
@@ -79,6 +80,9 @@ export function Form({ value }: { value: FormValue }) {
   const folds = !edit && !still && fields.length > 5;
   const main = folds ? fields.filter((n) => required.has(n) || !blank(given[n]) || !!value.choices?.[n]) : fields;
   const rest = fields.filter((n) => !main.includes(n));
+  // The command's description and those of its fields, written for agents too, stand folded under the details.
+  const details = [cmd?.description ?? '', ...fields.filter((n) => props[n].description).map((n) => `${props[n].title || n}: ${props[n].description}`)]
+    .filter(Boolean).join('\n\n');
   const mark = (marks: Record<string, string>) => {
     setWrong(Object.fromEntries(Object.entries(marks).map(([n, why]) => [n, why || t('Fill this in')])));
     if (Object.keys(marks).some((n) => rest.includes(n))) setMore(true);
@@ -153,10 +157,9 @@ export function Form({ value }: { value: FormValue }) {
   return (
     <Stack gap="sm" data-form={cmd?.name ?? ''}>
       {value.commands.length > 1 && (
-        <Select label={t('Command')} data={value.commands.map((c) => ({ value: c.name, label: `${c.title} (${c.name})` }))}
+        <Select label={t('Command')} data={value.commands.map((c) => ({ value: c.name, label: c.title }))}
           value={picked || null} onChange={(v) => { setPicked(v ?? ''); form.reset(); setOut(undefined); }} data-pick />
       )}
-      {cmd?.description && <Text size="sm" c="dimmed">{cmd.description}</Text>}
       {cmd && main.map(field)}
       {cmd && rest.length > 0 && (
         <>
@@ -166,10 +169,11 @@ export function Form({ value }: { value: FormValue }) {
           <Collapse expanded={more}><Stack gap="sm">{rest.map(field)}</Stack></Collapse>
         </>
       )}
+      {details && <Details text={details} />}
       {cmd && !still && (
         <Group>
           <Failed error={failed.at === 'run' ? failed.error : ''} onClose={() => setFailed({ at: '', error: '' })}>
-            <Button onClick={submit} loading={busy} data-submit>{edit ? t('Save') : value.send?.label || t('Run')}</Button>
+            <Button onClick={submit} loading={busy} data-submit>{value.send?.label || cmd.action.label || t('Run')}</Button>
           </Failed>
         </Group>
       )}

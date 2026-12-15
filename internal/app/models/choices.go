@@ -47,7 +47,7 @@ func (s *Service) modelChoices(ctx context.Context, act registry.Actor, in model
 	ws := words.In(registry.Lang(ctx))
 	for _, k := range modelproxy.Kinds {
 		if c.Api != modelproxy.APICLI || k == modelproxy.KindText {
-			out.Kinds = append(out.Kinds, kindChoice{Connection: c.Name, Account: s.Name(ctx, act.Workspace, c.Name), Kind: k, Title: manifest.TrText(ws, k)})
+			out.Kinds = append(out.Kinds, kindChoice{Connection: c.Name, Account: s.Name(ctx, act.Workspace, c.Name), Kind: k, Title: manifest.KeyText(ws, k)})
 		}
 	}
 	if in.Kind != modelproxy.KindText {

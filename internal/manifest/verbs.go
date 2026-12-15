@@ -30,6 +30,7 @@ var verbs = map[string]button{
 	"report": {"Report", "report-analytics"}, "rights": {"Rights", "shield-check"},
 	"later": {"Later", "clock"}, "add_today": {"Add for today", "plus"},
 	"allow_all": {"Allow all", "checks"}, "auto_off": {"Turn off", "bolt-off"},
+	"add": {"Add", "plus"},
 }
 
 // tones are how a verb's button stands; danger for a press that takes something away.

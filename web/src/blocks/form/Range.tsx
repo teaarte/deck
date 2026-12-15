@@ -86,7 +86,6 @@ export function Range({ name, schema, label, value, readOnly, required, at, onVa
           clampBehavior="blur" disabled={readOnly} value={now ?? ''} data-range-value
           onChange={(v) => onValue(typeof v === 'number' ? v : v === '' ? undefined : Number(v))} />
       </Group>
-      {schema.description && <Input.Description>{schema.description}</Input.Description>}
       <Slider className={s.slider} data-named={names.size > 0 || undefined} data-empty={now === undefined || undefined}
         min={lo} max={hi} step={step} precision={digits} disabled={readOnly} value={now ?? lo} thumbSize={control('xs')} size="md"
         label={(v) => number(v, digits)} marks={marks.map((m) => ({ value: m, label: names.has(m) ? number(m, digits) : undefined }))}

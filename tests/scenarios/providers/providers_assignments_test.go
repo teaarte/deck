@@ -502,8 +502,8 @@ func TestFallbacksFormPicksFromLists(t *testing.T) {
 	}
 	f := read("films", params)
 	check("the module's settings", f)
-	if f.Values["project"] != "films" || !slices.Contains(f.Readonly, "project") {
-		t.Fatalf("the module's form keeps its module: %+v", f)
+	if f.Fixed["project"] != "films" || f.Commands[0].Input.Properties["project"] != nil {
+		t.Fatalf("the module's form keeps its module unseen: %+v", f)
 	}
 	if got := f.Values["models"]; fmt.Sprint(got) != "[openrouter/qwen openrouter/gemma]" {
 		t.Fatalf("the form holds the order in force: %v", got)

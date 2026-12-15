@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -279,11 +278,13 @@ func TestTheProjectsTabCreatesAProjectAndGivesItAFolder(t *testing.T) {
 		t.Fatalf("a project from a name and a prompt: %+v", list)
 	}
 	f := harness.BlockData[struct {
-		Values   map[string]any
-		Readonly []string
+		Fixed    map[string]any
+		Commands []struct {
+			Input struct{ Properties map[string]any }
+		}
 	}](t, e.ScreenForm("notes", "settings", "deck.folder_add")["value"])
-	if f.Values["project"] != "notes" || !slices.Contains(f.Readonly, "project") {
-		t.Fatalf("adding a folder on the settings of a project works on that project: %+v", f)
+	if f.Fixed["project"] != "notes" || len(f.Commands) != 1 || f.Commands[0].Input.Properties["project"] != nil {
+		t.Fatalf("adding a folder on the settings of a project works on that project, unseen: %+v", f)
 	}
 }
 

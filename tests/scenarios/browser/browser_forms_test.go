@@ -178,7 +178,7 @@ func TestRealBrowserWebClientII(t *testing.T) {
 		dt.items.add(new File(['shared text'], 'shared.pdf', { type: 'application/pdf' })); i.files = dt.files; f.appendChild(i);
 		document.body.appendChild(f); f.submit(); return '' })()`)
 	b.until("the share screen", `location.hash === '#/deck/share' && document.querySelector('[data-pick]')`)
-	b.pick(`[data-pick]`, "Score (web.score)")
+	b.pick(`[data-pick]`, "Score")
 	b.until("the shared file in the form", `document.querySelector('[data-form="web.score"]')?.innerText.includes('shared.pdf')`)
 	b.type_(`document.querySelector('[data-form="web.score"] input[data-field="title"]')`, "shared")
 	b.eval(`(document.querySelector('[data-form="web.score"] [data-submit]').click(), '')`)

@@ -21,6 +21,7 @@ import (
 func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
 	v := &protocol.Form{Project: r.req.Project.Name}
 	cmds := []map[string]any{}
+	fixed := b.Fixed
 	switch {
 	case b.Command == manifest.RecordUpdate:
 		c, err := r.src.Command(r.ctx, r.scope.Workspace, manifest.RecordUpdate)
@@ -52,11 +53,12 @@ func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
 			return nil, err
 		}
 		cmds = []map[string]any{c}
-		// A deck command on a screen of a project works on that project.
+		// A deck command on a screen of a project works on that project, which the form sends unseen.
 		if in, _ := c["input"].(map[string]any); !r.deck() && registry.IsBuiltin(name) && in != nil {
 			if props, _ := in["properties"].(map[string]any); props["project"] != nil {
-				v.Values, v.Readonly = map[string]any{}, []string{"project"}
+				v.Values = map[string]any{}
 				v.Values["project"] = r.req.Project.Name
+				fixed = append(slices.Clone(fixed), "project")
 			}
 		}
 	default:
@@ -74,15 +76,17 @@ func (r *renderer) form(b manifest.Block) (protocol.Data, error) {
 	}
 	for _, c := range cmds {
 		r.trCommand(c)
-		// The form presses its command by this action, its fields as the input.
-		c["action"] = &manifest.Press{Command: fmt.Sprint(c["name"])}
+		// The form presses its command by this action, its fields as the input, on a button of its verb.
+		c["action"] = &manifest.Press{Command: fmt.Sprint(c["name"]), Verb: formVerb(fmt.Sprint(c["name"]))}
 	}
 	v.Commands = cmds
-	if len(cmds) == 1 && len(b.Values) > 0 {
-		if err := r.formValues(v, b.Values, cmds[0]); err != nil {
-			return nil, err
+	if len(cmds) == 1 {
+		if len(b.Values) > 0 {
+			if err := r.formValues(v, b.Values, cmds[0]); err != nil {
+				return nil, err
+			}
 		}
-		fix(v, b.Fixed, cmds[0])
+		fix(v, fixed, cmds[0])
 	}
 	if len(cmds) == 1 && b.Source == nil {
 		choices, err := r.choices(b, cmds[0])
@@ -120,11 +124,29 @@ func (r *renderer) trCommand(c map[string]any) {
 			s["title"] = r.tr(t)
 		} else if t := r.tr(name); t != name {
 			s["title"] = t
+		} else {
+			s["title"] = r.tr(manifest.KeyWord(name))
 		}
 		if d, ok := s["description"].(string); ok {
 			s["description"] = r.tr(d)
 		}
 	}
+}
+
+// formVerbs are the verbs of a form's button by the last word of its command's name, beside the verbs themselves.
+var formVerbs = map[string]string{"set": "save", "update": "save", "create": "add", "add": "add", "import": "add",
+	"link": "add", "approve": "allow", "finish": "continue"}
+
+// formVerb is the verb of the button of a form of a command, such as save for deck.model_set; empty for none.
+func formVerb(command string) string {
+	word := command[strings.LastIndexAny(command, "._")+1:]
+	if v, ok := formVerbs[word]; ok {
+		return v
+	}
+	if manifest.IsVerb(word) {
+		return word
+	}
+	return ""
 }
 
 // formValues fill fields of a form from the manifest, resolved over the record of the page and the parameters
@@ -153,10 +175,10 @@ func (r *renderer) formValues(v *protocol.Form, values map[string]string, cmd ma
 }
 
 // fix moves the values of the fixed fields of a form apart and drops those fields from the input it shows, so the
-// owner neither sees nor changes them; the form sends them, but an empty text, with what the owner fills in.
+// owner neither sees nor changes them; the form sends them, but an empty text or none, with what the owner fills in.
 func fix(v *protocol.Form, fixed []string, cmd map[string]any) {
 	got := v.Values
-	if len(fixed) == 0 || got == nil {
+	if len(fixed) == 0 {
 		return
 	}
 	in, _ := cmd["input"].(map[string]any)
@@ -166,11 +188,7 @@ func fix(v *protocol.Form, fixed []string, cmd map[string]any) {
 	props, _ := in["properties"].(map[string]any)
 	out := map[string]any{}
 	for _, name := range fixed {
-		val, ok := got[name]
-		if !ok {
-			continue
-		}
-		if val != "" {
+		if val, ok := got[name]; ok && val != "" {
 			out[name] = val
 		}
 		delete(got, name)
@@ -180,13 +198,16 @@ func fix(v *protocol.Form, fixed []string, cmd map[string]any) {
 		}
 	}
 	if order, ok := cmd["order"].([]string); ok {
-		cmd["order"] = slices.DeleteFunc(order, func(k string) bool { _, ok := out[k]; return ok })
+		cmd["order"] = slices.DeleteFunc(order, func(k string) bool { return slices.Contains(fixed, k) })
 	}
 	if in != nil {
 		cmd["input"] = in
 	}
 	if len(out) > 0 {
 		v.Fixed = out
+	}
+	if len(got) == 0 {
+		v.Values = nil
 	}
 }
 
@@ -268,6 +289,9 @@ func (r *renderer) enum(p any) []protocol.Option {
 			continue
 		}
 		label := r.tr(fmt.Sprint(v))
+		if label == fmt.Sprint(v) {
+			label = r.tr(manifest.KeyWord(label))
+		}
 		said = said || label != fmt.Sprint(v)
 		out = append(out, protocol.Option{Value: v, Label: label})
 	}

@@ -244,8 +244,8 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 	return out, nil
 }
 
-// actions are the buttons of a theme's card past its main one: the theme in use and the shipped one are neither
-// turned off nor removed, which stand greyed with why. spec: SCR-045, DSCR-040
+// actions are the buttons of a theme's card, Wear first unless it is off; what the theme in use or the shipped one
+// cannot do stands greyed with why. spec: SCR-045, DSCR-040
 func actions(t themeView, ws map[string]string) []*manifest.Press {
 	rename := manifest.Answer("rename", registry.Deck("theme_rename"), "title", map[string]any{"name": t.Name, "title": t.Title})
 	off := manifest.Call("turn_off", registry.Deck("theme_switch"), map[string]any{"name": t.Name, "off": true})
@@ -261,11 +261,17 @@ func actions(t themeView, ws map[string]string) []*manifest.Press {
 	case t.Builtin:
 		why = manifest.Tr(ws, "deck ships this theme")
 	}
-	if !t.Off {
-		off.Greyed = why
-	}
 	remove.Greyed = why
-	return []*manifest.Press{rename, off, remove}
+	if t.Off {
+		return []*manifest.Press{rename, off, remove}
+	}
+	off.Greyed = why
+	wear := manifest.Call("wear", registry.Deck("theme_use"), map[string]any{"name": t.Name})
+	wear.Primary = true
+	if t.Current {
+		wear.Greyed = why
+	}
+	return []*manifest.Press{wear, rename, off, remove}
 }
 
 type themeCheckIn struct {

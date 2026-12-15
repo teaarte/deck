@@ -1939,3 +1939,5 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   that failed, did not start or waits for the owner, named by its title), and a run that failed keeps `last_tone`
   `error` after its failure is closed. Schedule draws no "What starts what".
   Modules: a screen whose diagram reads `leads` or `held` draws the chain from `then` instead.
+- 2026-12-15: `deck.models_list` accounts give `models`, how many models each serves; `deck.themes_list` actions begin with Wear.
+  Modules: nothing.

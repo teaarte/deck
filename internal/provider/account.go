@@ -47,8 +47,9 @@ type Account struct {
 	Harness string `json:"harness,omitempty"`
 	Agent   string `json:"agent,omitempty"`
 	Logo    string `json:"logo"`
-	// Logos are the marks of the models it serves, each once.
-	Logos []string `json:"logos"`
+	// Logos are the marks of the models it serves, each once; Models counts those models.
+	Logos  []string `json:"logos"`
+	Models int      `json:"models"`
 	// Status is its last check; Line says it in one line, Error in full.
 	Status string `json:"status"`
 	Line   string `json:"line"`

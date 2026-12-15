@@ -14233,6 +14233,9 @@
                   },
                   "type": "array"
                 },
+                "models": {
+                  "type": "integer"
+                },
                 "name": {
                   "type": "string"
                 },
@@ -14280,6 +14283,7 @@
                 "line",
                 "logo",
                 "logos",
+                "models",
                 "name",
                 "serves",
                 "status",

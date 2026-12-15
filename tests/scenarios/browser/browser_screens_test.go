@@ -254,8 +254,12 @@ func TestRealBrowserSettings(t *testing.T) {
 		t.Fatalf("a form asks in the order of the command's params: %s", got)
 	}
 	b.eval(`(document.querySelector('[data-dialog="token"] .mantine-Modal-close').click(), '')`)
-	b.until("the token in the list", `[...document.querySelectorAll('tr')].some((r) => r.innerText.includes('shortcuts') && r.innerText.toLowerCase().includes('live'))`)
-	b.eval(`([...document.querySelectorAll('tr')].find((r) => r.innerText.includes('shortcuts')).querySelector('[data-verb="revoke"]').click(), '')`)
+	token := `[...document.querySelectorAll('[data-entity]')].find((x) => x.offsetParent && x.innerText.includes('shortcuts'))`
+	b.until("the token in the list", token+` && !`+token+`.innerText.toLowerCase().includes('revoked')`)
+	b.eval(`(` + token + `.querySelector('[data-more]').click(), '')`)
+	revoke := `document.querySelector('[data-more-menu="' + ` + token + `.querySelector('[data-more]').dataset.more + '"] [data-verb="revoke"]')`
+	b.until("the token's revoke under its …", revoke)
+	b.eval(`(` + revoke + `.click(), '')`)
 	b.until("the owner asked before the revoke", `document.querySelector('[data-confirm]')`)
 	var toks []struct {
 		Name    string
@@ -268,7 +272,7 @@ func TestRealBrowserSettings(t *testing.T) {
 		}
 	}
 	b.eval(`(document.querySelector('[data-confirm-yes]').click(), '')`)
-	b.until("the revoked token", `[...document.querySelectorAll('tr')].some((r) => r.innerText.includes('shortcuts') && r.innerText.toLowerCase().includes('revoked'))`)
+	b.until("the revoked token", token+`?.innerText.toLowerCase().includes('revoked')`)
 	b.shot("settings-tokens")
 	for _, name := range []string{"Health", "Models", "Advanced"} {
 		tab(name)

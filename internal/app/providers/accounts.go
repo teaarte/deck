@@ -214,7 +214,7 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 		if a.Type == "key" {
 			a.Harness = harness(mine, agent, runs, tr)
 		}
-		a.Group = cmp.Or(a.Group, a.Title)
+		a.Group, a.Models = cmp.Or(a.Group, a.Title), len(mine)
 		give(a, mine, on.Jobs, tr)
 	}
 	// An agent whose models an account holds is said in that account's details, not as a card of its own.

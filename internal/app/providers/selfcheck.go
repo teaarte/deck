@@ -10,11 +10,13 @@ import (
 
 	"deck2/internal/fault"
 	"deck2/internal/health"
+	"deck2/internal/manifest"
 	"deck2/internal/modelproxy"
 	"deck2/internal/process"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
+	"deck2/internal/words"
 )
 
 // selfCheckRetry repeats a self-check that holds turns or was cut short, and is the least time between self-checks a
@@ -409,13 +411,24 @@ type providerCheckIn struct {
 	Provider string `desc:"Provider name"`
 }
 
+// providerCheck checks an account: the self-check of a provider, or the list of models of a key's connection; one
+// with neither says so in words. spec: MDL-045, DMDL-029
 func (s *Service) providerCheck(ctx context.Context, act registry.Actor, in providerCheckIn) (any, error) {
 	pv, err := s.Provider(ctx, act.Workspace, in.Provider)
+	if c, cerr := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Provider}); err != nil && cerr == nil &&
+		c.Api != modelproxy.APICLI {
+		line, err := s.checkKey(ctx, act.Workspace, c)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"checked": in.Provider, "line": line}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
 	if _, ok := pv.(provider.SelfChecker); !ok {
-		return nil, registry.Invalid("provider %q has no self-check", in.Provider)
+		line := fmt.Sprintf("%s has no check of its own: its next work shows whether it answers", s.Name(ctx, act.Workspace, in.Provider))
+		return map[string]any{"line": manifest.TrText(words.In(registry.Lang(ctx)), line)}, nil
 	}
 	switch s.startCheck(in.Provider, true) {
 	case checkQueued:
@@ -433,7 +446,7 @@ func (s *Service) providerCheck(ctx context.Context, act registry.Actor, in prov
 func (s *Service) checkCommands() []*registry.Command {
 	return []*registry.Command{
 		registry.Def("provider_check", "Check provider",
-			"Runs the self-check of a provider's adapter again; its health shows the outcome.",
+			"Checks an account again: a provider's self-check, or the list of models of a key's connection; health shows it.",
 			registry.OwnerOnly, s.providerCheck).Stays(),
 	}
 }

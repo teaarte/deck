@@ -231,7 +231,7 @@ func TestAModelTakesItsPriceAndKindFromTheCatalogOfItsConnection(t *testing.T) {
 	if !m.Free {
 		t.Fatalf("a model whose id ends in :free is free though the catalog lists no price: %+v", m)
 	}
-	if c := api.Calls(); len(c) != 5 || c[0].Auth != "Bearer sk-or-new" {
+	if c := api.ListReads(); len(c) != 6 || c[0].Auth != "Bearer sk-or-new" {
 		t.Fatalf("the key given with the connection is kept and used: %+v", c)
 	}
 	if _, err := os.Stat(filepath.Join(deckhome.Layout(e.App.Cfg.Home).Keys(1), "openrouter")); err != nil {
@@ -455,7 +455,7 @@ func TestAModuleDoesNotHoldTheKeyOfAConnection(t *testing.T) {
 			t.Fatalf("%s gets no key of the connection: %d %s", name, code, out)
 		}
 	}
-	if n := len(svc.Requests()); n != 0 {
+	if n := len(svc.To("/api/v1/chat")); n != 0 {
 		t.Fatalf("nothing left deck: %d requests", n)
 	}
 	e.WaitHealth("secret:films.openrouter", "error")

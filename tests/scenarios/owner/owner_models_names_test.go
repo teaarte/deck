@@ -139,7 +139,7 @@ func TestTheModelsSettingsNameAccountsNotIds(t *testing.T) {
 func TestNothingWaitingDrawsNoWaitingBlock(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t)
-	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": "https://api.groq.com/openai/v1", "key": "gsk-1"}, nil)
+	e.Must("deck.connection_set", map[string]any{"name": "groq", "api": "openai", "url": "http://127.0.0.1:1/v1", "key": "gsk-1"}, nil)
 	waits := e.SettingsBlock("Waiting for you", nil)
 	if s := harness.BlockData[string](t, waits["state"]); s != "empty" || waits["empty"] != nil {
 		t.Fatalf("an empty Waiting for you has no word of its own, so the client draws none: %s %s", s, waits["empty"])

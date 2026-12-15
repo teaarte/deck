@@ -3,16 +3,20 @@ package providers
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
 	"deck2/internal/egress"
 	"deck2/internal/health"
+	"deck2/internal/manifest"
 	"deck2/internal/modelproxy"
 	"deck2/internal/registry"
 	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
+	"deck2/internal/words"
 	"deck2/schemas"
 )
 
@@ -69,7 +73,39 @@ func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in conn
 			return nil, err
 		}
 	}
-	return map[string]any{"connection": in.Name, "key": in.Key != ""}, nil
+	c, err := s.St.Q.GetConnection(ctx, db.GetConnectionParams{WorkspaceID: act.Workspace, Name: in.Name})
+	if err != nil {
+		return nil, err
+	}
+	line, err := s.checkKey(ctx, act.Workspace, c)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"connection": in.Name, "key": in.Key != "", "line": line}, nil
+}
+
+// checkKey reads a key connection's list of models, keeping a read or a refused key as the verdict of its card, and
+// says it in the owner's words; another answer keeps none. spec: MDL-045, DMDL-029
+func (s *Service) checkKey(ctx context.Context, workspace int64, c db.Connection) (string, error) {
+	ids, status, err := s.Models.ListModels(ctx, workspace, c)
+	of, subject := health.Of{Workspace: workspace}, health.Key(c.Name)
+	var line string
+	switch {
+	case err == nil:
+		line = fmt.Sprintf("It lists %d models", len(ids))
+		err = health.Write(ctx, s.St, of, subject, health.OK, line)
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		line = fmt.Sprintf("The key was refused: %v", err)
+		err = health.Write(ctx, s.St, of, subject, health.Error, line)
+	default:
+		if status == http.StatusNotFound || status == http.StatusMethodNotAllowed {
+			line = "It lists no models, so its key is checked by the first call of a model; add a model by its id"
+		} else {
+			line = fmt.Sprintf("deck did not reach its list of models: %v", err)
+		}
+		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, of, subject) })
+	}
+	return manifest.TrText(words.In(registry.Lang(ctx)), line), err
 }
 
 // apiOf is the API an address speaks: anthropic and google at their own hosts, openai at any other.
@@ -162,6 +198,9 @@ func (s *Service) connectionDelete(ctx context.Context, act registry.Actor, in c
 // under the name starts anew.
 func forgetAccount(ctx context.Context, q *db.Queries, workspace int64, name string) error {
 	if err := settings.SetTitle(ctx, q, workspace, name, ""); err != nil {
+		return err
+	}
+	if err := health.Clear(ctx, q, health.Of{Workspace: workspace}, health.Key(name)); err != nil {
 		return err
 	}
 	return settings.SetProviderOff(ctx, q, workspace, name, false)

@@ -118,6 +118,7 @@ const (
 	OfAgent      = "agent"
 	OfModel      = "model"
 	OfConnection = "connection"
+	OfKey        = "key"
 	OfSite       = "site"
 	OfTool       = "tool"
 	OfMCP        = "mcp"
@@ -131,7 +132,7 @@ const (
 )
 
 // Kinds are the kinds of the subjects of health: of many rows, then of the subjects of one row each.
-var Kinds = []string{OfProvider, OfLimit, OfNode, OfAgent, OfModel, OfConnection, OfSite, OfTool, OfMCP, OfCommand, OfTrigger, OfSecret,
+var Kinds = []string{OfProvider, OfLimit, OfNode, OfAgent, OfModel, OfConnection, OfKey, OfSite, OfTool, OfMCP, OfCommand, OfTrigger, OfSecret,
 	OfRetention, OfScreen, OfProject, OfUndo, Scripts, Sandbox, Tailscale, HTTPS, Snapshot, Disk, Outbox, Push, Search, Master,
 	Update, Proxy, Consent, Proposals}
 
@@ -161,6 +162,9 @@ func Model(name string) string { return OfModel + ":" + name }
 
 // Connection is the subject of a connection of a workspace.
 func Connection(name string) string { return OfConnection + ":" + name }
+
+// Key is the subject of the check of a connection's key by its list of models.
+func Key(connection string) string { return OfKey + ":" + connection }
 
 // Site is the subject of a site of the browser.
 func Site(site string) string { return OfSite + ":" + site }

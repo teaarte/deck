@@ -1948,3 +1948,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   screen `documents` deck added to every module is gone. A module's settings have the tab Schedule in place of "Runs
   by itself", no Keeping, and no Models while the module calls no model; a cover is uploaded from the module's card.
   Modules: a button that opens `screen: "documents"` opens `screen: "settings"` with `{"tab": "Files"}` instead.
+- 2026-12-15: `connection_set` reads the new account's list of models, which checks its key, and answers a `line`
+  with the verdict; `provider_check` of a key's connection reads that list again; a refused key is a health row of
+  kind `key`; `model_choices_list` with a kind gives the `models` the account lists.
+  Modules: nothing.

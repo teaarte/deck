@@ -269,7 +269,10 @@ func (r *renderer) choices(b manifest.Block, cmd map[string]any) (map[string][]p
 			}
 			opts = append(opts, opt)
 		}
-		out[field] = opts
+		// A source that offers nothing leaves its field typed.
+		if len(opts) > 0 {
+			out[field] = opts
+		}
 	}
 	return out, nil
 }

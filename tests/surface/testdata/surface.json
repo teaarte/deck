@@ -10305,6 +10305,7 @@
                 "agent",
                 "model",
                 "connection",
+                "key",
                 "site",
                 "tool",
                 "mcp",
@@ -13758,8 +13759,8 @@
     {
       "name": "deck.model_choices_list",
       "title": "Model choices",
-      "description": "The kinds a model of a connection may make and the agents that may run one of a kind.",
-      "tool": "The kinds a model of a connection may make and the agents that may run one of a kind.",
+      "description": "The kinds a model of a connection may make and, of a kind, the agents that may run one and the models it lists.",
+      "tool": "The kinds a model of a connection may make and, of a kind, the agents that may run one and the models it lists.",
       "callers": [
         "owner"
       ],
@@ -13841,11 +13842,26 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "models": {
+            "items": {
+              "properties": {
+                "model": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "model"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
           "agents",
-          "kinds"
+          "kinds",
+          "models"
         ],
         "type": "object"
       },
@@ -18538,8 +18554,8 @@
     {
       "name": "deck.provider_check",
       "title": "Check provider",
-      "description": "Runs the self-check of a provider's adapter again; its health shows the outcome.",
-      "tool": "Runs the self-check of a provider's adapter again; its health shows the outcome.",
+      "description": "Checks an account again: a provider's self-check, or the list of models of a key's connection; health shows it.",
+      "tool": "Checks an account again: a provider's self-check, or the list of models of a key's connection; health shows it.",
       "callers": [
         "owner"
       ],

@@ -31,6 +31,8 @@ type Models interface {
 	Unassign(ctx context.Context, q *db.Queries, workspace int64, name string) error
 	// Used is the work an assignment of a workspace gives a model, on a node too; empty when none names it.
 	Used(ctx context.Context, q *db.Queries, workspace int64, name string) (string, error)
+	// ListModels are the ids the API of a connection lists, with the HTTP status of its answer, 0 when none came.
+	ListModels(ctx context.Context, workspace int64, c db.Connection) ([]string, int, error)
 }
 
 // Service keeps the providers. Wake lets turns that wait for a provider go on once it is ready; Ctx and Go are

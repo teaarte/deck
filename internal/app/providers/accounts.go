@@ -139,8 +139,15 @@ func (s *Service) Accounts(ctx context.Context, act registry.Actor, conns []prov
 			if c.Key == "set" {
 				key = tr("Key set")
 			}
+			// The check of its key by its list of models comes first. spec: MDL-045
+			if h, err := health.Get(ctx, s.St.Q, health.Of{Workspace: act.Workspace}, health.Key(c.Name)); err == nil {
+				checked, key = true, tr(h.Error)
+				if h.Status != health.OK {
+					a.Status, a.Error = h.Status, key
+				}
+			}
 			a.Line = c.Where + " · " + key
-			// No model of it has answered or failed yet. spec: MDL-045
+			// Neither its key nor a model of it was checked yet. spec: MDL-045
 			if !checked && a.Status == "" {
 				a.Line = tr("Not checked yet") + " · " + a.Line
 			}

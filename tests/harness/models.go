@@ -148,6 +148,9 @@ type FakeModels struct {
 	path  map[string]func(n int, body map[string]any) (int, string, string)
 	chat  func(n int, req ChatRequest) ChatReply
 	chats []ChatRequest
+	// key and models are what Lists gave /v1/models.
+	key    string
+	models []string
 }
 
 // ChatRequest is what deck sent to /v1/chat/completions of a FakeModels that chats.
@@ -195,8 +198,14 @@ func NewModels(t *testing.T, path map[string]func(n int, body map[string]any) (i
 			_, _ = io.WriteString(w, rep.Body)
 			return
 		}
+		key, models := f.key, f.models
 		f.mu.Unlock()
 		answer := f.path[r.URL.Path]
+		if answer == nil && models != nil && r.URL.Path == "/v1/models" {
+			answer = func(int, map[string]any) (int, string, string) {
+				return listOf(r.Header.Get("Authorization"), key, models)
+			}
+		}
 		if answer == nil {
 			http.NotFound(w, r)
 			return
@@ -210,7 +219,40 @@ func NewModels(t *testing.T, path map[string]func(n int, body map[string]any) (i
 	return f
 }
 
-// Calls are the requests the API got, in their order.
+// Lists has /v1/models list models to a caller with key, and refuse another key as OpenAI does.
+func (f *FakeModels) Lists(key string, models ...string) *FakeModels {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.key, f.models = key, append([]string{}, models...)
+	return f
+}
+
+// listOf is the answer of /v1/models to a caller with auth: the models, or a refusal of a wrong key.
+func listOf(auth, key string, models []string) (int, string, string) {
+	if auth != "Bearer "+key {
+		return http.StatusUnauthorized, "application/json", `{"error": {"message": "Incorrect API key provided", "code": "invalid_api_key"}}`
+	}
+	data := make([]map[string]any, len(models))
+	for i, m := range models {
+		data[i] = map[string]any{"id": m, "object": "model"}
+	}
+	b, _ := json.Marshal(map[string]any{"object": "list", "data": data})
+	return http.StatusOK, "application/json", string(b)
+}
+
+// ListReads are the reads of the list of models the API got, in their order.
+func (f *FakeModels) ListReads() []ModelCall {
+	var out []ModelCall
+	for _, r := range f.svc.Requests() {
+		if path, _, _ := strings.Cut(r.Path, "?"); r.Method == http.MethodGet && strings.HasSuffix(path, "/models") {
+			out = append(out, ModelCall{Path: path, Host: r.Host, Auth: r.Header.Get("Authorization")})
+		}
+	}
+	return out
+}
+
+// Calls are the requests the API got, in their order, past the reads of its list of models deck makes to check a key
+// and price a model.
 func (f *FakeModels) Calls() []ModelCall {
 	var out []ModelCall
 	for _, r := range f.svc.Requests() {
@@ -218,6 +260,9 @@ func (f *FakeModels) Calls() []ModelCall {
 		_ = json.Unmarshal([]byte(r.Body), &body)
 		model, _ := body["model"].(string)
 		path, _, _ := strings.Cut(r.Path, "?")
+		if r.Method == http.MethodGet && strings.HasSuffix(path, "/models") {
+			continue
+		}
 		out = append(out, ModelCall{Path: path, Host: r.Host, Auth: r.Header.Get("Authorization"), Model: model, Header: r.Header.Get("X-Deck-Model"), Body: body})
 	}
 	return out

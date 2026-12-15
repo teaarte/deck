@@ -9,7 +9,7 @@ import (
 )
 
 // TestAnEntityRowCarriesItsRoles: spec: SCR-045, DSCR-040. A list of the entity look gives each row its main button
-// first, then the roles rename, off and remove in that order, then the rest, every label sent by the server.
+// first, then rename, off and remove in that order, then the rest, every label sent by the server.
 func TestAnEntityRowCarriesItsRoles(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithCLI(harness.NewCLI(t)))
@@ -35,7 +35,7 @@ func TestAnEntityRowCarriesItsRoles(t *testing.T) {
 			if a["primary"] == true && j > 0 {
 				t.Fatalf("the main button of %s comes first: %+v", name, acts)
 			}
-			if r, _ := a["role"].(string); r == "rename" || r == "off" || r == "remove" {
+			if r := harness.EntitySlot(a["verb"]); r != "" {
 				roles = append(roles, r)
 			}
 		}
@@ -47,7 +47,7 @@ func TestAnEntityRowCarriesItsRoles(t *testing.T) {
 			first = 1
 		}
 		for j, want := range roles {
-			if acts[first+j]["role"] != want {
+			if harness.EntitySlot(acts[first+j]["verb"]) != want {
 				t.Fatalf("on the card of %s rename, off and remove follow its main button in that order: %+v", name, acts)
 			}
 		}
@@ -57,7 +57,7 @@ func TestAnEntityRowCarriesItsRoles(t *testing.T) {
 		t.Fatalf("a login not signed in has Sign in as its main button: %+v", signIn)
 	}
 	off := harness.Verb(t, items[slices.IndexFunc(items, func(it harness.ListItem) bool { return it.ID == "router" })].Actions, "turn_on")
-	if off["role"] != "off" {
+	if off["primary"] == true {
 		t.Fatalf("an account turned off is turned on where it was turned off: %+v", off)
 	}
 }

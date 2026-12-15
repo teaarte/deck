@@ -214,7 +214,7 @@ func TestTheOwnersModelsOfOnIncidentMoveToOnError(t *testing.T) {
 		`DELETE FROM goose_db_version WHERE version_id >= 106`, `ALTER TABLE project DROP COLUMN paused_until`, `ALTER TABLE "trigger" DROP COLUMN paused_until`,
 		`ALTER TABLE right_grant ADD COLUMN local INTEGER NOT NULL DEFAULT 0`, `ALTER TABLE right_grant DROP COLUMN addrs`, `ALTER TABLE llm_call DROP COLUMN refused`,
 		`ALTER TABLE "trigger" DROP COLUMN empty_runs`, `ALTER TABLE "trigger" DROP COLUMN empty_last`, `ALTER TABLE automation_token DROP COLUMN off`,
-		`ALTER TABLE process DROP COLUMN run_now`} {
+		`ALTER TABLE process DROP COLUMN run_now`, `ALTER TABLE process DROP COLUMN failed`} {
 		if _, err := st.DB.Exec(q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}

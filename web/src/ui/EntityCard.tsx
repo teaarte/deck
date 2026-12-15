@@ -20,14 +20,14 @@ const inner = (e: { target: EventTarget; currentTarget: EventTarget }) => {
   return !(e.currentTarget as Node).contains(e.target as Node) || (!!c && c !== e.currentTarget);
 };
 
-// EntityCard is the card of an entity the owner keeps: its head, its main button on the right and a "…" of the rest in
-// the server's order, rename, off and remove first; a press opens its opener, else its details. spec: SCR-045, DSCR-040
+// EntityCard is the card of an entity the owner keeps: its head, its main button on the right, greyed with why if it
+// cannot, a "…" of the rest, rename, off and remove first; a press opens its opener or details. spec: SCR-045, DSCR-040
 export function EntityCard({ it, head, quiet }: { it: Item; head: ReactNode; quiet?: boolean }) {
   const ctx = useBlockContext();
   const [open, setOpen] = useState(false);
   const own = isOpener(it.actions);
   const shown = useVisibleActions((it.actions ?? []).filter((a) => !own(a)));
-  const main = shown.find((a) => a.primary && !a.greyed);
+  const main = shown.find((a) => a.primary);
   const rest = shown.filter((a) => a !== main);
   // Only a plain opener, such as a module's Open, takes the press from the details.
   const press = (it.actions ?? []).some(own) ? rowOpen(it.actions, ctx) : {
@@ -41,7 +41,8 @@ export function EntityCard({ it, head, quiet }: { it: Item; head: ReactNode; qui
         <Group gap="xs" wrap="nowrap" align="flex-start" className={s.entity}>
           <div className={`deck-grow ${s.body}`}>{head}</div>
           <Group gap="2xs" wrap="nowrap" data-entity-buttons>
-            {main && <ActionButton act={main} quiet={quiet} marks={{ 'data-main': true }} what={it.title} />}
+            {main && (main.greyed ? <Greyed act={main} main />
+              : <ActionButton act={main} quiet={quiet} marks={{ 'data-main': true }} what={it.title} />)}
             {rest.length > 0 && <More actions={rest} what={it.title} />}
           </Group>
         </Group>
@@ -79,10 +80,10 @@ function buttons(actions: Action[], inMenu?: boolean, what?: string) {
   return actions.map((a, i) => a.greyed ? <Greyed key={keys[i]} act={a} inMenu={inMenu} /> : <ActionButton key={keys[i]} act={a} inMenu={inMenu} what={what} />);
 }
 
-// Greyed is a button the entity cannot press, with why beside it.
-function Greyed({ act, inMenu }: { act: Action; inMenu?: boolean }) {
+// Greyed is a button the entity cannot press, with why beside it; main marks the card's main button.
+function Greyed({ act, inMenu, main }: { act: Action; inMenu?: boolean; main?: boolean }) {
   return (
-    <Stack gap="3xs" data-greyed={act.verb}>
+    <Stack gap="3xs" data-greyed={act.verb} data-main={main || undefined}>
       <Button size="xs" variant={inMenu ? 'subtle' : 'default'} justify={inMenu ? 'flex-start' : undefined} fullWidth={inMenu} disabled
         leftSection={actionIcon(act)} data-verb={act.verb} title={act.greyed}>{act.label}</Button>
       <Text size="xs" c="dimmed" px="xs">{act.greyed}</Text>

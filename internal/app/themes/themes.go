@@ -249,8 +249,8 @@ func (s *Service) list(ctx context.Context, act registry.Actor, in themesListIn)
 	return out, nil
 }
 
-// actions are the buttons of a theme's card, Wear first unless it is off; what the theme in use or the shipped one
-// cannot do stands greyed with why; the one in use sets its corners on Look. spec: SCR-045, SCR-028, DSCR-040
+// actions are the buttons of a theme's card, Wear first unless off; what the theme in use or a shipped one cannot do
+// stands greyed with why; the one in use sets its corners on Look. spec: SCR-045, SCR-028, DSCR-040
 func actions(t themeView, round float64, ws map[string]string) []*manifest.Press {
 	rename := manifest.Answer("rename", registry.Deck("theme_rename"), "title", map[string]any{"name": t.Name, "title": t.Title})
 	off := manifest.Call("turn_off", registry.Deck("theme_switch"), map[string]any{"name": t.Name, "off": true})
@@ -266,7 +266,11 @@ func actions(t themeView, round float64, ws map[string]string) []*manifest.Press
 	case t.Builtin:
 		why = manifest.Tr(ws, "deck ships this theme")
 	}
+	// Remove of the owner's copy of a shipped theme brings the shipped one back.
 	remove.Greyed = why
+	if t.Builtin && t.Own && !t.Current {
+		remove.Greyed = ""
+	}
 	if t.Off {
 		return []*manifest.Press{rename, off, remove}
 	}
@@ -335,7 +339,7 @@ func (s *Service) check(ctx context.Context, act registry.Actor, in themeCheckIn
 type themeSaveIn struct {
 	Name       string   `desc:"Lowercase letters, digits and -; a shipped theme's name puts the owner's over it"`
 	Text       string   `type:"text" opt:"" desc:"Its JSON by deck.theme_format_get; none keeps the saved one"`
-	Roundness  *float64 `opt:"" min:"0" max:"2"`
+	Roundness  *float64 `opt:"" min:"0" max:"2" desc:"How round its corners are, 0 square, 1 as they are"`
 	IfRevision int64    `json:"if_revision" opt:"" desc:"Only while the current revision is still this one"`
 	Reason     string   `opt:"" desc:"Why it changed"`
 }

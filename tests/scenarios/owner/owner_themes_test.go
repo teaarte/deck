@@ -468,3 +468,46 @@ func TestAStoredThemeBecomesMaterials(t *testing.T) {
 		t.Fatalf("a theme with island is read with a warning and worn without it: %+v", l)
 	}
 }
+
+// TestRemovingTheOwnersCopyOfAShippedThemeBringsItBack: a shipped theme the owner changed, not in use, can be removed,
+// which brings back the one deck ships; the shipped one alone stands its Remove greyed. spec: SCR-045, SCR-028, DSCR-024
+func TestRemovingTheOwnersCopyOfAShippedThemeBringsItBack(t *testing.T) {
+	t.Parallel()
+	e := harness.New(t)
+	e.Must("deck.theme_save", map[string]any{"name": "paper", "text": `{"version": 1, "title": {"en": "Paper"}, "mood": "m", "tokens": {"tile-shade": "none", "tile": "#1b1b21"}}`}, nil)
+	e.Must("deck.theme_use", map[string]any{"name": "paper"}, nil)
+	remove := func() (own bool, greyed string) {
+		var list []struct {
+			Name    string
+			Own     bool
+			Actions []map[string]any
+		}
+		e.Must("deck.themes_list", map[string]any{}, &list)
+		for _, th := range list {
+			if th.Name == "juce" {
+				for _, a := range th.Actions {
+					if a["verb"] == "remove" {
+						g, _ := a["greyed"].(string)
+						return th.Own, g
+					}
+				}
+			}
+		}
+		t.Fatalf("juce has a Remove: %+v", list)
+		return false, ""
+	}
+	if own, g := remove(); own || g != "deck ships this theme" {
+		t.Fatalf("the shipped juce stands its Remove greyed with why: own %v, %q", own, g)
+	}
+	e.Must("deck.theme_save", map[string]any{"name": "juce", "roundness": 0}, nil)
+	if own, g := remove(); !own || g != "" {
+		t.Fatalf("the owner's juce, not in use, can be removed: own %v, greyed %q", own, g)
+	}
+	var out struct{ Note string }
+	e.Must("deck.theme_delete", map[string]any{"name": "juce"}, &out)
+	var juce struct{ Text string }
+	e.Must("deck.theme_get", map[string]any{"name": "juce"}, &juce)
+	if out.Note != "the shipped juce is back" || !strings.Contains(juce.Text, `"roundness": 1.3`) {
+		t.Fatalf("removing it brings the shipped juce back: %+v %s", out, juce.Text)
+	}
+}

@@ -523,8 +523,6 @@
   "after %s": "после «%s»",
   "It does not run by itself until the time you set, or until you resume it.": "Не запускается само до заданного времени или пока ты его не возобновишь.",
   "Nothing runs by itself yet: a module's schedule shows here": "Пока ничего не запускается само: здесь появится расписание модуля",
-  "What starts what": "Что что запускает",
-  "Each schedule and the commands that run after it, with how each last ended.": "Каждое расписание и команды, что идут после него, и чем каждая закончилась в последний раз.",
   "Tomorrow": "Завтра",
   "Sunday": "Воскресенье",
   "Monday": "Понедельник",

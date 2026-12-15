@@ -22647,9 +22647,6 @@
             "failures": {
               "type": "integer"
             },
-            "held": {
-              "type": "boolean"
-            },
             "id": {
               "type": "integer"
             },
@@ -22679,12 +22676,6 @@
             },
             "last_word": {
               "type": "string"
-            },
-            "leads": {
-              "items": {
-                "type": "integer"
-              },
-              "type": "array"
             },
             "left_out": {
               "type": "string"
@@ -22721,6 +22712,9 @@
               "type": "string"
             },
             "project": {
+              "type": "string"
+            },
+            "project_icon": {
               "type": "string"
             },
             "project_paused": {

@@ -87,8 +87,8 @@ func TestRunsFilterByTheAddress(t *testing.T) {
 	}
 }
 
-// TestTheScheduleSaysWhatATriggerDoes: a trigger's row gives what its command does and its module; the command's name
-// shows only under details. spec: SCR-024, SCR-034
+// TestTheScheduleSaysWhatATriggerDoes: a trigger's row gives what its command does and its module, no command's name;
+// on top the command's name shows only under details. spec: SCR-024, SCR-034
 func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
@@ -100,10 +100,9 @@ func TestTheScheduleSaysWhatATriggerDoes(t *testing.T) {
   "triggers": [{"command": "gather_feeds", "cron": "0 9 * * *"}]}`))
 	next := e.View("", "schedule", nil).Block("Next runs")
 	rows := next.Rows()
-	if len(rows) != 1 || rows[0].Cells[1] != "Gather the news" || len(rows[0].Details) < 2 ||
-		!strings.Contains(fmt.Sprint(rows[0].Details[1]), "Morning reader") || !strings.Contains(fmt.Sprint(rows[0].Details[1]), "gather_feeds") ||
-		strings.Contains(fmt.Sprint(rows[0].Cells), "gather_feeds") {
-		t.Fatalf("Next says what the trigger does, its module and the command's name only under details: %+v", rows)
+	if len(rows) != 1 || rows[0].Cells[1] != "Gather the news" || rows[0].Cells[2] != "Morning reader" || len(rows[0].Details) < 2 ||
+		fmt.Sprint(rows[0].Details[1]) != "Reads the feeds and keeps what is new." || strings.Contains(fmt.Sprint(rows[0].Cells, rows[0].Details), "gather_feeds") {
+		t.Fatalf("Next says what the trigger does and its module, no command's name: %+v", rows)
 	}
 	var it map[string]any
 	for _, a := range rows[0].Actions {

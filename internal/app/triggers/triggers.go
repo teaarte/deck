@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"deck2/internal/access"
+	"deck2/internal/ask"
 	"deck2/internal/docs"
 	"deck2/internal/events"
 	"deck2/internal/fault"
@@ -61,10 +62,12 @@ type triggerView struct {
 	ID      int64  `json:"id"`
 	Project string `json:"project"`
 	Command string `json:"command"`
-	// Title is what the command does in the owner's words, its title or else its description; ProjectTitle its module.
+	// Title is what the command does in the owner's words, its title or else its description; ProjectTitle and
+	// ProjectIcon its module.
 	Title        string `json:"title"`
 	Description  string `json:"description,omitempty"`
 	ProjectTitle string `json:"project_title"`
+	ProjectIcon  string `json:"project_icon,omitempty"`
 	Kind         string `json:"kind"`
 	Spec         string `json:"spec"`
 	// Every is how often it runs in words, for a trigger that is no schedule.
@@ -88,7 +91,8 @@ type triggerView struct {
 	// how many open failures of its command that one stands for.
 	Failure  string `json:"failure,omitempty"`
 	Failures int64  `json:"failures,omitempty"`
-	// Word and Tone say whether it runs; LastWord and LastTone how its last run ended.
+	// Word and Tone say whether it runs; LastWord and LastTone how its last run ended, of a chain's head the worst
+	// end of its chain's last run, LastProcess then the run that ended so.
 	Word     string `json:"word"`
 	Tone     string `json:"tone,omitempty"`
 	LastWord string `json:"last_word,omitempty"`
@@ -102,12 +106,10 @@ type triggerView struct {
 	At    string `json:"at,omitempty"`
 	// Day is the heading of the agenda it stands under, the day of its chain's next run in the owner's words and zone.
 	Day string `json:"day"`
-	// Leads are the triggers that run after this one's command ends.
-	Leads []int64 `json:"leads,omitempty"`
 	// Then are the titles of the commands its chain runs after it, in the agenda's order; only a chain's head has them.
 	Then []string `json:"then,omitempty"`
-	// Held is a command after another whose chain's schedule is paused or of a draft: it does not run either.
-	Held bool `json:"held,omitempty"`
+	// unstarted is a command that did not start when it was to: its failure is newer than its last run.
+	unstarted bool
 }
 
 func (s *Service) triggersList(ctx context.Context, act registry.Actor, in triggersListIn) ([]triggerView, error) {
@@ -166,6 +168,7 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 		v.Title, v.ProjectTitle = t.Command, titled(p.ID)
 		if m != nil {
 			mws := manifest.Words(ws, m, registry.Lang(ctx))
+			_, v.ProjectIcon, _ = manifest.Nav(p.Name, m, mws)
 			if c := m.Command(t.Command); c != nil {
 				v.Description = manifest.Tr(mws, c.Description)
 				v.Title = cmp.Or(manifest.Tr(mws, c.Title), v.Description, t.Command)
@@ -194,21 +197,23 @@ func (s *Service) triggersList(ctx context.Context, act registry.Actor, in trigg
 				v.LastAt = cmp.Or(lp.ReopenedAt.String, lp.StartedAt)
 				shown := process.Show(lp, "", false, tr)
 				v.LastWord, v.LastTone = shown.Word, shown.Tone
-				// A failure the cockpit no longer counts, closed, made good or old, is no red line here either.
+				// A run that asks the owner waits for the owner, though its turn still goes.
+				if asks, _ := s.St.Q.ListOpenAsksOfProcess(ctx, lp.ID); !lp.FinishedAt.Valid && slices.ContainsFunc(asks, func(a db.Ask) bool { return a.State == ask.StateOpen }) {
+					v.LastWord, v.LastTone = tr("waits for you"), "warn"
+				}
+				// A failure closed leaves Did not pass but its run still failed; one made good since is no red.
 				if v.LastTone == "error" {
 					switch f, open := failed[p.Name+"."+t.Command]; {
 					case open:
 						v.Failure, v.Failures = manifest.TrText(ws, cmp.Or(f.Error, shown.Word)), f.Repeats
 					case s.madeGood(ctx, lp.ID):
 						v.LastWord, v.LastTone = tr("failed, fixed since"), "muted"
-					default:
-						v.LastTone = "muted"
 					}
 				}
 			}
 		}
 		if h, err := health.Get(ctx, s.St.Q, health.Of{Workspace: act.Workspace}, health.Trigger(p.Name, t.Command)); err == nil && h.Status == health.Error && !v.Draft && !health.Seen(h) {
-			v.Failure, v.LastWord, v.LastTone = manifest.TrText(ws, h.Error), tr("did not start"), "error"
+			v.Failure, v.LastWord, v.LastTone, v.unstarted = manifest.TrText(ws, h.Error), tr("did not start"), "error", true
 		}
 		switch {
 		case v.Draft:
@@ -278,8 +283,6 @@ func ordered(ts []triggerView, now time.Time, tr func(string) string) {
 		}
 		if t.Step == 0 {
 			t.At = at
-		} else {
-			t.Held = root.Paused || root.Draft
 		}
 		t.Day = agendaDay(*root, k, now, tr)
 		t.Order = k + "|" + root.Project + "|" + strings.Join(path, "|")
@@ -293,15 +296,35 @@ func ordered(ts []triggerView, now time.Time, tr func(string) string) {
 		}
 		follow := chains[ts[i].Project+"."+ts[i].Command]
 		slices.SortStableFunc(follow, func(a, b int) int { return strings.Compare(ts[a].Order, ts[b].Order) })
+		worst := rank(ts[i])
 		for _, j := range follow {
 			ts[i].Then = append(ts[i].Then, ts[j].Title)
+			// A step's run older than its head's last belongs to a run of the chain before.
+			step := ts[j]
+			if r := rank(step); r > worst && (step.unstarted || step.LastProcess != 0 && !before(step.LastAt, ts[i].LastAt)) {
+				worst = r
+				ts[i].LastWord, ts[i].LastTone = step.Title+": "+step.LastWord, step.LastTone
+				if !step.unstarted {
+					ts[i].LastProcess = step.LastProcess
+				}
+			}
 		}
 	}
-	for _, t := range ts {
-		if j, ok := byCommand[t.Project+"."+t.Spec]; ok && t.Kind == trigger.KindAfter {
-			ts[j].Leads = append(ts[j].Leads, t.ID)
-		}
+}
+
+// rank is how badly the last run of a trigger ended: failed, waits for the owner, runs, stopped, done.
+func rank(t triggerView) int {
+	if t.Failure != "" {
+		return 4
 	}
+	return map[string]int{"error": 4, "warn": 3, "": 2, "muted": 1}[t.LastTone]
+}
+
+// before says time a is earlier than time b, both as the store writes them.
+func before(a, b string) bool {
+	ta, err := store.ParseTime(a)
+	tb, err2 := store.ParseTime(b)
+	return err == nil && err2 == nil && ta.Before(tb)
 }
 
 // weekdays are the names of the days of the week, Sunday first as time.Weekday counts them.

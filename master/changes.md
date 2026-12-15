@@ -1934,3 +1934,8 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `deck.token_switch` (a token turned off is refused as a revoked one is, until turned on). `deck.themes_list` gives
   each theme `off` and its `actions`; `deck.tokens_list` gives `off`.
   Modules: nothing.
+- 2026-12-15: `deck.triggers_list` gives no `leads` and no `held`, and gives `project_icon`, the icon of the module;
+  a chain's head says in `last_word`, `last_tone` and `last_process` the worst end of its chain's last run (a step
+  that failed, did not start or waits for the owner, named by its title), and a run that failed keeps `last_tone`
+  `error` after its failure is closed. Schedule draws no "What starts what".
+  Modules: a screen whose diagram reads `leads` or `held` draws the chain from `then` instead.

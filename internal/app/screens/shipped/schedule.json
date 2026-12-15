@@ -24,7 +24,8 @@
           "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "where": "step == 0 && !paused && !draft", "sort": "order"},
           "columns": [
             {"label": "When", "bind": "(next_at ?? '') != '' ? next_at : nil", "format": "relative"},
-            {"label": "What", "bind": "join(concat([title], then ?? []), ' → ')", "details": "join(filter([description ?? '', project_title, command], # != ''), ' · ')"},
+            {"label": "What", "bind": "join(concat([title], then ?? []), ' → ')", "details": "(description ?? '') != '' ? description : nil"},
+            {"label": "Module", "bind": "project_title", "icon": "project_icon ?? 'box'", "format": "tag"},
             {"label": "How often", "bind": "kind == 'cron' ? spec : every ?? ''", "format": "cron"},
             {"label": "Last", "bind": "last_word ?? ''", "format": "tag", "tone": "(failure ?? '') != '' ? 'error' : last_tone ?? ''", "details": "failure ?? nil"},
             {"label": "Model", "bind": "logo ?? model ?? ''", "format": "logo"}
@@ -41,25 +42,17 @@
           "actions": [
             {"verb": "resume", "command": "deck.trigger_pause", "params": {"trigger": "=id", "paused": "false"}, "until": "=paused_until ?? ''", "when": "own_paused"},
             {"verb": "resume", "command": "deck.project_pause", "params": {"project": "=project", "paused": "false"}, "when": "project_paused && !own_paused"}
-          ]},
-        {"type": "diagram", "title": "What starts what", "icon": "route", "span": "full", "collapsed": true, "when": "len(filter(rows, .kind == 'after')) > 0",
-          "description": "Each schedule and the commands that run after it, with how each last ended.",
-          "source": {"from": "deck.triggers_list", "input": {"project": "=param.project ?? ''"}, "sort": "order", "where": "kind == 'cron' && len(leads ?? []) > 0 || kind == 'after'"},
-          "item": {"title": "title", "text": "project_title", "cron": "kind == 'cron' ? spec : nil", "meta": "last_word ?? ''", "links": "leads ?? []",
-            "tone": "(failure ?? '') != '' ? 'error' : paused || draft || (held ?? false) ? 'muted' : ''", "details": "command"},
-          "actions": [
-            {"verb": "open", "screen": "process", "record": "=last_process", "when": "last_process != 0"}
           ]}
       ]},
       {"title": "Runs", "icon": "list", "blocks": [
         {"type": "filter", "title": "Period", "icon": "calendar", "param": "period", "options": ["Today", "7 days", "30 days"]},
-        {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"]},
-        {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"]},
+        {"type": "filter", "title": "Paid", "icon": "coin", "param": "paid", "options": ["from $0.01", "from $0.10", "from $1"], "more": true},
+        {"type": "filter", "title": "Sort", "icon": "arrows-sort", "param": "sort", "options": ["Newest", "Oldest", "Model", "Module", "What", "Most paid"], "more": true},
         {"type": "filter", "title": "Module", "icon": "apps", "param": "project", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "project", "label": "project_title"},
-        {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command"},
-        {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "model"},
+        {"type": "filter", "title": "Command", "icon": "terminal-2", "param": "command", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "command", "more": true},
+        {"type": "filter", "title": "Model", "icon": "cpu", "param": "model", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "model", "more": true},
         {"type": "filter", "title": "State", "icon": "circle-check", "param": "state", "source": {"from": "deck.processes_list", "input": {"limit": 100}}, "field": "state"},
-        {"type": "filter", "title": "Outcome", "icon": "arrows-exchange", "param": "outcome", "source": {"from": "deck.calls_list", "input": {"limit": 100}}, "field": "outcome"},
+        {"type": "filter", "title": "Outcome", "icon": "arrows-exchange", "param": "outcome", "source": {"from": "deck.calls_list", "input": {"limit": 100}}, "field": "outcome", "more": true},
         {"type": "table", "title": "History", "icon": "history", "empty": "No run yet: start a command of a module, or ask in the chat",
           "source": {"from": "deck.processes_list", "input": {"limit": 100, "model": "=param.model ?? ''", "project": "=param.project ?? ''", "state": "=param.state ?? ''", "command": "=param.command ?? ''",
             "since": "=(param.period ?? '') == '' ? '' : (now() - duration({'Today': '24h', '7 days': '168h', '30 days': '720h'}[param.period] ?? '0s')).Format('2006-01-02T15:04:05Z07:00')",

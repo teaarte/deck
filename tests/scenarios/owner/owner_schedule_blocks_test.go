@@ -11,8 +11,8 @@ import (
 	"deck2/tests/harness"
 )
 
-// TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk: Schedule has no side, a Module pick on top, a row a chain and the
-// rest folded; run now and a pause press with no ask. spec: SCR-024, DSCR-020, SCR-034
+// TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk: Schedule has no side, a Module pick on top, a row a chain with no
+// command's name and the rest folded; run now and a pause press with no ask. spec: SCR-024, DSCR-020, SCR-034
 func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 	t.Parallel()
 	e := harness.New(t, harness.WithAgent(harness.Ok), harness.WithClock())
@@ -62,10 +62,8 @@ func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 	if b := v.Block("Next runs"); b.Kind != "table" {
 		t.Fatalf("Next is deck's table: %s", b.Kind)
 	}
-	for _, title := range []string{"Paused and drafts", "What starts what"} {
-		if b := v.Find(title); b != nil && b.Fields["collapsed"] != true {
-			t.Fatalf("%s stands folded: %+v", title, b.Fields)
-		}
+	if b := v.Find("Paused and drafts"); b != nil && b.Fields["collapsed"] != true {
+		t.Fatalf("Paused and drafts stands folded: %+v", b.Fields)
 	}
 	collect, watch := find(items, "Collect the news"), find(items, "watch")
 	if collect.Cells[what] != "Collect the news → Sum it up" || collect.Cells[often] != "0 9 * * *" || collect.Cells[when] == nil {
@@ -81,12 +79,12 @@ func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 		return ""
 	}
 	for i, c := range collect.Cells {
-		if strings.Contains(fmt.Sprint(c), "collect") || i != what && strings.Contains(detail(collect, i), "collect") {
-			t.Fatalf("the command's name shows only under the details of What: %+v", collect)
+		if strings.Contains(fmt.Sprint(c), "collect") || strings.Contains(detail(collect, i), "collect") {
+			t.Fatalf("the command's name shows nowhere in the row: %+v", collect)
 		}
 	}
-	if !strings.Contains(detail(collect, what), "collect") || !strings.Contains(detail(collect, what), "Morning news") {
-		t.Fatalf("the command's name is under the details of What: %+v", collect.Details)
+	if detail(collect, what) != "Reads the feeds." || collect.Cells[col(v, "Module")] != "Morning news" {
+		t.Fatalf("What says under its details what it does, Module the module: %+v", collect)
 	}
 	if i, j := slices.IndexFunc(items, func(it line) bool { return it.ID == watch.ID }), slices.IndexFunc(items, func(it line) bool { return it.ID == collect.ID }); i > j {
 		t.Fatalf("Next goes by the next run: the half-hourly one at 08:30 before 09:00: %+v", items)
@@ -98,14 +96,6 @@ func TestScheduleIsDecksBlocksAndPausesWithoutAFrameAsk(t *testing.T) {
 	}
 	if _, picked := agenda(`{"project": "news"}`); len(picked) != 1 || picked[0].ID != collect.ID {
 		t.Fatalf("a module picked leaves its chains only: %+v", picked)
-	}
-	var nodes []struct {
-		ID    any   `json:"id"`
-		Links []any `json:"links"`
-	}
-	_ = json.Unmarshal(v.Block("What starts what").Data["items"], &nodes)
-	if len(nodes) != 2 || len(nodes[0].Links) != 1 {
-		t.Fatalf("what starts what links a schedule to the command after it: %+v", nodes)
 	}
 
 	button := func(it line, verb string) map[string]any {

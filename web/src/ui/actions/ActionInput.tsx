@@ -22,18 +22,19 @@ export function factsOf(act: Action): Map<string, Facts> {
 // HINTS are the words of the field a button asks for, by its param.
 const HINTS: Record<string, string> = { answer: 'Your answer', reason: 'Why not', remark: 'What to change', text: 'Your message' };
 
-// ActionInput takes the one value a button asks for, typed or picked from its options; with attach, files of that
-// project go with a typed one. A typed value empties once onSend says it went.
-export function ActionInput({ act, busy, onSend, onCancel, attach }: {
-  act: Action; busy: boolean; onSend: (text: string, files?: string[]) => Promise<boolean> | void; onCancel?: () => void; attach?: string;
+// ActionInput takes the one value a button asks for, typed, or picked under label from the value its params give;
+// with attach, files of that project go with a typed one, which empties once onSend says it went.
+export function ActionInput({ act, busy, onSend, onCancel, attach, label }: {
+  act: Action; busy: boolean; onSend: (text: string, files?: string[]) => Promise<boolean> | void; onCancel?: () => void; attach?: string; label?: string;
 }) {
   const { t } = useTranslation();
-  const [text, setText] = useState('');
+  const start = act.options && act.input ? (act.params as Record<string, unknown> | undefined)?.[act.input] : undefined;
+  const [text, setText] = useState(typeof start === 'string' && act.options?.includes(start) ? start : '');
   const [failed, setFailed] = useState('');
   const files = useAttachments(() => setFailed(''), attach);
   const pick = useRef<HTMLInputElement>(null);
   const facts = factsOf(act);
-  const hint = act.input && HINTS[act.input] ? t(HINTS[act.input]) : '';
+  const hint = act.chat && act.label ? act.label : act.input && HINTS[act.input] ? t(HINTS[act.input]) : '';
   // A message that resumes may go with nothing: a process that failed goes on where it stopped.
   const go = async () => {
     if (!text.trim() && !files.files.length && act.role !== 'resumes') return;
@@ -51,12 +52,12 @@ export function ActionInput({ act, busy, onSend, onCancel, attach }: {
   };
   if (act.options) {
     return (
-      <Group gap="xs" wrap="nowrap">
+      <Group gap="xs" wrap="nowrap" align="flex-end">
         {/* A pick sends at once. */}
-        <Select size="xs" autoFocus placeholder={hint} data={choiceData(act)} value={text || null}
+        <Select size="xs" autoFocus placeholder={hint} label={label} data={choiceData(act)} value={text || null} allowDeselect={false}
           leftSection={text ? <Mark facts={facts.get(text)} /> : undefined} comboboxProps={{ width: 'max-content' }}
           renderOption={({ option }) => <OptionLine label={option.label} facts={facts.get(option.value)} />}
-          onChange={(v) => { setText(v ?? ''); if (v) void onSend(v); }} data-options />
+          onChange={(v) => { if (v && v !== text) { setText(v); void onSend(v); } }} data-options />
         {onCancel && <Button size="xs" variant="subtle" onClick={onCancel}>{t('Cancel')}</Button>}
       </Group>
     );

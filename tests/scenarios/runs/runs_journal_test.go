@@ -75,7 +75,7 @@ func TestJournalShowsTheCallsOfTheGatewayTheSpendFilesAndSnapshots(t *testing.T)
 
 	page := e.View("", "process", map[string]any{"record": tell})
 	check.View(t, page)
-	if rows := page.Block("Calls of the gateway").Rows(); len(rows) != 2 || rows[1].Cells[1] != "web.publish" || rows[1].Cells[2] != "waiting" || rows[0].Cells[2] != "rejected" || rows[0].Details[2] != "the owner said no" {
+	if rows := page.Block("What it asked deck for").Rows(); len(rows) != 2 || rows[1].Cells[1] != "web.publish" || rows[1].Cells[2] != "waiting" || rows[0].Cells[2] != "rejected" || rows[0].Details[2] != "the owner said no" {
 		t.Fatalf("the page of a run lists the calls it made with their outcomes: %+v", rows)
 	}
 

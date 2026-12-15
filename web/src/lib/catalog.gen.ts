@@ -101,7 +101,7 @@ export interface Action {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -585,7 +585,7 @@ export interface Action1 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -686,7 +686,7 @@ export interface Action2 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -868,7 +868,7 @@ export interface Action3 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -969,7 +969,7 @@ export interface Action4 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -1103,7 +1103,7 @@ export interface Action5 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -1204,7 +1204,7 @@ export interface Action6 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -1659,7 +1659,7 @@ export interface Action7 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -1760,7 +1760,7 @@ export interface Action8 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**
@@ -1861,7 +1861,7 @@ export interface Action9 {
   command?: string;
   params?: {};
   /**
-   * Param the owner types before the call.
+   * Param the owner types before the call, or picks from options starting from the value params give it.
    */
   input?: string;
   /**

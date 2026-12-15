@@ -547,8 +547,9 @@ func (s *Service) processGet(ctx context.Context, act registry.Actor, in process
 	if sp, err := s.St.Q.ProcessSpeed(ctx, store.ID(p.ID)); err == nil && sp.Ms > 0 {
 		v.Speed, v.Calls = math.Round(float64(sp.Tokens)*10000/float64(sp.Ms))/10, sp.Calls
 	}
-	// A process among those that did not work may run again, and on another model when it ran on one.
-	if s.stillFailed(ctx, s.St.Q, act, p) == nil {
+	// A process among those that did not work may run again, and on another model when it ran on one, until a later
+	// run takes its place.
+	if len(v.FollowedBy) == 0 && s.stillFailed(ctx, s.St.Q, act, p) == nil {
 		if c, err := s.Lookup(ctx, act.Workspace, project.Name+"."+p.Command); err == nil {
 			v.Retry = slices.Contains(c.Callers, registry.Owner)
 		}

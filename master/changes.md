@@ -1895,3 +1895,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   `keep_topics_days`, `keep_runs_days`, `keep_transcripts_days`, `keep_caches_days` set for one module); what a module
   kept longer than the workspace's term goes at the next daily keep.
   Modules: a script or prompt that sets or reads a term of keeping for one module sets or reads the workspace's instead.
+- 2026-12-15: a button with `input` and `options` whose `params` also give that input starts its pick from that value,
+  such as the model in force, and sends only a different pick; a run that did not work has "Ask Deki about this run"
+  under its log instead of the rework of its agent.
+  Modules: a button that picks among options may give the current value in its `params` under the name of its `input`.

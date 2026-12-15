@@ -37,7 +37,7 @@ export function ActionButton({ act, params, inMenu, quiet, marks, went }: {
     if (typing) {
       return (
         <Failed error={error} onClose={clear}>
-          <div><ActionInput act={act} busy={busy} onCancel={() => setTyping(false)} onSend={(text) => {
+          <div><ActionInput act={act} busy={busy} label={label} onCancel={() => setTyping(false)} onSend={(text) => {
             if (act.confirm) { setTyped({ [act.input!]: text }); setAsking(true); return; }
             void send({ [act.input!]: text }).then((r) => { if (r && !r.error) setTyping(false); });
           }} />{confirm}</div>

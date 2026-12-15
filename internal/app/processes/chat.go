@@ -11,6 +11,7 @@ import (
 	"deck2/internal/registry"
 	"deck2/internal/store/db"
 	"deck2/internal/untrusted"
+	"deck2/internal/words"
 )
 
 // chatLines is how many lines of the log the page of a process shows.
@@ -85,6 +86,11 @@ func (s *Service) processChat(ctx context.Context, act registry.Actor, in proces
 		if p.Kind == process.KindAgent {
 			v.Say = manifest.Answer("send", registry.Deck("process_tell"), "text", map[string]any{"process": p.ID})
 		}
+	// A run that did not work is asked about in a new topic of Deki, which sees its page.
+	case p.State == process.StateError || p.State == process.StateInterrupted:
+		screen, _ := json.Marshal(map[string]any{"screen": "process", "record": p.ID, "process": p.ID})
+		v.Say = manifest.Answer("", registry.Deck("chat_send"), "text", map[string]any{"screen": string(screen)})
+		v.Say.Label, v.Say.Icon, v.Say.Chat = manifest.Tr(words.In(registry.Lang(ctx)), "Ask Deki about this run"), "message", true
 	// A finished agent with its session takes a message as a rework of it.
 	case p.Kind == process.KindAgent && p.SessionID != "":
 		v.Say = manifest.Answer("rework", registry.Deck("process_rework"), "remark",

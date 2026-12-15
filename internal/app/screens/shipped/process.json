@@ -18,7 +18,8 @@
       {"label": "Read from outside", "bind": "(why ?? '') == '' ? nil : why", "format": "tag", "tone": "valued ?? false ? 'warn' : 'muted'"}
     ],
     "actions": [
-      {"verb": "model", "primary": true, "command": "deck.assignment_set", "params": {"role": "=work.role", "project": "=project", "command": "=command"},
+      {"verb": "run_again", "primary": true, "command": "deck.process_retry", "params": {"process": "=id"}, "when": "retry ?? false"},
+      {"verb": "model", "command": "deck.assignment_set", "params": {"role": "=work.role", "project": "=project", "command": "=command", "model": "=len(work.models ?? []) > 0 ? work.models[0] : nil"},
         "input": "model", "options": "=work.choice_options", "groups": "=work.choice_groups", "notes": "=work.choice_notes ?? nil", "logos": "=work.choice_logos ?? nil", "when": "work != nil"},
       {"verb": "answer", "screen": "cockpit", "params": {"focus": "=string((held_ask ?? 0) != 0 ? held_ask : ask)"},
         "when": "(held_ask ?? 0) != 0 || (wait?.reason ?? '') == 'answer' && (ask ?? 0) != 0"},
@@ -29,8 +30,7 @@
       {"label": "Open what started it", "icon": "arrow-up-right", "screen": "process", "record": "=follows", "when": "(follows ?? 0) != 0"},
       {"label": "Open what started it", "icon": "arrow-up-right", "screen": "schedule", "params": {"project": "=project", "command": "=command"}, "when": "(follows ?? 0) == 0 && (trigger ?? 0) != 0"},
       {"label": "Open what started it", "icon": "arrow-up-right", "screen": "process", "record": "=parent", "when": "(follows ?? 0) == 0 && (trigger ?? 0) == 0 && (parent ?? 0) != 0"},
-      {"verb": "run_again", "command": "deck.process_retry", "params": {"process": "=id"}, "when": "retry ?? false"},
-      {"label": "Open the new run", "icon": "arrow-up-right", "screen": "process", "record": "=followed_by[len(followed_by) - 1]", "when": "len(followed_by ?? []) > 0"},
+      {"label": "Open the new run", "icon": "arrow-up-right", "primary": true, "screen": "process", "record": "=followed_by[len(followed_by) - 1]", "when": "len(followed_by ?? []) > 0"},
       {"verb": "stop", "command": "deck.process_stop", "params": {"process": "=id"}, "when": "(finished_at ?? '') == ''"}
     ]},
     {"type": "card", "title": "Details", "icon": "braces", "collapsed": true, "fields": [
@@ -57,14 +57,14 @@
         {"verb": "delete", "command": "deck.record_delete", "params": {"record": "=id"}, "when": "kind == 'record'"},
         {"verb": "delete", "confirm": true, "command": "deck.file_delete", "params": {"file": "=id"}, "when": "kind == 'file'"}
       ]},
-    {"type": "table", "title": "Calls of the gateway", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"process": "=id"}},
-      "description": "The tools and commands this run called through deck, and how each ended.",
-      "empty": "It called nothing through deck",
+    {"type": "table", "title": "What it asked deck for", "icon": "arrows-exchange", "collapsed": true, "source": {"from": "deck.calls_list", "input": {"process": "=id"}},
+      "description": "Each thing this run asked deck to do or give it, and how each ended.",
+      "empty": "It asked deck for nothing",
       "columns": [
         {"label": "When", "bind": "created_at", "format": "relative"},
-        {"label": "Tool", "bind": "tool"},
+        {"label": "What", "bind": "tool"},
         {"label": "Outcome", "bind": "outcome", "format": "tag", "details": "error", "tone": "outcome == 'done' ? 'ok' : outcome == 'rejected' || outcome == 'expired' ? 'error' : ''"},
-        {"label": "Right", "bind": "need", "format": "tag"}
+        {"label": "Right it needed", "bind": "need", "format": "tag"}
       ]}
   ]
 }

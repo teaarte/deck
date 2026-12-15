@@ -314,7 +314,7 @@
         "primary": {"type": "boolean"},
         "command": {"type": "string"},
         "params": {"type": "object"},
-        "input": {"type": "string", "description": "Param the owner types before the call."},
+        "input": {"type": "string", "description": "Param the owner types before the call, or picks from options starting from the value params give it."},
         "until": {"type": "string", "description": "Time after which the button is hidden."},
         "project": {"type": "string"},
         "screen": {"type": "string"},

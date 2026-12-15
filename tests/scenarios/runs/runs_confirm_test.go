@@ -572,3 +572,32 @@ func TestATurnRequestClosesWithItsProcess(t *testing.T) {
 		})
 	}
 }
+
+// TestANoForGoodClosesTheOtherAsksOfItsRight: two runs of a chain wait on two asks of one right; a no that the module
+// does not ask again closes the other as refused. spec: GATE-015
+func TestANoForGoodClosesTheOtherAsksOfItsRight(t *testing.T) {
+	t.Parallel()
+	svc := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, n int) { harness.JsonReply(w, `{"id": "n"}`) })
+	e := harness.New(t, harness.WithAgent(func(ctx context.Context, c *harness.Call) provider.Result {
+		return provider.Result{Structured: json.RawMessage(`{}`)}
+	}))
+	p := e.Project("mailer", harness.Manifest(fmt.Sprintf(`{"commands": [
+    {"name": "send", "title": "Send", "description": "Sends out.",
+     "input": {"type": "object", "properties": {"process": {"type": "integer", "format": "process"}}},
+     "executor": {"type": "tool", "tool": "note"}},
+    {"name": "work", "title": "Work", "description": "Works.", "result": {"type": "object"},
+     "executor": {"type": "agent", "prompt": "Work."}}],
+  "triggers": [{"command": "send", "after": "work"}],
+  "tools": {"http": [{"name": "note", "description": "d", "method": "POST", "url": "%s/n",
+    "input": {"type": "object", "properties": {"process": {"type": "integer", "format": "process"}}}}]},
+  "rights": [{"right": "send", "what": ["send", "note"], "why": "sends notes"}]}`, svc.URL)))
+	e.WaitState(e.Run(p, "work"), "done")
+	e.WaitState(e.Run(p, "work"), "done")
+	var asks []harness.Ask
+	e.Until("both sends to wait", func() bool { asks = e.Asks(); return len(asks) == 2 })
+	e.Answer(asks[0].ID, "deny")
+	e.Until("the other ask of send to close", func() bool { return len(e.Asks()) == 0 })
+	if code, body := e.Call("deck.ask_answer", map[string]any{"ask": asks[1].ID, "answer": "allow"}); code == 200 || len(svc.Requests()) != 0 {
+		t.Fatalf("an ask closed by a no for good sends nothing: %d %s, %d requests", code, body, len(svc.Requests()))
+	}
+}

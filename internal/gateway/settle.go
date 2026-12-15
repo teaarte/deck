@@ -46,6 +46,9 @@ func (g *Gateway) Freshness(ctx context.Context, a db.Ask, probe bool) int {
 	if f.As == AsStart && f.Who.Process == 0 {
 		return g.answered(ctx, f)
 	}
+	if f.Need != nil && f.As != AsTurn && g.refused(ctx, f) {
+		return Refused
+	}
 	c, err := g.reg.Lookup(ctx, f.Who.Workspace, f.Call.Command)
 	if err != nil {
 		return AsAsked
@@ -89,6 +92,12 @@ func (g *Gateway) answered(ctx context.Context, f Frozen) int {
 		return Refused
 	}
 	return InForce
+}
+
+// refused says the owner said no since to a right of a frozen call that its module declares.
+func (g *Gateway) refused(ctx context.Context, f Frozen) bool {
+	m, granted, err := docs.Rights(ctx, g.st.Q, f.Who.Project)
+	return err == nil && slices.ContainsFunc(f.Needs(), func(n registry.Need) bool { return m.Declares(n) && granted.Denies(n) })
 }
 
 // ErrRefused tells the owner a request they answer was closed by their no to its rights given since.

@@ -192,6 +192,7 @@ func TestAModuleThatNeedsAnUpdateSaysSoOnRename(t *testing.T) {
 	if face == harness.BoardManifest {
 		t.Fatal("the fixture lost its place")
 	}
+	// A manifest an older deck saved before the icon deki was deck's own.
 	e.PlantRevision("work", "manifest.json", face)
 	code, out := e.Call("deck.project_rename", map[string]any{"project": "work", "title": "Tasks"})
 	text := string(out)

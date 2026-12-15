@@ -350,3 +350,40 @@ func TestKept(t *testing.T) {
 		}
 	}
 }
+
+func Test_offline(t *testing.T) {
+	AsPublic(t, "127.0.0.1:65004")
+	ip := func(s ...string) []netip.Addr {
+		var out []netip.Addr
+		for _, a := range s {
+			out = append(out, netip.MustParseAddr(a))
+		}
+		return out
+	}
+	rows := []struct {
+		what     string
+		hostport string
+		ips      []netip.Addr
+		online   bool
+		offline  bool
+	}{
+		{"a public address", "93.184.215.14:443", ip("93.184.215.14"), false, true},
+		{"a name of a public address and a local one", "example.com:443", ip("10.0.0.5", "93.184.215.14"), false, true},
+		{"a public address in its mapped form", "[::ffff:93.184.215.14]:443", ip("::ffff:93.184.215.14"), false, true},
+		{"a test's stand-in for a public service", "127.0.0.1:65004", ip("127.0.0.1"), false, false},
+		{"loopback", "127.0.0.1:8080", ip("127.0.0.1"), false, false},
+		{"an address of the local network", "192.168.1.20:8080", ip("192.168.1.20"), false, false},
+		{"a name that resolves to none", "nowhere.invalid:443", nil, false, false},
+		{"a public address in a test of real programs", "93.184.215.14:443", ip("93.184.215.14"), true, false},
+	}
+	for _, row := range rows {
+		t.Run(row.what, func(t *testing.T) {
+			if row.online {
+				Online(t)
+			}
+			if got := offline(row.hostport, row.ips); got != row.offline {
+				t.Errorf("offline(%s, %v) = %v: %s", row.hostport, row.ips, got, row.what)
+			}
+		})
+	}
+}

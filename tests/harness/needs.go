@@ -3,6 +3,8 @@ package harness
 import (
 	"os"
 	"testing"
+
+	"deck2/internal/egress"
 )
 
 // needs are what each switch of a test on real programs turns on.
@@ -15,7 +17,8 @@ var needs = map[string]string{
 	"DECK_SERVER":        "run deck's image on a bare docker; needs docker with buildx",
 }
 
-// Needs skips a test of real programs unless its switch env is set, and gives the value of the switch.
+// Needs skips a test of real programs unless its switch env is set, and gives the value of the switch; such a test
+// may reach the internet.
 func Needs(t *testing.T, env string) string {
 	t.Helper()
 	what, ok := needs[env]
@@ -25,5 +28,6 @@ func Needs(t *testing.T, env string) string {
 	if os.Getenv(env) == "" {
 		t.Skipf("set %s=1 to %s", env, what)
 	}
+	egress.Online(t)
 	return os.Getenv(env)
 }

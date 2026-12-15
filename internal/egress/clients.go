@@ -19,7 +19,7 @@ func (c checked) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // Direct is the transport of the services the owner named himself, the connections of models: no proxy, a bounded
 // dial and wait for the head of an answer, a body as long as it streams.
-var Direct http.RoundTripper = checked{&http.Transport{Proxy: nil, DialContext: (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+var Direct http.RoundTripper = checked{&http.Transport{Proxy: nil, DialContext: dial,
 	TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 5 * time.Minute, IdleConnTimeout: time.Minute,
 	ForceAttemptHTTP2: true}}
 
@@ -86,7 +86,7 @@ func dialPinned(ctx context.Context, network, addr string) (net.Conn, error) {
 	var err error
 	for _, a := range addrs {
 		var c net.Conn
-		if c, err = (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, a); err == nil {
+		if c, err = dial(ctx, network, a); err == nil {
 			return c, nil
 		}
 	}

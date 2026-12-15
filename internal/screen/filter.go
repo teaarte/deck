@@ -45,5 +45,23 @@ func (r *renderer) filter(b manifest.Block) (protocol.Data, error) {
 	if named {
 		fl.Labels = labels
 	}
+	if r.tags[cmp.Or(b.Field, b.Param)] {
+		fl.Format = "tag"
+	}
 	return protocol.Ready().Filters([]protocol.Filter{fl}), nil
+}
+
+// tagged sets the fields the blocks of a place show as tags, which its filters, first among them, show alike; the
+// returned func puts back those of the place around.
+func (r *renderer) tagged(bs []manifest.Block) func() {
+	was := r.tags
+	r.tags = map[string]bool{}
+	for _, b := range bs {
+		for _, c := range append(slices.Clone(b.Columns), b.Fields...) {
+			if f := manifest.OneField(c.Bind); c.Format == "tag" && f != "" {
+				r.tags[f] = true
+			}
+		}
+	}
+	return func() { r.tags = was }
 }

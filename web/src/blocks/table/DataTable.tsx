@@ -1,4 +1,4 @@
-import { Fragment, useContext, useRef, useState } from 'react';
+import { Fragment, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { ActionIcon, Group, Pagination, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconChevronRight, IconSearch, IconSelector } from '@tabler/icons-react';
 import { useElementSize } from '@mantine/hooks';
@@ -52,6 +52,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
   const rest = shown.slice(main.length);
   const more = (r: Row) => rest.some((j) => !empty(r.cells[j]) || pickOf(r, j)) || shown.some((j) => !empty(r.details?.[j]));
   const opens = rows.some(more);
+  const head = useKeptWidths(main.join(',') + (opens ? '+' : '') + width);
   const cell = (r: Row, j: number) => {
     const pick = pickOf(r, j);
     if (pick) return <Pick act={pick} value={r.cells[j]} logo={columns[j]?.format === 'logo'} />;
@@ -72,7 +73,7 @@ export function DataTable({ columns, rows: fresh, searched }: { columns: Column[
         type={windowed ? 'native' : undefined} data-table-scroll>
         <Table highlightOnHover verticalSpacing="sm" className={s.table} stickyHeader={windowed}>
           <Table.Thead>
-            <Table.Tr>
+            <Table.Tr ref={head}>
               {opens && <Table.Th className={s.toggleCol} />}
               {main.map((j) => (
                 <Table.Th key={j} aria-sort={v.sort?.col === j ? (v.sort.desc ? 'descending' : 'ascending') : undefined}>
@@ -161,4 +162,24 @@ function useSteady(fresh: Row[], over: boolean): Row[] {
   }
   const now = new Map(fresh.map((r) => [show(r.id), r]));
   return held.current.map((r) => now.get(show(r.id)) ?? r);
+}
+
+// useKeptWidths keeps each column of a head row as wide as it was at its widest, so a filter that narrows the rows does
+// not move the columns; the same columns at a new width of the table measure again.
+function useKeptWidths(columns: string) {
+  const ref = useRef<HTMLTableRowElement>(null);
+  const kept = useRef<{ columns: string; widths: number[] }>({ columns: '', widths: [] });
+  useLayoutEffect(() => {
+    const cells = [...(ref.current?.children ?? [])] as HTMLElement[];
+    if (kept.current.columns !== columns) {
+      kept.current = { columns, widths: [] };
+      cells.forEach((c) => { c.style.width = ''; });
+    }
+    cells.forEach((c, i) => {
+      const w = Math.max(kept.current.widths[i] ?? 0, c.getBoundingClientRect().width);
+      kept.current.widths[i] = w;
+      c.style.width = `${w}px`;
+    });
+  });
+  return ref;
 }

@@ -391,6 +391,10 @@ export interface Data {
      * each option in the owner's language, when one differs
      */
     labels?: string[];
+    /**
+     * the options are shown as the blocks after the filter show its field, tag as their tags
+     */
+    format?: "tag";
   }[];
   rows?: {
     id: unknown;
@@ -2167,6 +2171,10 @@ export interface FilterProps {
    * the param of the screen the pick sets
    */
   param: string;
+  /**
+   * the filter waits under More; once set it stands in the row as a chip that clears it
+   */
+  more?: boolean;
   data?: Data;
 }
 /**

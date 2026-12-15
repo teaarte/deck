@@ -1916,3 +1916,7 @@ scripts and prompts and what to put instead — or `Modules: nothing.`
   "Connect <CLI>" any more), `setup` (a talk with Deki) until the owner wrote in a topic, then the new kind `module`
   (a first module, opening Today) until a module is set up.
   Modules: nothing.
+- 2026-12-15: a filter block may say `"more": true`: it waits under More beside the row of filters, and once set,
+  from the address or under More, it stands in the row as a chip that clears it. A filter of a field the blocks after
+  it show as tags offers its values as those tags read.
+  Modules: a screen with more than three filters may mark those picked seldom `"more": true`; nothing else.

@@ -169,7 +169,7 @@
     },
     "filter": {
       "description": "A pick of the owner, a drop-down at the top of a screen or a tab, that sets a param of the screen, param.<name> in the address; the blocks after it read it in their where, such as param.coin == nil || coin == param.coin, so the pick narrows them at once and stays in a link.",
-      "block": {"description": "Only first among the blocks of a screen or a tab, the filters there in one row; never in side. Needs param, declared in params of the screen, and its options: the values of field in the items of source, or options as they are; title is its label. A value of a module's i18n shows translated.", "required": ["param"], "properties": {"param": {"$ref": "#/$defs/name"}, "source": {"$ref": "#/$defs/source"}, "field": {"type": "string", "minLength": 1}, "label": {"type": "string", "minLength": 1, "description": "A field of the items of source whose value names an option, such as the title of a module whose name the param takes."}, "options": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}}},
+      "block": {"description": "Only first among the blocks of a screen or a tab, the filters there in one row; never in side. Needs param, declared in params of the screen, and its options: the values of field in the items of source, or options as they are; title is its label. A value of a module's i18n shows translated.", "required": ["param"], "properties": {"param": {"$ref": "#/$defs/name"}, "source": {"$ref": "#/$defs/source"}, "field": {"type": "string", "minLength": 1}, "label": {"type": "string", "minLength": 1, "description": "A field of the items of source whose value names an option, such as the title of a module whose name the param takes."}, "options": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}}, "more": {"type": "boolean", "description": "The filter waits under More beside the row, for a pick seldom made; once set it shows in the row as a chip that clears it."}}},
       "type": "object",
       "additionalProperties": false,
       "required": ["param", "data"],
@@ -180,6 +180,7 @@
         "collapsed": {"type": "boolean", "description": "The block stands folded under its title, which opens it; for what is seldom needed."},
         "description": {"type": "string"},
         "param": {"type": "string", "description": "the param of the screen the pick sets"},
+        "more": {"type": "boolean", "description": "the filter waits under More; once set it stands in the row as a chip that clears it"},
         "data": {"$ref": "#/$defs/blockData", "description": "filters: the one pick, its field the param, its value the param now"}
       }
     },
@@ -485,7 +486,7 @@
         "tone": {"$ref": "#/$defs/tone"},
         "filters": {"type": "array", "description": "Choices the owner narrows the block by; the client sends the picked ones back to deck.screen_get.", "items": {
           "type": "object", "required": ["field", "options"], "additionalProperties": false,
-          "properties": {"field": {"type": "string"}, "search": {"type": "boolean", "description": "the words the owner looks for in the fields of search, sent as the value of the field ~"}, "label": {"type": "string", "description": "the field in the owner's language"}, "value": {"type": "string"}, "param": {"type": "boolean", "description": "the pick is the param of the screen named by field, kept in the address: the client sets the param and reads the screen whole"}, "options": {"type": "array", "items": {"type": "string"}}, "labels": {"type": "array", "description": "each option in the owner's language, when one differs", "items": {"type": "string"}}}
+          "properties": {"field": {"type": "string"}, "search": {"type": "boolean", "description": "the words the owner looks for in the fields of search, sent as the value of the field ~"}, "label": {"type": "string", "description": "the field in the owner's language"}, "value": {"type": "string"}, "param": {"type": "boolean", "description": "the pick is the param of the screen named by field, kept in the address: the client sets the param and reads the screen whole"}, "options": {"type": "array", "items": {"type": "string"}}, "labels": {"type": "array", "description": "each option in the owner's language, when one differs", "items": {"type": "string"}}, "format": {"enum": ["tag"], "description": "the options are shown as the blocks after the filter show its field, tag as their tags"}}
         }},
         "rows": {"type": "array", "items": {
           "type": "object", "required": ["id", "cells"], "additionalProperties": false,

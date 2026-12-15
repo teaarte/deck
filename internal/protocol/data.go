@@ -122,6 +122,8 @@ type Filter struct {
 	Param   bool     `json:"param,omitzero"`
 	Options []string `json:"options"`
 	Labels  []string `json:"labels,omitzero"`
+	// Format is how the blocks after the filter show its field, tag when as tags.
+	Format string `json:"format,omitzero"`
 }
 
 // Row is a row of a table: its id, its cells and its buttons, and by cell its tone, details, icon and mark.

@@ -18,6 +18,7 @@ import { IconTitle } from '../ui/IconTitle';
 import { NamedIcon } from '../ui/NamedIcon';
 import { Window } from '../ui/Window';
 import { Drawn, useNodes, type NodeProps } from './ProtocolView';
+import { FilterPlace, MoreFilters } from '../blocks/Filters';
 
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
@@ -49,6 +50,9 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
   // The filters first among the blocks stand in one row above them.
   const rest = p.children.findIndex((id) => nodes[id]?.kind !== 'filter');
   const top = p.children.slice(0, rest < 0 ? p.children.length : rest);
+  // Those marked more wait under More, each set one standing in the row as a chip.
+  const folded = top.filter((id) => (nodes[id]?.props as { more?: boolean } | undefined)?.more);
+  const inRow = top.filter((id) => !folded.includes(id));
   const body = (
     <Stack gap="lg" data-screen data-span="full">
       {(titled || buttons.length > 0 || under) && (
@@ -59,7 +63,13 @@ export function ScreenBody({ p, port }: { p: NodeProps & ScreenProps; port?: Blo
       )}
       {dialogs.filter((id) => !buttons.includes(id)).map((id) => <Drawn key={id} id={id} />)}
       {titled && under}
-      {top.length > 0 && <Group gap="md" wrap="wrap" data-filters>{top.map((id) => <Drawn key={id} id={id} />)}</Group>}
+      {top.length > 0 && (
+        <Group gap="md" wrap="wrap" data-filters>
+          {inRow.map((id) => <Drawn key={id} id={id} />)}
+          {folded.length > 0 && <FilterPlace.Provider value="chip">{folded.map((id) => <Drawn key={id} id={id} />)}</FilterPlace.Provider>}
+          {folded.length > 0 && <MoreFilters count={folded.length}>{folded.map((id) => <Drawn key={id} id={id} />)}</MoreFilters>}
+        </Group>
+      )}
       <div className={s.grid} data-grid>
         {p.children.slice(top.length).map((id) => <div key={id} className={s.cell} data-span={p.spans?.[id]}><Drawn id={id} /></div>)}
       </div>

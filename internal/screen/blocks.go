@@ -15,6 +15,7 @@ import (
 func (r *renderer) blocks(prefix string, bs []manifest.Block) []string {
 	ids := make([]string, 0, len(bs))
 	before := false
+	defer r.tagged(bs)()
 	for i, b := range bs {
 		id := blockID(prefix, i)
 		holds, err := r.holds(id, b)

@@ -290,6 +290,8 @@ type renderer struct {
 	good    []string
 	// errs name the blocks that failed to resolve.
 	errs []string
+	// tags are the fields the blocks of the place now drawn show as tags.
+	tags map[string]bool
 }
 
 // rootID is the id of the node of the screen itself.

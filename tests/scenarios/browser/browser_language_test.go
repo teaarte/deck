@@ -145,7 +145,7 @@ func TestRealBrowserRussianCountsFailuresInTheirPluralForm(t *testing.T) {
 	b := Open(t)
 	b.Open(e, "#/")
 	b.until("the card's failures", `document.querySelector('[data-card-fails="4"]')`)
-	if got := b.eval(`document.querySelector('[data-card-fails="4"]').innerText.trim()`); !strings.HasSuffix(got, ": упало 4 раза") {
+	if got := b.eval(`document.querySelector('[data-card-fails="4"]').innerText.trim()`); !strings.HasSuffix(got, ": 4 сбоя") {
 		t.Errorf("the card says four failures in Russian: %q", got)
 	}
 }

@@ -307,6 +307,7 @@ export interface ProcessGet {
   result?: unknown;
   retry?: boolean;
   retry_key?: string;
+  run_now?: boolean;
   session_id?: string;
   silent: boolean;
   silent_since?: string;

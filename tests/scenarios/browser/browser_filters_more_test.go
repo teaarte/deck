@@ -6,58 +6,47 @@ import (
 	"deck2/tests/harness"
 )
 
-// moreManifest has a filter in the row and two under More, one of options and one of the values of a field.
-var moreManifest = harness.Manifest(`{"collections": [{"name": "trades", "description": "Trades", "key": "title", "display": "title",
-    "schema": {"type": "object", "properties": {"title": {"type": "string"}, "coin": {"type": "string"}, "side": {"type": "string"},
-      "desk": {"type": "string"}}, "required": ["title"]}}],
-  "commands": [],
-  "screens": [{"name": "lab", "title": "Trades", "params": {"coin": "string", "side": "string", "desk": "string"},
-    "blocks": [
-      {"type": "filter", "title": "Coin", "param": "coin", "source": {"collection": "trades"}, "field": "coin"},
-      {"type": "filter", "title": "Side", "param": "side", "options": ["long", "short"], "more": true},
-      {"type": "filter", "title": "Desk", "param": "desk", "source": {"collection": "trades"}, "field": "desk", "more": true},
-      {"type": "table", "title": "Trades", "source": {"collection": "trades", "sort": "title",
-        "where": "(param.coin == nil || coin == param.coin) && (param.side == nil || side == param.side) && (param.desk == nil || desk == param.desk)"},
-      "columns": [{"label": "Title", "bind": "title"}]}]}]}`)
-
-// TestRealBrowserFiltersFoldUnderMore: a filter's label is tied to its drop-down; the filters marked more wait under
-// More, and one set, from the address or under More, stands in the row as a chip whose clear drops it (SCR-024).
+// TestRealBrowserFiltersFoldUnderMore (SCR-024, SCR-034): a filter's label is tied to its drop-down; Runs' filters
+// marked more wait under More, one set stands in the row as a chip of its title whose clear drops it.
 func TestRealBrowserFiltersFoldUnderMore(t *testing.T) {
 	harness.Needs(t, "DECK_REAL_BROWSER")
 	t.Parallel()
-	e := harness.New(t)
-	e.Project("lab", moreManifest)
-	e.Must("deck.record_upsert", map[string]any{"project": "lab", "collection": "trades", "records": harness.Jsonl(
-		map[string]any{"title": "a", "coin": "COIN", "side": "long", "desk": "North"},
-		map[string]any{"title": "b", "coin": "ETH", "side": "short", "desk": "South"},
-		map[string]any{"title": "c", "coin": "COIN", "side": "short", "desk": "North"})}, nil)
+	e := harness.New(t, harness.WithAgent(harness.Ok))
+	command := func(name, title string) string {
+		return `{"name": "` + name + `", "title": "` + title + `", "description": "Does it.", "input": {"type": "object", "properties": {}},
+    "executor": {"type": "agent", "prompt": "Do it."}, "result": {"type": "object", "properties": {}}}`
+	}
+	p := e.Project("reader", harness.Manifest(`{"title": "Reader", "commands": [`+command("gather", "Gather the news")+`, `+command("sort", "Sort the news")+`]}`))
+	e.WaitState(e.Run(p, "gather"), "done")
+	e.WaitState(e.Run(p, "sort"), "done")
 	b := Open(t)
-	b.call("browser_resize", map[string]any{"width": 1280, "height": 820})
-	rows := `[...document.querySelectorAll('[data-grid] tbody tr')].filter((x) => x.offsetParent).length`
+	b.call("browser_resize", map[string]any{"width": 1400, "height": 1000})
+	history := `[...document.querySelectorAll('[data-block]')].find((x) => x.offsetParent && x.querySelector('[data-table]') && x.innerText.includes('History'))`
+	rows := history + `?.querySelectorAll('tbody tr:not([data-row-more])').length`
 	chip := func(f string) string {
-		return `document.querySelector('[data-filters] [data-filter-chip="` + f + `"]')`
+		return `[...document.querySelectorAll('[data-filters] [data-filter-chip="` + f + `"]')].find((x) => x.offsetParent)`
 	}
 
-	b.Open(e, "#/p/lab/lab?side=short")
-	b.until("the set filter under More as a chip in the row", rows+` === 2 && `+chip("side")+`?.innerText.trim() === 'Side: short'`)
-	if got := b.eval(`document.querySelector('[data-top-filter="coin"]').labels?.[0]?.innerText.trim() ?? ''`); got != "Coin" {
+	b.Open(e, "#/deck/schedule?tab=Runs&command=gather")
+	b.until("the set filter under More as a chip of the command's title", rows+` === 1 && `+chip("command")+`?.innerText.trim() === 'Command: Gather the news'`)
+	if got := b.eval(`document.querySelector('[data-top-filter="state"]').labels?.[0]?.innerText.trim() ?? ''`); got != "State" {
 		t.Fatalf("the label of the filter in the row is tied to its drop-down: %q", got)
 	}
-	if got := b.eval(`String([!!document.querySelector('[data-top-filter="side"]'), !!document.querySelector('[data-top-filter="desk"]'),
-		document.querySelector('[data-filters] [data-filters-more]')?.getAttribute('data-filters-more'), !!` + chip("desk") + `])`); got != "false,false,2,false" {
+	if got := b.eval(`String([!!document.querySelector('[data-top-filter="command"]'), !!document.querySelector('[data-top-filter="model"]'),
+		[...document.querySelectorAll('[data-filters] [data-filters-more]')].find((x) => x.offsetParent)?.getAttribute('data-filters-more'), !!` + chip("model") + `])`); got != "false,false,5,false" {
 		t.Fatalf("the filters marked more wait under More, the one not set has no chip: %q", got)
 	}
-	b.eval(`(` + chip("side") + `.querySelector('button').click(), '')`)
-	b.until("the chip's clear drops the filter", `!location.hash.includes('side=short') && `+rows+` === 3 && !`+chip("side"))
+	b.eval(`(` + chip("command") + `.querySelector('button').click(), '')`)
+	b.until("the chip's clear drops the filter", `!location.hash.includes('command=gather') && `+rows+` === 2 && !`+chip("command"))
 
-	b.eval(`(document.querySelector('[data-filters-more]').click(), '')`)
-	b.until("the filters under More", `document.querySelector('[data-top-filter="desk"]') && document.querySelector('[data-top-filter="side"]')`)
-	if got := b.eval(`document.querySelector('[data-top-filter="desk"]').labels?.[0]?.innerText.trim() ?? ''`); got != "Desk" {
+	b.eval(`([...document.querySelectorAll('[data-filters-more]')].find((x) => x.offsetParent).click(), '')`)
+	b.until("the filters under More", `document.querySelector('[data-top-filter="command"]') && document.querySelector('[data-top-filter="model"]')`)
+	if got := b.eval(`document.querySelector('[data-top-filter="command"]').labels?.[0]?.innerText.trim() ?? ''`); got != "Command" {
 		t.Fatalf("the label of a filter under More is tied to its drop-down: %q", got)
 	}
-	b.pick(`[data-top-filter="desk"]`, "South")
-	b.until("a pick under More narrows the rows and stands in the row as a chip", `location.hash.includes('desk=South') && `+rows+` === 1
-		&& `+chip("desk")+`?.innerText.trim() === 'Desk: South'`)
+	b.pick(`[data-top-filter="command"]`, "Sort the news")
+	b.until("a pick under More narrows the rows and stands in the row as a chip", `location.hash.includes('command=sort') && `+rows+` === 1
+		&& `+chip("command")+`?.innerText.trim() === 'Command: Sort the news'`)
 	b.shot("filters-more")
 }
 

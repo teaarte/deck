@@ -16,6 +16,7 @@ import (
 	"deck2/internal/manifest"
 	"deck2/internal/provider"
 	"deck2/internal/registry"
+	"deck2/internal/settings"
 	"deck2/internal/store"
 	"deck2/internal/store/db"
 	"deck2/internal/words"
@@ -131,7 +132,7 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	for _, r := range rows {
 		r.Error, r.Text = manifest.TrText(ws, r.Error), manifest.TrText(ws, r.Text)
 		if _, ok := titles[r.Project]; !ok {
-			titles[r.Project] = s.titles(ctx, byName[r.Project], ws)
+			titles[r.Project] = s.titles(ctx, act.Workspace, byName[r.Project], ws)
 		}
 		r.Title = titles[r.Project](string(r.Kind), health.Name(r.Subject))
 		if r.Title == "" {
@@ -160,11 +161,17 @@ func (s *Service) views(ctx context.Context, act registry.Actor, rows []healthRo
 	return out, nil
 }
 
-// titles names what a check of a project checks by the titles of its manifest, in the owner's language.
-func (s *Service) titles(ctx context.Context, p db.Project, ws map[string]string) func(kind, name string) string {
+// titles names what a check of a project checks by the titles of its manifest, in the owner's language; deck's rows of
+// an account by the name the owner gave it. spec: MDL-045
+func (s *Service) titles(ctx context.Context, workspace int64, p db.Project, ws map[string]string) func(kind, name string) string {
 	m, err := docs.Manifest(ctx, s.St.Q, p)
 	if p.ID == 0 || err != nil {
-		return func(_, name string) string { return name }
+		return func(kind, name string) string {
+			if kind == health.OfKey || kind == health.OfConnection || kind == health.OfProvider {
+				return cmp.Or(settings.Title(ctx, s.St.Q, workspace, name), name)
+			}
+			return name
+		}
 	}
 	mws := manifest.Words(ws, m, registry.Lang(ctx))
 	return func(kind, name string) string {

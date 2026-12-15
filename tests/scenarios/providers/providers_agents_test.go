@@ -293,3 +293,29 @@ func TestTheOwnerAddsAnAgentInTheSettings(t *testing.T) {
 		t.Fatal("a removed agent is offered no more")
 	}
 }
+
+// TestEveryAccountWhoseModelsRunInAnAgentSaysSo: two accounts whose models run in one agent each say it in their
+// details, and the agent has no card of its own. spec: MDL-045, DMDL-029
+func TestEveryAccountWhoseModelsRunInAnAgentSaysSo(t *testing.T) {
+	t.Parallel()
+	f := harness.NewACP(t)
+	llm := harness.AcpLLM(t)
+	e := harness.New(t, harness.WithConfig(func(c *app.Config) {
+		c.ACPBinaries = map[string]string{"goose": filepath.Join(f.Dir, "goose")}
+		c.Sandbox.Also.Write = append(c.Sandbox.Also.Write, f.Dir)
+	}))
+	for _, c := range []string{"router", "second"} {
+		e.Must("deck.connection_set", map[string]any{"name": c, "api": "openai", "url": llm.URL + "/v1", "key": "sk-" + c}, nil)
+		e.Must("deck.model_set", map[string]any{"connection": c, "model": "m", "name": c + "-acp", "agent": "goose"}, nil)
+	}
+	accounts := map[string]harness.ListItem{}
+	for _, it := range harness.BlockData[[]harness.ListItem](t, e.SettingsBlock("Models, where they come from", nil)["items"]) {
+		accounts[it.Title] = it
+	}
+	if !strings.Contains(accounts["router"].Details, "Runs in goose") || !strings.Contains(accounts["second"].Details, "Runs in goose") {
+		t.Fatalf("each account whose models run in goose says so: %+v", accounts)
+	}
+	if _, ok := accounts["goose"]; ok {
+		t.Fatalf("the agent has no card of its own: %+v", accounts)
+	}
+}

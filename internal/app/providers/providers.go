@@ -33,6 +33,8 @@ type Models interface {
 	Used(ctx context.Context, q *db.Queries, workspace int64, name string) (string, error)
 	// ListModels are the ids the API of a connection lists, with the HTTP status of its answer, 0 when none came.
 	ListModels(ctx context.Context, workspace int64, c db.Connection) ([]string, int, error)
+	// Asks is the HTTP status of a GET of path on the API of a connection, with its key or, bare, without.
+	Asks(ctx context.Context, workspace int64, c db.Connection, path string, bare bool) (int, error)
 }
 
 // Service keeps the providers. Wake lets turns that wait for a provider go on once it is ready; Ctx and Go are

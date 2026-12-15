@@ -333,11 +333,12 @@ func hostOf(address string) string {
 // marks them in runs.
 func harness(mine []provider.Seat, agents map[string]provider.Agent, runs map[string]bool, tr func(string) string) string {
 	var lines []string
+	said := map[string]bool{}
 	for _, m := range mine {
-		if m.Agent == "" || m.Login != "" || runs[m.Agent] {
+		if m.Agent == "" || m.Login != "" || said[m.Agent] {
 			continue
 		}
-		runs[m.Agent] = true
+		said[m.Agent], runs[m.Agent] = true, true
 		g := agents[m.Agent]
 		line := strings.TrimSpace(fmt.Sprintf(tr("Runs in %s"), m.Agent) + " " + g.Version)
 		if g.Error != "" {
@@ -349,12 +350,23 @@ func harness(mine []provider.Seat, agents map[string]provider.Agent, runs map[st
 }
 
 // keyProviders are the providers of models by a key deck knows the address of, then the owner's own server by its
-// address; the one home of their addresses.
-var keyProviders = []struct{ name, title, text, url, api string }{
-	{"openrouter", "OpenRouter", "One key for many models, paid and free", "https://openrouter.ai/api/v1", "openai"},
-	{"groq", "Groq", "Fast models with a free key", "https://api.groq.com/openai/v1", "openai"},
-	{"nvidia", "NVIDIA", "Models with a free key for development", "https://integrate.api.nvidia.com/v1", "openai"},
-	{"server", "Your own server", "A server of models of yours, by its address", "", ""},
+// address; the one home of their addresses. check is the path that needs the key of one whose list answers without it.
+var keyProviders = []struct{ name, title, text, url, api, check string }{
+	{"openrouter", "OpenRouter", "One key for many models, paid and free", "https://openrouter.ai/api/v1", "openai", "key"},
+	{"groq", "Groq", "Fast models with a free key", "https://api.groq.com/openai/v1", "openai", ""},
+	{"nvidia", "NVIDIA", "Models with a free key for development", "https://integrate.api.nvidia.com/v1", "openai", ""},
+	{"server", "Your own server", "A server of models of yours, by its address", "", "", ""},
+}
+
+// keyCheck is the path that checks the key of a connection to a provider whose list answers without one; empty for
+// another.
+func keyCheck(address string) string {
+	for _, k := range keyProviders {
+		if k.url != "" && hostOf(k.url) == hostOf(address) {
+			return k.check
+		}
+	}
+	return ""
 }
 
 // quotaPart is one window in the row Answered writes of a subscription's quota.

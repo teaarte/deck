@@ -150,3 +150,19 @@ func TestAnAccountIsNamedAsItIsAdded(t *testing.T) {
 		}
 	}
 }
+
+// TestHealthNamesAnAccountByTheNameTheOwnerGave: the rows of Health of an account's key and connection read the
+// title the owner gave it, not its connection's name. spec: MDL-045
+func TestHealthNamesAnAccountByTheNameTheOwnerGave(t *testing.T) {
+	t.Parallel()
+	api := harness.NewModels(t, nil).Lists("sk-good", "gpt-4.1")
+	e := harness.New(t)
+	e.Must("deck.connection_set", map[string]any{"name": "router-7", "title": "Work router", "api": "openai", "url": api.URL + "/v1", "key": "sk-good"}, nil)
+	e.WaitHealth("key:router-7", "ok")
+	var rows []struct{ Subject, Title string }
+	e.Must("deck.health_list", map[string]any{}, &rows)
+	i := slices.IndexFunc(rows, func(r struct{ Subject, Title string }) bool { return r.Subject == "key:router-7" })
+	if i < 0 || rows[i].Title != "Work router" {
+		t.Fatalf("the row of the key reads the account's title: %+v", rows)
+	}
+}

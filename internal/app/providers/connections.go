@@ -85,12 +85,23 @@ func (s *Service) connectionSet(ctx context.Context, act registry.Actor, in conn
 }
 
 // checkKey reads a key connection's list of models, keeping a read or a refused key as the verdict of its card, and
-// says it in the owner's words; another answer keeps none. spec: MDL-045, DMDL-029
+// says it in the owner's words; a key a list does not need is checked by its provider's path, else by a first call.
 func (s *Service) checkKey(ctx context.Context, workspace int64, c db.Connection) (string, error) {
-	ids, status, err := s.Models.ListModels(ctx, workspace, c)
+	status, err := 0, error(nil)
+	check := keyCheck(c.Url)
+	if check != "" {
+		status, err = s.Models.Asks(ctx, workspace, c, check, false)
+	}
+	var ids []string
+	if err == nil {
+		ids, status, err = s.Models.ListModels(ctx, workspace, c)
+	}
 	of, subject := health.Of{Workspace: workspace}, health.Key(c.Name)
 	var line string
 	switch {
+	case err == nil && check == "" && s.public(ctx, workspace, c):
+		line = fmt.Sprintf("It lists %d models to anyone, so its key is checked by the first call of a model", len(ids))
+		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, of, subject) })
 	case err == nil:
 		line = fmt.Sprintf("It lists %d models", len(ids))
 		err = health.Write(ctx, s.St, of, subject, health.OK, line)
@@ -106,6 +117,12 @@ func (s *Service) checkKey(ctx context.Context, workspace int64, c db.Connection
 		err = s.St.Tx(ctx, func(ctx context.Context, q *db.Queries) error { return health.Clear(ctx, q, of, subject) })
 	}
 	return manifest.TrText(words.In(registry.Lang(ctx)), line), err
+}
+
+// public reports whether the list of models of a connection with a key answers without it too.
+func (s *Service) public(ctx context.Context, workspace int64, c db.Connection) bool {
+	status, err := s.Models.Asks(ctx, workspace, c, "models", true)
+	return err == nil && status == http.StatusOK
 }
 
 // apiOf is the API an address speaks: anthropic and google at their own hosts, openai at any other.

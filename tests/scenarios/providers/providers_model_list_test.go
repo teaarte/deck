@@ -2,10 +2,13 @@ package providers
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
 
+	"deck2/internal/egress"
 	"deck2/internal/provider"
 	"deck2/tests/harness"
 )
@@ -74,6 +77,49 @@ func TestAKeyIsCheckedOnAddByItsList(t *testing.T) {
 	e.In("ru").Must("deck.provider_check", map[string]any{"provider": "claude-code"}, &ru)
 	if line, _ := ru["line"].(string); line == said["line"] || line == "" {
 		t.Fatalf("the line of Check reads in the owner's language: %+v", ru)
+	}
+}
+
+// TestAKeyAListDoesNotNeedIsCheckedByItsPath: OpenRouter's list answers without a key, so its key is checked by
+// /key; a list of another that answers without a key leaves the key to the first call. Not parallel: it stands
+// openrouter.ai in for its test. spec: MDL-045, DMDL-029
+func TestAKeyAListDoesNotNeedIsCheckedByItsPath(t *testing.T) {
+	list := `{"data": [{"id": "free/one"}, {"id": "free/two"}]}`
+	api := harness.NewService(t, func(w http.ResponseWriter, r *http.Request, _ int) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/models"):
+			_, _ = io.WriteString(w, list)
+		case r.URL.Path == "/api/v1/key" && r.Header.Get("Authorization") == "Bearer sk-or-good":
+			_, _ = io.WriteString(w, `{"data": {"label": "sk-or-..."}}`)
+		case r.URL.Path == "/api/v1/key":
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"error": {"message": "User not found.", "code": 401}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	egress.AsLocal(t, "openrouter.ai", api.Listener.Addr().String())
+	_, port, _ := strings.Cut(api.Listener.Addr().String(), ":")
+	e := harness.New(t)
+	var added struct{ Line string }
+	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "http://openrouter.ai:" + port + "/api/v1", "key": "sk-or-bad"}, &added)
+	if a := keyAccount(t, e, "openrouter"); a.Status != "error" || !strings.Contains(added.Line, "The key was refused") || !strings.Contains(a.Error, "User not found") {
+		t.Fatalf("a wrong OpenRouter key fails on add, though its list answers anyone: %+v, add said %q", a, added.Line)
+	}
+	e.Must("deck.connection_set", map[string]any{"name": "openrouter", "api": "openai", "url": "http://openrouter.ai:" + port + "/api/v1", "key": "sk-or-good"}, &added)
+	if a := keyAccount(t, e, "openrouter"); a.Status != "" || added.Line != "It lists 2 models" {
+		t.Fatalf("a good OpenRouter key lists its models: %+v, add said %q", a, added.Line)
+	}
+	e.WaitHealth("key:openrouter", "ok")
+
+	e.Must("deck.connection_set", map[string]any{"name": "open", "api": "openai", "url": api.URL + "/v1", "key": "sk-any"}, &added)
+	if !strings.Contains(added.Line, "to anyone, so its key is checked by the first call") {
+		t.Fatalf("a key a list does not need waits for the first call: %q", added.Line)
+	}
+	for _, r := range e.Health() {
+		if r.Subject == "key:open" {
+			t.Fatalf("a key no call checked is not ok in Health: %+v", r)
+		}
 	}
 }
 

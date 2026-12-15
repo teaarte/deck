@@ -1575,6 +1575,7 @@
   "Needs a sign-in": "Нужно войти",
   "Not checked yet": "Ещё не проверен",
   "It lists %d models": "Моделей в списке: %d",
+  "How round its corners are, 0 square, 1 as they are": "Насколько скруглены углы: 0 — прямые, 1 — как в теме",
   "It lists %d models to anyone, so its key is checked by the first call of a model": "Моделей в списке: %d, но список открыт всем, поэтому ключ проверит первый вызов модели",
   "The key was refused: %v": "Ключ не принят: %v",
   "It lists no models, so its key is checked by the first call of a model; add a model by its id": "Списка моделей нет, поэтому ключ проверит первый вызов модели; добавь модель по её id",

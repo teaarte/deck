@@ -231,8 +231,10 @@ func TestAModelTakesItsPriceAndKindFromTheCatalogOfItsConnection(t *testing.T) {
 	if !m.Free {
 		t.Fatalf("a model whose id ends in :free is free though the catalog lists no price: %+v", m)
 	}
-	if c := api.ListReads(); len(c) != 6 || c[0].Auth != "Bearer sk-or-new" {
-		t.Fatalf("the key given with the connection is kept and used: %+v", c)
+	// One read of the add goes without the key: whether the list needs it.
+	keyed := slices.DeleteFunc(api.ListReads(), func(c harness.ModelCall) bool { return c.Auth == "" })
+	if len(keyed) != 6 || keyed[0].Auth != "Bearer sk-or-new" {
+		t.Fatalf("the key given with the connection is kept and used: %+v", api.ListReads())
 	}
 	if _, err := os.Stat(filepath.Join(deckhome.Layout(e.App.Cfg.Home).Keys(1), "openrouter")); err != nil {
 		t.Fatalf("the key of a connection is kept apart from the secrets of modules: %v", err)

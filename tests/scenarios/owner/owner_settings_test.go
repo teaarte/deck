@@ -49,8 +49,8 @@ func TestTheModulesOfSettingsAreCardsWithTheCoverOfTheTheme(t *testing.T) {
 		Cover             map[string]string
 		Actions           []map[string]any
 	}
-	if b := e.Read("", "settings", map[string]any{"tab": "Modules"}).Block("Modules"); b.Fields["cards"] != true {
-		t.Fatalf("the modules stand as cards: %+v", b.Fields)
+	if b := e.Read("", "settings", map[string]any{"tab": "Modules"}).Block("Modules"); b.Fields["entity"] != true || b.Fields["cards"] != nil {
+		t.Fatalf("the modules stand as entity cards, with no cards beside: %+v", b.Fields)
 	}
 	var cards []card
 	_ = json.Unmarshal(e.SettingsBlock("Modules", nil)["items"], &cards)
